@@ -39,7 +39,8 @@ which applies the version-independent law in `web-candidate.ts`:
 - root, core, Svelte and the private paired React manifest move in exact
   lockstep;
 - Svelte and React require `@inflatable-cookie/poodle-core` as
-  `>=<target> <0.<minor+1>`, and `bun.lock` resolves at the target;
+  `>=<target> <0.<minor+1>`, `bun.lock` resolves at the target, and
+  `packages/svelte/install-smoke/bun.lock` moves only its recorded core range;
 - the changelog and one matching `docs/release-notes/<target>.md` describe it;
 - exactly one commit changes the derived release-input set, and every later
   change is a generated/evidence/execution-record surface bound to it;

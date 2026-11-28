@@ -9,10 +9,12 @@ import {
   LOCKSTEP_CARGO_LOCK_PATHS,
   LOCKSTEP_CARGO_MANIFEST_PATHS,
   LOCKSTEP_JS_MANIFEST_PATHS,
+  SVELTE_SMOKE_LOCK_PATH,
   cargoPackageIdentity,
   comparePreOneVersions,
   updateCargoLockText,
   updateCargoManifestText,
+  updateSmokeLockText,
 } from "./release-versioning";
 import { packagesSectionUnchanged, refreshWorkspaceLockText, workspaceLockDrift } from "./workspace-lock";
 
@@ -35,6 +37,10 @@ function record(value: unknown, label: string): JsonRecord {
   return value as JsonRecord;
 }
 
+function coreRange(version: string): string {
+  return `>=${version} <0.${Number(version.split(".")[1]) + 1}`;
+}
+
 function updateJsManifest(
   text: string,
   path: string,
@@ -52,11 +58,11 @@ function updateJsManifest(
     const dependencyMap = record(dependencies, `${path} ${field}`);
     for (const [name, specifier] of Object.entries(dependencyMap)) {
       if (!name.startsWith(INTERNAL_JS_PREFIX)) continue;
-      const expected = `>=${sourceVersion} <0.${Number(sourceVersion.split(".")[1]) + 1}`;
+      const expected = coreRange(sourceVersion);
       if (specifier !== expected) {
         throw new Error(`${path} ${field}.${name} must be ${expected}, found ${String(specifier)}`);
       }
-      dependencyMap[name] = `>=${targetVersion} <0.${Number(targetVersion.split(".")[1]) + 1}`;
+      dependencyMap[name] = coreRange(targetVersion);
     }
   }
   return `${JSON.stringify(manifest, null, 2)}\n`;
@@ -213,6 +219,17 @@ export function bumpLockstepVersion(root: string, targetVersion: string): string
     rmSync(planningRoot, { recursive: true, force: true });
   }
   changes.push({ path: BUN_LOCK_PATH, before: bunLockBefore, after: bunLockAfter });
+
+  const smokeLockBefore = readFileSync(join(root, SVELTE_SMOKE_LOCK_PATH), "utf8");
+  changes.push({
+    path: SVELTE_SMOKE_LOCK_PATH,
+    before: smokeLockBefore,
+    after: updateSmokeLockText(
+      smokeLockBefore,
+      coreRange(sourceVersion),
+      coreRange(targetVersion),
+    ),
+  });
 
   const changed = changes.filter(({ before, after }) => before !== after);
   applyChanges(root, changed);

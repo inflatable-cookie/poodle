@@ -61,7 +61,8 @@ process failure, not a discovery: stop and return to planning.
    must be a greater pre-1.0 version than the current root version. This single
    selector updates root, core, Svelte and React manifests, current-minor core
    ranges, every Rust crate version and internal Poodle path pin, the Bun
-   workspace lock slice, and the two tracked GPUI `Cargo.lock` files. It then
+   workspace lock slice, the Svelte install-smoke lock's core range, and the
+   two tracked GPUI `Cargo.lock` files. It then
    runs `ir:build` and `catalogue:build` to restamp generated outputs with the
    new `poodle-codegen` version. It refuses a non-increasing version and does
    not refresh third-party lock resolutions. Fold the `changelog.d/*.md` fragments

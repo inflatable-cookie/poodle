@@ -17,6 +17,10 @@
 // `scope.ts` are retained as evidence and are not consulted here.
 
 import {
+  SVELTE_SMOKE_LOCK_PATH,
+  updateSmokeLockText,
+} from "../../scripts/release-versioning";
+import {
   assertInstalledScope,
   assertCandidateCargoLockHonesty,
   assertCandidateCargoManifestHonesty,
@@ -123,6 +127,7 @@ export function webCandidateReleaseInputPaths(
   return sortedUnique([
     CHANGELOG_PATH,
     BUN_LOCK_PATH,
+    SVELTE_SMOKE_LOCK_PATH,
     RELEASE_NOTES_INDEX_PATH,
     `docs/release-notes/${targetVersion}.md`,
     ...WEB_CANDIDATE_JS_MANIFEST_PATHS,
@@ -304,6 +309,30 @@ async function assertBunLock(
         `web candidate requires ${BUN_LOCK_PATH} to declare ${name} as ${targetRange}`,
       );
     }
+  }
+}
+
+/** The install-smoke lock may move its recorded core range and nothing else. */
+async function assertSmokeLock(
+  checkoutRoot: string,
+  requiredBaseCommit: string,
+  sourceCommit: string,
+  { sourceVersion, targetVersion }: WebCandidateVersions,
+): Promise<void> {
+  const before = await gitShowFile(checkoutRoot, requiredBaseCommit, SVELTE_SMOKE_LOCK_PATH);
+  const after = await gitShowFile(checkoutRoot, sourceCommit, SVELTE_SMOKE_LOCK_PATH);
+  if (before === null || after === null) {
+    throw new Error(`web candidate requires ${SVELTE_SMOKE_LOCK_PATH} at both commits`);
+  }
+  const expected = updateSmokeLockText(
+    before,
+    internalJsDependencyRange(sourceVersion),
+    internalJsDependencyRange(targetVersion),
+  );
+  if (after !== expected) {
+    throw new Error(
+      `web candidate rejected ${SVELTE_SMOKE_LOCK_PATH} changes beyond the poodle-core range`,
+    );
   }
 }
 
@@ -499,6 +528,7 @@ export async function assertWebCandidateScope(
   }
   await assertJsLockstep(checkoutRoot, requiredBaseCommit, sourceCommit, changedPaths, versions);
   await assertBunLock(checkoutRoot, requiredBaseCommit, sourceCommit, versions);
+  await assertSmokeLock(checkoutRoot, requiredBaseCommit, sourceCommit, versions);
   await assertReleaseNotes(checkoutRoot, sourceCommit, versions);
   await assertCandidateCargoManifestHonesty(
     checkoutRoot,
