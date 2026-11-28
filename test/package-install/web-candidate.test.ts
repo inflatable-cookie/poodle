@@ -9,6 +9,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
+  SVELTE_SMOKE_LOCK_PATH,
+} from "../../scripts/release-versioning";
+import {
   internalJsDependencyRange,
   LOCKSTEP_CARGO_LOCK_PATHS,
   LOCKSTEP_CARGO_MANIFEST_PATHS,
@@ -186,6 +189,38 @@ function bunLock(version: string): string {
   )}\n`;
 }
 
+function smokeLock(version: string): string {
+  const coreRequirement = internalJsDependencyRange(version);
+  return `${JSON.stringify(
+    {
+      lockfileVersion: 1,
+      configVersion: 1,
+      workspaces: {
+        "": {
+          name: "@inflatable-cookie/poodle-install-smoke",
+          dependencies: {
+            "@inflatable-cookie/poodle-core": "file:../../core",
+            "@inflatable-cookie/poodle-svelte": "file:../components",
+          },
+        },
+      },
+      packages: {
+        "@inflatable-cookie/poodle-svelte": [
+          "@inflatable-cookie/poodle-svelte@file:../components",
+          {
+            dependencies: {
+              "@inflatable-cookie/poodle-core": coreRequirement,
+            },
+          },
+        ],
+        svelte: ["svelte@5.56.8", "", {}, "sha512-unchanged"],
+      },
+    },
+    null,
+    2,
+  )}\n`;
+}
+
 const CARGO_CRATE_NAMES: Record<string, string> = {
   "packages/codegen/Cargo.toml": "poodle-codegen",
   "packages/contracts/adapter/Cargo.toml": "poodle-adapter",
@@ -262,6 +297,7 @@ function baseFiles(): Record<string, string> {
   return {
     ...jsManifests("0.4.0"),
     "bun.lock": bunLock("0.4.0"),
+    [SVELTE_SMOKE_LOCK_PATH]: smokeLock("0.4.0"),
     "CHANGELOG.md": changelog(null),
     "changelog.d/existing.md": "Existing fragment\n",
     "docs/release-notes/README.md": "# Release notes\n",
@@ -274,6 +310,7 @@ function frozenFiles(target: string): Record<string, string> {
   return {
     ...jsManifests(target),
     "bun.lock": bunLock(target),
+    [SVELTE_SMOKE_LOCK_PATH]: smokeLock(target),
     "CHANGELOG.md": changelog(target),
     "docs/release-notes/README.md": `# Release notes\n\n- [${target}]\n`,
     [`docs/release-notes/${target}.md`]: `# Poodle ${target}\n`,
@@ -505,6 +542,67 @@ describe("web candidate admission", () => {
     });
     await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
       /contains changes beyond local Poodle version entries/,
+    );
+  });
+
+  test("reject an unrelated svelte install-smoke lock change beside the core range bump", async () => {
+    const { root, base, head } = await plantCandidate("0.5.0", {
+      frozenExtra: {
+        [SVELTE_SMOKE_LOCK_PATH]: smokeLock("0.5.0").replace("sha512-unchanged", "sha512-drifted"),
+      },
+    });
+    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+      /changes beyond the poodle-core range/,
+    );
+  });
+
+  test("reject an unmoved svelte install-smoke core range", async () => {
+    const { root, base, head } = await plantCandidate("0.5.0", {
+      frozenExtra: {
+        [SVELTE_SMOKE_LOCK_PATH]: smokeLock("0.4.0"),
+      },
+    });
+    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+      /missing:.*packages\/svelte\/install-smoke\/bun\.lock/,
+    );
+  });
+
+  test("reject a changed svelte install-smoke lock whose core range did not move", async () => {
+    const { root, base, head } = await plantCandidate("0.5.0", {
+      frozenExtra: {
+        [SVELTE_SMOKE_LOCK_PATH]: smokeLock("0.4.0").replace("sha512-unchanged", "sha512-touched"),
+      },
+    });
+    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+      /changes beyond the poodle-core range/,
+    );
+  });
+
+  test("reject a wrong svelte install-smoke core range", async () => {
+    const { root, base, head } = await plantCandidate("0.4.5", {
+      frozenExtra: {
+        [SVELTE_SMOKE_LOCK_PATH]: smokeLock("0.4.5").replace(
+          internalJsDependencyRange("0.4.5"),
+          "0.4.5",
+        ),
+      },
+    });
+    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+      /changes beyond the poodle-core range/,
+    );
+  });
+
+  test("reject a stale base svelte install-smoke core range", async () => {
+    const root = await initPlant();
+    await writeFiles(root, {
+      ...baseFiles(),
+      [SVELTE_SMOKE_LOCK_PATH]: smokeLock("0.3.9"),
+    });
+    const base = await commitAll(root, "candidate base with stale smoke lock");
+    await writeFiles(root, frozenFiles("0.5.0"));
+    const head = await commitAll(root, "frozen 0.5.0 release inputs");
+    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+      /must record poodle-core as >=0\.4\.0 <0\.5/,
     );
   });
 

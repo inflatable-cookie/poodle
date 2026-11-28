@@ -54,6 +54,10 @@ function main(): void {
 
     const poodleUrl = pathToFileURL(mirror).href;
     writeFileSync(
+      join(consumer, "rust-toolchain.toml"),
+      readFileSync(join(repo, "rust-toolchain.toml"), "utf8"),
+    );
+    writeFileSync(
       join(consumer, "Cargo.toml"),
       [
         "[package]",

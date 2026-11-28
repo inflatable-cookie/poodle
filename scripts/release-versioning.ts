@@ -32,6 +32,18 @@ export const LOCKSTEP_CARGO_LOCK_PATHS = [
   "packages/gpui/preview/Cargo.lock",
 ] as const;
 
+/** The install-smoke lock records the linked Svelte package's core range. */
+export const SVELTE_SMOKE_LOCK_PATH = "packages/svelte/install-smoke/bun.lock";
+
+/** Move that one recorded range; every other byte of the lock stays. */
+export function updateSmokeLockText(text: string, sourceRange: string, targetRange: string): string {
+  const entry = (range: string) => `"@inflatable-cookie/poodle-core": "${range}"`;
+  if (!text.includes(entry(sourceRange))) {
+    throw new Error(`${SVELTE_SMOKE_LOCK_PATH} must record poodle-core as ${sourceRange}`);
+  }
+  return text.replaceAll(entry(sourceRange), entry(targetRange));
+}
+
 export type CargoPackageIdentity = { name: string; version: string };
 
 function isTable(value: unknown): value is Record<string, unknown> {

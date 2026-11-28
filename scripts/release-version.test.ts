@@ -8,9 +8,11 @@ import {
   LOCKSTEP_CARGO_LOCK_PATHS,
   LOCKSTEP_CARGO_MANIFEST_PATHS,
   LOCKSTEP_JS_MANIFEST_PATHS,
+  SVELTE_SMOKE_LOCK_PATH,
   assertCargoLockVersionTransition,
   cargoPackageIdentity,
   updateCargoLockText,
+  updateSmokeLockText,
 } from "./release-versioning";
 import { bumpLockstepVersion } from "./release-version";
 import { packagesSectionUnchanged, workspaceLockDrift } from "./workspace-lock";
@@ -86,6 +88,43 @@ function cargoLock(crateNames: string[]): string {
     'checksum = "external-resolution-stays-fixed"',
     "",
   ].join("\n");
+}
+
+function smokeLock(version: string): string {
+  return (
+    JSON.stringify(
+      {
+        lockfileVersion: 1,
+        configVersion: 1,
+        workspaces: {
+          "": {
+            name: "@inflatable-cookie/poodle-install-smoke",
+            dependencies: {
+              "@inflatable-cookie/poodle-core": "file:../../core",
+              "@inflatable-cookie/poodle-svelte": "file:../components",
+            },
+          },
+        },
+        packages: {
+          "@inflatable-cookie/poodle-core": [
+            "@inflatable-cookie/poodle-core@file:../../core",
+            {},
+          ],
+          "@inflatable-cookie/poodle-svelte": [
+            "@inflatable-cookie/poodle-svelte@file:../components",
+            {
+              dependencies: {
+                "@inflatable-cookie/poodle-core": `>=${version} <0.5`,
+              },
+            },
+          ],
+          svelte: ["svelte@5.56.8", "", {}, "sha512-unchanged"],
+        },
+      },
+      null,
+      2,
+    ) + "\n"
+  );
 }
 
 function fixture(): string {
@@ -180,6 +219,9 @@ function fixture(): string {
     join(root, LOCKSTEP_CARGO_LOCK_PATHS[1]),
     cargoLock(["poodle-gpui-preview", "poodle-gpui-node-backend"]),
   );
+  const smokeLockPath = join(root, SVELTE_SMOKE_LOCK_PATH);
+  mkdirSync(dirname(smokeLockPath), { recursive: true });
+  writeFileSync(smokeLockPath, smokeLock(SOURCE_VERSION));
   return root;
 }
 
@@ -250,11 +292,13 @@ describe("lockstep release version bump", () => {
   test("updates each JS and Rust version source and only the lockfile version slices", () => {
     const root = fixture();
     const lockBefore = readFileSync(join(root, "bun.lock"), "utf8");
+    const smokeLockBefore = readFileSync(join(root, SVELTE_SMOKE_LOCK_PATH), "utf8");
     const rustLockBefore = readFileSync(join(root, LOCKSTEP_CARGO_LOCK_PATHS[0]), "utf8");
     const changed = bumpLockstepVersion(root, TARGET_VERSION);
 
     expect(changed).toContain("package.json");
     expect(changed).toContain("bun.lock");
+    expect(changed).toContain(SVELTE_SMOKE_LOCK_PATH);
     for (const path of LOCKSTEP_JS_MANIFEST_PATHS) {
       expect(readFileSync(join(root, path), "utf8")).toContain(TARGET_VERSION);
     }
@@ -273,6 +317,15 @@ describe("lockstep release version bump", () => {
     const lockAfter = readFileSync(join(root, "bun.lock"), "utf8");
     expect(packagesSectionUnchanged(lockBefore, lockAfter)).toBe(true);
     expect(workspaceLockDrift(root)).toEqual([]);
+    const smokeLockAfter = readFileSync(join(root, SVELTE_SMOKE_LOCK_PATH), "utf8");
+    expect(smokeLockAfter).toBe(
+      updateSmokeLockText(
+        smokeLockBefore,
+        `>=${SOURCE_VERSION} <0.5`,
+        `>=${TARGET_VERSION} <0.5`,
+      ),
+    );
+    expect(smokeLockAfter).toContain("sha512-unchanged");
     expect(readFileSync(join(root, LOCKSTEP_CARGO_LOCK_PATHS[0]), "utf8")).toContain(
       '"poodle-node ' + TARGET_VERSION + '"',
     );
@@ -297,10 +350,25 @@ describe("lockstep release version bump", () => {
     expect(() => bumpLockstepVersion(root, TARGET_VERSION)).toThrow(/all Rust and JavaScript release manifests/);
   });
 
+  test("refuses a stale svelte install-smoke core range without writing any files", () => {
+    const root = fixture();
+    const manifestBefore = readFileSync(join(root, "package.json"), "utf8");
+    writeFileSync(join(root, SVELTE_SMOKE_LOCK_PATH), smokeLock("0.4.10"));
+    expect(() => bumpLockstepVersion(root, TARGET_VERSION)).toThrow(
+      /must record poodle-core as >=0\.4\.11 <0\.5/,
+    );
+    expect(readFileSync(join(root, "package.json"), "utf8")).toBe(manifestBefore);
+  });
+
   test.each(["stage", "publish"])("leaves all version files intact on %s failure", (phase) => {
     const root = fixture();
-    const paths = [...LOCKSTEP_JS_MANIFEST_PATHS, ...LOCKSTEP_CARGO_MANIFEST_PATHS, ...LOCKSTEP_CARGO_LOCK_PATHS, "bun.lock"]
-      .map((path) => join(root, path));
+    const paths = [
+      ...LOCKSTEP_JS_MANIFEST_PATHS,
+      ...LOCKSTEP_CARGO_MANIFEST_PATHS,
+      ...LOCKSTEP_CARGO_LOCK_PATHS,
+      "bun.lock",
+      SVELTE_SMOKE_LOCK_PATH,
+    ].map((path) => join(root, path));
     const before = paths.map((path) => readFileSync(path, "utf8"));
     const lateDestination = join(root, LOCKSTEP_CARGO_LOCK_PATHS[1]);
     const write = fs.writeFileSync;
