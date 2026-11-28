@@ -1,9 +1,9 @@
 {
   "summary": {
     "components": 150,
-    "recipeHooks": 1282,
+    "recipeHooks": 1337,
     "hookCandidates": 9,
-    "metricVariables": 435
+    "metricVariables": 432
   },
   "inventory": {
     "accordion": {
@@ -170,10 +170,13 @@
       "recipe": [
         "--poodle-recipe-audio-player-fill",
         "--poodle-recipe-audio-player-hover-mute-fill",
+        "--poodle-recipe-audio-player-mute-active-fill",
         "--poodle-recipe-audio-player-mute-fill",
         "--poodle-recipe-audio-player-mute-text",
         "--poodle-recipe-audio-player-seek-track-fill",
+        "--poodle-recipe-audio-player-speed-active-fill",
         "--poodle-recipe-audio-player-speed-fill",
+        "--poodle-recipe-audio-player-speed-hover-fill",
         "--poodle-recipe-audio-player-speed-text",
         "--poodle-recipe-audio-player-time-text",
         "--poodle-recipe-audio-player-volume-fill",
@@ -244,6 +247,7 @@
         "--poodle-recipe-block-editor-hover-tool-btn-text",
         "--poodle-recipe-block-editor-input-fill",
         "--poodle-recipe-block-editor-input-text",
+        "--poodle-recipe-block-editor-tool-btn-active-fill",
         "--poodle-recipe-block-editor-tool-btn-fill",
         "--poodle-recipe-block-editor-tool-btn-text",
         "--poodle-recipe-block-editor-toolbar-fill"
@@ -266,7 +270,9 @@
     },
     "breadcrumbs": {
       "recipe": [
+        "--poodle-recipe-breadcrumbs-active-fill",
         "--poodle-recipe-breadcrumbs-fill",
+        "--poodle-recipe-breadcrumbs-hover-fill",
         "--poodle-recipe-breadcrumbs-list-text",
         "--poodle-recipe-breadcrumbs-text"
       ],
@@ -393,6 +399,7 @@
         "--poodle-recipe-calendar-hover-nav-fill",
         "--poodle-recipe-calendar-hover-year-button-text",
         "--poodle-recipe-calendar-in-range-day-fill",
+        "--poodle-recipe-calendar-nav-active-fill",
         "--poodle-recipe-calendar-nav-fill",
         "--poodle-recipe-calendar-nav-text",
         "--poodle-recipe-calendar-not-current-month-day-text",
@@ -403,7 +410,9 @@
         "--poodle-recipe-calendar-selected-day-text",
         "--poodle-recipe-calendar-selected-hover-focus-day-fill",
         "--poodle-recipe-calendar-weekday-text",
+        "--poodle-recipe-calendar-year-button-active-fill",
         "--poodle-recipe-calendar-year-button-fill",
+        "--poodle-recipe-calendar-year-button-hover-fill",
         "--poodle-recipe-calendar-year-input-fill",
         "--poodle-recipe-calendar-year-input-shadow"
       ],
@@ -508,7 +517,9 @@
     },
     "code": {
       "recipe": [
+        "--poodle-recipe-code-copy-active-fill",
         "--poodle-recipe-code-copy-fill",
+        "--poodle-recipe-code-copy-hover-fill",
         "--poodle-recipe-code-copy-text",
         "--poodle-recipe-code-fill",
         "--poodle-recipe-code-hover-copy-text",
@@ -547,6 +558,7 @@
     },
     "collapse-toggle": {
       "recipe": [
+        "--poodle-recipe-collapse-toggle-active-fill",
         "--poodle-recipe-collapse-toggle-fill",
         "--poodle-recipe-collapse-toggle-hover-fill",
         "--poodle-recipe-collapse-toggle-hover-text",
@@ -607,7 +619,9 @@
     },
     "data-table": {
       "recipe": [
+        "--poodle-recipe-data-table-actions-trigger-active-fill",
         "--poodle-recipe-data-table-actions-trigger-fill",
+        "--poodle-recipe-data-table-actions-trigger-hover-fill",
         "--poodle-recipe-data-table-cell-font-family",
         "--poodle-recipe-data-table-cell-font-size",
         "--poodle-recipe-data-table-cell-line-height",
@@ -672,6 +686,7 @@
         "--poodle-recipe-data-table-th-line-height",
         "--poodle-recipe-data-table-th-text",
         "--poodle-recipe-data-table-th-text-transform",
+        "--poodle-recipe-data-table-toolbar-btn-active-fill",
         "--poodle-recipe-data-table-toolbar-btn-fill",
         "--poodle-recipe-data-table-toolbar-btn-font-family",
         "--poodle-recipe-data-table-toolbar-btn-font-size",
@@ -683,16 +698,13 @@
       ],
       "candidates": [],
       "metric": [
-        "--poodle-data-table-auxiliary-size",
-        "--poodle-data-table-cell-size",
         "--poodle-data-table-control-type-letter",
         "--poodle-data-table-control-type-line",
         "--poodle-data-table-control-type-size",
         "--poodle-data-table-control-type-weight",
         "--poodle-data-table-input-type-line",
         "--poodle-data-table-input-type-size",
-        "--poodle-data-table-input-type-weight",
-        "--poodle-data-table-toolbar-label-size"
+        "--poodle-data-table-input-type-weight"
       ]
     },
     "date-picker": {
@@ -926,6 +938,7 @@
         "--poodle-recipe-editable-label-hover-focus-display-border",
         "--poodle-recipe-editable-label-hover-focus-display-fill",
         "--poodle-recipe-editable-label-icon-text",
+        "--poodle-recipe-editable-label-input-active-fill",
         "--poodle-recipe-editable-label-input-border",
         "--poodle-recipe-editable-label-input-fill",
         "--poodle-recipe-editable-label-input-shadow",
@@ -951,6 +964,7 @@
         "--poodle-recipe-editable-list-info-text",
         "--poodle-recipe-editable-list-item--last-moved-border",
         "--poodle-recipe-editable-list-item--last-moved-fill",
+        "--poodle-recipe-editable-list-item-active-fill",
         "--poodle-recipe-editable-list-item-fill",
         "--poodle-recipe-editable-list-item-text",
         "--poodle-recipe-editable-list-remove--danger-on-hover-text",
@@ -1094,6 +1108,7 @@
         "--poodle-recipe-file-upload-name-text",
         "--poodle-recipe-file-upload-progress-bar-fill",
         "--poodle-recipe-file-upload-progress-fill",
+        "--poodle-recipe-file-upload-remove-active-fill",
         "--poodle-recipe-file-upload-remove-fill",
         "--poodle-recipe-file-upload-remove-text",
         "--poodle-recipe-file-upload-size-text"
@@ -1112,7 +1127,9 @@
     "filter-toolbar": {
       "recipe": [
         "--poodle-recipe-filter-toolbar-fill",
+        "--poodle-recipe-filter-toolbar-header--button-active-fill",
         "--poodle-recipe-filter-toolbar-header--button-fill",
+        "--poodle-recipe-filter-toolbar-header--button-hover-fill",
         "--poodle-recipe-filter-toolbar-shadow",
         "--poodle-recipe-filter-toolbar-summary-text"
       ],
@@ -1173,6 +1190,7 @@
         "--poodle-recipe-history-center-fork-badge-fill",
         "--poodle-recipe-history-center-fork-badge-text",
         "--poodle-recipe-history-center-fork-color",
+        "--poodle-recipe-history-center-item-active-fill",
         "--poodle-recipe-history-center-item-fill",
         "--poodle-recipe-history-center-item-hover-fill",
         "--poodle-recipe-history-center-position-marker",
@@ -1307,6 +1325,7 @@
         "--poodle-recipe-list-card-active-bar",
         "--poodle-recipe-list-card-active-bar-width",
         "--poodle-recipe-list-card-active-leading-fill",
+        "--poodle-recipe-list-card-context-item-active-fill",
         "--poodle-recipe-list-card-context-item-fill",
         "--poodle-recipe-list-card-context-item-text",
         "--poodle-recipe-list-card-context-menu-fill",
@@ -1396,7 +1415,9 @@
         "--poodle-recipe-log-list-empty-text",
         "--poodle-recipe-log-list-error-entry-text",
         "--poodle-recipe-log-list-fill",
+        "--poodle-recipe-log-list-filter-btn-active-fill",
         "--poodle-recipe-log-list-filter-btn-fill",
+        "--poodle-recipe-log-list-filter-btn-hover-fill",
         "--poodle-recipe-log-list-filter-btn-text",
         "--poodle-recipe-log-list-focus-search-border",
         "--poodle-recipe-log-list-info-entry-text",
@@ -1432,6 +1453,7 @@
         "--poodle-recipe-markdown-editor-preview-text",
         "--poodle-recipe-markdown-editor-textarea-fill",
         "--poodle-recipe-markdown-editor-textarea-text",
+        "--poodle-recipe-markdown-editor-tool-btn-active-fill",
         "--poodle-recipe-markdown-editor-tool-btn-fill",
         "--poodle-recipe-markdown-editor-tool-btn-text",
         "--poodle-recipe-markdown-editor-toolbar-fill"
@@ -1443,6 +1465,7 @@
       "recipe": [
         "--poodle-recipe-media-browse-panel-hover-focus-item-border",
         "--poodle-recipe-media-browse-panel-hover-focus-item-fill",
+        "--poodle-recipe-media-browse-panel-item-active-fill",
         "--poodle-recipe-media-browse-panel-item-fill",
         "--poodle-recipe-media-browse-panel-state-text"
       ],
@@ -1454,6 +1477,7 @@
         "--poodle-recipe-media-picker-empty-text",
         "--poodle-recipe-media-picker-hover-focus-item-border",
         "--poodle-recipe-media-picker-hover-focus-item-fill",
+        "--poodle-recipe-media-picker-item-active-fill",
         "--poodle-recipe-media-picker-item-fill",
         "--poodle-recipe-media-picker-label-text",
         "--poodle-recipe-media-picker-thumb--placeholder-fill",
@@ -1509,6 +1533,7 @@
         "--poodle-recipe-menu-surface-danger-item-text",
         "--poodle-recipe-menu-surface-fill",
         "--poodle-recipe-menu-surface-hover-focus-item-fill",
+        "--poodle-recipe-menu-surface-item-active-fill",
         "--poodle-recipe-menu-surface-item-fill",
         "--poodle-recipe-menu-surface-item-text",
         "--poodle-recipe-menu-surface-meta-text",
@@ -1521,6 +1546,7 @@
     "menubar": {
       "recipe": [
         "--poodle-recipe-menubar-hover-focus-item-fill",
+        "--poodle-recipe-menubar-item-active-fill",
         "--poodle-recipe-menubar-item-fill",
         "--poodle-recipe-menubar-item-text",
         "--poodle-recipe-menubar-list-fill",
@@ -1529,6 +1555,7 @@
         "--poodle-recipe-menubar-overlay-fill",
         "--poodle-recipe-menubar-overlay-shadow",
         "--poodle-recipe-menubar-separator-fill",
+        "--poodle-recipe-menubar-trigger-active-fill",
         "--poodle-recipe-menubar-trigger-fill",
         "--poodle-recipe-menubar-trigger-text"
       ],
@@ -1642,6 +1669,7 @@
         "--poodle-recipe-navigation-menu-active-solid-text",
         "--poodle-recipe-navigation-menu-hover-focus-trigger-fill",
         "--poodle-recipe-navigation-menu-open-trigger-fill",
+        "--poodle-recipe-navigation-menu-trigger-active-fill",
         "--poodle-recipe-navigation-menu-trigger-fill",
         "--poodle-recipe-navigation-menu-trigger-text",
         "--poodle-recipe-navigation-menu-viewport-fill",
@@ -1658,7 +1686,9 @@
         "--poodle-recipe-number-input-field-fill",
         "--poodle-recipe-number-input-focus-field-shadow",
         "--poodle-recipe-number-input-pending-field-border",
+        "--poodle-recipe-number-input-steppers-active-fill",
         "--poodle-recipe-number-input-steppers-fill",
+        "--poodle-recipe-number-input-steppers-hover-fill",
         "--poodle-recipe-number-input-steppers-text",
         "--poodle-recipe-number-input-suffix-fill",
         "--poodle-recipe-number-input-suffix-text",
@@ -1671,7 +1701,9 @@
     },
     "order-by": {
       "recipe": [
+        "--poodle-recipe-order-by-drag-handle-active-fill",
         "--poodle-recipe-order-by-drag-handle-fill",
+        "--poodle-recipe-order-by-drag-handle-hover-fill",
         "--poodle-recipe-order-by-drag-handle-text",
         "--poodle-recipe-order-by-empty-text",
         "--poodle-recipe-order-by-hover-item-border",
@@ -1684,6 +1716,7 @@
         "--poodle-recipe-order-by-summary-text",
         "--poodle-recipe-order-by-surface-fill",
         "--poodle-recipe-order-by-surface-shadow",
+        "--poodle-recipe-order-by-trigger-active-fill",
         "--poodle-recipe-order-by-trigger-fill",
         "--poodle-recipe-order-by-trigger-text"
       ],
@@ -1767,6 +1800,7 @@
     "page-loading": {
       "recipe": [
         "--poodle-recipe-page-loading-backdrop-fill",
+        "--poodle-recipe-page-loading-cancel-active-fill",
         "--poodle-recipe-page-loading-cancel-fill",
         "--poodle-recipe-page-loading-cancel-text",
         "--poodle-recipe-page-loading-card-fill",
@@ -1781,6 +1815,7 @@
     },
     "pagination": {
       "recipe": [
+        "--poodle-recipe-pagination-button-active-fill",
         "--poodle-recipe-pagination-button-fill",
         "--poodle-recipe-pagination-button-text",
         "--poodle-recipe-pagination-current-button-border",
@@ -1930,7 +1965,9 @@
     "rating": {
       "recipe": [
         "--poodle-recipe-rating-glyph-fill-text",
+        "--poodle-recipe-rating-item-active-fill",
         "--poodle-recipe-rating-item-fill",
+        "--poodle-recipe-rating-item-hover-fill",
         "--poodle-recipe-rating-item-text"
       ],
       "candidates": [],
@@ -1945,8 +1982,10 @@
     },
     "relation-picker": {
       "recipe": [
+        "--poodle-recipe-relation-picker-back-active-fill",
         "--poodle-recipe-relation-picker-back-fill",
         "--poodle-recipe-relation-picker-back-text",
+        "--poodle-recipe-relation-picker-button-active-fill",
         "--poodle-recipe-relation-picker-button-fill",
         "--poodle-recipe-relation-picker-button-text",
         "--poodle-recipe-relation-picker-copy-text",
@@ -1956,9 +1995,11 @@
         "--poodle-recipe-relation-picker-hover-back-text",
         "--poodle-recipe-relation-picker-hover-button-fill",
         "--poodle-recipe-relation-picker-hover-item-fill",
+        "--poodle-recipe-relation-picker-item-active-fill",
         "--poodle-recipe-relation-picker-item-button-fill",
         "--poodle-recipe-relation-picker-item-copy-text",
         "--poodle-recipe-relation-picker-item-fill",
+        "--poodle-recipe-relation-picker-item-hover-fill",
         "--poodle-recipe-relation-picker-item-text",
         "--poodle-recipe-relation-picker-meta-text",
         "--poodle-recipe-relation-picker-selected-item-border",
@@ -2054,6 +2095,7 @@
         "--poodle-recipe-select-input-text",
         "--poodle-recipe-select-listbox-fill",
         "--poodle-recipe-select-listbox-shadow",
+        "--poodle-recipe-select-option-active-fill",
         "--poodle-recipe-select-option-description-text",
         "--poodle-recipe-select-option-fill",
         "--poodle-recipe-select-option-text",
@@ -2139,6 +2181,7 @@
         "--poodle-recipe-sidebar-nav-item--active-font-weight",
         "--poodle-recipe-sidebar-nav-item--active-shadow",
         "--poodle-recipe-sidebar-nav-item--active-text",
+        "--poodle-recipe-sidebar-nav-item-active-fill",
         "--poodle-recipe-sidebar-nav-item-fill",
         "--poodle-recipe-sidebar-nav-item-font-family",
         "--poodle-recipe-sidebar-nav-item-font-size",
@@ -2235,11 +2278,15 @@
     },
     "split-button": {
       "recipe": [
+        "--poodle-recipe-split-button-active-primary-fill",
+        "--poodle-recipe-split-button-active-toggle-fill",
         "--poodle-recipe-split-button-divider-fill",
         "--poodle-recipe-split-button-hover-focus-item-fill",
         "--poodle-recipe-split-button-hover-primary-fill",
         "--poodle-recipe-split-button-hover-toggle-fill",
+        "--poodle-recipe-split-button-item-active-fill",
         "--poodle-recipe-split-button-item-fill",
+        "--poodle-recipe-split-button-item-hover-fill",
         "--poodle-recipe-split-button-item-text",
         "--poodle-recipe-split-button-menu-fill",
         "--poodle-recipe-split-button-menu-shadow",
@@ -2365,6 +2412,7 @@
         "--poodle-recipe-tabs-card-panel-fill",
         "--poodle-recipe-tabs-card-selected-tab-fill",
         "--poodle-recipe-tabs-card-selected-tab-text",
+        "--poodle-recipe-tabs-close-active-fill",
         "--poodle-recipe-tabs-close-fill",
         "--poodle-recipe-tabs-close-text",
         "--poodle-recipe-tabs-drop-target-item-shadow",
@@ -2374,7 +2422,9 @@
         "--poodle-recipe-tabs-pill-selected-tab-fill",
         "--poodle-recipe-tabs-pill-selected-tab-text",
         "--poodle-recipe-tabs-separator-fill",
+        "--poodle-recipe-tabs-tab-active-fill",
         "--poodle-recipe-tabs-tab-fill",
+        "--poodle-recipe-tabs-tab-hover-fill",
         "--poodle-recipe-tabs-tab-text",
         "--poodle-recipe-tabs-tooltip-fill",
         "--poodle-recipe-tabs-tooltip-shadow",
@@ -2591,6 +2641,7 @@
         "--poodle-recipe-tree-label--muted-text",
         "--poodle-recipe-tree-rename-fill",
         "--poodle-recipe-tree-rename-text",
+        "--poodle-recipe-tree-row-active-fill",
         "--poodle-recipe-tree-row-fill",
         "--poodle-recipe-tree-row-text",
         "--poodle-recipe-tree-selected-row-fill",
@@ -2659,6 +2710,7 @@
       "recipe": [
         "--poodle-recipe-video-player-big-play-fill",
         "--poodle-recipe-video-player-big-play-text",
+        "--poodle-recipe-video-player-btn-active-fill",
         "--poodle-recipe-video-player-btn-fill",
         "--poodle-recipe-video-player-btn-text",
         "--poodle-recipe-video-player-controls-fill",

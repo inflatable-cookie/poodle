@@ -158,18 +158,18 @@ expanded view, with a trailing slot for the per-node counts.
 
 | Property | Token |
 |----------|-------|
-| card background | `var(--poodle-style-surface-fill, var(--poodle-color-background-elevated))` |
-| card border | `var(--poodle-style-surface-border, var(--poodle-color-border-subtle))` |
-| card shadow | `var(--poodle-style-surface-shadow, none)` |
+| card background | `var(--poodle-style-surface-fill)` |
+| card border | `var(--poodle-style-surface-border)` |
+| card shadow | `var(--poodle-style-surface-shadow)` |
 | card radius | `--poodle-radius-surface` |
 | count text | `--poodle-color-text-primary` |
 | additions | `--poodle-color-status-success` |
 | deletions | `--poodle-color-status-danger` |
 | scope text | `--poodle-color-text-secondary` |
-| chip background | `var(--poodle-style-control-fill, var(--poodle-color-background-surface))` (`control.fillHover` on hover) |
-| chip border | `var(--poodle-style-control-border, var(--poodle-color-border-subtle))` |
-| chip shadow | `var(--poodle-style-control-shadow, none)` |
-| chip text | `var(--poodle-style-control-secondaryText, var(--poodle-color-text-secondary))` |
+| chip background | `var(--poodle-style-control-fill)` (`control.fillHover` on hover) |
+| chip border | `var(--poodle-style-control-border)` |
+| chip shadow | `var(--poodle-style-control-shadow)` |
+| chip text | `var(--poodle-style-control-secondaryText)` |
 | chip radius | `--poodle-radius-control` |
 | focus ring | `--poodle-border-width-focus`, `--poodle-color-accent-focusRing`, offset outline, `--poodle-radius-control` radius — the toggle is the card's full-width header row, so a square ring cornered against the card's rounded corners |
 | numeric font | `--poodle-typography-code-family`, `font-variant-numeric: tabular-nums` |
@@ -179,8 +179,8 @@ the tree rather than jittering per row.
 
 ### Size Variants
 
-Size sets the type scale and the card radius. Density sets the card inset and
-the header and chip gaps. Density never changes the header's height.
+Size uses the `compactControlLabel` scale for text. Density sets the card
+inset and the header and chip gaps. Density never changes the header's height.
 
 ### Data Attributes
 

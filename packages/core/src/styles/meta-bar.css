@@ -7,7 +7,7 @@
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
-    line-height: 1.4;
+    line-height: var(--poodle-style-typography-leading-normal);
   }
 
   .poodle-meta-bar > * {

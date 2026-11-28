@@ -299,8 +299,8 @@ At `@container (max-width: 26rem)` all layout modes collapse to `grid-template-c
 | `margin` | `0` |
 | `color` | `var(--poodle-color-text-primary)` |
 | `font-family` | `var(--poodle-typography-body-family)` |
-| `font-size` | `0.75rem` |
-| `line-height` | `1.5` |
+| `font-size` | `var(--poodle-style-typography-caption-size)` |
+| `line-height` | `var(--poodle-style-typography-leading-relaxed)` |
 
 ### Surface Presentation `.detail-item[data-presentation="surface"]`
 
@@ -311,7 +311,7 @@ At `@container (max-width: 26rem)` all layout modes collapse to `grid-template-c
 | `align-items` | `center` |
 | `padding` | `var(--poodle-space-panel-y) var(--poodle-space-panel-x)` |
 | `border-radius` | `calc(var(--poodle-radius-surface) - 0.0625rem)` |
-| `background` | `color-mix(in srgb, var(--poodle-surface) 93%, var(--poodle-color-text-primary))` |
+| `background` | `var(--poodle-recipe-detail-item-fill, var(--poodle-style-surface-fill))` |
 
 ### Surface + Stacked
 
@@ -321,10 +321,10 @@ At `@container (max-width: 26rem)` all layout modes collapse to `grid-template-c
 | `align-items` | `start` |
 | label-block `grid-column` | `1 / -1` |
 | label `color` | `var(--poodle-color-text-tertiary)` |
-| label `font-size` | `0.75rem` |
-| label `line-height` | `1.35` |
-| value `font-size` | `1rem` |
-| value `font-weight` | `600` |
+| label `font-size` | `var(--poodle-style-typography-caption-size)` |
+| label `line-height` | `var(--poodle-typography-caption-lineHeightRatio)` |
+| value `font-size` | `var(--poodle-typography-heading-size)` |
+| value `font-weight` | `var(--poodle-typography-font-weight-semibold)` |
 
 ## 9. Svelte Notes
 

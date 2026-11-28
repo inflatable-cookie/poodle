@@ -3,7 +3,7 @@
 
   .poodle-list-card-counter {
     --poodle-list-card-counter-gap: 0.25rem;
-    --poodle-list-card-counter-font-size: 0.6875rem;
+    --poodle-list-card-counter-font-size: var(--poodle-typography-caption-size);
     --poodle-list-card-counter-icon-size: 0.75rem;
     display: inline-flex;
     align-items: center;
@@ -22,7 +22,7 @@
 
   .poodle-list-card-counter[data-typography="inherit"] {
     --poodle-list-card-counter-gap: 0.3333em;
-    --poodle-list-card-counter-font-size: 0.8571em;
+    --poodle-list-card-counter-font-size: var(--poodle-style-typography-counter-inheritedSize);
     --poodle-list-card-counter-icon-size: 1em;
     line-height: inherit;
   }

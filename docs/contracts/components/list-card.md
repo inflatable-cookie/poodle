@@ -258,6 +258,10 @@ props.
 
 ## 8. Token Usage — Exact Values
 
+The size variants use `listItemTitle` for the title and `listItemSupporting`
+for subtitle and metadata. The leading slot follows `listLeadingLabel` and its
+compact scale. Context menu text uses `menuItem` and `menuMeta`.
+
 Rendering style roles: the card's resting fill, hover fill and border read the control roles through its local fill variables. The selection box reads the control border and fill at rest, the context menu reads the floating surface roles, and context items read the control fill, with `--poodle-style-control-fillHover` on hover.
 
 ### Root
@@ -268,9 +272,9 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 | `align-items` | `center` |
 | `gap` | `0.75rem` |
 | `padding` | `0.625rem 0.75rem` |
-| `border` | `0.0625rem solid color-mix(in srgb, var(--poodle-color-border-subtle) 18%, transparent)` |
+| `border` | `0.0625rem solid var(--poodle-style-control-border)` |
 | `border-radius` | `var(--poodle-radius-control)` |
-| `background` | `color-mix(in srgb, var(--poodle-surface) 88%, var(--poodle-color-text-primary))` |
+| `background` | `var(--poodle-list-card-fill)` |
 | `transition` | `background, border-color` at `motion-duration-interaction motion-easing-standard` |
 
 ### Root interactive hover
@@ -278,7 +282,7 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 | Property | Value |
 |----------|-------|
 | `cursor` | `pointer` |
-| `background` | `color-mix(in srgb, var(--poodle-surface) 82%, var(--poodle-color-text-primary))` |
+| `background` | `var(--poodle-list-card-hover-fill)` |
 | `border-color` | `color-mix(in srgb, var(--poodle-color-border-default) 52%, transparent)` |
 
 ### Root focus
@@ -326,8 +330,8 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 | `padding` | `0.125rem 0` |
 | `background` | `var(--list-card-sash, var(--poodle-color-positive-base, #22c55e))` |
 | `color` | `#fff` |
-| `font-size` | `0.5625rem` |
-| `font-weight` | `700` |
+| `font-size` | `var(--poodle-style-typography-microLabel-sm-size)` |
+| `font-weight` | `var(--poodle-style-typography-emphasis-weight)` |
 | `text-transform` | `uppercase` |
 | `transform` | `rotate(-45deg)` |
 | `pointer-events` | `none` |
@@ -347,8 +351,8 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 | `border-radius` | `999px` (circle) or `var(--poodle-radius-control)` (rounded-square) |
 | `background` | tint: `color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 12%, transparent)` — solid: `var(--list-card-accent, var(--poodle-color-accent-base))` |
 | `color` | tint: `var(--list-card-accent, var(--poodle-color-accent-base))` — solid: `#fff` |
-| `font-size` | `0.875rem` |
-| `font-weight` | `600` |
+| `font-size` | `var(--poodle-list-card-leading-font-size)` |
+| `font-weight` | `var(--poodle-typography-font-weight-semibold)` |
 
 ### Body
 
@@ -369,10 +373,10 @@ plus the title's single-line truncation:
 |----------|-------|
 | `color` | `var(--poodle-recipe-eyebrow-text, var(--poodle-color-text-secondary))` |
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `0.6875rem` |
-| `font-weight` | `600` |
+| `font-size` | `var(--poodle-style-typography-eyebrow-xs-size)` |
+| `font-weight` | `var(--poodle-style-typography-overline-weight)` |
 | `letter-spacing` | `0.12em` |
-| `line-height` | `1.5` |
+| `line-height` | `var(--poodle-style-typography-body-lineHeightRatio)` |
 | `text-transform` | `uppercase` |
 | `overflow` | `hidden` |
 | `text-overflow` | `ellipsis` |
@@ -394,7 +398,7 @@ plus the title's single-line truncation:
 | `min-width` | `0` |
 | `font-family` | `var(--poodle-typography-body-family)` |
 | `font-size` | `var(--poodle-typography-body-size)` |
-| `font-weight` | `500` |
+| `font-weight` | `var(--poodle-typography-font-weight-medium)` |
 | `color` | `var(--poodle-color-text-primary)` |
 | `overflow` | `hidden` |
 | `text-overflow` | `ellipsis` |
@@ -436,7 +440,7 @@ The overlay variant (when a leading snippet is present) is `position: absolute; 
 
 | Property | Value |
 |----------|-------|
-| `font-size` | `0.75rem` |
+| `font-size` | `var(--poodle-style-typography-listItemSupporting-md-size)` |
 | `color` | `var(--poodle-color-text-secondary)` |
 | `overflow` | `hidden` |
 | `text-overflow` | `ellipsis` |
@@ -456,7 +460,7 @@ The overlay variant (when a leading snippet is present) is `position: absolute; 
 | Property | Value |
 |----------|-------|
 | `flex-shrink` | `0` |
-| `font-size` | `0.75rem` |
+| `font-size` | `var(--poodle-style-typography-listItemSupporting-md-size)` |
 | `color` | `var(--poodle-color-text-secondary)` |
 | `font-variant-numeric` | `tabular-nums` |
 

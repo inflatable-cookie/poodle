@@ -194,9 +194,9 @@ Separator rule via `::before`: `height: 0.0625rem`, `background: color-mix(in sr
 | Property | Value |
 |----------|-------|
 | font-family | `var(--poodle-typography-heading-family)` |
-| font-weight | `700` |
-| font-size | `1.125rem` |
-| line-height | `1.2` |
+| font-weight | `var(--poodle-style-typography-emphasis-weight)` |
+| font-size | `var(--poodle-style-typography-panelHeading-size)` |
+| line-height | `var(--poodle-style-typography-leading-tight)` |
 
 ### Description `.detail-section__description`
 
@@ -241,7 +241,7 @@ The base `.detail-section` (no `data-density`) seeds defaults via tokens: `heade
 | `[data-columns="3"\|"4"] .detail-section__body` | `@container (max-width: 44rem)` | grid-template-columns | `repeat(2, minmax(0, 1fr))` |
 | `[data-columns="auto"\|"2"\|"3"\|"4"] .detail-section__body` | `@container (max-width: 32rem)` | grid-template-columns | `1fr` |
 | `.detail-section__header` | `@container (max-width: 28rem)` | align-items / gap | `stretch` / `0.5rem` |
-| `.detail-section__title` | `@container (max-width: 28rem)` | font / transform | `0.8125rem`, weight `650`, `0.04em` tracking, `uppercase`, `text-secondary` |
+| `.detail-section__title` | `@container (max-width: 28rem)` | font / transform | `groupLabel.size`, weight `groupLabel.weightStrong`, `0.04em` tracking, `uppercase`, `text-secondary` |
 
 ### Light Theme Overrides
 

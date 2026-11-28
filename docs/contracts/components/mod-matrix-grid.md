@@ -87,6 +87,9 @@ second pointer/value-control implementation.
 
 ## 8. Token Usage
 
+Headers use the caption size. The grid uses the `xs` compact control label
+size in its extra-small variant.
+
 Size changes header type and cell footprint. Density changes grid gaps,
 padding, and indicator weight without changing navigation or amount laws.
 

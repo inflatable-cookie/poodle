@@ -154,7 +154,7 @@ rendered directly.
 | `color` | `var(--poodle-color-text-secondary)` |
 | `font-size` | `var(--poodle-typography-label-size)` |
 | `font-weight` | `var(--poodle-typography-label-weight)` |
-| `line-height` | `1` |
+| `line-height` | `var(--poodle-typography-label-lineHeightTight)` |
 
 ### Header Actions `.poodle-inline-list-section__header-actions`
 
@@ -185,7 +185,7 @@ rendered directly.
 | `min-width` | `0` |
 | `padding` | `0.5rem 0.625rem` |
 | `border-radius` | `calc(var(--poodle-radius-surface) - 0.1875rem)` |
-| `background` | `color-mix(in srgb, var(--poodle-surface) 93%, var(--poodle-color-text-primary))` |
+| `background` | `var(--poodle-recipe-inline-list-section-item-fill, var(--poodle-style-surface-fill))` |
 
 ### Empty `.poodle-inline-list-section__empty`
 

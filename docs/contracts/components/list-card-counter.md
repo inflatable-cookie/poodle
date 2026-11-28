@@ -87,7 +87,7 @@ beyond plain props. Classified in the long-tail sweep.
 
 - `display: inline-flex` with `align-items: center`
 - `gap: 0.25rem`
-- `font-size: 0.6875rem`
+- The caption size, 11px at a 16px root
 - `typography="inherit"` uses the proportional-inherit rule from
   `docs/knowledge/contracts/working-rules.md` so text, icon, and gap scale together
 - `font-variant-numeric: tabular-nums` for consistent digit widths
@@ -104,7 +104,7 @@ beyond plain props. Classified in the long-tail sweep.
 | `align-items` | `center` |
 | `gap` | `0.25rem` |
 | `color` | `color-mix(in srgb, currentColor 36%, transparent)` |
-| `font-size` | `0.6875rem` |
+| `font-size` | `var(--poodle-typography-caption-size)` |
 | `icon size` | `0.75rem` |
 | `icon opacity` | `0.82` |
 | `font-variant-numeric` | `tabular-nums` |
@@ -114,7 +114,7 @@ When `typography="inherit"`:
 
 | Property | Value |
 |----------|-------|
-| `font-size` | `0.8571em` |
+| `font-size` | `var(--poodle-style-typography-counter-inheritedSize)` |
 | `gap` | `0.3333em` |
 | `icon size` | `1em` |
 

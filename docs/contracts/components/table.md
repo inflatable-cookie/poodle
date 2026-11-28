@@ -149,9 +149,9 @@ web runtimes follow this.
 |----------|-------|
 | `min-width` | `0` |
 | `overflow-x` | `auto` |
-| `border` | `0.0625rem solid color-mix(in srgb, var(--poodle-color-border-subtle) 78%, transparent)` |
+| `border` | `0.0625rem solid var(--poodle-style-surface-border)` |
 | `border-radius` | `var(--poodle-radius-surface)` |
-| `background` | `color-mix(in srgb, var(--poodle-color-background-panel) 96%, transparent)` |
+| `background` | `var(--poodle-recipe-table-fill, var(--poodle-style-surface-fill))` |
 
 ### Table `.table`
 
@@ -161,8 +161,8 @@ web runtimes follow this.
 | `border-collapse` | `collapse` |
 | `color` | `var(--poodle-color-text-primary)` |
 | `font-family` | `var(--poodle-typography-body-family)` |
-| `font-size` | `0.8125rem` |
-| `line-height` | `1.5` |
+| `font-size` | `var(--poodle-style-typography-tableBody-md-size)` |
+| `line-height` | `var(--poodle-style-typography-leading-relaxed)` |
 
 ### Caption `.table__caption`
 
@@ -171,8 +171,8 @@ web runtimes follow this.
 | `padding` | `0.625rem 0.75rem` |
 | `color` | `var(--poodle-color-text-secondary)` |
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `0.8125rem` |
-| `font-weight` | `500` |
+| `font-size` | `var(--poodle-typography-label-size)` |
+| `font-weight` | `var(--poodle-typography-label-weight)` |
 | `text-align` | `left` |
 
 ### Column Header `.table__header`
@@ -185,8 +185,8 @@ web runtimes follow this.
 | `vertical-align` | `middle` |
 | `color` | `var(--poodle-color-text-secondary)` |
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `0.6875rem` |
-| `font-weight` | `600` |
+| `font-size` | `var(--poodle-style-typography-compactTableHeader-md-size)` |
+| `font-weight` | `var(--poodle-style-typography-tableHeader-weight)` |
 | `letter-spacing` | `0.04em` |
 | `text-transform` | `uppercase` |
 | `background` | `color-mix(in srgb, var(--poodle-surface) 91%, var(--poodle-color-text-primary))` |
@@ -204,7 +204,7 @@ web runtimes follow this.
 
 | Property | Value |
 |----------|-------|
-| `font-weight` | `600` |
+| `font-weight` | `var(--poodle-typography-font-weight-semibold)` |
 
 ### Cell / Header — `align="end"`
 
@@ -229,7 +229,7 @@ web runtimes follow this.
 
 ### Size adjustments — `data-size`
 
-Size scales table font-size, header font-size, and vertical cell padding (`padding-block`). The `md` baseline uses the table/header/cell values above (no `padding-block` override). Size never changes horizontal padding (that is density's axis).
+Size uses the `tableBody` and `compactTableHeader` scales and sets vertical cell padding (`padding-block`). The `md` baseline uses the table/header/cell values above (no `padding-block` override). Size never changes horizontal padding (that is density's axis).
 
 | Size | Table `font-size` | Header `font-size` | Header/Cell `padding-block` |
 |------|-------------------|--------------------|-----------------------------|

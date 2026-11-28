@@ -427,7 +427,8 @@ export const tokens = {
           "weight": "initial",
           "letterSpacing": "initial",
           "textTransform": "initial",
-          "color": "initial"
+          "color": "initial",
+          "weightStrong": "initial"
         },
         "overline": {
           "size": "initial",
@@ -478,7 +479,10 @@ export const tokens = {
           "size": "initial",
           "lineHeight": "initial",
           "weight": "initial",
-          "letterSpacing": "initial"
+          "letterSpacing": "initial",
+          "compact": {
+            "size": "initial"
+          }
         },
         "tooltip": {
           "size": "initial",
@@ -1174,6 +1178,141 @@ export const tokens = {
           "xl": {
             "size": "initial"
           }
+        },
+        "listLeadingLabel": {
+          "xs": {
+            "size": "initial"
+          },
+          "sm": {
+            "size": "initial"
+          },
+          "md": {
+            "size": "initial"
+          },
+          "lg": {
+            "size": "initial"
+          },
+          "xl": {
+            "size": "initial"
+          },
+          "compact": {
+            "xs": {
+              "size": "initial"
+            },
+            "sm": {
+              "size": "initial"
+            },
+            "md": {
+              "size": "initial"
+            },
+            "lg": {
+              "size": "initial"
+            },
+            "xl": {
+              "size": "initial"
+            }
+          }
+        },
+        "listItemTitle": {
+          "xs": {
+            "size": "initial"
+          },
+          "sm": {
+            "size": "initial"
+          },
+          "lg": {
+            "size": "initial"
+          },
+          "xl": {
+            "size": "initial"
+          }
+        },
+        "listItemSupporting": {
+          "xs": {
+            "size": "initial"
+          },
+          "sm": {
+            "size": "initial"
+          },
+          "md": {
+            "size": "initial"
+          },
+          "lg": {
+            "size": "initial"
+          },
+          "xl": {
+            "size": "initial"
+          }
+        },
+        "tableBody": {
+          "xs": {
+            "size": "initial"
+          },
+          "sm": {
+            "size": "initial"
+          },
+          "md": {
+            "size": "initial"
+          },
+          "lg": {
+            "size": "initial"
+          },
+          "xl": {
+            "size": "initial"
+          }
+        },
+        "compactTableHeader": {
+          "xs": {
+            "size": "initial"
+          },
+          "sm": {
+            "size": "initial"
+          },
+          "md": {
+            "size": "initial"
+          },
+          "lg": {
+            "size": "initial"
+          },
+          "xl": {
+            "size": "initial"
+          }
+        },
+        "selectionOverflow": {
+          "xs": {
+            "lineHeight": "initial"
+          },
+          "sm": {
+            "lineHeight": "initial"
+          },
+          "md": {
+            "lineHeight": "initial"
+          },
+          "lg": {
+            "lineHeight": "initial"
+          },
+          "xl": {
+            "lineHeight": "initial"
+          }
+        },
+        "panelHeading": {
+          "size": "initial",
+          "compact": {
+            "size": "initial"
+          }
+        },
+        "emptyStateVisual": {
+          "size": "initial",
+          "compact": {
+            "size": "initial"
+          }
+        },
+        "counter": {
+          "inheritedSize": "initial"
+        },
+        "metaItem": {
+          "inheritedLabelSize": "initial",
+          "inheritedValueSize": "initial"
         }
       },
       "control": {
@@ -1499,6 +1638,7 @@ export const tokenPaths = [
   "style.typography.groupLabel.letterSpacing",
   "style.typography.groupLabel.textTransform",
   "style.typography.groupLabel.color",
+  "style.typography.groupLabel.weightStrong",
   "style.typography.overline.size",
   "style.typography.overline.lineHeight",
   "style.typography.overline.weight",
@@ -1532,6 +1672,7 @@ export const tokenPaths = [
   "style.typography.metricValue.lineHeight",
   "style.typography.metricValue.weight",
   "style.typography.metricValue.letterSpacing",
+  "style.typography.metricValue.compact.size",
   "style.typography.tooltip.size",
   "style.typography.tooltip.lineHeight",
   "style.typography.tooltip.weight",
@@ -1769,6 +1910,47 @@ export const tokenPaths = [
   "style.typography.noticeTitle.sm.size",
   "style.typography.noticeTitle.lg.size",
   "style.typography.noticeTitle.xl.size",
+  "style.typography.listLeadingLabel.xs.size",
+  "style.typography.listLeadingLabel.sm.size",
+  "style.typography.listLeadingLabel.md.size",
+  "style.typography.listLeadingLabel.lg.size",
+  "style.typography.listLeadingLabel.xl.size",
+  "style.typography.listLeadingLabel.compact.xs.size",
+  "style.typography.listLeadingLabel.compact.sm.size",
+  "style.typography.listLeadingLabel.compact.md.size",
+  "style.typography.listLeadingLabel.compact.lg.size",
+  "style.typography.listLeadingLabel.compact.xl.size",
+  "style.typography.listItemTitle.xs.size",
+  "style.typography.listItemTitle.sm.size",
+  "style.typography.listItemTitle.lg.size",
+  "style.typography.listItemTitle.xl.size",
+  "style.typography.listItemSupporting.xs.size",
+  "style.typography.listItemSupporting.sm.size",
+  "style.typography.listItemSupporting.md.size",
+  "style.typography.listItemSupporting.lg.size",
+  "style.typography.listItemSupporting.xl.size",
+  "style.typography.tableBody.xs.size",
+  "style.typography.tableBody.sm.size",
+  "style.typography.tableBody.md.size",
+  "style.typography.tableBody.lg.size",
+  "style.typography.tableBody.xl.size",
+  "style.typography.compactTableHeader.xs.size",
+  "style.typography.compactTableHeader.sm.size",
+  "style.typography.compactTableHeader.md.size",
+  "style.typography.compactTableHeader.lg.size",
+  "style.typography.compactTableHeader.xl.size",
+  "style.typography.selectionOverflow.xs.lineHeight",
+  "style.typography.selectionOverflow.sm.lineHeight",
+  "style.typography.selectionOverflow.md.lineHeight",
+  "style.typography.selectionOverflow.lg.lineHeight",
+  "style.typography.selectionOverflow.xl.lineHeight",
+  "style.typography.panelHeading.size",
+  "style.typography.panelHeading.compact.size",
+  "style.typography.emptyStateVisual.size",
+  "style.typography.emptyStateVisual.compact.size",
+  "style.typography.counter.inheritedSize",
+  "style.typography.metaItem.inheritedLabelSize",
+  "style.typography.metaItem.inheritedValueSize",
   "style.control.fill",
   "style.control.border",
   "style.control.shadow",
@@ -1955,6 +2137,7 @@ export const cssVars = {
   "style.typography.groupLabel.letterSpacing": "--poodle-style-typography-groupLabel-letterSpacing",
   "style.typography.groupLabel.textTransform": "--poodle-style-typography-groupLabel-textTransform",
   "style.typography.groupLabel.color": "--poodle-style-typography-groupLabel-color",
+  "style.typography.groupLabel.weightStrong": "--poodle-style-typography-groupLabel-weightStrong",
   "style.typography.overline.size": "--poodle-style-typography-overline-size",
   "style.typography.overline.lineHeight": "--poodle-style-typography-overline-lineHeight",
   "style.typography.overline.weight": "--poodle-style-typography-overline-weight",
@@ -1988,6 +2171,7 @@ export const cssVars = {
   "style.typography.metricValue.lineHeight": "--poodle-style-typography-metricValue-lineHeight",
   "style.typography.metricValue.weight": "--poodle-style-typography-metricValue-weight",
   "style.typography.metricValue.letterSpacing": "--poodle-style-typography-metricValue-letterSpacing",
+  "style.typography.metricValue.compact.size": "--poodle-style-typography-metricValue-compact-size",
   "style.typography.tooltip.size": "--poodle-style-typography-tooltip-size",
   "style.typography.tooltip.lineHeight": "--poodle-style-typography-tooltip-lineHeight",
   "style.typography.tooltip.weight": "--poodle-style-typography-tooltip-weight",
@@ -2225,6 +2409,47 @@ export const cssVars = {
   "style.typography.noticeTitle.sm.size": "--poodle-style-typography-noticeTitle-sm-size",
   "style.typography.noticeTitle.lg.size": "--poodle-style-typography-noticeTitle-lg-size",
   "style.typography.noticeTitle.xl.size": "--poodle-style-typography-noticeTitle-xl-size",
+  "style.typography.listLeadingLabel.xs.size": "--poodle-style-typography-listLeadingLabel-xs-size",
+  "style.typography.listLeadingLabel.sm.size": "--poodle-style-typography-listLeadingLabel-sm-size",
+  "style.typography.listLeadingLabel.md.size": "--poodle-style-typography-listLeadingLabel-md-size",
+  "style.typography.listLeadingLabel.lg.size": "--poodle-style-typography-listLeadingLabel-lg-size",
+  "style.typography.listLeadingLabel.xl.size": "--poodle-style-typography-listLeadingLabel-xl-size",
+  "style.typography.listLeadingLabel.compact.xs.size": "--poodle-style-typography-listLeadingLabel-compact-xs-size",
+  "style.typography.listLeadingLabel.compact.sm.size": "--poodle-style-typography-listLeadingLabel-compact-sm-size",
+  "style.typography.listLeadingLabel.compact.md.size": "--poodle-style-typography-listLeadingLabel-compact-md-size",
+  "style.typography.listLeadingLabel.compact.lg.size": "--poodle-style-typography-listLeadingLabel-compact-lg-size",
+  "style.typography.listLeadingLabel.compact.xl.size": "--poodle-style-typography-listLeadingLabel-compact-xl-size",
+  "style.typography.listItemTitle.xs.size": "--poodle-style-typography-listItemTitle-xs-size",
+  "style.typography.listItemTitle.sm.size": "--poodle-style-typography-listItemTitle-sm-size",
+  "style.typography.listItemTitle.lg.size": "--poodle-style-typography-listItemTitle-lg-size",
+  "style.typography.listItemTitle.xl.size": "--poodle-style-typography-listItemTitle-xl-size",
+  "style.typography.listItemSupporting.xs.size": "--poodle-style-typography-listItemSupporting-xs-size",
+  "style.typography.listItemSupporting.sm.size": "--poodle-style-typography-listItemSupporting-sm-size",
+  "style.typography.listItemSupporting.md.size": "--poodle-style-typography-listItemSupporting-md-size",
+  "style.typography.listItemSupporting.lg.size": "--poodle-style-typography-listItemSupporting-lg-size",
+  "style.typography.listItemSupporting.xl.size": "--poodle-style-typography-listItemSupporting-xl-size",
+  "style.typography.tableBody.xs.size": "--poodle-style-typography-tableBody-xs-size",
+  "style.typography.tableBody.sm.size": "--poodle-style-typography-tableBody-sm-size",
+  "style.typography.tableBody.md.size": "--poodle-style-typography-tableBody-md-size",
+  "style.typography.tableBody.lg.size": "--poodle-style-typography-tableBody-lg-size",
+  "style.typography.tableBody.xl.size": "--poodle-style-typography-tableBody-xl-size",
+  "style.typography.compactTableHeader.xs.size": "--poodle-style-typography-compactTableHeader-xs-size",
+  "style.typography.compactTableHeader.sm.size": "--poodle-style-typography-compactTableHeader-sm-size",
+  "style.typography.compactTableHeader.md.size": "--poodle-style-typography-compactTableHeader-md-size",
+  "style.typography.compactTableHeader.lg.size": "--poodle-style-typography-compactTableHeader-lg-size",
+  "style.typography.compactTableHeader.xl.size": "--poodle-style-typography-compactTableHeader-xl-size",
+  "style.typography.selectionOverflow.xs.lineHeight": "--poodle-style-typography-selectionOverflow-xs-lineHeight",
+  "style.typography.selectionOverflow.sm.lineHeight": "--poodle-style-typography-selectionOverflow-sm-lineHeight",
+  "style.typography.selectionOverflow.md.lineHeight": "--poodle-style-typography-selectionOverflow-md-lineHeight",
+  "style.typography.selectionOverflow.lg.lineHeight": "--poodle-style-typography-selectionOverflow-lg-lineHeight",
+  "style.typography.selectionOverflow.xl.lineHeight": "--poodle-style-typography-selectionOverflow-xl-lineHeight",
+  "style.typography.panelHeading.size": "--poodle-style-typography-panelHeading-size",
+  "style.typography.panelHeading.compact.size": "--poodle-style-typography-panelHeading-compact-size",
+  "style.typography.emptyStateVisual.size": "--poodle-style-typography-emptyStateVisual-size",
+  "style.typography.emptyStateVisual.compact.size": "--poodle-style-typography-emptyStateVisual-compact-size",
+  "style.typography.counter.inheritedSize": "--poodle-style-typography-counter-inheritedSize",
+  "style.typography.metaItem.inheritedLabelSize": "--poodle-style-typography-metaItem-inheritedLabelSize",
+  "style.typography.metaItem.inheritedValueSize": "--poodle-style-typography-metaItem-inheritedValueSize",
   "style.control.fill": "--poodle-style-control-fill",
   "style.control.border": "--poodle-style-control-border",
   "style.control.shadow": "--poodle-style-control-shadow",

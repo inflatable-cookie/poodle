@@ -236,4 +236,7 @@ beyond plain props. Classified in the long-tail sweep.
 
 ### Rendering style roles
 
+Stream rows use the code size and the `leading.normalLg` ratio. Audit details
+use the body size, and timestamps use the secondary size.
+
 Rendering style roles: the frame reads `--poodle-style-surface-border` and `--poodle-style-surface-fill`. The filter button rests transparent and fills with `--poodle-style-control-fillHover` on hover. The search input reads the control border and fill.

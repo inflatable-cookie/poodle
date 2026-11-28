@@ -182,10 +182,10 @@ beyond plain props. Classified in the long-tail sweep.
 | `min-width` | `14rem` |
 | `max-width` | `20rem` |
 | `padding` | `2rem 2.5rem` |
-| `border` | `1px solid var(--poodle-style-surface-border, color-mix(in srgb, var(--poodle-color-border-default) 42%, transparent))` |
+| `border` | `1px solid var(--poodle-style-surface-border)` |
 | `border-radius` | `var(--poodle-radius-surface)` |
-| `background` | `var(--poodle-recipe-page-loading-card-fill, var(--poodle-style-surface-floatingFill, var(--poodle-style-surface-fill, var(--poodle-color-background-elevated))))` |
-| `box-shadow` | `var(--poodle-recipe-page-loading-card-shadow, var(--poodle-style-surface-shadow, var(--poodle-elevation-overlay)))` |
+| `background` | `var(--poodle-recipe-page-loading-card-fill, var(--poodle-style-surface-floatingFill))` |
+| `box-shadow` | `var(--poodle-recipe-page-loading-card-shadow, var(--poodle-style-surface-shadow))` |
 
 #### `.page-loading[data-presentation="inline"] .page-loading__card`
 
@@ -209,22 +209,22 @@ beyond plain props. Classified in the long-tail sweep.
 | Property | Value |
 |----------|-------|
 | `margin` | `0` |
-| `font-size` | `var(--poodle-typography-label-size, 0.8125rem)` |
+| `font-size` | `var(--poodle-typography-label-size)` |
 | `color` | `var(--poodle-color-text-secondary)` |
 | `text-align` | `center` |
-| `line-height` | `1.4` |
+| `line-height` | `var(--poodle-style-typography-leading-normal)` |
 
 #### `.page-loading__cancel`
 
 | Property | Value |
 |----------|-------|
 | `padding` | `0.375rem 0.875rem` |
-| `border` | `1px solid var(--poodle-style-control-border, var(--poodle-color-border-default))` |
+| `border` | `1px solid var(--poodle-style-control-border)` |
 | `border-radius` | `var(--poodle-radius-control)` |
 | `background` | `var(--poodle-recipe-page-loading-cancel-fill, transparent)` |
 | `color` | `var(--poodle-color-text-secondary)` |
 | `font` | `inherit` |
-| `font-size` | `var(--poodle-typography-label-size, 0.8125rem)` |
+| `font-size` | `var(--poodle-typography-label-size)` |
 | `cursor` | `pointer` |
 | `transition` | `background var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard)` |
 
@@ -232,7 +232,7 @@ beyond plain props. Classified in the long-tail sweep.
 
 | Property | Value |
 |----------|-------|
-| `background` | `var(--poodle-recipe-page-loading-hover-cancel-fill, var(--poodle-style-control-fillHover, color-mix(in srgb, var(--poodle-color-background-surface) 72%, transparent)))` |
+| `background` | `var(--poodle-recipe-page-loading-hover-cancel-fill, var(--poodle-style-control-fillHover))` |
 
 #### `.page-loading__cancel:focus-visible`
 

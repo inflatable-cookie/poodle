@@ -129,8 +129,8 @@
     margin: 0;
     color: var(--poodle-recipe-detail-item-info-content-text, var(--poodle-color-text-primary));
     font-family: var(--poodle-typography-body-family);
-    font-size: 0.75rem;
-    line-height: 1.5;
+    font-size: var(--poodle-style-typography-caption-size);
+    line-height: var(--poodle-style-typography-leading-relaxed);
   }
 
   .poodle-detail-item__label .poodle-popover__surface {
@@ -141,7 +141,7 @@
 
   .poodle-detail-item[data-presentation="surface"] {
     border-radius: calc(var(--poodle-radius-surface) - 0.0625rem);
-    background: var(--poodle-recipe-detail-item-fill, var(--poodle-style-surface-fill, color-mix(in srgb, var(--poodle-surface) 93%, var(--poodle-color-text-primary))));
+    background: var(--poodle-recipe-detail-item-fill, var(--poodle-style-surface-fill));
   }
 
   .poodle-detail-item[data-presentation="surface"] .poodle-detail-item__grid {
@@ -163,13 +163,13 @@
 
   .poodle-detail-item[data-presentation="surface"][data-layout="stacked"] .poodle-detail-item__label {
     color: var(--poodle-recipe-detail-item-surface-stacked-label-text, var(--poodle-color-text-tertiary));
-    font-size: 0.75rem;
-    line-height: 1.35;
+    font-size: var(--poodle-style-typography-caption-size);
+    line-height: var(--poodle-typography-caption-lineHeightRatio);
   }
 
   .poodle-detail-item[data-presentation="surface"][data-layout="stacked"] .poodle-detail-item__value {
-    font-size: 1rem;
-    font-weight: 600;
+    font-size: var(--poodle-typography-heading-size);
+    font-weight: var(--poodle-typography-font-weight-semibold);
   }
 
   .poodle-detail-item[data-density="compact"] {
@@ -230,12 +230,12 @@
     }
 
     .poodle-detail-item__label {
-      font-size: 0.75rem;
-      line-height: 1.35;
+      font-size: var(--poodle-style-typography-caption-size);
+      line-height: var(--poodle-typography-caption-lineHeightRatio);
     }
 
     .poodle-detail-item__value {
-      font-size: 0.9375rem;
-      line-height: 1.4;
+      font-size: var(--poodle-style-typography-body-size);
+      line-height: var(--poodle-style-typography-leading-normal);
     }
   }

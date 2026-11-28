@@ -5,9 +5,9 @@
   .poodle-log-list {
     display: flex;
     flex-direction: column;
-    border: 0.0625rem solid var(--poodle-style-surface-border, var(--poodle-color-border-subtle));
+    border: 0.0625rem solid var(--poodle-style-surface-border);
     border-radius: var(--poodle-radius-surface);
-    background: var(--poodle-recipe-log-list-fill, var(--poodle-style-surface-fill, var(--poodle-color-background-panel)));
+    background: var(--poodle-recipe-log-list-fill, var(--poodle-style-surface-fill));
     overflow: hidden;
     position: relative;
   }
@@ -51,7 +51,7 @@
     align-items: center;
     gap: 0.25rem;
     padding: 0.1875rem 0.5rem;
-    border: 0.0625rem solid var(--poodle-style-control-border, var(--poodle-color-border-default));
+    border: 0.0625rem solid var(--poodle-style-control-border);
     border-radius: var(--poodle-radius-control);
     background: var(--poodle-recipe-log-list-filter-btn-fill, transparent);
     color: var(--poodle-recipe-log-list-filter-btn-text, var(--poodle-color-text-secondary));
@@ -59,21 +59,21 @@
     font: inherit;
     font-size: var(--poodle-typography-label-size);
     font-family: var(--poodle-typography-code-family);
-    line-height: 1;
+    line-height: var(--poodle-typography-label-lineHeightTight);
   }
 
   .poodle-log-list__filter-btn:hover:not(:disabled) {
-    background: var(--poodle-recipe-log-list-filter-btn-hover-fill, var(--poodle-style-control-fillHover, transparent));
+    background: var(--poodle-recipe-log-list-filter-btn-hover-fill, var(--poodle-style-control-fillHover));
   }
 
   .poodle-log-list__filter-btn:active:not(:disabled) {
-    background: var(--poodle-recipe-log-list-filter-btn-active-fill, var(--poodle-style-control-fillActive, transparent));
+    background: var(--poodle-recipe-log-list-filter-btn-active-fill, var(--poodle-style-control-fillActive));
   }
 
   .poodle-log-list__filter-btn.poodle-active {
-    background: var(--poodle-recipe-log-list-active-filter-btn-fill, var(--poodle-style-selection-itemFill, color-mix(in srgb, var(--poodle-color-accent-base) 16%, transparent)));
-    border-color: var(--poodle-recipe-log-list-active-filter-btn-border, var(--poodle-style-selection-itemBorder, color-mix(in srgb, var(--poodle-color-accent-base) 42%, transparent)));
-    color: var(--poodle-recipe-log-list-active-filter-btn-text, var(--poodle-style-selection-text, var(--poodle-color-text-primary)));
+    background: var(--poodle-recipe-log-list-active-filter-btn-fill, var(--poodle-style-selection-itemFill));
+    border-color: var(--poodle-recipe-log-list-active-filter-btn-border, var(--poodle-style-selection-itemBorder));
+    color: var(--poodle-recipe-log-list-active-filter-btn-text, var(--poodle-style-selection-text));
   }
 
   .poodle-log-list__filter-btn:focus-visible {
@@ -85,9 +85,9 @@
     flex: 1;
     min-width: 10rem;
     padding: 0.1875rem 0.5rem;
-    border: 0.0625rem solid var(--poodle-style-control-border, var(--poodle-color-border-default));
+    border: 0.0625rem solid var(--poodle-style-control-border);
     border-radius: var(--poodle-radius-control);
-    background: var(--poodle-recipe-log-list-search-fill, var(--poodle-style-control-fill, var(--poodle-color-background-surface)));
+    background: var(--poodle-recipe-log-list-search-fill, var(--poodle-style-control-fill));
     color: var(--poodle-recipe-log-list-search-text, var(--poodle-color-text-primary));
     font-size: var(--poodle-typography-label-size);
     font-family: var(--poodle-typography-code-family);
@@ -113,7 +113,7 @@
   }
 
   .poodle-log-list__status--error {
-    color: var(--poodle-recipe-log-list-status--error-text, var(--poodle-color-status-danger, #ef4444));
+    color: var(--poodle-recipe-log-list-status--error-text, var(--poodle-color-status-danger));
   }
 
   .poodle-log-list__audit-entries {
@@ -142,8 +142,8 @@
     justify-content: center;
     border-radius: var(--poodle-radius-pill);
     font-family: var(--poodle-typography-label-family);
-    font-size: 0.75rem;
-    font-weight: 700;
+    font-size: var(--poodle-style-typography-glyph-sm-size);
+    font-weight: var(--poodle-style-typography-emphasis-weight);
     color: var(--poodle-recipe-log-list-audit-icon-text, var(--poodle-color-text-primary));
     background: var(--poodle-recipe-log-list-audit-icon-fill, color-mix(in srgb, var(--poodle-color-border-subtle) 35%, transparent));
   }
@@ -186,7 +186,7 @@
   }
 
   .poodle-log-list__audit-actor {
-    font-weight: 600;
+    font-weight: var(--poodle-typography-font-weight-semibold);
     color: var(--poodle-recipe-log-list-audit-actor-text, var(--poodle-color-text-primary));
   }
 
@@ -202,8 +202,8 @@
 
   .poodle-log-list__audit-time {
     margin-left: auto;
-    color: var(--poodle-recipe-log-list-audit-time-text, var(--poodle-color-text-tertiary, var(--poodle-color-text-secondary)));
-    font-size: 0.8125rem;
+    color: var(--poodle-recipe-log-list-audit-time-text, var(--poodle-color-text-tertiary));
+    font-size: var(--poodle-style-typography-secondary-size);
     white-space: nowrap;
   }
 
@@ -213,7 +213,7 @@
 
   .poodle-log-list__audit-details {
     color: var(--poodle-recipe-log-list-audit-details-text, var(--poodle-color-text-secondary));
-    font-size: 0.875rem;
+    font-size: var(--poodle-typography-body-size);
   }
 
   .poodle-log-list__pagination {
@@ -228,7 +228,7 @@
   .poodle-log-list__pagination-info,
   .poodle-log-list__pagination-page {
     color: var(--poodle-recipe-log-list-pagination-page-text, var(--poodle-color-text-secondary));
-    font-size: 0.8125rem;
+    font-size: var(--poodle-typography-label-size);
   }
 
   .poodle-log-list__pagination-controls {
@@ -251,8 +251,8 @@
     align-items: start;
     padding: 0.5rem 0.875rem;
     font-family: var(--poodle-typography-code-family);
-    font-size: 0.8125rem;
-    line-height: 1.45;
+    font-size: var(--poodle-typography-code-size);
+    line-height: var(--poodle-style-typography-leading-normalLg);
     border-top: 0.0625rem solid color-mix(in srgb, var(--poodle-color-border-subtle) 55%, transparent);
   }
 
@@ -279,7 +279,7 @@
   }
 
   .poodle-log-list__level {
-    font-weight: 700;
+    font-weight: var(--poodle-style-typography-emphasis-weight);
   }
 
   .poodle-log-list__msg {
@@ -303,7 +303,7 @@
     background: var(--poodle-recipe-log-list-scroll-btn-fill, var(--poodle-color-accent-base));
     color: var(--poodle-recipe-log-list-scroll-btn-text, var(--poodle-color-text-onAccent));
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--poodle-style-typography-compactControlLabel-sm-size);
     cursor: pointer;
     box-shadow: var(--poodle-recipe-log-list-scroll-btn-shadow, var(--poodle-elevation-overlay));
   }
