@@ -142,7 +142,7 @@ beyond plain props. Classified in the long-tail sweep.
 
 | Property | Value |
 |----------|-------|
-| `font-size` | `var(--poodle-typography-label-size, 0.75rem)` |
+| `font-size` | `var(--poodle-selection-summary-font-size)` |
 | `padding-bottom` | `0.625rem` |
 
 ### `.selection-summary__chips`
@@ -173,8 +173,8 @@ beyond plain props. Classified in the long-tail sweep.
 | `padding` | `0 var(--poodle-selection-summary-chip-padding-x)` |
 | `border` | `0.0625rem solid transparent` |
 | `border-radius` | `var(--poodle-radius-control)` |
-| `background` | `color-mix(in srgb, var(--poodle-surface, var(--poodle-color-background-surface)) 60%, var(--poodle-color-background-elevated))` |
-| `box-shadow` | `inset 0 0 0 0.0625rem color-mix(in srgb, var(--poodle-color-border-subtle) 70%, transparent)` |
+| `background` | `var(--poodle-recipe-selection-summary-chip-fill, var(--poodle-style-control-fill))` |
+| `box-shadow` | `var(--poodle-recipe-selection-summary-chip-shadow, var(--poodle-style-control-shadow))` |
 | `color` | `var(--poodle-color-text-primary)` |
 | `cursor` | `pointer` |
 | `font` | `inherit` |
@@ -201,10 +201,14 @@ beyond plain props. Classified in the long-tail sweep.
 | `line-height` | `var(--poodle-selection-summary-overflow-line-height)` |
 | `padding` | `0 var(--poodle-selection-summary-overflow-padding-x)` |
 | `border-radius` | `var(--poodle-radius-control)` |
-| `background` | `color-mix(in srgb, var(--poodle-surface, var(--poodle-color-background-surface)) 68%, var(--poodle-color-background-elevated))` |
-| `box-shadow` | `inset 0 0 0 0.0625rem color-mix(in srgb, var(--poodle-color-border-subtle) 60%, transparent)` |
+| `background` | `var(--poodle-recipe-selection-summary-overflow-fill, transparent)` |
+| `box-shadow` | `var(--poodle-recipe-selection-summary-overflow-shadow, var(--poodle-style-control-shadow))` |
 
 ### Size Variants
+
+The root, chips and clear action use the `chipLabel` size scale. The overflow
+count uses `compactControlLabel` for size and `selectionOverflow` for leading.
+The values below show the shipped defaults.
 
 #### `[data-size="xs"]`
 

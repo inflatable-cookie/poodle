@@ -134,6 +134,10 @@
           "color": {
             "$type": "color",
             "$value": "{color.text.secondary}"
+          },
+          "weightStrong": {
+            "$type": "fontWeight",
+            "$value": 650
           }
         },
         "overline": {
@@ -284,6 +288,12 @@
           "letterSpacing": {
             "$type": "dimension",
             "$value": "-0.02em"
+          },
+          "compact": {
+            "size": {
+              "$type": "dimension",
+              "$value": "1rem"
+            }
           }
         },
         "tooltip": {
@@ -1690,6 +1700,264 @@
               "$type": "dimension",
               "$value": "1.125rem"
             }
+          }
+        },
+        "listLeadingLabel": {
+          "xs": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.6875rem"
+            }
+          },
+          "sm": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.75rem"
+            }
+          },
+          "md": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.875rem"
+            }
+          },
+          "lg": {
+            "size": {
+              "$type": "dimension",
+              "$value": "1rem"
+            }
+          },
+          "xl": {
+            "size": {
+              "$type": "dimension",
+              "$value": "1.125rem"
+            }
+          },
+          "compact": {
+            "xs": {
+              "size": {
+                "$type": "dimension",
+                "$value": "0.625rem"
+              }
+            },
+            "sm": {
+              "size": {
+                "$type": "dimension",
+                "$value": "0.75rem"
+              }
+            },
+            "md": {
+              "size": {
+                "$type": "dimension",
+                "$value": "0.8125rem"
+              }
+            },
+            "lg": {
+              "size": {
+                "$type": "dimension",
+                "$value": "0.875rem"
+              }
+            },
+            "xl": {
+              "size": {
+                "$type": "dimension",
+                "$value": "0.9375rem"
+              }
+            }
+          }
+        },
+        "listItemTitle": {
+          "xs": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.75rem"
+            }
+          },
+          "sm": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.8125rem"
+            }
+          },
+          "lg": {
+            "size": {
+              "$type": "dimension",
+              "$value": "1rem"
+            }
+          },
+          "xl": {
+            "size": {
+              "$type": "dimension",
+              "$value": "1.0625rem"
+            }
+          }
+        },
+        "listItemSupporting": {
+          "xs": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.625rem"
+            }
+          },
+          "sm": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.6875rem"
+            }
+          },
+          "md": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.75rem"
+            }
+          },
+          "lg": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.8125rem"
+            }
+          },
+          "xl": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.875rem"
+            }
+          }
+        },
+        "tableBody": {
+          "xs": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.6875rem"
+            }
+          },
+          "sm": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.75rem"
+            }
+          },
+          "md": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.8125rem"
+            }
+          },
+          "lg": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.875rem"
+            }
+          },
+          "xl": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.9375rem"
+            }
+          }
+        },
+        "compactTableHeader": {
+          "xs": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.5625rem"
+            }
+          },
+          "sm": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.625rem"
+            }
+          },
+          "md": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.6875rem"
+            }
+          },
+          "lg": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.75rem"
+            }
+          },
+          "xl": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.8125rem"
+            }
+          }
+        },
+        "selectionOverflow": {
+          "xs": {
+            "lineHeight": {
+              "$type": "dimension",
+              "$value": "1.5rem"
+            }
+          },
+          "sm": {
+            "lineHeight": {
+              "$type": "dimension",
+              "$value": "1.625rem"
+            }
+          },
+          "md": {
+            "lineHeight": {
+              "$type": "dimension",
+              "$value": "2rem"
+            }
+          },
+          "lg": {
+            "lineHeight": {
+              "$type": "dimension",
+              "$value": "2.125rem"
+            }
+          },
+          "xl": {
+            "lineHeight": {
+              "$type": "dimension",
+              "$value": "2.25rem"
+            }
+          }
+        },
+        "panelHeading": {
+          "size": {
+            "$type": "dimension",
+            "$value": "1.125rem"
+          },
+          "compact": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.9375rem"
+            }
+          }
+        },
+        "emptyStateVisual": {
+          "size": {
+            "$type": "dimension",
+            "$value": "1.125rem"
+          },
+          "compact": {
+            "size": {
+              "$type": "dimension",
+              "$value": "0.9375rem"
+            }
+          }
+        },
+        "counter": {
+          "inheritedSize": {
+            "$type": "dimension",
+            "$value": "0.8571em"
+          }
+        },
+        "metaItem": {
+          "inheritedLabelSize": {
+            "$type": "dimension",
+            "$value": "0.6875em"
+          },
+          "inheritedValueSize": {
+            "$type": "dimension",
+            "$value": "1em"
           }
         }
       }

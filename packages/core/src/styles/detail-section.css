@@ -9,9 +9,9 @@
     --poodle-detail-section-body-row-gap: var(--poodle-detail-section-body-gap);
     --poodle-detail-section-body-column-gap: var(--poodle-detail-section-body-gap);
     --poodle-detail-section-item-min: 12rem;
-    --poodle-detail-section-title-weight: 700;
-    --poodle-detail-section-title-size: 1.125rem;
-    --poodle-detail-section-title-line-height: 1.2;
+    --poodle-detail-section-title-weight: var(--poodle-style-typography-emphasis-weight);
+    --poodle-detail-section-title-size: var(--poodle-style-typography-panelHeading-size);
+    --poodle-detail-section-title-line-height: var(--poodle-style-typography-leading-tight);
     --poodle-detail-section-separated-gap: 0;
     --poodle-detail-section-separated-inset: 0;
     display: grid;
@@ -222,17 +222,17 @@
     }
 
     .poodle-detail-section__title {
-      font-size: 0.8125rem;
-      line-height: 1.2;
-      font-weight: 650;
+      font-size: var(--poodle-style-typography-groupLabel-size);
+      line-height: var(--poodle-style-typography-leading-tight);
+      font-weight: var(--poodle-style-typography-groupLabel-weightStrong);
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: var(--poodle-recipe-detail-section-title-text, var(--poodle-color-text-secondary));
     }
 
     .poodle-detail-section__description {
-      font-size: 0.75rem;
-      line-height: 1.35;
+      font-size: var(--poodle-style-typography-caption-size);
+      line-height: var(--poodle-typography-caption-lineHeightRatio);
     }
 
     .poodle-detail-section__body {

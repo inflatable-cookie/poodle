@@ -251,11 +251,11 @@ the table:
 
 | Part | Token | Purpose |
 |------|-------|---------|
-| Table shell | `background-panel`, `border-subtle`, `radius-surface` | table frame |
+| Table shell | `style.surface.fill`, `style.surface.border`, `radius-surface` | table frame |
 | Toolbar | `background-elevated` | toolbar distinction |
 | Header row | `text-secondary`, `background-elevated` | header distinction |
-| Selected row | `accent-base` at 8% | selection emphasis |
-| Hover row | `accent-base` at 5% | hover feedback |
+| Selected row | `style.selection.itemFill` | selection emphasis |
+| Hover row | `style.control.fillHover` | hover feedback |
 | Sort/action buttons | `border-width-focus`, `accent-focusRing` | focus ring |
 
 ### Token Usage — Exact CSS Values
@@ -265,9 +265,9 @@ the table:
 | Property | Value |
 |----------|-------|
 | `overflow` | `auto` |
-| `border` | `0.0625rem solid var(--poodle-color-border-subtle)` |
+| `border` | `0.0625rem solid var(--poodle-style-surface-border)` |
 | `border-radius` | `var(--poodle-radius-surface)` |
-| `background` | `var(--poodle-color-background-panel)` |
+| `background` | `var(--poodle-recipe-data-table-fill, var(--poodle-style-surface-fill))` |
 
 #### `.data-table__toolbar`
 
@@ -289,21 +289,21 @@ the table:
 | `align-items` | `center` |
 | `gap` | `var(--poodle-space-inline-sm)` |
 | `padding` | `var(--poodle-space-control-y) var(--poodle-space-control-x)` |
-| `border` | `0.0625rem solid var(--poodle-color-border-default)` |
+| `border` | `0.0625rem solid var(--poodle-style-control-border)` |
 | `border-radius` | `var(--poodle-radius-control)` |
-| `background` | `var(--poodle-color-background-surface)` |
+| `background` | `var(--poodle-recipe-data-table-toolbar-btn-fill, transparent)` |
 | `color` | `var(--poodle-color-text-secondary)` |
 | `cursor` | `pointer` |
 | `font` | `inherit` |
-| `font-size` | `var(--poodle-typography-label-size)` |
-| `line-height` | `1` |
+| `font-size` | `var(--poodle-recipe-data-table-toolbar-btn-font-size, var(--poodle-data-table-control-type-size))` |
+| `line-height` | `var(--poodle-recipe-data-table-toolbar-btn-line-height, var(--poodle-data-table-control-type-lineHeight))` |
 | `transition` | `background var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard)` |
 
 #### `.data-table__toolbar-btn:hover`
 
 | Property | Value |
 |----------|-------|
-| `background` | `color-mix(in srgb, var(--poodle-color-background-elevated) 72%, transparent)` |
+| `background` | `var(--poodle-recipe-data-table-hover-toolbar-btn-fill, var(--poodle-style-control-fillHover))` |
 
 #### `.data-table__toolbar-btn:focus-visible`
 
@@ -336,14 +336,14 @@ the table:
 | `padding` | `var(--poodle-space-control-y) var(--poodle-space-control-x)` |
 | `border-radius` | `calc(var(--poodle-radius-control) - 0.125rem)` |
 | `cursor` | `pointer` |
-| `font-size` | `var(--poodle-typography-label-size)` |
+| `font-size` | `var(--poodle-recipe-data-table-col-menu-item-font-size, var(--poodle-data-table-control-type-size))` |
 | `color` | `var(--poodle-color-text-primary)` |
 
 #### `.data-table__col-menu-item:hover`
 
 | Property | Value |
 |----------|-------|
-| `background` | `color-mix(in srgb, var(--poodle-color-accent-base) 12%, transparent)` |
+| `background` | `var(--poodle-recipe-data-table-hover-col-menu-item-fill, var(--poodle-style-control-fillHover))` |
 
 #### `table`
 
@@ -380,24 +380,24 @@ the table:
 
 | Property | Value |
 |----------|-------|
-| `color` | `var(--poodle-color-text-secondary)` |
+| `color` | `var(--poodle-recipe-data-table-th-text, var(--poodle-style-typography-tableHeader-color))` |
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `var(--poodle-typography-label-size)` |
-| `font-weight` | `var(--poodle-typography-label-weight)` |
-| `line-height` | `var(--poodle-typography-label-lineHeight)` |
+| `font-size` | `var(--poodle-recipe-data-table-th-font-size, var(--poodle-style-typography-tableHeader-size))` |
+| `font-weight` | `var(--poodle-recipe-data-table-th-font-weight, var(--poodle-style-typography-tableHeader-weight))` |
+| `line-height` | `var(--poodle-recipe-data-table-th-line-height, var(--poodle-style-typography-tableHeader-lineHeight))` |
 | `background` | `color-mix(in srgb, var(--poodle-color-background-elevated) 92%, transparent)` |
 
 #### `tbody tr.selected`
 
 | Property | Value |
 |----------|-------|
-| `background` | `var(--poodle-recipe-data-table-selected-fill, var(--poodle-style-selection-itemFill, color-mix(in srgb, var(--poodle-color-accent-base) 8%, transparent)))` |
+| `background` | `var(--poodle-recipe-data-table-selected-fill, var(--poodle-style-selection-itemFill))` |
 
 #### `tbody tr:hover`
 
 | Property | Value |
 |----------|-------|
-| `background` | `color-mix(in srgb, var(--poodle-color-accent-base) 5%, transparent)` |
+| `background` | `var(--poodle-recipe-data-table-hover-tr-fill, var(--poodle-style-control-fillHover))` |
 
 #### `.data-table__selection`
 
@@ -441,8 +441,8 @@ the table:
 |----------|-------|
 | `color` | `var(--poodle-color-text-secondary)` |
 | `font-family` | `var(--poodle-typography-body-family)` |
-| `font-size` | `var(--poodle-typography-body-size)` |
-| `line-height` | `var(--poodle-typography-body-lineHeight)` |
+| `font-size` | `var(--poodle-recipe-data-table-cell-secondary-font-size, var(--poodle-style-typography-tableSecondary-size))` |
+| `line-height` | `var(--poodle-recipe-data-table-cell-secondary-line-height, var(--poodle-style-typography-tableSecondary-lineHeight))` |
 
 #### `.end-align`
 
@@ -464,29 +464,24 @@ the table:
 |----------|-------|
 | `color` | `var(--poodle-color-text-secondary)` |
 | `font-family` | `var(--poodle-typography-body-family)` |
-| `font-size` | `var(--poodle-typography-body-size)` |
-| `line-height` | `var(--poodle-typography-body-lineHeight)` |
+| `font-size` | `var(--poodle-recipe-data-table-empty-font-size, var(--poodle-style-typography-body-size))` |
+| `line-height` | `var(--poodle-recipe-data-table-empty-line-height, var(--poodle-style-typography-body-lineHeight))` |
 
 ### Size Variants (`[data-size]`)
 
-The default type scale uses untracked, authored-case headers at 13/18, the
-primary row label at 15/20 with weight 600, and row summaries at 13/18.
-Right-aligned cells and pagination numbers use tabular figures. Control
-labels and the limit control follow their size-dependent type roles.
-The following table records the component treatment and the geometry
-shared by both treatments.
+Table headers use the `tableHeader` role. Body cells and their supporting text
+use `tablePrimary` and `tableSecondary`, and the footer uses `caption`.
+Right-aligned cells and pagination numbers use tabular figures. Toolbar,
+column-menu and pagination labels follow `controlLabel` by size. The page
+limit follows `inputText`.
 
-Size scales cell typography, horizontal cell padding, the selection column
-width, the toolbar button typography/padding, and the interactive control
-`min-height`. The `md` base resolves from the default tokens.
-
-| Size | th/td font-size & footer font-size | th/td `padding-inline` | selection `width` | sort/action `min-height` | toolbar-btn font-size | toolbar-btn `padding` | toolbar-btn icon |
-|------|------------------------------------|------------------------|-------------------|--------------------------|-----------------------|-----------------------|------------------|
-| `xs` | `0.6875rem` | `0.5rem` | `2.5rem` | `1.25rem` | `0.6875rem` | `0.1875rem 0.375rem` | `0.75rem` |
-| `sm` | `0.71875rem` | `0.625rem` | `2.75rem` | `1.375rem` | `0.71875rem` | `0.25rem 0.4375rem` | _(base `0.875rem`)_ |
-| `md` | _(base)_ | _(base `var(--poodle-space-panel-x)`)_ | `3.25rem` | `var(--poodle-size-control-height)` | `var(--poodle-typography-label-size)` | `var(--poodle-space-control-y) var(--poodle-space-control-x)` | `0.875rem` |
-| `lg` | `0.8125rem` | `0.875rem` | `3.625rem` | `2.125rem` | `0.8125rem` | `0.375rem 0.625rem` | `1rem` |
-| `xl` | `0.875rem` | `1rem` | `4rem` | `2.25rem` | `0.875rem` | `0.4375rem 0.75rem` | `1.125rem` |
+| Size | th/td `padding-inline` | selection `width` | sort/action `min-height` | toolbar-btn `padding` | toolbar-btn icon |
+|------|------------------------|-------------------|--------------------------|-----------------------|------------------|
+| `xs` | `0.5rem` | `2.5rem` | `1.25rem` | `0.1875rem 0.375rem` | `0.75rem` |
+| `sm` | `0.625rem` | `2.75rem` | `1.375rem` | `0.25rem 0.4375rem` | `0.875rem` |
+| `md` | `var(--poodle-space-panel-x)` | `3.25rem` | `var(--poodle-size-control-height)` | `var(--poodle-space-control-y) var(--poodle-space-control-x)` | `0.875rem` |
+| `lg` | `0.875rem` | `3.625rem` | `2.125rem` | `0.375rem 0.625rem` | `1rem` |
+| `xl` | `1rem` | `4rem` | `2.25rem` | `0.4375rem 0.75rem` | `1.125rem` |
 
 ### Density Variants (`[data-density]`)
 

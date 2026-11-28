@@ -9,15 +9,15 @@
     display: grid;
     gap: var(--poodle-state-tile-gap);
     padding: var(--poodle-state-tile-padding-y) var(--poodle-state-tile-padding-x);
-    border: 0.0625rem solid var(--poodle-style-surface-border, transparent);
+    border: 0.0625rem solid var(--poodle-style-surface-border);
     border-radius: var(--poodle-radius-surface);
-    background: var(--poodle-recipe-metric-tile-fill, var(--poodle-style-surface-fill, color-mix(in srgb, var(--poodle-color-background-surface) 60%, transparent)));
+    background: var(--poodle-recipe-metric-tile-fill, var(--poodle-style-surface-fill));
   }
 
   .poodle-state-tile__label {
     color: var(--poodle-recipe-metric-tile-label-text, var(--poodle-color-text-secondary));
     font-family: var(--poodle-typography-code-family);
-    font-size: 0.75rem;
+    font-size: var(--poodle-style-typography-caption-size);
   }
 
   .poodle-state-tile__body {
@@ -27,7 +27,7 @@
   }
 
   .poodle-state-tile__value {
-    font-size: 1rem;
+    font-size: var(--poodle-style-typography-metricValue-compact-size);
   }
 
   .poodle-state-tile__sparkline {
@@ -41,17 +41,17 @@
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    font-size: 0.75rem;
+    font-size: var(--poodle-style-typography-caption-size);
     font-family: var(--poodle-typography-code-family);
     color: var(--poodle-recipe-metric-tile-trend-text, var(--poodle-color-text-secondary));
   }
 
   .poodle-state-tile__trend[data-trend="up"] {
-    color: var(--poodle-recipe-metric-tile-up-trend-text, var(--poodle-color-status-success, #22c55e));
+    color: var(--poodle-recipe-metric-tile-up-trend-text, var(--poodle-color-status-success));
   }
 
   .poodle-state-tile__trend[data-trend="down"] {
-    color: var(--poodle-recipe-metric-tile-down-trend-text, var(--poodle-color-status-danger, #ef4444));
+    color: var(--poodle-recipe-metric-tile-down-trend-text, var(--poodle-color-status-danger));
   }
 
   .poodle-state-tile__trend[data-trend="flat"] {
@@ -59,8 +59,8 @@
   }
 
   .poodle-state-tile__trend-arrow {
-    font-size: 0.875rem;
-    line-height: 1;
+    font-size: var(--poodle-style-typography-glyph-size);
+    line-height: var(--poodle-style-typography-glyph-lineHeight);
   }
 
   .poodle-state-tile[data-density="compact"] {

@@ -150,9 +150,9 @@ No component-owned events. Action behavior is delegated to slotted children.
 | text-align | `center` |
 | gap | `var(--poodle-space-stack-md)` |
 | padding | `calc(var(--poodle-space-panel-y) * 1.5) var(--poodle-space-panel-x)` |
-| border | `0.0625rem dashed var(--poodle-style-surface-border, var(--poodle-color-border-default))` |
+| border | `0.0625rem dashed var(--poodle-style-surface-border)` |
 | border-radius | `calc(var(--poodle-radius-surface) - 0.125rem)` |
-| background | `var(--poodle-recipe-empty-state-fill, var(--poodle-style-surface-fill, color-mix(in srgb, var(--poodle-color-background-surface) 76%, transparent)))` |
+| background | `var(--poodle-recipe-empty-state-fill, var(--poodle-style-surface-fill))` |
 
 #### Root Variant: `[data-variant="search"]`
 
@@ -178,8 +178,8 @@ No component-owned events. Action behavior is delegated to slotted children.
 | border-radius | `999rem` |
 | background | `color-mix(in srgb, var(--poodle-color-background-panel) 90%, transparent)` |
 | color | `var(--poodle-color-text-secondary)` |
-| font-size | `1.125rem` |
-| font-weight | `600` |
+| font-size | `var(--poodle-style-typography-emptyStateVisual-size)` |
+| font-weight | `var(--poodle-typography-font-weight-semibold)` |
 
 ### Copy (`.empty-state__copy`)
 
@@ -194,8 +194,8 @@ No component-owned events. Action behavior is delegated to slotted children.
 | Property | Value |
 |----------|-------|
 | margin | `0` |
-| font-size | `1.125rem` |
-| line-height | `1.2` |
+| font-size | `var(--poodle-style-typography-panelHeading-size)` |
+| line-height | `var(--poodle-style-typography-leading-tight)` |
 
 ### Copy Message (`.empty-state__copy p`)
 
@@ -203,8 +203,8 @@ No component-owned events. Action behavior is delegated to slotted children.
 |----------|-------|
 | margin | `0` |
 | color | `var(--poodle-color-text-secondary)` |
-| font-size | `0.8125rem` |
-| line-height | `1.5` |
+| font-size | `var(--poodle-style-typography-secondary-size)` |
+| line-height | `var(--poodle-style-typography-leading-relaxed)` |
 
 ### Actions (`.empty-state__actions`)
 
@@ -229,9 +229,9 @@ No component-owned events. Action behavior is delegated to slotted children.
 | Part | Property | Value |
 |------|----------|-------|
 | `.empty-state__visual` | width, height | `1.75rem` |
-| `.empty-state__visual` | font-size | `0.9375rem` |
-| `.empty-state__copy h3` | font-size | `0.9375rem` |
-| `.empty-state__copy p` | font-size | `0.75rem` |
+| `.empty-state__visual` | font-size | `var(--poodle-style-typography-emptyStateVisual-compact-size)` |
+| `.empty-state__copy h3` | font-size | `var(--poodle-style-typography-panelHeading-compact-size)` |
+| `.empty-state__copy p` | font-size | `var(--poodle-style-typography-caption-size)` |
 
 ### Density Adjustments
 

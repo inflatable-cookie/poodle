@@ -28,7 +28,7 @@ Status: detailed contract
 ## 4. Behavior
 
 - lays out children in a wrapping inline row (`display: flex`, `flex-wrap: wrap`,
-  `gap: 0.5rem`, `line-height: 1.4`)
+  `gap: 0.5rem` and the normal leading role)
 - keeps metadata visually grouped but distinct from surrounding header copy
 - inserts a subtle dot separator before a child when `showSeparators` is true —
   separators are per-child opt-in, not blanket "between adjacent items". A child
@@ -90,7 +90,7 @@ beyond plain props. Classified in the long-tail sweep.
 | `align-items` | `center` |
 | `gap` | `0.5rem` |
 | `min-width` | `0` |
-| `line-height` | `1.4` |
+| `line-height` | `var(--poodle-style-typography-leading-normal)` |
 
 ### Separator dot — `> * + [data-separator="true"]::before`
 

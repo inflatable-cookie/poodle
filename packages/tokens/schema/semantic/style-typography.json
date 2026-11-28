@@ -133,6 +133,10 @@
         "color": {
           "$type": "color",
           "$value": "initial"
+        },
+        "weightStrong": {
+          "$type": "fontWeight",
+          "$value": "initial"
         }
       },
       "overline": {
@@ -283,6 +287,12 @@
         "letterSpacing": {
           "$type": "dimension",
           "$value": "initial"
+        },
+        "compact": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
         }
       },
       "tooltip": {
@@ -1689,6 +1699,264 @@
             "$type": "dimension",
             "$value": "initial"
           }
+        }
+      },
+      "listLeadingLabel": {
+        "xs": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "sm": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "md": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "lg": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "xl": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "compact": {
+          "xs": {
+            "size": {
+              "$type": "dimension",
+              "$value": "initial"
+            }
+          },
+          "sm": {
+            "size": {
+              "$type": "dimension",
+              "$value": "initial"
+            }
+          },
+          "md": {
+            "size": {
+              "$type": "dimension",
+              "$value": "initial"
+            }
+          },
+          "lg": {
+            "size": {
+              "$type": "dimension",
+              "$value": "initial"
+            }
+          },
+          "xl": {
+            "size": {
+              "$type": "dimension",
+              "$value": "initial"
+            }
+          }
+        }
+      },
+      "listItemTitle": {
+        "xs": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "sm": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "lg": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "xl": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        }
+      },
+      "listItemSupporting": {
+        "xs": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "sm": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "md": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "lg": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "xl": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        }
+      },
+      "tableBody": {
+        "xs": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "sm": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "md": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "lg": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "xl": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        }
+      },
+      "compactTableHeader": {
+        "xs": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "sm": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "md": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "lg": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "xl": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        }
+      },
+      "selectionOverflow": {
+        "xs": {
+          "lineHeight": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "sm": {
+          "lineHeight": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "md": {
+          "lineHeight": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "lg": {
+          "lineHeight": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        },
+        "xl": {
+          "lineHeight": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        }
+      },
+      "panelHeading": {
+        "size": {
+          "$type": "dimension",
+          "$value": "initial"
+        },
+        "compact": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        }
+      },
+      "emptyStateVisual": {
+        "size": {
+          "$type": "dimension",
+          "$value": "initial"
+        },
+        "compact": {
+          "size": {
+            "$type": "dimension",
+            "$value": "initial"
+          }
+        }
+      },
+      "counter": {
+        "inheritedSize": {
+          "$type": "dimension",
+          "$value": "initial"
+        }
+      },
+      "metaItem": {
+        "inheritedLabelSize": {
+          "$type": "dimension",
+          "$value": "initial"
+        },
+        "inheritedValueSize": {
+          "$type": "dimension",
+          "$value": "initial"
         }
       }
     }

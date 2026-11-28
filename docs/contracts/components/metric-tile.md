@@ -154,9 +154,9 @@ The `buildSparkline()` function generates an SVG `<path>` from data points:
 | display | `grid` |
 | gap | `var(--poodle-space-inline-sm)` |
 | padding | `var(--poodle-space-panel-y) var(--poodle-space-panel-x)` |
-| border | `0.0625rem solid var(--poodle-style-surface-border, transparent)` |
+| border | `0.0625rem solid var(--poodle-style-surface-border)` |
 | border-radius | `var(--poodle-radius-surface)` |
-| background | `var(--poodle-recipe-metric-tile-fill, var(--poodle-style-surface-fill, color-mix(in srgb, var(--poodle-color-background-surface) 60%, transparent)))` |
+| background | `var(--poodle-recipe-metric-tile-fill, var(--poodle-style-surface-fill))` |
 
 ### Density Overrides
 
@@ -172,7 +172,7 @@ The `buildSparkline()` function generates an SVG `<path>` from data points:
 |----------|-------|
 | color | `var(--poodle-color-text-secondary)` |
 | font-family | `var(--poodle-typography-code-family)` |
-| font-size | `0.75rem` |
+| font-size | `var(--poodle-style-typography-caption-size)` |
 
 ### Body `.state-tile__body`
 
@@ -186,7 +186,7 @@ The `buildSparkline()` function generates an SVG `<path>` from data points:
 
 | Property | Value |
 |----------|-------|
-| font-size | `1rem` |
+| font-size | `var(--poodle-style-typography-metricValue-compact-size)` |
 
 ### Sparkline `.state-tile__sparkline`
 
@@ -210,7 +210,7 @@ The `buildSparkline()` function generates an SVG `<path>` from data points:
 | display | `inline-flex` |
 | align-items | `center` |
 | gap | `0.25rem` |
-| font-size | `0.75rem` |
+| font-size | `var(--poodle-style-typography-caption-size)` |
 | font-family | `var(--poodle-typography-code-family)` |
 | color | `var(--poodle-color-text-secondary)` |
 
@@ -226,8 +226,8 @@ The `buildSparkline()` function generates an SVG `<path>` from data points:
 
 | Property | Value |
 |----------|-------|
-| font-size | `0.875rem` |
-| line-height | `1` |
+| font-size | `var(--poodle-style-typography-glyph-size)` |
+| line-height | `var(--poodle-style-typography-glyph-lineHeight)` |
 
 ### Trend Icon Mapping
 

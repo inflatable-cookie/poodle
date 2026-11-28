@@ -78,10 +78,10 @@ beyond plain props. Classified in the long-tail sweep.
 |----------|-------|
 | `color` | `var(--poodle-color-text-secondary)` |
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `0.6875rem` |
+| `font-size` | `var(--poodle-typography-caption-size)` |
 | `font-weight` | `var(--poodle-typography-label-weight)` |
 | `letter-spacing` | `0.08em` |
-| `line-height` | `1` |
+| `line-height` | `var(--poodle-typography-label-lineHeightTight)` |
 | `text-transform` | `uppercase` |
 
 ### `.meta-item__value`
@@ -93,16 +93,16 @@ beyond plain props. Classified in the long-tail sweep.
 | `gap` | `0.375rem` |
 | `color` | `var(--poodle-color-text-primary)` |
 | `font-family` | `var(--poodle-typography-body-family)` |
-| `font-size` | `0.875rem` |
-| `line-height` | `1.4` |
+| `font-size` | `var(--poodle-typography-body-size)` |
+| `line-height` | `var(--poodle-style-typography-leading-normal)` |
 
 When `typography="inherit"`:
 
 | Property | Value |
 |----------|-------|
 | `gap` | `0.375em` |
-| label `font-size` | `0.6875em` |
-| value `font-size` | `1em` |
+| label `font-size` | `var(--poodle-style-typography-metaItem-inheritedLabelSize)` |
+| value `font-size` | `var(--poodle-style-typography-metaItem-inheritedValueSize)` |
 | behavior | proportional-inherit rule from `docs/knowledge/contracts/working-rules.md` |
 
 ## 8. Runtime Notes

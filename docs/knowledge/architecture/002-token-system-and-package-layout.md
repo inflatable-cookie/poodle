@@ -124,7 +124,11 @@ and agent surfaces add `mediaEyebrow`, `mediaTitle`, `mediaBody`,
 `mediaTime`, and `thumbnailTitle`; the `glyph.media` size; `agentText`,
 `messageText`, `composerText`, and `questionPrompt`; and `pickerTrigger`.
 Callout takes `noticeIcon`, `noticeTitle`, and `noticeBody` for its size
-variants. Density controls spacing.
+variants. Data and list surfaces add `tableBody` and `compactTableHeader`
+for Table, `listItemTitle`, `listItemSupporting`, and `listLeadingLabel` for
+ListCard, and `selectionOverflow` for the overflow count’s leading. Panel
+headings, empty-state visuals, compact metric values, and inherited metadata
+and counters have roles at their existing sizes. Density controls spacing.
 
 The style supplies system sans and mono for the legacy per-role family tokens.
 The generated CSS gives those aliases zero-specificity defaults at the
