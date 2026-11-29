@@ -1542,9 +1542,19 @@ const installedSourcePlant = await expectedFailure(
   },
 );
 
+// A valid package manifest whose only release-sensitive field is its version.
+function validJsManifest(version: string): string {
+  return `${JSON.stringify(
+    { name: "@inflatable-cookie/poodle-core", version, private: false, type: "module" },
+    null,
+    2,
+  )}\n`;
+}
+
 async function scopeFalsificationPlant(
   mode: InstalledScopeMode = "strict",
   forbiddenPath = [".github", "workflows", "release.yml"].join("/"),
+  contents: { base?: string; proof?: string } = {},
 ): Promise<void> {
   const plantRoot = mkdtempSync(join(runRoot, "scope-plant-"));
   try {
@@ -1558,6 +1568,10 @@ async function scopeFalsificationPlant(
       repoRoot,
     );
     await Bun.write(join(plantRoot, "README.md"), "scope base\n");
+    if (contents.base !== undefined) {
+      mkdirSync(join(plantRoot, ...forbiddenPath.split("/").slice(0, -1)), { recursive: true });
+      await Bun.write(join(plantRoot, forbiddenPath), contents.base);
+    }
     await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
     await run(["git", "-C", plantRoot, "commit", "--quiet", "-m", "scope base"], repoRoot);
     const plantBaseCommit = requireExactCommit(
@@ -1568,7 +1582,7 @@ async function scopeFalsificationPlant(
       join(plantRoot, ...forbiddenPath.split("/").slice(0, -1)),
       { recursive: true },
     );
-    await Bun.write(join(plantRoot, forbiddenPath), "name: planted\n");
+    await Bun.write(join(plantRoot, forbiddenPath), contents.proof ?? "name: planted\n");
     await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
     await run(
       ["git", "-C", plantRoot, "commit", "--quiet", "-m", "scope forbidden mutation"],
@@ -2251,7 +2265,16 @@ const falsificationReceipts = [
     () => scopeFalsificationPlant("ordinary"),
   ),
   await expectedFailure(
-    "ordinary scope rejects a version surface",
+    "ordinary scope rejects a version change in a valid manifest",
+    "forbidden version surface: packages/core/package.json",
+    () =>
+      scopeFalsificationPlant("ordinary", "packages/core/package.json", {
+        base: validJsManifest("0.3.0"),
+        proof: validJsManifest("0.4.0"),
+      }),
+  ),
+  await expectedFailure(
+    "ordinary scope fails closed on an added unparsable manifest",
     "forbidden version surface: packages/core/package.json",
     () => scopeFalsificationPlant("ordinary", "packages/core/package.json"),
   ),
