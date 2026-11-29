@@ -9,6 +9,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, basename } from "node:path";
@@ -1154,6 +1155,16 @@ await Bun.write(
 
 await run(["bun", "install", "--ignore-scripts"], consumerRoot);
 
+function assertInstalledRootOutsideSource(
+  installedRoot: string,
+  sourceRoot: string,
+  packageName: string,
+): void {
+  if (installedRoot === sourceRoot || installedRoot.startsWith(`${sourceRoot}/`)) {
+    throw new Error(`${packageName} resolved to sibling source: ${installedRoot}`);
+  }
+}
+
 for (const packageEntry of packages) {
   const installedManifestPath = join(
     consumerRoot,
@@ -1163,14 +1174,7 @@ for (const packageEntry of packages) {
   );
   const installedRoot = realpathSync(resolve(installedManifestPath, ".."));
   const sourceRoot = realpathSync(join(repoRoot, packageEntry.directory));
-  if (
-    installedRoot === sourceRoot ||
-    installedRoot.startsWith(`${sourceRoot}/`)
-  ) {
-    throw new Error(
-      `${packageEntry.name} resolved to sibling source: ${installedRoot}`,
-    );
-  }
+  assertInstalledRootOutsideSource(installedRoot, sourceRoot, packageEntry.name);
   const installedManifest = readFileSync(installedManifestPath, "utf8");
   if (installedManifest.includes("workspace:")) {
     throw new Error(
@@ -1290,6 +1294,8 @@ if (clientSsrResult.exitCode !== 0 || !clientSsrResult.stdout.includes("expected
   );
 }
 
+// Svelte 5.38.6 lacks the runtime export that the 5.56.8 compiled client calls.
+const BELOW_FLOOR_RUNTIME_SIGNATURE = "$.delegated is not a function";
 const belowFloorRoot = join(runRoot, "below-floor");
 mkdirSync(belowFloorRoot);
 await Bun.write(
@@ -1309,27 +1315,36 @@ await Bun.write(
   }, null, 2)}\n`,
 );
 const belowFloorInstall = await runResult(["bun", "install", "--ignore-scripts"], belowFloorRoot);
-let belowFloorFailure = portable(`${belowFloorInstall.stdout}${belowFloorInstall.stderr}`);
-if (belowFloorInstall.exitCode === 0) {
-  // Bun's peer solver prefers the package's declared floor. Re-pin the
-  // disposable consumer after installation so this negative really runs the
-  // named below-floor runtime rather than a peer-compatible substitution.
-  await run(["bun", "add", "--exact", "--no-save", "svelte@5.38.6"], belowFloorRoot);
-  const installedSvelteVersion = JSON.parse(
-    readFileSync(join(belowFloorRoot, "node_modules/svelte/package.json"), "utf8"),
-  ) as { version?: string };
-  if (installedSvelteVersion.version !== "5.38.6") {
-    throw new Error(
-      `below-floor consumer resolved Svelte ${installedSvelteVersion.version ?? "missing"}`,
-    );
-  }
-  const belowFloorProbe = join(belowFloorRoot, "probe.mjs");
-  await Bun.write(
-    belowFloorProbe,
-    `import { Window } from "happy-dom";
+if (belowFloorInstall.exitCode !== 0) {
+  throw new Error(
+    `below-floor consumer did not install, so no runtime floor was tested:\n${portable(
+      `${belowFloorInstall.stdout}${belowFloorInstall.stderr}`,
+    )}`,
+  );
+}
+// Bun's peer solver prefers the package's declared floor. Re-pin the
+// disposable consumer after installation so this negative really runs the
+// named below-floor runtime rather than a peer-compatible substitution.
+await run(["bun", "add", "--exact", "--no-save", "svelte@5.38.6"], belowFloorRoot);
+const installedSvelteVersion = JSON.parse(
+  readFileSync(join(belowFloorRoot, "node_modules/svelte/package.json"), "utf8"),
+) as { version?: string };
+if (installedSvelteVersion.version !== "5.38.6") {
+  throw new Error(
+    `below-floor consumer resolved Svelte ${installedSvelteVersion.version ?? "missing"}`,
+  );
+}
+// The probe exits 0 only when Svelte 5.38.6 runs the 5.56.8 compiled client.
+// It exits 1 with the runtime error otherwise, and the harness accepts only
+// the known missing-runtime-export signature as the floor failure.
+const belowFloorProbe = join(belowFloorRoot, "probe.mjs");
+await Bun.write(
+  belowFloorProbe,
+  `import { Window } from "happy-dom";
 const window = new Window();
 Object.assign(globalThis, { window, document: window.document });
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: window.navigator });
+Object.defineProperty(globalThis, "getComputedStyle", { configurable: true, value: window.getComputedStyle.bind(window) });
 for (const name of ["Element", "HTMLElement", "SVGElement", "Node", "Text", "Comment", "Document", "DocumentFragment", "HTMLInputElement", "HTMLButtonElement", "HTMLSelectElement", "HTMLDivElement", "HTMLTextAreaElement", "Event", "CustomEvent", "KeyboardEvent", "FocusEvent", "PointerEvent", "DOMRect", "MutationObserver", "ResizeObserver"]) {
   Object.defineProperty(globalThis, name, { configurable: true, value: window[name] });
 }
@@ -1338,23 +1353,26 @@ try {
   const { default: Select } = await import("@inflatable-cookie/poodle-svelte/Select.svelte");
   mount(Select, { target: document.body, props: { native: false, options: [] } });
   document.querySelector("button")?.dispatchEvent(new Event("click", { bubbles: true }));
-  throw new Error("Svelte 5.38.6 unexpectedly executed the 5.56.8 compiled client");
+  process.stdout.write("below-floor client executed\\n");
 } catch (error) {
-  if (String(error).includes("unexpectedly executed")) throw error;
   process.stderr.write(String(error));
   process.exitCode = 1;
 }
 `,
+);
+const belowFloorProbeResult = await runResult(["node", "--conditions=browser", belowFloorProbe], belowFloorRoot, {
+  NODE_OPTIONS: `--import ${cssRegister}`,
+});
+const belowFloorOutput = portable(`${belowFloorProbeResult.stdout}${belowFloorProbeResult.stderr}`);
+if (belowFloorProbeResult.exitCode === 0) {
+  throw new Error(
+    `Svelte below-floor negative did not fail: 5.38.6 executed the 5.56.8 compiled client:\n${belowFloorOutput}`,
   );
-  const belowFloorProbeResult = await runResult(["node", "--conditions=browser", belowFloorProbe], belowFloorRoot, {
-    NODE_OPTIONS: `--import ${cssRegister}`,
-  });
-  if (belowFloorProbeResult.exitCode === 0) {
-    throw new Error("Svelte below-floor negative did not fail visibly");
-  }
-  belowFloorFailure = portable(`${belowFloorProbeResult.stdout}${belowFloorProbeResult.stderr}`);
 }
-if (!belowFloorFailure) throw new Error("Svelte below-floor negative produced no failure evidence");
+if (!belowFloorOutput.includes(BELOW_FLOOR_RUNTIME_SIGNATURE)) {
+  throw new Error(`Svelte below-floor negative failed for an unexpected reason:\n${belowFloorOutput}`);
+}
+const belowFloorFailure = belowFloorOutput;
 
 const missingMarkedRoot = join(runRoot, "missing-marked");
 mkdirSync(missingMarkedRoot);
@@ -1487,30 +1505,42 @@ if (
   );
 }
 
-const installedSourcePlant = (() => {
-  const sourceRoot = realpathSync(join(repoRoot, packages[0].directory));
-  try {
-    const installedRoot = sourceRoot;
-    if (installedRoot === sourceRoot || installedRoot.startsWith(`${sourceRoot}/`)) {
-      throw new Error("installed package resolved to sibling source");
-    }
-  } catch (error) {
-    return { oracle: "installed archive must not resolve to source", failed: true, receipt: String(error) };
-  }
-  throw new Error("source-resolution falsification plant did not fail");
-})();
-
+// A negative passes only when its plant is rejected with the named diagnostic.
+// Any other error, including the plant's own "guard accepted" error, fails.
 async function expectedFailure(
   oracle: string,
+  rejects: string,
   plant: () => void | Promise<void>,
 ): Promise<Record<string, unknown>> {
+  let rejected = false;
+  let receipt = "";
   try {
     await plant();
   } catch (error) {
-    return { oracle, failed: true, receipt: String(error) };
+    rejected = true;
+    receipt = String(error);
   }
-  throw new Error(`${oracle} falsification plant did not fail`);
+  if (!rejected) {
+    throw new Error(`${oracle} falsification plant did not fail`);
+  }
+  if (!receipt.includes(rejects)) {
+    throw new Error(`${oracle} failed for the wrong reason; expected "${rejects}" in:\n${receipt}`);
+  }
+  return { oracle, failed: true, receipt };
 }
+
+const installedSourcePlant = await expectedFailure(
+  "installed archive must not resolve to source",
+  "resolved to sibling source",
+  () => {
+    const sourceRoot = realpathSync(join(repoRoot, packages[0].directory));
+    const plantRoot = mkdtempSync(join(runRoot, "source-resolution-plant-"));
+    const linkedPackage = join(plantRoot, "node_modules", ...packages[0].name.split("/"));
+    mkdirSync(dirname(linkedPackage), { recursive: true });
+    symlinkSync(sourceRoot, linkedPackage, "dir");
+    assertInstalledRootOutsideSource(realpathSync(linkedPackage), sourceRoot, packages[0].name);
+  },
+);
 
 async function scopeFalsificationPlant(
   mode: InstalledScopeMode = "strict",
@@ -2201,140 +2231,163 @@ const falsificationReceipts = [
       ...(packedTreeReorderProof.expectedFailures ?? []),
     ]),
   },
-  ...(certificationRun && receiptText && receiptSha256
-    ? [
-        await expectedFailure("receipt identity changes when evidence is edited", () => {
-          const editedReceipt = receiptText.replace('"schemaVersion": 1', '"schemaVersion": 2');
-          if (createHash("sha256").update(editedReceipt).digest("hex") === receiptSha256) {
-            throw new Error("edited receipt retained the certified identity");
-          }
-          throw new Error("edited receipt hash differs from the certified identity");
-        }),
-      ]
-    : []),
-  await expectedFailure("canonical roster denominator rejects a 175-name plant", () => {
-    const svelteSource = readFileSync(join(repoRoot, "packages/svelte/components/src/index.ts"), "utf8");
-    const reactSource = readFileSync(join(repoRoot, "packages/react/components/src/index.ts"), "utf8");
-    buildWebPackageRoster(roster.frozenNames.slice(1), svelteSource, reactSource);
-  }),
+  await expectedFailure(
+    "canonical roster denominator rejects a 176-name plant",
+    "Frozen roster denominator changed: expected 177, found 176",
+    () => {
+      const svelteSource = readFileSync(join(repoRoot, "packages/svelte/components/src/index.ts"), "utf8");
+      const reactSource = readFileSync(join(repoRoot, "packages/react/components/src/index.ts"), "utf8");
+      buildWebPackageRoster(roster.frozenNames.slice(1), svelteSource, reactSource);
+    },
+  ),
   await expectedFailure(
     "certification scope rejects a real workflow mutation",
+    ".github/workflows/release.yml: workflow surfaces require an approved lane",
     scopeFalsificationPlant,
   ),
   await expectedFailure(
     "ordinary scope rejects a real workflow mutation",
+    ".github/workflows/release.yml: workflow surfaces require an approved lane",
     () => scopeFalsificationPlant("ordinary"),
   ),
   await expectedFailure(
     "ordinary scope rejects a version surface",
+    "forbidden version surface: packages/core/package.json",
     () => scopeFalsificationPlant("ordinary", "packages/core/package.json"),
   ),
   await expectedFailure(
     "ordinary scope rejects a release surface",
+    "forbidden release surface: CHANGELOG.md",
     () => scopeFalsificationPlant("ordinary", "CHANGELOG.md"),
   ),
   await expectedFailure(
     "ordinary changelog maintenance rejects a semantic entry mutation",
+    "forbidden release surface: CHANGELOG.md",
     () => ordinaryChangelogMaintenanceFalsificationPlant("semantic-entry"),
   ),
   await expectedFailure(
     "ordinary changelog maintenance rejects a mixed range",
+    "forbidden release surface: CHANGELOG.md",
     () => ordinaryChangelogMaintenanceFalsificationPlant("mixed-range"),
   ),
   await expectedFailure(
     "ordinary scope rejects a registry surface",
+    "forbidden registry surface: scripts/publish/release.ts",
     () => scopeFalsificationPlant("ordinary", "scripts/publish/release.ts"),
   ),
   await expectedFailure(
     "ordinary scope rejects a Cargo package version mutation",
+    "forbidden version surface: packages/gpui/node-backend/Cargo.toml",
     () => ordinaryCargoScopeFalsificationPlant("version"),
   ),
   await expectedFailure(
     "ordinary scope rejects Cargo publication content",
+    "forbidden registry surface: packages/gpui/node-backend/Cargo.toml",
     () => ordinaryCargoScopeFalsificationPlant("publish"),
   ),
   await expectedFailure(
     "ordinary scope rejects Cargo registry content",
+    "forbidden registry surface: packages/gpui/node-backend/Cargo.toml",
     () => ordinaryCargoScopeFalsificationPlant("registry"),
   ),
   await expectedFailure(
     "ordinary scope rejects Cargo source replacement",
+    "forbidden registry surface: packages/gpui/node-backend/Cargo.toml",
     () => ordinaryCargoScopeFalsificationPlant("source"),
   ),
   await expectedFailure(
     "ordinary scope rejects Cargo patch content",
+    "forbidden registry surface: packages/gpui/node-backend/Cargo.toml",
     () => ordinaryCargoScopeFalsificationPlant("patch"),
   ),
   await expectedFailure(
     "ordinary scope rejects Cargo replace content",
+    "forbidden registry surface: packages/gpui/node-backend/Cargo.toml",
     () => ordinaryCargoScopeFalsificationPlant("replace"),
   ),
   await expectedFailure(
     "candidate scope rejects an unauthorized source path",
+    "paths outside writable allowlist: packages/core/src/unauthorized.ts",
     () => scopeFalsificationPlant(G16_054_CANDIDATE_SCOPE_MODE, "packages/core/src/unauthorized.ts"),
   ),
   await expectedFailure(
     "candidate scope rejects a workflow transport mutation",
+    ".github/workflows/release.yml: workflow surfaces require an approved lane",
     () => scopeFalsificationPlant(G16_054_CANDIDATE_SCOPE_MODE, ".github/workflows/release.yml"),
   ),
   await expectedFailure(
     "candidate scope rejects a publish transport mutation",
+    "forbidden registry surface: scripts/publish/release.ts",
     () => scopeFalsificationPlant(G16_054_CANDIDATE_SCOPE_MODE, "scripts/publish/release.ts"),
   ),
   await expectedFailure(
     "candidate scope rejects Cargo publish content in an allowed manifest",
+    "Cargo publication/registry/source content in packages/contracts/tokens/Cargo.toml: publish = false, publish = true",
     () => candidateCargoScopeFalsificationPlant("publish"),
   ),
   await expectedFailure(
     "candidate scope rejects Cargo registry content in an allowed manifest",
+    'Cargo publication/registry/source content in packages/contracts/tokens/Cargo.toml: registry = "https://registry.example.invalid"',
     () => candidateCargoScopeFalsificationPlant("registry"),
   ),
   await expectedFailure(
     "candidate scope rejects retargeted intra-repository Cargo requirements",
+    "unauthorized Cargo manifest change in packages/contracts/tokens/Cargo.toml",
     () => candidateCargoScopeFalsificationPlant("retargeted-requirement"),
   ),
   await expectedFailure(
     "candidate scope rejects the evidence head as the candidate source",
+    "candidate scope requires the certified source to be the direct one-commit child of",
     candidateEvidenceHeadFalsificationPlant,
   ),
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects a workflow transport mutation",
+    ".github/workflows/release.yml: workflow surfaces require an approved lane",
     () => scopeFalsificationPlant(G18_006_CANDIDATE_SCOPE_MODE, ".github/workflows/release.yml"),
   ),
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects a publish transport mutation",
+    "forbidden registry surface: scripts/publish/release.ts",
     () => scopeFalsificationPlant(G18_006_CANDIDATE_SCOPE_MODE, "scripts/publish/release.ts"),
   ),
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects a registry transport mutation",
+    "forbidden registry surface: .npmrc",
     () => scopeFalsificationPlant(G18_006_CANDIDATE_SCOPE_MODE, ".npmrc"),
   ),
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects React admission",
+    "unauthorized packages/react/components/package.json changes: private",
     () => closedCandidateScopePlant("react-admission", G18_006_CANDIDATE_SCOPE_MODE),
   ),
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects later release-input drift",
+    "closed candidate scope requires exactly one frozen 0.4.0 release-input commit",
     () => closedCandidateScopePlant("later-input-drift", G18_006_CANDIDATE_SCOPE_MODE),
   ),
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects misbound evidence",
+    "closed candidate scope rejected evidence docs/evidence/nucleus/nucleus-parity-manifest.json bound to",
     () => closedCandidateScopePlant("evidence-misbound", G18_006_CANDIDATE_SCOPE_MODE),
   ),
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects a stale internal JS dependency",
+    "requires internal JS dependency dependencies:@inflatable-cookie/poodle-core in packages/svelte/components/package.json to move 0.3.0 -> 0.4.0",
     () => closedCandidateScopePlant("stale-js-dependency", G18_006_CANDIDATE_SCOPE_MODE),
   ),
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects an arbitrary internal JS dependency",
+    "requires internal JS dependency dependencies:@inflatable-cookie/poodle-core in packages/react/components/package.json to move 0.3.0 -> 0.4.0",
     () => closedCandidateScopePlant("arbitrary-js-dependency", G18_006_CANDIDATE_SCOPE_MODE),
   ),
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects a stale Cargo requirement",
+    "requires intra-repository Cargo requirement poodle-ir in [dependencies] of packages/contracts/tokens/Cargo.toml to move 0.3.0 -> 0.4.0",
     () => closedCandidateScopePlant("stale-cargo-requirement", G18_006_CANDIDATE_SCOPE_MODE),
   ),
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects a stale runtime requirement shadowed by a dev-dependency",
+    "requires intra-repository Cargo requirement poodle-ir in [dependencies] of packages/contracts/tokens/Cargo.toml to move 0.3.0 -> 0.4.0",
     () =>
       closedCandidateScopePlant("shadowed-cargo-requirement", G18_006_CANDIDATE_SCOPE_MODE),
   ),

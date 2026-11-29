@@ -251,8 +251,8 @@ pub struct ParityHarness {
     /// Visual gate tiers with explicit axes (`SHELL-09`; `test/visual/config.ts`
     /// `AXIS_TIER_SLUGS`).
     pub visual_gates: Vec<VisualGate>,
-    /// Whether the native visual baseline gate is required (`SHELL-09`;
-    /// `test/native-visual/config.ts`).
+    /// Native visual baseline flag (`SHELL-09`). No gate reads it: the native
+    /// visual gate was removed (poodle#233). Codegen still emits it.
     pub native_visual_baseline: bool,
 }
 
