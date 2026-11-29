@@ -7,6 +7,51 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-29
+
+Coordinated npm/web and native patch release. The default look doesn't change.
+Native consumers must move to GPUI 1.30.x. Consumer steps are in the
+[0.5.1 release notes](docs/release-notes/0.5.1.md).
+
+### Breaking
+
+- **GPUI 1.30.x (native only).** `poodle-gpui-node-backend` declares
+  `gpui-unofficial` `~1.30.2` instead of `=1.22.0`. An application must resolve
+  the same GPUI as the backend, so move to a matching 1.30.x and lock your own
+  exact version.
+- **Rust floor (native only).** `poodle-gpui-node-backend` needs Rust 1.98; the
+  other public crates, including `poodle-gpui`, declare 1.97.1 (was 1.95).
+
+### Added
+
+- `--poodle-style-typography-*` roles in the CSS, TypeScript and Rust tokens for
+  the type that component styles used to set as literals.
+
+### Changed
+
+- Component styles drop fallback values that could never apply with the base
+  token stylesheet loaded, and read font size, weight and line height from type
+  roles at the same values. The default look doesn't change. A custom token setup
+  that skips the base token stylesheet can lose more fills and type styling.
+- `@inflatable-cookie/poodle-react` (private, unpublished) declares `react` and
+  `react-dom` peers `>=18 <20` (was `>=18`), the majors it is tested on.
+- Contributors and CI use Bun 1.4.5 from `packageManager` and Rust 1.100.0.
+  Bun 1.4.0 to 1.4.2 refuse nested `file:` dependencies.
+- Declaration packaging uses `@sveltejs/package` 3, which needs Node 22 or later.
+  The emitted Svelte declarations are unchanged.
+- Internal Rust dependencies move to `jsonschema` 0.63 and `sha2` 0.11.
+
+### Removed
+
+- Component-local variables that no longer had an effect with the base token
+  stylesheet loaded: three on DataTable, ten on PageHeader, four on SidebarNav
+  and two on TextInput. The release notes list them.
+
+### Fixed
+
+- `MarkdownRenderer` reads the same prose size roles as the Markdown editor
+  preview.
+
 ## [0.5.0] - 2026-11-28
 
 Coordinated npm/web and native release. The low-noise style is the default and
@@ -1046,3 +1091,4 @@ supersedes `0.4.3`, which was never published.
 [0.4.15]: docs/release-notes/0.4.15.md
 [0.4.16]: docs/release-notes/0.4.16.md
 [0.5.0]: docs/release-notes/0.5.0.md
+[0.5.1]: docs/release-notes/0.5.1.md

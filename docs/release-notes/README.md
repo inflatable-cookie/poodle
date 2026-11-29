@@ -20,6 +20,9 @@ exists yet.
 
 ## Versions
 
+- [0.5.1](0.5.1.md) — 2026-11-29 — **breaking (native only):** GPUI moves to
+  1.30.x and the Rust floor rises. Web: new type-role tokens and style cleanup,
+  default look unchanged.
 - [0.5.0](0.5.0.md) — 2026-11-28 — **breaking:** the low-noise style is the
   default and `quiet` is removed, `splitTokenInput` takes a separator list, and
   the native Jetstream backend is gone. Consumer migration steps are in the note.
