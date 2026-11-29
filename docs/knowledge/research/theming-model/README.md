@@ -68,10 +68,12 @@ The role mapping study (poodle#228) asked how the resolver's roles feed the
   Solarized Light.
 - D4: `border.default` equals `border.subtle`; the two tiers merge.
 - D5: the unthemed `:root` is the Iceberg preset.
-- `--poodle-contrast` is removed in the same release that switches built-in
-  themes to resolved colours, with a release note for Bovine desktop and Finch.
+- `--poodle-contrast` stays as a user preference (Tom, 2026-11-29, correcting
+  the earlier removal). It is recentred: at 0.5 a theme renders exactly as
+  designed, 1 doubles the layer separation and 0 flattens it, on top of each
+  preset's design-time contrast input. Today 0.5 halves the steps.
 
-D5 and the contrast removal are not implemented yet. The implemented mapping
+D5 and the contrast recentring are not implemented yet. The implemented mapping
 is in [architecture 015](../../architecture/015-theme-resolution.md#token-mapping).
 
 ## What the study did not verify
