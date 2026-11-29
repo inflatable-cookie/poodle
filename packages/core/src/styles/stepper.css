@@ -237,8 +237,8 @@
 
 .poodle-stepper__step[data-status="complete"] .poodle-stepper__marker,
 .poodle-stepper__step[data-status="running"] .poodle-stepper__marker {
-  border-color: var(--poodle-color-accent-base);
-  color: var(--poodle-color-accent-base);
+  border-color: var(--poodle-color-accent-line);
+  color: var(--poodle-color-accent-text);
 }
 
 /* The current marker is the selection indicator. Complete and running keep the

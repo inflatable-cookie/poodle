@@ -45,7 +45,7 @@
 
 .poodle-update-center__ring-fill {
   fill: none;
-  stroke: var(--poodle-recipe-update-center-ring-fill, var(--poodle-color-accent-base));
+  stroke: var(--poodle-recipe-update-center-ring-fill, var(--poodle-color-accent-line));
   stroke-width: 2;
   stroke-linecap: round;
   transform: rotate(-90deg);
@@ -130,7 +130,7 @@
 }
 
 .poodle-update-status[data-tone="danger"] .poodle-update-status__title {
-  color: var(--poodle-color-text-danger, var(--poodle-color-status-danger));
+  color: var(--poodle-color-status-danger);
 }
 
 .poodle-update-status[data-tone="warning"] .poodle-update-status__title {

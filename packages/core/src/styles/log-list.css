@@ -157,7 +157,7 @@
   .poodle-log-list__audit-icon[data-action-type="update"],
   .poodle-log-list__audit-icon[data-action-type="upload"] {
     background: var(--poodle-recipe-log-list-update-upload-audit-icon-fill, color-mix(in srgb, var(--poodle-color-accent-base) 18%, transparent));
-    color: var(--poodle-recipe-log-list-update-upload-audit-icon-text, var(--poodle-color-accent-base));
+    color: var(--poodle-recipe-log-list-update-upload-audit-icon-text, var(--poodle-color-accent-text));
   }
 
   .poodle-log-list__audit-icon[data-action-type="delete"] {

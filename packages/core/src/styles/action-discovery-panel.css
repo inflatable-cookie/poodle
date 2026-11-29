@@ -120,7 +120,7 @@
 
   .poodle-action-discovery-panel__badge {
     background: var(--poodle-recipe-action-discovery-panel-badge-fill, color-mix(in srgb, var(--poodle-color-accent-base) 16%, transparent));
-    color: var(--poodle-recipe-action-discovery-panel-badge-text, var(--poodle-color-accent-base));
+    color: var(--poodle-recipe-action-discovery-panel-badge-text, var(--poodle-color-accent-text));
   }
 
   .poodle-action-discovery-panel__kbd {

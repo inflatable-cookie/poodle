@@ -263,7 +263,7 @@
   }
 
   .poodle-md-prose a {
-    color: var(--poodle-recipe-markdown-editor-preview-link-text, var(--poodle-color-accent-base));
+    color: var(--poodle-recipe-markdown-editor-preview-link-text, var(--poodle-color-accent-text));
     text-decoration: underline;
   }
 

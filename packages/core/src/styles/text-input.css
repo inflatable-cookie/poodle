@@ -49,7 +49,7 @@
   }
 
   .poodle-text-input[data-validation-state="pending"] {
-    border-color: var(--poodle-color-accent-base);
+    border-color: var(--poodle-color-accent-line);
   }
 
   .poodle-text-input:has(.poodle-text-input__control:disabled) {
@@ -224,7 +224,7 @@
   }
 
   .poodle-text-input__validation-indicator--pending {
-    color: var(--poodle-color-accent-base);
+    color: var(--poodle-color-accent-text);
   }
 
   .poodle-text-input__validation-indicator--valid {

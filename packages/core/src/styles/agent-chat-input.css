@@ -204,7 +204,7 @@
     border: 0;
     border-radius: 999px;
     background: var(--poodle-color-accent-base);
-    color: var(--poodle-color-text-inverse);
+    color: var(--poodle-color-accent-on);
     cursor: pointer;
     transition:
       background var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard),
@@ -225,11 +225,12 @@
   }
 
   .poodle-agent-chat-input__action[data-state="stop"] {
-    background: var(--poodle-color-status-danger);
+    background: var(--poodle-color-status-dangerSolid);
+    color: var(--poodle-color-status-dangerOn);
   }
 
   .poodle-agent-chat-input__action[data-state="stop"]:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--poodle-color-status-danger) 88%, white);
+    background: color-mix(in srgb, var(--poodle-color-status-dangerSolid) 88%, white);
   }
 
   /* ── Footer bar ──────────────────────────────────────────────────────── */

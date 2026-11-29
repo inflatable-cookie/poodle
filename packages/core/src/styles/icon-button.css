@@ -61,7 +61,7 @@
   .poodle-icon-button[data-variant="primary"] {
     --poodle-icon-button-fill: var(--poodle-recipe-icon-button-primary-fill, var(--poodle-color-accent-base));
     --poodle-icon-button-border: var(--poodle-recipe-icon-button-primary-border, color-mix(in srgb, var(--poodle-color-accent-base) 84%, black));
-    --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-text, var(--poodle-color-text-inverse));
+    --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-text, var(--poodle-color-accent-on));
     --poodle-icon-button-shadow: var(--poodle-recipe-icon-button-primary-shadow, inset 0 0.0625rem 0 color-mix(in srgb, white 8%, transparent));
   }
 
@@ -92,9 +92,9 @@
   }
 
   .poodle-icon-button[data-variant="primary"][data-tone="danger"] {
-    --poodle-icon-button-fill: var(--poodle-recipe-icon-button-primary-danger-fill, var(--poodle-color-status-danger));
-    --poodle-icon-button-border: var(--poodle-recipe-icon-button-primary-danger-border, color-mix(in srgb, var(--poodle-color-status-danger) 84%, black));
-    --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-danger-text, var(--poodle-color-text-inverse));
+    --poodle-icon-button-fill: var(--poodle-recipe-icon-button-primary-danger-fill, var(--poodle-color-status-dangerSolid));
+    --poodle-icon-button-border: var(--poodle-recipe-icon-button-primary-danger-border, color-mix(in srgb, var(--poodle-color-status-dangerSolid) 84%, black));
+    --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-danger-text, var(--poodle-color-status-dangerOn));
   }
 
   .poodle-icon-button[data-variant="primary"][data-tone="success"] {
@@ -146,7 +146,7 @@
     --poodle-icon-button-fill: var(--poodle-recipe-icon-button-primary-fill, var(--poodle-color-accent-base));
     --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-primary-fill-hover, color-mix(in srgb, white 12%, var(--poodle-color-accent-base)));
     --poodle-icon-button-border: var(--poodle-recipe-icon-button-primary-border, color-mix(in srgb, var(--poodle-color-accent-base) 85%, black));
-    --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-text, var(--poodle-color-text-inverse));
+    --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-text, var(--poodle-color-accent-on));
     --poodle-icon-button-shadow: var(--poodle-recipe-icon-button-primary-shadow, none);
   }
 

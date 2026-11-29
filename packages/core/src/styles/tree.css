@@ -166,7 +166,7 @@
     min-width: 0;
     margin: 0;
     padding: 0 0.25rem;
-    border: 0.0625rem solid var(--poodle-color-accent-base);
+    border: 0.0625rem solid var(--poodle-color-accent-line);
     border-radius: 0.1875rem;
     background: var(--poodle-recipe-tree-rename-fill, var(--poodle-style-control-fill));
     color: var(--poodle-recipe-tree-rename-text, var(--poodle-color-text-primary));
@@ -273,7 +273,7 @@
     );
     right: var(--poodle-tree-row-pad-inline);
     height: 0.125rem;
-    background: var(--poodle-recipe-tree-before-after-row-after-fill, var(--poodle-color-accent-base));
+    background: var(--poodle-recipe-tree-before-after-row-after-fill, var(--poodle-color-accent-line));
     pointer-events: none;
   }
   .poodle-tree__item[data-poodle-drop-position="before"] > .poodle-tree__row::before {

@@ -46,7 +46,7 @@
 }
 
 .poodle-drag-drop-provider [data-poodle-drop-target="accepted"] {
-  outline: 0.125rem solid var(--poodle-color-accent-base, Highlight);
+  outline: 0.125rem solid var(--poodle-color-accent-line, Highlight);
   outline-offset: -0.125rem;
 }
 

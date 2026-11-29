@@ -45,7 +45,7 @@
 }
 
 .poodle-agent-plan-record__badge {
-  color: var(--poodle-color-accent-base);
+  color: var(--poodle-color-accent-text);
   font-weight: var(--poodle-typography-label-weight);
 }
 

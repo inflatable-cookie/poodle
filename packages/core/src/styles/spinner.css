@@ -10,7 +10,7 @@
   }
 
   .poodle-spinner[data-tone="accent"] {
-    --poodle-spinner-color: var(--poodle-recipe-spinner-accent-color, var(--poodle-color-accent-base));
+    --poodle-spinner-color: var(--poodle-recipe-spinner-accent-color, var(--poodle-color-accent-line));
   }
 
   .poodle-spinner[data-tone="muted"] {

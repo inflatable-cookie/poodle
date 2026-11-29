@@ -38,7 +38,7 @@
     border: 0.0625rem solid var(--poodle-style-control-border);
     border-radius: 0.3125rem;
     background: var(--poodle-style-control-fill);
-    color: var(--poodle-color-text-inverse);
+    color: var(--poodle-color-accent-on);
   }
 
   .poodle-checkbox__control:checked + .poodle-checkbox__indicator,

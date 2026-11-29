@@ -58,7 +58,7 @@
 }
 
 .poodle-agent-subagent__badge[data-status="running"] {
-  color: var(--poodle-color-accent-base);
+  color: var(--poodle-color-accent-text);
 }
 
 .poodle-agent-subagent__badge[data-status="failed"] {
