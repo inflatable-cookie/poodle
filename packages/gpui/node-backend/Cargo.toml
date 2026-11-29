@@ -18,7 +18,7 @@ path = "src/lib.rs"
 # GPUI framework — the exact stable crates.io republication of upstream Zed.
 # Keep the Rust crate name `gpui` while requiring consumers to use this same
 # `gpui-unofficial` release for type identity.
-gpui = { package = "gpui-unofficial", version = "~1.30.2" }
+gpui = { package = "gpui-unofficial", version = "~1.30.2", default-features = false }
 poodle-node = { version = "0.5.0", path = "../../contracts/node" }
 # Undo coalescing only. The backend owns the history *storage* because history
 # is ephemeral per-field UI state and only the backend persists anything across
