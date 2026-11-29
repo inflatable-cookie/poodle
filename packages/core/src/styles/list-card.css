@@ -428,7 +428,7 @@
   }
 
   .poodle-list-card[data-selected="true"] .poodle-list-card__selection-box {
-    border-color: var(--poodle-recipe-list-card-selected-selection-box-border, var(--poodle-color-accent-base));
+    border-color: var(--poodle-recipe-list-card-selected-selection-box-border, var(--poodle-color-accent-line));
     background: var(--poodle-recipe-list-card-selected-selection-box-fill, var(--poodle-color-accent-base));
   }
 

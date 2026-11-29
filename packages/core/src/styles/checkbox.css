@@ -2,7 +2,8 @@
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
 
   .poodle-checkbox {
-    --poodle-checkbox-selected-color: var(--poodle-recipe-checkbox-selected-color, var(--poodle-color-accent-base));
+    --poodle-checkbox-selected-fill: var(--poodle-recipe-checkbox-selected-color, var(--poodle-color-accent-base));
+    --poodle-checkbox-selected-border: var(--poodle-recipe-checkbox-selected-color, var(--poodle-color-accent-line));
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -43,8 +44,8 @@
 
   .poodle-checkbox__control:checked + .poodle-checkbox__indicator,
   .poodle-checkbox__control:indeterminate + .poodle-checkbox__indicator {
-    border-color: var(--poodle-checkbox-selected-color);
-    background: var(--poodle-checkbox-selected-color);
+    border-color: var(--poodle-checkbox-selected-color, var(--poodle-checkbox-selected-border));
+    background: var(--poodle-checkbox-selected-color, var(--poodle-checkbox-selected-fill));
   }
 
   .poodle-checkbox__control:focus-visible + .poodle-checkbox__indicator {

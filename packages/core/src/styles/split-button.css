@@ -31,7 +31,7 @@
 
   .poodle-split-button[data-variant="primary"] {
     --poodle-split-fill: var(--poodle-color-accent-base);
-    --poodle-split-border: color-mix(in srgb, var(--poodle-color-accent-base) 84%, black);
+    --poodle-split-border: color-mix(in srgb, var(--poodle-color-accent-line) 84%, black);
     --poodle-split-shadow: none;
     --poodle-split-text: var(--poodle-color-accent-on);
   }

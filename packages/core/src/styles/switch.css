@@ -4,7 +4,7 @@
   .poodle-switch {
     --switch-unit: var(--poodle-size-icon-md);
     --poodle-switch-off-color: var(--poodle-recipe-switch-off-color, var(--poodle-color-text-primary));
-    --poodle-switch-on-color: var(--poodle-recipe-switch-on-color, var(--poodle-color-accent-base));
+    --poodle-switch-on-color: var(--poodle-recipe-switch-on-color, var(--poodle-color-accent-line));
     --poodle-switch-off-track: var(--poodle-style-control-fill);
     --poodle-switch-on-track: color-mix(in srgb, var(--poodle-switch-on-color) 24%, var(--poodle-color-background-surface));
     --poodle-switch-off-thumb: var(--poodle-switch-off-color);

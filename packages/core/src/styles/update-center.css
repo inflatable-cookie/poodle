@@ -20,7 +20,7 @@
   height: 0.5rem;
   border: 0.125rem solid var(--poodle-surface, var(--poodle-color-background-canvas));
   border-radius: 999px;
-  background: var(--poodle-recipe-update-center-indicator-fill, var(--poodle-color-accent-base));
+  background: var(--poodle-recipe-update-center-indicator-fill, var(--poodle-color-accent-line));
   pointer-events: none;
 }
 
