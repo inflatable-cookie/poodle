@@ -63,10 +63,17 @@ pub fn format_file_size(bytes: u64) -> String {
     let value = bytes as f64;
     let i = (value.log(k).floor() as usize).min(sizes.len() - 1);
     let scaled = value / k.powi(i as i32);
-    // toFixed(1) rounds to one decimal; parseFloat strips a trailing `.0`.
-    let fixed = format!("{scaled:.1}");
-    let rendered = fixed.strip_suffix(".0").unwrap_or(&fixed);
-    format!("{rendered} {}", sizes[i])
+    // Match JS `parseFloat(scaled.toFixed(1))`: round positive ties upward
+    // (half away from zero) rather than Rust's round-half-to-even `{:.1}`,
+    // and omit a trailing `.0`.
+    let tenths = (scaled * 10.0).round() as u64;
+    let whole = tenths / 10;
+    let frac = tenths % 10;
+    if frac == 0 {
+        format!("{whole} {}", sizes[i])
+    } else {
+        format!("{whole}.{frac} {}", sizes[i])
+    }
 }
 
 /// Mirror of `validateUploadFile` without the host `validate` closure: the
@@ -203,8 +210,10 @@ mod tests {
         assert_eq!(format_file_size(0), "0 B");
         assert_eq!(format_file_size(512), "512 B");
         assert_eq!(format_file_size(1024), "1 KB");
-        assert_eq!(format_file_size(2048), "2 KB");
+        assert_eq!(format_file_size(1280), "1.3 KB");
         assert_eq!(format_file_size(1536), "1.5 KB");
+        assert_eq!(format_file_size(1792), "1.8 KB");
+        assert_eq!(format_file_size(2048), "2 KB");
         assert_eq!(format_file_size(5 * 1024 * 1024), "5 MB");
         assert_eq!(format_file_size(10 * 1024 * 1024), "10 MB");
         assert_eq!(format_file_size(10 * 1024 * 1024 + 1), "10 MB");

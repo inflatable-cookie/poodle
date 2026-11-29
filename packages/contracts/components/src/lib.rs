@@ -1359,8 +1359,9 @@ mod tests {
         use super::format_file_size;
         assert_eq!(format_file_size(0), "0 B");
         assert_eq!(format_file_size(512), "512 B");
-        assert_eq!(format_file_size(2048), "2 KB");
+        assert_eq!(format_file_size(1280), "1.3 KB");
         assert_eq!(format_file_size(1536), "1.5 KB");
+        assert_eq!(format_file_size(2048), "2 KB");
         assert_eq!(format_file_size(5 * 1024 * 1024), "5 MB");
         assert_eq!(format_file_size(1024 * 1024 * 1024), "1 GB");
     }

@@ -90,6 +90,7 @@ import {
   type NumberInputContext,
   type NumberInputEvent,
 } from "../src/number-input.ts";
+import { formatFileSize } from "../src/file-upload.ts";
 
 interface DomainVectors {
   date: DateCase[];
@@ -101,6 +102,13 @@ interface DomainVectors {
   nav: NavCase[];
   timeInput: TimeInputCase[];
   numberInput: NumberInputCase[];
+  fileSize: FileSizeCase[];
+}
+
+interface FileSizeCase {
+  name: string;
+  bytes: number;
+  expect: string;
 }
 
 interface DateCase {
@@ -730,6 +738,14 @@ describe("domain conformance: numberInput", () => {
         default:
           throw new Error(`unknown numberInput op: ${case_.op}`);
       }
+    });
+  }
+});
+
+describe("domain conformance: fileSize", () => {
+  for (const case_ of vectors.fileSize) {
+    test(case_.name, () => {
+      expect(formatFileSize(case_.bytes)).toBe(case_.expect);
     });
   }
 });
