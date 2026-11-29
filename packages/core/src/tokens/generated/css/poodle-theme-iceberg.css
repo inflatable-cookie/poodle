@@ -2,14 +2,14 @@
 [data-theme="iceberg"] {
   /* Contrast axis anchor: oklch lightness of this theme's canvas. */
   --poodle-contrast-anchor-l: 0.945849;
-  --poodle-color-background-canvas: oklch(from #e7eef5 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) c h);
-  --poodle-color-background-surface: oklch(from #dbe5ef calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) c h);
-  --poodle-color-background-panel: oklch(from #f7fafd calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) c h);
-  --poodle-color-background-elevated: oklch(from #fcfdff calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) c h);
+  --poodle-color-background-canvas: oklab(from #e7eef5 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
+  --poodle-color-background-surface: oklab(from #dbe5ef calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
+  --poodle-color-background-panel: oklab(from #f7fafd calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
+  --poodle-color-background-elevated: oklab(from #fcfdff calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-text-primary: #131a22;
   --poodle-color-text-secondary: #314255;
-  --poodle-color-border-subtle: oklch(from #c9d4e0 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) c h);
-  --poodle-color-border-default: oklch(from #75869b calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) c h);
+  --poodle-color-border-subtle: oklab(from #c9d4e0 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
+  --poodle-color-border-default: oklab(from #75869b calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-icon-primary: #131a22;
   --poodle-color-icon-muted: #314255;
   --poodle-color-syntax-comment: #5b6b7b;

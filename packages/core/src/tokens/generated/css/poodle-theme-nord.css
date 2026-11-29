@@ -2,10 +2,10 @@
 [data-theme="nord"] {
   /* Contrast axis anchor: oklch lightness of this theme's canvas. */
   --poodle-contrast-anchor-l: 0.229780;
-  --poodle-color-background-canvas: oklch(from #191d24 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) c h);
-  --poodle-color-background-surface: oklch(from #20252e calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) c h);
-  --poodle-color-background-panel: oklch(from #272d38 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) c h);
-  --poodle-color-background-elevated: oklch(from #2f3542 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) c h);
+  --poodle-color-background-canvas: oklab(from #191d24 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
+  --poodle-color-background-surface: oklab(from #20252e calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
+  --poodle-color-background-panel: oklab(from #272d38 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
+  --poodle-color-background-elevated: oklab(from #2f3542 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-background-overlay: rgba(12,15,19,0.80);
   --poodle-color-text-primary: #e9edf4;
   --poodle-color-text-secondary: #99a2b2;

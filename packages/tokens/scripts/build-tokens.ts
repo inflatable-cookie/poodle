@@ -390,7 +390,7 @@ function contrastScaledCssValue(value: string): string | null {
     return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, calc(${rgb.a} * max(${BORDER_ALPHA_FLOOR}, ${CONTRAST_VAR})))`;
   }
   // Opaque neutral: scale lightness spread around the theme's canvas anchor.
-  return `oklch(from ${value} calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * ${CONTRAST_VAR}) c h)`;
+  return `oklab(from ${value} calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * ${CONTRAST_VAR}) a b)`;
 }
 
 function buildCssBlock(selector: string, entries: ResolvedTokenEntry[]): string {
