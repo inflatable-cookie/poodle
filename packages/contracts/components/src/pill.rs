@@ -223,7 +223,7 @@ impl PillSpec {
     /// Text color token.
     pub fn text_color_token(&self) -> &'static str {
         if self.is_selected {
-            semantic::COLOR_TEXT_INVERSE
+            semantic::COLOR_ACCENT_ON
         } else {
             semantic::COLOR_TEXT_PRIMARY
         }

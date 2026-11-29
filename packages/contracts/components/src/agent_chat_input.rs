@@ -551,17 +551,21 @@ impl AgentChatInputSpec {
         semantic::RADIUS_CONTROL
     }
 
-    /// Action fill: accent while idle, danger while busy (contract §8).
+    /// Action fill: accent while idle, danger solid while busy (contract §8).
     pub fn action_fill_token(&self) -> &'static str {
         if self.is_busy() {
-            semantic::COLOR_STATUS_DANGER
+            semantic::COLOR_STATUS_DANGER_SOLID
         } else {
             semantic::COLOR_ACCENT_BASE
         }
     }
 
     pub fn action_text_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_INVERSE
+        if self.is_busy() {
+            semantic::COLOR_STATUS_DANGER_ON
+        } else {
+            semantic::COLOR_ACCENT_ON
+        }
     }
 
     /// Below the field on the ladder, so the footer reads as a secondary bar
@@ -657,7 +661,7 @@ mod tests {
         assert_eq!(busy.action_icon(), "square");
         assert_eq!(busy.action_aria_label(), "Stop");
         assert_eq!(busy.action_state(), "stop");
-        assert_eq!(busy.action_fill_token(), semantic::COLOR_STATUS_DANGER);
+        assert_eq!(busy.action_fill_token(), semantic::COLOR_STATUS_DANGER_SOLID);
     }
 
     #[test]

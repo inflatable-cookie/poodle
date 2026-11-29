@@ -244,7 +244,7 @@ pub fn text_input_with_handlers(
     let effective_border = match spec.validation_state {
         ValidationState::Invalid => ctx.theme().resolve_color("color.status.danger"),
         ValidationState::Valid => ctx.theme().resolve_color("color.status.success"),
-        ValidationState::Pending => ctx.theme().resolve_color("color.accent.base"),
+        ValidationState::Pending => ctx.theme().resolve_color("color.accent.line"),
         ValidationState::None => border,
     };
     let text_primary = ctx.theme().resolve_color(spec.text_color_token());

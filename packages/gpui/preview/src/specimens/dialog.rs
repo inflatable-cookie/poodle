@@ -101,7 +101,7 @@ fn close_button(theme: &GpuiThemeProvider, state: &AppState, key: &str) -> Node 
 pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
     let theme = &state.theme;
     let text_secondary = "color.text.secondary";
-    let accent = "color.accent.base";
+    let accent = "color.accent.text";
 
     let open_button = |id: &'static str, key: &'static str, label: &'static str| {
         Button::from_spec(

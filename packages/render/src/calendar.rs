@@ -313,9 +313,10 @@ pub(crate) fn calendar_with_identity(
 
     // Tokens
     let accent = theme.resolve_color("color.accent.base");
+    let accent_line = theme.resolve_color("color.accent.line");
     let text_primary = theme.resolve_color("color.text.primary");
     let text_secondary = theme.resolve_color("color.text.secondary");
-    let text_inverse = theme.resolve_color("color.text.inverse");
+    let text_inverse = theme.resolve_color("color.accent.on");
     let surface_bg = theme.resolve_color("color.background.surface");
     let elevated_bg = theme.resolve_color("color.background.elevated");
     let border = theme.resolve_color("color.border.default");
@@ -329,10 +330,10 @@ pub(crate) fn calendar_with_identity(
     // Derived colors — the old tier's linear-space lerp recipes.
     // hover bg = color-mix(accent 14%, transparent)
     let hover_bg = with_alpha(accent, accent.3 * 0.14);
-    // hover border = color-mix(accent 46%, border-default)
-    let hover_border = mix_linear(accent, border, 0.46);
-    // today border = color-mix(accent 44%, border-default)
-    let today_border = mix_linear(accent, border, 0.44);
+    // hover border = color-mix(accent-line 46%, border-default)
+    let hover_border = mix_linear(accent_line, border, 0.46);
+    // today border = color-mix(accent-line 44%, border-default)
+    let today_border = mix_linear(accent_line, border, 0.44);
     // in-range bg = color-mix(accent 16%, transparent)
     let in_range_bg = with_alpha(accent, accent.3 * 0.16);
     // selected / range-endpoint hover = color-mix(accent 88%, white 8%)
@@ -341,8 +342,8 @@ pub(crate) fn calendar_with_identity(
     let nav_btn_hover_bg = mix_linear(surface_bg, elevated_bg, 0.82);
     // trigger underline = color-mix(text-secondary 72%, transparent)
     let trigger_underline = with_alpha(text_secondary, text_secondary.3 * 0.72);
-    // trigger underline hover = color-mix(accent 72%, transparent)
-    let trigger_underline_hover = with_alpha(accent, accent.3 * 0.72);
+    // trigger underline hover = color-mix(accent-line 72%, transparent)
+    let trigger_underline_hover = with_alpha(accent_line, accent_line.3 * 0.72);
 
     // ── Determine visible month ───────────────────────────────────────────────
 

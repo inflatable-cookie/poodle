@@ -82,7 +82,7 @@ impl NavCardSpec {
     }
 
     pub fn hover_border_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     pub fn hover_fill_token(&self) -> &'static str {
@@ -106,7 +106,7 @@ impl NavCardSpec {
     }
 
     pub fn icon_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_TEXT
     }
 
     pub fn badge_bg_token(&self) -> &'static str {
@@ -114,7 +114,7 @@ impl NavCardSpec {
     }
 
     pub fn badge_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_TEXT
     }
 
     pub fn arrow_color_token(&self) -> &'static str {

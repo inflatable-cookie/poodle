@@ -37,7 +37,8 @@ fn row_content(
 ) -> Node {
     let primary = theme.resolve_color("color.text.primary");
     let secondary = theme.resolve_color("color.text.secondary");
-    let accent = theme.resolve_color("color.accent.base");
+    let accent_line = theme.resolve_color("color.accent.line");
+    let accent_text = theme.resolve_color("color.accent.text");
     let surface = theme.resolve_color("color.background.elevated");
     let border = theme.resolve_color("color.border.subtle");
 
@@ -53,7 +54,7 @@ fn row_content(
     row.style.fill_width = true;
     row.style.min_width = Some(0.0);
     row.style.descriptor.border.width = 1.0;
-    row.style.descriptor.border.color = if selected { accent } else { border };
+    row.style.descriptor.border.color = if selected { accent_line } else { border };
     row.style.descriptor.corner_radii.top_left = 6.0;
     row.style.descriptor.corner_radii.top_right = 6.0;
     row.style.descriptor.corner_radii.bottom_left = 6.0;
@@ -62,7 +63,7 @@ fn row_content(
 
     let mut marker = Node::text(if selected { "✓" } else { "•" });
     marker.style.text_size = Some(16.0);
-    marker.style.descriptor.text_color = Some(if selected { accent } else { secondary });
+    marker.style.descriptor.text_color = Some(if selected { accent_text } else { secondary });
     marker.style.flex_none = true;
 
     let mut text = Node::container();

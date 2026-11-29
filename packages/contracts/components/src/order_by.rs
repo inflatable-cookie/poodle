@@ -276,10 +276,9 @@ impl OrderBySpec {
     }
 
     /// Muted color for the summary placeholder text (empty state) and the
-    /// drag handle glyph. Maps to Svelte `--poodle-color-text-muted`; the
-    /// Rust token set exposes the equivalent placeholder color.
+    /// drag handle glyph. Matches the web fallback `--poodle-color-text-secondary`.
     pub fn muted_color_token(&self) -> &'static str {
-        "color.text.placeholder"
+        semantic::COLOR_TEXT_SECONDARY
     }
 
     /// Border color for an active sort item row (`border-subtle`).
@@ -313,11 +312,11 @@ impl OrderBySpec {
     }
 
     pub fn active_border_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     pub fn active_text_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_TEXT
     }
 
     pub fn radius_token(&self) -> &'static str {

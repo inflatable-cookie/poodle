@@ -709,7 +709,7 @@ fn entry_button(
         s.descriptor.layout.spacing.padding.left = rem_to_px(0.25);
         s.descriptor.layout.spacing.padding.right = rem_to_px(0.25);
         if position == poodle_specs::HistoryEntryPosition::Current {
-            s.descriptor.background = Some(ctx.theme().resolve_color("color.accent.subtle"));
+            s.descriptor.background = Some(ctx.theme().resolve_color("color.select.neutral"));
         }
         s.focus = Some(StylePatch {
             border_color: Some(ctx.theme().resolve_color("color.accent.focusRing")),
@@ -799,7 +799,7 @@ fn disclosure_button(
         // The badge is inside the button's label scope and reads as part of
         // its accessible name.
         let mut badge = Node::text(fork_count.to_string());
-        badge.style.descriptor.text_color = Some(ctx.theme().resolve_color("color.accent.base"));
+        badge.style.descriptor.text_color = Some(ctx.theme().resolve_color("color.accent.text"));
         badge.style.text_size = Some(rem_to_px(0.625));
         node = node.child(badge);
     }

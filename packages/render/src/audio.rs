@@ -404,7 +404,7 @@ fn readout(
     root.style.descriptor.text_color = Some(ctx.theme().resolve_color("color.text.primary"));
     root.style.descriptor.border.width = 1.0;
     root.style.descriptor.border.color = ctx.theme().resolve_color(if editing {
-        "color.accent.base"
+        "color.accent.line"
     } else {
         "color.border.default"
     });
@@ -532,7 +532,7 @@ pub fn envelope_editor(spec: &EnvelopeEditorSpec, ctx: &RenderContext<'_>) -> No
         handle.style.descriptor.background =
             Some(ctx.theme().resolve_color("color.background.elevated"));
         handle.style.descriptor.border.width = 2.0;
-        handle.style.descriptor.border.color = accent;
+        handle.style.descriptor.border.color = ctx.theme().resolve_color("color.accent.line");
         handle.a11y.role = Some(NodeRole::Slider);
         handle.a11y.label = Some(format!(
             "Point {}, X {} percent, Y {} percent, curve {:.2}",
@@ -604,7 +604,7 @@ pub fn xy_pad(spec: &XYPadSpec, ctx: &RenderContext<'_>) -> Node {
     thumb.style.descriptor.background =
         Some(ctx.theme().resolve_color("color.background.elevated"));
     thumb.style.descriptor.border.width = 2.0;
-    thumb.style.descriptor.border.color = accent;
+    thumb.style.descriptor.border.color = ctx.theme().resolve_color("color.accent.line");
     absolute(
         &mut thumb,
         state.x_norm as f32 * size - thumb_size / 2.0,
@@ -808,7 +808,8 @@ pub fn keyboard(spec: &KeyboardSpec, ctx: &RenderContext<'_>) -> Node {
         "recipe.keyboard.border",
         with_alpha(poodle_tokens::typed::primitives::COLOR_NEUTRAL_900, 0.42),
     );
-    let external_ring = keyboard_recipe_color(ctx, "recipe.keyboard.external-ring", accent);
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
+    let external_ring = keyboard_recipe_color(ctx, "recipe.keyboard.external-ring", accent_line);
     let focus_ring = FocusRing {
         color: keyboard_recipe_color(
             ctx,
@@ -840,7 +841,7 @@ pub fn keyboard(spec: &KeyboardSpec, ctx: &RenderContext<'_>) -> Node {
     root.a11y.tab_index = Some(-1);
     if state.enabled {
         root.style.focus_ring = Some(FocusRing {
-            color: with_alpha(accent, 0.32),
+            color: with_alpha(accent_line, 0.32),
             width: rem_to_px(0.1875),
             offset: 0.0,
         });

@@ -114,7 +114,7 @@ pub fn code_input_with_handlers(
     let text_primary = theme.resolve_color("color.text.primary");
     let text_secondary = theme.resolve_color("color.text.secondary");
     let border_default = theme.resolve_color("color.border.default");
-    let accent_border = theme.resolve_color("color.accent.border");
+    let accent_border = theme.resolve_color("color.accent.line");
     let focus_ring = theme.resolve_color("color.accent.focusRing");
     let danger = theme.resolve_color("color.status.danger");
     let success = theme.resolve_color("color.status.success");

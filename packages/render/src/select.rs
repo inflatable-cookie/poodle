@@ -547,7 +547,7 @@ pub fn select(spec: &SelectSpec, ctx: &RenderContext<'_>, handlers: &SelectHandl
     let validation_border = match spec.validation_state {
         ValidationState::Invalid => Some(ctx.theme().resolve_color("color.status.danger")),
         ValidationState::Valid => Some(ctx.theme().resolve_color("color.status.success")),
-        ValidationState::Pending => Some(ctx.theme().resolve_color("color.accent.base")),
+        ValidationState::Pending => Some(ctx.theme().resolve_color("color.accent.line")),
         ValidationState::None => None,
     };
     let border_color = validation_border.unwrap_or(base_border);

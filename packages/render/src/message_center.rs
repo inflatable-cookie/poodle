@@ -201,8 +201,8 @@ fn trigger_with_indicator(
         s.descriptor.layout.direction = LayoutDirection::Row;
         s.descriptor.layout.alignment.cross = CrossAxisAlignment::Center;
         s.descriptor.layout.alignment.main = MainAxisAlignment::Center;
-        s.descriptor.background = Some(ctx.theme().resolve_color("color.status.danger"));
-        s.descriptor.text_color = Some(ctx.theme().resolve_color("color.text.inverse"));
+        s.descriptor.background = Some(ctx.theme().resolve_color("color.status.dangerSolid"));
+        s.descriptor.text_color = Some(ctx.theme().resolve_color("color.status.dangerOn"));
         s.descriptor.border.width = rem_to_px(0.125);
         s.descriptor.border.color = ctx.theme().resolve_color("color.background.elevated");
         s.descriptor.corner_radii.top_left = 999.0;

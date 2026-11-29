@@ -70,7 +70,7 @@ impl ValidationSummarySpec {
         if self.blocking_entry_count() > 0 {
             semantic::COLOR_STATUS_DANGER
         } else {
-            semantic::COLOR_ACCENT_BASE
+            semantic::COLOR_ACCENT_LINE
         }
     }
 

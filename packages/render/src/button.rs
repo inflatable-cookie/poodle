@@ -187,9 +187,9 @@ pub fn button(
     let (fill, border_color, text_color) =
         if is_pressed && !matches!(spec.variant, ButtonVariant::Primary) {
             let accent = theme.resolve_color("color.accent.base");
-            let text_inverse = theme.resolve_color("color.text.inverse");
+            let accent_on = theme.resolve_color("color.accent.on");
             // Contract §8 pressed: color-mix(accent-base 85%, black) border.
-            (accent, mix_black(accent, 0.85), text_inverse)
+            (accent, mix_black(accent, 0.85), accent_on)
         } else {
             (fill, border_color, text_color)
         };

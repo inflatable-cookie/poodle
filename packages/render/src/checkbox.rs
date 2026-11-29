@@ -75,7 +75,7 @@ pub fn checkbox(
         .unwrap_or_else(|| theme.resolve_color(spec.indicator_fill_token()));
     let border_default = theme.resolve_color("color.border.default");
     let text_primary = theme.resolve_color("color.text.primary");
-    let text_inverse = theme.resolve_color("color.text.inverse");
+    let text_inverse = theme.resolve_color("color.accent.on");
     let gap = root_gap_px(density, ctx);
     let label_size = rem_to_px(size_font_rem(effective_size));
 

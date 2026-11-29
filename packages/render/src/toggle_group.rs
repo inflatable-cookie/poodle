@@ -188,6 +188,7 @@ pub fn toggle_group(
 
     // ── Token resolution ──
     let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
     let border_subtle = ctx.theme().resolve_color("color.border.subtle");
     let border_default = ctx.theme().resolve_color("color.border.default");
     let text_primary = ctx.theme().resolve_color("color.text.primary");
@@ -219,7 +220,7 @@ pub fn toggle_group(
     let selected_fill = mix_srgb(accent, item_fill, 0.22);
 
     // Contract: selected border = color-mix(accent-base 42%, border-default).
-    let selected_border = mix_srgb(accent, border_default, 0.42);
+    let selected_border = mix_srgb(accent_line, border_default, 0.42);
 
     // Contract §8 Item: font-size follows the per-size label ladder (the old
     // GPUI tier's `size_font_rem`; md stop = typography-label-size, 13px at

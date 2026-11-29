@@ -637,10 +637,10 @@ impl FilterBuilderSpec {
         semantic::COLOR_TEXT_SECONDARY
     }
 
-    /// Muted color for the empty-state summary placeholder. Maps to Svelte
-    /// `--poodle-color-text-muted`.
+    /// Muted color for the empty-state summary placeholder. Matches the web
+    /// fallback `--poodle-color-text-secondary`.
     pub fn muted_color_token(&self) -> &'static str {
-        "color.text.placeholder"
+        semantic::COLOR_TEXT_SECONDARY
     }
 
     pub fn field_fill_token(&self) -> &'static str {
@@ -664,7 +664,7 @@ impl FilterBuilderSpec {
     }
 
     pub fn count_text_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_INVERSE
+        semantic::COLOR_ACCENT_ON
     }
 
     pub fn surface_fill_token(&self) -> &'static str {

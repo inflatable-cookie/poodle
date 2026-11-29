@@ -243,7 +243,7 @@ impl ButtonVariant {
         match (self, tone) {
             (Self::Ghost, _) => semantic::COLOR_BACKGROUND_SURFACE, // transparent in component
             (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
-                semantic::COLOR_STATUS_DANGER
+                semantic::COLOR_STATUS_DANGER_SOLID
             }
             (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS,
             (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING,
@@ -263,7 +263,7 @@ impl ButtonVariant {
         match (self, tone) {
             (Self::Ghost, _) => semantic::COLOR_BORDER_SUBTLE, // transparent in component
             (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
-                semantic::COLOR_STATUS_DANGER
+                semantic::COLOR_STATUS_DANGER_SOLID
             }
             (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS,
             (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING,
@@ -285,7 +285,13 @@ impl ButtonVariant {
             (Self::Secondary, ButtonTone::Danger | ButtonTone::Success | ButtonTone::Warning) => {
                 semantic::COLOR_TEXT_PRIMARY
             }
-            (Self::Primary, _) | (Self::Danger, _) => semantic::COLOR_TEXT_INVERSE,
+            (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
+                semantic::COLOR_STATUS_DANGER_ON
+            }
+            (Self::Primary, ButtonTone::Default) => semantic::COLOR_ACCENT_ON,
+            (Self::Primary, ButtonTone::Success | ButtonTone::Warning) => {
+                semantic::COLOR_TEXT_INVERSE
+            }
             (Self::Secondary, ButtonTone::Default) => semantic::COLOR_TEXT_PRIMARY,
         }
     }
@@ -345,7 +351,7 @@ impl ValidationState {
             Self::None => semantic::COLOR_BORDER_DEFAULT,
             Self::Invalid => semantic::COLOR_STATUS_DANGER,
             Self::Valid => semantic::COLOR_STATUS_SUCCESS,
-            Self::Pending => semantic::COLOR_ACCENT_BASE,
+            Self::Pending => semantic::COLOR_ACCENT_LINE,
         }
     }
 

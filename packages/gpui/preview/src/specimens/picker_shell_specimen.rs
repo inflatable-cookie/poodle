@@ -9,7 +9,7 @@ use poodle_specs::{ButtonSpec, ButtonVariant, EyebrowSpec, FormActionsSpec, Text
 pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
     let text_secondary = theme.resolve_color("color.text.secondary");
     let text_primary = theme.resolve_color("color.text.primary");
-    let hover_bg = theme.resolve_color("color.background.hover");
+    let hover_bg = theme.resolve_color("color.fill.hover");
 
     div()
         .flex()

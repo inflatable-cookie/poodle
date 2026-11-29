@@ -520,7 +520,7 @@ fn paint_slider_block(
         accent
     };
     let remainder_fill = with_alpha(surface_color, surface_color.3 * 0.88);
-    let selected_text_color = ctx.theme().resolve_color("color.text.inverse");
+    let selected_text_color = ctx.theme().resolve_color("color.accent.on");
     let remainder_text_color = ctx.theme().resolve_color("color.text.primary");
     // g18.017: the block family uses the rounded-square control radius, not
     // the pill. The visible thumb stays circular.

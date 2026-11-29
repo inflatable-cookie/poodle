@@ -833,7 +833,7 @@ impl ModelPickerSpec {
     }
 
     pub fn muted_color_token(&self) -> &'static str {
-        "color.text.placeholder"
+        semantic::COLOR_TEXT_SECONDARY
     }
 
     pub fn secondary_color_token(&self) -> &'static str {

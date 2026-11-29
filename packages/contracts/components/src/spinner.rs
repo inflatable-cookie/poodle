@@ -200,7 +200,7 @@ impl SpinnerSpec {
     pub fn tone_color_token(&self) -> Option<&'static str> {
         match self.tone {
             SpinnerTone::Current => None,
-            SpinnerTone::Accent => Some(semantic::COLOR_ACCENT_BASE),
+            SpinnerTone::Accent => Some(semantic::COLOR_ACCENT_LINE),
             SpinnerTone::Muted => Some(semantic::COLOR_TEXT_SECONDARY),
         }
     }

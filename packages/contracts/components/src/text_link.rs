@@ -61,7 +61,7 @@ impl TextLinkSpec {
 
     pub fn color_token(&self) -> &'static str {
         match self.tone {
-            TextLinkTone::Accent => "color.accent.base",
+            TextLinkTone::Accent => "color.accent.text",
             TextLinkTone::Inherit => "color.text.primary",
             TextLinkTone::Secondary => "color.text.secondary",
         }

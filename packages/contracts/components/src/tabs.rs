@@ -317,7 +317,7 @@ impl TabsSpec {
     }
 
     pub fn indicator_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     pub fn list_border_token(&self) -> &'static str {
@@ -564,7 +564,7 @@ mod tests {
     fn token_helpers_and_visual_properties() {
         let spec = TabsSpec::new(vec![TabDefinition::new("a", "A")]);
         assert_eq!(spec.list_gap_token(), semantic::SPACE_INLINE_SM);
-        assert_eq!(spec.indicator_token(), semantic::COLOR_ACCENT_BASE);
+        assert_eq!(spec.indicator_token(), semantic::COLOR_ACCENT_LINE);
         assert_eq!(spec.list_border_token(), semantic::COLOR_BORDER_SUBTLE);
         assert_eq!(
             spec.focus_ring_color_token(),

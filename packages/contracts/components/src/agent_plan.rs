@@ -95,9 +95,9 @@ impl AgentPlanSpec {
     pub fn action_token(&self) -> &'static str {
         semantic::COLOR_TEXT_SECONDARY
     }
-    /// The accept control is the one filled surface, so its label inverts.
+    /// The accept control is the one filled surface, so its label uses on-accent.
     pub fn primary_action_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_INVERSE
+        semantic::COLOR_ACCENT_ON
     }
     pub fn badge_token(&self) -> &'static str {
         semantic::COLOR_TEXT_SECONDARY

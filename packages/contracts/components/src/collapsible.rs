@@ -98,7 +98,7 @@ impl CollapsibleSpec {
 
     /// Accent token sourcing the highlighted Root border + halo (contract §8).
     pub fn highlight_accent_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     /// Alpha fraction applied to the accent for the highlighted border-color

@@ -421,7 +421,7 @@ fn shown_row(
     let density = ctx.resolve_density(spec.density);
     let locked = spec.is_locked();
     let row_locked = locked || item.is_disabled;
-    let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent = ctx.theme().resolve_color("color.accent.line");
     let border = ctx.theme().resolve_color("color.border.subtle");
     let is_grabbed = spec.grabbed_id.as_deref() == Some(item.id.as_str());
     let is_drop_target = spec.drop_target_id.as_deref() == Some(item.id.as_str());

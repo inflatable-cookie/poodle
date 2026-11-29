@@ -81,7 +81,7 @@ impl KnobLive {
 
 fn audio_focus_ring(ctx: &RenderContext<'_>) -> FocusRing {
     FocusRing {
-        color: with_alpha(ctx.theme().resolve_color("color.accent.base"), 0.32),
+        color: with_alpha(ctx.theme().resolve_color("color.accent.line"), 0.32),
         width: rem_to_px(0.1875),
         offset: 0.0,
     }
@@ -89,7 +89,7 @@ fn audio_focus_ring(ctx: &RenderContext<'_>) -> FocusRing {
 
 fn entry_focus_ring(ctx: &RenderContext<'_>) -> FocusRing {
     FocusRing {
-        color: ctx.theme().resolve_color("color.accent.base"),
+        color: ctx.theme().resolve_color("color.accent.line"),
         width: rem_to_px(0.125),
         offset: rem_to_px(0.125),
     }

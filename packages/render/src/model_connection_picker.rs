@@ -321,13 +321,14 @@ fn option_node(
     let is_option_disabled = spec.is_disabled || !selectable;
 
     let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
     let focus_ring = ctx.theme().resolve_color("color.accent.focusRing");
     let border = ctx.theme().resolve_color("color.border.subtle");
     let surface = ctx.theme().resolve_color("color.background.surface");
     let panel = ctx.theme().resolve_color("color.background.panel");
     let text_primary = ctx.theme().resolve_color("color.text.primary");
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
-    let text_inverse = ctx.theme().resolve_color("color.text.inverse");
+    let text_inverse = ctx.theme().resolve_color("color.accent.on");
     let label_size = ctx.theme().resolve_space("typography.label.size");
     let body_size = ctx.theme().resolve_space("typography.body.size");
 
@@ -393,7 +394,7 @@ fn option_node(
         pad.left = ctx.theme().resolve_space("space.inline.md");
         pad.right = ctx.theme().resolve_space("space.inline.md");
         s.descriptor.border.width = rem_to_px(0.0625);
-        s.descriptor.border.color = if is_selected { accent } else { border };
+        s.descriptor.border.color = if is_selected { accent_line } else { border };
         s.descriptor.background = Some(surface);
         s.fill_width = true;
         s.min_width = Some(0.0);

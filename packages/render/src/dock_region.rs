@@ -115,7 +115,9 @@ pub fn dock_region(
     let radius_control = ctx.theme().resolve_radius("radius.control");
     let text_muted = ctx.theme().resolve_color("color.text.secondary");
     let accent = ctx.theme().resolve_color("color.accent.base");
-    let hover_bg = ctx.theme().resolve_color("color.background.hover");
+    let accent_text = ctx.theme().resolve_color("color.accent.text");
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
+    let hover_bg = ctx.theme().resolve_color("color.fill.hover");
     // Active-tab fill: accent mixed into the strip fill (matches GPUI's
     // `accent.opacity(0.10)` and the Svelte active-tab tint). TOKEN GAP: no
     // semantic opacity token for the selected-tab tint strength, so the ratio
@@ -142,7 +144,7 @@ pub fn dock_region(
     let (root_bg, root_border) = match spec.emphasis {
         DockEmphasis::Standard => (panel_fill, border_subtle),
         DockEmphasis::Quiet => (with_alpha(panel_fill, 0.0), with_alpha(border_subtle, 0.0)),
-        DockEmphasis::Strong => (panel_fill, mix_srgb(accent, border_subtle, 0.32)),
+        DockEmphasis::Strong => (panel_fill, mix_srgb(accent_line, border_subtle, 0.32)),
     };
 
     // A dock borders only the edge it docks against — a left dock rules its
@@ -191,7 +193,7 @@ pub fn dock_region(
             // accent-into-strip fill, at the same weight as the rest. The
             // underline-plus-bold treatment this used to carry belongs to
             // TabStrip, not to a dock's panel tabs.
-            s.descriptor.text_color = Some(if is_active { accent } else { text_muted });
+            s.descriptor.text_color = Some(if is_active { accent_text } else { text_muted });
             s.text_size = Some(tab_font);
             s.text_weight = Some(400);
             s.descriptor.cursor = CursorHint::Pointer;
@@ -232,7 +234,7 @@ pub fn dock_region(
         let mut tab_btn = tab_btn;
         if let Some(ic) = icon {
             let mut glyph = Node::text(ic.to_string());
-            glyph.style.descriptor.text_color = Some(if is_active { accent } else { text_muted });
+            glyph.style.descriptor.text_color = Some(if is_active { accent_text } else { text_muted });
             tab_btn = tab_btn.child(glyph);
         }
         if !compact || icon.is_none() {
@@ -242,7 +244,7 @@ pub fn dock_region(
         tab_btn.interaction.focusable = true;
         tab_btn.style.focus = Some(StylePatch {
             background: None,
-            border_color: Some(accent),
+            border_color: Some(accent_line),
             text_color: None,
             opacity: None,
         });
@@ -384,7 +386,7 @@ pub fn dock_region(
         t.interaction.focusable = true;
         t.style.focus = Some(StylePatch {
             background: None,
-            border_color: Some(accent),
+            border_color: Some(accent_line),
             text_color: None,
             opacity: None,
         });
@@ -406,7 +408,7 @@ pub fn dock_region(
         s.descriptor.layout.width = LayoutSizing::Grow;
         s.descriptor.border.width = border_w * 2.0;
         s.border_dashed = true;
-        s.descriptor.border.color = accent;
+        s.descriptor.border.color = accent_line;
         s.descriptor.background = Some(with_alpha(accent, accent.3 * 0.08));
         z
     };
@@ -442,7 +444,7 @@ pub fn dock_region(
                 if spec.can_accept_panel {
                     // Drop-target ring affordance per stack item.
                     s.descriptor.border.width = border_w;
-                    s.descriptor.border.color = accent;
+                    s.descriptor.border.color = accent_line;
                 }
             }
 

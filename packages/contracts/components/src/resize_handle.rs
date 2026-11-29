@@ -93,7 +93,7 @@ impl ResizeHandleSpec {
     /// Highlight color for hover and active/dragging states.
     /// Matches Svelte: `var(--poodle-color-accent-base)`.
     pub fn hover_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     /// Opacity token applied when disabled.

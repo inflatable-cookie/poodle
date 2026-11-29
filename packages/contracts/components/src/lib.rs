@@ -515,7 +515,7 @@ mod tests {
             .with_loading(true);
 
         assert_eq!(spec.resolved_fill_token(), semantic::COLOR_ACCENT_BASE);
-        assert_eq!(spec.resolved_text_token(), semantic::COLOR_TEXT_INVERSE);
+        assert_eq!(spec.resolved_text_token(), semantic::COLOR_ACCENT_ON);
         // Contract: icons in buttons always render at size="sm"
         assert_eq!(spec.icon_size_token(), semantic::SIZE_ICON_SM);
         assert!(!spec.activation_allowed());
@@ -610,7 +610,7 @@ mod tests {
         assert_eq!(spec.rows, Some(4));
         assert!(spec.is_multiline());
         assert_eq!(spec.aria_busy(), Some("true"));
-        assert_eq!(spec.border_token(), semantic::COLOR_ACCENT_BASE);
+        assert_eq!(spec.border_token(), semantic::COLOR_ACCENT_LINE);
     }
 
     #[test]

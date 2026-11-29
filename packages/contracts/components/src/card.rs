@@ -117,7 +117,7 @@ impl CardSpec {
 
     pub fn selected_border_token(&self) -> Option<&'static str> {
         if self.is_selected {
-            Some(semantic::COLOR_ACCENT_BASE)
+            Some(semantic::COLOR_ACCENT_LINE)
         } else {
             None
         }

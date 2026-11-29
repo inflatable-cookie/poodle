@@ -198,7 +198,7 @@ impl ThemeSelectSpec {
     }
 
     pub fn accent_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     pub fn radius_token(&self) -> &'static str {

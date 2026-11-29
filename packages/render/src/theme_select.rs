@@ -46,7 +46,7 @@ fn swatch(option: &ThemeOption, ctx: &RenderContext<'_>, w: f32, h: f32, selecte
     let fallback = ctx.theme().resolve_color("color.background.surface");
     let color = |hex: &str| hex_color(hex).unwrap_or(fallback);
     let border = ctx.theme().resolve_color("color.border.subtle");
-    let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent = ctx.theme().resolve_color("color.accent.line");
 
     let mut root = Node::container();
     root.position = NodePosition::Relative;

@@ -918,6 +918,7 @@ impl PreviewRoot {
         cx: &mut Context<Self>,
     ) -> Div {
         let text_primary = self.state.theme.resolve_color("color.text.primary");
+        let accent_line = self.state.theme.resolve_color("color.accent.line");
         let border_default = self.state.theme.resolve_color("color.border.default");
         let canvas_bg = self.state.theme.resolve_color("color.background.canvas");
 
@@ -939,7 +940,7 @@ impl PreviewRoot {
 
             btn = if is_active {
                 btn.bg(color_to_hsla(accent).opacity(0.22))
-                    .border_color(color_to_hsla(accent).opacity(0.56))
+                    .border_color(color_to_hsla(accent_line).opacity(0.56))
                     .text_color(color_to_hsla(text_primary))
             } else {
                 btn.bg(color_to_hsla(canvas_bg).opacity(0.88))

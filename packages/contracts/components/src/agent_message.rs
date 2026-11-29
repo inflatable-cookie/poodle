@@ -93,7 +93,7 @@ impl AgentMessageSpec {
         semantic::RADIUS_SURFACE
     }
     pub fn caret_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     // ── Size ─────────────────────────────────────────────────

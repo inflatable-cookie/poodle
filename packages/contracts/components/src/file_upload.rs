@@ -278,7 +278,7 @@ impl FileUploadSpec {
 
     pub fn border_token(&self) -> &'static str {
         if self.is_dragging {
-            semantic::COLOR_ACCENT_BASE
+            semantic::COLOR_ACCENT_LINE
         } else {
             semantic::COLOR_BORDER_DEFAULT
         }

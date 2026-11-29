@@ -75,15 +75,14 @@ pub fn radio(
         ControlDensity::Comfortable => ctx.theme().resolve_space("space.inline.md"),
     };
 
-    let accent = spec
-        .selected_color
-        .as_deref()
-        .and_then(hex_color)
-        .unwrap_or_else(|| ctx.theme().resolve_color("color.accent.base"));
+    let custom_accent = spec.selected_color.as_deref().and_then(hex_color);
+    let accent = custom_accent.unwrap_or_else(|| ctx.theme().resolve_color("color.accent.base"));
+    let accent_line =
+        custom_accent.unwrap_or_else(|| ctx.theme().resolve_color("color.accent.line"));
     let border = ctx.theme().resolve_color("color.border.default");
     let text_color = ctx.theme().resolve_color("color.text.primary");
     let is_checked = spec.is_checked();
-    let indicator_color = if is_checked { accent } else { border };
+    let indicator_color = if is_checked { accent_line } else { border };
     let indicator_bg = ctx.theme().resolve_color("color.background.surface");
 
     let mut indicator = Node::container();

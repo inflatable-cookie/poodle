@@ -83,7 +83,7 @@ fn selection_summary_inner(
     let overflow_bg = elevated;
     let chip_border_base = ctx.theme().resolve_color("color.border.subtle");
     let chip_border = with_alpha(chip_border_base, chip_border_base.3 * 0.7);
-    let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent = ctx.theme().resolve_color("color.accent.text");
     let focus_ring = FocusRing {
         color: ctx.theme().resolve_color("color.accent.focusRing"),
         width: ctx.theme().resolve_border_width("border.width.focus"),

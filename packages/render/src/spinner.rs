@@ -18,7 +18,7 @@ use crate::presentation::rem_to_px;
 pub fn spinner(spec: &SpinnerSpec, ctx: &RenderContext<'_>) -> Node {
     let tone_color = match spec.tone {
         SpinnerTone::Current => ctx.theme().resolve_color("color.text.primary"),
-        SpinnerTone::Accent => ctx.theme().resolve_color("color.accent.base"),
+        SpinnerTone::Accent => ctx.theme().resolve_color("color.accent.line"),
         SpinnerTone::Muted => ctx.theme().resolve_color("color.text.secondary"),
     };
 

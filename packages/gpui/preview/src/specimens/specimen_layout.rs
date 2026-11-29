@@ -201,7 +201,7 @@ pub(crate) fn specimen_layout_lazy(
     let panel_bg = theme.resolve_color("color.background.panel");
     let text_primary = theme.resolve_color("color.text.primary");
     let text_secondary = theme.resolve_color("color.text.secondary");
-    let accent = theme.resolve_color("color.accent.base");
+    let accent = theme.resolve_color("color.accent.line");
 
     // ── Tab bar ──
     let mut tab_bar = div()
