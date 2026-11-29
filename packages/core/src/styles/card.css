@@ -8,7 +8,7 @@
     --poodle-card-shadow: var(--poodle-recipe-card-shadow, var(--poodle-style-surface-shadow));
     --poodle-card-divider: var(--poodle-recipe-card-divider, color-mix( in srgb, var(--poodle-color-border-subtle) 52%, transparent ));
     --poodle-card-hover-fill: var(--poodle-recipe-card-hover-fill, color-mix(in srgb, var(--poodle-color-background-elevated) 94%, var(--poodle-color-background-panel)));
-    --poodle-card-hover-border: var(--poodle-recipe-card-hover-border, color-mix(in srgb, var(--poodle-color-accent-base) 28%, var(--poodle-color-border-subtle)));
+    --poodle-card-hover-border: var(--poodle-recipe-card-hover-border, color-mix(in srgb, var(--poodle-color-accent-line) 28%, var(--poodle-color-border-subtle)));
     --poodle-card-hover-shadow: var(--poodle-recipe-card-hover-shadow, var(--poodle-card-shadow));
     --poodle-card-gap: var(--poodle-space-stack-md);
     --poodle-card-padding-block: var(--poodle-space-panel-x);

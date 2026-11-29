@@ -31,9 +31,9 @@
 
   .poodle-split-button[data-variant="primary"] {
     --poodle-split-fill: var(--poodle-color-accent-base);
-    --poodle-split-border: color-mix(in srgb, var(--poodle-color-accent-base) 84%, black);
+    --poodle-split-border: color-mix(in srgb, var(--poodle-color-accent-line) 84%, black);
     --poodle-split-shadow: none;
-    --poodle-split-text: var(--poodle-color-text-inverse);
+    --poodle-split-text: var(--poodle-color-accent-on);
   }
 
   .poodle-split-button[data-variant="ghost"] {
@@ -48,9 +48,9 @@
   }
 
   .poodle-split-button[data-variant="primary"][data-tone="danger"] {
-    --poodle-split-fill: var(--poodle-color-status-danger);
-    --poodle-split-border: color-mix(in srgb, var(--poodle-color-status-danger) 84%, black);
-    --poodle-split-text: var(--poodle-color-text-inverse);
+    --poodle-split-fill: var(--poodle-color-status-dangerSolid);
+    --poodle-split-border: color-mix(in srgb, var(--poodle-color-status-dangerSolid) 84%, black);
+    --poodle-split-text: var(--poodle-color-status-dangerOn);
     --poodle-split-shadow: var(
       --poodle-recipe-split-button-primary-danger-shadow,
       inset 0 0.0625rem 0 color-mix(in srgb, white 14%, transparent),

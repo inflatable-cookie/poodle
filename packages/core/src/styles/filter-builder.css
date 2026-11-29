@@ -136,7 +136,7 @@
     padding: 0 0.3125rem;
     border-radius: 999px;
     background: var(--poodle-color-accent-base);
-    color: var(--poodle-color-text-inverse);
+    color: var(--poodle-color-accent-on);
     font-size: var(--poodle-typography-caption-size);
     font-weight: var(--poodle-typography-heading-weight);
     line-height: var(--poodle-typography-label-lineHeightTight);

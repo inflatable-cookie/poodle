@@ -210,7 +210,7 @@
 }
 
 .poodle-rich-text-editor__viewport .ProseMirror-selectednode {
-  outline: var(--poodle-border-width-focus) solid var(--poodle-color-accent-base);
+  outline: var(--poodle-border-width-focus) solid var(--poodle-color-accent-line);
 }
 
 /* The placeholder shows only for one empty editable first paragraph. */
@@ -226,7 +226,7 @@
 /* Links */
 .poodle-rich-text-editor__viewport .ProseMirror a,
 .poodle-rich-text-renderer a {
-  color: var(--poodle-color-accent-base);
+  color: var(--poodle-color-accent-text);
   text-decoration: underline;
 }
 
@@ -313,7 +313,7 @@
   position: absolute;
   inset-block: 0;
   inline-size: 0.25rem;
-  background: var(--poodle-color-accent-base);
+  background: var(--poodle-color-accent-line);
 }
 
 .poodle-rich-text-editor__viewport .ProseMirror.resize-cursor {
@@ -332,7 +332,7 @@
 }
 
 .poodle-rich-text-editor__viewport .ProseMirror img.ProseMirror-selectednode {
-  outline: var(--poodle-border-width-focus) solid var(--poodle-color-accent-base);
+  outline: var(--poodle-border-width-focus) solid var(--poodle-color-accent-line);
 }
 
 .poodle-rich-text-editor[data-disabled="true"] {

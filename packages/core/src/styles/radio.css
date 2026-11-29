@@ -2,7 +2,7 @@
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
 
   .poodle-radio {
-    --poodle-radio-selected-color: var(--poodle-recipe-radio-selected-color, var(--poodle-color-accent-base));
+    --poodle-radio-selected-color: var(--poodle-recipe-radio-selected-color, var(--poodle-color-accent-line));
     position: relative;
     display: inline-flex;
     align-items: center;

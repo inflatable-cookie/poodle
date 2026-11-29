@@ -112,7 +112,7 @@
 
 .poodle-code-editor__search-match {
   background: color-mix(in srgb, var(--poodle-color-accent-base) 18%, transparent);
-  outline: 0.0625rem solid var(--poodle-color-accent-base);
+  outline: 0.0625rem solid var(--poodle-color-accent-line);
   border-radius: var(--poodle-radius-control);
 }
 

@@ -85,7 +85,7 @@
   }
 
   .poodle-block-editor__block.poodle-drag-over {
-    box-shadow: var(--poodle-recipe-block-editor-block-shadow, 0 0 0 0.125rem var(--poodle-color-accent-base));
+    box-shadow: var(--poodle-recipe-block-editor-block-shadow, 0 0 0 0.125rem var(--poodle-color-accent-line));
   }
 
   .poodle-block-editor__block.poodle-dragging,

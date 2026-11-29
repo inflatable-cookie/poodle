@@ -43,7 +43,7 @@
   }
 
   .poodle-editable-list-session__info {
-    border: 0.0625rem solid color-mix(in srgb, var(--poodle-color-accent-base) 22%, transparent);
+    border: 0.0625rem solid color-mix(in srgb, var(--poodle-color-accent-line) 22%, transparent);
     background: var(--poodle-recipe-editable-list-info-fill, color-mix(in srgb, var(--poodle-color-accent-base) 6%, var(--poodle-color-background-surface)));
     color: var(--poodle-recipe-editable-list-info-text, var(--poodle-color-text-primary));
   }
@@ -178,7 +178,7 @@
 
   .poodle-editable-list__item--drop-target,
   .poodle-editable-list__item--grabbed {
-    border-color: var(--poodle-recipe-editable-list-item--last-moved-border, color-mix(in srgb, var(--poodle-color-accent-base) 56%, transparent));
+    border-color: var(--poodle-recipe-editable-list-item--last-moved-border, color-mix(in srgb, var(--poodle-color-accent-line) 56%, transparent));
     background: var(--poodle-recipe-editable-list-item--last-moved-fill, color-mix(in srgb, var(--poodle-color-accent-base) 10%, transparent));
   }
 

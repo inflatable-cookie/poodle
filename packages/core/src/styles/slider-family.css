@@ -255,7 +255,7 @@
   }
   :is(.poodle-slider, .poodle-range-slider)[data-variant="block"] :is(.poodle-slider__inline--selected, .poodle-range-slider__inline--selected) {
     z-index: 4;
-    color: var(--poodle-recipe-slider-block-selected-text, var(--poodle-color-text-inverse));
+    color: var(--poodle-recipe-slider-block-selected-text, var(--poodle-color-accent-on));
   }
   :is(.poodle-slider, .poodle-range-slider)[data-variant="block"] :is(.poodle-slider__inline--remainder, .poodle-range-slider__inline--remainder-start, .poodle-range-slider__inline--remainder-end, .poodle-range-slider__inline--remainder-top, .poodle-range-slider__inline--remainder-bottom) {
     color: var(--poodle-recipe-slider-block-remainder-text, var(--poodle-color-text-primary));

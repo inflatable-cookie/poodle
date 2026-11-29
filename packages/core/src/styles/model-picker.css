@@ -81,7 +81,7 @@
   }
 
   .poodle-model-picker__label[data-placeholder="true"] {
-    color: var(--poodle-color-text-muted, var(--poodle-color-text-secondary));
+    color: var(--poodle-color-text-secondary);
     font-weight: var(--poodle-typography-font-weight-regular);
   }
 

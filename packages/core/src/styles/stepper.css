@@ -237,8 +237,8 @@
 
 .poodle-stepper__step[data-status="complete"] .poodle-stepper__marker,
 .poodle-stepper__step[data-status="running"] .poodle-stepper__marker {
-  border-color: var(--poodle-color-accent-base);
-  color: var(--poodle-color-accent-base);
+  border-color: var(--poodle-color-accent-line);
+  color: var(--poodle-color-accent-text);
 }
 
 /* The current marker is the selection indicator. Complete and running keep the
@@ -406,12 +406,12 @@
 }
 
 .poodle-stepper__rail-segment[data-status="complete"] {
-  background: var(--poodle-color-accent-base);
+  background: var(--poodle-color-accent-line);
 }
 
 /* The same hue as complete, dimmer: a running step is on its way to being one. */
 .poodle-stepper__rail-segment[data-status="running"] {
-  background: color-mix(in srgb, var(--poodle-color-accent-base) 55%, transparent);
+  background: color-mix(in srgb, var(--poodle-color-accent-line) 55%, transparent);
 }
 
 .poodle-stepper__rail-segment[data-status="failed"] {

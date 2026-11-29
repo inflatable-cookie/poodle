@@ -263,10 +263,7 @@
 }
 
 .poodle-model-connection-card[data-enabled="false"] {
-  background: var(
-    --poodle-color-background-subtle,
-    var(--poodle-color-background-surface)
-  );
+  background: var(--poodle-color-background-surface);
 }
 
 .poodle-model-connection-card[data-enabled="false"] .poodle-model-connection-card__identity,
@@ -434,7 +431,7 @@
 
 .poodle-model-catalogue-editor__row[data-grabbed="true"],
 .poodle-model-catalogue-editor__row[data-drop-target="true"] {
-  border-color: var(--poodle-color-accent-base);
+  border-color: var(--poodle-color-accent-line);
   box-shadow: var(--poodle-color-accent-focusRing);
 }
 
@@ -504,7 +501,7 @@
   border-radius: var(--poodle-radius-surface);
   background: var(--poodle-style-surface-fill);
   box-shadow: var(--poodle-style-surface-shadow);
-  color: var(--poodle-color-text-muted, var(--poodle-color-text-tertiary));
+  color: var(--poodle-color-text-tertiary);
 }
 
 .poodle-model-catalogue-editor__hidden-list .poodle-model-catalogue-editor__row {

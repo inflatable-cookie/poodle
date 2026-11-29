@@ -43,7 +43,7 @@
   }
 
   .poodle-number-input__field[data-validation-state="pending"] {
-    border-color: var(--poodle-recipe-number-input-pending-field-border, var(--poodle-color-accent-base));
+    border-color: var(--poodle-recipe-number-input-pending-field-border, var(--poodle-color-accent-line));
   }
 
   :root[data-poodle-input-modality="keyboard"] .poodle-number-input__field:focus-within {

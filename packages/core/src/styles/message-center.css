@@ -92,7 +92,7 @@
 .poodle-message-center__item[data-tone="warning"] { --poodle-message-center-tone: var(--poodle-color-status-warning); }
 .poodle-message-center__item[data-tone="danger"] { --poodle-message-center-tone: var(--poodle-color-status-danger); }
 .poodle-message-center__item[data-tone="neutral"] { --poodle-message-center-tone: var(--poodle-color-text-tertiary); }
-.poodle-message-center__item[data-tone="pending"] { --poodle-message-center-tone: var(--poodle-color-status-pending, var(--poodle-color-status-info)); }
+.poodle-message-center__item[data-tone="pending"] { --poodle-message-center-tone: var(--poodle-color-status-info); }
 
 .poodle-message-center__content {
   display: grid;

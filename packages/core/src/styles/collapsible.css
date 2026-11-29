@@ -23,8 +23,8 @@
   }
 
   .poodle-collapsible[data-highlighted="true"] {
-    border-color: color-mix(in srgb, var(--poodle-color-accent-base) 55%, transparent);
-    box-shadow: 0 0 0 0.125rem color-mix(in srgb, var(--poodle-color-accent-base) 12%, transparent);
+    border-color: color-mix(in srgb, var(--poodle-color-accent-line) 55%, transparent);
+    box-shadow: 0 0 0 0.125rem color-mix(in srgb, var(--poodle-color-accent-line) 12%, transparent);
   }
 
   .poodle-collapsible__trigger {

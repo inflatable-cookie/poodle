@@ -2,7 +2,7 @@
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
 
   .poodle-radio-group {
-    --poodle-radio-selected-color: var(--poodle-color-accent-base);
+    --poodle-radio-selected-color: var(--poodle-color-accent-line);
     display: grid;
     gap: var(--poodle-space-stack-sm);
   }

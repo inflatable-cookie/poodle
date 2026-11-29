@@ -32,7 +32,7 @@
   }
 
   .poodle-status-indicator[data-status="pending"] {
-    --poodle-status-color: var(--poodle-color-accent-base);
+    --poodle-status-color: var(--poodle-color-accent-line);
   }
 
   .poodle-status-indicator__dot {

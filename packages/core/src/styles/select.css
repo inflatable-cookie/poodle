@@ -53,7 +53,7 @@
   }
 
   .poodle-select[data-validation-state="pending"] {
-    border-color: var(--poodle-recipe-select-pending-border, var(--poodle-color-accent-base));
+    border-color: var(--poodle-recipe-select-pending-border, var(--poodle-color-accent-line));
   }
 
   :root[data-poodle-input-modality="keyboard"] .poodle-select:focus-within {

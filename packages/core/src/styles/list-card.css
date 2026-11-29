@@ -98,7 +98,7 @@
   }
 
   .poodle-list-card[data-highlighted="true"] {
-    border-color: var(--poodle-recipe-list-card-highlighted-border, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 34%, transparent));
+    border-color: var(--poodle-recipe-list-card-highlighted-border, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-line)) 34%, transparent));
     background:
       linear-gradient(
         90deg,
@@ -108,7 +108,7 @@
       var(--poodle-list-card-fill);
     box-shadow: var(--poodle-recipe-list-card-highlighted-shadow, inset 0 0 0 0.0625rem color-mix(
         in srgb,
-        var(--list-card-accent, var(--poodle-color-accent-base)) 12%,
+        var(--list-card-accent, var(--poodle-color-accent-line)) 12%,
         transparent
       ));
   }
@@ -129,7 +129,7 @@
         var(--poodle-recipe-list-card-active-bar, var(--poodle-style-selection-indicator)),
       inset 0 0 0 0.0625rem color-mix(
         in srgb,
-        var(--list-card-accent, var(--poodle-color-accent-base)) 12%,
+        var(--list-card-accent, var(--poodle-color-accent-line)) 12%,
         transparent
       );
   }
@@ -421,14 +421,14 @@
     border: 0.0625rem solid var(--poodle-style-control-border);
     border-radius: 0.25rem;
     background: var(--poodle-recipe-list-card-selection-box-fill, var(--poodle-style-control-fill));
-    color: var(--poodle-recipe-list-card-selection-box-text, var(--poodle-color-text-inverse));
+    color: var(--poodle-recipe-list-card-selection-box-text, var(--poodle-color-accent-on));
     transition:
       border-color var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard),
       background var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard);
   }
 
   .poodle-list-card[data-selected="true"] .poodle-list-card__selection-box {
-    border-color: var(--poodle-recipe-list-card-selected-selection-box-border, var(--poodle-color-accent-base));
+    border-color: var(--poodle-recipe-list-card-selected-selection-box-border, var(--poodle-color-accent-line));
     background: var(--poodle-recipe-list-card-selected-selection-box-fill, var(--poodle-color-accent-base));
   }
 
@@ -448,7 +448,7 @@
     overflow: hidden;
     border-radius: 999px;
     background: var(--poodle-recipe-list-card-leading-fill, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 12%, transparent));
-    color: var(--poodle-recipe-list-card-leading-text, var(--list-card-accent, var(--poodle-color-accent-base)));
+    color: var(--poodle-recipe-list-card-leading-text, var(--list-card-accent, var(--poodle-color-accent-text)));
     font-size: var(--poodle-list-card-leading-font-size);
     font-weight: var(--poodle-typography-font-weight-semibold);
     transition:
@@ -470,7 +470,7 @@
 
   .poodle-list-card__leading[data-interactive="true"]:hover {
     background: var(--poodle-recipe-list-card-hover-leading-fill, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 22%, transparent));
-    box-shadow: var(--poodle-recipe-list-card-hover-leading-shadow, inset 0 0 0 0.0625rem color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 34%, transparent));
+    box-shadow: var(--poodle-recipe-list-card-hover-leading-shadow, inset 0 0 0 0.0625rem color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-line)) 34%, transparent));
   }
 
   .poodle-list-card__leading[data-interactive="true"]:active {

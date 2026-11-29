@@ -6,7 +6,7 @@
     padding: 0;
     border: 0;
     background: var(--poodle-recipe-text-link-fill, transparent);
-    color: var(--poodle-recipe-text-link-text, var(--poodle-color-accent-base));
+    color: var(--poodle-recipe-text-link-text, var(--poodle-color-accent-text));
     cursor: pointer;
     font: inherit;
     line-height: inherit;

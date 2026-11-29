@@ -75,13 +75,13 @@
   border-color: transparent;
   background: var(--poodle-color-accent-base);
   box-shadow: none;
-  color: var(--poodle-color-text-inverse);
+  color: var(--poodle-color-accent-on);
   font-weight: var(--poodle-typography-label-weight);
 }
 
 .poodle-agent-plan__action[data-variant="primary"]:hover {
   background: var(--poodle-color-accent-hover);
-  color: var(--poodle-color-text-inverse);
+  color: var(--poodle-color-accent-on);
 }
 
 .poodle-agent-plan__action[data-variant="ghost"] {

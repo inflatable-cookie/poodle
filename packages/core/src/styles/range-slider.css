@@ -89,7 +89,7 @@
     left: auto;
     inset-inline-start: var(--poodle-range-positive-start);
     background: var(--poodle-recipe-range-slider-block-selected-fill, var(--poodle-color-accent-base));
-    color: var(--poodle-recipe-range-slider-block-selected-text, var(--poodle-color-text-inverse));
+    color: var(--poodle-recipe-range-slider-block-selected-text, var(--poodle-color-accent-on));
   }
   .poodle-range-slider[data-variant="block"] .poodle-range-slider__fill--negative {
     inset-inline-start: var(--poodle-range-negative-start);

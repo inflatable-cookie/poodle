@@ -70,7 +70,7 @@
   .poodle-calendar__month-button:hover:not(:disabled),
   .poodle-calendar__year-button:hover:not(:disabled) {
     color: var(--poodle-recipe-calendar-hover-year-button-text, var(--poodle-color-text-primary));
-    border-bottom-color: color-mix(in srgb, var(--poodle-color-accent-base) 72%, transparent);
+    border-bottom-color: color-mix(in srgb, var(--poodle-color-accent-line) 72%, transparent);
   }
 
   .poodle-calendar__month-select,
@@ -180,7 +180,7 @@
   }
 
   .poodle-calendar__day[data-today="true"] {
-    border-color: var(--poodle-recipe-calendar-day-border, color-mix(in srgb, var(--poodle-color-accent-base) 44%, var(--poodle-color-border-default)));
+    border-color: var(--poodle-recipe-calendar-day-border, color-mix(in srgb, var(--poodle-color-accent-line) 44%, var(--poodle-color-border-default)));
   }
 
   .poodle-calendar__day[data-selected="true"] {
@@ -200,7 +200,7 @@
 
   .poodle-calendar__day:hover:not(:disabled),
   .poodle-calendar__day:focus-visible {
-    border-color: var(--poodle-recipe-calendar-hover-focus-day-border, color-mix(in srgb, var(--poodle-color-accent-base) 46%, var(--poodle-color-border-default)));
+    border-color: var(--poodle-recipe-calendar-hover-focus-day-border, color-mix(in srgb, var(--poodle-color-accent-line) 46%, var(--poodle-color-border-default)));
     background: var(--poodle-recipe-calendar-hover-focus-day-fill, color-mix(in srgb, var(--poodle-color-accent-base) 14%, transparent));
     outline: none;
   }

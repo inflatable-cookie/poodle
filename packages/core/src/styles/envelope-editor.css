@@ -34,7 +34,7 @@
 
 .poodle-envelope-editor-visual__curve {
   fill: none;
-  stroke: var(--poodle-recipe-envelope-editor-curve, var(--poodle-color-accent-base));
+  stroke: var(--poodle-recipe-envelope-editor-curve, var(--poodle-color-accent-line));
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
