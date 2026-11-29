@@ -475,7 +475,8 @@ pub fn model_picker(
                         let mut row = row.child(opt_label);
                         if is_option_selected {
                             let mut check = Node::icon("check", rem_to_px(0.75));
-                            check.style.descriptor.text_color = Some(accent);
+                            check.style.descriptor.text_color =
+                                Some(ctx.theme().resolve_color("color.accent.line"));
                             row = row.child(check);
                         }
                         if spec.is_disabled || axis.is_disabled || option.is_disabled {

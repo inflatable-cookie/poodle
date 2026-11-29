@@ -112,11 +112,7 @@ pub fn segmented_control(
         let is_enabled = !spec.is_disabled && !option.is_disabled;
         let icon_only = option.is_icon_only();
 
-        let text_color = if is_selected {
-            accent_on
-        } else {
-            text_muted
-        };
+        let text_color = if is_selected { accent_on } else { text_muted };
 
         // With an icon, children carry the glyph and optional label so the
         // backend does not duplicate the Button kind's intrinsic text.

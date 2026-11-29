@@ -661,7 +661,10 @@ mod tests {
         assert_eq!(busy.action_icon(), "square");
         assert_eq!(busy.action_aria_label(), "Stop");
         assert_eq!(busy.action_state(), "stop");
-        assert_eq!(busy.action_fill_token(), semantic::COLOR_STATUS_DANGER_SOLID);
+        assert_eq!(
+            busy.action_fill_token(),
+            semantic::COLOR_STATUS_DANGER_SOLID
+        );
     }
 
     #[test]

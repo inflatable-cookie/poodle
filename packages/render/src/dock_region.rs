@@ -234,7 +234,8 @@ pub fn dock_region(
         let mut tab_btn = tab_btn;
         if let Some(ic) = icon {
             let mut glyph = Node::text(ic.to_string());
-            glyph.style.descriptor.text_color = Some(if is_active { accent_text } else { text_muted });
+            glyph.style.descriptor.text_color =
+                Some(if is_active { accent_text } else { text_muted });
             tab_btn = tab_btn.child(glyph);
         }
         if !compact || icon.is_none() {

@@ -28,6 +28,7 @@ pub fn solid_tone_surface(
 ) -> SolidToneSurface {
     let theme = ctx.theme();
     let text_primary = theme.resolve_color("color.text.primary");
+    let foreground = with_alpha(text_primary, 1.0);
     let background = if is_neutral {
         with_alpha(
             mix_srgb(
@@ -38,17 +39,78 @@ pub fn solid_tone_surface(
             1.0,
         )
     } else {
-        mix_srgb(
+        let raw = mix_srgb(
             tone_base,
             theme.resolve_color("color.border.default"),
             tint_border_mix,
-        )
+        );
+        let panel = theme.resolve_color("color.background.panel");
+        ensure_solid_contrast(raw, panel, foreground, 4.5)
     };
     SolidToneSurface {
         background,
         border: background,
-        foreground: with_alpha(text_primary, 1.0),
+        foreground,
     }
+}
+
+fn relative_luminance(color: ColorValue) -> f32 {
+    fn linear(channel: f32) -> f32 {
+        if channel <= 0.04045 {
+            channel / 12.92
+        } else {
+            ((channel + 0.055) / 1.055).powf(2.4)
+        }
+    }
+
+    0.2126 * linear(color.0) + 0.7152 * linear(color.1) + 0.0722 * linear(color.2)
+}
+
+fn contrast_ratio(a: ColorValue, b: ColorValue) -> f32 {
+    let lighter = relative_luminance(a).max(relative_luminance(b));
+    let darker = relative_luminance(a).min(relative_luminance(b));
+    (lighter + 0.05) / (darker + 0.05)
+}
+
+fn composite_over(foreground: ColorValue, background: ColorValue) -> ColorValue {
+    let alpha = foreground.3 + background.3 * (1.0 - foreground.3);
+    if alpha == 0.0 {
+        return TRANSPARENT;
+    }
+    ColorValue(
+        (foreground.0 * foreground.3 + background.0 * background.3 * (1.0 - foreground.3)) / alpha,
+        (foreground.1 * foreground.3 + background.1 * background.3 * (1.0 - foreground.3)) / alpha,
+        (foreground.2 * foreground.3 + background.2 * background.3 * (1.0 - foreground.3)) / alpha,
+        alpha,
+    )
+}
+
+/// Pull a solid surface colour minimally toward `panel` when premultiplied
+/// mixing against a translucent border drops `foreground` contrast below
+/// `min_ratio`. Returns `surface` untouched when contrast already holds.
+fn ensure_solid_contrast(
+    surface: ColorValue,
+    panel: ColorValue,
+    foreground: ColorValue,
+    min_ratio: f32,
+) -> ColorValue {
+    if contrast_ratio(foreground, composite_over(surface, panel)) >= min_ratio {
+        return surface;
+    }
+    let mut lo = 0.0_f32;
+    let mut hi = 1.0_f32;
+    let mut best = panel;
+    for _ in 0..12 {
+        let mid = 0.5 * (lo + hi);
+        let candidate = mix_srgb(surface, panel, mid);
+        if contrast_ratio(foreground, composite_over(candidate, panel)) >= min_ratio {
+            best = candidate;
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    best
 }
 
 /// sRGB-space mix matching CSS `color-mix(in srgb, a <fraction>, b)`:
@@ -128,40 +190,6 @@ mod tests {
     use poodle_adapter::ThemeProvider;
     use poodle_tokens::themes;
 
-    fn relative_luminance(color: ColorValue) -> f32 {
-        fn linear(channel: f32) -> f32 {
-            if channel <= 0.04045 {
-                channel / 12.92
-            } else {
-                ((channel + 0.055) / 1.055).powf(2.4)
-            }
-        }
-
-        0.2126 * linear(color.0) + 0.7152 * linear(color.1) + 0.0722 * linear(color.2)
-    }
-
-    fn contrast_ratio(a: ColorValue, b: ColorValue) -> f32 {
-        let lighter = relative_luminance(a).max(relative_luminance(b));
-        let darker = relative_luminance(a).min(relative_luminance(b));
-        (lighter + 0.05) / (darker + 0.05)
-    }
-
-    fn composite_over(foreground: ColorValue, background: ColorValue) -> ColorValue {
-        let alpha = foreground.3 + background.3 * (1.0 - foreground.3);
-        if alpha == 0.0 {
-            return ColorValue(0.0, 0.0, 0.0, 0.0);
-        }
-        ColorValue(
-            (foreground.0 * foreground.3 + background.0 * background.3 * (1.0 - foreground.3))
-                / alpha,
-            (foreground.1 * foreground.3 + background.1 * background.3 * (1.0 - foreground.3))
-                / alpha,
-            (foreground.2 * foreground.3 + background.2 * background.3 * (1.0 - foreground.3))
-                / alpha,
-            alpha,
-        )
-    }
-
     #[test]
     fn solid_tone_surface_promotes_tint_borders_with_readable_primary_foreground() {
         let themes = [
@@ -220,20 +248,9 @@ mod tests {
                     floor = ratio;
                     floor_name = definition.name;
                 }
-                // Premultiplied sRGB mixing matches CSS `color-mix(in srgb, ...)`,
-                // which weights opaque status colours more heavily against
-                // translucent dark borders. Pre-flip Solarized's bright green/amber
-                // status tokens sit at ~4.2:1 here until the theme-model flip (batch 3a).
-                let min_ratio = if definition.name == "solarized"
-                    && matches!(token, "color.status.success" | "color.status.warning")
-                {
-                    4.0
-                } else {
-                    4.5
-                };
                 assert!(
-                    ratio >= min_ratio,
-                    "solid contrast below {min_ratio}:1 for {token} in {} ({ratio:.3})",
+                    ratio >= 4.5,
+                    "solid contrast below 4.5:1 for {token} in {} ({ratio:.3})",
                     definition.name
                 );
             }
@@ -263,8 +280,8 @@ mod tests {
 
         println!("solid tone foreground contrast floor: {floor:.3}:1 ({floor_name})");
         assert!(
-            floor >= 4.0,
-            "expected the shared solid recipe to clear 4.0:1 across all themes"
+            floor >= 4.5,
+            "expected the shared solid recipe to clear 4.5:1"
         );
     }
 
@@ -289,11 +306,7 @@ mod tests {
         assert!((mixed.0 - expected_r).abs() < 1e-6, "r: {}", mixed.0);
         assert!((mixed.1 - expected_g).abs() < 1e-6, "g: {}", mixed.1);
         assert!((mixed.2 - expected_b).abs() < 1e-6, "b: {}", mixed.2);
-        assert!(
-            (mixed.3 - expected_alpha).abs() < 1e-6,
-            "a: {}",
-            mixed.3
-        );
+        assert!((mixed.3 - expected_alpha).abs() < 1e-6, "a: {}", mixed.3);
         // Quantised 8-bit sRGB channels match CSS (~#165bb9, not unpremultiplied ~#14335c).
         assert_eq!((mixed.0 * 255.0).round() as u8, 0x16);
         assert_eq!((mixed.1 * 255.0).round() as u8, 0x5b);

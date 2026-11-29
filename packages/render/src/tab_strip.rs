@@ -113,7 +113,11 @@ pub fn tab_strip(spec: &TabStripSpec, ctx: &RenderContext<'_>, handlers: TabStri
         // TabStrip keeps inactive labels on the secondary text tier. This is
         // the native GPUI primitive's established hierarchy (active tabs use
         // the accent tier; disabled tabs then apply the disabled opacity).
-        let text_color = if is_active { accent_text } else { text_secondary };
+        let text_color = if is_active {
+            accent_text
+        } else {
+            text_secondary
+        };
 
         // Inner row: label (+ optional close button), visible in both axes.
         let mut tab = Node::button("");
