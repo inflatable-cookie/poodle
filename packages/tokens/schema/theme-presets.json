@@ -1,0 +1,18 @@
+{
+  "$description": "Theme presets: resolver settings for each named theme. `plainTint` replaces base and baseBlend when even tint is off.",
+  "presets": [
+    { "id": "iceberg", "name": "Iceberg", "scheme": "light", "base": "#6b839a", "baseBlend": 0.53, "accent": "#1668d6", "accentBlend": 0, "contrast": 1, "evenTint": true, "plainTint": { "base": "#4285c1", "baseBlend": 0.53 } },
+    { "id": "clay", "name": "Clay", "scheme": "light", "base": "#967c4c", "baseBlend": 0.45, "accent": "#c96442", "accentBlend": 0, "contrast": 1, "evenTint": true, "plainTint": { "base": "#c89514", "baseBlend": 0.45 } },
+    { "id": "meadow", "name": "Meadow", "scheme": "light", "base": "#718865", "baseBlend": 0.33, "accent": "#188f52", "accentBlend": 0, "contrast": 1, "evenTint": true, "plainTint": { "base": "#56932b", "baseBlend": 0.33 } },
+    { "id": "solarized-light", "name": "Solarized Light", "scheme": "light", "base": "#a27901", "baseBlend": 0.27, "accent": "#268bd2", "accentBlend": 0, "contrast": 1, "evenTint": true, "plainTint": { "base": "#f3c52d", "baseBlend": 0.23 } },
+    { "id": "eclipse", "name": "Eclipse", "scheme": "dark", "base": "#6384a3", "baseBlend": 0.2, "accent": "#f0b24d", "accentBlend": 0, "contrast": 1, "evenTint": true },
+    { "id": "cobalt", "name": "Cobalt", "scheme": "dark", "base": "mono", "baseBlend": 0.13, "accent": "#5b9dff", "accentBlend": 0, "contrast": 1, "evenTint": true },
+    { "id": "graphite", "name": "Graphite", "scheme": "dark", "base": "mono", "baseBlend": 0.21, "accent": "#97d14d", "accentBlend": 0, "contrast": 1, "evenTint": true },
+    { "id": "hornet", "name": "Hornet", "scheme": "dark", "base": "mono", "baseBlend": 0, "accent": "#ffd400", "accentBlend": 0, "contrast": 1, "evenTint": true },
+    { "id": "midnight", "name": "Midnight", "scheme": "dark", "base": "#5a7dcb", "baseBlend": 0.17, "accent": "#6d8cff", "accentBlend": 0, "contrast": 1, "evenTint": true },
+    { "id": "forest", "name": "Forest", "scheme": "dark", "base": "#5e8d69", "baseBlend": 0.23, "accent": "#4dc98a", "accentBlend": 0, "contrast": 1, "evenTint": true },
+    { "id": "rose", "name": "Rose", "scheme": "dark", "base": "#a3707b", "baseBlend": 0.2, "accent": "#f65c8a", "accentBlend": 0, "contrast": 1, "evenTint": true },
+    { "id": "nord", "name": "Nord", "scheme": "dark", "base": "#73809a", "baseBlend": 0.98, "accent": "#88c0d0", "accentBlend": 0, "contrast": 1.35, "evenTint": true },
+    { "id": "solarized", "name": "Solarized", "scheme": "dark", "base": "#038eaf", "baseBlend": 0.61, "accent": "#b58900", "accentBlend": 0, "contrast": 1.4, "evenTint": true }
+  ]
+}

@@ -34,6 +34,10 @@
       "inverse": {
         "$type": "color",
         "$value": "#161a1f"
+      },
+      "disabled": {
+        "$type": "color",
+        "$value": "var(--poodle-color-text-tertiary)"
       }
     },
     "border": {
@@ -62,6 +66,26 @@
       "focusRing": {
         "$type": "color",
         "$value": "{primitives.color.amber.400}"
+      },
+      "active": {
+        "$type": "color",
+        "$value": "#d39d44"
+      },
+      "on": {
+        "$type": "color",
+        "$value": "{color.text.inverse}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{color.accent.base}"
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{color.accent.base}"
+      },
+      "edge": {
+        "$type": "color",
+        "$value": "rgba(0, 0, 0, 0)"
       }
     },
     "icon": {
@@ -120,6 +144,42 @@
       "neutral": {
         "$type": "color",
         "$value": "rgba(238, 242, 246, 0.13)"
+      }
+    },
+    "status": {
+      "successFill": {
+        "$type": "color",
+        "$value": "color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent)"
+      },
+      "warningFill": {
+        "$type": "color",
+        "$value": "color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent)"
+      },
+      "dangerFill": {
+        "$type": "color",
+        "$value": "color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent)"
+      },
+      "infoFill": {
+        "$type": "color",
+        "$value": "color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent)"
+      },
+      "dangerSolid": {
+        "$type": "color",
+        "$value": "var(--poodle-color-status-danger)"
+      },
+      "dangerOn": {
+        "$type": "color",
+        "$value": "{color.text.inverse}"
+      },
+      "dangerEdge": {
+        "$type": "color",
+        "$value": "rgba(0, 0, 0, 0)"
+      }
+    },
+    "shadow": {
+      "ambient": {
+        "$type": "color",
+        "$value": "rgba(17, 22, 29, 0.08)"
       }
     }
   }

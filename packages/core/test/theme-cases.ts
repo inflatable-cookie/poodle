@@ -1,5 +1,6 @@
 import { themePresets, type ThemePreset } from "../src/theme-presets";
-import type { ThemeScheme, ThemeSettings } from "../src/theme-resolver";
+import { resolveTheme, type ThemeScheme, type ThemeSettings } from "../src/theme-resolver";
+import { themeTokens } from "../src/theme-tokens";
 
 export const schemes = ["light", "dark"] as const;
 export const tintModes = [true, false] as const;
@@ -82,4 +83,12 @@ export function themeCases(): ThemeCase[] {
     cases.push({ id: `seeded/${i}`, settings: randomTheme(random) });
   }
   return cases;
+}
+
+/** Each preset's tokens in its own scheme, with even tint on. */
+export function themeTokenCases() {
+  return themePresets.map((preset) => {
+    const [id, , scheme] = preset;
+    return { id, tokens: themeTokens(resolveTheme(presetSettings(preset, scheme, true)).roles, scheme) };
+  });
 }

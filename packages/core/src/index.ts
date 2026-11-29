@@ -686,7 +686,7 @@ export * from "./color";
 
 export * from "./theme-resolver";
 export { themePresets, type ThemePreset } from "./theme-presets";
-export { previewThemeCssProperties } from "./theme-css";
+export { themeTokens, type ThemeTokenPath } from "./theme-tokens";
 
 export * from "./embed-input";
 

@@ -54,6 +54,26 @@ toward the ground's tint, so that red stays red on yellow, green and brown
 grounds. The prototype still applies the half pull that the other status
 colours keep. The port into the packages implements the ruling.
 
+## Rulings on the role mapping (Tom, 2026-11-29)
+
+The role mapping study (poodle#228) asked how the resolver's roles feed the
+`--poodle-color-*` names, which stay the public contract (ruled 2026-11-27).
+
+- D1: light themes keep today's layer order. In light only,
+  `background.canvas` takes the surface layer and `background.surface` the
+  canvas layer.
+- D2: `text.tertiary` is derived and fitted to 4.5:1 on the four layers.
+- D3: `color.accent.on` is added for text on accent fills. `text.inverse`
+  keeps its surface meaning, so it does not flip in Clay, Meadow or
+  Solarized Light.
+- D4: `border.default` equals `border.subtle`; the two tiers merge.
+- D5: the unthemed `:root` is the Iceberg preset.
+- `--poodle-contrast` is removed in the same release that switches built-in
+  themes to resolved colours, with a release note for Bovine desktop and Finch.
+
+D5 and the contrast removal are not implemented yet. The implemented mapping
+is in [architecture 015](../../architecture/015-theme-resolution.md#token-mapping).
+
 ## What the study did not verify
 
 The Rust port has since landed (architecture 015). The study checked only

@@ -10,12 +10,18 @@
   --poodle-color-text-primary: #2a2622;
   --poodle-color-text-secondary: #6b6157;
   --poodle-color-text-inverse: #faf6ef;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: oklab(from #e2d8c8 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-border-default: oklab(from #c9bca8 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-border-strong: oklab(from #a89a85 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-accent-base: #c96442;
   --poodle-color-accent-hover: #d97757;
   --poodle-color-accent-focusRing: #c96442;
+  --poodle-color-accent-active: #b1583a;
+  --poodle-color-accent-on: #faf6ef;
+  --poodle-color-accent-text: #c96442;
+  --poodle-color-accent-line: #c96442;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #2a2622;
   --poodle-color-icon-muted: #6b6157;
   --poodle-color-syntax-comment: #5b6b7b;
@@ -39,6 +45,14 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(42, 38, 34, 0.10);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #faf6ef;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="cobalt"] {
@@ -52,16 +66,29 @@
   --poodle-color-text-primary: #ededed;
   --poodle-color-text-secondary: #a3a3a3;
   --poodle-color-text-inverse: #121212;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: rgba(198, 198, 198, calc(0.14 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-default: rgba(198, 198, 198, calc(0.24 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-strong: rgba(198, 198, 198, calc(0.42 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-accent-base: #5b9dff;
   --poodle-color-accent-hover: #7db2ff;
   --poodle-color-accent-focusRing: #7db2ff;
+  --poodle-color-accent-active: #508ae0;
+  --poodle-color-accent-on: #121212;
+  --poodle-color-accent-text: #5b9dff;
+  --poodle-color-accent-line: #5b9dff;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-status-success: #7fc99a;
   --poodle-color-status-warning: #f0ba55;
   --poodle-color-status-danger: #ef7c72;
   --poodle-color-status-info: #5b9dff;
+  --poodle-color-status-successFill: rgba(127, 201, 154, 0.1);
+  --poodle-color-status-warningFill: rgba(240, 186, 85, 0.1);
+  --poodle-color-status-dangerFill: rgba(239, 124, 114, 0.1);
+  --poodle-color-status-infoFill: rgba(91, 157, 255, 0.1);
+  --poodle-color-status-dangerSolid: #ef7c72;
+  --poodle-color-status-dangerOn: #121212;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #ededed;
   --poodle-color-icon-muted: #a3a3a3;
   --poodle-color-fill-rest: rgba(237, 237, 237, 0.055);
@@ -75,6 +102,7 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(237, 237, 237, 0.13);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="eclipse"] {
@@ -88,12 +116,18 @@
   --poodle-color-text-primary: #eef2f6;
   --poodle-color-text-secondary: #99a4b0;
   --poodle-color-text-inverse: #161a1f;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: rgba(227, 232, 238, calc(0.12 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-default: rgba(227, 232, 238, calc(0.22 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-strong: rgba(227, 232, 238, calc(0.42 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-accent-base: #f0b24d;
   --poodle-color-accent-hover: #ffca73;
   --poodle-color-accent-focusRing: #ffca73;
+  --poodle-color-accent-active: #d39d44;
+  --poodle-color-accent-on: #161a1f;
+  --poodle-color-accent-text: #f0b24d;
+  --poodle-color-accent-line: #f0b24d;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #eef2f6;
   --poodle-color-icon-muted: #99a4b0;
   --poodle-color-fill-rest: rgba(238, 242, 246, 0.055);
@@ -107,6 +141,14 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(238, 242, 246, 0.13);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #161a1f;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="forest"] {
@@ -120,12 +162,18 @@
   --poodle-color-text-primary: #e9f0ea;
   --poodle-color-text-secondary: #99a49d;
   --poodle-color-text-inverse: #0e1210;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: rgba(224, 235, 228, calc(0.11 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-default: rgba(224, 235, 228, calc(0.21 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-strong: rgba(224, 235, 228, calc(0.4 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-accent-base: #4dc98a;
   --poodle-color-accent-hover: #6fe0a3;
   --poodle-color-accent-focusRing: #6fe0a3;
+  --poodle-color-accent-active: #44b179;
+  --poodle-color-accent-on: #0e1210;
+  --poodle-color-accent-text: #4dc98a;
+  --poodle-color-accent-line: #4dc98a;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #e9f0ea;
   --poodle-color-icon-muted: #99a49d;
   --poodle-color-fill-rest: rgba(233, 240, 234, 0.055);
@@ -139,6 +187,14 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(233, 240, 234, 0.13);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #0e1210;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="graphite"] {
@@ -152,16 +208,29 @@
   --poodle-color-text-primary: #efefef;
   --poodle-color-text-secondary: #a6a6a6;
   --poodle-color-text-inverse: #151515;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: rgba(198, 198, 198, calc(0.14 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-default: rgba(198, 198, 198, calc(0.24 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-strong: rgba(198, 198, 198, calc(0.42 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-accent-base: #97d14d;
   --poodle-color-accent-hover: #b5e36f;
   --poodle-color-accent-focusRing: #b5e36f;
+  --poodle-color-accent-active: #85b844;
+  --poodle-color-accent-on: #151515;
+  --poodle-color-accent-text: #97d14d;
+  --poodle-color-accent-line: #97d14d;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-status-success: #97d14d;
   --poodle-color-status-warning: #f0ba55;
   --poodle-color-status-danger: #ef7c72;
   --poodle-color-status-info: #6ea9d4;
+  --poodle-color-status-successFill: rgba(151, 209, 77, 0.1);
+  --poodle-color-status-warningFill: rgba(240, 186, 85, 0.1);
+  --poodle-color-status-dangerFill: rgba(239, 124, 114, 0.1);
+  --poodle-color-status-infoFill: rgba(110, 169, 212, 0.1);
+  --poodle-color-status-dangerSolid: #ef7c72;
+  --poodle-color-status-dangerOn: #151515;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #efefef;
   --poodle-color-icon-muted: #a6a6a6;
   --poodle-color-fill-rest: rgba(239, 239, 239, 0.055);
@@ -175,6 +244,7 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(239, 239, 239, 0.13);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="hornet"] {
@@ -188,12 +258,18 @@
   --poodle-color-text-primary: #ffffff;
   --poodle-color-text-secondary: #d4d4d4;
   --poodle-color-text-inverse: #000000;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: rgba(255, 255, 255, calc(0.24 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-default: rgba(255, 255, 255, calc(0.5 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-strong: rgba(255, 255, 255, calc(0.8 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-accent-base: #ffd400;
   --poodle-color-accent-hover: #ffe14d;
   --poodle-color-accent-focusRing: #ffe14d;
+  --poodle-color-accent-active: #e0bb00;
+  --poodle-color-accent-on: #000000;
+  --poodle-color-accent-text: #ffd400;
+  --poodle-color-accent-line: #ffd400;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #ffffff;
   --poodle-color-icon-muted: #d4d4d4;
   --poodle-color-fill-rest: rgba(255, 255, 255, 0.055);
@@ -207,6 +283,14 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(255, 255, 255, 0.13);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #000000;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="iceberg"] {
@@ -218,6 +302,7 @@
   --poodle-color-background-elevated: oklab(from #fcfdff calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-text-primary: #131a22;
   --poodle-color-text-secondary: #314255;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: oklab(from #c9d4e0 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-border-default: oklab(from #75869b calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-icon-primary: #131a22;
@@ -235,6 +320,11 @@
   --poodle-color-accent-base: #1668d6;
   --poodle-color-accent-hover: #2d86f3;
   --poodle-color-accent-focusRing: #1668d6;
+  --poodle-color-accent-active: #135cbc;
+  --poodle-color-accent-on: var(--poodle-color-text-inverse);
+  --poodle-color-accent-text: #1668d6;
+  --poodle-color-accent-line: #1668d6;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-fill-rest: rgba(19, 26, 34, 0.045);
   --poodle-color-fill-hover: rgba(19, 26, 34, 0.07);
   --poodle-color-fill-active: rgba(19, 26, 34, 0.10);
@@ -246,6 +336,14 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(19, 26, 34, 0.10);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: var(--poodle-color-text-inverse);
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="meadow"] {
@@ -259,12 +357,18 @@
   --poodle-color-text-primary: #1b241e;
   --poodle-color-text-secondary: #5b655d;
   --poodle-color-text-inverse: #f4f7f1;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: oklab(from #dce3d6 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-border-default: oklab(from #c1ccb9 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-border-strong: oklab(from #9caf93 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-accent-base: #188f52;
   --poodle-color-accent-hover: #22a862;
   --poodle-color-accent-focusRing: #188f52;
+  --poodle-color-accent-active: #157e48;
+  --poodle-color-accent-on: #f4f7f1;
+  --poodle-color-accent-text: #188f52;
+  --poodle-color-accent-line: #188f52;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #1b241e;
   --poodle-color-icon-muted: #5b655d;
   --poodle-color-syntax-comment: #5b6b7b;
@@ -288,6 +392,14 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(27, 36, 30, 0.10);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #f4f7f1;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="midnight"] {
@@ -301,12 +413,18 @@
   --poodle-color-text-primary: #e8ebf2;
   --poodle-color-text-secondary: #969ca8;
   --poodle-color-text-inverse: #0c0e13;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: rgba(216, 222, 236, calc(0.11 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-default: rgba(216, 222, 236, calc(0.21 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-strong: rgba(216, 222, 236, calc(0.4 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-accent-base: #6d8cff;
   --poodle-color-accent-hover: #8aa4ff;
   --poodle-color-accent-focusRing: #8aa4ff;
+  --poodle-color-accent-active: #607be0;
+  --poodle-color-accent-on: #0c0e13;
+  --poodle-color-accent-text: #6d8cff;
+  --poodle-color-accent-line: #6d8cff;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #e8ebf2;
   --poodle-color-icon-muted: #969ca8;
   --poodle-color-fill-rest: rgba(232, 235, 242, 0.055);
@@ -320,6 +438,14 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(232, 235, 242, 0.13);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #0c0e13;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="nord"] {
@@ -333,12 +459,18 @@
   --poodle-color-text-primary: #e9edf4;
   --poodle-color-text-secondary: #99a2b2;
   --poodle-color-text-inverse: #191d24;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: rgba(216, 222, 233, calc(0.1 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-default: rgba(216, 222, 233, calc(0.18 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-strong: rgba(216, 222, 233, calc(0.34 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-accent-base: #88c0d0;
   --poodle-color-accent-hover: #9fd0de;
   --poodle-color-accent-focusRing: #9fd0de;
+  --poodle-color-accent-active: #78a9b7;
+  --poodle-color-accent-on: #191d24;
+  --poodle-color-accent-text: #88c0d0;
+  --poodle-color-accent-line: #88c0d0;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #e9edf4;
   --poodle-color-icon-muted: #99a2b2;
   --poodle-color-fill-rest: rgba(233, 237, 244, 0.055);
@@ -352,6 +484,14 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(233, 237, 244, 0.13);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #191d24;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="rose"] {
@@ -365,12 +505,18 @@
   --poodle-color-text-primary: #f0eaeb;
   --poodle-color-text-secondary: #a89fa1;
   --poodle-color-text-inverse: #141010;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: rgba(235, 226, 228, calc(0.11 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-default: rgba(235, 226, 228, calc(0.21 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-strong: rgba(235, 226, 228, calc(0.4 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-accent-base: #f65c8a;
   --poodle-color-accent-hover: #ff7ba3;
   --poodle-color-accent-focusRing: #ff7ba3;
+  --poodle-color-accent-active: #d85179;
+  --poodle-color-accent-on: #141010;
+  --poodle-color-accent-text: #f65c8a;
+  --poodle-color-accent-line: #f65c8a;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #f0eaeb;
   --poodle-color-icon-muted: #a89fa1;
   --poodle-color-fill-rest: rgba(240, 234, 235, 0.055);
@@ -384,6 +530,14 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(240, 234, 235, 0.13);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #141010;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }
 
 [data-theme="solarized"] {
@@ -397,12 +551,18 @@
   --poodle-color-text-primary: #eee8d5;
   --poodle-color-text-secondary: #93a1a1;
   --poodle-color-text-inverse: #002b36;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: rgba(147, 161, 161, calc(0.24 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-default: rgba(147, 161, 161, calc(0.38 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-strong: rgba(147, 161, 161, calc(0.58 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-accent-base: #b58900;
   --poodle-color-accent-hover: #cb9a10;
   --poodle-color-accent-focusRing: #cb9a10;
+  --poodle-color-accent-active: #9f7900;
+  --poodle-color-accent-on: #002b36;
+  --poodle-color-accent-text: #b58900;
+  --poodle-color-accent-line: #b58900;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #eee8d5;
   --poodle-color-icon-muted: #93a1a1;
   --poodle-color-fill-rest: rgba(238, 232, 213, 0.055);
@@ -416,4 +576,12 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(238, 232, 213, 0.13);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #002b36;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }

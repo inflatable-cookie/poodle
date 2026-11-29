@@ -144,6 +144,10 @@ theme's primary-text ink at a fixed alpha over the current layer. Light
 themes use 0.045, 0.07, 0.10 and 0.10 for those four neutral fills. Dark
 themes use 0.055, 0.085, 0.12 and 0.13. Themes also supply accent roles for
 semantic emphasis. Solid Tabs keep their accent and inverse text tokens.
+Themes also declare accent text, line, on-accent and edge colours, status
+fills, solid danger colours, disabled text and a shadow colour. Components do
+not read them yet; [theme resolution](015-theme-resolution.md#built-in-themes-today)
+owns their values.
 
 Tonal goes from canvas to `color.background.panel` for a container and from
 panel to `color.background.elevated` for one that floats. Both use the

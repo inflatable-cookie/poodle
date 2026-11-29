@@ -10,12 +10,18 @@
   --poodle-color-text-primary: #2a2622;
   --poodle-color-text-secondary: #6b6157;
   --poodle-color-text-inverse: #faf6ef;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: oklab(from #e2d8c8 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-border-default: oklab(from #c9bca8 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-border-strong: oklab(from #a89a85 calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * var(--poodle-contrast, 0.5)) a b);
   --poodle-color-accent-base: #c96442;
   --poodle-color-accent-hover: #d97757;
   --poodle-color-accent-focusRing: #c96442;
+  --poodle-color-accent-active: #b1583a;
+  --poodle-color-accent-on: #faf6ef;
+  --poodle-color-accent-text: #c96442;
+  --poodle-color-accent-line: #c96442;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #2a2622;
   --poodle-color-icon-muted: #6b6157;
   --poodle-color-syntax-comment: #5b6b7b;
@@ -39,4 +45,12 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(42, 38, 34, 0.10);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #faf6ef;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }

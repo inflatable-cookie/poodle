@@ -10,12 +10,18 @@
   --poodle-color-text-primary: #e9f0ea;
   --poodle-color-text-secondary: #99a49d;
   --poodle-color-text-inverse: #0e1210;
+  --poodle-color-text-disabled: var(--poodle-color-text-tertiary);
   --poodle-color-border-subtle: rgba(224, 235, 228, calc(0.11 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-default: rgba(224, 235, 228, calc(0.21 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-border-strong: rgba(224, 235, 228, calc(0.4 * max(0.4, var(--poodle-contrast, 0.5))));
   --poodle-color-accent-base: #4dc98a;
   --poodle-color-accent-hover: #6fe0a3;
   --poodle-color-accent-focusRing: #6fe0a3;
+  --poodle-color-accent-active: #44b179;
+  --poodle-color-accent-on: #0e1210;
+  --poodle-color-accent-text: #4dc98a;
+  --poodle-color-accent-line: #4dc98a;
+  --poodle-color-accent-edge: rgba(0, 0, 0, 0);
   --poodle-color-icon-primary: #e9f0ea;
   --poodle-color-icon-muted: #99a49d;
   --poodle-color-fill-rest: rgba(233, 240, 234, 0.055);
@@ -29,4 +35,12 @@
   --poodle-color-select-accentBorder: color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle));
   --poodle-color-select-accentBorderStrong: color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default));
   --poodle-color-select-neutral: rgba(233, 240, 234, 0.13);
+  --poodle-color-status-successFill: color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent);
+  --poodle-color-status-warningFill: color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent);
+  --poodle-color-status-dangerFill: color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent);
+  --poodle-color-status-infoFill: color-mix(in srgb, var(--poodle-color-status-info) 10%, transparent);
+  --poodle-color-status-dangerSolid: var(--poodle-color-status-danger);
+  --poodle-color-status-dangerOn: #0e1210;
+  --poodle-color-status-dangerEdge: rgba(0, 0, 0, 0);
+  --poodle-color-shadow-ambient: rgba(17, 22, 29, 0.08);
 }

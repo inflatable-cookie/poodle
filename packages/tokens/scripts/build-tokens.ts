@@ -54,6 +54,19 @@ interface ThemeMetadata {
   status?: string;
 }
 
+interface ThemePresetSource {
+  id: string;
+  name: string;
+  scheme: "light" | "dark";
+  base: string;
+  baseBlend: number;
+  accent: string;
+  accentBlend: number;
+  contrast: number;
+  evenTint: true;
+  plainTint?: { base: string; baseBlend: number };
+}
+
 interface AliasMetadata {
   from: string;
   to: string;
@@ -797,6 +810,37 @@ export const styles = ${JSON.stringify(
     null,
     2,
   )} as const;
+`,
+);
+
+const { presets } = readJson<{ presets: ThemePresetSource[] }>(
+  path.join(schemaDir, "theme-presets.json"),
+);
+const presetIds = new Set(presets.map(({ id }) => id));
+if (presetIds.size !== presets.length) throw new Error("Theme preset ids must be unique");
+for (const { name } of themeDefinitions) {
+  if (!presetIds.has(name)) throw new Error(`Theme "${name}" has no preset`);
+}
+for (const { id, evenTint } of presets) {
+  if (evenTint !== true) throw new Error(`Theme preset "${id}" must store evenTint: true`);
+}
+// The tuple lists the plain-tint base first and appends the even-tint base
+// only where the two differ.
+const presetTuples = presets.map((preset) => {
+  const plain = preset.plainTint ?? preset;
+  return [
+    preset.id, preset.name, preset.scheme, plain.base, plain.baseBlend,
+    preset.accent, preset.accentBlend, preset.contrast,
+    ...(preset.plainTint ? [[preset.base, preset.baseBlend]] : []),
+  ];
+});
+
+writeFile(
+  "ts/theme-presets.ts",
+  `${formatHeader("//")}
+export const themePresets = [
+${presetTuples.map((tuple) => `  ${JSON.stringify(tuple)},`).join("\n")}
+] as const;
 `,
 );
 
