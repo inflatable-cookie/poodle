@@ -1,0 +1,13 @@
+
+╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ EFFIGY  <checkout> │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── v0.15.0+local.85a76a1 ╯
+
+oxide: incremental setting unknown (external command chooses its Cargo configuration); using an unknown-setting slot
+oxide: waiting for earlier unblocked oxide commands (position 5); Ctrl-C cancels
+oxide: waiting for a build slot (4 of 4 host-wide in use); Ctrl-C cancels
+oxide: seeding skipped: recipient not fresh
+oxide: waited 18.8s (queue 18.2s, host limit 0.6s); slot ready
+Built a clean GPUI consumer against 288096342bc59d8003e5caf2e5c85509f93f7945 via local tag v0.5.1; gpui-unofficial ~1.30.2 identity compiled.
+oxide: quick profile, build+execute strategy, slot 7646 warm, 73.3s, slot size unknown, 715255 MiB budget, pool total: see oxide status (apfs-volume-v1, budget-only, removable <oxide>/pool), owned outputs <oxide>/outputs/poodle-4f55e2f4 through profile member links (debug, release), temp: inherited <scratch>, waited 18.8s, pool lock 75.2 ms (accounting 72.8 ms, byte walks 0, inventory entries 0, Barge listing count unavailable)
+oxide: flushed the removable volume before releasing slot 7646 in 356.3 ms
