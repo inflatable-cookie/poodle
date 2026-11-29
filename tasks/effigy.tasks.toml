@@ -9,6 +9,8 @@
 
 # Token system
 "tokens:build" = "bun packages/tokens/scripts/build-tokens.ts"
+"check:token-colours" = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node --skipLibCheck node_modules/.bun/bun-types@1.4.5/node_modules/bun-types/index.d.ts packages/tokens/scripts/theme-colours.test.ts"
+"test:token-colours" = "bun test packages/tokens/scripts/theme-colours.test.ts"
 "tokens:contrast" = "bun packages/tokens/scripts/report-contrast.ts"
 "icons:build" = "bun scripts/build-default-icons.ts"
 "audit:icons" = "bun scripts/build-default-icons.ts --check"
