@@ -202,18 +202,32 @@ impl GpuiThemeProvider {
             "color.text.secondary" => Some(typed::semantic::COLOR_TEXT_SECONDARY),
             "color.text.tertiary" => Some(typed::semantic::COLOR_TEXT_TERTIARY),
             "color.text.inverse" => Some(typed::semantic::COLOR_TEXT_INVERSE),
+            "color.text.disabled" => Some(typed::semantic::COLOR_TEXT_DISABLED),
             "color.border.subtle" => Some(typed::semantic::COLOR_BORDER_SUBTLE),
             "color.border.default" => Some(typed::semantic::COLOR_BORDER_DEFAULT),
             "color.border.strong" => Some(typed::semantic::COLOR_BORDER_STRONG),
             "color.accent.base" => Some(typed::semantic::COLOR_ACCENT_BASE),
             "color.accent.hover" => Some(typed::semantic::COLOR_ACCENT_HOVER),
             "color.accent.focusRing" => Some(typed::semantic::COLOR_ACCENT_FOCUS_RING),
+            "color.accent.active" => Some(typed::semantic::COLOR_ACCENT_ACTIVE),
+            "color.accent.on" => Some(typed::semantic::COLOR_ACCENT_ON),
+            "color.accent.text" => Some(typed::semantic::COLOR_ACCENT_TEXT),
+            "color.accent.line" => Some(typed::semantic::COLOR_ACCENT_LINE),
+            "color.accent.edge" => Some(typed::semantic::COLOR_ACCENT_EDGE),
             "color.status.success" => Some(typed::semantic::COLOR_STATUS_SUCCESS),
             "color.status.warning" => Some(typed::semantic::COLOR_STATUS_WARNING),
             "color.status.danger" => Some(typed::semantic::COLOR_STATUS_DANGER),
             "color.status.info" => Some(typed::semantic::COLOR_STATUS_INFO),
+            "color.status.successFill" => Some(typed::semantic::COLOR_STATUS_SUCCESS_FILL),
+            "color.status.warningFill" => Some(typed::semantic::COLOR_STATUS_WARNING_FILL),
+            "color.status.dangerFill" => Some(typed::semantic::COLOR_STATUS_DANGER_FILL),
+            "color.status.infoFill" => Some(typed::semantic::COLOR_STATUS_INFO_FILL),
+            "color.status.dangerSolid" => Some(typed::semantic::COLOR_STATUS_DANGER_SOLID),
+            "color.status.dangerOn" => Some(typed::semantic::COLOR_STATUS_DANGER_ON),
+            "color.status.dangerEdge" => Some(typed::semantic::COLOR_STATUS_DANGER_EDGE),
             "color.icon.primary" => Some(typed::semantic::COLOR_ICON_PRIMARY),
             "color.icon.muted" => Some(typed::semantic::COLOR_ICON_MUTED),
+            "color.shadow.ambient" => Some(typed::semantic::COLOR_SHADOW_AMBIENT),
             // 3. Direct hex/rgba parsing (for inline color values)
             _ => {
                 if let Some(color) = Self::parse_hex_color(token) {
@@ -403,6 +417,74 @@ mod tests {
         assert!((color.1 - 0.698).abs() < 0.01, "g={}", color.1);
         assert!((color.2 - 0.302).abs() < 0.01, "b={}", color.2);
         assert_eq!(color.3, 1.0);
+    }
+
+    #[test]
+    fn theme_model_tokens_paint_current_colours_in_every_theme() {
+        use poodle_tokens::themes::*;
+        let themes = [
+            &CLAY, &COBALT, &ECLIPSE, &FOREST, &GRAPHITE, &HORNET, &ICEBERG, &MEADOW, &MIDNIGHT,
+            &NORD, &ROSE, &SOLARIZED,
+        ]
+        .map(|theme| GpuiThemeProvider::new().with_theme(theme));
+        for theme in std::iter::once(GpuiThemeProvider::default()).chain(themes) {
+            let color = |token: &str| {
+                theme
+                    .try_resolve_color(token)
+                    .unwrap_or_else(|| panic!("{}: {token}", theme.theme_name))
+            };
+            for (token, current) in [
+                (semantic::COLOR_TEXT_DISABLED, semantic::COLOR_TEXT_TERTIARY),
+                (semantic::COLOR_ACCENT_ON, semantic::COLOR_TEXT_INVERSE),
+                (semantic::COLOR_ACCENT_TEXT, semantic::COLOR_ACCENT_BASE),
+                (semantic::COLOR_ACCENT_LINE, semantic::COLOR_ACCENT_BASE),
+                (
+                    semantic::COLOR_STATUS_DANGER_SOLID,
+                    semantic::COLOR_STATUS_DANGER,
+                ),
+                (
+                    semantic::COLOR_STATUS_DANGER_ON,
+                    semantic::COLOR_TEXT_INVERSE,
+                ),
+            ] {
+                assert_eq!(
+                    color(token),
+                    color(current),
+                    "{}: {token}",
+                    theme.theme_name
+                );
+            }
+            for (token, status) in [
+                (
+                    semantic::COLOR_STATUS_SUCCESS_FILL,
+                    semantic::COLOR_STATUS_SUCCESS,
+                ),
+                (
+                    semantic::COLOR_STATUS_WARNING_FILL,
+                    semantic::COLOR_STATUS_WARNING,
+                ),
+                (
+                    semantic::COLOR_STATUS_DANGER_FILL,
+                    semantic::COLOR_STATUS_DANGER,
+                ),
+                (
+                    semantic::COLOR_STATUS_INFO_FILL,
+                    semantic::COLOR_STATUS_INFO,
+                ),
+            ] {
+                let status = color(status);
+                let expected = ColorValue(status.0, status.1, status.2, 0.1);
+                assert_eq!(color(token), expected, "{}: {token}", theme.theme_name);
+            }
+            for edge in [
+                semantic::COLOR_ACCENT_EDGE,
+                semantic::COLOR_STATUS_DANGER_EDGE,
+            ] {
+                assert_eq!(color(edge).3, 0.0, "{}: {edge}", theme.theme_name);
+            }
+            assert!(color(semantic::COLOR_ACCENT_ACTIVE).3 > 0.0);
+            assert!(color(semantic::COLOR_SHADOW_AMBIENT).3 > 0.0);
+        }
     }
 
     #[test]

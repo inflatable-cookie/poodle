@@ -73,11 +73,15 @@ It needs no DOM. Settings default to dark, mono base at 0.25 blend, mono
 accent at 0 blend, contrast 1 and even tint on. Colours accept three- or
 six-digit sRGB hex or normalized RGB triples.
 
-`themePresets` is preview data. Each tuple contains the id, name, scheme,
-base, base blend, accent, accent blend, contrast and an optional
-`[base, baseBlend]` override for even tint. See the
+`themePresets` is preview data, generated from the token sources. Each tuple
+contains the id, name, scheme, base, base blend, accent, accent blend, contrast
+and an optional `[base, baseBlend]` override for even tint.
+
+`themeTokens(roles, scheme)` maps resolved roles to every semantic colour token
+path, such as `color.accent.line`, with a `#rrggbb` or `#rrggbbaa` value. Pass
+the scheme the roles were resolved for. See the
 [theme resolution architecture](../knowledge/architecture/015-theme-resolution.md)
-for fit targets and the Rust mirror.
+for fit targets, the token mapping and the Rust mirror.
 
 ## Browser helpers
 

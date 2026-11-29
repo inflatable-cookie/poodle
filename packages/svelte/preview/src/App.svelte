@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { previewThemeCssProperties, resolveTheme } from "@inflatable-cookie/poodle-core";
   import {
     applyThemeAttributes,
     cssVars,
@@ -28,7 +27,7 @@
   import { findComponent } from "./component-registry";
   import { specimenMap } from "./specimens/registry";
   import { SPECIMEN_CAPTURE_CONTEXT } from "./specimen-capture-context";
-  import { readLiveTheme, startLiveTheme, writeLiveTheme, type LiveThemeSettings } from "./live-theme";
+  import { liveThemeProperties, readLiveTheme, startLiveTheme, writeLiveTheme, type LiveThemeSettings } from "./live-theme";
   import { previewShell } from "./generated/preview-shell";
   import specimenCaptureFrame from "../../../preview-capture/specimen-frame.json";
 
@@ -70,7 +69,7 @@
   let activeSection = $derived(route.section);
   let captureEntry = $derived(captureMode && route.component ? findComponent(route.component) : undefined);
   let captureSpecimen = $derived(captureEntry ? specimenMap[captureEntry.slug] ?? null : null);
-  const liveColors = $derived(liveTheme ? previewThemeCssProperties(resolveTheme(liveTheme).roles) : null);
+  const liveColors = $derived(liveTheme ? liveThemeProperties(liveTheme) : null);
   const liveSwatch = $derived(liveColors ? {
     canvas: liveColors["--poodle-color-background-canvas"],
     surface: liveColors["--poodle-color-background-surface"],

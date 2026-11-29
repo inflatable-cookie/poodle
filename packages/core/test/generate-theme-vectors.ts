@@ -1,8 +1,8 @@
-// Write the shared TypeScript oracle with `effigy theme-resolver:vectors`.
+// Write the TypeScript oracles with `effigy theme-resolver:vectors`.
 import { writeFileSync } from "node:fs";
 import { hex } from "../src/theme-color";
 import { resolveTheme } from "../src/theme-resolver";
-import { themeCases } from "./theme-cases";
+import { themeCases, themeTokenCases } from "./theme-cases";
 
 const cases = themeCases();
 const roles = Object.keys(resolveTheme({ scheme: "dark" }).roles).sort();
@@ -21,3 +21,7 @@ const output = [
 ].join("\n");
 writeFileSync(new URL("../../contracts/headless/vectors/theme-resolver.json", import.meta.url), output);
 console.log(`Wrote ${vectors.length} theme vectors with ${roles.length} roles each.`);
+
+const tokenCases = themeTokenCases().map(({ id, tokens }) => `  ${JSON.stringify(id)}: ${JSON.stringify(tokens)}`);
+writeFileSync(new URL("./theme-tokens.vectors.json", import.meta.url), `{\n${tokenCases.join(",\n")}\n}\n`);
+console.log(`Wrote theme token vectors for ${tokenCases.length} presets.`);

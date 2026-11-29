@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Pill, Tabs, IconProvider, UiPresentationProvider, type IconSet, type TabItem } from "@inflatable-cookie/poodle-react";
-import { previewThemeCssProperties, resolveTheme } from "@inflatable-cookie/poodle-core";
 import { applyThemeAttributes, cssVars, styles, themes, densityModes, controlSizes, type StyleName } from "@inflatable-cookie/poodle-core/tokens";
 import iconNodes from "lucide-static/icon-nodes.json";
-import { readLiveTheme, startLiveTheme, writeLiveTheme, type LiveThemeSettings } from "@poodle/svelte-preview/live-theme";
+import { liveThemeProperties, readLiveTheme, startLiveTheme, writeLiveTheme, type LiveThemeSettings } from "@poodle/svelte-preview/live-theme";
 
 import { DisplayControls } from "./DisplayControls";
 import { ComponentsSection } from "./ComponentsSection";
@@ -57,7 +56,7 @@ export function App() {
   const [liveTheme, setLiveTheme] = useState<LiveThemeSettings | null>(null);
   const [panelFocusRequest, setPanelFocusRequest] = useState(0);
   const liveColors = useMemo(
-    () => (liveTheme ? previewThemeCssProperties(resolveTheme(liveTheme).roles) : null),
+    () => (liveTheme ? liveThemeProperties(liveTheme) : null),
     [liveTheme],
   );
   const liveSwatch = useMemo(

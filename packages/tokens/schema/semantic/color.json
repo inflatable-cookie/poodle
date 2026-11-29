@@ -50,6 +50,11 @@
       "inverse": {
         "$type": "color",
         "$value": "{primitives.color.neutral.0}"
+      },
+      "disabled": {
+        "$type": "color",
+        "$value": "{color.text.tertiary}",
+        "$description": "Disabled text. Painted as tertiary text until the theme model flip."
       }
     },
     "border": {
@@ -78,6 +83,31 @@
       "focusRing": {
         "$type": "color",
         "$value": "{primitives.color.blue.400}"
+      },
+      "active": {
+        "$type": "color",
+        "$value": "#2876d6",
+        "$description": "Pressed accent fill."
+      },
+      "on": {
+        "$type": "color",
+        "$value": "{color.text.inverse}",
+        "$description": "Text on accent fills."
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{color.accent.base}",
+        "$description": "Accent used as text."
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{color.accent.base}",
+        "$description": "Accent used for thin marks: borders, outlines and rings."
+      },
+      "edge": {
+        "$type": "color",
+        "$value": "rgba(0, 0, 0, 0)",
+        "$description": "Hairline edge for an accent fill that would vanish into its layer."
       }
     },
     "status": {
@@ -96,6 +126,41 @@
       "info": {
         "$type": "color",
         "$value": "{primitives.color.blue.500}"
+      },
+      "successFill": {
+        "$type": "color",
+        "$value": "rgba(127, 210, 77, 0.1)",
+        "$description": "Translucent success background."
+      },
+      "warningFill": {
+        "$type": "color",
+        "$value": "rgba(240, 178, 77, 0.1)",
+        "$description": "Translucent warning background."
+      },
+      "dangerFill": {
+        "$type": "color",
+        "$value": "rgba(224, 106, 95, 0.1)",
+        "$description": "Translucent danger background."
+      },
+      "infoFill": {
+        "$type": "color",
+        "$value": "rgba(45, 134, 243, 0.1)",
+        "$description": "Translucent info background."
+      },
+      "dangerSolid": {
+        "$type": "color",
+        "$value": "{color.status.danger}",
+        "$description": "Solid danger fill."
+      },
+      "dangerOn": {
+        "$type": "color",
+        "$value": "{color.text.inverse}",
+        "$description": "Text on the solid danger fill."
+      },
+      "dangerEdge": {
+        "$type": "color",
+        "$value": "rgba(0, 0, 0, 0)",
+        "$description": "Hairline edge for a solid danger fill that would vanish into its layer."
       }
     },
     "icon": {
@@ -212,6 +277,13 @@
         "$type": "color",
         "$value": "rgba(19, 26, 34, 0.10)",
         "$description": "Neutral ink wash for a selected item."
+      }
+    },
+    "shadow": {
+      "ambient": {
+        "$type": "color",
+        "$value": "rgba(17, 22, 29, 0.08)",
+        "$description": "Shadow colour."
       }
     }
   }

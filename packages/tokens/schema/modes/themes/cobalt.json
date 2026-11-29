@@ -34,6 +34,10 @@
       "inverse": {
         "$type": "color",
         "$value": "#121212"
+      },
+      "disabled": {
+        "$type": "color",
+        "$value": "var(--poodle-color-text-tertiary)"
       }
     },
     "border": {
@@ -62,6 +66,26 @@
       "focusRing": {
         "$type": "color",
         "$value": "#7db2ff"
+      },
+      "active": {
+        "$type": "color",
+        "$value": "#508ae0"
+      },
+      "on": {
+        "$type": "color",
+        "$value": "{color.text.inverse}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{color.accent.base}"
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{color.accent.base}"
+      },
+      "edge": {
+        "$type": "color",
+        "$value": "rgba(0, 0, 0, 0)"
       }
     },
     "status": {
@@ -80,6 +104,34 @@
       "info": {
         "$type": "color",
         "$value": "#5b9dff"
+      },
+      "successFill": {
+        "$type": "color",
+        "$value": "rgba(127, 201, 154, 0.1)"
+      },
+      "warningFill": {
+        "$type": "color",
+        "$value": "rgba(240, 186, 85, 0.1)"
+      },
+      "dangerFill": {
+        "$type": "color",
+        "$value": "rgba(239, 124, 114, 0.1)"
+      },
+      "infoFill": {
+        "$type": "color",
+        "$value": "rgba(91, 157, 255, 0.1)"
+      },
+      "dangerSolid": {
+        "$type": "color",
+        "$value": "{color.status.danger}"
+      },
+      "dangerOn": {
+        "$type": "color",
+        "$value": "{color.text.inverse}"
+      },
+      "dangerEdge": {
+        "$type": "color",
+        "$value": "rgba(0, 0, 0, 0)"
       }
     },
     "icon": {
@@ -138,6 +190,12 @@
       "neutral": {
         "$type": "color",
         "$value": "rgba(237, 237, 237, 0.13)"
+      }
+    },
+    "shadow": {
+      "ambient": {
+        "$type": "color",
+        "$value": "rgba(17, 22, 29, 0.08)"
       }
     }
   }

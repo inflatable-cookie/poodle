@@ -53,7 +53,8 @@ export const manifest = {
     "ts": [
       "packages/tokens/artifacts/ts/index.ts",
       "packages/tokens/artifacts/ts/themes.ts",
-      "packages/tokens/artifacts/ts/metadata.ts"
+      "packages/tokens/artifacts/ts/metadata.ts",
+      "packages/tokens/artifacts/ts/theme-presets.ts"
     ],
     "rust": [
       "packages/contracts/tokens/src/generated/mod.rs",
