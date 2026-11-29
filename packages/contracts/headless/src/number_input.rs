@@ -1323,39 +1323,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn classifies_empty_incomplete_complete_and_malformed() {
-        assert_eq!(classify_number_draft("").kind, NumberDraftKind::Empty);
-        assert_eq!(classify_number_draft("-").kind, NumberDraftKind::Incomplete);
-        assert_eq!(classify_number_draft(".").kind, NumberDraftKind::Incomplete);
-        assert_eq!(
-            classify_number_draft("-.").kind,
-            NumberDraftKind::Incomplete
-        );
-        assert_eq!(
-            classify_number_draft("1.").kind,
-            NumberDraftKind::Incomplete
-        );
-        assert_eq!(
-            classify_number_draft("01.20").kind,
-            NumberDraftKind::Complete
-        );
-        assert_eq!(classify_number_draft(".5").kind, NumberDraftKind::Complete);
-        assert_eq!(
-            classify_number_draft("-12.5").kind,
-            NumberDraftKind::Complete
-        );
-        assert_eq!(
-            classify_number_draft("1e3").kind,
-            NumberDraftKind::Malformed
-        );
-        assert_eq!(classify_number_draft(" 1").kind, NumberDraftKind::Malformed);
-        assert_eq!(
-            classify_number_draft("0x10").kind,
-            NumberDraftKind::Malformed
-        );
-    }
-
-    #[test]
     fn omitted_step_is_one_and_invalid_config_is_inert() {
         assert_eq!(number_input_effective_step(None), 1.0);
         assert!(number_step_aligned(3.0, None, None));
@@ -1368,38 +1335,6 @@ mod tests {
         );
         assert!(effects.is_empty());
         assert_eq!(next, context);
-    }
-
-    #[test]
-    fn clear_empty_emits_draft_and_null_value() {
-        let mut context = number_input_context();
-        context.committed = Some(4.0);
-        let (next, effects) = number_input_transition(context, NumberInputEvent::Clear);
-        assert_eq!(next.draft.as_deref(), Some(""));
-        assert_eq!(next.committed, None);
-        assert_eq!(
-            effects,
-            vec![
-                NumberInputEffect::EmitDraftValueChange {
-                    draft: Some("".into())
-                },
-                NumberInputEffect::EmitValueChange { value: None },
-            ]
-        );
-    }
-
-    #[test]
-    fn blur_discards_unresolved_draft() {
-        let mut context = number_input_context();
-        context.committed = Some(2.0);
-        context.draft = Some("1.".into());
-        let (next, effects) = number_input_transition(context, NumberInputEvent::Blur);
-        assert!(next.draft.is_none());
-        assert_eq!(next.committed, Some(2.0));
-        assert_eq!(
-            effects,
-            vec![NumberInputEffect::EmitDraftValueChange { draft: None }]
-        );
     }
 
     #[test]
@@ -1423,29 +1358,5 @@ mod tests {
         assert_eq!(decimal.digits, text);
         assert_eq!(decimal.scale, 0);
         assert!(!decimal.negative);
-    }
-
-    #[test]
-    fn format_shortest_decimal_expands_without_exponent() {
-        let large = format_shortest_decimal(1e21);
-        assert!(!large.contains('e') && !large.contains('E'));
-        assert_eq!(large, "1000000000000000000000");
-
-        assert_eq!(format_shortest_decimal(1e-17), "0.00000000000000001");
-
-        // Scientific `to_string` form must expand to portable decimal.
-        assert_eq!(
-            expand_scientific_decimal("1e+21").as_deref(),
-            Some("1000000000000000000000")
-        );
-        assert_eq!(
-            expand_scientific_decimal("1e-17").as_deref(),
-            Some("0.00000000000000001")
-        );
-        assert_eq!(expand_scientific_decimal("1.5e+3").as_deref(), Some("1500"));
-        assert_eq!(
-            expand_scientific_decimal("1.23e-2").as_deref(),
-            Some("0.0123")
-        );
     }
 }

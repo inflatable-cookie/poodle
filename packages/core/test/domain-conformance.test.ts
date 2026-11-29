@@ -328,12 +328,14 @@ describe("domain conformance: color", () => {
           const rgb = hexToRgb(case_.hex ?? "");
           const expected = case_.expect as { r: number; g: number; b: number; a?: number };
 
+          expect({ r: rgb.r, g: rgb.g, b: rgb.b }).toEqual({
+            r: expected.r,
+            g: expected.g,
+            b: expected.b,
+          });
           if (expected.a !== undefined) {
             expect(Math.abs((rgb.a ?? 0) - expected.a)).toBeLessThan(1e-9);
-            return;
           }
-
-          expect({ r: rgb.r, g: rgb.g, b: rgb.b }).toEqual(expected);
           return;
         }
         case "rgbToHex": {

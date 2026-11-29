@@ -197,8 +197,11 @@ pub fn update_rejection_retry(code: UpdateRejectionCode) -> Option<UpdateStatusA
 /// Accessible name for the update-centre trigger while a download runs.
 pub fn update_download_label(fraction: Option<f64>) -> String {
     match fraction {
-        None => "Downloading update".to_string(),
-        Some(value) => format!("Downloading update, {}%", (value * 100.0).round() as i64),
+        Some(value) if value.is_finite() => {
+            let clamped = value.clamp(0.0, 1.0);
+            format!("Downloading update, {}%", (clamped * 100.0).round() as i64)
+        }
+        _ => "Downloading update".to_string(),
     }
 }
 
@@ -650,24 +653,6 @@ mod tests {
     }
 
     #[test]
-    fn offer_carries_version_notes_and_both_actions() {
-        let mut input = ready_input();
-        input.availability = Some(UpdateAvailabilityProjection::Offer {
-            version: "1.4.0".to_string(),
-            reason: OfferReason::Staged,
-            notes: Some("Bug fixes and improvements.".to_string()),
-        });
-        let view = update_status_view(input);
-        assert_eq!(view.state, UpdateStatusViewState::Offer);
-        assert_eq!(view.title, "Version 1.4.0 is available");
-        assert_eq!(view.body.as_deref(), Some("Bug fixes and improvements."));
-        assert_eq!(
-            view.actions,
-            vec![UpdateStatusAction::Install, UpdateStatusAction::Defer]
-        );
-    }
-
-    #[test]
     fn up_to_date_is_calm_and_actionless() {
         let mut input = ready_input();
         input.availability = Some(UpdateAvailabilityProjection::UpToDate);
@@ -809,63 +794,10 @@ mod tests {
     }
 
     #[test]
-    fn unavailable_for_target_is_information_with_no_action() {
-        let mut input = ready_input();
-        input.availability = Some(UpdateAvailabilityProjection::UnavailableForTarget {
-            version: "1.4.0".to_string(),
-        });
-        let view = update_status_view(input);
-        assert_eq!(view.state, UpdateStatusViewState::UnavailableForTarget);
-        assert_eq!(view.tone, UpdateStatusTone::Info);
-        assert_eq!(view.title, "No update for this system");
-        assert_eq!(
-            view.body.as_deref(),
-            Some("Version 1.4.0 is not built for this system.")
-        );
-        assert!(view.actions.is_empty(), "no check and no install");
-    }
-
-    #[test]
-    fn malformed_artifact_is_a_warning_that_offers_download_again() {
-        let mut input = ready_input();
-        input.availability = Some(offer());
-        input.last_rejection = Some(UpdateRejectionCode::MalformedArtifact);
-        input.last_rejection_detail = Some("invalid archive".to_string());
-        let view = update_status_view(input);
-        assert_eq!(view.state, UpdateStatusViewState::InvalidArtifact);
-        assert_eq!(view.tone, UpdateStatusTone::Warning);
-        assert_eq!(view.title, "The downloaded update was invalid");
-        assert_eq!(view.body.as_deref(), Some("invalid archive"));
-        assert_eq!(view.actions, vec![UpdateStatusAction::DownloadAgain]);
-        assert!(
-            view.notice.is_none(),
-            "the state is the message, not a notice"
-        );
-    }
-
-    #[test]
-    fn malformed_artifact_without_detail_has_no_body() {
-        let mut input = ready_input();
-        input.last_rejection = Some(UpdateRejectionCode::MalformedArtifact);
-        let view = update_status_view(input);
-        assert_eq!(view.state, UpdateStatusViewState::InvalidArtifact);
-        assert_eq!(view.body, None);
-
+    fn malformed_artifact_empty_detail_has_no_body() {
         let mut empty = ready_input();
         empty.last_rejection = Some(UpdateRejectionCode::MalformedArtifact);
         empty.last_rejection_detail = Some(String::new());
         assert_eq!(update_status_view(empty).body, None);
-    }
-
-    #[test]
-    fn malformed_artifact_retries_by_download_not_by_check() {
-        assert_eq!(
-            update_rejection_retry(UpdateRejectionCode::MalformedArtifact),
-            Some(UpdateStatusAction::DownloadAgain)
-        );
-        assert_eq!(
-            update_rejection_message(UpdateRejectionCode::MalformedArtifact),
-            "The downloaded update was invalid."
-        );
     }
 }

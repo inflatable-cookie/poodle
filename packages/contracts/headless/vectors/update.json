@@ -109,5 +109,16 @@
     { "code": "notWritable", "message": "The update could not be written to disk.", "retry": "install" },
     { "code": "malformedArtifact", "message": "The downloaded update was invalid.", "retry": "downloadAgain" },
     { "code": "installFailed", "message": "The update could not be installed.", "retry": "install" }
+  ],
+  "downloadLabels": [
+    { "id": "null-indeterminate", "fraction": null, "expect": "Downloading update" },
+    { "id": "nan-indeterminate", "fraction": "NaN", "expect": "Downloading update" },
+    { "id": "pos-infinity-indeterminate", "fraction": "Infinity", "expect": "Downloading update" },
+    { "id": "neg-infinity-indeterminate", "fraction": "-Infinity", "expect": "Downloading update" },
+    { "id": "negative-clamps-to-zero", "fraction": -0.5, "expect": "Downloading update, 0%" },
+    { "id": "zero", "fraction": 0, "expect": "Downloading update, 0%" },
+    { "id": "mid-fraction", "fraction": 0.42, "expect": "Downloading update, 42%" },
+    { "id": "one", "fraction": 1, "expect": "Downloading update, 100%" },
+    { "id": "above-one-clamps-to-hundred", "fraction": 1.5, "expect": "Downloading update, 100%" }
   ]
 }

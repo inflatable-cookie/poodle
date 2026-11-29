@@ -3672,6 +3672,16 @@
     },
     {
       "op": "classify",
+      "name": "leading whitespace",
+      "value": " 1",
+      "expect": {
+        "kind": "malformed",
+        "fractionalDigits": null,
+        "value": null
+      }
+    },
+    {
+      "op": "classify",
       "name": "nan text",
       "value": "NaN",
       "expect": {

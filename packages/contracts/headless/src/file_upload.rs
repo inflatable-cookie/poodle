@@ -53,9 +53,7 @@ pub const DEFAULT_MAX_FILE_SIZE: u64 = 10 * 1024 * 1024;
 
 /// Mirror of `formatFileSize` (B/KB/MB/GB) with core's exact spelling:
 /// one decimal via `toFixed(1)`, then the trailing `.0` stripped by
-/// `parseFloat` — so `10 MB`, `2 KB`, `512 B`, not `10.0 MB`. Distinct from
-/// the specs' list-row formatter, which is the `bytes`/`KB`/`MB` copy the
-/// file list itself displays.
+/// `parseFloat` — so `10 MB`, `2 KB`, `512 B`, not `10.0 MB`.
 pub fn format_file_size(bytes: u64) -> String {
     if bytes == 0 {
         return "0 B".to_string();

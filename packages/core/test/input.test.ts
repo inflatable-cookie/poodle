@@ -46,9 +46,7 @@ describe("parseNumberish / parseStep / clampNullable", () => {
 describe("slugify / isValidSlugFormat", () => {
   test("strips diacritics, kebab-cases, collapses dashes", () => {
     expect(slugify("Héllo Wörld")).toBe("hello-world");
-    // underscores are stripped by the charset pass before the separator
-    // pass runs — matches the original TextInput implementation
-    expect(slugify("  Foo_Bar  Baz ")).toBe("foobar-baz");
+    expect(slugify("  Foo_Bar  Baz ")).toBe("foo-bar-baz");
     expect(slugify("a--b---c")).toBe("a-b-c");
     expect(slugify("-lead and trail-")).toBe("lead-and-trail");
     expect(slugify("Ça va? Très bien!")).toBe("ca-va-tres-bien");
