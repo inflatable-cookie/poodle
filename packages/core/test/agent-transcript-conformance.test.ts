@@ -1,8 +1,8 @@
 /**
  * Cross-runtime conformance: runs the shared vectors in
- * packages/contracts/headless/vectors/agent-transcript.json against the TS
- * implementation. The Rust mirror runs the same vectors
- * (packages/contracts/headless/tests/agent_transcript_conformance.rs).
+ * packages/contracts/headless/vectors/agent-transcript.json and
+ * changed-file-tree.json against the TS implementation. The Rust mirror runs
+ * the same vectors (packages/contracts/headless/tests/agent_transcript_conformance.rs).
  *
  * Grouping decides what the reader sees collapsed, so a divergence between web
  * and native would surface as the desktop build summarising a turn differently
@@ -14,6 +14,8 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 
 import {
+  buildChangedFileTree,
+  changedFileScopes,
   changedFilesTotals,
   groupTranscriptItems,
   isPinnedToBottom,
@@ -21,6 +23,8 @@ import {
   toolRunLeadCall,
   toolRunStatus,
   transcriptWindow,
+  type ChangedFile,
+  type ChangedFileNode,
   type TranscriptItem,
   type TranscriptToolRun,
 } from "../src/agent-transcript.ts";
@@ -108,6 +112,27 @@ describe("bottom-anchoring vectors", () => {
           testCase.threshold,
         ),
       ).toBe(testCase.pinned);
+    });
+  }
+});
+
+const changedFileTreeVectors = JSON.parse(
+  readFileSync(
+    join(import.meta.dir, "..", "..", "contracts", "headless", "vectors", "changed-file-tree.json"),
+    "utf8",
+  ),
+) as Array<{
+  name: string;
+  files: ChangedFile[];
+  tree: ChangedFileNode[];
+  scopes: Array<{ name: string; fileCount: number }>;
+}>;
+
+describe("changed-file tree vectors", () => {
+  for (const testCase of changedFileTreeVectors) {
+    test(testCase.name, () => {
+      expect(buildChangedFileTree(testCase.files)).toEqual(testCase.tree);
+      expect(changedFileScopes(testCase.files)).toEqual(testCase.scopes);
     });
   }
 });

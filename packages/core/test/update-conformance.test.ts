@@ -41,12 +41,29 @@ interface RejectionVector {
   retry: string | null;
 }
 
+interface DownloadLabelVector {
+  id: string;
+  fraction: number | "NaN" | "Infinity" | "-Infinity" | null;
+  expect: string;
+}
+
 const vectors = JSON.parse(
   readFileSync(
     join(import.meta.dir, "..", "..", "contracts", "headless", "vectors", "update.json"),
     "utf8",
   ),
-) as { views: ViewVector[]; rejections: RejectionVector[] };
+) as {
+  views: ViewVector[];
+  rejections: RejectionVector[];
+  downloadLabels: DownloadLabelVector[];
+};
+
+const parseDownloadFraction = (fraction: DownloadLabelVector["fraction"]): number | null => {
+  if (fraction === "NaN") return Number.NaN;
+  if (fraction === "Infinity") return Number.POSITIVE_INFINITY;
+  if (fraction === "-Infinity") return Number.NEGATIVE_INFINITY;
+  return fraction;
+};
 
 const actionType = (action: UpdateStatusAction): string => action.type;
 
@@ -83,31 +100,27 @@ describe("update rejections (shared vectors)", () => {
   }
 
   test("every rejection code in the vector is one the core knows", () => {
+    const knownCodes: Record<UpdateRejectionCode, true> = {
+      staleAuthority: true,
+      noOffer: true,
+      unavailable: true,
+      channelMismatch: true,
+      unreachable: true,
+      signatureRejected: true,
+      notWritable: true,
+      malformedArtifact: true,
+      installFailed: true,
+    };
     const codes: string[] = vectors.rejections.map((vector) => vector.code).sort();
-    const expected: string[] = [
-      "staleAuthority",
-      "noOffer",
-      "unavailable",
-      "channelMismatch",
-      "unreachable",
-      "signatureRejected",
-      "notWritable",
-      "malformedArtifact",
-      "installFailed",
-    ].sort();
+    const expected: string[] = Object.keys(knownCodes).sort();
     expect(codes).toEqual(expected);
   });
 });
 
-describe("updateDownloadLabel", () => {
-  test("clamps finite fractions to 0-1 and treats null or non-finite as indeterminate", () => {
-    expect(updateDownloadLabel(null)).toBe("Downloading update");
-    expect(updateDownloadLabel(Number.NaN)).toBe("Downloading update");
-    expect(updateDownloadLabel(Number.POSITIVE_INFINITY)).toBe("Downloading update");
-    expect(updateDownloadLabel(-0.5)).toBe("Downloading update, 0%");
-    expect(updateDownloadLabel(0)).toBe("Downloading update, 0%");
-    expect(updateDownloadLabel(0.42)).toBe("Downloading update, 42%");
-    expect(updateDownloadLabel(1)).toBe("Downloading update, 100%");
-    expect(updateDownloadLabel(1.5)).toBe("Downloading update, 100%");
-  });
+describe("updateDownloadLabel (shared vectors)", () => {
+  for (const vector of vectors.downloadLabels) {
+    test(vector.id, () => {
+      expect(updateDownloadLabel(parseDownloadFraction(vector.fraction))).toBe(vector.expect);
+    });
+  }
 });

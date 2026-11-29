@@ -90,28 +90,16 @@ impl FileUploadItem {
         self.status == FileUploadStatus::Complete
     }
 
-    /// Human-readable byte size (`bytes` / `KB` / `MB`) matching Svelte's
-    /// `formatFileSize` thresholds.
+    /// Human-readable byte size (`B` / `KB` / `MB` / `GB`) matching
+    /// `format-file-size.md` and `poodle-core`'s `formatFileSize`.
     pub fn formatted_size(&self) -> String {
         format_file_size(self.size)
     }
 }
 
-/// Format a byte count as `bytes` / `KB` / `MB`, matching the Svelte
-/// `formatFileSize` helper used by both the file list and the dropzone
-/// hint.
-pub fn format_file_size(bytes: u64) -> String {
-    const KB: f64 = 1024.0;
-    const MB: f64 = 1024.0 * 1024.0;
-    let b = bytes as f64;
-    if b < KB {
-        format!("{bytes} bytes")
-    } else if b < MB {
-        format!("{:.1} KB", b / KB)
-    } else {
-        format!("{:.1} MB", b / MB)
-    }
-}
+/// Format a byte count per `format-file-size.md` (`B` / `KB` / `MB` / `GB`,
+/// one decimal place with trailing `.0` trimmed).
+pub use poodle_headless::file_upload::format_file_size;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FileUploadSpec {

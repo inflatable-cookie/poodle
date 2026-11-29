@@ -602,6 +602,12 @@
       "context": { "value": "x", "options": [{ "value": "x" }], "selectionMode": "single", "allowDeactivation": false, "disabled": false },
       "event": { "type": "TOGGLE", "value": "x" },
       "expect": { "context": { "value": "x" }, "effects": [{ "type": "emitValueChange", "value": "x" }] }
+    },
+    {
+      "name": "single mode replaces active selection",
+      "context": { "value": "x", "options": [{ "value": "x" }, { "value": "y" }], "selectionMode": "single", "allowDeactivation": false, "disabled": false },
+      "event": { "type": "TOGGLE", "value": "y" },
+      "expect": { "context": { "value": "y" }, "effects": [{ "type": "emitValueChange", "value": "y" }] }
     }
   ],
   "tabs": [

@@ -980,3 +980,17 @@ fn number_input_conformance() {
         }
     }
 }
+
+#[test]
+fn file_size_vectors_match() {
+    for case in vectors()["fileSize"].as_array().unwrap() {
+        let name = s(case, "name");
+        let bytes = case["bytes"].as_u64().expect("bytes u64");
+        let expected = s(case, "expect");
+        assert_eq!(
+            poodle_headless::file_upload::format_file_size(bytes),
+            expected,
+            "fileSize {name}"
+        );
+    }
+}

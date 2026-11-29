@@ -143,3 +143,33 @@ fn rejections_match_the_shared_vectors() {
         assert_eq!(update_rejection_retry(code), retry, "{code:?}: retry");
     }
 }
+
+fn download_fraction(value: &Value) -> Option<f64> {
+    if value.is_null() {
+        return None;
+    }
+    if let Some(number) = value.as_f64() {
+        return Some(number);
+    }
+    match value.as_str() {
+        Some("NaN") => Some(f64::NAN),
+        Some("Infinity") => Some(f64::INFINITY),
+        Some("-Infinity") => Some(f64::NEG_INFINITY),
+        other => panic!("unknown download fraction in vectors: {other:?}"),
+    }
+}
+
+#[test]
+fn download_labels_match_the_shared_vectors() {
+    let doc = vectors();
+    let cases = doc["downloadLabels"]
+        .as_array()
+        .expect("downloadLabels array");
+    assert!(!cases.is_empty());
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let fraction = download_fraction(&case["fraction"]);
+        let expected = case["expect"].as_str().unwrap();
+        assert_eq!(update_download_label(fraction), expected, "{id}");
+    }
+}

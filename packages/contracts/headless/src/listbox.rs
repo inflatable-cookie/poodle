@@ -620,46 +620,14 @@ mod tests {
     #[test]
     fn initial_focus_prefers_selected_enabled_then_first_enabled() {
         assert_eq!(
+            ListboxContext::new(items()).focused_value.as_deref(),
+            Some("amber")
+        );
+        assert_eq!(
             listbox_initial_focus(&items(), &["blue".into(), "cobalt".into()], false),
             Some("cobalt".into())
         );
         assert_eq!(listbox_initial_focus(&items(), &[], true), None);
-    }
-
-    #[test]
-    fn single_move_skips_disabled_selects_and_stops_at_ends() {
-        let mut context = ListboxContext::new(items());
-        assert_eq!(context.focused_value.as_deref(), Some("amber"));
-        let next = listbox_transition(
-            &context,
-            ListboxEvent::Move {
-                direction: 1,
-                extend_selection: false,
-            },
-        );
-        assert_eq!(next.context.focused_value.as_deref(), Some("cobalt"));
-        assert_eq!(next.context.selected_values, vec!["cobalt"]);
-        assert_eq!(
-            next.effects,
-            vec![
-                ListboxEffect::Focus {
-                    value: "cobalt".into()
-                },
-                ListboxEffect::SelectionChanged {
-                    values: vec!["cobalt".into()]
-                }
-            ]
-        );
-        context.focused_value = Some("dune".into());
-        assert!(listbox_transition(
-            &context,
-            ListboxEvent::Move {
-                direction: 1,
-                extend_selection: false,
-            }
-        )
-        .effects
-        .is_empty());
     }
 
     #[test]
