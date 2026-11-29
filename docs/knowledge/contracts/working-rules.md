@@ -400,8 +400,8 @@ Every Rust build, check, test, fetch, run, `cargo deny` and Cargo-wrapping tool
 in Poodle goes through `scripts/rust-driver.sh`. It runs `oxide` locally and
 `cargo` under `GITHUB_ACTIONS=true`, because the CI runners have no Oxide. The
 Effigy selectors call it directly, and so do the Bun and sh scripts that spawn
-Cargo themselves: the GPUI capture and AX scripts, the native-visual capture,
-the bootstrap fetch and the button-comparison capture. A missing local `oxide`
+Cargo themselves: the GPUI capture and AX scripts, the bootstrap fetch and the
+button-comparison capture. A missing local `oxide`
 fails and names the escape. It never falls back to Cargo silently.
 
 There are two routes, and both go through the same driver:
