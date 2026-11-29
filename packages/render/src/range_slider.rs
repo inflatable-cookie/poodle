@@ -567,7 +567,7 @@ fn range_slider_block(
     let surface = ctx.theme().resolve_color("color.background.surface");
     let border_default = ctx.theme().resolve_color("color.border.default");
     let elevated = ctx.theme().resolve_color("color.background.elevated");
-    let selected_text_color = ctx.theme().resolve_color("color.text.inverse");
+    let selected_text_color = ctx.theme().resolve_color("color.accent.on");
     let remainder_text_color = ctx.theme().resolve_color("color.text.primary");
     let remainder_fill = with_alpha(surface, surface.3 * 0.88);
 

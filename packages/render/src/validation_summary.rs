@@ -31,7 +31,7 @@ pub fn validation_summary(spec: &ValidationSummarySpec, ctx: &RenderContext<'_>)
     let text_primary = ctx.theme().resolve_color("color.text.primary");
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
     let danger_color = ctx.theme().resolve_color("color.status.danger");
-    let accent_color = ctx.theme().resolve_color("color.accent.base");
+    let accent_color = ctx.theme().resolve_color("color.accent.text");
 
     let title_size = ctx.theme().resolve_space(spec.title_size_token());
     let entry_size = ctx.theme().resolve_space(spec.entry_text_size_token());

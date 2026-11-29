@@ -239,9 +239,10 @@ pub fn editable_list(
     } else if let Some(ref info) = spec.info_message {
         let info_color = ctx.theme().resolve_color(spec.info_color_token());
         let accent = ctx.theme().resolve_color("color.accent.base");
-        // border color-mix(accent 22%, transparent); bg color-mix(accent 6%, surface).
+        let accent_line = ctx.theme().resolve_color("color.accent.line");
+        // border color-mix(accent-line 22%, transparent); bg color-mix(accent 6%, surface).
         root = root.child(panel(
-            mix_srgb(accent, TRANSPARENT, 0.22),
+            mix_srgb(accent_line, TRANSPARENT, 0.22),
             mix_srgb(accent, surface, 0.06),
             info,
             info_color,

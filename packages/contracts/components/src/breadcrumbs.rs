@@ -163,7 +163,7 @@ impl BreadcrumbsSpec {
     }
 
     pub fn hover_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_TEXT
     }
 
     pub fn gap_token(&self) -> &'static str {

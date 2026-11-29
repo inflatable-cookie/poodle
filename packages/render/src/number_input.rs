@@ -313,7 +313,7 @@ pub fn number_input(
             ctx.theme().resolve_color("color.status.danger")
         }
         (_, ValidationState::Valid) => ctx.theme().resolve_color("color.status.success"),
-        (_, ValidationState::Pending) => ctx.theme().resolve_color("color.accent.base"),
+        (_, ValidationState::Pending) => ctx.theme().resolve_color("color.accent.line"),
         (_, ValidationState::None) => border,
     };
 

@@ -25,7 +25,7 @@ fn content(title: &str, body: &str, secondary: poodle_node::ColorValue) -> Node 
 pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
     let theme = &state.theme;
     let text_secondary = theme.resolve_color("color.text.secondary");
-    let accent = theme.resolve_color("color.accent.base");
+    let accent = theme.resolve_color("color.accent.text");
     let root = cx.weak_entity();
     let default_open = state.specimens.is_on("hover-card-default-open");
     let bottom_open = state.specimens.is_on("hover-card-bottom-open");

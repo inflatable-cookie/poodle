@@ -106,7 +106,7 @@ impl AgentPlanRecordSpec {
     pub fn badge_token(&self) -> &'static str {
         match self.status {
             AgentPlanStatus::Dismissed => semantic::COLOR_TEXT_TERTIARY,
-            _ => semantic::COLOR_ACCENT_BASE,
+            _ => semantic::COLOR_ACCENT_TEXT,
         }
     }
     /// One step down from live prose: this is history, not the current subject.
@@ -167,7 +167,7 @@ mod tests {
         for status in [AgentPlanStatus::Accepted, AgentPlanStatus::Revised] {
             assert_eq!(
                 AgentPlanRecordSpec::new("Ship it.", status).badge_token(),
-                semantic::COLOR_ACCENT_BASE,
+                semantic::COLOR_ACCENT_TEXT,
                 "{status:?} keeps the accent badge"
             );
         }

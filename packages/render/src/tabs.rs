@@ -359,7 +359,7 @@ fn apply_drag_state(
         node.style.descriptor.opacity = 0.4;
     }
     if spec.is_drop_target(tab_value) {
-        let accent = ctx.theme().resolve_color("color.accent.base");
+        let accent = ctx.theme().resolve_color("color.accent.line");
         rounded_all(node, ctx.theme().resolve_radius("radius.control"));
         node.style.shadow_layers = vec![ShadowLayer {
             offset_x: 0.0,
@@ -726,7 +726,7 @@ fn render_card(spec: &TabsSpec, ctx: &RenderContext<'_>, handlers: &TabsHandlers
     let surface = ctx.theme().resolve_color("color.background.surface");
     let text_primary = ctx.theme().resolve_color("color.text.primary");
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
-    let text_inverse = ctx.theme().resolve_color("color.text.inverse");
+    let text_inverse = ctx.theme().resolve_color("color.accent.on");
     let disabled_opacity = ctx.theme().resolve_opacity(spec.disabled_opacity_token());
     let radius = ctx.theme().resolve_radius("radius.control");
 

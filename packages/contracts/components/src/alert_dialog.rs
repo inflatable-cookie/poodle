@@ -132,13 +132,16 @@ impl AlertDialogSpec {
 
     pub fn confirm_fill_token(&self) -> &'static str {
         match self.tone {
-            AlertDialogTone::Danger => semantic::COLOR_STATUS_DANGER,
+            AlertDialogTone::Danger => semantic::COLOR_STATUS_DANGER_SOLID,
             AlertDialogTone::Warning => semantic::COLOR_ACCENT_BASE,
         }
     }
 
     pub fn confirm_text_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_INVERSE
+        match self.tone {
+            AlertDialogTone::Danger => semantic::COLOR_STATUS_DANGER_ON,
+            AlertDialogTone::Warning => semantic::COLOR_ACCENT_ON,
+        }
     }
 
     pub fn cancel_text_color_token(&self) -> &'static str {

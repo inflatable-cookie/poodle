@@ -157,7 +157,7 @@ impl SidebarNavSpec {
     }
 
     pub fn group_title_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_TEXT
     }
 
     pub fn separator_color_token(&self) -> &'static str {
@@ -165,7 +165,7 @@ impl SidebarNavSpec {
     }
 
     pub fn active_indicator_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     pub fn focus_ring_color_token(&self) -> &'static str {

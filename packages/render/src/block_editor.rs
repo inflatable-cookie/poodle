@@ -331,7 +331,7 @@ pub fn block_editor_with_children(
     let text_primary = theme.resolve_color("color.text.primary");
     let text_secondary = theme.resolve_color("color.text.secondary");
     let text_tertiary = theme.resolve_color("color.text.tertiary");
-    let accent = theme.resolve_color("color.accent.base");
+    let accent = theme.resolve_color("color.accent.line");
     let focus_ring = theme.resolve_color("color.accent.focusRing");
 
     let control_size = rem_to_px(control_size_rem(effective_size));

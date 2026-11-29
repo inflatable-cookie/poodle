@@ -125,6 +125,8 @@ pub fn file_upload_with_handlers(
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
     let text_tertiary = ctx.theme().resolve_color("color.text.tertiary");
     let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent_text = ctx.theme().resolve_color("color.accent.text");
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
     let radius = ctx.theme().resolve_radius(spec.radius_token());
 
     // ── Sizing (contract §8 size table) ──
@@ -173,7 +175,7 @@ pub fn file_upload_with_handlers(
     }
     let prompt = Node::text("Drop files here or");
     let mut browse = Node::text("browse");
-    browse.style.descriptor.text_color = Some(accent);
+    browse.style.descriptor.text_color = Some(accent_text);
     browse.style.text_underline = true;
     let label_row = label_row.child(prompt).child(browse);
 
@@ -234,7 +236,7 @@ pub fn file_upload_with_handlers(
 
     // Drag-active: accent border, accent @ 8% tint (contract dropzone--active).
     if spec.is_dragging {
-        dropzone.style.descriptor.border.color = accent;
+        dropzone.style.descriptor.border.color = accent_line;
         dropzone.style.descriptor.background = Some(with_alpha(accent, accent.3 * 0.08));
     }
 

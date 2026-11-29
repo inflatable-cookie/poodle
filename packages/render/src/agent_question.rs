@@ -73,6 +73,7 @@ pub fn agent_question(
     let description_color = ctx.theme().resolve_color(spec.option_description_token());
     let option_fill = ctx.theme().resolve_color(spec.option_fill_token());
     let accent = ctx.theme().resolve_color(spec.accent_token());
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
     // Contract §10: a selected option carries the accent at 10% over its own
     // fill, not the border alone.
     let selected_fill = mix_srgb(accent, option_fill, 0.1);
@@ -311,7 +312,7 @@ pub fn agent_question(
             pad.left = pad_inline;
             pad.right = pad_inline;
             s.descriptor.border.width = hairline;
-            s.descriptor.border.color = if selected { accent } else { TRANSPARENT };
+            s.descriptor.border.color = if selected { accent_line } else { TRANSPARENT };
             s.descriptor.background = Some(if selected { selected_fill } else { option_fill });
             s.descriptor.text_color = Some(label_color);
         }
@@ -321,8 +322,11 @@ pub fn agent_question(
         // first click rather than inferred after it.
         if spec.is_multi_select() {
             let mut check = Node::icon(if selected { "check" } else { "square" }, font_size);
-            check.style.descriptor.text_color =
-                Some(if selected { accent } else { description_color });
+            check.style.descriptor.text_color = Some(if selected {
+                accent_line
+            } else {
+                description_color
+            });
             row = row.child(check);
         }
 
@@ -411,5 +415,89 @@ mod tests {
             .find(&|candidate| candidate.a11y.role == Some(NodeRole::RadioGroup))
             .expect("option group");
         assert_eq!(group.a11y.labelled_by.as_deref(), Some(prompt_id.as_str()));
+    }
+
+    #[test]
+    fn selected_option_separates_accent_line_marks_from_accent_base_tint() {
+        use poodle_adapter::ThemeProvider;
+        use poodle_node::{ColorValue, NodeKind};
+
+        struct SplitAccentTheme {
+            inner: crate::test_support::TestThemeProvider,
+            accent_base: ColorValue,
+            accent_line: ColorValue,
+        }
+
+        impl ThemeProvider for SplitAccentTheme {
+            fn resolve_color(&self, token: &str) -> ColorValue {
+                match token {
+                    "color.accent.base" => self.accent_base,
+                    "color.accent.line" => self.accent_line,
+                    _ => self.inner.resolve_color(token),
+                }
+            }
+            fn try_resolve_color(&self, token: &str) -> Option<ColorValue> {
+                match token {
+                    "color.accent.base" => Some(self.accent_base),
+                    "color.accent.line" => Some(self.accent_line),
+                    _ => self.inner.try_resolve_color(token),
+                }
+            }
+            fn resolve_space(&self, token: &str) -> f32 {
+                self.inner.resolve_space(token)
+            }
+            fn resolve_border_width(&self, token: &str) -> f32 {
+                self.inner.resolve_border_width(token)
+            }
+            fn resolve_radius(&self, token: &str) -> f32 {
+                self.inner.resolve_radius(token)
+            }
+            fn resolve_opacity(&self, token: &str) -> f32 {
+                self.inner.resolve_opacity(token)
+            }
+            fn try_resolve_opacity(&self, token: &str) -> Option<f32> {
+                self.inner.try_resolve_opacity(token)
+            }
+        }
+
+        let accent_base = ColorValue(0.95, 0.75, 0.10, 1.0);
+        let accent_line = ColorValue(0.10, 0.35, 0.85, 1.0);
+        let provider = SplitAccentTheme {
+            inner: theme(),
+            accent_base,
+            accent_line,
+        };
+
+        let spec = AgentQuestionSpec::new(vec![AgentQuestionItem {
+            id: "pick".into(),
+            header: None,
+            prompt: "Choose".into(),
+            options: vec![AgentQuestionOption {
+                value: "a".into(),
+                label: "Alpha".into(),
+                description: None,
+            }],
+            allow_multiple: true,
+        }])
+        .with_selections(vec!["a".into()]);
+
+        let option_fill = provider.resolve_color(spec.option_fill_token());
+        let expected_fill = mix_srgb(accent_base, option_fill, 0.1);
+
+        let node = agent_question(
+            &spec,
+            &RenderContext::new(&provider),
+            AgentQuestionHandlers::default(),
+        );
+        let row = node
+            .find(&|n| n.id.as_deref() == Some("agent-question-option-a"))
+            .expect("selected option row");
+        assert_eq!(row.style.descriptor.border.color, accent_line);
+        assert_eq!(row.style.descriptor.background, Some(expected_fill));
+
+        let check = row
+            .find(&|n| matches!(&n.kind, NodeKind::Icon { name, .. } if name == "check"))
+            .expect("multi-select check icon");
+        assert_eq!(check.style.descriptor.text_color, Some(accent_line));
     }
 }

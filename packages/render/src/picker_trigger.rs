@@ -38,7 +38,7 @@ pub(crate) fn picker_trigger(ctx: &RenderContext<'_>, config: PickerTrigger<'_>)
         .indicator_size
         .unwrap_or_else(|| ctx.theme().resolve_space("size.icon.sm"));
     let fill = ctx.theme().resolve_color("color.background.surface");
-    let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent = ctx.theme().resolve_color("color.accent.line");
     let radius = ctx.theme().resolve_radius("radius.control");
     let display_color = ctx.theme().resolve_color(if config.has_value {
         "color.text.primary"

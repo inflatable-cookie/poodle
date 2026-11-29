@@ -89,7 +89,7 @@ pub fn update_center(
         ring.style.descriptor.layout.width = LayoutSizing::Fixed(16.0);
         ring.style.descriptor.layout.height = LayoutSizing::Fixed(16.0);
         ring.style.descriptor.border.color = ctx.theme().resolve_color("color.border.subtle");
-        ring.style.descriptor.text_color = Some(ctx.theme().resolve_color("color.accent.base"));
+        ring.style.descriptor.text_color = Some(ctx.theme().resolve_color("color.accent.line"));
         trigger_button = trigger_button.child(ring);
     } else if downloading {
         trigger_button = trigger_button.child(spinner(

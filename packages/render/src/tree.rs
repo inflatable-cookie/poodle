@@ -125,6 +125,7 @@ struct TreeMetrics {
     disabled_opacity: f32,
     focused: Option<String>,
     drag_accent: ColorValue,
+    accent_line: ColorValue,
     drop_target: Option<String>,
     drop_position: DropPosition,
     reorderable: bool,
@@ -162,6 +163,7 @@ pub fn tree(spec: &TreeSpec, ctx: &RenderContext<'_>, handlers: TreeHandlers) ->
         disabled_opacity: ctx.theme().resolve_opacity(spec.disabled_opacity_token()),
         focused: spec.focused_value.clone(),
         drag_accent: ctx.theme().resolve_color(spec.selected_fill_token()),
+        accent_line: ctx.theme().resolve_color("color.accent.line"),
         drop_target: spec.drop_target_value.clone(),
         drop_position: spec.drop_position,
         reorderable: spec.reorderable,
@@ -520,8 +522,8 @@ fn render_row(
             pad.left = rem_to_px(0.25);
             pad.right = rem_to_px(0.25);
             s.descriptor.border.width = 1.0;
-            // Contract `.tree__rename` border = accent-base (not focus ring).
-            s.descriptor.border.color = m.selected_fill;
+            // Contract `.tree__rename` border = accent-line (not focus ring).
+            s.descriptor.border.color = m.accent_line;
             let r = rem_to_px(0.1875);
             let c = &mut s.descriptor.corner_radii;
             c.top_left = r;
@@ -624,7 +626,7 @@ fn render_row(
                     // Explicit Row (see switch.rs).
                     s.descriptor.layout.direction = LayoutDirection::Row;
                     s.descriptor.layout.height = LayoutSizing::Fixed(rem_to_px(0.125));
-                    s.descriptor.background = Some(m.drag_accent);
+                    s.descriptor.background = Some(m.accent_line);
                 }
                 row.position = NodePosition::Relative;
                 row = row.child(line);
@@ -698,4 +700,112 @@ fn tree_drop_position(
     }
 
     crate::drag_drop::position_for_fraction(fraction_y, target_is_branch)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::test_theme;
+    use poodle_adapter::ThemeProvider;
+
+    struct SplitAccentTheme {
+        inner: crate::test_support::TestThemeProvider,
+        accent_base: ColorValue,
+        accent_line: ColorValue,
+    }
+
+    impl ThemeProvider for SplitAccentTheme {
+        fn resolve_color(&self, token: &str) -> ColorValue {
+            match token {
+                "color.accent.base" => self.accent_base,
+                "color.accent.line" => self.accent_line,
+                _ => self.inner.resolve_color(token),
+            }
+        }
+        fn try_resolve_color(&self, token: &str) -> Option<ColorValue> {
+            match token {
+                "color.accent.base" => Some(self.accent_base),
+                "color.accent.line" => Some(self.accent_line),
+                _ => self.inner.try_resolve_color(token),
+            }
+        }
+        fn resolve_space(&self, token: &str) -> f32 {
+            self.inner.resolve_space(token)
+        }
+        fn resolve_border_width(&self, token: &str) -> f32 {
+            self.inner.resolve_border_width(token)
+        }
+        fn resolve_radius(&self, token: &str) -> f32 {
+            self.inner.resolve_radius(token)
+        }
+        fn resolve_opacity(&self, token: &str) -> f32 {
+            self.inner.resolve_opacity(token)
+        }
+        fn try_resolve_opacity(&self, token: &str) -> Option<f32> {
+            self.inner.try_resolve_opacity(token)
+        }
+    }
+
+    #[test]
+    fn rename_border_and_drop_line_use_accent_line_while_tints_use_accent_base() {
+        let accent_base = ColorValue(0.95, 0.75, 0.10, 1.0);
+        let accent_line = ColorValue(0.10, 0.35, 0.85, 1.0);
+        let provider = SplitAccentTheme {
+            inner: test_theme(),
+            accent_base,
+            accent_line,
+        };
+        let ctx = RenderContext::new(&provider);
+
+        let nodes = vec![TreeNode::new("a", "Alpha"), TreeNode::new("b", "Beta")];
+
+        // Rename border uses accent.line while selected row fill uses accent.base.
+        let mut rename_spec = TreeSpec::new(nodes.clone());
+        rename_spec.selected_values = vec!["a".into()];
+        rename_spec.editing_value = Some("a".into());
+        rename_spec.editing_text = "Alpha".into();
+        let rename_tree = tree(&rename_spec, &ctx, TreeHandlers::default());
+        let row_a = rename_tree
+            .find(&|n| n.a11y.role == Some(NodeRole::TreeItem) && n.a11y.selected == Some(true))
+            .expect("selected tree row");
+        assert_eq!(
+            row_a.style.descriptor.background,
+            Some(with_alpha(accent_base, accent_base.3 * 0.10))
+        );
+        let editor = row_a
+            .find(&|n| {
+                n.style.descriptor.border.width == 1.0 && n.style.descriptor.background.is_some()
+            })
+            .expect("rename editor container");
+        assert_eq!(editor.style.descriptor.border.color, accent_line);
+
+        // Before/after drop line uses accent.line; inside drop tint uses accent.base.
+        let mut drop_before = TreeSpec::new(nodes.clone());
+        drop_before.drop_target_value = Some("b".into());
+        drop_before.drop_position = DropPosition::Before;
+        let before_tree = tree(&drop_before, &ctx, TreeHandlers::default());
+        let drop_line = before_tree
+            .find(&|n| {
+                matches!(n.position, NodePosition::Absolute { .. })
+                    && n.style.descriptor.background.is_some()
+            })
+            .expect("before drop indicator line");
+        assert_eq!(drop_line.style.descriptor.background, Some(accent_line));
+
+        let mut drop_inside = TreeSpec::new(nodes);
+        drop_inside.drop_target_value = Some("b".into());
+        drop_inside.drop_position = DropPosition::Inside;
+        let inside_tree = tree(&drop_inside, &ctx, TreeHandlers::default());
+        let inside_row = inside_tree
+            .find(&|n| {
+                n.a11y.role == Some(NodeRole::TreeItem)
+                    && n.style.descriptor.background
+                        == Some(with_alpha(accent_base, accent_base.3 * 0.12))
+            })
+            .expect("inside drop target row with accent.base tint");
+        assert_eq!(
+            inside_row.style.descriptor.background,
+            Some(with_alpha(accent_base, accent_base.3 * 0.12))
+        );
+    }
 }

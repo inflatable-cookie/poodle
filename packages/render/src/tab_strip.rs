@@ -80,6 +80,8 @@ pub fn tab_strip(spec: &TabStripSpec, ctx: &RenderContext<'_>, handlers: TabStri
 
     // ── Colors ───────────────────────────────────────────────────────────
     let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent_text = ctx.theme().resolve_color("color.accent.text");
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
     let border = ctx.theme().resolve_color("color.border.subtle");
     let disabled_opacity = ctx.theme().resolve_opacity(spec.disabled_opacity_token());
@@ -111,7 +113,11 @@ pub fn tab_strip(spec: &TabStripSpec, ctx: &RenderContext<'_>, handlers: TabStri
         // TabStrip keeps inactive labels on the secondary text tier. This is
         // the native GPUI primitive's established hierarchy (active tabs use
         // the accent tier; disabled tabs then apply the disabled opacity).
-        let text_color = if is_active { accent } else { text_secondary };
+        let text_color = if is_active {
+            accent_text
+        } else {
+            text_secondary
+        };
 
         // Inner row: label (+ optional close button), visible in both axes.
         let mut tab = Node::button("");
@@ -154,7 +160,7 @@ pub fn tab_strip(spec: &TabStripSpec, ctx: &RenderContext<'_>, handlers: TabStri
                 tab.style.descriptor.background = Some(vertical_active_bg);
             } else {
                 tab.style.border_bottom_width = Some(1.0);
-                tab.style.descriptor.border.color = accent;
+                tab.style.descriptor.border.color = accent_line;
             }
         }
 

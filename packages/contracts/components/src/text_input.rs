@@ -521,15 +521,15 @@ impl TextInputSpec {
     /// Pending validation indicator color. Contract §8 + Svelte use `accent-base`
     /// for the pending spinner (not `text-secondary`).
     pub fn pending_indicator_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_TEXT
     }
 
     /// Validation indicator color for the current validation state. Mirrors the
-    /// §8 "Validation Indicator state colors" table: pending→accent-base,
+    /// §8 "Validation Indicator state colors" table: pending→accent-text,
     /// valid→status-success, invalid→status-danger, none→icon-muted.
     pub fn validation_indicator_color_token(&self) -> &'static str {
         match self.validation_state {
-            ValidationState::Pending => semantic::COLOR_ACCENT_BASE,
+            ValidationState::Pending => semantic::COLOR_ACCENT_TEXT,
             ValidationState::Valid => semantic::COLOR_STATUS_SUCCESS,
             ValidationState::Invalid => semantic::COLOR_STATUS_DANGER,
             ValidationState::None => semantic::COLOR_ICON_MUTED,

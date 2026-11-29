@@ -189,7 +189,8 @@ pub fn card_radio_group_with_handlers(
 
     let indicator_border_color = theme.resolve_color(spec.border_token());
     let accent = theme.resolve_color("color.accent.base");
-    let dot_color = theme.resolve_color("color.text.inverse");
+    let accent_line = theme.resolve_color("color.accent.line");
+    let dot_color = theme.resolve_color("color.accent.on");
     let pill_radius = theme.resolve_radius("radius.pill");
     let text_primary = theme.resolve_color("color.text.primary");
     let text_secondary = theme.resolve_color("color.text.secondary");
@@ -235,7 +236,7 @@ pub fn card_radio_group_with_handlers(
             s.descriptor.border.width = indicator_border;
             if is_selected {
                 s.descriptor.background = Some(accent);
-                s.descriptor.border.color = accent;
+                s.descriptor.border.color = accent_line;
             } else {
                 s.descriptor.border.color = indicator_border_color;
             }

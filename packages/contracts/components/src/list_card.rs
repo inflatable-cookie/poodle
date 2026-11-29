@@ -340,7 +340,7 @@ impl ListCardSpec {
 
     /// Colour of the active card's leading bar.
     pub fn active_bar_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     /// Width of the active card's leading bar, in rem.
@@ -382,7 +382,7 @@ impl ListCardSpec {
     /// No pure-white semantic token exists; the inverse-text token is the
     /// closest token surface for on-accent foreground. See NOTE in list_card.rs.
     pub fn on_accent_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_INVERSE
+        semantic::COLOR_ACCENT_ON
     }
 
     /// Accent base used for highlighted ring/gradient + leading. Contract §8.

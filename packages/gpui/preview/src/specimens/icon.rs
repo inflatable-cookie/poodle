@@ -230,7 +230,7 @@ fn render_sizes_section(theme: &GpuiThemeProvider) -> Div {
 fn render_color_inheritance_section(theme: &GpuiThemeProvider) -> Div {
     let text_primary = theme.resolve_color("color.text.primary");
     let text_secondary = theme.resolve_color("color.text.secondary");
-    let accent = theme.resolve_color("color.accent.base");
+    let accent = theme.resolve_color("color.accent.text");
     let success = theme.resolve_color("color.status.success");
     let warning = theme.resolve_color("color.status.warning");
     let danger = theme.resolve_color("color.status.danger");

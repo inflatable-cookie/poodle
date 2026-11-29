@@ -116,7 +116,7 @@ impl AgentQuestionRecordSpec {
         semantic::COLOR_TEXT_TERTIARY
     }
     pub fn mark_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_TEXT
     }
 
     // ── Size ─────────────────────────────────────────────────

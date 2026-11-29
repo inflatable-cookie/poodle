@@ -116,10 +116,8 @@ pub fn update_status(
 
     let text_primary = ctx.theme().resolve_color("color.text.primary");
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
-    let danger = ctx.theme().resolve_color("color.text.danger");
-    // The rejection recipe mixes the status danger, not the danger text token
-    // (contract §8: `color-mix(in srgb, var(--poodle-color-status-danger) …)`).
     let status_danger = ctx.theme().resolve_color("color.status.danger");
+    let danger = status_danger;
     let warning = ctx.theme().resolve_color("color.status.warning");
     let title_color = match view.tone {
         poodle_headless::update::UpdateStatusTone::Danger => danger,

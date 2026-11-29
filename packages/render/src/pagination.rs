@@ -100,10 +100,11 @@ pub fn pagination_with_handlers(
     let border_color = ctx.theme().resolve_color(spec.button_border_token());
     let surface = ctx.theme().resolve_color(spec.button_fill_token());
     let accent = ctx.theme().resolve_color(spec.current_fill_token());
+    let current_border_accent = ctx.theme().resolve_color(spec.current_border_token());
 
-    // Current-page button: 18% accent bg, border at 42% accent / 58% default.
+    // Current-page button: 18% accent bg, border at 42% accent-line / 58% default.
     let current_bg = with_alpha(accent, accent.3 * 0.18);
-    let current_border = mix_srgb(accent, border_color, 0.58);
+    let current_border = mix_srgb(current_border_accent, border_color, 0.58);
 
     // Border at 78% opacity (matches Svelte `color-mix … 78%`).
     let button_border = with_alpha(border_color, border_color.3 * 0.78);

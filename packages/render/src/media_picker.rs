@@ -76,7 +76,8 @@ pub fn media_picker(
     let label_size = ctx.theme().resolve_space("typography.label.size");
 
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
-    let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent_text = ctx.theme().resolve_color("color.accent.text");
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
     let gap = ctx.theme().resolve_space("space.stack.sm");
 
     // ── Root: dialog body content ──
@@ -100,9 +101,9 @@ pub fn media_picker(
             pad.right = rem_to_px(0.5);
             pad.bottom = rem_to_px(0.25);
             if active {
-                s.descriptor.text_color = Some(accent);
+                s.descriptor.text_color = Some(accent_text);
                 s.border_bottom_width = Some(2.0);
-                s.descriptor.border.color = accent;
+                s.descriptor.border.color = accent_line;
             } else {
                 s.descriptor.text_color = Some(text_secondary);
             }

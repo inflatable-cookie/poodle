@@ -65,7 +65,7 @@ impl ConfirmActionSpec {
 
     pub fn confirm_fill_token(&self) -> &'static str {
         match self.tone {
-            StatusTone::Danger => semantic::COLOR_STATUS_DANGER,
+            StatusTone::Danger => semantic::COLOR_STATUS_DANGER_SOLID,
             StatusTone::Warning => semantic::COLOR_STATUS_WARNING,
             _ => semantic::COLOR_ACCENT_BASE,
         }

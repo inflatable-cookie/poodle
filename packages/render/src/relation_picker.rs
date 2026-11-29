@@ -104,6 +104,7 @@ pub fn relation_picker(
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
     let border = ctx.theme().resolve_color("color.border.subtle");
     let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent_text = ctx.theme().resolve_color("color.accent.text");
     let surface = ctx.theme().resolve_color("color.background.surface");
     let radius = ctx.theme().resolve_radius("radius.control");
 
@@ -121,7 +122,7 @@ pub fn relation_picker(
         ctx,
         effective_size,
         text_secondary,
-        accent,
+        accent_text,
         label_size,
         &handlers,
     );
@@ -577,9 +578,10 @@ fn candidate_row(
     // (contract §8 selected table — a single semi-transparent accent fill).
     let selected_bg = mix_srgb(accent, TRANSPARENT, 0.10);
     let row_bg = if is_selected { selected_bg } else { base_bg };
-    // Selected border: color-mix(accent 60%, transparent); else border-subtle.
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
+    // Selected border: color-mix(accent-line 60%, transparent); else border-subtle.
     let row_border = if is_selected {
-        mix_srgb(accent, TRANSPARENT, 0.60)
+        mix_srgb(accent_line, TRANSPARENT, 0.60)
     } else {
         border
     };
@@ -605,7 +607,7 @@ fn candidate_row(
     // Contract §6: an `aria-pressed` button named by its label.
     row.style.focus = Some(StylePatch {
         background: None,
-        border_color: Some(accent),
+        border_color: Some(accent_line),
         text_color: None,
         opacity: None,
     });

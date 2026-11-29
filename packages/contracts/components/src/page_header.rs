@@ -243,7 +243,7 @@ impl PageHeaderSpec {
         if self.back_is_contextual {
             semantic::COLOR_TEXT_SECONDARY
         } else {
-            semantic::COLOR_ACCENT_BASE
+            semantic::COLOR_ACCENT_TEXT
         }
     }
 

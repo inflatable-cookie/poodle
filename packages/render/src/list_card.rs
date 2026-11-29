@@ -91,11 +91,12 @@ pub fn list_card(
     let text_secondary = ctx.theme().resolve_color(spec.subtitle_color_token());
     let meta_color = ctx.theme().resolve_color(spec.meta_color_token());
     let theme_accent = ctx.theme().resolve_color(spec.accent_base_token());
-    let accent = spec
-        .accent_color
-        .as_deref()
-        .and_then(hex_color)
-        .unwrap_or(theme_accent);
+    let custom_accent = spec.accent_color.as_deref().and_then(hex_color);
+    let accent = custom_accent.unwrap_or(theme_accent);
+    let accent_text =
+        custom_accent.unwrap_or_else(|| ctx.theme().resolve_color("color.accent.text"));
+    let accent_line =
+        custom_accent.unwrap_or_else(|| ctx.theme().resolve_color("color.accent.line"));
     let on_accent = ctx.theme().resolve_color(spec.on_accent_color_token());
 
     // fill = color-mix(surface 88%, text-primary); hover = 82%.
@@ -134,7 +135,7 @@ pub fn list_card(
         LeadingFill::Solid => accent,
     };
     let leading_icon_color = match spec.leading_fill {
-        LeadingFill::Tint => accent,
+        LeadingFill::Tint => accent_text,
         LeadingFill::Solid => on_accent,
     };
 
@@ -428,14 +429,14 @@ pub fn list_card(
     // accent composited at 10% over the base fill.
     if spec.is_highlighted {
         let s = &mut el.style;
-        s.descriptor.border.color = with_alpha(accent, accent.3 * 0.34);
+        s.descriptor.border.color = with_alpha(accent_line, accent_line.3 * 0.34);
         s.descriptor.background = Some(mix_srgb(accent, fill, 0.10));
         s.shadow_layers = vec![ShadowLayer {
             offset_x: 0.0,
             offset_y: 0.0,
             blur: 0.0,
             spread: rem_to_px(0.0625),
-            color: with_alpha(accent, accent.3 * 0.12),
+            color: with_alpha(accent_line, accent_line.3 * 0.12),
             inset: true,
         }];
     }
@@ -449,7 +450,7 @@ pub fn list_card(
             offset_y: 0.0,
             blur: 0.0,
             spread: 0.0,
-            color: accent,
+            color: accent_line,
             inset: true,
         });
     }

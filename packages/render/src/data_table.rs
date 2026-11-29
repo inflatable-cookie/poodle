@@ -104,6 +104,7 @@ pub fn data_table(
     let text_primary = theme.resolve_color("color.text.primary");
     let text_secondary = theme.resolve_color("color.text.secondary");
     let accent = theme.resolve_color("color.accent.base");
+    let accent_text = theme.resolve_color("color.accent.text");
     let surface = theme.resolve_color("color.background.surface");
     let success = theme.resolve_color("color.status.success");
     let warning = theme.resolve_color("color.status.warning");
@@ -252,7 +253,7 @@ pub fn data_table(
                     TableSortDirection::Desc => "arrow-down",
                 };
                 let mut arrow = Node::icon(icon_name, icon_sm);
-                arrow.style.descriptor.text_color = Some(accent);
+                arrow.style.descriptor.text_color = Some(accent_text);
                 col_cell = col_cell.child(arrow);
             }
             // Sortable columns show a pointer cursor and accent tint on hover.
@@ -323,7 +324,7 @@ pub fn data_table(
             chip.a11y.role = Some(NodeRole::Cell);
             {
                 let s = &mut chip.style;
-                s.descriptor.text_color = Some(accent);
+                s.descriptor.text_color = Some(accent_text);
                 s.text_size = Some(label_size);
                 s.descriptor.background = Some(with_alpha(accent, accent.3 * 0.12));
                 let pad = &mut s.descriptor.layout.spacing.padding;
@@ -499,7 +500,7 @@ pub fn data_table(
                     s.descriptor.layout.spacing.padding.right = cell_px;
                 }
                 let mut action = Node::text(&spec.row_action_label);
-                action.style.descriptor.text_color = Some(accent);
+                action.style.descriptor.text_color = Some(accent_text);
                 action.style.text_size = Some(label_size);
                 action.style.descriptor.cursor = CursorHint::Pointer;
                 action.interaction.focusable = true;
@@ -555,7 +556,7 @@ pub fn data_table(
 
         let pager_btn = |text: &str, enabled: bool| -> Node {
             let color = if enabled {
-                accent
+                accent_text
             } else {
                 with_alpha(text_secondary, text_secondary.3 * 0.4)
             };

@@ -371,7 +371,7 @@ impl RefSelectSpec {
     }
 
     pub fn muted_color_token(&self) -> &'static str {
-        "color.text.placeholder"
+        semantic::COLOR_TEXT_SECONDARY
     }
 
     pub fn subdued_opacity_token(&self) -> &'static str {

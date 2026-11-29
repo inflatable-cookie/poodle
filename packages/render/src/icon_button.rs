@@ -87,7 +87,7 @@ pub fn icon_button_with_handlers(
     let elevated = ctx.theme().resolve_color("color.background.elevated");
     let accent = ctx.theme().resolve_color("color.accent.base");
     let text_primary = ctx.theme().resolve_color("color.text.primary");
-    let text_inverse = ctx.theme().resolve_color("color.text.inverse");
+    let text_inverse = ctx.theme().resolve_color("color.accent.on");
 
     // ── Variant × tone (contract §8, the button-family recipes) ──
     let base_fill = ctx.theme().resolve_color(spec.variant.fill_token(tone));

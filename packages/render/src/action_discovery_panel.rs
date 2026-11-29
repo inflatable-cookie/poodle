@@ -111,6 +111,8 @@ pub fn action_discovery_panel(
     let text_primary = ctx.theme().resolve_color("color.text.primary");
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
     let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent_text = ctx.theme().resolve_color("color.accent.text");
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
     let elevated = ctx.theme().resolve_color("color.background.elevated");
     let surface = ctx.theme().resolve_color("color.background.surface");
     let disabled_opacity = ctx.theme().resolve_opacity("state.opacity.disabled");
@@ -121,7 +123,7 @@ pub fn action_discovery_panel(
     //   bg   = accent 18% over background-elevated
     //   ring = inset accent 22%
     let active_bg = mix_srgb(accent, elevated, 0.18);
-    let active_ring = with_alpha(accent, accent.3 * 0.22);
+    let active_ring = with_alpha(accent_line, accent_line.3 * 0.22);
 
     let all_radius = |node: &mut Node, r: f32| {
         let c = &mut node.style.descriptor.corner_radii;
@@ -419,7 +421,7 @@ pub fn action_discovery_panel(
                     let mut label = Node::text(badge.to_uppercase());
                     {
                         let s = &mut label.style;
-                        s.descriptor.text_color = Some(accent);
+                        s.descriptor.text_color = Some(accent_text);
                         s.text_size = Some(rem_to_px(chip_font));
                         s.text_weight = Some(600);
                         s.letter_spacing_em = Some(0.03); // contract §9 chip: 0.03em
@@ -460,7 +462,7 @@ pub fn action_discovery_panel(
                 action_button.a11y.tab_index = Some(0);
                 action_button.style.focus = Some(StylePatch {
                     background: None,
-                    border_color: Some(accent),
+                    border_color: Some(accent_line),
                     text_color: None,
                     opacity: None,
                 });

@@ -93,7 +93,7 @@ pub fn time_zone_select(
     let surface = ctx.theme().resolve_color("color.background.surface");
     let elevated = ctx.theme().resolve_color(spec.overlay_fill_token());
     let border = ctx.theme().resolve_color(spec.border_token());
-    let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent = ctx.theme().resolve_color("color.accent.line");
     let icon_muted = ctx.theme().resolve_color("color.icon.muted");
     let radius = ctx.theme().resolve_radius("radius.control");
     let icon_size = ctx.theme().resolve_space("size.icon.sm");

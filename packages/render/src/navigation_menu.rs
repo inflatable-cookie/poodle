@@ -97,8 +97,9 @@ pub fn navigation_menu(
 
     let text_primary = ctx.theme().resolve_color("color.text.primary");
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
-    let text_inverse = ctx.theme().resolve_color("color.text.inverse");
+    let text_inverse = ctx.theme().resolve_color("color.accent.on");
     let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
     let surface = ctx.theme().resolve_color("color.background.surface");
     let border_subtle = ctx.theme().resolve_color("color.border.subtle");
     let border_default = ctx.theme().resolve_color("color.border.default");
@@ -117,7 +118,7 @@ pub fn navigation_menu(
     // Open trigger border = accent-42% ↔ border-default (the old open border
     // value); other triggers carry a transparent reserve border so selection
     // does not shift layout.
-    let outline_selected_border = mix_srgb(accent, border_default, 0.42);
+    let outline_selected_border = mix_srgb(accent_line, border_default, 0.42);
 
     let disabled_opacity = ctx.theme().resolve_opacity(spec.disabled_opacity_token());
 
@@ -250,7 +251,7 @@ pub fn navigation_menu(
             s.descriptor.border.color = border_color;
             if spec.active_edge == ActiveEdge::Underline {
                 s.border_bottom_width = Some(rem_to_px(0.125));
-                s.border_color_bottom = Some(if is_active { accent } else { TRANSPARENT });
+                s.border_color_bottom = Some(if is_active { accent_line } else { TRANSPARENT });
             }
             s.descriptor.background = Some(bg);
             s.descriptor.cursor = CursorHint::Pointer;

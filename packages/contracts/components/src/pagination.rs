@@ -248,7 +248,7 @@ impl PaginationSpec {
     }
 
     pub fn current_border_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     pub fn hover_fill_token(&self) -> &'static str {

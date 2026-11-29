@@ -104,7 +104,7 @@ pub fn log_list(
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
 
     // Token colors for log levels
-    let info_color = ctx.theme().resolve_color("color.accent.base");
+    let info_color = ctx.theme().resolve_color("color.accent.text");
     let warn_color = ctx.theme().resolve_color("color.status.warning");
     let error_color = ctx.theme().resolve_color("color.status.danger");
 

@@ -117,6 +117,8 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                         .with_child(|ctx: &RenderContext<'_>| {
                             let text_primary = ctx.theme().resolve_color("color.text.primary");
                             let accent = ctx.theme().resolve_color("color.accent.base");
+                            let accent_line = ctx.theme().resolve_color("color.accent.line");
+                            let accent_text = ctx.theme().resolve_color("color.accent.text");
                             // Callout: accent left rule over an accent wash.
                             let mut callout = Node::container();
                             {
@@ -125,7 +127,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                                 s.descriptor.background =
                                     Some(ColorValue(accent.0, accent.1, accent.2, accent.3 * 0.08));
                                 s.border_left_width = Some(2.0);
-                                s.border_color_left = Some(accent);
+                                s.border_color_left = Some(accent_line);
                                 let c = &mut s.descriptor.corner_radii;
                                 c.top_left = 4.0;
                                 c.top_right = 4.0;
@@ -137,7 +139,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                                 pad.top = 8.0;
                                 pad.bottom = 8.0;
                             }
-                            let mut label = text_block("Callout", 12.0, accent);
+                            let mut label = text_block("Callout", 12.0, accent_text);
                             label.style.text_weight = Some(600);
                             label.style.descriptor.layout.spacing.margin.bottom = 4.0;
                             callout.child(label).child(text_block(
