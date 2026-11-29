@@ -44,8 +44,14 @@ pub fn solid_tone_surface(
             theme.resolve_color("color.border.default"),
             tint_border_mix,
         );
-        let panel = theme.resolve_color("color.background.panel");
-        ensure_solid_contrast(raw, panel, foreground, 4.5)
+        let canvas = theme.resolve_color("color.background.canvas");
+        let layers = [
+            canvas,
+            theme.resolve_color("color.background.surface"),
+            theme.resolve_color("color.background.panel"),
+            theme.resolve_color("color.background.elevated"),
+        ];
+        ensure_solid_contrast(raw, canvas, &layers, foreground, 4.5)
     };
     SolidToneSurface {
         background,
@@ -85,25 +91,32 @@ fn composite_over(foreground: ColorValue, background: ColorValue) -> ColorValue 
     )
 }
 
-/// Pull a solid surface colour minimally toward `panel` when premultiplied
-/// mixing against a translucent border drops `foreground` contrast below
-/// `min_ratio`. Returns `surface` untouched when contrast already holds.
+/// Pull a solid surface colour minimally toward `anchor` (`background.canvas`)
+/// when premultiplied mixing against a translucent border drops `foreground`
+/// contrast below `min_ratio` on any supported backdrop layer. Returns
+/// `surface` untouched when contrast already holds on every layer.
 fn ensure_solid_contrast(
     surface: ColorValue,
-    panel: ColorValue,
+    anchor: ColorValue,
+    layers: &[ColorValue],
     foreground: ColorValue,
     min_ratio: f32,
 ) -> ColorValue {
-    if contrast_ratio(foreground, composite_over(surface, panel)) >= min_ratio {
+    let clears_all = |candidate: ColorValue| {
+        layers
+            .iter()
+            .all(|&bg| contrast_ratio(foreground, composite_over(candidate, bg)) >= min_ratio)
+    };
+    if clears_all(surface) {
         return surface;
     }
     let mut lo = 0.0_f32;
     let mut hi = 1.0_f32;
-    let mut best = panel;
+    let mut best = anchor;
     for _ in 0..12 {
         let mid = 0.5 * (lo + hi);
-        let candidate = mix_srgb(surface, panel, mid);
-        if contrast_ratio(foreground, composite_over(candidate, panel)) >= min_ratio {
+        let candidate = mix_srgb(surface, anchor, mid);
+        if clears_all(candidate) {
             best = candidate;
             lo = mid;
         } else {
@@ -236,23 +249,35 @@ mod tests {
                 definition.name
             );
 
+            let backdrops = [
+                ("canvas", provider.resolve_color("color.background.canvas")),
+                (
+                    "surface",
+                    provider.resolve_color("color.background.surface"),
+                ),
+                ("panel", provider.resolve_color("color.background.panel")),
+                (
+                    "elevated",
+                    provider.resolve_color("color.background.elevated"),
+                ),
+            ];
+
             for token in tone_tokens {
                 let surface = solid_tone_surface(&ctx, provider.resolve_color(token), false, 0.34);
                 assert_eq!(surface.border, surface.background);
-                let effective_background = composite_over(
-                    surface.background,
-                    provider.resolve_color("color.background.panel"),
-                );
-                let ratio = contrast_ratio(surface.foreground, effective_background);
-                if ratio < floor {
-                    floor = ratio;
-                    floor_name = definition.name;
+                for (layer_name, backdrop) in backdrops {
+                    let effective_background = composite_over(surface.background, backdrop);
+                    let ratio = contrast_ratio(surface.foreground, effective_background);
+                    if ratio < floor {
+                        floor = ratio;
+                        floor_name = definition.name;
+                    }
+                    assert!(
+                        ratio >= 4.5,
+                        "solid contrast below 4.5:1 for {token} over {layer_name} in {} ({ratio:.3})",
+                        definition.name
+                    );
                 }
-                assert!(
-                    ratio >= 4.5,
-                    "solid contrast below 4.5:1 for {token} in {} ({ratio:.3})",
-                    definition.name
-                );
             }
 
             let accent = solid_tone_surface(
@@ -262,20 +287,19 @@ mod tests {
                 0.24,
             );
             assert_eq!(accent.border, accent.background);
-            let accent_background = composite_over(
-                accent.background,
-                provider.resolve_color("color.background.panel"),
-            );
-            let accent_ratio = contrast_ratio(accent.foreground, accent_background);
-            if accent_ratio < floor {
-                floor = accent_ratio;
-                floor_name = definition.name;
+            for (layer_name, backdrop) in backdrops {
+                let accent_background = composite_over(accent.background, backdrop);
+                let accent_ratio = contrast_ratio(accent.foreground, accent_background);
+                if accent_ratio < floor {
+                    floor = accent_ratio;
+                    floor_name = definition.name;
+                }
+                assert!(
+                    accent_ratio >= 4.5,
+                    "solid accent contrast below 4.5:1 over {layer_name} in {} ({accent_ratio:.3})",
+                    definition.name
+                );
             }
-            assert!(
-                accent_ratio >= 4.5,
-                "solid accent contrast below 4.5:1 in {} ({accent_ratio:.3})",
-                definition.name
-            );
         }
 
         println!("solid tone foreground contrast floor: {floor:.3}:1 ({floor_name})");
