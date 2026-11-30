@@ -13,7 +13,7 @@ use poodle_node::{
 };
 use poodle_specs::{AgentChatInputSpec, AgentChatStatus, MeterShape, MeterSpec};
 
-use crate::color::{edge_hairline, mix_srgb, with_alpha, WHITE};
+use crate::color::{edge_hairline, mix_srgb, with_alpha};
 use crate::context::RenderContext;
 use crate::meter::meter;
 use crate::presentation::rem_to_px;
@@ -335,23 +335,24 @@ pub fn agent_chat_input(
         .insert("state".to_owned(), spec.action_state().to_owned());
     action.a11y.role = Some(NodeRole::Button);
     action.a11y.label = Some(spec.action_aria_label().to_owned());
-    // Send takes the resolved accent states; stop lightens the danger solid.
-    let (action_hover, action_active) = if spec.is_busy() {
-        let lighter = mix_srgb(action_fill, WHITE, 0.88);
-        (lighter, lighter)
-    } else {
+    // Send and stop take the resolved states of their solid fill.
+    let (hover_token, active_token) = if spec.is_busy() {
         (
-            ctx.theme().resolve_color("color.accent.hover"),
-            ctx.theme().resolve_color("color.accent.active"),
+            "color.status.dangerSolidHover",
+            "color.status.dangerSolidActive",
         )
+    } else {
+        ("color.accent.hover", "color.accent.active")
     };
+    let action_hover = ctx.theme().resolve_color(hover_token);
+    let action_active = ctx.theme().resolve_color(active_token);
     action.style.hover = Some(StylePatch {
         background: Some(action_hover),
         border_color: None,
         text_color: None,
         opacity: None,
     });
-    if spec.can_submit() {
+    if spec.can_submit() || spec.is_busy() {
         action.style.active = Some(StylePatch {
             background: Some(action_active),
             border_color: None,

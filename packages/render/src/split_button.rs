@@ -157,26 +157,21 @@ pub fn split_button(
     let colors = resolve_split_colors(spec, ctx);
     let elevated = ctx.theme().resolve_color("color.background.elevated");
     let text_primary = ctx.theme().resolve_color("color.text.primary");
-    // The accent-filled primary takes the resolved accent states. Success and
-    // warning move away from their canvas ink and hold that fill while
-    // pressed. Everything else keeps the old tier's recipes: hover/active mix
-    // the fill toward elevated. Hover also mixes the border toward
-    // text-primary (painted on the primary half only).
-    let is_primary = spec.variant == ButtonVariant::Primary;
-    let is_accent_filled = is_primary && spec.tone == ButtonTone::Default;
-    let (hover_fill, active_fill) = if is_accent_filled {
-        (
-            ctx.theme().resolve_color("color.accent.hover"),
-            ctx.theme().resolve_color("color.accent.active"),
-        )
-    } else if is_primary && matches!(spec.tone, ButtonTone::Success | ButtonTone::Warning) {
-        let hover = mix_srgb(text_primary, colors.fill, 0.12);
-        (hover, hover)
-    } else {
-        (
+    // A solid fill, accent or status, takes its resolved states. Everything
+    // else keeps the old tier's recipes: hover/active mix the fill toward
+    // elevated. Hover also mixes the border toward text-primary (painted on
+    // the primary half only).
+    let is_accent_filled =
+        spec.variant == ButtonVariant::Primary && spec.tone == ButtonTone::Default;
+    let (hover_fill, active_fill) = match spec.variant.state_fill_tokens(spec.tone) {
+        Some((hover, active)) => (
+            ctx.theme().resolve_color(hover),
+            ctx.theme().resolve_color(active),
+        ),
+        None => (
             mix_srgb(colors.fill, elevated, 0.84),
             mix_srgb(colors.fill, elevated, 0.72),
-        )
+        ),
     };
     let edge = if is_accent_filled {
         edge_hairline(ctx, "color.accent.edge")
@@ -370,15 +365,15 @@ pub fn split_button(
 
     if !is_unavailable {
         // The old tier wires only a fill hover on the toggle half — no
-        // border shift. The accent-filled toggle also takes the pressed
-        // accent. The focus ring matches the primary.
+        // border shift. A solid-filled toggle also takes the pressed fill.
+        // The focus ring matches the primary.
         toggle.style.hover = Some(StylePatch {
             background: Some(hover_fill),
             border_color: None,
             text_color: None,
             opacity: None,
         });
-        if is_accent_filled {
+        if spec.variant.state_fill_tokens(spec.tone).is_some() {
             toggle.style.active = Some(StylePatch {
                 background: Some(active_fill),
                 border_color: None,
@@ -806,6 +801,33 @@ mod tests {
         assert_eq!(hover.background, Some(hover_fill));
         assert_eq!(hover.border_color, None);
         assert!(toggle.style.active.is_none(), "toggle has no active patch");
+    }
+
+    #[test]
+    fn solid_status_halves_take_their_resolved_states() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        for (tone, family) in [
+            (ButtonTone::Success, "success"),
+            (ButtonTone::Warning, "warning"),
+            (ButtonTone::Danger, "danger"),
+        ] {
+            let color =
+                |suffix: &str| Some(theme.resolve_color(&format!("color.status.{family}{suffix}")));
+            let node = split_button(
+                &spec().with_variant(ButtonVariant::Primary).with_tone(tone),
+                &ctx,
+                SplitButtonHandlers::default(),
+            );
+            assert_eq!(primary_half(&node).style.descriptor.text_color, color("On"));
+            for half in [primary_half(&node), toggle_half(&node)] {
+                assert_eq!(half.style.descriptor.background, color("Solid"));
+                let hover = half.style.hover.as_ref().expect("hover patch");
+                let active = half.style.active.as_ref().expect("active patch");
+                assert_eq!(hover.background, color("SolidHover"));
+                assert_eq!(active.background, color("SolidActive"));
+            }
+        }
     }
 
     #[test]

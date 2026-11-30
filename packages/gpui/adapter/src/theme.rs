@@ -248,7 +248,29 @@ impl GpuiThemeProvider {
             "color.status.warningFill" => Some(typed::semantic::COLOR_STATUS_WARNING_FILL),
             "color.status.dangerFill" => Some(typed::semantic::COLOR_STATUS_DANGER_FILL),
             "color.status.infoFill" => Some(typed::semantic::COLOR_STATUS_INFO_FILL),
+            "color.status.successSolid" => Some(typed::semantic::COLOR_STATUS_SUCCESS_SOLID),
+            "color.status.successSolidHover" => {
+                Some(typed::semantic::COLOR_STATUS_SUCCESS_SOLID_HOVER)
+            }
+            "color.status.successSolidActive" => {
+                Some(typed::semantic::COLOR_STATUS_SUCCESS_SOLID_ACTIVE)
+            }
+            "color.status.successOn" => Some(typed::semantic::COLOR_STATUS_SUCCESS_ON),
+            "color.status.warningSolid" => Some(typed::semantic::COLOR_STATUS_WARNING_SOLID),
+            "color.status.warningSolidHover" => {
+                Some(typed::semantic::COLOR_STATUS_WARNING_SOLID_HOVER)
+            }
+            "color.status.warningSolidActive" => {
+                Some(typed::semantic::COLOR_STATUS_WARNING_SOLID_ACTIVE)
+            }
+            "color.status.warningOn" => Some(typed::semantic::COLOR_STATUS_WARNING_ON),
             "color.status.dangerSolid" => Some(typed::semantic::COLOR_STATUS_DANGER_SOLID),
+            "color.status.dangerSolidHover" => {
+                Some(typed::semantic::COLOR_STATUS_DANGER_SOLID_HOVER)
+            }
+            "color.status.dangerSolidActive" => {
+                Some(typed::semantic::COLOR_STATUS_DANGER_SOLID_ACTIVE)
+            }
             "color.status.dangerOn" => Some(typed::semantic::COLOR_STATUS_DANGER_ON),
             "color.status.dangerEdge" => Some(typed::semantic::COLOR_STATUS_DANGER_EDGE),
             "color.icon.primary" => Some(typed::semantic::COLOR_ICON_PRIMARY),
@@ -427,10 +449,10 @@ mod tests {
     fn resolves_color_from_default_baseline() {
         let theme = GpuiThemeProvider::default();
         let color = theme.resolve_color(semantic::COLOR_ACCENT_BASE);
-        // Iceberg baseline: #0054ba → approximately (0.0, 0.329, 0.729, 1.0)
-        assert!(color.0.abs() < 0.01);
-        assert!((color.1 - 0.329).abs() < 0.01);
-        assert!((color.2 - 0.729).abs() < 0.01);
+        // Iceberg baseline: #1668d6 → approximately (0.086, 0.408, 0.839, 1.0)
+        assert!((color.0 - 0.086).abs() < 0.01);
+        assert!((color.1 - 0.408).abs() < 0.01);
+        assert!((color.2 - 0.839).abs() < 0.01);
         assert_eq!(color.3, 1.0);
     }
 

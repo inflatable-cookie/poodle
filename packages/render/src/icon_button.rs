@@ -144,28 +144,26 @@ pub fn icon_button_with_handlers(
         (fill, border, text_color)
     };
 
-    // An accent-filled button, primary or pressed, takes the resolved accent
-    // states. Success and warning move away from their canvas ink on hover and
-    // darken on press. Everything else mixes: hover = color-mix(fill 76%,
-    // elevated), active = color-mix(fill 64%, elevated). Hover border =
-    // border 74% toward text-primary.
+    // A solid fill, accent or status, takes its resolved states. Everything
+    // else mixes: hover = color-mix(fill 76%, elevated), active =
+    // color-mix(fill 64%, elevated). Hover border = border 74% toward
+    // text-primary.
     let is_primary = matches!(spec.variant, ButtonVariant::Primary);
     let is_accent_filled = pressed_active || (is_primary && tone == ButtonTone::Default);
-    let (hover_fill, active_fill) = if is_accent_filled {
-        (
-            ctx.theme().resolve_color("color.accent.hover"),
-            ctx.theme().resolve_color("color.accent.active"),
-        )
-    } else if is_primary && matches!(tone, ButtonTone::Success | ButtonTone::Warning) {
-        (
-            mix_srgb(text_primary, fill, 0.12),
-            mix_srgb(fill, BLACK, 0.88),
-        )
+    let state_tokens = if pressed_active {
+        ButtonVariant::Primary.state_fill_tokens(ButtonTone::Default)
     } else {
-        (
+        spec.variant.state_fill_tokens(tone)
+    };
+    let (hover_fill, active_fill) = match state_tokens {
+        Some((hover, active)) => (
+            ctx.theme().resolve_color(hover),
+            ctx.theme().resolve_color(active),
+        ),
+        None => (
             mix_srgb(fill, elevated, 0.76),
             mix_srgb(fill, elevated, 0.64),
-        )
+        ),
     };
     let hover_border = mix_srgb(border, text_primary, 0.74);
     let edge_token = if is_accent_filled {
@@ -463,6 +461,35 @@ mod tests {
             node.style.descriptor.text_color,
             Some(resolve_color(&theme, "color.status.dangerOn"))
         );
+    }
+
+    #[test]
+    fn solid_status_icon_buttons_take_their_resolved_states() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        for (tone, family) in [
+            (ButtonTone::Success, "success"),
+            (ButtonTone::Warning, "warning"),
+            (ButtonTone::Danger, "danger"),
+        ] {
+            let color = |suffix: &str| {
+                Some(resolve_color(
+                    &theme,
+                    &format!("color.status.{family}{suffix}"),
+                ))
+            };
+            let spec = IconButtonSpec::new()
+                .with_icon("plus")
+                .with_variant(ButtonVariant::Primary)
+                .with_tone(tone);
+            let node = icon_button(&spec, &ctx, None);
+            assert_eq!(node.style.descriptor.background, color("Solid"));
+            assert_eq!(node.style.descriptor.text_color, color("On"));
+            let hover = node.style.hover.expect("hover patch");
+            let active = node.style.active.expect("active patch");
+            assert_eq!(hover.background, color("SolidHover"));
+            assert_eq!(active.background, color("SolidActive"));
+        }
     }
 
     #[test]

@@ -173,7 +173,9 @@ shared menu-list machinery. Outside dismissal is guarded by
 | `--poodle-split-text` | `var(--poodle-color-text-primary)` | `var(--poodle-color-accent-on)` | `var(--poodle-color-text-primary)` |
 
 A pressed primary half reads `accent-active`. Primary halves carry the edge
-hairline in `accent-edge`, or `status-dangerEdge` for primary danger.
+hairline in `accent-edge`, or `status-dangerEdge` for primary danger. A toned
+primary reads its status `SolidHover` fill on hover and `SolidActive` when
+pressed.
 
 ### Tone: danger
 
@@ -188,9 +190,9 @@ hairline in `accent-edge`, or `status-dangerEdge` for primary danger.
 Both are status tones derived from the danger structure above with
 `status-success` / `status-warning` substituted for `status-danger` throughout —
 fill, border, text, and shadow, for each of `primary`, `secondary`, and `ghost`.
-Primary success and warning take `background-canvas` text, hover with
-`text-primary` mixed 12% into the fill, and draw no edge. See the status-tone
-derivation rule in `../004-shared-control-types.md`.
+Primary success and warning read `status-successSolid` / `warningSolid` with
+`successOn` / `warningOn` text and draw no edge. See the status-tone derivation
+rule in `../004-shared-control-types.md`.
 
 ### Root
 

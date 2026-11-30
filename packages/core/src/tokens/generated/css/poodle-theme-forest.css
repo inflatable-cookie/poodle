@@ -32,7 +32,17 @@
   --poodle-color-status-warningFill: #ebaf2824;
   --poodle-color-status-dangerFill: #ff9c8d24;
   --poodle-color-status-infoFill: #7ec1ff24;
-  --poodle-color-status-dangerSolid: #b11018;
+  --poodle-color-status-successSolid: #15a246;
+  --poodle-color-status-successSolidHover: #00953d;
+  --poodle-color-status-successSolidActive: #008736;
+  --poodle-color-status-successOn: #ffffff;
+  --poodle-color-status-warningSolid: #f1a700;
+  --poodle-color-status-warningSolidHover: #e29b00;
+  --poodle-color-status-warningSolidActive: #d28f00;
+  --poodle-color-status-warningOn: #ffffff;
+  --poodle-color-status-dangerSolid: #e5000a;
+  --poodle-color-status-dangerSolidHover: #d00008;
+  --poodle-color-status-dangerSolidActive: #bc0006;
   --poodle-color-status-dangerOn: #ffffff;
   --poodle-color-status-dangerEdge: #ff9c8d00;
   --poodle-color-icon-primary: #ecefed;

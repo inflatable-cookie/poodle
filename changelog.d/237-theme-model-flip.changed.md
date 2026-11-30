@@ -8,9 +8,15 @@ TypeScript and Rust; `--poodle-contrast` keeps its range; its default moves from
   `accent-line` for accent borders and rings. `text-inverse` is a surface
   colour, dark in dark themes and light in light themes; read `accent-on` for
   text on accent fills.
-- Primary hover and press read `accent-hover` and `accent-active`. Solid success
-  and warning buttons take `background-canvas` text. Filled controls draw the
-  `accent-edge` and `status-dangerEdge` hairlines when a theme turns them on.
+- `accent-base` is the theme's picked accent, with a white label in light
+  themes and dark ink in dark ones.
+- Solid success, warning and danger buttons read new `status-<name>Solid`,
+  `SolidHover`, `SolidActive` and `On` tokens: one set of fills for light themes
+  and one for dark, with white labels. Success and warning labels, and some
+  light primary labels, are under 4.5:1 by design choice.
+- Primary hover and press read `accent-hover` and `accent-active`. Filled
+  controls draw the `accent-edge` and `status-dangerEdge` hairlines when a theme
+  turns them on.
 - `muted` Pills drop their fill and use secondary text at full opacity.
 - Thin accent marks (progress, embedded slider and range fills, meters, faders,
   knobs, upload bars, audio traces) read `accent-line` and hold 3:1. The

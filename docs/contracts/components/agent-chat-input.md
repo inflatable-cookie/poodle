@@ -394,7 +394,7 @@ what was decided without keeping a second decision surface on screen.
 | Action | `--poodle-color-accent-on` | glyph colour |
 | Action hover, press | `--poodle-color-accent-hover`, `--poodle-color-accent-active` | send-state fills |
 | Action edge | `--poodle-color-accent-edge`, `--poodle-color-status-dangerEdge` | inset hairline per state |
-| Action (stop) | `--poodle-color-status-dangerSolid`, `--poodle-color-status-dangerOn` | stop-state fill and glyph; hover mixes white 12% |
+| Action (stop) | `--poodle-color-status-dangerSolid`, `--poodle-color-status-dangerOn` | stop-state fill and glyph; hover and press read `dangerSolidHover` and `dangerSolidActive` |
 | Footer | `--poodle-color-background-surface`, `var(--poodle-style-surface-border)`, `var(--poodle-style-surface-shadow)` | secondary bar — below the field on the ladder, border follows `surface` |
 | Disabled | `--poodle-state-opacity-disabled` | disabled opacity |
 | Motion | `--poodle-motion-duration-interaction`, `--poodle-motion-easing-standard` | hover/height transitions |

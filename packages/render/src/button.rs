@@ -20,7 +20,7 @@ use poodle_specs::{
     ButtonSpec, ButtonTone, ButtonVariant, ControlDensity, SpinnerSize, SpinnerSpec,
 };
 
-use crate::color::{edge_hairline, mix_srgb, with_alpha, BLACK, TRANSPARENT, WHITE};
+use crate::color::{edge_hairline, mix_srgb, with_alpha, TRANSPARENT};
 use crate::context::RenderContext;
 use crate::presentation::{
     control_height_rem, rem_to_px, size_font_rem, size_icon_inset_rem, size_min_width_rem,
@@ -200,6 +200,17 @@ pub fn button(
             (fill, border_color, text_color)
         };
 
+    // A pressed non-primary button is accent filled, so it takes the accent
+    // states whatever its tone. Other solid fills take their own.
+    let pressed_accent = is_pressed && !matches!(spec.variant, ButtonVariant::Primary);
+    let state_tokens = if pressed_accent {
+        ButtonVariant::Primary.state_fill_tokens(ButtonTone::Default)
+    } else {
+        spec.variant.state_fill_tokens(spec.effective_tone())
+    };
+    let state_fills = state_tokens
+        .map(|(hover, active)| (theme.resolve_color(hover), theme.resolve_color(active)));
+
     // ── Hover/active colours (contract §8 Hover/Active) ──
     // Computed after the ghost/pressed overrides: the default arm mixes from
     // the FINAL fill and border, exactly like the old GPUI tier.
@@ -215,16 +226,10 @@ pub fn button(
             mix_srgb(status_color, border_default, 0.62),
         ),
         (ButtonVariant::Primary, Some(_)) => {
-            // Danger carries white ink and lightens on hover. Success and
-            // warning carry canvas ink, so hover moves away from it, toward
-            // the primary text colour.
-            let toward = if spec.tone == ButtonTone::Danger {
-                WHITE
-            } else {
-                text_primary
-            };
-            let hover = mix_srgb(fill, toward, 0.88);
-            (hover, mix_srgb(fill, BLACK, 0.88), mix_black(hover, 0.86))
+            // The states are the resolved ones below; the hover border
+            // darkens from the hovered fill.
+            let hover = state_fills.map_or(fill, |(hover, _)| hover);
+            (hover, fill, mix_black(hover, 0.86))
         }
         _ => {
             // Old-tier formula, retained: hover/active mix from the FINAL
@@ -244,21 +249,13 @@ pub fn button(
         }
     };
 
-    // An accent-filled button, primary or pressed, takes the resolved accent
-    // states instead of mixes.
+    // A solid fill takes its resolved states instead of mixes.
     let is_accent_filled = if matches!(spec.variant, ButtonVariant::Primary) {
         spec.tone == ButtonTone::Default
     } else {
         is_pressed
     };
-    let (hover_fill, active_fill) = if is_accent_filled {
-        (
-            theme.resolve_color("color.accent.hover"),
-            theme.resolve_color("color.accent.active"),
-        )
-    } else {
-        (hover_fill, active_fill)
-    };
+    let (hover_fill, active_fill) = state_fills.unwrap_or((hover_fill, active_fill));
     let edge_token = if is_accent_filled {
         Some("color.accent.edge")
     } else if spec.resolved_fill_token() == "color.status.dangerSolid" {
@@ -783,18 +780,20 @@ mod tests {
             Some(mix_srgb(danger, border_default, 0.62))
         );
 
-        // Primary × danger: hover toward white, active toward black, hover
-        // border the darkened hover fill.
-        let danger = theme.resolve_color("color.status.dangerSolid");
+        // Primary × danger: the resolved states, hover border the darkened
+        // hover fill.
         let spec = ButtonSpec::new()
             .with_variant(ButtonVariant::Primary)
             .with_tone(ButtonTone::Danger);
         let node = button(&spec, &ctx, None);
         let hover = node.style.hover.expect("hover patch");
         let active = node.style.active.expect("active patch");
-        let hover_fill = mix_srgb(danger, WHITE, 0.88);
+        let hover_fill = theme.resolve_color("color.status.dangerSolidHover");
         assert_eq!(hover.background, Some(hover_fill));
-        assert_eq!(active.background, Some(mix_srgb(danger, BLACK, 0.88)));
+        assert_eq!(
+            active.background,
+            Some(theme.resolve_color("color.status.dangerSolidActive"))
+        );
         assert_eq!(hover.border_color, Some(mix_black(hover_fill, 0.86)));
 
         // Default secondary: hover/active keep the old-tier mix from the
@@ -826,23 +825,26 @@ mod tests {
     }
 
     #[test]
-    fn solid_success_and_warning_take_canvas_ink_and_hover_away_from_it() {
+    fn solid_status_buttons_take_their_resolved_fill_ink_and_states() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let canvas = theme.resolve_color("color.background.canvas");
-        let text_primary = theme.resolve_color("color.text.primary");
-        for (tone, token) in [
-            (ButtonTone::Success, "color.status.success"),
-            (ButtonTone::Warning, "color.status.warning"),
+        for (tone, family) in [
+            (ButtonTone::Success, "success"),
+            (ButtonTone::Warning, "warning"),
+            (ButtonTone::Danger, "danger"),
         ] {
-            let status = theme.resolve_color(token);
+            let color =
+                |suffix: &str| Some(theme.resolve_color(&format!("color.status.{family}{suffix}")));
             let spec = ButtonSpec::new()
                 .with_variant(ButtonVariant::Primary)
                 .with_tone(tone);
             let node = button(&spec, &ctx, None);
-            assert_eq!(node.style.descriptor.text_color, Some(canvas));
+            assert_eq!(node.style.descriptor.background, color("Solid"));
+            assert_eq!(node.style.descriptor.text_color, color("On"));
             let hover = node.style.hover.expect("hover patch");
-            assert_eq!(hover.background, Some(mix_srgb(status, text_primary, 0.88)));
+            let active = node.style.active.expect("active patch");
+            assert_eq!(hover.background, color("SolidHover"));
+            assert_eq!(active.background, color("SolidActive"));
         }
     }
 

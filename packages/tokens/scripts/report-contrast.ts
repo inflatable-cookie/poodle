@@ -10,6 +10,8 @@
  *    literals, and the unthemed root paints Iceberg.
  * 3. In the same engines, the softer settings (the shipped 0.75, and 0.5)
  *    keep WCAG AA: 4.5:1 for text, 3:1 for thin marks.
+ *
+ * One named exception to the 4.5:1 text rule: `RULED_LABELS`, below.
  */
 import { readFile } from "node:fs/promises";
 import { chromium, firefox, webkit, type BrowserType } from "playwright";
@@ -49,7 +51,26 @@ const COLUMNS = [
 
 const every = (value: number) => COLUMNS.map(() => value);
 
-type Row = { name: string; pairs: Pair[]; floors: readonly number[]; mark?: true };
+type Row = {
+  name: string;
+  pairs: Pair[];
+  floors: readonly number[];
+  mark?: true;
+  /** Set to `RULED_LABELS` where the ruled label ratios replace the 4.5:1 rule. */
+  exempt?: typeof RULED_LABELS;
+};
+
+/**
+ * Operator ruling 2026-11-30, chosen by eye: the primary fill is the picked
+ * accent and the success and warning fills are fixed colours per scheme, with
+ * the ruled label ink. Where such a label is under 4.5:1 it is exempt from the
+ * AA rule; each row below holds it at its ruled ratio, so a change still fails.
+ * Danger labels pass 4.5:1 and are not exempt.
+ */
+const RULED_LABELS = "ruled solid button labels (2026-11-30)";
+
+const byScheme = (light: number, dark: number) =>
+  COLUMNS.map((id) => (themePresets.find(([presetId]) => presetId === id)?.[2] === "light" ? light : dark));
 
 const ROWS: readonly Row[] = [
   { name: "primary text", pairs: onLayers("color.text.primary"),
@@ -67,23 +88,26 @@ const ROWS: readonly Row[] = [
     floors: [5.2, 5.2, 5.2, 7.6, 7.8, 7.5, 8.4, 7.6, 7.4, 7.5, 5.9, 5.8, 5.2] },
   { name: "info as text", pairs: onLayers("color.status.info"),
     floors: [5.2, 5.2, 5.2, 7.7, 8.0, 7.7, 8.6, 7.8, 7.6, 7.7, 5.9, 6.0, 5.2] },
-  { name: "primary button", pairs: onFill("color.accent.on", "color.accent.base"),
-    floors: [7.0, 7.0, 7.1, 10.0, 7.1, 10.3, 13.1, 7.1, 8.9, 7.1, 9.3, 7.1, 7.1] },
-  // The study measured the old mixes here. Hover and press now read the
-  // resolved states, which the theming model holds at 7:1.
-  { name: "primary hover and press", floors: every(7.0),
-    pairs: onFill("color.accent.on", "color.accent.hover", "color.accent.active") },
+  { name: "primary button", exempt: RULED_LABELS, pairs: onFill("color.accent.on", "color.accent.base"),
+    floors: [5.3, 3.9, 4.1, 10.0, 6.9, 10.3, 13.1, 6.1, 8.9, 6.1, 9.3, 5.8, 3.7] },
+  { name: "primary hover and press", exempt: RULED_LABELS,
+    pairs: onFill("color.accent.on", "color.accent.hover", "color.accent.active"),
+    floors: [6.3, 4.6, 4.9, 7.5, 8.1, 7.7, 10.0, 7.2, 7.1, 7.2, 7.1, 6.8, 4.3] },
   { name: "accent text", pairs: onLayers("color.accent.text"),
     floors: [4.6, 4.6, 4.6, 7.9, 5.6, 8.1, 11.5, 4.9, 6.9, 4.8, 4.7, 4.6, 4.6] },
   { name: "accent line mark", mark: true, pairs: onLayers("color.accent.line"),
     floors: [4.2, 3.1, 3.4, 7.9, 5.6, 8.1, 11.5, 4.9, 6.9, 4.8, 4.7, 3.5, 3.0] },
   { name: "focus ring", mark: true, pairs: onLayers("color.accent.focusRing"),
     floors: [4.2, 3.1, 3.4, 7.9, 5.6, 8.1, 11.5, 4.9, 6.9, 4.8, 4.7, 3.5, 3.0] },
-  { name: "danger button", pairs: onFill("color.status.dangerOn", "color.status.dangerSolid"),
-    floors: every(7.1) },
-  { name: "success and warning buttons",
-    pairs: onFill("color.background.canvas", "color.status.success", "color.status.warning"),
-    floors: [5.6, 5.6, 5.6, 9.9, 10.1, 9.8, 10.7, 10.0, 9.8, 9.8, 9.1, 8.9, 5.6] },
+  { name: "success button", exempt: RULED_LABELS, floors: byScheme(3.1, 3.3),
+    pairs: onFill("color.status.successOn", "color.status.successSolid",
+      "color.status.successSolidHover", "color.status.successSolidActive") },
+  { name: "warning button", exempt: RULED_LABELS, floors: byScheme(1.9, 2.0),
+    pairs: onFill("color.status.warningOn", "color.status.warningSolid",
+      "color.status.warningSolidHover", "color.status.warningSolidActive") },
+  { name: "danger button", floors: byScheme(4.9, 4.8),
+    pairs: onFill("color.status.dangerOn", "color.status.dangerSolid",
+      "color.status.dangerSolidHover", "color.status.dangerSolidActive") },
   { name: "syntax", pairs: onLayers(...syntax),
     floors: [4.5, 4.5, 4.5, 5.4, 5.5, 5.3, 6.0, 5.4, 5.3, 5.3, 4.6, 4.6, 4.5] },
   // Not a study row: the fills and selections that carry primary text keep AA.
@@ -213,10 +237,14 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
         // Full contrast paints the literals the table is read from.
         if (!theme || contrast === 1) continue;
         const painted = new Map(stacks.map((stack, index) => [stack.join(" "), sampled.stacks[index]!]));
+        const column = (COLUMNS as readonly string[]).indexOf(theme);
         columns.set(theme, checkRows(
           `${engine} ${theme} at ${contrast}`,
           (stack) => painted.get(stack.join(" "))!,
-          (row) => (row.mark ? MARK_AA : TEXT_AA),
+          (row) => {
+            if (row.mark) return MARK_AA;
+            return row.exempt ? Math.min(row.floors[column]!, TEXT_AA) : TEXT_AA;
+          },
         ));
       }
       if (engine === "chromium" && columns.size > 0) {

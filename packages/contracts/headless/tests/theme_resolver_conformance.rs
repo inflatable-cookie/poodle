@@ -73,7 +73,7 @@ fn theme_roles_and_reports_match_typescript() {
         .expect("theme vectors");
     let keys = fixture["roles"].as_array().expect("vector role names");
     let vectors = fixture["vectors"].as_array().expect("theme vectors");
-    assert_eq!(keys.len(), 44);
+    assert_eq!(keys.len(), 54);
     assert!(
         vectors
             .iter()

@@ -1,5 +1,5 @@
 import {
-  alpha, BLACK, clamp, FILL_REACH, fitAccentFill, fitAway, flare, flareDistance,
+  accentFill, alpha, BLACK, clamp, fillStates, fitAway, flare, flareDistance,
   flareToLuminance, hex, lch, lchToLinear, linearLuminance, lowestIn, over,
   parseColor, polar, toLab, toLch, vector, WHITE, type ThemeColor,
 } from "./theme-color";
@@ -23,6 +23,7 @@ const STATUS = ["success", "warning", "danger", "info"] as const;
 const SYNTAX = ["comment", "keyword", "string", "literal", "type", "callable", "property", "operator", "punctuation", "invalid"] as const;
 
 type Status = (typeof STATUS)[number];
+type SolidStatus = Exclude<Status, "info">;
 type Syntax = (typeof SYNTAX)[number];
 
 export type ThemeRole =
@@ -33,7 +34,8 @@ export type ThemeRole =
   | `border.${"subtle" | "strong"}`
   | `accent.${"fill" | "fill-hover" | "fill-active" | "on" | "text" | "line" | "edge"}`
   | `status.${Status}.${"fg" | "bg"}`
-  | `status.danger.${"solid" | "on" | "edge"}`
+  | `status.${SolidStatus}.${"solid" | "solid-hover" | "solid-active" | "on"}`
+  | "status.danger.edge"
   | `syntax.${Syntax}`
   | "scrim" | "shadow";
 
@@ -72,6 +74,13 @@ const ANCHORS = {
   invalid: [25, 1.1, 0], comment: [250, 0.3, 0.1], operator: [0, 0, -0.06],
   punctuation: [0, 0, 0.06],
 } as const satisfies Record<Status | Syntax, readonly [number, number, number]>;
+
+// Operator ruling 2026-11-30, chosen by eye: the solid status fills are fixed
+// per scheme, with white labels, whatever the theme's tint and accent.
+const STATUS_SOLIDS = {
+  light: { success: "#1fa74b", warning: "#fcae00", danger: "#e3000a" },
+  dark: { success: "#15a246", warning: "#f1a700", danger: "#e5000a" },
+} as const satisfies Record<ThemeScheme, Record<SolidStatus, string>>;
 
 const STEP = 0.024;
 const TOP_CHROMA = 0.105;
@@ -245,14 +254,9 @@ export function resolveTheme(input?: unknown): ResolvedTheme {
   if (accent && accentLine !== picked) report.adjusted.push({ role: "accent.line", from: hex(picked), to: hex(accentLine) });
   if (accent && accentText !== picked) report.adjusted.push({ role: "accent.text", from: hex(picked), to: hex(accentText) });
 
-  const fill = fitAccentFill(picked);
-  if (accent && fill.fill !== picked) {
-    const inkDirection = fill.on[0] < 128 ? "lighter, so dark text" : "darker, so white text";
-    const aim = fill.strong ? " reaches 7:1" : " gets as close to 7:1 as allowed";
-    report.adjusted.push({ role: "accent.fill", from: hex(picked), to: hex(fill.fill), why: inkDirection + aim });
-  }
-  if (!fill.strong) {
-    report.notes.push(`Text on the accent fill reaches ${fill.onContrast.toFixed(2)}:1, short of 7:1: reaching it would move the fill more than ΔE ${Math.round(FILL_REACH * 100)} from the picked colour.`);
+  const fill = accentFill(picked, scheme);
+  if (fill.onContrast < 4.5) {
+    report.notes.push(`Text on the accent fill reaches ${fill.onContrast.toFixed(2)}:1, below 4.5:1: the fill is the picked colour.`);
   }
   const edge = layers.some((layer) => flareDistance(fill.fill, layer) < EDGE_NEAR);
   if (edge) report.notes.push("The accent fill is close to a layer, so filled controls get a hairline edge in the accent line colour.");
@@ -296,10 +300,18 @@ export function resolveTheme(input?: unknown): ResolvedTheme {
     fitAway(color, [...layers, ...layers.map((layer) => over(background, layer))], 4.5, dir);
   const syntaxText = (key: Syntax) => fitAway(derived(key), layers, 4.5, dir);
   const dangerText = statusText(danger);
-  // The solid danger fill uses its anchor directly. Its foreground and tint
-  // retain the same half pull as the other status colours.
-  const dangerFill = fitAccentFill(lch(0.58, 0.19, dangerHue));
-  const dangerEdge = layers.some((layer) => flareDistance(dangerFill.fill, layer) < EDGE_NEAR);
+  const solid = <S extends SolidStatus>(key: S) => {
+    const color = parseColor(STATUS_SOLIDS[scheme][key])!;
+    const states = fillStates(color, WHITE);
+    return {
+      [`status.${key}.solid`]: color,
+      [`status.${key}.solid-hover`]: states.hover,
+      [`status.${key}.solid-active`]: states.active,
+      [`status.${key}.on`]: WHITE,
+    } as Record<`status.${S}.${"solid" | "solid-hover" | "solid-active" | "on"}`, ThemeColor>;
+  };
+  const dangerSolid = solid("danger");
+  const dangerEdge = layers.some((layer) => flareDistance(dangerSolid["status.danger.solid"], layer) < EDGE_NEAR);
   if (dangerEdge) report.notes.push("The danger fill is close to a layer, so the danger button gets a hairline edge in the danger text colour.");
 
   return {
@@ -318,7 +330,7 @@ export function resolveTheme(input?: unknown): ResolvedTheme {
       "status.warning.fg": statusText(warning), "status.warning.bg": warning.background,
       "status.danger.fg": dangerText, "status.danger.bg": danger.background,
       "status.info.fg": statusText(info), "status.info.bg": info.background,
-      "status.danger.solid": dangerFill.fill, "status.danger.on": dangerFill.on,
+      ...solid("success"), ...solid("warning"), ...dangerSolid,
       "status.danger.edge": alpha(dangerText, dangerEdge ? 1 : 0),
       "syntax.comment": syntaxText("comment"), "syntax.keyword": syntaxText("keyword"),
       "syntax.string": syntaxText("string"), "syntax.literal": syntaxText("literal"),

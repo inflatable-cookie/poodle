@@ -117,9 +117,49 @@
         "$type": "color",
         "$description": "Translucent info background."
       },
+      "successSolid": {
+        "$type": "color",
+        "$description": "Solid success fill."
+      },
+      "successSolidHover": {
+        "$type": "color",
+        "$description": "Hovered solid success fill."
+      },
+      "successSolidActive": {
+        "$type": "color",
+        "$description": "Pressed solid success fill."
+      },
+      "successOn": {
+        "$type": "color",
+        "$description": "Text on the solid success fill."
+      },
+      "warningSolid": {
+        "$type": "color",
+        "$description": "Solid warning fill."
+      },
+      "warningSolidHover": {
+        "$type": "color",
+        "$description": "Hovered solid warning fill."
+      },
+      "warningSolidActive": {
+        "$type": "color",
+        "$description": "Pressed solid warning fill."
+      },
+      "warningOn": {
+        "$type": "color",
+        "$description": "Text on the solid warning fill."
+      },
       "dangerSolid": {
         "$type": "color",
         "$description": "Solid danger fill."
+      },
+      "dangerSolidHover": {
+        "$type": "color",
+        "$description": "Hovered solid danger fill."
+      },
+      "dangerSolidActive": {
+        "$type": "color",
+        "$description": "Pressed solid danger fill."
       },
       "dangerOn": {
         "$type": "color",

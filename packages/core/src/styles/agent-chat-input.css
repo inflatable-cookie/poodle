@@ -235,9 +235,12 @@
     color: var(--poodle-color-status-dangerOn);
   }
 
-  .poodle-agent-chat-input__action[data-state="stop"]:hover:not(:disabled),
+  .poodle-agent-chat-input__action[data-state="stop"]:hover:not(:disabled) {
+    background: var(--poodle-color-status-dangerSolidHover);
+  }
+
   .poodle-agent-chat-input__action[data-state="stop"]:active:not(:disabled) {
-    background: color-mix(in srgb, var(--poodle-color-status-dangerSolid) 88%, white);
+    background: var(--poodle-color-status-dangerSolidActive);
   }
 
   /* ── Footer bar ──────────────────────────────────────────────────────── */

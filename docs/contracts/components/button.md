@@ -245,7 +245,7 @@ Note: The secondary danger idle border uses `border-default` (matching normal se
 
 | Var | Idle | Hover | Active |
 |-----|------|-------|--------|
-| `--poodle-button-fill` | `status-dangerSolid` | `color-mix(in srgb, white 12%, status-dangerSolid)` | `color-mix(in srgb, status-dangerSolid 88%, black)` |
+| `--poodle-button-fill` | `status-dangerSolid` | `status-dangerSolidHover` | `status-dangerSolidActive` |
 | `--poodle-button-border` | `color-mix(in srgb, status-dangerSolid 84%, black)` | `color-mix(in srgb, status-dangerSolid 72%, black)` | (inherits hover) |
 | `--poodle-button-text` | `status-dangerOn` | (inherits) | (inherits) |
 | `--poodle-button-shadow` | edge hairline, `inset 0 0.0625rem 0 color-mix(white 14%, transparent), 0 0.375rem 1.125rem color-mix(black 18%, transparent)` | (inherits) | (inherits) |
@@ -264,9 +264,8 @@ Note: The secondary danger idle border uses `border-default` (matching normal se
 Success tone is a status tone. It mirrors the danger tone structure above with
 `status-success` substituted for `status-danger` throughout — fill, border, and
 text, across idle, hover, and active, for each of `primary`, `secondary`, and
-`ghost`. Primary success is the exception: its fill is `status-success`, its
-text `background-canvas`, its hover
-`color-mix(in srgb, text-primary 12%, status-success)`, and it draws no edge.
+`ghost`. Primary success reads `status-successSolid`, `successSolidHover` and
+`successSolidActive` with `status-successOn` text, and draws no edge.
 See the status-tone derivation rule in
 `../004-shared-control-types.md`.
 
@@ -289,9 +288,9 @@ family rather than using the generic hover variable system.
 
 | Var | Idle | Hover | Active |
 |-----|------|-------|--------|
-| `--poodle-button-fill` | `status-warning` | `color-mix(in srgb, text-primary 12%, status-warning)` | `color-mix(in srgb, status-warning 88%, black)` |
-| `--poodle-button-border` | `color-mix(in srgb, status-warning 84%, black)` | `color-mix(in srgb, status-warning 72%, black)` | (inherits hover) |
-| `--poodle-button-text` | `background-canvas` | (inherits) | (inherits) |
+| `--poodle-button-fill` | `status-warningSolid` | `status-warningSolidHover` | `status-warningSolidActive` |
+| `--poodle-button-border` | `color-mix(in srgb, status-warningSolid 84%, black)` | `color-mix(in srgb, status-warningSolid 72%, black)` | (inherits hover) |
+| `--poodle-button-text` | `status-warningOn` | (inherits) | (inherits) |
 | `--poodle-button-shadow` | `inset 0 0.0625rem 0 color-mix(white 14%, transparent), 0 0.375rem 1.125rem color-mix(black 18%, transparent)` | (inherits) | (inherits) |
 
 #### Ghost warning `[data-variant="ghost"][data-tone="warning"]`

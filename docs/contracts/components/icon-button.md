@@ -288,7 +288,7 @@ When `secondary` is neither pressed nor toned, `--poodle-icon-button-fill-hover`
 | Selector | `--poodle-icon-button-fill` | `--poodle-icon-button-border` | `--poodle-icon-button-text` |
 |----------|--------------------------|----------------------------|--------------------------|
 | `[data-tone="success"]` (base) | `color-mix(in srgb, var(--poodle-color-status-success) 16%, var(--poodle-color-background-surface))` | `color-mix(in srgb, var(--poodle-color-status-success) 46%, var(--poodle-color-border-default))` | (inherits) |
-| `[data-variant="primary"][data-tone="success"]` | `var(--poodle-color-status-success)` | `color-mix(in srgb, var(--poodle-color-status-success) 84%, black)` | `var(--poodle-color-background-canvas)` |
+| `[data-variant="primary"][data-tone="success"]` | `var(--poodle-color-status-successSolid)` | `color-mix(in srgb, var(--poodle-color-status-successSolid) 84%, black)` | `var(--poodle-color-status-successOn)` |
 | `[data-variant="ghost"][data-tone="success"]` | `transparent` | `transparent` | `var(--poodle-color-status-success)` |
 
 ### Tone: warning
@@ -299,11 +299,11 @@ Warning is a status tone derived from the danger structure above with
 | Selector | `--poodle-icon-button-fill` | `--poodle-icon-button-border` | `--poodle-icon-button-text` |
 |----------|--------------------------|----------------------------|--------------------------|
 | `[data-tone="warning"]` (base) | `color-mix(in srgb, var(--poodle-color-status-warning) 16%, var(--poodle-color-background-surface))` | `color-mix(in srgb, var(--poodle-color-status-warning) 46%, var(--poodle-color-border-default))` | (inherits) |
-| `[data-variant="primary"][data-tone="warning"]` | `var(--poodle-color-status-warning)` | `color-mix(in srgb, var(--poodle-color-status-warning) 84%, black)` | `var(--poodle-color-background-canvas)` |
+| `[data-variant="primary"][data-tone="warning"]` | `var(--poodle-color-status-warningSolid)` | `color-mix(in srgb, var(--poodle-color-status-warningSolid) 84%, black)` | `var(--poodle-color-status-warningOn)` |
 | `[data-variant="ghost"][data-tone="warning"]` | `transparent` | `transparent` | `var(--poodle-color-status-warning)` |
 
-Primary success and warning hover mix `text-primary` 12% into the fill, away
-from the canvas ink; press mixes black 12%.
+Primary danger, success and warning hover and press read the status
+`SolidHover` and `SolidActive` fills, behind the same recipe hooks.
 
 ### Ghost danger hover
 

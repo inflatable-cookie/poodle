@@ -97,12 +97,6 @@ pub(super) fn lch(lightness: f64, chroma: f64, hue: f64) -> ThemeColor {
     rgb(r, g, b)
 }
 
-fn lab_distance(x: ThemeColor, y: ThemeColor) -> f64 {
-    let (l1, a1, b1) = to_lab(x);
-    let (l2, a2, b2) = to_lab(y);
-    (l1 - l2).hypot(a1 - a2).hypot(b1 - b2)
-}
-
 pub(super) fn flare_distance(x: ThemeColor, y: ThemeColor) -> f64 {
     let (_, a1, b1) = to_lab(x);
     let (_, a2, b2) = to_lab(y);
@@ -174,8 +168,9 @@ fn fit_lightness(test: impl Fn(f64) -> bool, lightness: f64, direction: f64) -> 
 
 const FIT_MARGIN: f64 = 0.05;
 const ON_STRONG: f64 = 7.0;
-const ON_MIN: f64 = 4.5;
-pub(super) const FILL_REACH: f64 = 0.12;
+/// The least a scheme's own ink may reach on a picked accent before the other
+/// ink takes over.
+const ON_FLOOR: f64 = 3.0;
 
 pub(super) struct Fit {
     pub color: ThemeColor,
@@ -206,116 +201,73 @@ pub(super) fn fit_away(
     Fit { color, moved: true }
 }
 
-pub(super) struct AccentFill {
-    pub fill: ThemeColor,
-    pub on: ThemeColor,
+pub(super) struct FillStates {
     pub hover: ThemeColor,
     pub active: ThemeColor,
-    pub moved: bool,
-    pub on_contrast: f64,
-    pub strong: bool,
 }
 
-struct Exit {
-    ink: ThemeColor,
-    direction: f64,
-    color: Option<ThemeColor>,
-    cost: f64,
-    reach: ThemeColor,
-}
-
-pub(super) fn fit_accent_fill(start: ThemeColor) -> AccentFill {
-    let (lightness, chroma, hue) = to_lch(start);
-    let dark_ink = lch(0.18, (chroma * 0.3).min(0.04), hue);
-    let at = |l| lch(l, chroma, hue_at(hue, l - lightness));
-    let strong = ON_STRONG + FIT_MARGIN;
-    let floor = ON_MIN + FIT_MARGIN;
-    let mut on = if contrast(start, WHITE) >= contrast(start, dark_ink) {
-        WHITE
-    } else {
-        dark_ink
-    };
-    let mut fill = start;
-    let moved = contrast(start, on) < strong;
-
-    if moved {
-        let exit = |ink, direction| {
-            let found = fit_lightness(|l| contrast(at(l), ink) >= strong, lightness, direction);
-            let color = found.map(at);
-            let room = if direction > 0.0 {
-                1.0 - lightness
-            } else {
-                lightness
-            };
-            let reach = highest_in(
-                |x| lab_distance(at(lightness + direction * x), start) <= FILL_REACH,
-                0.0,
-                room,
-            )
-            .unwrap_or(0.0);
-            Exit {
-                ink,
-                direction,
-                color,
-                cost: color.map_or(f64::INFINITY, |c| lab_distance(c, start)),
-                reach: at(lightness + direction * reach),
-            }
-        };
-        let lighter = exit(dark_ink, 1.0);
-        let darker = exit(WHITE, -1.0);
-        let closest = if lighter.cost <= darker.cost {
-            &lighter
-        } else {
-            &darker
-        };
-        if let Some(color) = closest.color.filter(|_| closest.cost <= FILL_REACH) {
-            on = closest.ink;
-            fill = color;
-        } else {
-            let use_lighter = lighter.cost < darker.cost
-                || (lighter.cost == darker.cost
-                    && contrast(lighter.reach, lighter.ink) >= contrast(darker.reach, darker.ink));
-            let chosen = if use_lighter { &lighter } else { &darker };
-            on = chosen.ink;
-            fill = chosen.reach;
-            if contrast(fill, on) < floor {
-                let found = fit_lightness(
-                    |l| contrast(at(l), on) >= floor,
-                    lightness,
-                    chosen.direction,
-                );
-                fill = found.map_or(if chosen.direction > 0.0 { WHITE } else { BLACK }, at);
-            }
-        }
-    }
-
-    let on_contrast = contrast(fill, on);
-    let keep = on_contrast.min(strong);
-    let (fill_l, fill_chroma, fill_hue) = to_lch(fill);
-    let shade = |offset| lch(fill_l + offset, fill_chroma, hue_at(fill_hue, offset));
+/// Hover and press for a solid fill. Both darken while the label keeps
+/// min(its resting contrast, 7:1); a fill that cannot darken lightens instead.
+pub(super) fn fill_states(fill: ThemeColor, on: ThemeColor) -> FillStates {
+    let keep = contrast(fill, on).min(ON_STRONG + FIT_MARGIN);
+    let (lightness, chroma, hue) = to_lch(fill);
+    let shade = |offset| lch(lightness + offset, chroma, hue_at(hue, offset));
     let holds = |offset| contrast(shade(offset), on) >= keep;
     let hover_step = 0.04;
     let active_step = 0.08;
-    let darken = fill_l - hover_step >= 0.03 && holds(-hover_step);
+    let darken = lightness - hover_step >= 0.03 && holds(-hover_step);
     let lighter_step =
-        |step| highest_in(|x| fill_l + x <= 0.985 && holds(x), 0.0, step).unwrap_or(0.0);
+        |step| highest_in(|x| lightness + x <= 0.985 && holds(x), 0.0, step).unwrap_or(0.0);
     let (hover, press) = if darken {
         (
             -hover_step,
-            -highest_in(|x| fill_l - x >= 0.03 && holds(-x), hover_step, active_step)
-                .unwrap_or(0.0),
+            -highest_in(
+                |x| lightness - x >= 0.03 && holds(-x),
+                hover_step,
+                active_step,
+            )
+            .unwrap_or(0.0),
         )
     } else {
         (lighter_step(hover_step), lighter_step(active_step))
     };
 
-    AccentFill {
-        fill,
-        on,
+    FillStates {
         hover: shade(hover),
         active: shade(press),
-        moved,
-        on_contrast,
-        strong: on_contrast >= ON_STRONG,
+    }
+}
+
+pub(super) struct AccentFill {
+    pub fill: ThemeColor,
+    pub on: ThemeColor,
+    pub hover: ThemeColor,
+    pub active: ThemeColor,
+    pub on_contrast: f64,
+}
+
+/// The accent fill is the picked colour. Its label is white in light themes and
+/// dark ink in dark themes; a custom accent the scheme's ink cannot reach 3:1
+/// on takes the other one.
+pub(super) fn accent_fill(picked: ThemeColor, light: bool) -> AccentFill {
+    let (_, chroma, hue) = to_lch(picked);
+    let dark_ink = lch(0.18, (chroma * 0.3).min(0.04), hue);
+    let (own, other) = if light {
+        (WHITE, dark_ink)
+    } else {
+        (dark_ink, WHITE)
+    };
+    let on = if contrast(picked, own) >= ON_FLOOR {
+        own
+    } else {
+        other
+    };
+    let states = fill_states(picked, on);
+    AccentFill {
+        fill: picked,
+        on,
+        hover: states.hover,
+        active: states.active,
+        on_contrast: contrast(picked, on),
     }
 }
