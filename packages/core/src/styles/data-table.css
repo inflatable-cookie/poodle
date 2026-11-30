@@ -252,7 +252,7 @@
 
   .poodle-data-table__row-action-btn--danger,
   .poodle-data-table__action-link.poodle-data-table__row-action-btn--danger {
-    color: var(--poodle-recipe-data-table-row-action-btn--danger-text, var(--poodle-color-feedback-danger-text));
+    color: var(--poodle-recipe-data-table-row-action-btn--danger-text, var(--poodle-color-status-danger));
   }
 
   .poodle-data-table__expanded-row td {

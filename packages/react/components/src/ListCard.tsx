@@ -297,8 +297,8 @@ export function ListCard({
   const rootStyle: CSSProperties | undefined =
     accentColor || sashColor
       ? ({
-          ...(accentColor ? { "--list-card-accent": accentColor } : {}),
-          ...(sashColor ? { "--list-card-sash": sashColor } : {}),
+          ...(accentColor ? { "--list-card-accent": accentColor, "--list-card-accent-on": "#fff" } : {}),
+          ...(sashColor ? { "--list-card-sash": sashColor, "--list-card-sash-on": "#fff" } : {}),
         } as CSSProperties)
       : undefined;
 

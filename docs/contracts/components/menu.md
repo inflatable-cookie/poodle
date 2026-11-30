@@ -308,8 +308,8 @@ Rendering style roles: the menu surface reads the floating surface roles. Items 
 
 | Property | Value |
 |----------|-------|
-| `color` | `var(--poodle-color-danger-base)` |
-| `background` | `color-mix(in srgb, var(--poodle-color-danger-base) 14%, transparent)` on hover/focus |
+| `color` | `var(--poodle-color-status-danger)` |
+| `background` | `color-mix(in srgb, var(--poodle-color-status-danger) 14%, transparent)` on hover/focus |
 
 ### Item — disabled
 

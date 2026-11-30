@@ -135,7 +135,7 @@ the disclosure state (typically via `disclosureTransition`).
 | `border` | `0` |
 | `border-radius` | `var(--poodle-radius-sm)` |
 | `background` | `transparent` |
-| `color` | `var(--poodle-color-text-muted)` |
+| `color` | `var(--poodle-color-text-secondary)` |
 | `cursor` | `pointer` |
 | `line-height` | `var(--poodle-style-typography-glyph-lineHeight)` |
 
@@ -144,7 +144,7 @@ the disclosure state (typically via `disclosureTransition`).
 | Property | Value |
 |----------|-------|
 | `background` | `var(--poodle-recipe-collapse-toggle-hover-fill, var(--poodle-style-control-fillHover))` |
-| `color` | `var(--poodle-color-text-default)` |
+| `color` | `var(--poodle-color-text-primary)` |
 
 ### Root -- disabled
 

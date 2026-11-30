@@ -596,7 +596,7 @@ overflow without participating in layout.
   remains 999px
 - [ ] thumb diameter follows the `xs`–`xl` size table
 - [ ] thumb border, background (elevated), and box-shadow match
-- [ ] fill uses accent-base color
+- [ ] fill uses accent-base color; the block fill carries the `accent-edge` inset hairline
 - [ ] fill positioning uses range-start and range-end correctly
 - [ ] track background uses semi-transparent surface color-mix
 - [ ] focus ring uses compound box-shadow with focusRing 32% opacity

@@ -6,7 +6,7 @@
 //! Node colours stay in sRGB until a backend converts them. Interpolation
 //! therefore works directly on the stored channels.
 
-use poodle_node::ColorValue;
+use poodle_node::{ColorValue, ShadowLayer};
 
 use crate::context::RenderContext;
 
@@ -29,7 +29,7 @@ pub fn solid_tone_surface(
     let theme = ctx.theme();
     let text_primary = theme.resolve_color("color.text.primary");
     let foreground = with_alpha(text_primary, 1.0);
-    let background = if is_neutral {
+    let raw = if is_neutral {
         with_alpha(
             mix_srgb(
                 theme.resolve_color("color.text.secondary"),
@@ -39,20 +39,20 @@ pub fn solid_tone_surface(
             1.0,
         )
     } else {
-        let raw = mix_srgb(
+        mix_srgb(
             tone_base,
             theme.resolve_color("color.border.default"),
             tint_border_mix,
-        );
-        let canvas = theme.resolve_color("color.background.canvas");
-        let layers = [
-            canvas,
-            theme.resolve_color("color.background.surface"),
-            theme.resolve_color("color.background.panel"),
-            theme.resolve_color("color.background.elevated"),
-        ];
-        ensure_solid_contrast(raw, canvas, &layers, foreground, 4.5)
+        )
     };
+    let canvas = theme.resolve_color("color.background.canvas");
+    let layers = [
+        canvas,
+        theme.resolve_color("color.background.surface"),
+        theme.resolve_color("color.background.panel"),
+        theme.resolve_color("color.background.elevated"),
+    ];
+    let background = ensure_solid_contrast(raw, canvas, &layers, foreground, 4.5);
     SolidToneSurface {
         background,
         border: background,
@@ -143,6 +143,22 @@ pub fn mix_srgb(a: ColorValue, b: ColorValue, fraction: f32) -> ColorValue {
         (a.2 * wa + b.2 * wb) / alpha,
         alpha,
     )
+}
+
+/// The edge roles (`color.accent.edge`, `color.status.dangerEdge`): a
+/// hairline inside a filled control whose fill would vanish into its layer.
+/// A theme that needs no edge resolves the role transparent, and nothing is
+/// layered. The native counterpart of the web `inset` box-shadow.
+pub(crate) fn edge_hairline(ctx: &RenderContext<'_>, token: &str) -> Option<ShadowLayer> {
+    let color = ctx.theme().resolve_color(token);
+    (color.3 > 0.0).then(|| ShadowLayer {
+        offset_x: 0.0,
+        offset_y: 0.0,
+        blur: 0.0,
+        spread: ctx.theme().resolve_border_width("border.width.default"),
+        color,
+        inset: true,
+    })
 }
 
 /// Copy with the alpha channel replaced.

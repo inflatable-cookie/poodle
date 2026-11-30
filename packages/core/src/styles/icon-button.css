@@ -61,8 +61,11 @@
   .poodle-icon-button[data-variant="primary"] {
     --poodle-icon-button-fill: var(--poodle-recipe-icon-button-primary-fill, var(--poodle-color-accent-base));
     --poodle-icon-button-border: var(--poodle-recipe-icon-button-primary-border, color-mix(in srgb, var(--poodle-color-accent-line) 84%, black));
+    --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-primary-fill-hover, var(--poodle-recipe-icon-button-fill-hover, var(--poodle-color-accent-hover)));
+    --poodle-icon-button-fill-active: var(--poodle-recipe-icon-button-fill-active, var(--poodle-color-accent-active));
     --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-text, var(--poodle-color-accent-on));
-    --poodle-icon-button-shadow: var(--poodle-recipe-icon-button-primary-shadow, inset 0 0.0625rem 0 color-mix(in srgb, white 8%, transparent));
+    --poodle-icon-button-shadow: var(--poodle-recipe-icon-button-primary-shadow, inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge),
+      inset 0 0.0625rem 0 color-mix(in srgb, white 8%, transparent));
   }
 
   .poodle-icon-button[data-variant="secondary"] {
@@ -94,19 +97,29 @@
   .poodle-icon-button[data-variant="primary"][data-tone="danger"] {
     --poodle-icon-button-fill: var(--poodle-recipe-icon-button-primary-danger-fill, var(--poodle-color-status-dangerSolid));
     --poodle-icon-button-border: var(--poodle-recipe-icon-button-primary-danger-border, color-mix(in srgb, var(--poodle-color-status-dangerSolid) 84%, black));
+    --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-fill-hover, color-mix(in srgb, var(--poodle-icon-button-fill) 76%, var(--poodle-color-background-elevated)));
+    --poodle-icon-button-fill-active: var(--poodle-recipe-icon-button-fill-active, color-mix(in srgb, var(--poodle-icon-button-fill) 64%, var(--poodle-color-background-elevated)));
     --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-danger-text, var(--poodle-color-status-dangerOn));
+    --poodle-icon-button-shadow: var(--poodle-recipe-icon-button-primary-shadow, inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-status-dangerEdge),
+      inset 0 0.0625rem 0 color-mix(in srgb, white 8%, transparent));
   }
 
   .poodle-icon-button[data-variant="primary"][data-tone="success"] {
     --poodle-icon-button-fill: var(--poodle-recipe-icon-button-primary-success-fill, var(--poodle-color-status-success));
     --poodle-icon-button-border: var(--poodle-recipe-icon-button-primary-success-border, color-mix(in srgb, var(--poodle-color-status-success) 84%, black));
-    --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-success-text, var(--poodle-color-text-inverse));
+    --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-fill-hover, color-mix(in srgb, var(--poodle-color-text-primary) 12%, var(--poodle-icon-button-fill)));
+    --poodle-icon-button-fill-active: var(--poodle-recipe-icon-button-fill-active, color-mix(in srgb, var(--poodle-icon-button-fill) 88%, black));
+    --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-success-text, var(--poodle-color-background-canvas));
+    --poodle-icon-button-shadow: var(--poodle-recipe-icon-button-primary-shadow, inset 0 0.0625rem 0 color-mix(in srgb, white 8%, transparent));
   }
 
   .poodle-icon-button[data-variant="primary"][data-tone="warning"] {
     --poodle-icon-button-fill: var(--poodle-recipe-icon-button-primary-warning-fill, var(--poodle-color-status-warning));
     --poodle-icon-button-border: var(--poodle-recipe-icon-button-primary-warning-border, color-mix(in srgb, var(--poodle-color-status-warning) 84%, black));
-    --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-warning-text, var(--poodle-color-text-inverse));
+    --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-fill-hover, color-mix(in srgb, var(--poodle-color-text-primary) 12%, var(--poodle-icon-button-fill)));
+    --poodle-icon-button-fill-active: var(--poodle-recipe-icon-button-fill-active, color-mix(in srgb, var(--poodle-icon-button-fill) 88%, black));
+    --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-warning-text, var(--poodle-color-background-canvas));
+    --poodle-icon-button-shadow: var(--poodle-recipe-icon-button-primary-shadow, inset 0 0.0625rem 0 color-mix(in srgb, white 8%, transparent));
   }
 
   .poodle-icon-button[data-variant="ghost"][data-tone="danger"] {
@@ -144,10 +157,11 @@
 
   .poodle-icon-button[data-pressed="true"]:not([data-variant="primary"]) {
     --poodle-icon-button-fill: var(--poodle-recipe-icon-button-primary-fill, var(--poodle-color-accent-base));
-    --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-primary-fill-hover, color-mix(in srgb, white 12%, var(--poodle-color-accent-base)));
+    --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-primary-fill-hover, var(--poodle-color-accent-hover));
+    --poodle-icon-button-fill-active: var(--poodle-recipe-icon-button-fill-active, var(--poodle-color-accent-active));
     --poodle-icon-button-border: var(--poodle-recipe-icon-button-primary-border, color-mix(in srgb, var(--poodle-color-accent-line) 85%, black));
     --poodle-icon-button-text: var(--poodle-recipe-icon-button-primary-text, var(--poodle-color-accent-on));
-    --poodle-icon-button-shadow: var(--poodle-recipe-icon-button-primary-shadow, none);
+    --poodle-icon-button-shadow: var(--poodle-recipe-icon-button-primary-shadow, inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge));
   }
 
   .poodle-icon-button:hover:not(:disabled) {

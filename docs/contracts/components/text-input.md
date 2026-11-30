@@ -556,7 +556,7 @@ Affixes use a single flat `padding-inline: 0.625rem` (no separate margin); horiz
 
 | Property | Value |
 |----------|-------|
-| `color` | `var(--poodle-color-text-muted)` |
+| `color` | `var(--poodle-color-text-secondary)` |
 | Typography | The caption role at 12/16 with weight 500 and tabular figures. |
 | `pointer-events` | `none` |
 

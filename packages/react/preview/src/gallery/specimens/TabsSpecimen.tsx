@@ -57,7 +57,7 @@ const surfaceBodyStyle: CSSProperties = {
   alignItems: "center",
   justifyContent: "center",
   minHeight: "8rem",
-  color: "var(--poodle-color-text-muted)",
+  color: "var(--poodle-color-text-secondary)",
   fontSize: "0.8125rem",
   background: "var(--poodle-color-background-panel)",
 };

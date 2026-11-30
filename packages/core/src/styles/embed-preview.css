@@ -74,7 +74,7 @@
   }
 
   .poodle-embed-preview__error svg {
-    color: var(--poodle-recipe-embed-preview-error-text, var(--poodle-color-text-danger, #ef4444));
+    color: var(--poodle-recipe-embed-preview-error-text, var(--poodle-color-status-danger));
   }
 
   .poodle-embed-preview__fallback {

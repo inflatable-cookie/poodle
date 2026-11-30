@@ -46,6 +46,7 @@
   .poodle-checkbox__control:indeterminate + .poodle-checkbox__indicator {
     border-color: var(--poodle-checkbox-selected-color, var(--poodle-checkbox-selected-border));
     background: var(--poodle-checkbox-selected-color, var(--poodle-checkbox-selected-fill));
+    box-shadow: inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge);
   }
 
   .poodle-checkbox__control:focus-visible + .poodle-checkbox__indicator {

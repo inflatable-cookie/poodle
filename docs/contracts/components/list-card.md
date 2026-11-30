@@ -79,7 +79,7 @@ Status: detailed contract
 | `meta` | `string \| null` | `null` | no | right-aligned metadata text |
 | `href` | `string \| null` | `null` | no | when present and not disabled/selectable, renders a real link root |
 | `leadingShape` | `"circle" \| "rounded-square"` | `"circle"` | no | shape of the leading snippet container |
-| `leadingFill` | `"tint" \| "solid"` | `"tint"` | no | fill style — tint uses translucent accent, solid uses opaque accent with white icon |
+| `leadingFill` | `"tint" \| "solid"` | `"tint"` | no | fill style — tint uses translucent accent, solid uses opaque accent with its on-accent icon |
 | `leadingSizeOffset` | `number` | `0` | no | relative leading-size step offset from the resolved card size; rounded to whole steps and clamped to the `xs`→`xl` ladder |
 | `accentColor` | `string \| null` | `null` | no | custom CSS color for leading background and icon; overrides theme accent |
 | `layout` | `"default" \| "compact" \| "stacked"` | `"default"` | no | `compact` is for dense list and reorder contexts; `stacked` creates a square-ish tile with leading on top and a bottom utility rail |
@@ -328,8 +328,8 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 | `align-items` | `center` |
 | `justify-content` | `center` |
 | `padding` | `0.125rem 0` |
-| `background` | `var(--list-card-sash, var(--poodle-color-positive-base, #22c55e))` |
-| `color` | `#fff` |
+| `background` | `var(--list-card-sash, var(--poodle-color-status-success))` |
+| `color` | `var(--poodle-color-background-canvas)`; `#fff` when `sashColor` is set |
 | `font-size` | `var(--poodle-style-typography-microLabel-sm-size)` |
 | `font-weight` | `var(--poodle-style-typography-emphasis-weight)` |
 | `text-transform` | `uppercase` |
@@ -350,7 +350,7 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 | `overflow` | `hidden` |
 | `border-radius` | `999px` (circle) or `var(--poodle-radius-control)` (rounded-square) |
 | `background` | tint: `color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 12%, transparent)` — solid: `var(--list-card-accent, var(--poodle-color-accent-base))` |
-| `color` | tint: `var(--list-card-accent, var(--poodle-color-accent-base))` — solid: `#fff` |
+| `color` | tint: `var(--list-card-accent, var(--poodle-color-accent-base))` — solid: `var(--poodle-color-accent-on)`, or `#fff` when `accentColor` is set |
 | `font-size` | `var(--poodle-list-card-leading-font-size)` |
 | `font-weight` | `var(--poodle-typography-font-weight-semibold)` |
 

@@ -32,7 +32,7 @@
 
   .poodle-avatar[data-tone="accent"] {
     --poodle-avatar-background: var(--poodle-recipe-avatar-accent-background, color-mix(in srgb, var(--poodle-color-accent-base) 76%, var(--poodle-color-background-surface)));
-    --poodle-avatar-color: var(--poodle-recipe-avatar-accent-color, var(--poodle-color-text-primary));
+    --poodle-avatar-color: var(--poodle-recipe-avatar-accent-color, var(--poodle-color-accent-on));
   }
 
   .poodle-avatar[data-size="xs"] {

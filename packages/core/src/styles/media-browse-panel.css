@@ -60,7 +60,7 @@
 
   .poodle-media-browse-panel__item:hover,
   .poodle-media-browse-panel__item:focus-visible {
-    border-color: var(--poodle-recipe-media-browse-panel-hover-focus-item-border, var(--poodle-color-border-focus));
+    border-color: var(--poodle-recipe-media-browse-panel-hover-focus-item-border, var(--poodle-color-accent-focusRing));
     background: var(--poodle-recipe-media-browse-panel-hover-focus-item-fill, var(--poodle-style-control-fillHover));
     outline: none;
   }

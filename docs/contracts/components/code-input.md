@@ -193,14 +193,14 @@ the `check` icon and `--poodle-color-status-success`; a failed result uses the
 
 | Property | Value |
 |----------|-------|
-| `border-color` | `var(--code-slot-focus, var(--poodle-color-accent-border))` |
+| `border-color` | `var(--code-slot-focus, var(--poodle-color-accent-line))` |
 | `box-shadow` | `0 0 0 var(--poodle-border-width-focus) var(--code-slot-focus-ring)` |
 
 ### Slot -- validation state (drives `--code-slot-border` / `--code-slot-focus` / `--code-slot-focus-ring`)
 
 | validationState | `--code-slot-border` | Resolved resting `border-color` | `--code-slot-focus` | `--code-slot-focus-ring` |
 |-----------------|----------------------|----------------------------------|---------------------|---------------------------|
-| not invalid (default) | `var(--poodle-color-border-default)` | `var(--poodle-style-control-border)` | `var(--poodle-color-accent-border)` | `color-mix(in srgb, var(--poodle-color-accent-focusRing) 28%, transparent)` |
+| not invalid (default) | `var(--poodle-color-border-default)` | `var(--poodle-style-control-border)` | `var(--poodle-color-accent-line)` | `color-mix(in srgb, var(--poodle-color-accent-focusRing) 28%, transparent)` |
 | `"invalid"` (or `error` set) | `var(--poodle-color-status-danger)` | `var(--code-slot-border, var(--poodle-color-status-danger))` via `:where(.poodle-code-input:has(.poodle-code-input__control[aria-invalid="true"])) .poodle-code-input__slot` | `var(--poodle-color-status-danger)` | `color-mix(in srgb, var(--poodle-color-status-danger) 24%, transparent)` |
 
 ### Slot -- disabled

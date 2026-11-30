@@ -68,7 +68,7 @@ const appBodyStyle: CSSProperties = {
   alignItems: "center",
   justifyContent: "center",
   height: "8rem",
-  color: "var(--poodle-color-text-muted)",
+  color: "var(--poodle-color-text-secondary)",
   fontSize: "0.8125rem",
   background: "var(--poodle-color-background-panel)",
 };
@@ -94,7 +94,7 @@ const variantBlockStyle: CSSProperties = {
 };
 
 const variantLabelStyle: CSSProperties = {
-  color: "var(--poodle-color-text-muted)",
+  color: "var(--poodle-color-text-secondary)",
   fontSize: "0.75rem",
   fontWeight: 700,
   letterSpacing: "0.16em",

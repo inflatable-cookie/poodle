@@ -204,10 +204,10 @@ beyond plain props. Classified in the long-tail sweep.
 
 | State | Property | Value |
 |-------|----------|-------|
-| `:hover` | border-color | `var(--poodle-recipe-media-browse-panel-hover-focus-item-border, var(--poodle-color-border-focus))` |
+| `:hover` | border-color | `var(--poodle-recipe-media-browse-panel-hover-focus-item-border, var(--poodle-color-accent-focusRing))` |
 | `:hover` | background | `var(--poodle-recipe-media-browse-panel-hover-focus-item-fill, var(--poodle-style-control-fillHover))` |
 | `:hover` | outline | `none` |
-| `:focus-visible` | border-color | `var(--poodle-recipe-media-browse-panel-hover-focus-item-border, var(--poodle-color-border-focus))` |
+| `:focus-visible` | border-color | `var(--poodle-recipe-media-browse-panel-hover-focus-item-border, var(--poodle-color-accent-focusRing))` |
 | `:focus-visible` | background | `var(--poodle-recipe-media-browse-panel-hover-focus-item-fill, var(--poodle-style-control-fillHover))` |
 | `:focus-visible` | outline | `none` |
 

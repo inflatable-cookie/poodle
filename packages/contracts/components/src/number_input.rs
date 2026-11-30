@@ -367,9 +367,7 @@ impl NumberInputSpec {
         semantic::COLOR_BORDER_DEFAULT
     }
 
-    /// Affix text color. Svelte uses `--poodle-color-text-muted`; the Rust
-    /// semantic set has no `text.muted` token, so `text.secondary` is the
-    /// closest available stand-in (token gap, noted in parity doc).
+    /// Affix text color: `color.text.secondary`.
     pub fn affix_text_token(&self) -> &'static str {
         semantic::COLOR_TEXT_SECONDARY
     }

@@ -15,8 +15,8 @@
   box-sizing: border-box;
   border: 0.125rem solid var(--poodle-surface, var(--poodle-color-background-canvas));
   border-radius: 999px;
-  background: var(--poodle-recipe-message-center-indicator-fill, var(--poodle-color-status-danger));
-  color: var(--poodle-recipe-message-center-indicator-text, white);
+  background: var(--poodle-recipe-message-center-indicator-fill, var(--poodle-color-status-dangerSolid));
+  color: var(--poodle-recipe-message-center-indicator-text, var(--poodle-color-status-dangerOn));
   font-family: var(--poodle-typography-label-family);
   font-size: var(--poodle-style-typography-microLabel-xs-size);
   font-weight: var(--poodle-style-typography-emphasis-weight);

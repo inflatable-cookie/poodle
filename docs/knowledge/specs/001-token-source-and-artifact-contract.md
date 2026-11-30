@@ -38,19 +38,24 @@ The canonical token model should be structured as:
 
 - `primitives/` for raw scales and foundations
 - `semantic/` for role-based aliases consumed by components
-- `modes/` for theme, density, and control-size overlays
-- `metadata/` for aliases, deprecations, and supporting manifest data
+- `modes/` for density, control-size and style overlays
+- `theme-presets.json` for theme settings; the build resolves every theme
+  colour from a preset, so the schema declares colour tokens without values
+- `metadata/` for theme names, aliases, deprecations, and supporting manifest
+  data
 
 Components should reference semantic roles by default. Raw primitive references
 should be exceptional and documented.
 
 ## Source Of Truth
 
-Canonical token values must live only in:
+Canonical token values must live only in these sources (theme colour values
+are resolved from the presets by core's theme resolver):
 
 - `packages/tokens/schema/primitives/`
 - `packages/tokens/schema/semantic/`
 - `packages/tokens/schema/modes/`
+- `packages/tokens/schema/theme-presets.json`
 - `packages/tokens/schema/metadata/`
 
 No other package may introduce canonical token values directly.

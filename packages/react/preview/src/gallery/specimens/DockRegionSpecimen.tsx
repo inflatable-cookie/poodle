@@ -52,7 +52,7 @@ const variantBlock: CSSProperties = {
   width: "min(100%, 24rem)",
 };
 const variantLabel: CSSProperties = {
-  color: "var(--poodle-color-text-muted)",
+  color: "var(--poodle-color-text-secondary)",
   fontSize: "0.75rem",
   fontWeight: 700,
   letterSpacing: "0.16em",

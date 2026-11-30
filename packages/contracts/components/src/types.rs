@@ -289,8 +289,10 @@ impl ButtonVariant {
                 semantic::COLOR_STATUS_DANGER_ON
             }
             (Self::Primary, ButtonTone::Default) => semantic::COLOR_ACCENT_ON,
+            // Canvas ink: the status colours are fitted to every layer, so
+            // the canvas reads on them in both schemes.
             (Self::Primary, ButtonTone::Success | ButtonTone::Warning) => {
-                semantic::COLOR_TEXT_INVERSE
+                semantic::COLOR_BACKGROUND_CANVAS
             }
             (Self::Secondary, ButtonTone::Default) => semantic::COLOR_TEXT_PRIMARY,
         }

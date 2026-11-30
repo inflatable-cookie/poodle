@@ -22,7 +22,7 @@ use poodle_specs::{
     EyebrowSpec, LeadingFill, LeadingShape, ListCardLayout, ListCardSpec, SelectionIndicator,
 };
 
-use crate::color::{hex_color, mix_srgb, with_alpha};
+use crate::color::{edge_hairline, hex_color, mix_srgb, with_alpha, WHITE};
 use crate::context::RenderContext;
 use crate::presentation::rem_to_px;
 
@@ -332,6 +332,10 @@ pub fn list_card(
                 s.descriptor.border.width = 1.0;
                 s.descriptor.border.color = box_border;
                 s.descriptor.background = Some(box_bg);
+                if spec.is_selected {
+                    s.shadow_layers
+                        .extend(edge_hairline(ctx, "color.accent.edge"));
+                }
             }
             all_corners(&mut b, pill);
             b
@@ -378,6 +382,13 @@ pub fn list_card(
             .as_ref()
             .and_then(|c| hex_color(c))
             .unwrap_or_else(|| ctx.theme().resolve_color(spec.sash_bg_token()));
+        // A caller's own sash colour keeps white text; the default status
+        // ribbon takes the canvas ink.
+        let sash_ink = if spec.sash_color.as_deref().and_then(hex_color).is_some() {
+            WHITE
+        } else {
+            ctx.theme().resolve_color(spec.sash_text_token())
+        };
         let mut sash = Node::text(sash_text.to_uppercase());
         sash.position = NodePosition::Absolute {
             top: Some(rem_to_px(0.34375)),
@@ -393,7 +404,7 @@ pub fn list_card(
             pad.top = rem_to_px(0.125);
             pad.bottom = rem_to_px(0.125);
             s.descriptor.background = Some(sash_bg);
-            s.descriptor.text_color = Some(on_accent);
+            s.descriptor.text_color = Some(sash_ink);
             s.text_size = Some(rem_to_px(0.5625));
             s.text_weight = Some(700);
             s.line_height = Some(0.75 / 0.5625);

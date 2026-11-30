@@ -16,7 +16,7 @@ use poodle_node::{
 };
 use poodle_specs::{ButtonTone, ButtonVariant, IconButtonSpec, IconSize, TooltipSpec};
 
-use crate::color::{mix_srgb, BLACK, TRANSPARENT, WHITE};
+use crate::color::{edge_hairline, mix_srgb, BLACK, TRANSPARENT};
 use crate::context::RenderContext;
 use crate::presentation::{rem_to_px, resolve_supporting_visual_size, size_height_offset_rem};
 
@@ -86,6 +86,7 @@ pub fn icon_button_with_handlers(
 
     let elevated = ctx.theme().resolve_color("color.background.elevated");
     let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent_line = ctx.theme().resolve_color("color.accent.line");
     let text_primary = ctx.theme().resolve_color("color.text.primary");
     let text_inverse = ctx.theme().resolve_color("color.accent.on");
 
@@ -95,9 +96,16 @@ pub fn icon_button_with_handlers(
     let text_color = ctx.theme().resolve_color(spec.variant.text_token(tone));
 
     let (fill, border) = match spec.variant {
-        // Primary: the fill carries the tone; the border is that fill
-        // darkened toward black.
-        ButtonVariant::Primary => (base_fill, mix_srgb(base_fill, BLACK, 0.84)),
+        // Primary: the fill carries the tone; the border is darkened toward
+        // black, from the accent line or the toned fill.
+        ButtonVariant::Primary => {
+            let edge_base = if tone == ButtonTone::Default {
+                accent_line
+            } else {
+                base_fill
+            };
+            (base_fill, mix_srgb(edge_base, BLACK, 0.84))
+        }
         ButtonVariant::Ghost => (TRANSPARENT, TRANSPARENT),
         // Toned secondary: color-mix(status 16%, surface) fill and
         // color-mix(status 46%, border-default) border (icon-button.md §8
@@ -127,25 +135,46 @@ pub fn icon_button_with_handlers(
 
     // ── Pressed (contract §8 "Root — Pressed") ──
     // Non-primary variants get a solid-accent treatment: fill accent-base,
-    // border accent-base 85% black, inverse text. Primary keeps its own
+    // border accent-line 85% black, on-accent text. Primary keeps its own
     // variant styling when pressed.
     let pressed_active = is_pressed && !matches!(spec.variant, ButtonVariant::Primary);
     let (fill, border, text_color) = if pressed_active {
-        (accent, mix_srgb(accent, BLACK, 0.85), text_inverse)
+        (accent, mix_srgb(accent_line, BLACK, 0.85), text_inverse)
     } else {
         (fill, border, text_color)
     };
 
-    // Hover = color-mix(fill 76%, elevated), active = color-mix(fill 64%,
-    // elevated); a pressed hover is color-mix(white 12%, accent-base).
-    // Hover border = border 74% toward text-primary.
-    let hover_fill = if pressed_active {
-        mix_srgb(WHITE, accent, 0.12)
+    // An accent-filled button, primary or pressed, takes the resolved accent
+    // states. Success and warning move away from their canvas ink on hover and
+    // darken on press. Everything else mixes: hover = color-mix(fill 76%,
+    // elevated), active = color-mix(fill 64%, elevated). Hover border =
+    // border 74% toward text-primary.
+    let is_primary = matches!(spec.variant, ButtonVariant::Primary);
+    let is_accent_filled = pressed_active || (is_primary && tone == ButtonTone::Default);
+    let (hover_fill, active_fill) = if is_accent_filled {
+        (
+            ctx.theme().resolve_color("color.accent.hover"),
+            ctx.theme().resolve_color("color.accent.active"),
+        )
+    } else if is_primary && matches!(tone, ButtonTone::Success | ButtonTone::Warning) {
+        (
+            mix_srgb(text_primary, fill, 0.12),
+            mix_srgb(fill, BLACK, 0.88),
+        )
     } else {
-        mix_srgb(fill, elevated, 0.76)
+        (
+            mix_srgb(fill, elevated, 0.76),
+            mix_srgb(fill, elevated, 0.64),
+        )
     };
     let hover_border = mix_srgb(border, text_primary, 0.74);
-    let active_fill = mix_srgb(fill, elevated, 0.64);
+    let edge_token = if is_accent_filled {
+        Some("color.accent.edge")
+    } else if spec.variant.fill_token(tone) == "color.status.dangerSolid" {
+        Some("color.status.dangerEdge")
+    } else {
+        None
+    };
 
     let icon_name = spec.icon.as_deref().unwrap_or("");
 
@@ -165,12 +194,14 @@ pub fn icon_button_with_handlers(
         s.descriptor.layout.direction = LayoutDirection::Row;
         s.descriptor.layout.alignment.cross = CrossAxisAlignment::Center;
         s.descriptor.layout.alignment.main = MainAxisAlignment::Center;
+        s.shadow_layers
+            .extend(edge_token.and_then(|token| edge_hairline(ctx, token)));
     }
     el.interaction.focusable = !is_unavailable;
 
-    // Contract §8: the shadow is `none` in every state — no inset highlight,
-    // no drop. The old fixed-table port carried an inset top highlight the
-    // old GPUI tier never painted.
+    // Contract §8: no inset highlight and no drop shadow in any state. The
+    // only layer is the edge role above. The old fixed-table port carried an
+    // inset top highlight the old GPUI tier never painted.
 
     // Glyph or loading spinner — mutually exclusive.
     if spec.is_loading {
@@ -380,11 +411,21 @@ mod tests {
         assert_eq!(node.style.descriptor.background, Some(accent));
         assert_eq!(
             node.style.descriptor.border.color,
-            mix_srgb(accent, BLACK, 0.84)
+            mix_srgb(resolve_color(&theme, "color.accent.line"), BLACK, 0.84)
         );
         assert_eq!(
             node.style.descriptor.text_color,
-            Some(resolve_color(&theme, "color.text.inverse"))
+            Some(resolve_color(&theme, "color.accent.on"))
+        );
+        let hover = node.style.hover.expect("hover patch when enabled");
+        assert_eq!(
+            hover.background,
+            Some(resolve_color(&theme, "color.accent.hover"))
+        );
+        let active = node.style.active.expect("active patch when enabled");
+        assert_eq!(
+            active.background,
+            Some(resolve_color(&theme, "color.accent.active"))
         );
     }
 
@@ -392,7 +433,7 @@ mod tests {
     fn primary_toned_fill_is_the_status_color_with_a_darkened_border() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let danger = resolve_color(&theme, "color.status.danger");
+        let danger = resolve_color(&theme, "color.status.dangerSolid");
         let spec = IconButtonSpec::new()
             .with_icon("plus")
             .with_variant(ButtonVariant::Primary)
@@ -411,7 +452,7 @@ mod tests {
         // itself — the old GPUI tier darkens primary borders only.
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let danger = resolve_color(&theme, "color.status.danger");
+        let danger = resolve_color(&theme, "color.status.dangerSolid");
         let spec = IconButtonSpec::new()
             .with_icon("plus")
             .with_variant(ButtonVariant::Danger);
@@ -420,7 +461,7 @@ mod tests {
         assert_eq!(node.style.descriptor.border.color, danger);
         assert_eq!(
             node.style.descriptor.text_color,
-            Some(resolve_color(&theme, "color.text.inverse"))
+            Some(resolve_color(&theme, "color.status.dangerOn"))
         );
     }
 
@@ -500,8 +541,7 @@ mod tests {
         let ctx = RenderContext::new(&theme);
         let accent = resolve_color(&theme, "color.accent.base");
         let text_primary = resolve_color(&theme, "color.text.primary");
-        let elevated = resolve_color(&theme, "color.background.elevated");
-        let pressed_border = mix_srgb(accent, BLACK, 0.85);
+        let pressed_border = mix_srgb(resolve_color(&theme, "color.accent.line"), BLACK, 0.85);
         let spec = IconButtonSpec::new()
             .with_icon("plus")
             .with_variant(ButtonVariant::Ghost)
@@ -511,17 +551,23 @@ mod tests {
         assert_eq!(node.style.descriptor.border.color, pressed_border);
         assert_eq!(
             node.style.descriptor.text_color,
-            Some(resolve_color(&theme, "color.text.inverse"))
+            Some(resolve_color(&theme, "color.accent.on"))
         );
-        // Pressed hover is white 12% over accent, not the elevated mix.
+        // Pressed states are the resolved accent roles, not elevated mixes.
         let hover = node.style.hover.expect("hover patch when pressed");
-        assert_eq!(hover.background, Some(mix_srgb(WHITE, accent, 0.12)));
+        assert_eq!(
+            hover.background,
+            Some(resolve_color(&theme, "color.accent.hover"))
+        );
         assert_eq!(
             hover.border_color,
             Some(mix_srgb(pressed_border, text_primary, 0.74))
         );
         let active = node.style.active.expect("active patch when pressed");
-        assert_eq!(active.background, Some(mix_srgb(accent, elevated, 0.64)));
+        assert_eq!(
+            active.background,
+            Some(resolve_color(&theme, "color.accent.active"))
+        );
     }
 
     #[test]
@@ -529,7 +575,6 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let accent = resolve_color(&theme, "color.accent.base");
-        let elevated = resolve_color(&theme, "color.background.elevated");
         let spec = IconButtonSpec::new()
             .with_icon("plus")
             .with_variant(ButtonVariant::Primary)
@@ -538,10 +583,13 @@ mod tests {
         assert_eq!(node.style.descriptor.background, Some(accent));
         assert_eq!(
             node.style.descriptor.border.color,
-            mix_srgb(accent, BLACK, 0.84)
+            mix_srgb(resolve_color(&theme, "color.accent.line"), BLACK, 0.84)
         );
         let hover = node.style.hover.expect("hover patch when pressed primary");
-        assert_eq!(hover.background, Some(mix_srgb(accent, elevated, 0.76)));
+        assert_eq!(
+            hover.background,
+            Some(resolve_color(&theme, "color.accent.hover"))
+        );
     }
 
     #[test]

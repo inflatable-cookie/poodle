@@ -44,7 +44,7 @@ Status: detailed contract
 | `font` | `"normal" \| "mono"` | `"normal"` | no | content font variant |
 | `typography` | `"label" \| "inherit"` | `"label"` | no | label typography by default; use `"inherit"` when parent inline text should own font size and line-height |
 | `accent` | `string \| null` | `null` | no | optional custom accent color overriding the semantic tone colors |
-| `muted` | `boolean` | `false` | no | visual de-emphasis via reduced opacity |
+| `muted` | `boolean` | `false` | no | marks the pill as secondary (`data-muted`); no default paint of its own |
 | `adaptiveWidth` | `boolean` | `false` | no | when `true`, emits `data-adaptive-width` and sets `min-width: 0` so the pill collapses to its content instead of honoring the per-size `min-width` floor |
 | `dot` | `boolean` | `false` | no | renders a leading `0.5em` status dot filled with the tone's status color (accent color when `accent` is set, `--poodle-color-text-secondary` for neutral) |
 | `title` | `string \| null` | `null` | no | optional native tooltip forwarded to the root element's `title` attribute |
@@ -71,7 +71,7 @@ Status: detailed contract
 | tint | default (`appearance="tint"`) | ordinary tone-tinted shell; the base recipes below apply with no appearance override |
 | solid | `appearance="solid"` | tint-border colour used for both fill and border with primary foreground |
 | subtle | `appearance="subtle"` | 50% transparent fill overlay |
-| muted | `muted=true` | reduced opacity (0.72) |
+| muted | `muted=true` | `data-muted`; paints as the same pill without it |
 | xs | `size="xs"` | smallest metadata chip sizing |
 | sm | `size="sm"` | compact metadata chip sizing |
 | md | inherited default or `size="md"` | default metadata chip sizing |
@@ -371,9 +371,8 @@ When `typography="inherit"`:
 
 ### Muted `.pill[data-muted="true"]`
 
-| Property | Value |
-|----------|-------|
-| `opacity` | `0.72` |
+No default declarations. The pill keeps full opacity so its text holds
+contrast; the attribute is there for application styling.
 
 ### Adaptive width `.pill[data-adaptive-width="true"]`
 
@@ -503,7 +502,7 @@ comfortable `min-width 0.2727em` / `padding-y 0.0909em` / `padding-x 0.1818em`.)
 - [ ] tint appearance preserves the ordinary tone-tinted shell
 - [ ] subtle appearance halves fill opacity
 - [ ] badge appearance keeps its uppercase typography and weight
-- [ ] muted state applies 0.72 opacity
+- [ ] muted state keeps full opacity
 
 ### Tier 3: Implementation Freedom
 

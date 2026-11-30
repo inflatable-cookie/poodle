@@ -213,13 +213,13 @@ Debounced parse of pasted embeds; parse stays adapter-side (async). No machine r
 
 | Property | Value |
 |----------|-------|
-| color | `var(--poodle-color-text-danger, #ef4444)` |
+| color | `var(--poodle-color-status-danger)` |
 
 ### SuccessText `.poodle-embed-input__success`
 
 | Property | Value |
 |----------|-------|
-| color | `var(--poodle-color-text-success, #22c55e)` |
+| color | `var(--poodle-color-status-success)` |
 
 ### Composed Primitives
 

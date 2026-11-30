@@ -22,7 +22,7 @@ use poodle_node::{
 };
 use poodle_specs::{ControlSize, Orientation, SliderSpec, SliderVariant};
 
-use crate::color::with_alpha;
+use crate::color::{edge_hairline, with_alpha};
 use crate::context::RenderContext;
 use crate::presentation::rem_to_px;
 use crate::slider_block::{
@@ -737,6 +737,11 @@ fn paint_slider_block(
             node.style.fill_height = true;
         }
         node.style.descriptor.background = Some(selected_color);
+        if visual.fill_tone != poodle_headless::slider::SliderFillTone::Negative {
+            node.style
+                .shadow_layers
+                .extend(edge_hairline(ctx, "color.accent.edge"));
+        }
         stamp_forced_color(&mut node, "selection", "selection-text");
         node
     };

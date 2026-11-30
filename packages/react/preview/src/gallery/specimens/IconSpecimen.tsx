@@ -48,7 +48,7 @@ const hintCode: CSSProperties = {
 const codeHint: CSSProperties = {
   fontFamily: "var(--poodle-typography-code-family)",
   fontSize: "0.6875rem",
-  color: "var(--poodle-color-text-muted)",
+  color: "var(--poodle-color-text-secondary)",
   lineHeight: 1.6,
   padding: "0.5rem 0.75rem",
   borderRadius: "var(--poodle-radius-control)",
@@ -60,7 +60,7 @@ const sizeDemo: CSSProperties = { display: "flex", alignItems: "center", gap: "0
 const sizeLabel: CSSProperties = {
   fontSize: "0.6875rem",
   fontFamily: "var(--poodle-typography-code-family)",
-  color: "var(--poodle-color-text-muted)",
+  color: "var(--poodle-color-text-secondary)",
   minWidth: "1.5rem",
 };
 const colorRow: CSSProperties = { display: "flex", gap: "1.25rem", alignItems: "center", flexWrap: "wrap" };
@@ -95,7 +95,7 @@ const iconCellCopied: CSSProperties = {
 const iconName: CSSProperties = {
   fontSize: "0.5625rem",
   fontFamily: "var(--poodle-typography-code-family)",
-  color: "var(--poodle-color-text-muted)",
+  color: "var(--poodle-color-text-secondary)",
   textAlign: "center",
   wordBreak: "break-all",
   lineHeight: 1.3,

@@ -163,7 +163,7 @@ and disclosure transition for the hidden section.
 |------|-------|---------|
 | Row | `transparent`, `var(--poodle-style-control-border)`, `var(--poodle-style-control-shadow)`, `radius.control` | compact item |
 | Grabbed/drop | `color.accent.base`, `color.accent.focusRing` | movement |
-| Hidden | `color.text.muted`, `var(--poodle-style-surface-fill)`, `var(--poodle-style-surface-shadow)` | secondary posture |
+| Hidden | `color.text.secondary`, `var(--poodle-style-surface-fill)`, `var(--poodle-style-surface-shadow)` | secondary posture |
 | Utilities | semantic chrome size/focus tokens | actions |
 | Layout | `space.stack.*`, `space.inline.*` | rhythm |
 

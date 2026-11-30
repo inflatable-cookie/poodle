@@ -17,7 +17,7 @@ use poodle_node::{
 };
 use poodle_specs::{ControlSize, Orientation, RangeSliderSpec, SliderVariant};
 
-use crate::color::with_alpha;
+use crate::color::{edge_hairline, with_alpha};
 use crate::context::RenderContext;
 use crate::presentation::rem_to_px;
 use crate::slider_block::{
@@ -1103,6 +1103,11 @@ fn range_slider_block(
             node.style.fill_height = true;
         }
         node.style.descriptor.background = Some(window_fill);
+        if visual.negative_fill_span_norm <= 0.0 {
+            node.style
+                .shadow_layers
+                .extend(edge_hairline(ctx, "color.accent.edge"));
+        }
         stamp_forced_color(&mut node, "selection", "selection-text");
         node
     };

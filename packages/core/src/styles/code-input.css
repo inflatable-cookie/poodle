@@ -47,7 +47,7 @@
   }
 
   .poodle-code-input__slot--active {
-    border-color: var(--poodle-recipe-code-input-slot--active-border, var(--code-slot-focus, var(--poodle-color-accent-border)));
+    border-color: var(--poodle-recipe-code-input-slot--active-border, var(--code-slot-focus, var(--poodle-color-accent-line)));
     box-shadow: var(--poodle-recipe-code-input-slot--active-shadow, 0 0 0 var(--poodle-border-width-focus) var(--code-slot-focus-ring, color-mix(in srgb, var(--poodle-color-accent-focusRing) 28%, transparent)));
   }
 

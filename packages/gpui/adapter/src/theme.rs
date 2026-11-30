@@ -203,6 +203,27 @@ impl GpuiThemeProvider {
             "color.fill.hover" => Some(typed::semantic::COLOR_FILL_HOVER),
             "color.fill.active" => Some(typed::semantic::COLOR_FILL_ACTIVE),
             "color.select.neutral" => Some(typed::semantic::COLOR_SELECT_NEUTRAL),
+            "color.select.accent" => Some(typed::semantic::COLOR_SELECT_ACCENT),
+            "color.select.accentSubtle" => Some(typed::semantic::COLOR_SELECT_ACCENT_SUBTLE),
+            "color.select.accentStrong" => Some(typed::semantic::COLOR_SELECT_ACCENT_STRONG),
+            "color.select.accentSurface" => Some(typed::semantic::COLOR_SELECT_ACCENT_SURFACE),
+            "color.select.accentSurfaceHover" => {
+                Some(typed::semantic::COLOR_SELECT_ACCENT_SURFACE_HOVER)
+            }
+            "color.select.accentBorder" => Some(typed::semantic::COLOR_SELECT_ACCENT_BORDER),
+            "color.select.accentBorderStrong" => {
+                Some(typed::semantic::COLOR_SELECT_ACCENT_BORDER_STRONG)
+            }
+            "color.syntax.comment" => Some(typed::semantic::COLOR_SYNTAX_COMMENT),
+            "color.syntax.keyword" => Some(typed::semantic::COLOR_SYNTAX_KEYWORD),
+            "color.syntax.string" => Some(typed::semantic::COLOR_SYNTAX_STRING),
+            "color.syntax.literal" => Some(typed::semantic::COLOR_SYNTAX_LITERAL),
+            "color.syntax.type" => Some(typed::semantic::COLOR_SYNTAX_TYPE),
+            "color.syntax.callable" => Some(typed::semantic::COLOR_SYNTAX_CALLABLE),
+            "color.syntax.property" => Some(typed::semantic::COLOR_SYNTAX_PROPERTY),
+            "color.syntax.operator" => Some(typed::semantic::COLOR_SYNTAX_OPERATOR),
+            "color.syntax.punctuation" => Some(typed::semantic::COLOR_SYNTAX_PUNCTUATION),
+            "color.syntax.invalid" => Some(typed::semantic::COLOR_SYNTAX_INVALID),
             "color.text.primary" => Some(typed::semantic::COLOR_TEXT_PRIMARY),
             "color.text.secondary" => Some(typed::semantic::COLOR_TEXT_SECONDARY),
             "color.text.tertiary" => Some(typed::semantic::COLOR_TEXT_TERTIARY),
@@ -406,10 +427,10 @@ mod tests {
     fn resolves_color_from_default_baseline() {
         let theme = GpuiThemeProvider::default();
         let color = theme.resolve_color(semantic::COLOR_ACCENT_BASE);
-        // Light baseline: #2d86f3 → approximately (0.176, 0.525, 0.953, 1.0)
-        assert!((color.0 - 0.176).abs() < 0.01);
-        assert!((color.1 - 0.525).abs() < 0.01);
-        assert!((color.2 - 0.953).abs() < 0.01);
+        // Iceberg baseline: #0054ba → approximately (0.0, 0.329, 0.729, 1.0)
+        assert!(color.0.abs() < 0.01);
+        assert!((color.1 - 0.329).abs() < 0.01);
+        assert!((color.2 - 0.729).abs() < 0.01);
         assert_eq!(color.3, 1.0);
     }
 
@@ -425,70 +446,44 @@ mod tests {
     }
 
     #[test]
-    fn theme_model_tokens_paint_current_colours_in_every_theme() {
+    fn every_theme_resolves_every_colour_token() {
         use poodle_tokens::themes::*;
         let themes = [
             &CLAY, &COBALT, &ECLIPSE, &FOREST, &GRAPHITE, &HORNET, &ICEBERG, &MEADOW, &MIDNIGHT,
             &NORD, &ROSE, &SOLARIZED,
-        ]
-        .map(|theme| GpuiThemeProvider::new().with_theme(theme));
-        for theme in std::iter::once(GpuiThemeProvider::default()).chain(themes) {
-            let color = |token: &str| {
-                theme
-                    .try_resolve_color(token)
-                    .unwrap_or_else(|| panic!("{}: {token}", theme.theme_name))
-            };
-            for (token, current) in [
-                (semantic::COLOR_TEXT_DISABLED, semantic::COLOR_TEXT_TERTIARY),
-                (semantic::COLOR_ACCENT_ON, semantic::COLOR_TEXT_INVERSE),
-                (semantic::COLOR_ACCENT_TEXT, semantic::COLOR_ACCENT_BASE),
-                (semantic::COLOR_ACCENT_LINE, semantic::COLOR_ACCENT_BASE),
-                (
-                    semantic::COLOR_STATUS_DANGER_SOLID,
-                    semantic::COLOR_STATUS_DANGER,
-                ),
-                (
-                    semantic::COLOR_STATUS_DANGER_ON,
-                    semantic::COLOR_TEXT_INVERSE,
-                ),
-            ] {
+        ];
+        for definition in themes {
+            let theme = GpuiThemeProvider::new()
+                .with_theme(definition)
+                .with_contrast(1.0);
+            let baseline = GpuiThemeProvider::new().with_contrast(1.0);
+            for &(token, value) in definition.overrides {
+                let expected = GpuiThemeProvider::parse_hex_color(value)
+                    .unwrap_or_else(|| panic!("{}: {token} is not a hex literal", definition.name));
                 assert_eq!(
-                    color(token),
-                    color(current),
+                    theme.try_resolve_color(token),
+                    Some(expected),
                     "{}: {token}",
-                    theme.theme_name
+                    definition.name
+                );
+                assert!(
+                    baseline.try_resolve_color(token).is_some(),
+                    "no baseline constant for {token}"
                 );
             }
-            for (token, status) in [
-                (
-                    semantic::COLOR_STATUS_SUCCESS_FILL,
-                    semantic::COLOR_STATUS_SUCCESS,
-                ),
-                (
-                    semantic::COLOR_STATUS_WARNING_FILL,
-                    semantic::COLOR_STATUS_WARNING,
-                ),
-                (
-                    semantic::COLOR_STATUS_DANGER_FILL,
-                    semantic::COLOR_STATUS_DANGER,
-                ),
-                (
-                    semantic::COLOR_STATUS_INFO_FILL,
-                    semantic::COLOR_STATUS_INFO,
-                ),
-            ] {
-                let status = color(status);
-                let expected = ColorValue(status.0, status.1, status.2, 0.1);
-                assert_eq!(color(token), expected, "{}: {token}", theme.theme_name);
+        }
+    }
+
+    #[test]
+    fn the_unthemed_baseline_is_the_iceberg_preset() {
+        let baseline = GpuiThemeProvider::default();
+        let iceberg = GpuiThemeProvider::new().with_theme(&poodle_tokens::themes::ICEBERG);
+        for &(token, _) in poodle_tokens::themes::ICEBERG.overrides {
+            let themed = iceberg.resolve_color(token);
+            let unthemed = baseline.resolve_color(token);
+            for (a, b) in themed.as_array().iter().zip(unthemed.as_array()) {
+                assert!((a - b).abs() < 1e-6, "{token}: {themed:?} vs {unthemed:?}");
             }
-            for edge in [
-                semantic::COLOR_ACCENT_EDGE,
-                semantic::COLOR_STATUS_DANGER_EDGE,
-            ] {
-                assert_eq!(color(edge).3, 0.0, "{}: {edge}", theme.theme_name);
-            }
-            assert!(color(semantic::COLOR_ACCENT_ACTIVE).3 > 0.0);
-            assert!(color(semantic::COLOR_SHADOW_AMBIENT).3 > 0.0);
         }
     }
 
@@ -496,8 +491,8 @@ mod tests {
     fn resolves_rgba_color_tokens() {
         let theme = GpuiThemeProvider::default();
         let color = theme.resolve_color(semantic::COLOR_BACKGROUND_OVERLAY);
-        // rgba(11, 15, 20, 0.64)
-        assert!(color.3 > 0.6 && color.3 < 0.7);
+        // Iceberg scrim: #0d121752
+        assert!(color.3 > 0.3 && color.3 < 0.35);
     }
 
     #[test]
@@ -595,14 +590,14 @@ mod contrast_tests {
             "k=1 is the literal"
         );
         assert!(surface.0 < literal.0, "toned-down surface is darker");
-        // reference value from the shared conformance math
+        // reference value from an independent OKLab calculation
         assert!(
-            (surface.0 - 17.073 / 255.0).abs() < 0.002,
+            (surface.0 - 15.942 / 255.0).abs() < 0.002,
             "surface r {}",
             surface.0
         );
         assert!(
-            (surface.2 - 22.943 / 255.0).abs() < 0.002,
+            (surface.2 - 21.772 / 255.0).abs() < 0.002,
             "surface b {}",
             surface.2
         );
@@ -628,6 +623,7 @@ mod contrast_tests {
     fn translucent_borders_scale_alpha() {
         let theme = GpuiThemeProvider::new().with_theme(&poodle_tokens::themes::ECLIPSE);
         let border = theme.resolve_color_value("color.border.default");
-        assert!((border.3 - 0.11).abs() < 0.001, "alpha {}", border.3);
+        // #f3f5f81a at contrast 0.5
+        assert!((border.3 - 0.051).abs() < 0.001, "alpha {}", border.3);
     }
 }

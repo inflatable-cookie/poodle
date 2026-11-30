@@ -450,7 +450,13 @@ mod tests {
 
         let selected_seg = find_segment(&node, "List");
         assert_eq!(selected_seg.style.descriptor.background, Some(accent));
-        assert_eq!(selected_seg.style.descriptor.text_color, Some(text_inverse));
+        assert_eq!(
+            selected_seg.style.descriptor.text_color,
+            Some(poodle_adapter::ThemeProvider::resolve_color(
+                &theme,
+                "color.accent.on"
+            ))
+        );
         // The contract's inset highlight, transcribed the old tier's way: a
         // non-inset 1px top line in text.inverse at 12% alpha (GPUI has no
         // inset shadow).

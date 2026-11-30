@@ -138,16 +138,12 @@ A low-priority layer lets legacy-only CSS readers pick up a shared override in
 a subtree while preserving explicit per-role declarations on the same element.
 The shared inputs are unset until an app supplies them.
 
+Every theme colour is resolved from a preset, not authored;
+[theme resolution](015-theme-resolution.md#built-in-themes) owns the values.
 Themes define `color.fill.{rest,hover,active}` for filled controls and
-`color.select.{accent,neutral}` for selected items. Neutral fills use the
-theme's primary-text ink at a fixed alpha over the current layer. Light
-themes use 0.045, 0.07, 0.10 and 0.10 for those four neutral fills. Dark
-themes use 0.055, 0.085, 0.12 and 0.13. Themes also supply accent roles for
-semantic emphasis. Solid Tabs keep their accent and inverse text tokens.
-Themes also declare accent text, line, on-accent and edge colours, status
-fills, solid danger colours, disabled text and a shadow colour. Components do
-not read them yet; [theme resolution](015-theme-resolution.md#built-in-themes-today)
-owns their values.
+`color.select.{accent,neutral}` for selected items. Neutral fills are a
+translucent ink over the current layer. Themes also supply accent, status
+fill, solid danger, disabled text and shadow roles.
 
 Tonal goes from canvas to `color.background.panel` for a container and from
 panel to `color.background.elevated` for one that floats. Both use the
@@ -162,11 +158,8 @@ EmptyState all resolve through that chain, so a style reaches them without
 per-component CSS. Popover, Tooltip, Drawer, HoverCard, CommandPalette, the
 toast body, Surface's elevated tone and PickerShell's floating variants fall
 back from `-floatingFill` to `-fill`; Surface, Callout, EmptyState and the
-inline PickerShell read `-fill`. Run `effigy tokens:contrast` to check the
-new fills
-with their paired text on the content layers. The report shows the existing
-steps below 0.04 OKLCH lightness so themes can address small steps in a
-later palette revision.
+inline PickerShell read `-fill`. Run `effigy tokens:contrast` to hold each
+theme to its contrast floors.
 
 Nested style modes start from the base values for style-owned tokens, and
 nested themes resolve style aliases against their own colour roles. Style
@@ -178,7 +171,7 @@ native support.
 
 The inherited `--poodle-contrast` custom property adjusts neutral background
 and border separation without redefining a theme. The default is `0.5`; `1`
-uses the theme's authored neutral ramp. Native providers apply the equivalent
+uses the theme's resolved neutral ramp. Native providers apply the equivalent
 calculation.
 
 ## Web Packages

@@ -206,9 +206,9 @@ Composed from `Dialog`, `Tabs`, `TextInput`, and `FileUpload` primitives. Wraps 
 
 | State | Property | Value |
 |-------|----------|-------|
-| `:hover` | border-color | `var(--poodle-color-border-focus, #888)` |
+| `:hover` | border-color | `var(--poodle-color-accent-focusRing)` |
 | `:hover` | background | `var(--poodle-recipe-media-picker-hover-focus-item-fill, var(--poodle-style-control-fillHover))` |
-| `:focus-visible` | border-color | `var(--poodle-color-border-focus, #888)` |
+| `:focus-visible` | border-color | `var(--poodle-color-accent-focusRing)` |
 | `:focus-visible` | background | `var(--poodle-recipe-media-picker-hover-focus-item-fill, var(--poodle-style-control-fillHover))` |
 | `:focus-visible` | outline | `none` |
 

@@ -25,19 +25,19 @@ const thStyle: CSSProperties = {
 const codeStyle: CSSProperties = {
   padding: "0.0625rem 0.25rem",
   borderRadius: "0.1875rem",
-  background: "var(--poodle-color-background-panel, #1a1a1a)",
+  background: "var(--poodle-color-background-panel)",
   fontFamily: "var(--poodle-typography-mono-family, monospace)",
   fontSize: "0.6875rem",
 };
 
 const detailStyle: CSSProperties = { marginTop: "0.25rem" };
-const errorStyle: CSSProperties = { color: "var(--poodle-color-text-danger, #ef4444)" };
+const errorStyle: CSSProperties = { color: "var(--poodle-color-status-danger)" };
 
 const parsedStyle: CSSProperties = {
   margin: 0,
   padding: "0.5rem 0.75rem",
   borderRadius: "0.375rem",
-  background: "var(--poodle-color-background-panel, #1a1a1a)",
+  background: "var(--poodle-color-background-panel)",
   fontFamily: "var(--poodle-typography-mono-family, monospace)",
   fontSize: "0.75rem",
   whiteSpace: "pre-wrap",

@@ -118,7 +118,7 @@ export function CodeInput({
   const slotBorderColor =
     effectiveValidationState === "invalid" ? "var(--poodle-color-status-danger)" : "var(--poodle-color-border-default)";
   const slotFocusColor =
-    effectiveValidationState === "invalid" ? "var(--poodle-color-status-danger)" : "var(--poodle-color-accent-border)";
+    effectiveValidationState === "invalid" ? "var(--poodle-color-status-danger)" : "var(--poodle-color-accent-line)";
   const slotFocusRing =
     effectiveValidationState === "invalid"
       ? "color-mix(in srgb, var(--poodle-color-status-danger) 24%, transparent)"

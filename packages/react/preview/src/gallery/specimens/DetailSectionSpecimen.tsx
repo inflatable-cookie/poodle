@@ -19,7 +19,7 @@ export function DetailSectionSpecimen() {
         <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
           <div
             style={{
-              color: "var(--poodle-color-text-muted)",
+              color: "var(--poodle-color-text-secondary)",
               fontSize: "0.75rem",
               fontWeight: 700,
               letterSpacing: "0.16em",

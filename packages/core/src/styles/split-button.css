@@ -32,8 +32,12 @@
   .poodle-split-button[data-variant="primary"] {
     --poodle-split-fill: var(--poodle-color-accent-base);
     --poodle-split-border: color-mix(in srgb, var(--poodle-color-accent-line) 84%, black);
-    --poodle-split-shadow: none;
+    --poodle-split-shadow: inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge);
     --poodle-split-text: var(--poodle-color-accent-on);
+  }
+
+  .poodle-split-button[data-variant="primary"]:not([data-tone]) {
+    --poodle-split-fill-hover: var(--poodle-color-accent-hover);
   }
 
   .poodle-split-button[data-variant="ghost"] {
@@ -53,6 +57,7 @@
     --poodle-split-text: var(--poodle-color-status-dangerOn);
     --poodle-split-shadow: var(
       --poodle-recipe-split-button-primary-danger-shadow,
+      inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-status-dangerEdge),
       inset 0 0.0625rem 0 color-mix(in srgb, white 14%, transparent),
       0 0.375rem 1.125rem color-mix(in srgb, black 18%, transparent)
     );
@@ -72,8 +77,9 @@
 
   .poodle-split-button[data-variant="primary"][data-tone="success"] {
     --poodle-split-fill: var(--poodle-color-status-success);
+    --poodle-split-fill-hover: color-mix(in srgb, var(--poodle-color-text-primary) 12%, var(--poodle-split-fill));
     --poodle-split-border: color-mix(in srgb, var(--poodle-color-status-success) 84%, black);
-    --poodle-split-text: var(--poodle-color-text-inverse);
+    --poodle-split-text: var(--poodle-color-background-canvas);
     --poodle-split-shadow: var(
       --poodle-recipe-split-button-primary-success-shadow,
       inset 0 0.0625rem 0 color-mix(in srgb, white 14%, transparent),
@@ -95,8 +101,9 @@
 
   .poodle-split-button[data-variant="primary"][data-tone="warning"] {
     --poodle-split-fill: var(--poodle-color-status-warning);
+    --poodle-split-fill-hover: color-mix(in srgb, var(--poodle-color-text-primary) 12%, var(--poodle-split-fill));
     --poodle-split-border: color-mix(in srgb, var(--poodle-color-status-warning) 84%, black);
-    --poodle-split-text: var(--poodle-color-text-inverse);
+    --poodle-split-text: var(--poodle-color-background-canvas);
     --poodle-split-shadow: var(
       --poodle-recipe-split-button-primary-warning-shadow,
       inset 0 0.0625rem 0 color-mix(in srgb, white 14%, transparent),
@@ -198,8 +205,8 @@
     background: var(--poodle-recipe-split-button-hover-primary-fill, var(--poodle-split-fill-hover));
   }
 
-  /* Ghost halves rest transparent, so a press needs its own fill. Filled
-     variants keep their existing pressed behaviour. */
+  /* Ghost halves rest transparent, so a press needs its own fill. Toned
+     filled variants keep their existing pressed behaviour. */
   .poodle-split-button[data-variant="ghost"] .poodle-split-button__primary:active:not(:disabled) {
     background: var(--poodle-recipe-split-button-active-primary-fill, var(--poodle-style-control-fillActive));
   }
@@ -224,6 +231,14 @@
 
   .poodle-split-button__toggle:hover:not(:disabled) {
     background: var(--poodle-recipe-split-button-hover-toggle-fill, var(--poodle-split-fill-hover));
+  }
+
+  .poodle-split-button[data-variant="primary"]:not([data-tone]) .poodle-split-button__primary:active:not(:disabled) {
+    background: var(--poodle-recipe-split-button-active-primary-fill, var(--poodle-color-accent-active));
+  }
+
+  .poodle-split-button[data-variant="primary"]:not([data-tone]) .poodle-split-button__toggle:active:not(:disabled) {
+    background: var(--poodle-recipe-split-button-active-toggle-fill, var(--poodle-color-accent-active));
   }
 
   .poodle-split-button[data-variant="ghost"] .poodle-split-button__toggle:active:not(:disabled) {

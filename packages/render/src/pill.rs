@@ -193,9 +193,6 @@ fn pill_inner(
             s.letter_spacing_em = Some(0.04);
         }
 
-        if spec.is_muted {
-            s.descriptor.opacity = 0.72;
-        }
         if spec.is_disabled {
             s.descriptor.opacity = ctx.theme().resolve_opacity("state.opacity.disabled");
             s.descriptor.cursor = CursorHint::NotAllowed;

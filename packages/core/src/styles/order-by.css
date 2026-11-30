@@ -100,7 +100,7 @@
   }
 
   .poodle-order-by__summary[data-placeholder="true"] {
-    color: var(--poodle-recipe-order-by-summary-text, var(--poodle-color-text-muted));
+    color: var(--poodle-recipe-order-by-summary-text, var(--poodle-color-text-secondary));
   }
 
   .poodle-order-by__reset {
@@ -212,7 +212,7 @@
     padding: 0;
     border: 0;
     background: var(--poodle-recipe-order-by-drag-handle-fill, transparent);
-    color: var(--poodle-recipe-order-by-drag-handle-text, var(--poodle-color-text-muted));
+    color: var(--poodle-recipe-order-by-drag-handle-text, var(--poodle-color-text-secondary));
     cursor: grab;
     user-select: none;
     font-size: var(--poodle-style-typography-caption-size);

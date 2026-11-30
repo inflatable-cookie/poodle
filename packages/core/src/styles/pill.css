@@ -196,10 +196,6 @@
     --poodle-pill-border: var(--poodle-recipe-pill-danger-border, color-mix(in srgb, var(--poodle-color-status-danger) 42%, transparent));
   }
 
-  .poodle-pill[data-muted="true"] {
-    opacity: 0.72;
-  }
-
   .poodle-pill[data-adaptive-width="true"] {
     min-width: 0;
   }

@@ -542,14 +542,14 @@ mod tests {
             .with_value("a")
             .with_active_fill(ActiveFill::Solid);
         let accent = ctx.theme().resolve_color("color.accent.base");
-        let inverse = ctx.theme().resolve_color("color.text.inverse");
+        let accent_on = ctx.theme().resolve_color("color.accent.on");
 
         let root = navigation_menu(&spec, &ctx, NavigationMenuHandlers::default());
         let open = trigger_of(&root, "A");
         assert_eq!(open.style.descriptor.background, Some(accent));
         assert_eq!(
             label_text(&root, "A").style.descriptor.text_color,
-            Some(inverse)
+            Some(accent_on)
         );
 
         let closed = trigger_of(&root, "B");

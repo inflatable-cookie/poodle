@@ -26,8 +26,8 @@ The [TypeScript resolver](../../../packages/core/src/theme-resolver.ts)
 and [Rust mirror](../../../packages/contracts/headless/src/theme_resolver.rs)
 are pure. The 13 presets live in the token sources
 ([`theme-presets.json`](../../../packages/tokens/schema/theme-presets.json)),
-and the token build generates core's `themePresets` from them. Built-in theme
-CSS and Rust literals still come from the authored theme modes.
+and the token build generates core's `themePresets` from them. The same build
+resolves them into every built-in theme's CSS, TypeScript and Rust literals.
 
 `effigy theme-resolver:vectors` generates the
 [shared vectors](../../../packages/contracts/headless/vectors/theme-resolver.json)
@@ -70,29 +70,30 @@ The other tokens are derived:
 | `select.accentSurface`, `accentSurfaceHover` | The subtle and full selections over `background.surface` |
 | `select.accentBorder`, `accentBorderStrong` | Accent text mixed 32% into the subtle border and 42% into the default border |
 
-## Built-in themes today
+## Built-in themes
 
-Every theme mode declares the new tokens at current paint. No component reads
-them yet.
+No theme colour is authored. The semantic token schema declares each colour
+token, and the token build resolves a preset through `themeTokens` to give its
+value. Each theme named in
+[`themes.json`](../../../packages/tokens/schema/metadata/themes.json) paints
+the preset of the same id, and the unthemed `:root` paints Iceberg. The Rust
+typed constants are the same Iceberg literals. `solarized-light` is a preset
+without a built-in theme.
 
-| Token under `color.` | Paints |
-| --- | --- |
-| `accent.text`, `accent.line` | `accent.base` |
-| `accent.on`, `status.dangerOn` | `text.inverse` |
-| `status.dangerSolid` | `status.danger` |
-| `status.<name>Fill` | `status.<name>` at 10% alpha |
-| `text.disabled` | `text.tertiary` |
-| `accent.active` | `accent.base` mixed 88% into black |
-| `accent.edge`, `status.dangerEdge` | Transparent |
-| `shadow.ambient` | The small elevation shadow colour |
+Every value is a hex literal, derived tokens included, because the native
+providers cannot read `color-mix()`. So derived tokens do not follow a run-time
+override of their source: overriding `--poodle-color-accent-base` does not move
+`select.*` or `accent.focusRing`.
 
-A theme that sets the source colour declares the copy as a literal. A theme
-that inherits the source declares a `var()` or `color-mix()` of it, as
-`select.*` does, so a nested theme paints what its scope paints today. GPUI
-cannot parse those expressions and falls back to the baseline constant, which
-matches because that theme inherits the same source. Overriding a literal
-source such as `--poodle-color-accent-base` at run time does not move its copy.
-`accent.focusRing` keeps its authored value.
+On the web the `--poodle-contrast` setting scales the neutral backgrounds and
+borders of the emitted literals, and `1` paints them exactly. The default is
+`0.5`. Derived tokens that composite a background or border, such as
+`select.accentSurface`, stay at their full-contrast value.
+
+A build test holds each theme literal to `themeTokens(resolve(preset))` in
+CSS, TypeScript and Rust. `effigy tokens:contrast` gates the study's
+minimum-contrast table at full contrast, checks that Chromium, Firefox and
+WebKit paint the authored literals, and holds WCAG AA at the softer settings.
 
 ## Live previews (Svelte and React)
 
@@ -106,13 +107,9 @@ Svelte one: the same core export, the same URL names and parsing (shared from
 The preview sets the
 [mapped tokens](#token-mapping) on the document root, so the shell, portals and
 the tab-list colour aliases resolve against the same colours. They are the
-final layers and borders after the resolver applies contrast. The old CSS
-contrast anchor applies only to built-in themes.
+final layers and borders after the resolver applies contrast. The CSS contrast
+setting applies only to built-in themes.
 
-Existing component CSS still uses local mixes and literal effects, shares
-colours between some fills and thin marks, and paints text on accent fills with
-`text.inverse`. The preview leaves those rules in place, so the resolver's
+Component CSS still uses local mixes and literal effects, so the resolver's
 contrast guarantees apply to its own roles. Primitive swatches such as the
-keyboard's two fixed neutrals also stay fixed. CSS references with no generated
-declaration, such as `--poodle-color-text-muted`, keep their existing fallback
-behaviour.
+keyboard's two fixed neutrals also stay fixed.

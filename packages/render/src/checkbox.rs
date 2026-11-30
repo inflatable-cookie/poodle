@@ -10,7 +10,7 @@ use poodle_node::{
 };
 use poodle_specs::{CheckState, CheckboxSpec, ControlDensity, ControlSize};
 
-use crate::color::hex_color;
+use crate::color::{edge_hairline, hex_color};
 use crate::context::RenderContext;
 use crate::presentation::{icon_token, rem_to_px, size_font_rem};
 
@@ -113,6 +113,10 @@ pub fn checkbox(
         s.descriptor.background = Some(indicator_bg);
         s.descriptor.border.width = border_width;
         s.descriptor.border.color = indicator_border;
+        if is_checked {
+            s.shadow_layers
+                .extend(edge_hairline(ctx, "color.accent.edge"));
+        }
         // Explicit Row (see switch.rs): the old tier got taffy's Row default.
         s.descriptor.layout.direction = LayoutDirection::Row;
         s.descriptor.layout.alignment.cross = CrossAxisAlignment::Center;

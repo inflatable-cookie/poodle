@@ -146,8 +146,8 @@ impl MediaPickerSpec {
     // ── Browse-grid token targets (contract §8) ──────────────────
 
     /// Grid item rest border (transparent) → focus/hover border-focus.
-    /// Contract `--poodle-color-border-focus`; resolved via the accent
-    /// focus-ring token (matching `media_browse_panel`).
+    /// Contract `--poodle-color-accent-focusRing` (matching
+    /// `media_browse_panel`).
     pub fn item_border_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_FOCUS_RING
     }

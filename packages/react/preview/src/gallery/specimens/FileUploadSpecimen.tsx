@@ -6,7 +6,7 @@ import { SpecimenLayout } from "../SpecimenLayout";
 
 const errorStyle: CSSProperties = {
   margin: 0,
-  color: "var(--poodle-color-text-danger, #ef4444)",
+  color: "var(--poodle-color-status-danger)",
   fontSize: "0.8125rem",
 };
 

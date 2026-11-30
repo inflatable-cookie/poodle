@@ -487,9 +487,8 @@ impl TextInputSpec {
         semantic::TYPOGRAPHY_BODY_LINE_HEIGHT
     }
 
-    /// Char-count color. Contract §8 specifies `text-muted`; no `color.text.muted`
-    /// semantic token is exported, so the most-muted available text role
-    /// (`text-tertiary`, neutral.400) is used. TOKEN GAP: add `color.text.muted`.
+    /// Char-count color. Contract §8: the most-muted text role,
+    /// `color.text.tertiary`.
     pub fn char_count_color_token(&self) -> &'static str {
         semantic::COLOR_TEXT_TERTIARY
     }

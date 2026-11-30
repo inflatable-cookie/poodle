@@ -122,7 +122,7 @@
   .poodle-label {
     font-size: 0.5625rem;
     font-family: var(--poodle-typography-code-family);
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-secondary);
     text-align: center;
     word-break: break-all;
     line-height: 1.3;

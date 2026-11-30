@@ -74,7 +74,7 @@
 .poodle-agent-plan__action[data-variant="primary"] {
   border-color: transparent;
   background: var(--poodle-color-accent-base);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge);
   color: var(--poodle-color-accent-on);
   font-weight: var(--poodle-typography-label-weight);
 }
@@ -82,6 +82,10 @@
 .poodle-agent-plan__action[data-variant="primary"]:hover {
   background: var(--poodle-color-accent-hover);
   color: var(--poodle-color-accent-on);
+}
+
+.poodle-agent-plan__action[data-variant="primary"]:active {
+  background: var(--poodle-color-accent-active);
 }
 
 .poodle-agent-plan__action[data-variant="ghost"] {

@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "postcss";
+import { resolveTheme } from "../../core/src/theme-resolver";
+import { themeTokens } from "../../core/src/theme-tokens";
 
 // `--check` compares what would be written against what is committed, including
 // files the generator no longer emits, mirroring `scripts/build-default-icons.ts --check`.
@@ -361,10 +363,12 @@ const CONTRAST_VAR = "var(--poodle-contrast, 0.5)";
 const BORDER_ALPHA_FLOOR = 0.4;
 
 function parseColorLiteral(value: string): { r: number; g: number; b: number; a: number } | null {
-  const hex = value.trim().match(/^#([0-9a-fA-F]{6})$/);
+  const hex = value.trim().match(/^#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$/);
   if (hex) {
     const n = parseInt(hex[1], 16);
-    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+    // Four decimals round-trip every 8-bit alpha.
+    const a = hex[2] === undefined ? 1 : Number((parseInt(hex[2], 16) / 255).toFixed(4));
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a };
   }
   const rgba = value
     .trim()
@@ -441,7 +445,6 @@ const schema = {
   primitives: loadDirectoryObject("primitives"),
   semantic: loadDirectoryObject("semantic"),
   modes: {
-    themes: loadNamedDirectory("modes/themes"),
     density: loadNamedDirectory("modes/density"),
     controlSize: loadNamedDirectory("modes/control-size"),
     style: loadNamedDirectory("modes/style"),
@@ -449,6 +452,58 @@ const schema = {
   metadata,
   manifest: readJson<Manifest>(path.join(schemaDir, "manifest.json")),
 };
+
+// ── Theme colours ─────────────────────────────────────────────────────
+//
+// No theme colour is authored. The semantic schema declares each colour token
+// and a preset resolves its value through `themeTokens`, so every literal in
+// the CSS, TypeScript and Rust artifacts is the resolver's own output.
+
+/** The preset that paints the unthemed `:root`. */
+const ROOT_PRESET = "iceberg";
+
+const { presets } = readJson<{ presets: ThemePresetSource[] }>(
+  path.join(schemaDir, "theme-presets.json"),
+);
+const presetById = new Map(presets.map((preset) => [preset.id, preset]));
+if (presetById.size !== presets.length) throw new Error("Theme preset ids must be unique");
+for (const { id, evenTint } of presets) {
+  if (evenTint !== true) throw new Error(`Theme preset "${id}" must store evenTint: true`);
+}
+
+function presetColors(id: string): Record<string, string> {
+  const preset = presetById.get(id);
+  if (!preset) throw new Error(`Theme "${id}" has no preset`);
+  const { scheme, base, baseBlend, accent, accentBlend, contrast, evenTint } = preset;
+  const settings = { scheme, base, baseBlend, accent, accentBlend, contrast, evenTint };
+  return themeTokens(resolveTheme(settings).roles, scheme);
+}
+
+/** The colour tokens the semantic schema declares, in schema order. */
+function declaredColors(node: JsonObject, prefix: string[]): [string, JsonObject][] {
+  return Object.entries(node).flatMap(([key, value]): [string, JsonObject][] => {
+    if (key.startsWith("$") || !isJsonObject(value)) return [];
+    const tokenPath = [...prefix, key];
+    return "$type" in value ? [[tokenPath.join("."), value]] : declaredColors(value, tokenPath);
+  });
+}
+
+const themeColorDeclarations = declaredColors(schema.semantic.color as JsonObject, ["color"]);
+const rootColors = presetColors(ROOT_PRESET);
+for (const [tokenPath, declaration] of themeColorDeclarations) {
+  if ("$value" in declaration) {
+    throw new Error(`${tokenPath} must not author a value: theme colours come from presets`);
+  }
+  const value = rootColors[tokenPath];
+  if (value === undefined) throw new Error(`themeTokens emits no value for ${tokenPath}`);
+  declaration.$value = value;
+}
+const undeclared = Object.keys(rootColors).filter(
+  (tokenPath) => !themeColorDeclarations.some(([declared]) => declared === tokenPath),
+);
+if (undeclared.length > 0) {
+  throw new Error(`The semantic schema declares no token for: ${undeclared.join(", ")}`);
+}
 
 const baseEntries = collectTokenEntries(schema.primitives, ["primitives"]).concat(
   collectTokenEntries(schema.semantic, []),
@@ -467,18 +522,23 @@ function resolveModeEntries(modeEntries: TokenEntry[]): ResolvedTokenEntry[] {
   return resolvedEntries.slice(-modeEntries.length);
 }
 
-const themeDefinitions = Object.entries(schema.modes.themes).map<NamedModeDefinition>(
-  ([name, value]) => {
-    const modeEntries = collectTokenEntries(value);
-
-    return {
-      name,
-      selector: themesMetadata[name].selector,
-      description: themesMetadata[name].description,
-      entries: resolveModeEntries(modeEntries),
-    };
-  },
-);
+// Every theme named in the metadata paints one preset of the same id.
+const themeDefinitions = Object.keys(themesMetadata).sort().map<NamedModeDefinition>((name) => {
+  const colors = presetColors(name);
+  return {
+    name,
+    selector: themesMetadata[name].selector,
+    description: themesMetadata[name].description,
+    entries: resolveModeEntries(
+      themeColorDeclarations.map(([tokenPath]) => ({
+        path: tokenPath,
+        type: "color",
+        value: colors[tokenPath],
+        description: "",
+      })),
+    ),
+  };
+});
 
 const densityDefinitions = Object.entries(schema.modes.density).map<NamedModeDefinition>(
   ([name, value]) => {
@@ -813,17 +873,6 @@ export const styles = ${JSON.stringify(
 `,
 );
 
-const { presets } = readJson<{ presets: ThemePresetSource[] }>(
-  path.join(schemaDir, "theme-presets.json"),
-);
-const presetIds = new Set(presets.map(({ id }) => id));
-if (presetIds.size !== presets.length) throw new Error("Theme preset ids must be unique");
-for (const { name } of themeDefinitions) {
-  if (!presetIds.has(name)) throw new Error(`Theme "${name}" has no preset`);
-}
-for (const { id, evenTint } of presets) {
-  if (evenTint !== true) throw new Error(`Theme preset "${id}" must store evenTint: true`);
-}
 // The tuple lists the plain-tint base first and appends the even-tint base
 // only where the two differ.
 const presetTuples = presets.map((preset) => {
@@ -869,12 +918,13 @@ interface ParsedColor {
 }
 
 function parseHexColor(hex: string): ParsedColor | null {
-  const match = hex.match(/^#([0-9a-fA-F]{6})$/);
+  const match = hex.match(/^#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$/);
   if (!match) return null;
   const r = parseInt(match[1].slice(0, 2), 16) / 255;
   const g = parseInt(match[1].slice(2, 4), 16) / 255;
   const b = parseInt(match[1].slice(4, 6), 16) / 255;
-  return { r, g, b, a: 1.0 };
+  const a = match[2] === undefined ? 1.0 : parseInt(match[2], 16) / 255;
+  return { r, g, b, a };
 }
 
 function parseRgbaColor(value: string): ParsedColor | null {

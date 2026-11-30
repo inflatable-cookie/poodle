@@ -20,7 +20,7 @@ use poodle_specs::{
     ButtonSpec, ButtonTone, ButtonVariant, ControlDensity, SpinnerSize, SpinnerSpec,
 };
 
-use crate::color::{mix_srgb, with_alpha, BLACK, TRANSPARENT, WHITE};
+use crate::color::{edge_hairline, mix_srgb, with_alpha, BLACK, TRANSPARENT, WHITE};
 use crate::context::RenderContext;
 use crate::presentation::{
     control_height_rem, rem_to_px, size_font_rem, size_icon_inset_rem, size_min_width_rem,
@@ -152,9 +152,14 @@ pub fn button(
             )
         }
         (ButtonVariant::Primary, _) => {
-            // Border: the primary fill darkened toward black (contract §8:
-            // color-mix(accent-base 84%, black)).
-            (base_fill, mix_black(base_fill, 0.84), base_text)
+            // Border: darkened toward black (contract §8). The default tone
+            // starts from the accent line, a toned button from its own fill.
+            let edge_base = if spec.tone == ButtonTone::Default {
+                theme.resolve_color("color.accent.line")
+            } else {
+                base_fill
+            };
+            (base_fill, mix_black(edge_base, 0.84), base_text)
         }
         (ButtonVariant::Ghost, Some(status_color)) => {
             // Ghost × status: text takes the status colour.
@@ -188,8 +193,9 @@ pub fn button(
         if is_pressed && !matches!(spec.variant, ButtonVariant::Primary) {
             let accent = theme.resolve_color("color.accent.base");
             let accent_on = theme.resolve_color("color.accent.on");
-            // Contract §8 pressed: color-mix(accent-base 85%, black) border.
-            (accent, mix_black(accent, 0.85), accent_on)
+            // Contract §8 pressed: color-mix(accent-line 85%, black) border.
+            let accent_line = theme.resolve_color("color.accent.line");
+            (accent, mix_black(accent_line, 0.85), accent_on)
         } else {
             (fill, border_color, text_color)
         };
@@ -208,13 +214,17 @@ pub fn button(
             mix_srgb(status_color, surface, 0.32),
             mix_srgb(status_color, border_default, 0.62),
         ),
-        (ButtonVariant::Primary, Some(status_color)) => {
-            let hover = mix_srgb(status_color, WHITE, 0.88);
-            (
-                hover,
-                mix_srgb(status_color, BLACK, 0.88),
-                mix_black(hover, 0.86),
-            )
+        (ButtonVariant::Primary, Some(_)) => {
+            // Danger carries white ink and lightens on hover. Success and
+            // warning carry canvas ink, so hover moves away from it, toward
+            // the primary text colour.
+            let toward = if spec.tone == ButtonTone::Danger {
+                WHITE
+            } else {
+                text_primary
+            };
+            let hover = mix_srgb(fill, toward, 0.88);
+            (hover, mix_srgb(fill, BLACK, 0.88), mix_black(hover, 0.86))
         }
         _ => {
             // Old-tier formula, retained: hover/active mix from the FINAL
@@ -232,6 +242,29 @@ pub fn button(
             };
             (hover, active, mix_srgb(border_base, text_primary, 0.78))
         }
+    };
+
+    // An accent-filled button, primary or pressed, takes the resolved accent
+    // states instead of mixes.
+    let is_accent_filled = if matches!(spec.variant, ButtonVariant::Primary) {
+        spec.tone == ButtonTone::Default
+    } else {
+        is_pressed
+    };
+    let (hover_fill, active_fill) = if is_accent_filled {
+        (
+            theme.resolve_color("color.accent.hover"),
+            theme.resolve_color("color.accent.active"),
+        )
+    } else {
+        (hover_fill, active_fill)
+    };
+    let edge_token = if is_accent_filled {
+        Some("color.accent.edge")
+    } else if spec.resolved_fill_token() == "color.status.dangerSolid" {
+        Some("color.status.dangerEdge")
+    } else {
+        None
     };
 
     let has_icons = has_leading || has_trailing;
@@ -281,6 +314,8 @@ pub fn button(
         // Border — 1px for non-ghost, 1px transparent for ghost (keeps layout).
         s.descriptor.border.width = 1.0;
         s.descriptor.border.color = border_color;
+        s.shadow_layers
+            .extend(edge_token.and_then(|token| edge_hairline(ctx, token)));
     }
     el.interaction.focusable = true;
 
@@ -656,11 +691,15 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let accent = theme.resolve_color("color.accent.base");
+        let accent_line = theme.resolve_color("color.accent.line");
         let spec = ButtonSpec::new().with_variant(ButtonVariant::Primary);
         let node = button(&spec, &ctx, None);
         assert_eq!(node.style.descriptor.background, Some(accent));
-        // Contract §8: color-mix(in srgb, accent-base 84%, black).
-        assert_eq!(node.style.descriptor.border.color, mix_black(accent, 0.84));
+        // Contract §8: color-mix(in srgb, accent-line 84%, black).
+        assert_eq!(
+            node.style.descriptor.border.color,
+            mix_black(accent_line, 0.84)
+        );
     }
 
     #[test]
@@ -688,17 +727,21 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let accent = theme.resolve_color("color.accent.base");
-        let inverse = theme.resolve_color("color.text.inverse");
+        let accent_on = theme.resolve_color("color.accent.on");
+        let accent_line = theme.resolve_color("color.accent.line");
 
         let spec = ButtonSpec::new().with_pressed(true);
         let node = button(&spec, &ctx, None);
         assert_eq!(node.style.descriptor.background, Some(accent));
-        // Contract §8 pressed: color-mix(accent-base 85%, black) border.
-        assert_eq!(node.style.descriptor.border.color, mix_black(accent, 0.85));
-        assert_eq!(node.style.descriptor.text_color, Some(inverse));
+        // Contract §8 pressed: color-mix(accent-line 85%, black) border.
+        assert_eq!(
+            node.style.descriptor.border.color,
+            mix_black(accent_line, 0.85)
+        );
+        assert_eq!(node.style.descriptor.text_color, Some(accent_on));
 
         // Primary keeps its own recipe when pressed.
-        let danger = theme.resolve_color("color.status.danger");
+        let danger = theme.resolve_color("color.status.dangerSolid");
         let spec = ButtonSpec::new()
             .with_variant(ButtonVariant::Primary)
             .with_tone(ButtonTone::Danger)
@@ -740,8 +783,9 @@ mod tests {
             Some(mix_srgb(danger, border_default, 0.62))
         );
 
-        // Primary × status: hover toward white, active toward black, hover
+        // Primary × danger: hover toward white, active toward black, hover
         // border the darkened hover fill.
+        let danger = theme.resolve_color("color.status.dangerSolid");
         let spec = ButtonSpec::new()
             .with_variant(ButtonVariant::Primary)
             .with_tone(ButtonTone::Danger);
@@ -779,6 +823,90 @@ mod tests {
             hover.border_color,
             Some(mix_srgb(border_default, text_primary, 0.78))
         );
+    }
+
+    #[test]
+    fn solid_success_and_warning_take_canvas_ink_and_hover_away_from_it() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let canvas = theme.resolve_color("color.background.canvas");
+        let text_primary = theme.resolve_color("color.text.primary");
+        for (tone, token) in [
+            (ButtonTone::Success, "color.status.success"),
+            (ButtonTone::Warning, "color.status.warning"),
+        ] {
+            let status = theme.resolve_color(token);
+            let spec = ButtonSpec::new()
+                .with_variant(ButtonVariant::Primary)
+                .with_tone(tone);
+            let node = button(&spec, &ctx, None);
+            assert_eq!(node.style.descriptor.text_color, Some(canvas));
+            let hover = node.style.hover.expect("hover patch");
+            assert_eq!(hover.background, Some(mix_srgb(status, text_primary, 0.88)));
+        }
+    }
+
+    #[test]
+    fn accent_filled_buttons_take_the_accent_states() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        for spec in [
+            ButtonSpec::new().with_variant(ButtonVariant::Primary),
+            ButtonSpec::new()
+                .with_variant(ButtonVariant::Ghost)
+                .with_pressed(true),
+        ] {
+            let node = button(&spec, &ctx, None);
+            assert_eq!(
+                node.style.hover.and_then(|patch| patch.background),
+                Some(theme.resolve_color("color.accent.hover"))
+            );
+            assert_eq!(
+                node.style.active.and_then(|patch| patch.background),
+                Some(theme.resolve_color("color.accent.active"))
+            );
+        }
+    }
+
+    #[test]
+    fn edge_roles_layer_an_inset_hairline_only_when_opaque() {
+        static EDGED: poodle_tokens::themes::ThemeDefinition =
+            poodle_tokens::themes::ThemeDefinition {
+                name: "edged",
+                selector: "[data-theme=\"edged\"]",
+                overrides: &[
+                    ("color.background.canvas", "#000000"),
+                    ("color.accent.edge", "#ffd400"),
+                    ("color.status.dangerEdge", "#ff0000"),
+                ],
+            };
+        let edged = crate::test_support::TestThemeProvider::from_theme(&EDGED);
+        let ctx = RenderContext::new(&edged);
+        for (spec, token) in [
+            (
+                ButtonSpec::new().with_variant(ButtonVariant::Primary),
+                "color.accent.edge",
+            ),
+            (
+                ButtonSpec::new()
+                    .with_variant(ButtonVariant::Primary)
+                    .with_tone(ButtonTone::Danger),
+                "color.status.dangerEdge",
+            ),
+        ] {
+            let layers = button(&spec, &ctx, None).style.shadow_layers;
+            assert_eq!(layers.len(), 1, "{token}");
+            assert!(layers[0].inset);
+            assert_eq!(layers[0].spread, 1.0);
+            assert_eq!(layers[0].color, edged.resolve_color(token));
+        }
+        let secondary = button(&ButtonSpec::new(), &ctx, None);
+        assert!(secondary.style.shadow_layers.is_empty());
+
+        let plain = theme();
+        let ctx = RenderContext::new(&plain);
+        let spec = ButtonSpec::new().with_variant(ButtonVariant::Primary);
+        assert!(button(&spec, &ctx, None).style.shadow_layers.is_empty());
     }
 
     #[test]
