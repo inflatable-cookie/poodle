@@ -7,6 +7,37 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-11-29
+
+Check code that relies on underscores in generated input slugs. Poodle now
+turns `_` into `-` to match the TextInput contract. See the
+[0.5.2 release notes](docs/release-notes/0.5.2.md).
+
+### Fixed
+
+- Tinted themes paint their authored neutrals again in current Chrome.
+- Rust `format_file_size` uses `B`, `KB`, `MB` and `GB` and drops trailing
+  `.0`. `update_download_label` clamps finite progress to 0–100% and treats
+  non-finite progress as indeterminate.
+- Native controls that referenced undefined colours now resolve theme tokens.
+  Native colour mixing premultiplies alpha to match CSS `color-mix(in srgb, …)`.
+  Solid success and warning surfaces in Solarized retain 4.5:1 text contrast
+  across the four theme backgrounds.
+
+### Added
+
+- Fourteen semantic colour tokens in CSS, TypeScript and Rust, covering accent
+  roles, status fills and danger controls, disabled text and ambient shadow.
+  Existing built-in theme colours are unchanged.
+
+### Changed
+
+- Web and native components use the new colour roles. The token build generates
+  `themePresets` from the preset sources. The preview helper
+  `previewThemeCssProperties` is replaced by `themeTokens(roles, scheme)`.
+- `poodle-gpui-node-backend` disables default features on its `gpui-unofficial`
+  dependency. The dependency version range stays `~1.30.2`.
+
 ## [0.5.1] - 2026-11-29
 
 Coordinated npm/web and native patch release. The default look doesn't change.
@@ -1092,3 +1123,4 @@ supersedes `0.4.3`, which was never published.
 [0.4.16]: docs/release-notes/0.4.16.md
 [0.5.0]: docs/release-notes/0.5.0.md
 [0.5.1]: docs/release-notes/0.5.1.md
+[0.5.2]: docs/release-notes/0.5.2.md

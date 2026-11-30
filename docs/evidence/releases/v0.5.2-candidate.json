@@ -1,0 +1,139 @@
+{
+  "schema": "poodle.web-candidate-evidence.v1",
+  "version": "0.5.2",
+  "source_commit": "c355321a90c012bc48bb8cd8ba6b978dc190bf26",
+  "base_commit": "194d44b77cad3763e21bf71f1b225626f09671e9",
+  "payload_commits": [
+    "f8696105229c911b559804375fa324400bd32f4f",
+    "636c4f5e67aae885e803cea4bc317fb82b8ae1e4",
+    "751d31509f4b02ca4d0fa7e14cc7251b3fd11fa2",
+    "051cb347a604ce51613a3bd050da2defbe0c4fd6",
+    "fd411c830e0a7e85de73ef424c703407492e4a81",
+    "007ed109b7ffcbf98d4ba118dc5d7a8feb3eed0a",
+    "bd1d75a8b14fa386952236b2a5da37e38d8ddc74",
+    "1222d4b9815eb3214ae3dd660d9f7fdf60378ba7",
+    "d3f27fdfd5bd573f783337eeedd0e7a76f720aed",
+    "eb2ec57aaa0403fe87612af646907713da96dd47",
+    "1761da0fb8bda39f632fbf726449ff94f0a15711",
+    "72ffea3119c69cb80f3223990eb00c14238f02fc",
+    "06c9b51fc0f785c2f6021c5c809f2baaaa36fabb",
+    "4d075821873abb8ca39a662250ee683767d7fc62",
+    "22c5c505da69e16808d40e36de410d5b3c0f2b8a",
+    "e0a042cd8ded62157668dfb148448d8db31945bf",
+    "61cff9364120111b082eeac70d8704adfd135ab8",
+    "0579a06ccacd66be29d286101a8b234387ae76e0",
+    "000490950b8bce00e290e33db72e6abdf6da7bd7",
+    "be63185cba68d2315074c3759d48963cfa5e962b",
+    "087f0eb63f89b7a386e67730a11afb249db06c6c",
+    "2e0b8b7d386d70c96ea6d98a74d69b656a0519bd",
+    "2160a217f79ebf662c02e808aabf87cb76bfd99a",
+    "194d44b77cad3763e21bf71f1b225626f09671e9"
+  ],
+  "publication_set": [
+    "@inflatable-cookie/poodle-core",
+    "@inflatable-cookie/poodle-svelte"
+  ],
+  "native_train_changed": true,
+  "operator_acceptance": "Tom approved 0.5.2 on 2026-11-29. The planner reviews the evidence and releases the merge hold before tagging.",
+  "focused_evidence": {
+    "qualification": [
+      {
+        "selector": "effigy ci:rust",
+        "arguments": [],
+        "start": "2026-11-29T18:16:10.236379+00:00",
+        "end": "2026-11-29T18:39:25.724305+00:00",
+        "exit_code": 0,
+        "log_sha256": "dd6b72681cff6b5a8b295d79a322fa109826f41e4d49f4317764b1454d797aee",
+        "tested_commit": "c355321a90c012bc48bb8cd8ba6b978dc190bf26",
+        "retained_log": "docs/evidence/releases/v0.5.2-qualification/ci-rust.log",
+        "retained_log_sha256": "2e03d589eed15d4aecfdead2eb375a326b29411e6af6c7b5c8fe4abfed76e975"
+      },
+      {
+        "selector": "effigy check:gpui",
+        "arguments": [],
+        "start": "2026-11-29T18:39:25.806600+00:00",
+        "end": "2026-11-29T18:42:51.279228+00:00",
+        "exit_code": 0,
+        "log_sha256": "e66db07acdbfe5fdf5b96957ba3d6c7422ddc82f895912bcf61264b61d03bf90",
+        "tested_commit": "c355321a90c012bc48bb8cd8ba6b978dc190bf26",
+        "retained_log": "docs/evidence/releases/v0.5.2-qualification/check-gpui.log",
+        "retained_log_sha256": "702d53a0feb23eae1b6e0627e556d12397b599d93de5b4ef80d862acffd5144e"
+      },
+      {
+        "selector": "effigy regressions:native",
+        "arguments": [],
+        "start": "2026-11-29T18:42:51.338889+00:00",
+        "end": "2026-11-29T18:44:24.006575+00:00",
+        "exit_code": 0,
+        "log_sha256": "b2cdcef172f098af56dca9edc46b5d192f59c0089954df0148896f09ba56a57c",
+        "tested_commit": "c355321a90c012bc48bb8cd8ba6b978dc190bf26",
+        "run_id": "aaaaaaaaad3jtvquz2m5asamce",
+        "passed": 391,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0,
+        "run_key": "poodle-0.5.2-native-c355321a90c0",
+        "retained_log": "docs/evidence/releases/v0.5.2-qualification/regressions-native.log",
+        "retained_log_sha256": "f72c32cccad8a7ee6409d1bcb73c1243bcc60354243bf18283fe7b331b88c326"
+      },
+      {
+        "selector": "effigy release:gpui-consumer",
+        "arguments": [],
+        "start": "2026-11-29T18:44:24.094327+00:00",
+        "end": "2026-11-29T18:45:48.228825+00:00",
+        "exit_code": 0,
+        "log_sha256": "0a1eb832524338c2ad1de1e30e93116c949097309094d6c1055f9c527944f1c0",
+        "tested_commit": "c355321a90c012bc48bb8cd8ba6b978dc190bf26",
+        "retained_log": "docs/evidence/releases/v0.5.2-qualification/release-gpui-consumer.log",
+        "retained_log_sha256": "e7126b06c963d940318aec30937a38a343a2f222e5b047f584c9cacf954e229f"
+      },
+      {
+        "selector": "effigy update:gpui-census",
+        "arguments": [
+          "--record-selector-result",
+          "c355321a90c012bc48bb8cd8ba6b978dc190bf26",
+          "aaaaaaaaad3jtvquz2m5asamce",
+          "passed",
+          "effigy regressions:native passed (391 passed, 0 failed)"
+        ],
+        "start": "2026-11-29T18:46:02.570413+00:00",
+        "end": "2026-11-29T18:46:24.270499+00:00",
+        "exit_code": 0,
+        "log_sha256": "b149517096b421a6ad9b1a6443c38e202383403dcd86d062e0d556d51b9d275d",
+        "tested_commit": "c355321a90c012bc48bb8cd8ba6b978dc190bf26",
+        "retained_log": "docs/evidence/releases/v0.5.2-qualification/update-gpui-census.log",
+        "retained_log_sha256": "451824baefade710de8d332f8f43711c384a688b87a71fde563793ed2658b389"
+      },
+      {
+        "selector": "effigy test:gpui-census",
+        "arguments": [],
+        "start": "2026-11-29T18:46:33.282108+00:00",
+        "end": "2026-11-29T18:46:35.292098+00:00",
+        "exit_code": 0,
+        "log_sha256": "04c02c02db55d5bad60534b43d7aab968ad86e3155d084219175a880d091f359",
+        "tested_commit": "cc1d904df4f94826a9d1ea67cdf7453bf55e2182",
+        "retained_log": "docs/evidence/releases/v0.5.2-qualification/test-gpui-census.log",
+        "retained_log_sha256": "65295ccc16128afe56ef86e2f1872842ed2a1b85feeb6fb27fe38744d52dd92d"
+      },
+      {
+        "selector": "effigy check:gpui-census",
+        "arguments": [],
+        "start": "2026-11-29T18:46:35.345366+00:00",
+        "end": "2026-11-29T18:46:50.913580+00:00",
+        "exit_code": 0,
+        "log_sha256": "4dfb37d279070767491fa967446c771fb88fff21d356fd20436f1067cbf88731",
+        "tested_commit": "cc1d904df4f94826a9d1ea67cdf7453bf55e2182",
+        "retained_log": "docs/evidence/releases/v0.5.2-qualification/check-gpui-census.log",
+        "retained_log_sha256": "3cb35d56b85c33898fb0d25a9018a5a6646230b36348cda3f4d60fc0c2164cf5"
+      }
+    ],
+    "census_commit": "cc1d904df4f94826a9d1ea67cdf7453bf55e2182",
+    "evidence_equivalence": "The two commits after source_commit contain evidence only. Native gates target the freeze, and census checks target the census follow-up.",
+    "ax_result": "Pending. At 2026-11-29T18:46:02Z the Mac console was locked (IOConsoleUsers reported CGSSessionScreenIsLocked=Yes). The planner runs effigy test:gpui-ax with the operator on freeze commit c355321a90c012bc48bb8cd8ba6b978dc190bf26 before releasing the merge hold.",
+    "web_certificate": "The PR records the result, certified head, archive hashes and identity-manifest digest from release:web-certificate on the final evidence commit.",
+    "release_range": "payload_commits enumerates v0.5.1..base_commit, where base_commit is the parent of the freeze.",
+    "log_retention": "The retained logs redact local paths and other projects' build-slot names and trim trailing whitespace. log_sha256 identifies original bytes and retained_log_sha256 identifies the checked-in bytes.",
+    "toolchain": "Bun 1.4.5 from packageManager and Rust 1.100.0 from rust-toolchain.toml. The GPUI consumer copies the repository Rust pin."
+  }
+}
