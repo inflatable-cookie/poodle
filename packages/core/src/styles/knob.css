@@ -45,7 +45,7 @@
 }
 
 .poodle-knob-visual__arc {
-  background: var(--poodle-recipe-knob-arc-fill, conic-gradient(from 225deg, var(--poodle-color-accent-base) var(--poodle-knob-sweep), transparent 0));
+  background: var(--poodle-recipe-knob-arc-fill, conic-gradient(from 225deg, var(--poodle-color-accent-line) var(--poodle-knob-sweep), transparent 0));
 }
 
 .poodle-knob-visual__indicator {

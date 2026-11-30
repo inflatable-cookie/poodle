@@ -97,11 +97,11 @@ describe("g18.025 preview header control sizing (svelte)", () => {
     expect(onSearchChange).toHaveBeenCalledWith("slider");
 
     // Contrast journey: keyboard on the slider handle moves the value by one
-    // step (0.5 + 0.05).
+    // step (0.75 + 0.05).
     const handle = container.querySelector('[role="slider"]');
     expect(handle).not.toBeNull();
     await fireEvent.keyDown(handle!, { key: "ArrowRight" });
-    expect(onContrastChange).toHaveBeenCalledWith(0.55);
+    expect(onContrastChange).toHaveBeenCalledWith(0.8);
     assertChromeSize(container, "lg");
   });
 });

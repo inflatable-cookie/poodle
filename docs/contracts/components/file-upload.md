@@ -233,7 +233,7 @@ interface ImageCompressionOptions {
 
 | Property | Value |
 |----------|-------|
-| `border-color` | `var(--poodle-color-accent-base)` |
+| `border-color` | `var(--poodle-color-accent-line)` |
 | `background` | `color-mix(in srgb, var(--poodle-color-accent-base) 8%, transparent)` |
 
 ### Hidden Input `.file-upload__input`
@@ -276,7 +276,7 @@ interface ImageCompressionOptions {
 
 | Property | Value |
 |----------|-------|
-| `color` | `var(--poodle-color-accent-base)` |
+| `color` | `var(--poodle-color-accent-text)` |
 | `text-decoration` | `underline` |
 
 ### Hint `.file-upload__hint`
@@ -392,7 +392,7 @@ interface ImageCompressionOptions {
 | Property | Value |
 |----------|-------|
 | `height` | `100%` |
-| `background` | `var(--poodle-color-accent-base)` |
+| `background` | `var(--poodle-color-accent-line)` |
 | `transition` | `width 0.15s ease` |
 
 ### Remove Button `.file-upload__remove` (default)
@@ -494,7 +494,7 @@ interface ImageCompressionOptions {
 - [ ] file item error background color-mix 10% danger-base matches
 - [ ] preview thumbnail 2rem square with 0.375rem radius matches
 - [ ] progress bar height 0.25rem with 999px radius matches
-- [ ] progress bar accent background matches
+- [ ] progress bar accent-line background matches
 - [ ] remove button 1.75rem square with 999px pill radius matches
 - [ ] remove hover surface color-mix background matches
 - [ ] disabled opacity 0.5 matches

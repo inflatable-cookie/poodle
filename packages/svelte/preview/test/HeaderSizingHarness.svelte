@@ -29,7 +29,7 @@
     controlSize = "sm",
     theme = "eclipse",
     search = "",
-    contrast = 0.5,
+    contrast = 0.75,
     onThemeChange = () => {},
     onDensityChange = () => {},
     onControlSizeChange = () => {},

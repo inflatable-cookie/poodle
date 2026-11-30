@@ -10,7 +10,7 @@ use poodle_node::{
 };
 use poodle_specs::{InlineTypographyMode, PillAppearance, PillFont, PillSize, PillSpec, PillTone};
 
-use crate::color::{hex_color, mix_srgb, solid_tone_surface, with_alpha, WHITE};
+use crate::color::{hex_color, mix_srgb, solid_tone_surface, with_alpha, TRANSPARENT, WHITE};
 use crate::context::RenderContext;
 use crate::presentation::rem_to_px;
 
@@ -43,11 +43,22 @@ fn pill_colors(spec: &PillSpec, ctx: &RenderContext<'_>) -> (ColorValue, ColorVa
     let tone_color = ctx.theme().resolve_color(spec.tone_color_token());
     let custom_accent = spec.accent_color.as_deref().and_then(hex_color);
 
+    // Muted: an outline in the tone with secondary text and no fill, whatever
+    // the appearance (contract §8 Muted).
+    if spec.is_muted {
+        let tone_base = custom_accent.unwrap_or(tone_color);
+        return (
+            TRANSPARENT,
+            mix_srgb(tone_base, border_subtle, 0.38),
+            text_secondary,
+        );
+    }
+
     if spec.is_solid_appearance() {
         let tone_base = custom_accent.unwrap_or(tone_color);
         let is_neutral = spec.tone == PillTone::Neutral && custom_accent.is_none();
-        let tint_border_mix = if custom_accent.is_some() { 0.24 } else { 0.34 };
-        let surface = solid_tone_surface(ctx, tone_base, is_neutral, tint_border_mix);
+        let tone_mix = if custom_accent.is_some() { 0.24 } else { 0.34 };
+        let surface = solid_tone_surface(ctx, tone_base, is_neutral, tone_mix);
         return (surface.background, surface.border, surface.foreground);
     }
 

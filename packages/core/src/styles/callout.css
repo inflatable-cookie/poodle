@@ -173,7 +173,7 @@
 
   /* Solid fill promotes the tint-border colour into one continuous surface. */
   .poodle-callout[data-fill="solid"] {
-    --poodle-callout-fill: var(--poodle-recipe-callout-solid-fill, color-mix(in srgb, var(--poodle-callout-tone-base) 34%, var(--poodle-color-border-default)));
+    --poodle-callout-fill: var(--poodle-recipe-callout-solid-fill, color-mix(in srgb, var(--poodle-callout-tone-base) 34%, var(--poodle-color-background-surface)));
     --poodle-callout-border: var(--poodle-recipe-callout-solid-border, var(--poodle-style-surface-border));
     background: var(--poodle-callout-fill);
     background-clip: padding-box;
@@ -181,12 +181,12 @@
   }
 
   .poodle-callout[data-fill="solid"][data-tone="neutral"] {
-    --poodle-callout-fill: var(--poodle-recipe-callout-solid-fill, color-mix(in srgb, var(--poodle-color-text-secondary) 50%, var(--poodle-color-background-surface)));
+    --poodle-callout-fill: var(--poodle-recipe-callout-solid-fill, color-mix(in srgb, var(--poodle-color-text-secondary) 34%, var(--poodle-color-background-surface)));
     --poodle-callout-border: var(--poodle-recipe-callout-solid-border, var(--poodle-style-surface-border));
   }
 
   .poodle-callout[data-fill="solid"][data-tone="pending"] {
-    --poodle-callout-fill: var(--poodle-recipe-callout-solid-fill, color-mix(in srgb, var(--poodle-callout-tone-base) 24%, var(--poodle-color-border-default)));
+    --poodle-callout-fill: var(--poodle-recipe-callout-solid-fill, color-mix(in srgb, var(--poodle-callout-tone-base) 24%, var(--poodle-color-background-surface)));
   }
 
   .poodle-callout[data-fill="solid"] .poodle-callout__icon {

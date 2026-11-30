@@ -15,7 +15,7 @@
   .poodle-slider .poodle-slider__fill {
     left: var(--poodle-slider-fill-start);
     width: var(--poodle-slider-fill-span);
-    background: var(--poodle-recipe-slider-fill-fill, var(--poodle-color-accent-base));
+    background: var(--poodle-recipe-slider-fill-fill, var(--poodle-color-accent-line));
   }
 
   .poodle-slider[data-polarity="bipolar"][data-fill-tone="negative"] .poodle-slider__fill {

@@ -170,7 +170,7 @@ Rust style definitions carry treatment enums and token references for future
 native support.
 
 The inherited `--poodle-contrast` custom property adjusts neutral background
-and border separation without redefining a theme. The default is `0.5`; `1`
+and border separation without redefining a theme. The default is `0.75`; `1`
 uses the theme's resolved neutral ramp. Native providers apply the equivalent
 calculation.
 

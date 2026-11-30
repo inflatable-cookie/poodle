@@ -70,9 +70,10 @@ The role mapping study (poodle#228) asked how the resolver's roles feed the
 - D5: the unthemed `:root` is the Iceberg preset.
 - `--poodle-contrast` stays as a user preference, unchanged (Tom, 2026-11-29,
   correcting the earlier removal): 1 is the full designed ramp, lower values
-  flatten it and higher values strengthen it. 0.5 is the default because full
-  contrast looked too strong; the default is reviewed by eye on the resolved
-  themes.
+  flatten it and higher values strengthen it.
+- The default is 0.75 (Tom, 2026-11-30, after seeing the resolved themes at
+  0.5, 0.75 and 1). The earlier default, 0.5, was chosen on the former themes
+  because full contrast looked too strong.
 
 D5 is not implemented yet. The implemented mapping
 is in [architecture 015](../../architecture/015-theme-resolution.md#token-mapping).

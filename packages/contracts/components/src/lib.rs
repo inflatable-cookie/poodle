@@ -786,7 +786,7 @@ mod tests {
             .with_indeterminate(true);
 
         assert_eq!(spec.normalized_progress(), None);
-        assert_eq!(spec.indicator_fill_token(), semantic::COLOR_ACCENT_BASE);
+        assert_eq!(spec.indicator_fill_token(), semantic::COLOR_ACCENT_LINE);
     }
 
     #[test]

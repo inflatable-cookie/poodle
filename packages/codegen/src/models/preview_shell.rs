@@ -78,7 +78,7 @@ pub fn shell_scene() -> Scene {
                 values: AxisValues::Continuous {
                     min: 0.4,
                     max: 1.6,
-                    default: 0.5,
+                    default: 0.75,
                 },
                 description: "Continuous neutral-contrast override (SHELL-04; CROSS-10; T §7)."
                     .to_owned(),
@@ -118,14 +118,14 @@ pub fn shell_scene() -> Scene {
             theme: Some(Identifier::new("eclipse")),
             density: Some(Identifier::new("compact")),
             control_size: Some(Identifier::new("sm")),
-            contrast: Some(0.5),
+            contrast: Some(0.75),
         }),
         parity: Some(ParityHarness {
             defaults: PreviewState {
                 theme: Some(Identifier::new("eclipse")),
                 density: Some(Identifier::new("compact")),
                 control_size: Some(Identifier::new("sm")),
-                contrast: Some(0.5),
+                contrast: Some(0.75),
             },
             review_route_presets: ids(["components", "tokens"]),
             targets: vec![

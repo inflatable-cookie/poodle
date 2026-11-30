@@ -73,7 +73,7 @@ pub fn range_slider(
     let pill = ctx.theme().resolve_radius("radius.pill");
     let border_w = rem_to_px(0.0625);
 
-    let accent = ctx.theme().resolve_color(spec.range_fill_token());
+    let accent = ctx.theme().resolve_color(spec.embedded_fill_token());
     let negative = ctx.theme().resolve_color("color.status.danger");
     let surface = ctx.theme().resolve_color("color.background.surface");
     let border_default = ctx.theme().resolve_color("color.border.default");

@@ -87,7 +87,7 @@ override of their source: overriding `--poodle-color-accent-base` does not move
 
 On the web the `--poodle-contrast` setting scales the neutral backgrounds and
 borders of the emitted literals, and `1` paints them exactly. The default is
-`0.5`. Derived tokens that composite a background or border, such as
+`0.75`. Derived tokens that composite a background or border, such as
 `select.accentSurface`, stay at their full-contrast value.
 
 A build test holds each theme literal to `themeTokens(resolve(preset))` in

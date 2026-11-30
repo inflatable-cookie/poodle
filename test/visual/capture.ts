@@ -110,7 +110,7 @@ export async function captureSpecimen(
       (contrast) => {
         const shell = document.querySelector<HTMLElement>(".poodle-app-shell");
         if (shell) {
-          if (contrast === 0.5) shell.style.removeProperty("--poodle-contrast");
+          if (contrast === 0.75) shell.style.removeProperty("--poodle-contrast");
           else shell.style.setProperty("--poodle-contrast", String(contrast));
         }
         (document.activeElement as HTMLElement | null)?.blur?.();

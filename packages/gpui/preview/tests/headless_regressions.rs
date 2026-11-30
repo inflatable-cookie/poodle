@@ -52540,20 +52540,13 @@ fn first_mounted_parity_progress() {
         );
         assert_eq!(
             determinate.children[0].style.descriptor.text_color,
-            Some(theme_provider.resolve_color("color.accent.base"))
+            Some(theme_provider.resolve_color("color.accent.line"))
         );
         assert_eq!(
             determinate.children[0].style.gradient.as_ref().unwrap().1,
             vec![
-                (
-                    poodle_render::color::mix_srgb(
-                        theme_provider.resolve_color("color.accent.base"),
-                        poodle_render::color::WHITE,
-                        0.88,
-                    ),
-                    0.0,
-                ),
-                (theme_provider.resolve_color("color.accent.base"), 1.0),
+                (theme_provider.resolve_color("color.accent.line"), 0.0),
+                (theme_provider.resolve_color("color.accent.line"), 1.0),
             ]
         );
 

@@ -213,7 +213,7 @@ any surface. The arc starts at 12 o'clock and sweeps clockwise.
 | `tone` | Colour |
 |--------|--------|
 | `success` (default) | `--poodle-color-status-success` |
-| `accent` | `--poodle-color-accent-base` |
+| `accent` | `--poodle-color-accent-line` |
 | `warning` | `--poodle-color-status-warning` |
 | `danger` | `--poodle-color-status-danger` |
 | `neutral` | `--poodle-color-text-secondary` |
@@ -240,7 +240,7 @@ white at the leading edge); in `ring` the arc is flat.
 | `--poodle-color-status-success` | default fill gradient endpoint and base |
 | `--poodle-color-status-warning` | fill colour while `data-level="high"`, and the `warning` tone |
 | `--poodle-color-status-danger` | `danger` tone fill |
-| `--poodle-color-accent-base` | `accent` tone fill |
+| `--poodle-color-accent-line` | `accent` tone fill |
 | `--poodle-color-text-secondary` | `neutral` tone fill, and value readout colour |
 
 ## 9. Svelte Notes

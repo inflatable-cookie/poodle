@@ -5,8 +5,8 @@
 .poodle-gain-reduction-meter-visual__track { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; gap: 0.0625rem; overflow: hidden; background: var(--poodle-recipe-gain-reduction-meter-track, transparent); }
 .poodle-gain-reduction-meter-visual[data-orientation="horizontal"] .poodle-gain-reduction-meter-visual__track { flex-direction: row-reverse; }
 .poodle-gain-reduction-meter-visual__segment { flex: 1; background: var(--poodle-recipe-gain-reduction-meter-segment-off, color-mix(in srgb, var(--poodle-color-border-default) 50%, transparent)); }
-.poodle-gain-reduction-meter-visual__segment[data-active="true"] { background: var(--poodle-recipe-gain-reduction-meter-segment-on, var(--poodle-color-accent-base)); }
-.poodle-gain-reduction-meter-visual__bar { position: absolute; top: 0; left: 0; right: 0; height: calc(var(--poodle-gain-reduction-value) * 100%); background: var(--poodle-recipe-gain-reduction-meter-active, var(--poodle-color-accent-base)); }
+.poodle-gain-reduction-meter-visual__segment[data-active="true"] { background: var(--poodle-recipe-gain-reduction-meter-segment-on, var(--poodle-color-accent-line)); }
+.poodle-gain-reduction-meter-visual__bar { position: absolute; top: 0; left: 0; right: 0; height: calc(var(--poodle-gain-reduction-value) * 100%); background: var(--poodle-recipe-gain-reduction-meter-active, var(--poodle-color-accent-line)); }
 .poodle-gain-reduction-meter-visual[data-orientation="horizontal"] .poodle-gain-reduction-meter-visual__bar { top: 0; bottom: 0; left: auto; right: 0; width: calc(var(--poodle-gain-reduction-value) * 100%); height: auto; }
 .poodle-gain-reduction-meter::after { color: var(--poodle-recipe-gain-reduction-meter-text, var(--poodle-color-text-secondary)); }
 .poodle-gain-reduction-meter[data-size="xs"] .poodle-gain-reduction-meter-visual { width: 0.875rem; height: 5.5rem; }

@@ -20,7 +20,7 @@ type Declarations = Record<string, string>;
 
 interface Rule {
   /** Attribute conditions on the pill root, e.g. { "data-tone": "info" }. */
-  conditions: Record<string, string>;
+  conditions: Record<string, string | null>;
   /** Which element the rule styles. */
   target: "root" | "dot";
   declarations: Declarations;
@@ -29,21 +29,21 @@ interface Rule {
   order: number;
 }
 
-const ROOT = /^\.poodle-pill((?:\[data-[\w-]+="[^"]*"\])*)$/;
-const DOT = /^\.poodle-pill((?:\[data-[\w-]+="[^"]*"\])*) \.poodle-pill__dot$/;
-const CONDITIONS = /\[data-([\w-]+)="([^"]*)"\]/g;
+const ROOT = /^\.poodle-pill((?:\[data-[\w-]+(?:="[^"]*")?\])*)$/;
+const DOT = /^\.poodle-pill((?:\[data-[\w-]+(?:="[^"]*")?\])*) \.poodle-pill__dot$/;
+const CONDITIONS = /\[data-([\w-]+)(?:="([^"]*)")?\]/g;
 
 function parseSelector(selector: string): Pick<Rule, "conditions" | "target" | "specificity"> | null {
   for (const [pattern, target] of [[ROOT, "root"], [DOT, "dot"]] as const) {
     const match = pattern.exec(selector.trim());
     if (!match) continue;
     const attrs = match[1] ?? "";
-    const conditions: Record<string, string> = {};
+    const conditions: Record<string, string | null> = {};
     for (const condition of attrs.matchAll(CONDITIONS)) {
       const name = condition[1];
-      const value = condition[2];
-      if (!name || value === undefined) continue;
-      conditions[`data-${name}`] = value;
+      if (!name) continue;
+      // A bare attribute selector matches any value.
+      conditions[`data-${name}`] = condition[2] ?? null;
     }
     return { conditions, target, specificity: 1 + [...attrs.matchAll(CONDITIONS)].length };
   }
@@ -76,7 +76,8 @@ function parseRules(source: string): Rule[] {
 const rules = parseRules(css);
 
 function matches(rule: Rule, attrs: Record<string, string>): boolean {
-  return Object.entries(rule.conditions).every(([name, value]) => attrs[name] === value);
+  return Object.entries(rule.conditions).every(([name, value]) =>
+    value === null ? name in attrs : attrs[name] === value);
 }
 
 /** Computes the winning declarations for an element, cascade order applied.
@@ -217,7 +218,7 @@ describe("pill.css appearance recipes", () => {
       .not.toBe(resolved("root", { "data-tone": "success", "data-appearance": "tint" }, "--poodle-pill-fill"));
   });
 
-  test("solid promotes the tint-border colour to the fill with primary foreground", () => {
+  test("solid tints the opaque surface with primary foreground", () => {
     const toneBases: Record<string, string> = {
       info: "var(--poodle-color-status-info)",
       success: "var(--poodle-color-status-success)",
@@ -226,7 +227,7 @@ describe("pill.css appearance recipes", () => {
     };
     for (const [tone, base] of Object.entries(toneBases)) {
       const attrs = { "data-tone": tone, "data-appearance": "solid" };
-      const solidColor = `color-mix(in srgb, ${base} 34%, var(--poodle-color-border-default))`;
+      const solidColor = `color-mix(in srgb, ${base} 34%, var(--poodle-color-background-surface))`;
       expect(resolved("root", attrs, "--poodle-pill-fill")).toBe(solidColor);
       expect(resolved("root", attrs, "--poodle-pill-border")).toBe(solidColor);
       expect(resolved("root", attrs, "--poodle-pill-text")).toBe("var(--poodle-color-text-primary)");
@@ -234,7 +235,7 @@ describe("pill.css appearance recipes", () => {
 
     const neutral = { "data-tone": "neutral", "data-appearance": "solid" };
     const neutralColor =
-      "color-mix(in srgb, var(--poodle-color-text-secondary) 50%, var(--poodle-color-background-surface))";
+      "color-mix(in srgb, var(--poodle-color-text-secondary) 34%, var(--poodle-color-background-surface))";
     expect(resolved("root", neutral, "--poodle-pill-fill")).toBe(neutralColor);
     expect(resolved("root", neutral, "--poodle-pill-border")).toBe(neutralColor);
     expect(resolved("root", neutral, "--poodle-pill-text")).toBe("var(--poodle-color-text-primary)");
@@ -243,10 +244,21 @@ describe("pill.css appearance recipes", () => {
   test("solid with a custom accent uses the accent as the tone base", () => {
     const attrs = { "data-tone": "neutral", "data-appearance": "solid", "data-accent": "custom" };
     const solidColor =
-      "color-mix(in srgb, var(--poodle-pill-accent) 24%, var(--poodle-color-border-default))";
+      "color-mix(in srgb, var(--poodle-pill-accent) 24%, var(--poodle-color-background-surface))";
     expect(resolved("root", attrs, "--poodle-pill-fill")).toBe(solidColor);
     expect(resolved("root", attrs, "--poodle-pill-border")).toBe(solidColor);
     expect(resolved("root", attrs, "--poodle-pill-text")).toBe("var(--poodle-color-text-primary)");
+  });
+
+  test("muted drops the fill and uses secondary text in every appearance", () => {
+    for (const appearance of ["tint", "solid", "subtle", "badge"]) {
+      const attrs = { "data-tone": "success", "data-appearance": appearance, "data-muted": "true" };
+      expect(resolved("root", attrs, "--poodle-pill-fill")).toBe("transparent");
+      expect(resolved("root", attrs, "--poodle-pill-border")).toBe(
+        "color-mix(in srgb, var(--poodle-color-status-success) 38%, var(--poodle-color-border-subtle))",
+      );
+      expect(resolved("root", attrs, "--poodle-pill-text")).toBe("var(--poodle-color-text-secondary)");
+    }
   });
 
   test("solid paints the dot with the primary foreground; tint keeps tone dots", () => {

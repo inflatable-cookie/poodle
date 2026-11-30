@@ -3,6 +3,7 @@
 use poodle_adapter::ThemeProvider;
 use poodle_headless::color::{
     apply_neutral_contrast, hex_to_rgb, is_contrast_scaled_token, is_valid_hex, oklab_lightness,
+    CONTRAST_DEFAULT,
 };
 use poodle_style::StyleDescriptor;
 use poodle_tokens::{
@@ -66,7 +67,7 @@ impl ThemeProvider for TestThemeProvider {
             color.2.into(),
             color.3.into(),
             self.canvas_lightness,
-            0.5,
+            CONTRAST_DEFAULT,
         );
         Some(ColorValue(r as f32, g as f32, b as f32, a as f32))
     }

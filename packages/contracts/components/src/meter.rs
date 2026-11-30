@@ -191,7 +191,7 @@ impl MeterSpec {
         }
         match self.tone {
             MeterTone::Success => semantic::COLOR_STATUS_SUCCESS,
-            MeterTone::Accent => semantic::COLOR_ACCENT_BASE,
+            MeterTone::Accent => semantic::COLOR_ACCENT_LINE,
             MeterTone::Warning => semantic::COLOR_STATUS_WARNING,
             MeterTone::Danger => semantic::COLOR_STATUS_DANGER,
             MeterTone::Neutral => semantic::COLOR_TEXT_SECONDARY,
@@ -308,7 +308,7 @@ mod tests {
             .with_low(25.0)
             .with_tone(MeterTone::Accent);
         assert_eq!(spec.level(), MeterLevel::Low);
-        assert_eq!(spec.fill_token(), semantic::COLOR_ACCENT_BASE);
+        assert_eq!(spec.fill_token(), semantic::COLOR_ACCENT_LINE);
     }
 
     #[test]

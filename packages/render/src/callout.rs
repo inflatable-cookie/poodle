@@ -138,9 +138,8 @@ pub fn callout(spec: &CallOutSpec, ctx: &RenderContext<'_>, handlers: CalloutHan
     let is_neutral = spec.is_neutral_tone();
     let is_pending = spec.is_pending_tone();
     let solid = spec.is_solid_fill();
-    let tint_border_mix = if is_pending { 0.24 } else { 0.34 };
-    let solid_surface =
-        solid.then(|| solid_tone_surface(ctx, tone_color, is_neutral, tint_border_mix));
+    let tone_mix = if is_pending { 0.24 } else { 0.34 };
+    let solid_surface = solid.then(|| solid_tone_surface(ctx, tone_color, is_neutral, tone_mix));
     let fill = if let Some(surface) = solid_surface {
         surface.background
     } else if is_neutral {

@@ -8,7 +8,7 @@
  *    and is read from the resolved token literals.
  * 2. In Chromium, Firefox and WebKit, full contrast paints exactly those
  *    literals, and the unthemed root paints Iceberg.
- * 3. In the same engines, the softer settings (the shipped 0.5, and 0.75)
+ * 3. In the same engines, the softer settings (the shipped 0.75, and 0.5)
  *    keep WCAG AA: 4.5:1 for text, 3:1 for thin marks.
  */
 import { readFile } from "node:fs/promises";

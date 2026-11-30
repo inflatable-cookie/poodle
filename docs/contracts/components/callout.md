@@ -45,7 +45,7 @@ Status: detailed contract
 | Prop | Type | Default | Required | Notes |
 |------|------|---------|----------|-------|
 | `tone` | `StatusTone` | `"neutral"` | no | semantic tone and coloring |
-| `fill` | `ToneFill` | `"tint"` | no | tone surface treatment; solid promotes the tint-border colour into the fill |
+| `fill` | `ToneFill` | `"tint"` | no | tone surface treatment; solid paints one opaque tone-tinted surface |
 | `title` | `string \| null` | `null` | no | bold heading text rendered as `<strong>` |
 | `message` | `string \| null` | `null` | no | body text rendered as `<p>` |
 | `ariaLabel` | `string \| null` | `null` | no | optional accessible label for the callout region |
@@ -98,7 +98,7 @@ Defined in [004 Shared Control Types](../004-shared-control-types.md).
 | warning | `tone="warning"` | warning-tinted fill and border |
 | danger | `tone="danger"` | danger-tinted fill and border |
 | pending | `tone="pending"` | lighter accent-tinted fill and border |
-| solid | `fill="solid"` | tint-border colour used for both fill and border as one continuous surface; composes with every tone and preserves the existing icon, action, and typography structure |
+| solid | `fill="solid"` | one opaque tone-tinted surface; composes with every tone and preserves the existing icon, action, and typography structure |
 
 ### Component States
 
@@ -232,13 +232,12 @@ Tint recipes remain unchanged. For every non-neutral tone, solid resolves:
 
 | Property | Value |
 |----------|-------|
-| `--poodle-callout-fill` | the tint-border recipe: 34% tone base with `color.border.default`; pending uses 24% |
+| `--poodle-callout-fill` | 34% tone base with `color.background.surface`; pending uses 24% |
 | `--poodle-callout-border` | `var(--poodle-style-surface-border)` — the default style resolves it to transparent, so the fill is the one boundary |
 | foreground | `var(--poodle-color-text-primary)` |
 
-For `tone="neutral"`, solid mixes `color.text.secondary` and
-`color.background.surface` equally and uses that colour for both fill and
-border. The icon badge, title, message, dismiss control, and pending spinner
+For `tone="neutral"`, solid mixes 34% `color.text.secondary` with
+`color.background.surface` and uses that colour for both fill and border. The icon badge, title, message, dismiss control, and pending spinner
 use the primary foreground. Secondary and ghost action buttons use local
 primary-derived fill, border, text, and hover
 recipes; primary action Button semantics are unchanged. Existing typography,
@@ -405,7 +404,7 @@ below are the defaults.
 - [ ] neutral tone uses custom property defaults (`style.surface.fill`, `style.surface.border`)
 - [ ] info/success/warning/danger tones use a 10% color-mix fill and `style.surface.border`
 - [ ] pending tone uses an 8% color-mix fill (distinct from others) and `style.surface.border`
-- [ ] `fill="solid"` promotes the tint-border colour into one continuous fill-and-border surface with primary foreground
+- [ ] `fill="solid"` paints one opaque tone-tinted surface whose primary foreground holds 4.5:1
 - [ ] icon badge size (1.5rem), circular radius (999px), and background match
 - [ ] icon typography matches (code-family, 0.75rem, weight 700)
 - [ ] content gap (space-inline-sm) matches

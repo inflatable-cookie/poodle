@@ -25,7 +25,7 @@ pub struct GpuiThemeProvider {
     /// Active theme name.
     pub theme_name: String,
     /// Neutral-contrast knob (mirrors the CSS `--poodle-contrast` axis).
-    /// 0.4 = flat … 0.5 = library default … 1 = full theme ramp.
+    /// 0.4 = flat … 0.75 = library default … 1 = full theme ramp.
     pub contrast: f32,
     /// OKLab lightness of the active theme's canvas (contrast pivot).
     contrast_anchor_l: f64,
@@ -37,7 +37,7 @@ impl Default for GpuiThemeProvider {
             scale_factor: 1.0,
             overrides: Vec::new(),
             theme_name: "default".to_string(),
-            contrast: 0.5,
+            contrast: poodle_headless::color::CONTRAST_DEFAULT as f32,
             contrast_anchor_l: 0.0,
         };
         provider.recompute_contrast_anchor();
@@ -581,7 +581,8 @@ mod contrast_tests {
     #[test]
     fn neutral_contrast_scales_dark_surface() {
         let theme = GpuiThemeProvider::new().with_theme(&poodle_tokens::themes::ECLIPSE);
-        // default contrast 0.5 — surface sits halfway (in oklab L) to canvas
+        // default contrast 0.75 — surface sits three quarters of the way (in
+        // oklab L) from canvas
         let surface = theme.resolve_color_value("color.background.surface");
         let full = theme.clone().with_contrast(1.0);
         let literal = full.resolve_color_value("color.background.surface");
@@ -592,12 +593,12 @@ mod contrast_tests {
         assert!(surface.0 < literal.0, "toned-down surface is darker");
         // reference value from an independent OKLab calculation
         assert!(
-            (surface.0 - 15.942 / 255.0).abs() < 0.002,
+            (surface.0 - 18.452 / 255.0).abs() < 0.002,
             "surface r {}",
             surface.0
         );
         assert!(
-            (surface.2 - 21.772 / 255.0).abs() < 0.002,
+            (surface.2 - 24.368 / 255.0).abs() < 0.002,
             "surface b {}",
             surface.2
         );
@@ -623,7 +624,7 @@ mod contrast_tests {
     fn translucent_borders_scale_alpha() {
         let theme = GpuiThemeProvider::new().with_theme(&poodle_tokens::themes::ECLIPSE);
         let border = theme.resolve_color_value("color.border.default");
-        // #f3f5f81a at contrast 0.5
-        assert!((border.3 - 0.051).abs() < 0.001, "alpha {}", border.3);
+        // #f3f5f81a at contrast 0.75
+        assert!((border.3 - 0.0765).abs() < 0.001, "alpha {}", border.3);
     }
 }

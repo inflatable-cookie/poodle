@@ -69,9 +69,9 @@ Status: detailed contract
 | danger | `tone="danger"` | red-tinted fill and border, primary text |
 | custom accent | `accent` provided | accent-tinted fill, border, and text using the provided color |
 | tint | default (`appearance="tint"`) | ordinary tone-tinted shell; the base recipes below apply with no appearance override |
-| solid | `appearance="solid"` | tint-border colour used for both fill and border with primary foreground |
+| solid | `appearance="solid"` | one opaque tone-tinted colour used for both fill and border with primary foreground |
 | subtle | `appearance="subtle"` | 50% transparent fill overlay |
-| muted | `muted=true` | `data-muted`; paints as the same pill without it |
+| muted | `muted=true` | `data-muted`; no fill, a quiet tone border and secondary text |
 | xs | `size="xs"` | smallest metadata chip sizing |
 | sm | `size="sm"` | compact metadata chip sizing |
 | md | inherited default or `size="md"` | default metadata chip sizing |
@@ -234,12 +234,10 @@ cycle. `solid` and `badge` assign `--poodle-pill-fill` directly.
 
 ### Appearance: solid `.pill[data-appearance="solid"]`
 
-Solid promotes the tint-border colour into the background: semantic tones mix
-34% tone base with `color.border.default`, while a custom accent uses 24% to
-retain normal-text contrast. The promoted colour paints both fill and border,
-and `color.text.primary` remains the text color. The neutral solid background
-mixes `color.text.secondary` and `color.background.surface` equally and its
-colour also paints its border. Appearance is a single mutually exclusive
+Solid mixes the tone into `color.background.surface`: semantic tones use 34%,
+neutral mixes 34% `color.text.secondary`, and a custom accent uses 24%. The
+colour paints both fill and border, `color.text.primary` remains the text
+colour, and the pair holds 4.5:1 in every built-in theme. Appearance is a single mutually exclusive
 axis: solid never combines with subtle's opacity reduction or badge's
 uppercase typography. The optional dot uses the primary foreground.
 
@@ -371,8 +369,15 @@ When `typography="inherit"`:
 
 ### Muted `.pill[data-muted="true"]`
 
-No default declarations. The pill keeps full opacity so its text holds
-contrast; the attribute is there for application styling.
+Applies to every appearance. The pill keeps full opacity.
+
+| Property | Value |
+|----------|-------|
+| `--poodle-pill-fill` | `transparent` |
+| `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-pill-tone-base) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-text` | `var(--poodle-color-text-secondary)` |
+
+Each value still yields to its `--poodle-recipe-pill-*` hook.
 
 ### Adaptive width `.pill[data-adaptive-width="true"]`
 
@@ -502,7 +507,7 @@ comfortable `min-width 0.2727em` / `padding-y 0.0909em` / `padding-x 0.1818em`.)
 - [ ] tint appearance preserves the ordinary tone-tinted shell
 - [ ] subtle appearance halves fill opacity
 - [ ] badge appearance keeps its uppercase typography and weight
-- [ ] muted state keeps full opacity
+- [ ] muted state has no fill, secondary text and full opacity
 
 ### Tier 3: Implementation Freedom
 

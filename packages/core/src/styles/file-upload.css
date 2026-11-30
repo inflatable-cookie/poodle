@@ -160,7 +160,7 @@
 
   .poodle-file-upload__progress-bar {
     height: 100%;
-    background: var(--poodle-recipe-file-upload-progress-bar-fill, var(--poodle-color-accent-base));
+    background: var(--poodle-recipe-file-upload-progress-bar-fill, var(--poodle-color-accent-line));
     transition: width 0.15s ease;
   }
 

@@ -366,7 +366,7 @@ pub fn slider(spec: &SliderSpec, ctx: &RenderContext<'_>, handlers: &SliderHandl
     let fill_color = if visual.fill_tone == poodle_headless::slider::SliderFillTone::Negative {
         negative
     } else {
-        accent
+        ctx.theme().resolve_color(spec.embedded_fill_token())
     };
     let mut fill = Node::container();
     fill.position = NodePosition::Relative;
