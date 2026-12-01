@@ -206,18 +206,7 @@ impl AgentTranscriptSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use poodle_headless::agent_transcript::{
-        ToolCallStatus, TranscriptActivity, TranscriptMessage, TranscriptToolCall,
-    };
-
-    fn call(id: &str) -> TranscriptItem {
-        TranscriptItem::ToolCall(TranscriptToolCall {
-            id: id.to_string(),
-            label: "Ran command".to_string(),
-            status: ToolCallStatus::Success,
-            ..Default::default()
-        })
-    }
+    use poodle_headless::agent_transcript::{TranscriptActivity, TranscriptMessage};
 
     fn message(id: &str) -> TranscriptItem {
         TranscriptItem::Message(TranscriptMessage {

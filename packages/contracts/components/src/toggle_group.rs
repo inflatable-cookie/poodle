@@ -184,12 +184,13 @@ mod tests {
     }
 
     #[test]
-    fn single_select_replaces_the_controlled_value() {
+    fn single_select_replaces_or_reselects_the_controlled_value() {
         let spec = ToggleGroupSpec::new(opts())
             .with_default_value(vec!["board".into()])
             .with_value(vec!["grid".into()]);
         assert_eq!(spec.selected_values(), ["grid"]);
         assert_eq!(spec.next_value_on_toggle("list"), ["list"]);
+        assert_eq!(spec.next_value_on_toggle("grid"), ["grid"]);
     }
 
     #[test]
@@ -198,5 +199,15 @@ mod tests {
             .with_default_value(vec!["grid".into()])
             .with_allow_deactivation(true);
         assert!(spec.next_value_on_toggle("grid").is_empty());
+    }
+
+    #[test]
+    fn multiple_select_adds_and_removes_independently() {
+        let spec = ToggleGroupSpec::new(opts())
+            .with_selection_mode(ToggleGroupSelectionMode::Multiple)
+            .with_value(vec!["grid".into(), "board".into()]);
+
+        assert_eq!(spec.next_value_on_toggle("list"), ["grid", "board", "list"]);
+        assert_eq!(spec.next_value_on_toggle("grid"), ["board"]);
     }
 }
