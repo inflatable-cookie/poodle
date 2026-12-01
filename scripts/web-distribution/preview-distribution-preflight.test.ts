@@ -21,6 +21,7 @@ import { pathToFileURL } from "node:url";
 
 import { findRepoRoot } from "./core-build";
 import { listeningPidsOnPort } from "../port-listeners";
+import { parseTaskGraph } from "../validation/run-board";
 
 const repoRoot = findRepoRoot();
 
@@ -220,24 +221,10 @@ async function removeFixture(root: string): Promise<void> {
 }
 
 function sequenceFor(toml: string, name: string): Array<{ task?: string; run?: string }> {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const block = toml.match(new RegExp(`"${escaped}"\\s*=\\s*\\[([\\s\\S]*?)\\]`));
-  if (block) {
-    const steps: Array<{ task?: string; run?: string }> = [];
-    for (const item of block[1].matchAll(/\{([^}]*)\}/g)) {
-      const task = item[1].match(/task\s*=\s*"([^"]+)"/);
-      const command = item[1].match(/run\s*=\s*"([^"]+)"/);
-      if (!task && !command) continue;
-      const step: { task?: string; run?: string } = {};
-      if (task) step.task = task[1];
-      if (command) step.run = command[1];
-      steps.push(step);
-    }
-    return steps;
-  }
-  const scalar = toml.match(new RegExp(`"${escaped}"\\s*=\\s*"([^"]+)"`));
-  if (scalar) return [{ run: scalar[1] }];
-  throw new Error(`task ${name} missing`);
+  const node = parseTaskGraph(toml).get(name);
+  if (!node) throw new Error(`task ${name} missing`);
+  if (node.kind === "command") return [{ run: node.command }];
+  return node.steps.map((step) => step.kind === "task" ? { task: step.task } : { run: step.command });
 }
 
 function freePort(): Promise<number> {

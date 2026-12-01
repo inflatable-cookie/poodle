@@ -7,9 +7,15 @@
 # Svelte Documentation Site: starts the SvelteKit design system documentation
 # and component preview site (interactive; covers poodle.design-system,
 # poodle.svelte-target).
-"demo:svelte" = [{ task = "svelte:preview" }]
+"demo:svelte".visibility = "public"
+"demo:svelte".group = "Demos"
+"demo:svelte".description = "Start the Svelte documentation and component preview"
+"demo:svelte".run = [{ task = "svelte:preview" }]
 
 # GPUI Native Preview: launches the native macOS GPUI preview application for
 # the design system (interactive; covers poodle.design-system,
 # poodle.gpui-target).
-"demo:gpui" = [{ task = "gpui:preview" }]
+"demo:gpui".visibility = "public"
+"demo:gpui".group = "Demos"
+"demo:gpui".description = "Launch the native macOS design system demo"
+"demo:gpui".run = [{ task = "gpui:preview" }]

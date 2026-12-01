@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { findRepoRoot } from "./core-build";
+import { parseTaskGraph } from "../validation/run-board";
 
 const repoRoot = findRepoRoot();
 
@@ -204,16 +205,9 @@ function stripWorkspaceAliases(source: string): string {
 }
 
 function ciWebSequence(toml: string): string[] {
-  const match = toml.match(/"ci:web"\s*=\s*\[([\s\S]*?)\]/);
-  if (!match) {
-    throw new Error("ci:web sequence missing");
-  }
-  const names: string[] = [];
-  for (const line of match[1].split("\n")) {
-    const task = line.match(/task\s*=\s*"([^"]+)"/);
-    if (task) names.push(task[1]);
-  }
-  return names;
+  const node = parseTaskGraph(toml).get("ci:web");
+  if (node?.kind !== "composite") throw new Error("ci:web sequence missing");
+  return node.steps.flatMap((step) => step.kind === "task" ? [step.task] : []);
 }
 
 async function runColdSuites(cwd: string): Promise<{ status: number | null; output: string }> {

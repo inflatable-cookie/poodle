@@ -101,6 +101,24 @@ function eventBranchTargets(source: string, event: string): string[] {
   return targets;
 }
 
+export function collectTaskBoardFailures(taskManifest: string): string[] {
+  const found: string[] = [];
+  const ciRustBoard = /"ci:rust"\.run\s*=\s*\[([\s\S]*?)\]/.exec(taskManifest)?.[1] ?? "";
+  if (!ciRustBoard.includes('task = "ir:check"')) {
+    found.push("ci:rust must run ir:check so generator-stamp drift fails on the Queue board");
+  }
+  if (!ciRustBoard.includes('task = "catalogue:check"')) {
+    found.push("ci:rust must run catalogue:check so catalogue stamp drift fails on the Queue board");
+  }
+  if (!taskManifest.includes('qa.run = "bun scripts/validation/run-board.ts qa:board"')) {
+    found.push("qa must execute the bounded, observable validation runner");
+  }
+  if (!taskManifest.includes('"qa:board".run = [')) {
+    found.push("the complete aggregate inventory must stay declared as qa:board");
+  }
+  return found;
+}
+
 export type NpmPublication = ReturnType<typeof readNpmPublicationAuthority>;
 
 const RELEASE_CERTIFICATE_SELECTOR = "effigy release:web-certificate";
@@ -166,7 +184,7 @@ export function collectReleaseWorkflowFailures(
   if (!active.includes(effigySetup)) {
     found.push("release.yml must install the reviewed Effigy action before its certificate");
   }
-  if (!active.includes('version: "0.11.0"')) {
+  if (!active.includes('version: "0.16.0"')) {
     found.push("release.yml must pin the reviewed Effigy version");
   }
   if (
@@ -422,8 +440,8 @@ function checkReleaseAutomation(): void {
 
   const manifest = read("effigy.toml");
   assert(
-    manifest.includes('minimum_effigy_version = "0.11.0"'),
-    "effigy.toml must require Effigy 0.11.0",
+    manifest.includes('minimum_effigy_version = "0.16.0"'),
+    "effigy.toml must require Effigy 0.16.0",
   );
   assert(manifest.includes("[release.gates.headless]"), "headless release gate must be configured");
   assert(
@@ -437,12 +455,7 @@ function checkReleaseAutomation(): void {
 
   const taskManifest = read("tasks/effigy.tasks.toml");
   assert(!taskManifest.includes("ci:conformance"), "the stale ci:conformance alias must be removed");
-  const ciRustBoard = /"ci:rust"\s*=\s*\[([\s\S]*?)\]/.exec(taskManifest)?.[1] ?? "";
-  assert(ciRustBoard.includes("ir:check"), "ci:rust must run ir:check so generator-stamp drift fails on the Queue board");
-  assert(
-    ciRustBoard.includes("catalogue:check"),
-    "ci:rust must run catalogue:check so catalogue stamp drift fails on the Queue board",
-  );
+  failures.push(...collectTaskBoardFailures(taskManifest));
   assert(
     fs.existsSync(path.join(root, ".github/workflows/ci-conformance.yml")) === false,
     "stale conformance workflow must be deleted",
@@ -456,15 +469,6 @@ function checkReleaseAutomation(): void {
       taskManifest.includes('"release:web-certificate"'),
     "the npm certificate selectors must exist and stay separate from archive certification",
   );
-  assert(
-    taskManifest.includes('qa = "bun scripts/validation/run-board.ts qa:board"'),
-    "qa must execute the bounded, observable validation runner",
-  );
-  assert(
-    taskManifest.includes('"qa:board" = ['),
-    "the complete aggregate inventory must stay declared as qa:board",
-  );
-
   const bounds = JSON.parse(read("quality/validation-bounds.json")) as {
     boardTimeoutMs: number;
     childTimeoutMs: number;
@@ -599,7 +603,7 @@ function checkReleaseAutomation(): void {
     {
       name: "drop the Effigy setup action",
       source: release.replace(
-        "      - uses: inflatable-cookie/setup-effigy@987fd556617ea2c3e0ab5cef6b47b250817f50c8 # v1.0.0\n        with:\n          version: \"0.11.0\"\n\n",
+        "      - uses: inflatable-cookie/setup-effigy@987fd556617ea2c3e0ab5cef6b47b250817f50c8 # v1.0.0\n        with:\n          version: \"0.16.0\"\n\n",
         "",
       ),
       expect: /install the reviewed Effigy action/,

@@ -58,8 +58,9 @@ guardrails below stay local.
 
 ## Guardrails
 
-- Never run `*-windowed` conformance selectors locally without explicit
-  operator approval; use the headless `effigy ci:conformance` path.
+- Never run `*-windowed` selectors locally without explicit operator approval.
+  Use `effigy regressions:native` for headless mounted regressions; it uses
+  GPUI’s in-memory platform without a window, focus or activation.
 - Do not edit `.github/workflows/` or run release mutations without explicit
   operator approval. Release follows
   [release](docs/knowledge/contracts/release.md).

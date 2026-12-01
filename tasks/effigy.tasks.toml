@@ -2,24 +2,44 @@
 # No root Cargo.toml on purpose: the crates are independent, so Rust deps are
 # fetched per manifest by the script rather than assuming a workspace at the
 # root.
-"bootstrap:deps" = [
+"bootstrap:deps".visibility = "public"
+"bootstrap:deps".group = "Setup"
+"bootstrap:deps".description = "Install web dependencies and fetch Rust crate dependencies"
+"bootstrap:deps".run = [
   "bun install",
   "bun scripts/bootstrap-rust.ts",
 ]
 
 # Token system
-"tokens:build" = "bun packages/tokens/scripts/build-tokens.ts"
-"check:token-colours" = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node --skipLibCheck node_modules/.bun/bun-types@1.4.5/node_modules/bun-types/index.d.ts packages/tokens/scripts/theme-colours.test.ts"
-"test:token-colours" = "bun test packages/tokens/scripts/theme-colours.test.ts"
-"tokens:contrast" = "bun packages/tokens/scripts/report-contrast.ts"
-"icons:build" = "bun scripts/build-default-icons.ts"
-"audit:icons" = "bun scripts/build-default-icons.ts --check"
+"tokens:build".visibility = "public"
+"tokens:build".group = "Build"
+"tokens:build".description = "Generate shared token artifacts"
+"tokens:build".run = "bun packages/tokens/scripts/build-tokens.ts"
+"check:token-colours".visibility = "internal"
+"check:token-colours".run = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node --skipLibCheck node_modules/.bun/bun-types@1.4.5/node_modules/bun-types/index.d.ts packages/tokens/scripts/theme-colours.test.ts"
+"test:token-colours".visibility = "internal"
+"test:token-colours".run = "bun test packages/tokens/scripts/theme-colours.test.ts"
+"tokens:contrast".visibility = "public"
+"tokens:contrast".group = "Reports"
+"tokens:contrast".description = "Report theme token contrast ratios"
+"tokens:contrast".run = "bun packages/tokens/scripts/report-contrast.ts"
+"icons:build".visibility = "public"
+"icons:build".group = "Build"
+"icons:build".description = "Generate the default icon assets"
+"icons:build".run = "bun scripts/build-default-icons.ts"
+"audit:icons".visibility = "public"
+"audit:icons".group = "Validation"
+"audit:icons".description = "Check generated icon assets for drift"
+"audit:icons".run = "bun scripts/build-default-icons.ts --check"
 # Generated token artifacts are committed so a clean clone packs a complete
 # tarball with no build step. Committing generated source is only safe when
 # something fails if the tree and the generator disagree -- this is that.
 # `--check` also fails on committed files the generator no longer emits
 # (the Svelte/core mirror already deleted those on write; check used not to).
-"audit:tokens" = [
+"audit:tokens".visibility = "public"
+"audit:tokens".group = "Validation"
+"audit:tokens".description = "Check generated tokens and their build tests"
+"audit:tokens".run = [
   { run = "bun packages/tokens/scripts/build-tokens.ts --check" },
   { run = "bun test packages/tokens/scripts/build-tokens.test.ts" },
 ]
@@ -49,7 +69,10 @@
 # no `:cargo` siblings. A tool that runs Cargo itself is an `exec` route
 # (`sh scripts/rust-driver.sh exec --manifest-path … -- <tool>`), which is
 # `oxide exec`. See working-rules.md#validation.
-"ir:build" = [
+"ir:build".visibility = "public"
+"ir:build".group = "Build"
+"ir:build".description = "Generate shared models and preview sources"
+"ir:build".run = [
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --author-shell packages/codegen/fixtures/shell-model.json" },
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --author-specimens packages/codegen/fixtures/specimens-model.json" },
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- packages/codegen/fixtures/synthetic-model.json --out packages/codegen/generated" },
@@ -62,7 +85,10 @@
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- packages/codegen/fixtures/specimens-model.json --out packages/react/preview/src --target specimen-ts" },
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- packages/codegen/fixtures/specimens-model.json --out packages/gpui/preview/src --target specimen-rust" },
 ]
-"ir:check" = [
+"ir:check".visibility = "public"
+"ir:check".group = "Validation"
+"ir:check".description = "Check generated models and preview sources for drift"
+"ir:check".run = [
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --author-shell packages/codegen/fixtures/shell-model.json --check" },
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --author-specimens packages/codegen/fixtures/specimens-model.json --check" },
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- packages/codegen/fixtures/synthetic-model.json --out packages/codegen/generated --check" },
@@ -76,12 +102,18 @@
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- packages/codegen/fixtures/specimens-model.json --out packages/gpui/preview/src --target specimen-rust --check" },
 ]
 
-    "catalogue:build" = [
+    "catalogue:build".visibility = "public"
+    "catalogue:build".group = "Build"
+    "catalogue:build".description = "Generate the preview catalogues"
+    "catalogue:build".run = [
       { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/svelte/preview/src --target catalogue-ts" },
       { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/react/preview/src --target catalogue-ts" },
       { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/gpui/preview/src --target catalogue-rust" },
     ]
-    "catalogue:check" = [
+    "catalogue:check".visibility = "public"
+    "catalogue:check".group = "Validation"
+    "catalogue:check".description = "Check generated preview catalogues for drift"
+    "catalogue:check".run = [
       { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/svelte/preview/src --target catalogue-ts --check" },
       { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/react/preview/src --target catalogue-ts --check" },
       { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/gpui/preview/src --target catalogue-rust --check" },
@@ -106,7 +138,7 @@
 # tokens are accepted and dropped, and the whole target runs.
 # Per-test timeout is the harness `TEST_BOUND` in headless_driver.rs (libtest
 # thread name). A stuck wait fails by name instead of wedging the run.
-"regressions:native" = { run = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/gpui/preview/Cargo.toml --test headless_regressions {args}", env = { POODLE_NUCLEUS_RECEIPT_DIR = "{repo}/target/nucleus-receipts" } }
+"regressions:native" = { visibility = "public", group = "Native", description = "Run the headless mounted GPUI regression tests", run = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/gpui/preview/Cargo.toml --test headless_regressions {args}", env = { POODLE_NUCLEUS_RECEIPT_DIR = "{repo}/target/nucleus-receipts" } }
 # Headless native specimen probe (g15.026): mounts the production GPUI
 # `PreviewRoot` on the in-memory test platform and constructs all 174 portable
 # catalogue routes at 768px, asserting each paints a real specimen card (never
@@ -127,7 +159,8 @@
 # and asserts repeat byte-identity, receipt verification, and that the
 # frontmost application never changed. Needs a macOS window server and Screen
 # Recording permission. Never in qa, ci, or a release gate.
-"capture:gpui-windowed" = "bun packages/gpui/preview/scripts/window-capture-diagnostic.ts"
+"capture:gpui-windowed".visibility = "internal"
+"capture:gpui-windowed".run = "bun packages/gpui/preview/scripts/window-capture-diagnostic.ts"
 # g16.005 inset-shadow evidence — WINDOWED, operator-approved only. The
 # backend paints inset shadow layers itself (crates.io `BoxShadow` has no
 # inset flag), and NOTHING else captures that path: the Button visual
@@ -136,31 +169,54 @@
 # stacked case, and the deferred overlay surface — in one non-activating
 # process, and verifies each receipt's recorded bands against its PNG.
 # Disposable output, no baseline, no comparison.
-"capture:gpui-inset-shadows-windowed" = "bun packages/gpui/preview/scripts/inset-shadow-evidence.ts"
+"capture:gpui-inset-shadows-windowed".visibility = "internal"
+"capture:gpui-inset-shadows-windowed".run = "bun packages/gpui/preview/scripts/inset-shadow-evidence.ts"
 # Preview (documentation site)
 "svelte:build" = "bun run --cwd packages/svelte/preview build"
 # Low-level Vite only. Can start against stale ignored `packages/*/dist`.
 "svelte:run" = "bun run --cwd packages/svelte/preview dev"
 # Public selector: rebuild core + Svelte package, then Vite. Fail-closed.
-"svelte:preview" = [{ task = "svelte:package" }, { task = "svelte:run"}]
+"svelte:preview".visibility = "public"
+"svelte:preview".group = "Development"
+"svelte:preview".description = "Build packages and start the Svelte preview"
+"svelte:preview".run = [{ task = "svelte:package" }, { task = "svelte:run"}]
 "svelte:surface-audit" = "bun packages/svelte/components/scripts/surface-audit.ts"
-"test:svelte-specimen-capture" = "bun packages/svelte/preview/scripts/specimen-capture.test.ts"
-"test:tag-combobox" = "bunx vitest run --project svelte-preview packages/svelte/preview/test/async-tag-combobox.test.ts"
+"test:svelte-specimen-capture".visibility = "internal"
+"test:svelte-specimen-capture".run = "bun packages/svelte/preview/scripts/specimen-capture.test.ts"
+"test:tag-combobox".visibility = "public"
+"test:tag-combobox".group = "Tests"
+"test:tag-combobox".description = "Test asynchronous tag combobox"
+"test:tag-combobox".run = "bunx vitest run --project svelte-preview packages/svelte/preview/test/async-tag-combobox.test.ts"
 
 # React preview (component gallery, mirrors the Svelte preview)
-"react:build" = "bun run --cwd packages/react/preview build"
+"react:build".visibility = "public"
+"react:build".group = "Build"
+"react:build".description = "Build the React preview"
+"react:build".run = "bun run --cwd packages/react/preview build"
 # Low-level Vite only. Can start against stale ignored `packages/*/dist`.
 "react:run" = "bun run --cwd packages/react/preview dev"
 # Public selector: rebuild core + React package, then Vite. Fail-closed.
-"react:preview" = [{ task = "react:package" }, { task = "react:run" }]
+"react:preview".visibility = "public"
+"react:preview".group = "Development"
+"react:preview".description = "Build packages and start the React preview"
+"react:preview".run = [{ task = "react:package" }, { task = "react:run" }]
 "react:docs" = "bun run --cwd packages/react/preview docs:export"
-"react:reports" = "bun run --cwd packages/react/preview reports"
+"react:reports".visibility = "public"
+"react:reports".group = "Reports"
+"react:reports".description = "Generate React preview reports"
+"react:reports".run = "bun run --cwd packages/react/preview reports"
 
 # GPUI native preview (macOS)
-"gpui:build" = "sh scripts/rust-driver.sh build -p poodle-gpui-preview --manifest-path packages/gpui/preview/Cargo.toml"
+"gpui:build".visibility = "public"
+"gpui:build".group = "Build"
+"gpui:build".description = "Build the GPUI native preview"
+"gpui:build".run = "sh scripts/rust-driver.sh build -p poodle-gpui-preview --manifest-path packages/gpui/preview/Cargo.toml"
 "gpui:run" = "sh scripts/rust-driver.sh run -p poodle-gpui-preview --manifest-path packages/gpui/preview/Cargo.toml --bin poodle-preview -- {args}"
 "gpui:test" = "sh scripts/rust-driver.sh test -p poodle-gpui --manifest-path packages/gpui/adapter/Cargo.toml"
-"gpui:preview" = [{ task = "gpui:run" }]
+"gpui:preview".visibility = "public"
+"gpui:preview".group = "Development"
+"gpui:preview".description = "Start the GPUI native preview"
+"gpui:preview".run = [{ task = "gpui:run" }]
 
 # Reports
 "report:parity" = [
@@ -173,12 +229,26 @@
   { run = "bun run --cwd packages/react/preview accessibility:report" },
 ]
 "check:parity-evidence-ledger" = "bun scripts/parity-evidence-ledger.ts"
-"test:parity-evidence-ledger" = "bun test --timeout 120000 scripts/parity-evidence-ledger.test.ts"
-"update:parity-evidence-ledger" = "bun scripts/parity-evidence-ledger.ts --write"
-"test:nucleus-parity-receipts" = "bun test scripts/nucleus-parity-receipts.test.ts"
-"check:gpui-census" = "bun scripts/gpui-functionality-census.ts --check"
-"test:gpui-census" = "bun test --timeout 120000 scripts/gpui-functionality-census.test.ts"
-"update:gpui-census" = "bun scripts/gpui-functionality-census.ts {args}"
+"test:parity-evidence-ledger".visibility = "internal"
+"test:parity-evidence-ledger".run = "bun test --timeout 120000 scripts/parity-evidence-ledger.test.ts"
+"update:parity-evidence-ledger".visibility = "public"
+"update:parity-evidence-ledger".group = "Reports"
+"update:parity-evidence-ledger".description = "Update the cross-runtime parity evidence ledger"
+"update:parity-evidence-ledger".run = "bun scripts/parity-evidence-ledger.ts --write"
+"test:nucleus-parity-receipts".visibility = "internal"
+"test:nucleus-parity-receipts".run = "bun test scripts/nucleus-parity-receipts.test.ts"
+"check:gpui-census".visibility = "public"
+"check:gpui-census".group = "Native"
+"check:gpui-census".description = "Check the GPUI functionality census for drift"
+"check:gpui-census".run = "bun scripts/gpui-functionality-census.ts --check"
+"test:gpui-census".visibility = "public"
+"test:gpui-census".group = "Tests"
+"test:gpui-census".description = "Test GPUI functionality census"
+"test:gpui-census".run = "bun test --timeout 120000 scripts/gpui-functionality-census.test.ts"
+"update:gpui-census".visibility = "public"
+"update:gpui-census".group = "Native"
+"update:gpui-census".description = "Update the GPUI functionality census"
+"update:gpui-census".run = "bun scripts/gpui-functionality-census.ts {args}"
 
 # CI gates — light, ubuntu-only. No native (GPUI) crates, no vite
 # preview builds. The GitHub workflows bootstrap their pinned runtimes and
@@ -196,15 +266,24 @@
 # intermediates, and the consumer keeps its own final outputs. Poodle has no
 # root Cargo.toml, so the lease names the crate the consumer depends on. See
 # working-rules.md#validation.
-"drift:gpui-consumer-identity" = "sh scripts/rust-driver.sh exec --manifest-path packages/gpui/node-backend/Cargo.toml -- bun test/consumer-dual-dependency/run.ts"
+"drift:gpui-consumer-identity".visibility = "public"
+"drift:gpui-consumer-identity".group = "Native"
+"drift:gpui-consumer-identity".description = "Check GPUI dependency identity in a downstream consumer"
+"drift:gpui-consumer-identity".run = "sh scripts/rust-driver.sh exec --manifest-path packages/gpui/node-backend/Cargo.toml -- bun test/consumer-dual-dependency/run.ts"
 # g18.032 / spec 071: changed-range admission and archive certification are
 # separate selectors. The npm certificate runs both and is the only web-release
 # authority; aggregate `qa` stays independent.
 "test:web-candidate" = "bun test test/package-install/web-candidate.test.ts scripts/verify-npm-candidate.test.ts"
-"release:web-admission" = "bun test/package-install/web-admission.ts"
+"release:web-admission".visibility = "public"
+"release:web-admission".group = "Release"
+"release:web-admission".description = "Check changed-range admission for the web release"
+"release:web-admission".run = "bun test/package-install/web-admission.ts"
 # One lockstep version path for the npm packages and every tagged Rust crate.
 # The command refuses targets that do not increase the shared pre-1.0 version.
-"release:bump" = [
+"release:bump".visibility = "public"
+"release:bump".group = "Release"
+"release:bump".description = "Update the lockstep release version and generated sources"
+"release:bump".run = [
   { run = "bun scripts/release-version.ts {args}" },
   { task = "ir:build" },
   { task = "catalogue:build" },
@@ -215,14 +294,20 @@
 # intermediates, and the consumer keeps its own final outputs. Poodle has no
 # root Cargo.toml, so the lease names the crate the consumer depends on. See
 # working-rules.md#validation.
-"release:gpui-consumer" = "sh scripts/rust-driver.sh exec --manifest-path packages/gpui/node-backend/Cargo.toml -- bun scripts/gpui-consumer-smoke.ts"
+"release:gpui-consumer".visibility = "public"
+"release:gpui-consumer".group = "Release"
+"release:gpui-consumer".description = "Verify a GPUI consumer from a local tag"
+"release:gpui-consumer".run = "sh scripts/rust-driver.sh exec --manifest-path packages/gpui/node-backend/Cargo.toml -- bun scripts/gpui-consumer-smoke.ts"
 # Certificate mode builds and packs exactly once and writes the candidate
 # identity manifest into POODLE_WEB_PACK_INSTALL_ARCHIVE_OUT.
-"release:web-archive" = {
+"release:web-archive" = { visibility = "public", group = "Release", description = "Build and certify the web release archives",
   run = "bun test/package-install/web-preview.ts",
   env = { POODLE_WEB_PACK_INSTALL_ARCHIVE_CERTIFICATE = "1" },
 }
-"release:web-certificate" = [
+"release:web-certificate".visibility = "public"
+"release:web-certificate".group = "Release"
+"release:web-certificate".description = "Run web release admission and archive certification"
+"release:web-certificate".run = [
   { task = "release:web-admission" },
   { task = "release:web-archive" },
 ]
@@ -240,7 +325,10 @@
 # release-ops gate rather than repository health. The accepted result is
 # `docs/evidence/releases/g18-027-v040-public-surface-delta.md`; g18.006
 # re-runs it against the candidate and requires no new breaking row.
-"audit:public-surface" = [
+"audit:public-surface".visibility = "public"
+"audit:public-surface".group = "Release"
+"audit:public-surface".description = "Audit the public surface against the frozen release baseline"
+"audit:public-surface".run = [
   { run = "bun test scripts/audit-public-surface-delta.test.ts" },
   { run = "bun scripts/audit-public-surface-delta.ts --base v0.3.0 --head HEAD --summary" },
 ]
@@ -251,7 +339,10 @@
 # resolves core, Svelte and React through their ignored `dist` exports; pulling
 # a new commit leaves those trees stale and nothing in the pull path rebuilds
 # them. `svelte:preview` / `react:preview` rebuild only what their own app needs.
-"web:dist" = [
+"web:dist".visibility = "public"
+"web:dist".group = "Build"
+"web:dist".description = "Build the web package distribution trees"
+"web:dist".run = [
   { task = "svelte:package" },
   { task = "react:package" },
 ]
@@ -280,10 +371,16 @@
 "test:core" = "bun run --cwd packages/core test"
 # Focused shared-core behavior proof for the Listbox composite; keep worker
 # validation narrow instead of running the full core unit suite.
-"test:core-listbox" = "bun test --timeout 120000 packages/core/test/listbox.test.ts"
-"theme-resolver:vectors" = "bun packages/core/test/generate-theme-vectors.ts"
-"test:core-theme-resolver" = "bun test packages/core/test/theme-resolver.test.ts packages/core/test/theme-tokens.test.ts"
-"test:core-icon-geometry-realize" = [
+"test:core-listbox".visibility = "internal"
+"test:core-listbox".run = "bun test --timeout 120000 packages/core/test/listbox.test.ts"
+"theme-resolver:vectors".visibility = "public"
+"theme-resolver:vectors".group = "Maintenance"
+"theme-resolver:vectors".description = "Generate shared theme resolver test vectors"
+"theme-resolver:vectors".run = "bun packages/core/test/generate-theme-vectors.ts"
+"test:core-theme-resolver".visibility = "internal"
+"test:core-theme-resolver".run = "bun test packages/core/test/theme-resolver.test.ts packages/core/test/theme-tokens.test.ts"
+"test:core-icon-geometry-realize".visibility = "internal"
+"test:core-icon-geometry-realize".run = [
   { run = "bun test --timeout 120000 packages/core/test/icon-geometry-realize.test.ts" },
   { run = "bun test --timeout 120000 --test-name-pattern 'geometry realization support is exported for sibling test hosts' scripts/web-distribution/core-build.test.ts" },
 ]
@@ -295,12 +392,19 @@
   { task = "core:build" },
   { run = "bunx vitest run" },
 ]
-"test:web-pack-install" = "bun test/package-install/web-preview.ts"
-"test:web-type-proof" = "bun test test/package-install/type-proof.test.ts"
-"check:web-type-proof" = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node --skipLibCheck node_modules/.bun/bun-types@1.4.5/node_modules/bun-types/index.d.ts test/package-install/type-proof.ts test/package-install/type-proof.test.ts"
-"check:web-pack-install-roster" = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node test/package-install/roster.ts"
+"test:web-pack-install".visibility = "public"
+"test:web-pack-install".group = "Tests"
+"test:web-pack-install".description = "Test packed web packages in a clean consumer"
+"test:web-pack-install".run = "bun test/package-install/web-preview.ts"
+"test:web-type-proof".visibility = "internal"
+"test:web-type-proof".run = "bun test test/package-install/type-proof.test.ts"
+"check:web-type-proof".visibility = "internal"
+"check:web-type-proof".run = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node --skipLibCheck node_modules/.bun/bun-types@1.4.5/node_modules/bun-types/index.d.ts test/package-install/type-proof.ts test/package-install/type-proof.test.ts"
+"check:web-pack-install-roster".visibility = "internal"
+"check:web-pack-install-roster".run = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node test/package-install/roster.ts"
 # Compatibility selector for existing downstream handoffs and historical docs.
-"test:svelte-pack-install" = [{ task = "test:web-pack-install" }]
+"test:svelte-pack-install".visibility = "internal"
+"test:svelte-pack-install".run = [{ task = "test:web-pack-install" }]
 # cargo deny runs through scripts/rust-driver.sh: `oxide deny` locally, `cargo` under
 # GITHUB_ACTIONS=true.
 "audit:security" = [
@@ -322,16 +426,25 @@
 ]
 # Svelte <-> React anatomy parity gate (subset of the vitest run above; also
 # usable standalone). Diffs the poodle-* classes each implementation emits.
-"test:parity" = "bunx vitest run --project parity"
+"test:parity".visibility = "public"
+"test:parity".group = "Tests"
+"test:parity".description = "Test web runtime parity"
+"test:parity".run = "bunx vitest run --project parity"
 # Runtime accessibility sweep (axe-core) over every Svelte component. Runs inside
 # test:components already; A11Y_REPORT=1 lists findings instead of failing.
-"test:a11y" = "bunx vitest run --project a11y"
+"test:a11y".visibility = "public"
+"test:a11y".group = "Tests"
+"test:a11y".description = "Test web accessibility"
+"test:a11y".run = "bunx vitest run --project a11y"
 # g16.111 Nucleus A1: Svelte half of the paired accessibility receipt. The
 # mounted Svelte components resolve `poodle-core/styles/*.css` from the built
 # core dist, so build it first; a fresh worker checkout has no
 # `packages/core/dist` and the suite fails module resolution. Regenerate the
 # committed Svelte snapshots with POODLE_NUCLEUS_A11Y_WRITE=1.
-"test:nucleus-a11y" = [
+"test:nucleus-a11y".visibility = "public"
+"test:nucleus-a11y".group = "Tests"
+"test:nucleus-a11y".description = "Test Nucleus accessibility"
+"test:nucleus-a11y".run = [
   { task = "core:build" },
   { run = "bunx vitest run --project nucleus-a11y" },
 ]
@@ -341,10 +454,19 @@
 # ci:web — ci:visual is the gate, mirroring how ci:native handles the crates.
 # Tiers: smoke (15 components, 1 axis), axis (15 x 12 size/density/contrast axes),
 # sweep (every specimen slug x 2 themes).
-"test:overlay-portal-browser" = "bun test/visual/overlay-portal-probe.ts"
+"test:overlay-portal-browser".visibility = "public"
+"test:overlay-portal-browser".group = "Tests"
+"test:overlay-portal-browser".description = "Test overlay portal browser behavior"
+"test:overlay-portal-browser".run = "bun test/visual/overlay-portal-probe.ts"
 "test:visual" = "bun test/visual/run.ts --tier=axis"
-"test:visual-smoke" = "bun test/visual/run.ts --tier=smoke"
-"test:visual-sweep" = "bun test/visual/run.ts --tier=sweep"
+"test:visual-smoke".visibility = "public"
+"test:visual-smoke".group = "Tests"
+"test:visual-smoke".description = "Test visual smoke tier"
+"test:visual-smoke".run = "bun test/visual/run.ts --tier=smoke"
+"test:visual-sweep".visibility = "public"
+"test:visual-sweep".group = "Tests"
+"test:visual-sweep".description = "Test visual sweep tier"
+"test:visual-sweep".run = "bun test/visual/run.ts --tier=sweep"
 # Planted cases for the shared preview harness (test/visual/session.ts): a file
 # chooser and a dialog are absorbed, and a hung navigation ends at the per-page
 # deadline with a fresh page instead of hanging the run. Needs playwright
@@ -355,7 +477,10 @@
 # ci:web like the visual gate.
 "test:meter-surface-browser-chromium" = "bun test/visual/meter-surface-probe.ts --browser=chromium"
 "test:meter-surface-browser-webkit" = "bun test/visual/meter-surface-probe.ts --browser=webkit"
-"test:meter-surface-browser" = [
+"test:meter-surface-browser".visibility = "public"
+"test:meter-surface-browser".group = "Tests"
+"test:meter-surface-browser".description = "Test meter surface in both browsers"
+"test:meter-surface-browser".run = [
   { task = "test:meter-surface-browser-chromium" },
   { task = "test:meter-surface-browser-webkit" },
 ]
@@ -538,13 +663,22 @@
 ]
 # Reference performance evidence for g14.024 (recorded in the implementation
 # log, not a CI threshold).
-"test:meter-surface-perf" = "bun test/visual/meter-surface-perf.ts"
+"test:meter-surface-perf".visibility = "public"
+"test:meter-surface-perf".group = "Tests"
+"test:meter-surface-perf".description = "Test meter surface performance"
+"test:meter-surface-perf".run = "bun test/visual/meter-surface-perf.ts"
 # Sweep-tier report against the committed parity-debt inventory
 # (test/visual/debt.ts): recorded pairs report as known debt; any other
 # failing pair is a new regression and fails the process. Artifacts land in
 # test/visual/out.
-"visual:report" = "bun test/visual/run.ts --tier=sweep --report"
-"ci:visual" = [
+"visual:report".visibility = "public"
+"visual:report".group = "Reports"
+"visual:report".description = "Generate the web visual comparison report"
+"visual:report".run = "bun test/visual/run.ts --tier=sweep --report"
+"ci:visual".visibility = "public"
+"ci:visual".group = "Validation"
+"ci:visual".description = "Run the visual validation board"
+"ci:visual".run = [
   { task = "test:visual-harness" },
   { task = "test:visual" },
 ]
@@ -558,7 +692,10 @@
 # Metal) and joins ci:native.
 "test:visual-fixtures-inventory" = "bun test test/visual/fixtures/button-visual-inventory.test.ts"
 "test:visual-fixtures-gpui" = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/gpui/preview/Cargo.toml --test visual_fixture_inventory"
-"test:visual-fixtures" = [
+"test:visual-fixtures".visibility = "public"
+"test:visual-fixtures".group = "Tests"
+"test:visual-fixtures".description = "Test web and GPUI visual fixture inventories"
+"test:visual-fixtures".run = [
   { task = "test:visual-fixtures-inventory" },
   { task = "test:visual-fixtures-gpui" },
 ]
@@ -579,7 +716,8 @@
 # The comparator's own unit tests are pure and stay reachable headlessly as
 # `test:visual-comparator`.
 "test:visual-comparator" = "bun test test/visual/button-comparison/compare.test.ts"
-"test:visual-button-comparison-windowed" = [
+"test:visual-button-comparison-windowed".visibility = "internal"
+"test:visual-button-comparison-windowed".run = [
   { task = "test:visual-comparator" },
   { run = "bun test/visual/button-comparison/run.ts" },
 ]
@@ -587,7 +725,10 @@
 # Reads named Poodle controls from a live GPUI AccessKit tree through
 # AXUIElement. Its focus:false window is monitored and never activated; the
 # selector also proves its name audit rejects a planted unnamed control.
-"test:gpui-ax" = "bun packages/gpui/preview/scripts/gpui-ax-audit.ts"
+"test:gpui-ax".visibility = "public"
+"test:gpui-ax".group = "Tests"
+"test:gpui-ax".description = "Test GPUI accessibility"
+"test:gpui-ax".run = "bun packages/gpui/preview/scripts/gpui-ax-audit.ts"
 # Svelte type gate over @inflatable-cookie/poodle-svelte. Driven through the install-smoke consumer
 # because svelte-check needs a tsconfig + a resolved `svelte` — and it type-checks
 # the WHOLE linked component package, not just what the smoke app imports
@@ -649,19 +790,25 @@
 
 # Contract <-> Svelte prop-surface drift. Runs inside docs:lint already; this
 # selector is for standalone/report use (DRIFT_REPORT=1 also lists svelte-only).
-"docs:contract-drift" = "bun packages/svelte/preview/scripts/contract-prop-drift.ts"
+"docs:contract-drift".visibility = "internal"
+"docs:contract-drift".run = "bun packages/svelte/preview/scripts/contract-prop-drift.ts"
 # Svelte <-> React public prop drift gate (g16.095). Standalone selector;
 # runs in docs:check.
-"docs:react-prop-drift" = "bun packages/svelte/preview/scripts/react-prop-drift.ts"
+"docs:react-prop-drift".visibility = "public"
+"docs:react-prop-drift".group = "Documentation"
+"docs:react-prop-drift".description = "Check React props against component contracts"
+"docs:react-prop-drift".run = "bun packages/svelte/preview/scripts/react-prop-drift.ts"
 # Contract <-> Svelte callback-surface drift: every `on*` function-typed prop a
 # component emits must be named in its contract's Callbacks/Events section.
 # contract-prop-drift deliberately skips `on*` props, so before this nothing
 # checked them. Runs inside docs:lint; this selector is for standalone use.
-"docs:callback-drift" = "bun packages/svelte/preview/scripts/contract-callback-drift.ts"
+"docs:callback-drift".visibility = "internal"
+"docs:callback-drift".run = "bun packages/svelte/preview/scripts/contract-callback-drift.ts"
 # Self-referential container queries: an element cannot be matched by its own
 # @container, so such rules resolve against the nearest ancestor instead. Found
 # in 3 of 5 container-query stylesheets (g13-043). Runs inside docs:lint.
-"docs:container-query-drift" = "bun packages/svelte/preview/scripts/container-query-drift.ts"
+"docs:container-query-drift".visibility = "internal"
+"docs:container-query-drift".run = "bun packages/svelte/preview/scripts/container-query-drift.ts"
 # React gallery specimen coverage. specimen-map.ts already asserts this, but by
 # throwing at module load — which only happens in a browser. ci:web builds the
 # React preview and never runs it, so on 2026-08-13 the gallery shipped fatally
@@ -678,29 +825,38 @@
 "docs:capability-drift" = "bun packages/svelte/preview/scripts/capability-drift.ts"
 # Contract <-> poodle-specs drift. Also runs inside docs:lint; this selector is
 # for standalone/report use (DRIFT_REPORT=1 lists gaps without failing).
-"docs:spec-drift" = "bun packages/svelte/preview/scripts/contract-spec-drift.ts"
+"docs:spec-drift".visibility = "internal"
+"docs:spec-drift".run = "bun packages/svelte/preview/scripts/contract-spec-drift.ts"
 # Focus-ring radius drift (g13.037): a :focus-visible outline must land on an
 # element the corpus gives a border-radius, or the ring renders square. The
 # baseline holds rings that are square by intent, each with a reason. Also runs
 # inside docs:lint; this selector is for standalone/report use.
-"docs:focus-ring-drift" = "bun packages/svelte/preview/scripts/focus-ring-drift.ts"
+"docs:focus-ring-drift".visibility = "internal"
+"docs:focus-ring-drift".run = "bun packages/svelte/preview/scripts/focus-ring-drift.ts"
 # Contract <-> implementation value-domain drift: compares the permitted value
 # set of each enumerated prop (contract union vs Svelte types.ts vs the
 # poodle-specs enum). Ratcheted inventory (g16.107): known findings stay
 # listed; new or stale keys fail. Clearing the backlog is contract work, not
 # this hygiene lane. Lives on `docs:check`.
-"docs:value-domain-drift" = "bun packages/svelte/preview/scripts/contract-value-domain-drift.ts"
+"docs:value-domain-drift".visibility = "public"
+"docs:value-domain-drift".group = "Documentation"
+"docs:value-domain-drift".description = "Check component value domains against contracts"
+"docs:value-domain-drift".run = "bun packages/svelte/preview/scripts/contract-value-domain-drift.ts"
 # Machine-shape drift (g13.047 R5): every machine present in both runtimes must
 # be pinned by a shared vector both harnesses run, and every transition must
 # follow the documented shape (g11.002). Twenty live findings need machine or
 # vector work to clear, which is out of g16.107's validation-hygiene boundary.
 # Advisory: not a board gate. The conformance vectors themselves run in
 # test:core and test:contracts.
-"advisory:machine-shape-drift" = "bun packages/svelte/preview/scripts/machine-shape-drift.ts"
+"advisory:machine-shape-drift".visibility = "internal"
+"advisory:machine-shape-drift".run = "bun packages/svelte/preview/scripts/machine-shape-drift.ts"
 # A GPUI component that accepts a handler must use it. `Stepper` stored two and
 # attached neither — the builders type-checked and nothing happened when you
 # clicked. Runs in ci:native.
-"drift:handlers" = "bun packages/gpui/preview/scripts/dead-handler-drift.ts"
+"drift:handlers".visibility = "public"
+"drift:handlers".group = "Native"
+"drift:handlers".description = "Check GPUI handlers for dead wiring"
+"drift:handlers".run = "bun packages/gpui/preview/scripts/dead-handler-drift.ts"
 # The other direction, and the rule `drift:clicks` used to cover from the far
 # end: a contract that documents events must have somewhere to send them. An
 # AlertDialog rendering Confirm and Cancel that no host can wire looks finished
@@ -725,7 +881,10 @@
 # class they render. Without that import the class is a no-op (the
 # UiPresentationProvider `display: contents` case). Planted missing-import
 # coverage lives beside the gate.
-"drift:react-stylesheets" = [
+"drift:react-stylesheets".visibility = "public"
+"drift:react-stylesheets".group = "Validation"
+"drift:react-stylesheets".description = "Check React component stylesheet imports"
+"drift:react-stylesheets".run = [
   { run = "bun scripts/check-react-stylesheet-imports.ts" },
   { run = "bun test scripts/check-react-stylesheet-imports.test.ts" },
 ]
@@ -745,17 +904,28 @@
   { run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/tokens/Cargo.toml" },
   { run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/node/Cargo.toml" },
 ]
-"check:backend-neutral" = "sh scripts/check-backend-neutral.sh"
+"check:backend-neutral".visibility = "public"
+"check:backend-neutral".group = "Validation"
+"check:backend-neutral".description = "Check the renderer-neutral backend boundary"
+"check:backend-neutral".run = "sh scripts/check-backend-neutral.sh"
 "test:specimens" = "sh scripts/rust-driver.sh test --manifest-path packages/specimens/Cargo.toml {args}"
-"check:render" = "sh scripts/rust-driver.sh check --manifest-path packages/render/Cargo.toml"
+"check:render".visibility = "internal"
+"check:render".run = "sh scripts/rust-driver.sh check --manifest-path packages/render/Cargo.toml"
 "test:render" = "sh scripts/rust-driver.sh test --manifest-path packages/render/Cargo.toml"
 # Listbox's Rust machine mirror has an isolated contract suite so native task
 # validation does not need to run the unrelated contract crates above.
-"test:headless-listbox" = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/contracts/headless/Cargo.toml listbox::tests"
-"test:headless-conformance" = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/headless/Cargo.toml --test conformance"
-"test:headless-theme-resolver" = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/headless/Cargo.toml --test theme_resolver_conformance"
-"check:headless-theme-resolver" = "sh scripts/rust-driver.sh check --manifest-path packages/contracts/headless/Cargo.toml"
-"test:listbox-spec" = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/contracts/components/Cargo.toml listbox::tests"
+"test:headless-listbox".visibility = "internal"
+"test:headless-listbox".run = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/contracts/headless/Cargo.toml listbox::tests"
+"test:headless-conformance".visibility = "public"
+"test:headless-conformance".group = "Tests"
+"test:headless-conformance".description = "Test headless conformance"
+"test:headless-conformance".run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/headless/Cargo.toml --test conformance"
+"test:headless-theme-resolver".visibility = "internal"
+"test:headless-theme-resolver".run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/headless/Cargo.toml --test theme_resolver_conformance"
+"check:headless-theme-resolver".visibility = "internal"
+"check:headless-theme-resolver".run = "sh scripts/rust-driver.sh check --manifest-path packages/contracts/headless/Cargo.toml"
+"test:listbox-spec".visibility = "internal"
+"test:listbox-spec".run = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/contracts/components/Cargo.toml listbox::tests"
 # poodle#200 / i-362ac535a6740c52e0bf43d372882f72: compile every headless
 # GPUI preview integration target plus the GPUI adapter, node-backend and
 # render tests on each Rust PR. Name preview integration targets explicitly:
@@ -783,7 +953,10 @@
 "gate:snapshot" = "bun scripts/gate-tree-guard.ts --snapshot"
 "gate:clean" = "bun scripts/gate-tree-guard.ts --compare"
 
-"ci:web" = [
+"ci:web".visibility = "public"
+"ci:web".group = "Validation"
+"ci:web".description = "Run the web pull request CI lane"
+"ci:web".run = [
   { task = "gate:snapshot" },
   # g18.032: release-authority and candidate-admission laws run in required PR
   # CI, so a broken classifier or workflow drift fails the exact head.
@@ -851,9 +1024,15 @@
   { task = "report:accessibility" },
   { task = "gate:clean" },
 ]
-"test:codegen" = "sh scripts/rust-driver.sh test --manifest-path packages/codegen/Cargo.toml {args}"
+"test:codegen".visibility = "public"
+"test:codegen".group = "Tests"
+"test:codegen".description = "Test code generation"
+"test:codegen".run = "sh scripts/rust-driver.sh test --manifest-path packages/codegen/Cargo.toml {args}"
 # Planted GENERATOR_VERSION restamp; ir:check is the committed-tree gate on ci:rust.
-"test:codegen-stamp" = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/codegen/Cargo.toml --test emission check_detects_stale_generator_version_stamp -- --exact"
+"test:codegen-stamp".visibility = "public"
+"test:codegen-stamp".group = "Tests"
+"test:codegen-stamp".description = "Test detection of a stale generator version stamp"
+"test:codegen-stamp".run = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/codegen/Cargo.toml --test emission check_detects_stale_generator_version_stamp -- --exact"
 # poodle#072: the rustfmt gate over every Poodle Rust crate. `cargo fmt` cannot
 # be the gate: there is no root workspace, and stable rustfmt has no per-path
 # exclusion (`ignore` in rustfmt.toml is nightly-only), while rustfmt recurses
@@ -880,13 +1059,19 @@
 # self-test; identical result under macOS sh and dash. First run on a
 # component-less toolchain adds a one-time `rustup component add rustfmt`
 # download.
-"check:rustfmt" = [
+"check:rustfmt".visibility = "public"
+"check:rustfmt".group = "Validation"
+"check:rustfmt".description = "Check formatting across Rust crates"
+"check:rustfmt".run = [
   { run = "sh scripts/check-rustfmt.sh" },
   { run = "sh scripts/check-rustfmt.sh --self-test" },
 ]
 # ir:check / catalogue:check need cargo; they stay off ci:web. A GENERATOR_VERSION
 # restamp that is not regenerated used to pass every board Queue runs.
-"ci:rust" = [
+"ci:rust".visibility = "public"
+"ci:rust".group = "Validation"
+"ci:rust".description = "Run the Rust pull request CI lane"
+"ci:rust".run = [
   { task = "test:contracts" },
   { task = "test:specimens" },
   { task = "check:gpui-render-test-targets" },
@@ -895,7 +1080,10 @@
   { task = "catalogue:check" },
   { task = "check:rustfmt" },
 ]
-"ci" = [
+"ci".visibility = "public"
+"ci".group = "Validation"
+"ci".description = "Run the local web and Rust CI lanes and shell build"
+"ci".run = [
   { task = "ci:web" },
   { task = "ci:rust" },
   # poodle#233: the shell build runs at milestone QA (ci:fresh), not on the PR lanes.
@@ -906,7 +1094,10 @@
 # `packageManager`, whatever Bun the host PATH provides. Hydration is JS only;
 # cargo test fetches the contract crates. Do not compose bootstrap:deps (native
 # crate fetch) or native/windowed/release selectors.
-"ci:fresh" = "bun scripts/validation/fresh.ts"
+"ci:fresh".visibility = "public"
+"ci:fresh".group = "Validation"
+"ci:fresh".description = "Run CI from a frozen install with the pinned Bun version"
+"ci:fresh".run = "bun scripts/validation/fresh.ts"
 
 # Native compile-rot check (macOS: gpui pulls metal). The preview is the only
 # GPUI crate that needs a live window; since g12.019 the components themselves
@@ -915,9 +1106,16 @@
 # The bin unit tests join them so contract-doc drift in the native usage-docs
 # surface cannot land with the board green.
 # The native pixel gate was removed (poodle#233): nothing compares GPUI pixels.
-"test:gpui-node-backend" = "sh scripts/rust-driver.sh test --manifest-path packages/gpui/node-backend/Cargo.toml {args}"
-"check:gpui-node-backend" = "sh scripts/rust-driver.sh check --tests --manifest-path packages/gpui/node-backend/Cargo.toml"
-"check:gpui" = [
+"test:gpui-node-backend".visibility = "public"
+"test:gpui-node-backend".group = "Tests"
+"test:gpui-node-backend".description = "Run the GPUI node backend tests"
+"test:gpui-node-backend".run = "sh scripts/rust-driver.sh test --manifest-path packages/gpui/node-backend/Cargo.toml {args}"
+"check:gpui-node-backend".visibility = "internal"
+"check:gpui-node-backend".run = "sh scripts/rust-driver.sh check --tests --manifest-path packages/gpui/node-backend/Cargo.toml"
+"check:gpui".visibility = "public"
+"check:gpui".group = "Native"
+"check:gpui".description = "Check and test the GPUI preview and renderer"
+"check:gpui".run = [
   { run = "sh scripts/rust-driver.sh check -p poodle-gpui-preview --manifest-path packages/gpui/preview/Cargo.toml" },
   { task = "test:gpui-preview" },
   { task = "test:render" },
@@ -931,7 +1129,10 @@
 # keeping every bin unit test on one selector instead of a filter list that
 # new modules would silently escape. Runtime recorded 2026-09-30 (warm
 # checkout): 8s wall, 1.6s of test time.
-"test:gpui-preview" = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/gpui/preview/Cargo.toml --bin poodle-preview"
+"test:gpui-preview".visibility = "public"
+"test:gpui-preview".group = "Tests"
+"test:gpui-preview".description = "Run headless GPUI preview unit tests"
+"test:gpui-preview".run = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/gpui/preview/Cargo.toml --bin poodle-preview"
 # The native presentation cascade (architecture 010, g15.043): component specs
 # keep size/density omission, public renderers take RenderContext rather than
 # a bare ThemeProvider, and the GPUI preview never regains a passthrough or
@@ -966,24 +1167,45 @@
 ]
 
 # Documentation
-"docs:lint" = [
+"docs:lint".visibility = "public"
+"docs:lint".group = "Documentation"
+"docs:lint".description = "Check documentation contracts and workspace locks"
+"docs:lint".run = [
   { run = "bun run --cwd packages/svelte/preview docs:lint" },
   { task = "lock:workspaces-check" },
 ]
 "lock:workspaces-check" = "bun scripts/workspace-lock.ts --check"
-"lock:workspaces-refresh" = "bun scripts/workspace-lock.ts --refresh"
-"docs:dev" = [{ task = "svelte:preview" }]
-"docs:build" = [{ task = "svelte:build" }]
+"lock:workspaces-refresh".visibility = "public"
+"lock:workspaces-refresh".group = "Maintenance"
+"lock:workspaces-refresh".description = "Refresh the workspace lock inventory"
+"lock:workspaces-refresh".run = "bun scripts/workspace-lock.ts --refresh"
+"docs:dev".visibility = "public"
+"docs:dev".group = "Documentation"
+"docs:dev".description = "Start the Svelte documentation preview"
+"docs:dev".run = [{ task = "svelte:preview" }]
+"docs:build".visibility = "public"
+"docs:build".group = "Documentation"
+"docs:build".description = "Build the documentation preview"
+"docs:build".run = [{ task = "svelte:build" }]
 # Regenerate the installable Svelte implementer skill's searchable reference
 # from contracts, public package exports and the preview manifest. docs:lint
 # fails when the committed reference drifts.
-"skill:reference" = "bun packages/svelte/preview/scripts/build-skill-reference.ts"
+"skill:reference".visibility = "public"
+"skill:reference".group = "Maintenance"
+"skill:reference".description = "Regenerate the Svelte implementer skill reference"
+"skill:reference".run = "bun packages/svelte/preview/scripts/build-skill-reference.ts"
 # Guide snippets must compile against the live poodle-svelte surface
 # (g16.108): every fenced ```svelte block in docs/guides/*.md is checked in
 # a throwaway project. Needs network/cache for its first bun install.
-"docs:snippet-check" = "bun packages/svelte/preview/scripts/docs-snippet-check.ts"
+"docs:snippet-check".visibility = "public"
+"docs:snippet-check".group = "Documentation"
+"docs:snippet-check".description = "Check Svelte guide snippets against the live API"
+"docs:snippet-check".run = "bun packages/svelte/preview/scripts/docs-snippet-check.ts"
 "docs:deps-preflight" = "bun scripts/docs-deps-preflight.ts"
-"docs:check" = [
+"docs:check".visibility = "public"
+"docs:check".group = "Documentation"
+"docs:check".description = "Build and check documentation and contract evidence"
+"docs:check".run = [
   { task = "docs:deps-preflight" },
   { task = "gate:snapshot" },
   { task = "core:build" },
@@ -1007,7 +1229,10 @@
 ]
 
 # Cheap orientation for `effigy doctor`. Never alias health to the full board.
-health = [
+health.visibility = "public"
+health.group = "Validation"
+health.description = "Run the repository health checks"
+health.run = [
   { task = "core:build" },
   { task = "svelte:package" },
   { task = "react:package" },
@@ -1022,8 +1247,12 @@ health = [
 # executes it through the bounded, observable validation runner, which emits a
 # start/completion/elapsed line per owned unit, deduplicates transitive repeats
 # and hard-stops at fifteen minutes.
-qa = "bun scripts/validation/run-board.ts qa:board"
-"qa:board" = [
+qa.visibility = "public"
+qa.group = "Validation"
+qa.description = "Run the full headless repository board"
+qa.run = "bun scripts/validation/run-board.ts qa:board"
+"qa:board".visibility = "internal"
+"qa:board".run = [
   { task = "test:shell-build" },
   { task = "check:release-automation" },
   { task = "ci" },
@@ -1040,16 +1269,24 @@ qa = "bun scripts/validation/run-board.ts qa:board"
   { task = "test:menu-cascade-geometry-chromium" },
   { task = "test:menu-cascade-geometry-webkit" },
 ]
-"test:menu-components" = "bunx vitest run packages/svelte/components/test/Menu.test.ts packages/svelte/components/test/ContextMenu.test.ts packages/react/components/test/Menu.test.tsx packages/react/components/test/ContextMenu.test.tsx --testTimeout 15000 --teardownTimeout 5000"
-"test:menu-react-components" = "bunx vitest run packages/react/components/test/Menu.test.tsx packages/react/components/test/ContextMenu.test.tsx --testTimeout 15000 --teardownTimeout 5000"
+"test:menu-components".visibility = "public"
+"test:menu-components".group = "Tests"
+"test:menu-components".description = "Test Svelte and React menu components"
+"test:menu-components".run = "bunx vitest run packages/svelte/components/test/Menu.test.ts packages/svelte/components/test/ContextMenu.test.ts packages/react/components/test/Menu.test.tsx packages/react/components/test/ContextMenu.test.tsx --testTimeout 15000 --teardownTimeout 5000"
+"test:menu-react-components".visibility = "internal"
+"test:menu-react-components".run = "bunx vitest run packages/react/components/test/Menu.test.tsx packages/react/components/test/ContextMenu.test.tsx --testTimeout 15000 --teardownTimeout 5000"
 
 # Milestone QA: every one-off browser probe under test/, one at a time. Needs
 # playwright browsers and built web dists (`effigy web:dist`); stays out of
 # ci:web. The shared boot is test/browser-probe. Every member runs, one engine
 # at a time, even after a failure; the run then fails if any of them did. A
 # plain task list would stop at the first failure.
-"probes:browser" = "bun test/browser-probe/run-all.ts probes:browser:members"
-"probes:browser:members" = [
+"probes:browser".visibility = "public"
+"probes:browser".group = "Validation"
+"probes:browser".description = "Run the browser probe board across both engines"
+"probes:browser".run = "bun test/browser-probe/run-all.ts probes:browser:members"
+"probes:browser:members".visibility = "internal"
+"probes:browser:members".run = [
   { task = "test:markdown-editor-preview-scroll" },
   { task = "test:motion-policy-browser" },
   { task = "test:block-slider-hit" },
