@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -9,10 +16,7 @@ import { findRepoRoot } from "./core-build";
 import { sha256File } from "./hash";
 import { readReceipt } from "./receipt";
 import { assertReactManifest, buildReact } from "./react-build";
-import {
-  REACT_PACKAGE_DIR,
-  reactPublicFiles,
-} from "./shell-contract";
+import { REACT_PACKAGE_DIR, reactPublicFiles } from "./shell-contract";
 
 const repoRoot = findRepoRoot();
 const reactRoot = join(repoRoot, REACT_PACKAGE_DIR);
@@ -87,9 +91,14 @@ void size;
 describe("React compiled distribution", () => {
   test("frozen exports stay private and match spec 070", () => {
     const { frozenNames } = readWebPackageRoster(repoRoot);
-    const { exports }: { exports: Record<string, unknown> } = JSON.parse(
-      readFileSync(join(reactRoot, "package.json"), "utf8"),
-    );
+    const rawManifest: unknown = JSON.parse(readFileSync(join(reactRoot, "package.json"), "utf8"));
+    const exports =
+      typeof rawManifest === "object" && rawManifest !== null && "exports" in rawManifest
+        ? rawManifest.exports
+        : undefined;
+    if (typeof exports !== "object" || exports === null) {
+      throw new Error("Expected React package.json exports object");
+    }
     for (const name of frozenNames) {
       expect(Object.hasOwn(exports, `./${name}`), name).toBe(true);
     }
@@ -118,8 +127,12 @@ describe("React compiled distribution", () => {
     expect(readFileSync(join(reactRoot, "dist/index.d.ts"), "utf8")).not.toMatch(
       /\bAgentPlanRecord\b/,
     );
-    expect(readFileSync(join(reactRoot, "dist/index.d.ts"), "utf8")).not.toContain("AgentTranscript");
-    expect(readFileSync(join(reactRoot, "dist/index.d.ts"), "utf8")).not.toContain("MarkdownEditor");
+    expect(readFileSync(join(reactRoot, "dist/index.d.ts"), "utf8")).not.toContain(
+      "AgentTranscript",
+    );
+    expect(readFileSync(join(reactRoot, "dist/index.d.ts"), "utf8")).not.toContain(
+      "MarkdownEditor",
+    );
     const markdownDts = readFileSync(join(reactRoot, "dist/markdown.d.ts"), "utf8");
     expect(markdownDts).toContain("AgentMessage");
     expect(markdownDts).toMatch(/\bAgentPlan\b/);

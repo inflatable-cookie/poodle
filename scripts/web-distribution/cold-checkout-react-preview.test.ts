@@ -49,7 +49,7 @@ let coldRoot: string | undefined;
 
 function run(
   command: string,
-  args: string[],
+  args: Array<string>,
   cwd: string,
   timeout = CHECKOUT_STEP_MS,
 ): ReturnType<typeof spawnSync> {
@@ -63,7 +63,7 @@ function run(
 
 function runProcessGroup(
   command: string,
-  args: string[],
+  args: Array<string>,
   cwd: string,
   timeout: number,
 ): Promise<{ status: number | null; stdout: string; stderr: string; timedOut: boolean }> {
@@ -72,7 +72,6 @@ function runProcessGroup(
     let timedOut = false;
     let stdout = "";
     let stderr = "";
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const child = spawn(command, args, {
       cwd,
       env: childEnv,
@@ -80,12 +79,14 @@ function runProcessGroup(
       detached: true,
     });
     const finish = (status: number | null) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
-      if (timer !== undefined) clearTimeout(timer);
+      clearTimeout(timer);
       resolve({ status, stdout, stderr, timedOut });
     };
-    timer = setTimeout(() => {
+    const timer = setTimeout(() => {
       timedOut = true;
       if (child.pid !== undefined) {
         try {
@@ -98,7 +99,7 @@ function runProcessGroup(
           }
         }
       }
-      setTimeout(() => finish(null), 2_000);
+      setTimeout(() => finish(null), 2000);
     }, timeout);
     child.stdout?.setEncoding("utf8");
     child.stderr?.setEncoding("utf8");
@@ -117,12 +118,19 @@ function runProcessGroup(
 }
 
 function copyWorkspaceNodeModules(fromRoot: string, toRoot: string): void {
-  const manifest = JSON.parse(readFileSync(join(fromRoot, "package.json"), "utf8")) as {
-    workspaces?: string[];
-  };
-  for (const rel of manifest.workspaces ?? []) {
+  const manifest: unknown = JSON.parse(readFileSync(join(fromRoot, "package.json"), "utf8"));
+  const workspaces =
+    typeof manifest === "object" &&
+    manifest !== null &&
+    "workspaces" in manifest &&
+    Array.isArray(manifest.workspaces)
+      ? manifest.workspaces.filter((item): item is string => typeof item === "string")
+      : [];
+  for (const rel of workspaces) {
     const source = join(fromRoot, rel, "node_modules");
-    if (!existsSync(source)) continue;
+    if (!existsSync(source)) {
+      continue;
+    }
     const dest = join(toRoot, rel, "node_modules");
     mkdirSync(dirname(dest), { recursive: true });
     // `cp -a` keeps relative workspace links (e.g. poodle-react ->
@@ -138,7 +146,12 @@ function copyWorkspaceNodeModules(fromRoot: string, toRoot: string): void {
 function createColdCheckout(): string {
   const parent = mkdtempSync(join(tmpdir(), "poodle-cold-web-"));
   const root = join(parent, "checkout");
-  const added = run("git", ["worktree", "add", "--detach", root, "HEAD"], repoRoot, CHECKOUT_STEP_MS);
+  const added = run(
+    "git",
+    ["worktree", "add", "--detach", root, "HEAD"],
+    repoRoot,
+    CHECKOUT_STEP_MS,
+  );
   if (added.status !== 0) {
     throw new Error(`git worktree add failed: ${added.stderr}${added.stdout}`);
   }
@@ -149,7 +162,12 @@ function createColdCheckout(): string {
   if (!existsSync(coreDist)) {
     throw new Error("packages/core/dist missing; run core:build before this proof");
   }
-  const copiedCore = run("cp", ["-a", coreDist, join(root, "packages/core/dist")], repoRoot, CORE_DIST_COPY_MS);
+  const copiedCore = run(
+    "cp",
+    ["-a", coreDist, join(root, "packages/core/dist")],
+    repoRoot,
+    CORE_DIST_COPY_MS,
+  );
   if (copiedCore.status !== 0) {
     throw new Error(`cp core dist failed: ${copiedCore.stderr}`);
   }
@@ -162,10 +180,12 @@ function removeColdCheckout(root: string): void {
   rmSync(dirname(root), { recursive: true, force: true });
 }
 
-function ciWebSequence(toml: string): string[] {
+function ciWebSequence(toml: string): Array<string> {
   const node = parseTaskGraph(toml).get("ci:web");
-  if (node?.kind !== "composite") throw new Error("ci:web sequence missing");
-  return node.steps.flatMap((step) => step.kind === "task" ? [step.task] : []);
+  if (node?.kind !== "composite") {
+    throw new Error("ci:web sequence missing");
+  }
+  return node.steps.flatMap((step) => (step.kind === "task" ? [step.task] : []));
 }
 
 async function runColdSuites(cwd: string): Promise<{ status: number | null; output: string }> {
@@ -174,10 +194,17 @@ async function runColdSuites(cwd: string): Promise<{ status: number | null; outp
   // include runs — including suites that import `lucide-static/icon-nodes.json`
   // through the root `node_modules` symlink.
   const vitest = join(cwd, "node_modules", ".bin", "vitest");
-  const result = await runProcessGroup(vitest, ["run", "--project", "react-preview", ...COLD_SUITES], cwd, VITEST_CHILD_MS);
+  const result = await runProcessGroup(
+    vitest,
+    ["run", "--project", "react-preview", ...COLD_SUITES],
+    cwd,
+    VITEST_CHILD_MS,
+  );
   const output = `${result.stdout}\n${result.stderr}`;
   if (result.timedOut) {
-    throw new Error(`vitest exceeded ${VITEST_CHILD_MS}ms and was killed with its process group\n${output}`);
+    throw new Error(
+      `vitest exceeded ${VITEST_CHILD_MS}ms and was killed with its process group\n${output}`,
+    );
   }
   return {
     status: result.status,

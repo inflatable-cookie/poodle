@@ -19,9 +19,8 @@ import {
   validateCapabilityManifest,
   validateCensusDoc,
   validateReceiptPackageVersion,
-  type CensusDoc,
-  type ManifestEntry,
 } from "./gpui-functionality-census";
+import type { CensusDoc, ManifestEntry } from "./gpui-functionality-census";
 
 const axes = [...CENSUS_AXES];
 const repositoryRoot = path.resolve(import.meta.dir, "..");
@@ -42,7 +41,7 @@ function censusDoc(): CensusDoc {
   const census: Omit<CensusDoc, "manifest"> = JSON.parse(
     readFileSync(path.join(repositoryRoot, CENSUS_JSON_PATH), "utf8"),
   );
-  const { entries }: { entries: ManifestEntry[] } = JSON.parse(
+  const { entries }: { entries: Array<ManifestEntry> } = JSON.parse(
     readFileSync(path.join(repositoryRoot, MANIFEST_PATH), "utf8"),
   );
   return { ...census, manifest: entries };
@@ -55,8 +54,12 @@ describe("g18.001 census oracles", () => {
 
   it("denominator oracle: rejects a duplicated component row", () => {
     const doc = censusDoc();
-    doc.rows.push({ ...doc.rows[0] });
-    expect(() => validateCensusDoc(doc)).toThrow(`Census duplicates ${doc.rows[0].component}.`);
+    const first = doc.rows[0];
+    if (!first) {
+      throw new Error("Expected at least one census row.");
+    }
+    doc.rows.push({ ...first });
+    expect(() => validateCensusDoc(doc)).toThrow(`Census duplicates ${first.component}.`);
   });
 
   it("denominator oracle: rejects a dropped portable Listbox row", () => {
@@ -76,7 +79,10 @@ describe("g18.001 census oracles", () => {
   });
 
   it("test-body oracle: appended test docs stay outside the previous body", () => {
-    const body = extractTestBody(repositoryRoot, "toast_stack_action_removal_hands_focus_on_or_leaves_it_alone");
+    const body = extractTestBody(
+      repositoryRoot,
+      "toast_stack_action_removal_hands_focus_on_or_leaves_it_alone",
+    );
     expect(body).toBeDefined();
     expect(body!.trimEnd().endsWith("\n}")).toBe(true);
     expect(body).not.toContain("Spinner parity against the Svelte contract");
@@ -119,7 +125,7 @@ describe("g18.001 census oracles", () => {
     const body = [
       "fn button_node_shape() {",
       "  let node = poodle_render::button(&spec, &ctx, None);",
-      "  assert_eq!(node.id, Some(\"x\".into()));",
+      '  assert_eq!(node.id, Some("x".into()));',
       "}",
     ].join("\n");
     const admission = admitTestAxes(body);
@@ -128,7 +134,10 @@ describe("g18.001 census oracles", () => {
   });
 
   it("production-mount oracle: imported node-compat components mount through the renderer", () => {
-    const source = readFileSync(path.join(repositoryRoot, "packages/gpui/preview/tests/headless_regressions.rs"), "utf8");
+    const source = readFileSync(
+      path.join(repositoryRoot, "packages/gpui/preview/tests/headless_regressions.rs"),
+      "utf8",
+    );
     const cases = [
       "gpui_mounted_selection_summary_split_actions_and_accessible_names",
       "gpui_mounted_nav_card_link_button_actions_and_accessibility",
@@ -151,7 +160,8 @@ describe("g18.001 census oracles", () => {
       notApplicable: [
         {
           axis: "keyboard_focus",
-          reason: "No native accessibility tree on gpui 0.2.2, so keyboard and focus are not applicable (A2 hold).",
+          reason:
+            "No native accessibility tree on gpui 0.2.2, so keyboard and focus are not applicable (A2 hold).",
           contractRef: "docs/contracts/003-native-accessibility.md#A2",
         },
         {
@@ -186,13 +196,18 @@ describe("g18.001 census oracles", () => {
 
   it("overclaim oracle: construction language can never read as functional completion", () => {
     const doc = censusDoc();
-    doc.crossRuntime.constructionClaim = "Every portable route constructs, so the catalogue is fully functional.";
+    doc.crossRuntime.constructionClaim =
+      "Every portable route constructs, so the catalogue is fully functional.";
     expect(() => validateCensusDoc(doc)).toThrow(/Census cross-runtime summary overclaims/);
   });
 
   it("overclaim oracle: holds stay off every axis except accessibility", () => {
     const doc = censusDoc();
-    doc.rows[0].holds = [
+    const first = doc.rows[0];
+    if (!first) {
+      throw new Error("Expected at least one census row.");
+    }
+    first.holds = [
       {
         axis: "keyboard_focus",
         kind: "A2-platform-hold",
@@ -213,16 +228,20 @@ describe("g18.001 census oracles", () => {
     expect(deriveLiveA2Clearances(passed, ["Button", "Slider"])).toEqual(new Set(["Slider"]));
     expect(() =>
       deriveLiveA2Clearances(
-        { ...passed, plantedUnnamedControl: { outcome: "failed" }, a2ClearedComponents: ["Slider"] },
+        {
+          ...passed,
+          plantedUnnamedControl: { outcome: "failed" },
+          a2ClearedComponents: ["Slider"],
+        },
         ["Button", "Slider"],
       ),
     ).toThrow(/both tree assertions/);
     expect(() => deriveLiveA2Clearances(passed, ["Button"])).toThrow(/non-portable or unknown/);
     expect(() =>
-      deriveLiveA2Clearances(
-        { ...passed, outcome: "blocked", a2ClearedComponents: ["Slider"] },
-        ["Button", "Slider"],
-      ),
+      deriveLiveA2Clearances({ ...passed, outcome: "blocked", a2ClearedComponents: ["Slider"] }, [
+        "Button",
+        "Slider",
+      ]),
     ).toThrow(/blocked live platform proof/);
   });
 
@@ -324,7 +343,14 @@ describe("g18.031 census release provenance", () => {
       test: "a_mounted_button_carries_its_controls_target",
       command: "effigy regressions:native",
       axes: ["semantic"],
-      signals: { semantic: ["assert"], events: [], pointer: [], keyboard_focus: [], accessibility: [], visual: [] },
+      signals: {
+        semantic: ["assert"],
+        events: [],
+        pointer: [],
+        keyboard_focus: [],
+        accessibility: [],
+        visual: [],
+      },
       driver: "HeadlessDriver::new",
       renderer: "poodle_render::button",
       packageVersion: version,
@@ -333,18 +359,32 @@ describe("g18.031 census release provenance", () => {
       runId: "planted-run",
       bodySha256: "0".repeat(64),
     });
-    const receipt = JSON.parse(content) as { schema?: string; package_version?: string };
-    expect(receipt.schema).toBe(RECEIPT_SCHEMA);
-    expect(receipt.package_version).toBe("0.4.0");
+    const receipt: unknown = JSON.parse(content);
+    expect(
+      typeof receipt === "object" && receipt !== null && "schema" in receipt
+        ? receipt.schema
+        : undefined,
+    ).toBe(RECEIPT_SCHEMA);
+    expect(
+      typeof receipt === "object" && receipt !== null && "package_version" in receipt
+        ? receipt.package_version
+        : undefined,
+    ).toBe("0.4.0");
   });
 
   it("fail-closed law: missing, duplicate, and malformed versions are rejected", () => {
-    expect(() => parsePreviewPackageVersion('[package]\nname = "poodle-gpui-preview"\n')).toThrow(/one version/i);
+    expect(() => parsePreviewPackageVersion('[package]\nname = "poodle-gpui-preview"\n')).toThrow(
+      /one version/i,
+    );
     expect(() =>
       parsePreviewPackageVersion('[package]\nversion = "0.3.0"\nversion = "0.4.0"\n'),
     ).toThrow(/one version/i);
-    expect(() => parsePreviewPackageVersion("[package]\nversion = 0.4\n")).toThrow(/quoted semver/i);
-    expect(() => parsePreviewPackageVersion('[package]\nversion = "release"\n')).toThrow(/quoted semver/i);
+    expect(() => parsePreviewPackageVersion("[package]\nversion = 0.4\n")).toThrow(
+      /quoted semver/i,
+    );
+    expect(() => parsePreviewPackageVersion('[package]\nversion = "release"\n')).toThrow(
+      /quoted semver/i,
+    );
     expect(() =>
       parsePreviewPackageVersion('[package]\nversion = "0.3.0"\n\n[package]\nversion = "0.4.0"\n'),
     ).toThrow(/one \[package\]/i);
@@ -352,7 +392,11 @@ describe("g18.031 census release provenance", () => {
 
   it("stale-receipt law: a receipt version that disagrees with the live manifest is rejected", () => {
     expect(validateReceiptPackageVersion("0.3.0", "0.3.0", "Button")).toBe("0.3.0");
-    expect(() => validateReceiptPackageVersion("0.2.0", "0.3.0", "Button")).toThrow(/preview manifest/i);
-    expect(() => validateReceiptPackageVersion(undefined, "0.3.0", "Button")).toThrow(/preview manifest/i);
+    expect(() => validateReceiptPackageVersion("0.2.0", "0.3.0", "Button")).toThrow(
+      /preview manifest/i,
+    );
+    expect(() => validateReceiptPackageVersion(undefined, "0.3.0", "Button")).toThrow(
+      /preview manifest/i,
+    );
   });
 });

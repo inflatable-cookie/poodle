@@ -1,16 +1,26 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
 import { pathWithPinnedBun, pinnedBunVersion } from "./fresh";
 
-const roots: string[] = [];
+const roots: Array<string> = [];
 const version = "1.4.2";
 
 afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  for (const root of roots.splice(0)) {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 function fixture() {
@@ -35,13 +45,17 @@ describe("ci:fresh pinned Bun", () => {
 
   test("refuses a missing, ranged or non-Bun pin", () => {
     for (const manager of [undefined, "bun@^1.4.2", "bun@1.4", "npm@10.0.0"]) {
-      expect(() => pinnedBunVersion(JSON.stringify({ packageManager: manager }))).toThrow(/exact bun@x\.y\.z/);
+      expect(() => pinnedBunVersion(JSON.stringify({ packageManager: manager }))).toThrow(
+        /exact bun@x\.y\.z/,
+      );
     }
   });
 
   test("the repository pins an exact Bun", () => {
     const root = join(import.meta.dir, "..", "..");
-    expect(pinnedBunVersion(readFileSync(join(root, "package.json"), "utf8"))).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(pinnedBunVersion(readFileSync(join(root, "package.json"), "utf8"))).toMatch(
+      /^\d+\.\d+\.\d+$/,
+    );
   });
 
   test("keeps PATH when its Bun already matches the pin", () => {
@@ -68,12 +82,15 @@ test.each([false, true])("ci:fresh checks Git status after CI (dirties tree: %s)
   const { root, bin, env } = fixture();
   const repo = join(root, "repo");
   mkdirSync(repo);
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, stdio: "pipe" });
+  const git = (...args: Array<string>) => execFileSync("git", args, { cwd: repo, stdio: "pipe" });
   writeFileSync(join(repo, "package.json"), JSON.stringify({ packageManager: `bun@${version}` }));
   git("init", "-q");
   git("add", "package.json");
   git("-c", "user.name=fixture", "-c", "user.email=fixture@example.com", "commit", "-qm", "init");
-  executable(join(bin, "bun"), `if [ "$*" = "--version" ]; then echo ${version}; else test "$*" = "install --frozen-lockfile"; fi`);
+  executable(
+    join(bin, "bun"),
+    `if [ "$*" = "--version" ]; then echo ${version}; else test "$*" = "install --frozen-lockfile"; fi`,
+  );
   executable(join(bin, "effigy"), `test "$*" = "ci"\n${dirty ? "touch generated.txt" : ":"}`);
   const result = spawnSync(process.execPath, [join(import.meta.dir, "fresh.ts")], {
     cwd: repo,
@@ -81,5 +98,7 @@ test.each([false, true])("ci:fresh checks Git status after CI (dirties tree: %s)
     encoding: "utf8",
   });
   expect(result.status, result.stderr).toBe(dirty ? 1 : 0);
-  if (dirty) expect(result.stderr).toContain("?? generated.txt");
+  if (dirty) {
+    expect(result.stderr).toContain("?? generated.txt");
+  }
 });

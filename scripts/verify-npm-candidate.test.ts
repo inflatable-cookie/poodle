@@ -10,16 +10,22 @@ import { join, resolve } from "node:path";
 import { sha256File, verifyNpmCandidate } from "./verify-npm-candidate";
 
 const root = resolve(import.meta.dir, "..");
-const roots: string[] = [];
+const roots: Array<string> = [];
 
 afterAll(() => {
-  for (const dir of roots) rmSync(dir, { recursive: true, force: true });
+  for (const dir of roots) {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 const SOURCE_COMMIT = "a".repeat(40);
 const PACKED_PACKAGES = [
   { name: "@inflatable-cookie/poodle-core", path: "packages/core", tarball: "core.tgz" },
-  { name: "@inflatable-cookie/poodle-svelte", path: "packages/svelte/components", tarball: "svelte.tgz" },
+  {
+    name: "@inflatable-cookie/poodle-svelte",
+    path: "packages/svelte/components",
+    tarball: "svelte.tgz",
+  },
 ] as const;
 
 // Identity cases used to hit bun's default 5s timeout under load (all 4
@@ -32,28 +38,28 @@ let packedTemplate: { dir: string; version: string } | undefined;
 function packFake(work: string, name: string, version: string, tarballName: string): void {
   const staging = join(work, `staging-${tarballName}`);
   mkdirSync(join(staging, "package"), { recursive: true });
-  writeFileSync(
-    join(staging, "package", "package.json"),
-    `${JSON.stringify({ name, version })}\n`,
-  );
+  writeFileSync(join(staging, "package", "package.json"), `${JSON.stringify({ name, version })}\n`);
   const tarball = join(work, tarballName);
   const child = Bun.spawnSync(["tar", "-czf", tarball, "-C", staging, "package"]);
-  if (child.exitCode !== 0) throw new Error(child.stderr.toString());
+  if (child.exitCode !== 0) {
+    throw new Error(child.stderr.toString());
+  }
 }
 
 function ensurePackedTemplate(version: string): string {
-  if (packedTemplate?.version === version) return packedTemplate.dir;
+  if (packedTemplate?.version === version) {
+    return packedTemplate.dir;
+  }
   const dir = mkdtempSync(join(tmpdir(), "poodle-npm-candidate-pack-"));
   roots.push(dir);
-  for (const entry of PACKED_PACKAGES) packFake(dir, entry.name, version, entry.tarball);
+  for (const entry of PACKED_PACKAGES) {
+    packFake(dir, entry.name, version, entry.tarball);
+  }
   packedTemplate = { dir, version };
   return dir;
 }
 
-function makeCandidate(options: { version?: string; stray?: boolean } = {}): {
-  dir: string;
-  manifestPath: string;
-} {
+function makeCandidate(options: { version?: string; stray?: boolean } = {}) {
   const version = options.version ?? "0.5.0";
   const template = ensurePackedTemplate(version);
   const dir = mkdtempSync(join(tmpdir(), "poodle-npm-candidate-"));
@@ -66,12 +72,20 @@ function makeCandidate(options: { version?: string; stray?: boolean } = {}): {
     version,
     sha256: sha256File(join(dir, entry.tarball)),
   }));
-  if (options.stray) cpSync(join(dir, entries[0].tarball), join(dir, "stray.tgz"));
+  const firstEntry = entries[0];
+  if (options.stray && firstEntry) {
+    cpSync(join(dir, firstEntry.tarball), join(dir, "stray.tgz"));
+  }
   const manifestPath = join(dir, "poodle-npm-candidate.json");
   writeFileSync(
     manifestPath,
     `${JSON.stringify(
-      { schema: "poodle.npm-candidate.v1", sourceCommit: SOURCE_COMMIT, version, packages: entries },
+      {
+        schema: "poodle.npm-candidate.v1",
+        sourceCommit: SOURCE_COMMIT,
+        version,
+        packages: entries,
+      },
       null,
       2,
     )}\n`,

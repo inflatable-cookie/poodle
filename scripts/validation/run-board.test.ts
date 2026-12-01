@@ -9,18 +9,15 @@ import { join } from "node:path";
 
 import { expand } from "../../test/browser-probe/run-all";
 
-import {
-  collectUnits,
-  parseTaskGraph,
-  readBounds,
-  runBoard,
-  type ValidationBounds,
-} from "./run-board";
+import { collectUnits, parseTaskGraph, readBounds, runBoard } from "./run-board";
+import type { ValidationBounds } from "./run-board";
 
-const roots: string[] = [];
+const roots: Array<string> = [];
 
 afterAll(() => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
+  for (const root of roots) {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 function tempRoot(): string {
@@ -55,8 +52,16 @@ describe("validation board repository inventory", () => {
     const { units } = collectUnits(nodes, "qa:board", repoRoot, policy);
     const labels = units.map((unit) => unit.label);
     expect(new Set(labels).size).toBe(labels.length);
-    for (const required of ["test:core", "test:core-build", "regressions:native", "test:web-pack-install"]) {
-      expect(units.some((unit) => unit.name === required), required).toBe(true);
+    for (const required of [
+      "test:core",
+      "test:core-build",
+      "regressions:native",
+      "test:web-pack-install",
+    ]) {
+      expect(
+        units.some((unit) => unit.name === required),
+        required,
+      ).toBe(true);
     }
     for (const unit of units) {
       expect(unit.timeoutMs).toBeLessThanOrEqual(policy.childTimeoutMs);
@@ -146,8 +151,9 @@ second = "echo second"
 board = [{ task = "group" }]
 `);
     expect(expand(nodes, "board")).toEqual(["first", "second"]);
-    expect(() => expand(parseTaskGraph('[tasks]\nboard = [{ run = "true" }]'), "board"))
-      .toThrow("every member must be a task reference");
+    expect(() => expand(parseTaskGraph('[tasks]\nboard = [{ run = "true" }]'), "board")).toThrow(
+      "every member must be a task reference",
+    );
   });
 
   test("deduplicates transitive repeats and keeps first-occurrence order", () => {
@@ -179,7 +185,7 @@ shell = '${shell}'
 command = 'echo {unexpected}'
 environment = { run = 'true', env = { VALUE = '{unexpected}' } }
 `);
-    expect(collectUnits(nodes, "shell", "/repo", bounds()).units[0].command).toBe(shell);
+    expect(collectUnits(nodes, "shell", "/repo", bounds()).units[0]?.command).toBe(shell);
     for (const task of ["command", "environment"]) {
       expect(() => collectUnits(nodes, task, "/repo", bounds())).toThrow(/unknown.*\{unexpected\}/);
     }
@@ -207,7 +213,7 @@ board = [
       "/repo",
       bounds({ childTimeoutMs: 1000, tasks: { slow: 42 } }),
     );
-    expect(units[0].timeoutMs).toBe(42);
+    expect(units[0]?.timeoutMs).toBe(42);
   });
 
   test("keeps every env entry and substitutes {repo}", () => {
@@ -215,12 +221,25 @@ board = [
       '[tasks]\n"leaf" = { run = "true", env = { FIRST = "1", SECOND = "{repo}/out" } }\n"board" = [{ task = "leaf" }]\n',
     );
     const { units } = collectUnits(nodes, "board", "/repo", bounds());
-    expect(units[0].env).toEqual({ FIRST: "1", SECOND: "/repo/out" });
+    expect(units[0]?.env).toEqual({ FIRST: "1", SECOND: "/repo/out" });
   });
 });
 
+function killProcessGroupBestEffort(pid: number): void {
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch (error) {
+    if (!(error instanceof Error) || !("code" in error) || error.code !== "ESRCH") {
+      throw error;
+    }
+  }
+}
+
 describe("validation board process lifecycle", () => {
-  test.each([["SIGINT", 130], ["SIGTERM", 143]] as const)(
+  test.each([
+    ["SIGINT", 130],
+    ["SIGTERM", 143],
+  ] as const)(
     "%s kills the active child's group before exiting the runner",
     async (signal, expectedExit) => {
       const root = tempRoot();
@@ -229,32 +248,42 @@ describe("validation board process lifecycle", () => {
       const command = `sleep 30 & echo "$$ $!" > "${pidsPath}"; wait`;
       await Bun.write(tasksPath, `[tasks]\nboard = ${JSON.stringify(command)}\n`);
       const runner = Bun.spawn(
-        [process.execPath, join(import.meta.dir, "run-board.ts"), "--root", root, "--tasks", tasksPath, "board"],
+        [
+          process.execPath,
+          join(import.meta.dir, "run-board.ts"),
+          "--root",
+          root,
+          "--tasks",
+          tasksPath,
+          "board",
+        ],
         { stdout: "ignore", stderr: "ignore" },
       );
       let groupPid: number | undefined;
       try {
-        const startupDeadline = Date.now() + 8_000;
+        const startupDeadline = Date.now() + 8000;
         while (!existsSync(pidsPath) && runner.exitCode === null && Date.now() < startupDeadline) {
           await Bun.sleep(20);
         }
         const [shell, descendant] = readFileSync(pidsPath, "utf8").trim().split(" ").map(Number);
-        if (!(shell > 0 && descendant > 0)) throw new Error("fixture did not report both process IDs");
+        if (shell === undefined || descendant === undefined || !(shell > 0 && descendant > 0)) {
+          throw new Error("fixture did not report both process IDs");
+        }
         groupPid = shell;
         runner.kill(signal);
         expect(await runner.exited).toBe(expectedExit);
-        const exitDeadline = Date.now() + 2_000;
-        while (alive(descendant) && Date.now() < exitDeadline) await Bun.sleep(20);
+        const exitDeadline = Date.now() + 2000;
+        while (alive(descendant) && Date.now() < exitDeadline) {
+          await Bun.sleep(20);
+        }
         expect(alive(descendant)).toBe(false);
         groupPid = undefined;
       } finally {
-        if (runner.exitCode === null) runner.kill("SIGKILL");
+        if (runner.exitCode === null) {
+          runner.kill("SIGKILL");
+        }
         if (groupPid !== undefined) {
-          try {
-            process.kill(-groupPid, "SIGKILL");
-          } catch (error) {
-            if (!(error instanceof Error) || !("code" in error) || error.code !== "ESRCH") throw error;
-          }
+          killProcessGroupBestEffort(groupPid);
         }
         await runner.exited;
       }
@@ -279,7 +308,7 @@ describe("validation board process lifecycle", () => {
     await Bun.write(
       boundsPath,
       JSON.stringify({
-        boardTimeoutMs: 10000,
+        boardTimeoutMs: 10_000,
         childTimeoutMs: 1500,
         tasks: {},
         // Arm the 1500ms child bound only once the planted shell has written
@@ -289,7 +318,18 @@ describe("validation board process lifecycle", () => {
       }),
     );
     const child = Bun.spawn(
-      ["bun", "scripts/validation/run-board.ts", "--root", root, "--tasks", tasksPath, "--bounds", boundsPath, "--json", "board"],
+      [
+        "bun",
+        "scripts/validation/run-board.ts",
+        "--root",
+        root,
+        "--tasks",
+        tasksPath,
+        "--bounds",
+        boundsPath,
+        "--json",
+        "board",
+      ],
       { cwd: process.cwd(), stdout: "pipe", stderr: "pipe" },
     );
     const [stdout, stderr, exitCode] = await Promise.all([
@@ -309,7 +349,7 @@ describe("validation board process lifecycle", () => {
     expect(summary.schema).toBe("poodle.validation-board.v1");
     expect(summary.ok).toBe(false);
     expect(summary.failure).toContain("hang");
-    expect(summary.units[0].status).toBe("timeout");
+    expect(summary.units[0]?.status).toBe("timeout");
   });
 
   test("a task that never signals readiness is still killed and named", async () => {
@@ -317,7 +357,10 @@ describe("validation board process lifecycle", () => {
     const neverReady = join(root, "never.ready");
     const tasksPath = join(root, "tasks.toml");
     const boundsPath = join(root, "bounds.json");
-    await Bun.write(tasksPath, ["[tasks]", `"hang" = "sleep 30"`, `"board" = [{ task = "hang" }]`, ""].join("\n"));
+    await Bun.write(
+      tasksPath,
+      ["[tasks]", `"hang" = "sleep 30"`, `"board" = [{ task = "hang" }]`, ""].join("\n"),
+    );
     await Bun.write(
       boundsPath,
       JSON.stringify({
@@ -328,7 +371,18 @@ describe("validation board process lifecycle", () => {
       }),
     );
     const child = Bun.spawn(
-      ["bun", "scripts/validation/run-board.ts", "--root", root, "--tasks", tasksPath, "--bounds", boundsPath, "--json", "board"],
+      [
+        "bun",
+        "scripts/validation/run-board.ts",
+        "--root",
+        root,
+        "--tasks",
+        tasksPath,
+        "--bounds",
+        boundsPath,
+        "--json",
+        "board",
+      ],
       { cwd: process.cwd(), stdout: "pipe", stderr: "pipe" },
     );
     const [stdout, stderr, exitCode] = await Promise.all([
@@ -343,7 +397,7 @@ describe("validation board process lifecycle", () => {
     const summary = JSON.parse(stdout);
     expect(summary.ok).toBe(false);
     expect(summary.failure).toContain("hang");
-    expect(summary.units[0].status).toBe("timeout");
+    expect(summary.units[0]?.status).toBe("timeout");
   });
 
   test("the board cap stops the run and reports the ceiling", async () => {
@@ -357,7 +411,7 @@ describe("validation board process lifecycle", () => {
     });
     expect(summary.ok).toBe(false);
     expect(summary.failure).toContain("hang");
-    expect(summary.units[0].status).toBe("timeout");
+    expect(summary.units[0]?.status).toBe("timeout");
     expect(summary.elapsedMs).toBeLessThan(10_000);
   });
 
@@ -371,7 +425,7 @@ describe("validation board process lifecycle", () => {
       nodes,
       selector: "board",
       root: process.cwd(),
-      bounds: bounds({ boardTimeoutMs: 10_000, childTimeoutMs: 5_000 }),
+      bounds: bounds({ boardTimeoutMs: 10_000, childTimeoutMs: 5000 }),
       log: () => {},
     });
     expect(summary.ok).toBe(true);

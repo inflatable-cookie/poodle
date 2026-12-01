@@ -13,21 +13,16 @@ const MANIFEST_DEP_SECTIONS = [
 
 export type DistAuditOptions = {
   distDir: string;
-  publicFiles: readonly string[];
-  forbiddenModules: readonly string[];
-  moduleIds?: readonly string[];
-  specifiers?: readonly string[];
+  publicFiles: ReadonlyArray<string>;
+  forbiddenModules: ReadonlyArray<string>;
+  moduleIds?: ReadonlyArray<string>;
+  specifiers?: ReadonlyArray<string>;
 };
 
 export type JavascriptSyntaxError = {
   line: number;
   column: number;
   message: string;
-};
-
-type BunParseIssue = {
-  message?: string;
-  position?: { line?: number; column?: number };
 };
 
 type BunTranspilerHost = {
@@ -47,13 +42,24 @@ export function javascriptSyntaxError(source: string): JavascriptSyntaxError | n
     new (bunHost().Transpiler)({ loader: "js" }).transformSync(source);
     return null;
   } catch (error) {
-    const issues = error instanceof AggregateError ? error.errors : [error];
+    const issues: Array<unknown> = error instanceof AggregateError ? error.errors : [error];
     for (const issue of issues) {
-      const typed = issue as BunParseIssue;
-      const line = typed.position?.line;
-      const column = typed.position?.column;
+      if (typeof issue !== "object" || issue === null) {
+        continue;
+      }
+      const position = "position" in issue ? issue.position : undefined;
+      const line =
+        typeof position === "object" && position !== null && "line" in position
+          ? position.line
+          : undefined;
+      const column =
+        typeof position === "object" && position !== null && "column" in position
+          ? position.column
+          : undefined;
+      const message =
+        "message" in issue && typeof issue.message === "string" ? issue.message : "Parse error";
       if (typeof line === "number" && typeof column === "number") {
-        return { line, column, message: typed.message ?? "Parse error" };
+        return { line, column, message };
       }
     }
     return {
@@ -64,13 +70,16 @@ export function javascriptSyntaxError(source: string): JavascriptSyntaxError | n
   }
 }
 
-function walkFiles(root: string): string[] {
-  const files: string[] = [];
+function walkFiles(root: string): Array<string> {
+  const files: Array<string> = [];
   const visit = (directory: string) => {
     for (const entry of readdirSync(directory).sort()) {
       const full = join(directory, entry);
-      if (statSync(full).isDirectory()) visit(full);
-      else files.push(full);
+      if (statSync(full).isDirectory()) {
+        visit(full);
+      } else {
+        files.push(full);
+      }
     }
   };
   visit(root);
@@ -82,10 +91,18 @@ function toDistPath(distDir: string, abs: string): string {
 }
 
 function isAbsolutePathValue(value: string): boolean {
-  if (value === "/" || value === "/*") return false;
-  if (/[<>]/.test(value)) return false;
-  if (/^\/\/[^/\r\n]+/.test(value)) return false;
-  if (/^\//.test(value)) return true;
+  if (value === "/" || value === "/*") {
+    return false;
+  }
+  if (/[<>]/.test(value)) {
+    return false;
+  }
+  if (/^\/\/[^/\r\n]+/.test(value)) {
+    return false;
+  }
+  if (/^\//.test(value)) {
+    return true;
+  }
   return (
     /^[A-Za-z]:[\\/]/.test(value) ||
     /^\\\\[^\\\r\n]+\\[^\\\r\n]+/.test(value) ||
@@ -93,20 +110,30 @@ function isAbsolutePathValue(value: string): boolean {
   );
 }
 
-function decodeEscape(source: string, index: number): { value: string; next: number } {
+type DecodedEscape = { value: string; next: number };
+
+const SIMPLE_ESCAPES = new Map<string, string>([
+  ["0", "\0"],
+  ["b", "\b"],
+  ["f", "\f"],
+  ["n", "\n"],
+  ["r", "\r"],
+  ["t", "\t"],
+  ["v", "\v"],
+]);
+
+function decodeEscape(source: string, index: number): DecodedEscape {
   const escaped = source[index + 1];
-  if (escaped === undefined) return { value: "\\", next: index + 1 };
-  const simple: Record<string, string> = {
-    "0": "\0",
-    b: "\b",
-    f: "\f",
-    n: "\n",
-    r: "\r",
-    t: "\t",
-    v: "\v",
-  };
-  if (escaped in simple) return { value: simple[escaped] ?? "", next: index + 2 };
-  if (escaped === "\n") return { value: "", next: index + 2 };
+  if (escaped === undefined) {
+    return { value: "\\", next: index + 1 };
+  }
+  const simple = SIMPLE_ESCAPES.get(escaped);
+  if (simple !== undefined) {
+    return { value: simple, next: index + 2 };
+  }
+  if (escaped === "\n") {
+    return { value: "", next: index + 2 };
+  }
   if (escaped === "\r") {
     return { value: "", next: source[index + 2] === "\n" ? index + 3 : index + 2 };
   }
@@ -122,7 +149,7 @@ function decodeEscape(source: string, index: number): { value: string; next: num
       const digits = close === -1 ? "" : source.slice(index + 3, close);
       if (/^[0-9A-Fa-f]{1,6}$/.test(digits)) {
         const codePoint = Number.parseInt(digits, 16);
-        if (codePoint <= 0x10ffff) {
+        if (codePoint <= 0x10_ff_ff) {
           return { value: String.fromCodePoint(codePoint), next: close + 1 };
         }
       }
@@ -135,15 +162,17 @@ function decodeEscape(source: string, index: number): { value: string; next: num
   return { value: escaped, next: index + 2 };
 }
 
-function quotedValues(source: string): string[] {
-  const values: string[] = [];
+function quotedValues(source: string): Array<string> {
+  const values: Array<string> = [];
   let index = 0;
   while (index < source.length) {
     const current = source[index];
     const next = source[index + 1];
     if (current === "/" && next === "/") {
       index = source.indexOf("\n", index + 2);
-      if (index === -1) break;
+      if (index === -1) {
+        break;
+      }
       continue;
     }
     if (current === "/" && next === "*") {
@@ -183,29 +212,39 @@ function absolutePathInSource(source: string): string | null {
 }
 
 function absolutePathInJson(value: unknown): string | null {
-  if (typeof value === "string") return isAbsolutePathValue(value) ? value : null;
+  if (typeof value === "string") {
+    return isAbsolutePathValue(value) ? value : null;
+  }
   if (Array.isArray(value)) {
     for (const member of value) {
       const hit = absolutePathInJson(member);
-      if (hit) return hit;
+      if (hit) {
+        return hit;
+      }
     }
     return null;
   }
   if (value && typeof value === "object") {
     for (const member of Object.values(value)) {
       const hit = absolutePathInJson(member);
-      if (hit) return hit;
+      if (hit) {
+        return hit;
+      }
     }
   }
   return null;
 }
 
 function npmAliasTarget(specifier: unknown): string | null {
-  if (typeof specifier !== "string" || !specifier.startsWith("npm:")) return null;
+  if (typeof specifier !== "string" || !specifier.startsWith("npm:")) {
+    return null;
+  }
   const target = specifier.slice(4);
   if (target.startsWith("@")) {
     const slash = target.indexOf("/");
-    if (slash === -1) return target;
+    if (slash === -1) {
+      return target;
+    }
     const version = target.indexOf("@", slash + 1);
     return version === -1 ? target : target.slice(0, version);
   }
@@ -214,7 +253,7 @@ function npmAliasTarget(specifier: unknown): string | null {
 }
 
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 export function specifierMentionsModule(bytes: string, name: string): boolean {
@@ -230,17 +269,19 @@ export function specifierMentionsModule(bytes: string, name: string): boolean {
 }
 
 export function forbiddenGraphHit(
-  forbiddenModules: readonly string[],
-  moduleIds: readonly string[],
-  specifiers: readonly string[],
+  forbiddenModules: ReadonlyArray<string>,
+  moduleIds: ReadonlyArray<string>,
+  specifiers: ReadonlyArray<string>,
 ): string | null {
   for (const name of forbiddenModules) {
     for (const specifier of specifiers) {
-      if (specifier === name || specifier.startsWith(`${name}/`)) return specifier;
+      if (specifier === name || specifier.startsWith(`${name}/`)) {
+        return specifier;
+      }
     }
     const needle = `/node_modules/${name}`;
     for (const id of moduleIds) {
-      const normalized = id.replace(/\\/g, "/");
+      const normalized = id.replaceAll("\\", "/");
       if (
         normalized.includes(`${needle}/`) ||
         normalized.endsWith(needle) ||
@@ -253,13 +294,23 @@ export function forbiddenGraphHit(
   return null;
 }
 
+export type PackageDependencyManifest = {
+  name?: string;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+};
+
 export function auditPackageDependencies(
-  manifest: Record<string, unknown>,
-  forbiddenModules: readonly string[],
+  manifest: PackageDependencyManifest,
+  forbiddenModules: ReadonlyArray<string>,
 ): void {
   for (const section of MANIFEST_DEP_SECTIONS) {
     const deps = manifest[section];
-    if (!deps || typeof deps !== "object" || Array.isArray(deps)) continue;
+    if (!deps || typeof deps !== "object" || Array.isArray(deps)) {
+      continue;
+    }
     for (const [dependencyName, dependencySpecifier] of Object.entries(deps)) {
       const aliasTarget = npmAliasTarget(dependencySpecifier);
       for (const name of forbiddenModules) {
@@ -296,7 +347,7 @@ export function auditStagedDist(options: DistAuditOptions): void {
       throw new Error(`raw source is forbidden in staging: ${distPath}`);
     }
     const hashed = basename.match(/-([A-Za-z0-9]{8})\.[A-Za-z0-9]+$/);
-    if (hashed && /[0-9]/.test(hashed[1])) {
+    if (hashed?.[1] !== undefined && /[0-9]/.test(hashed[1])) {
       throw new Error(`hashed filename is forbidden: ${distPath}`);
     }
 
@@ -328,9 +379,7 @@ export function auditStagedDist(options: DistAuditOptions): void {
     }
 
     const inspectText =
-      distPath.endsWith(".js") ||
-      distPath.endsWith(".mjs") ||
-      DECLARATION_SUFFIX.test(distPath);
+      distPath.endsWith(".js") || distPath.endsWith(".mjs") || DECLARATION_SUFFIX.test(distPath);
     if (inspectText) {
       for (const name of options.forbiddenModules) {
         if (specifierMentionsModule(bytes, name)) {

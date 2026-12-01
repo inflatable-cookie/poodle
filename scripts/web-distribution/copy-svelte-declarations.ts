@@ -11,7 +11,6 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { delimiter, dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { INTERNAL_SVELTE_NAMES } from "./shell-contract";
 
@@ -21,17 +20,20 @@ const SKIP_DECLARATION_NAMES = new Set(["components.d.ts"]);
 const BARE_COMPONENT_SHIM =
   /import type \{ Component \} from "svelte";\s*declare const \w+: Component;\s*export default \w+;/;
 
-const toolsRoot = join(dirname(fileURLToPath(import.meta.url)), "declaration-tools");
+const toolsRoot = join(import.meta.dirname, "declaration-tools");
 const internal = new Set<string>(INTERNAL_SVELTE_NAMES);
 const declarationInstallLock = join(toolsRoot, ".install.lock");
 
-function walkFiles(root: string): string[] {
-  const files: string[] = [];
+function walkFiles(root: string): Array<string> {
+  const files: Array<string> = [];
   const visit = (directory: string) => {
     for (const entry of readdirSync(directory).sort()) {
       const full = join(directory, entry);
-      if (statSync(full).isDirectory()) visit(full);
-      else files.push(full);
+      if (statSync(full).isDirectory()) {
+        visit(full);
+      } else {
+        files.push(full);
+      }
     }
   };
   visit(root);
@@ -46,7 +48,7 @@ export function ensureDeclarationTools(): string {
   const typescriptPkg = join(toolsRoot, "node_modules/typescript/package.json");
   const lockWaiter = new Int32Array(new SharedArrayBuffer(4));
   let ownsInstallLock = false;
-  for (let attempt = 0; attempt < 1_200; attempt += 1) {
+  for (let attempt = 0; attempt < 1200; attempt += 1) {
     try {
       mkdirSync(declarationInstallLock);
       ownsInstallLock = true;
@@ -72,10 +74,17 @@ export function ensureDeclarationTools(): string {
       }
     }
 
-    const version = JSON.parse(readFileSync(typescriptPkg, "utf8")) as { version?: string };
-    if (version.version !== DECLARATION_TYPESCRIPT_VERSION) {
+    const rawPkg: unknown = JSON.parse(readFileSync(typescriptPkg, "utf8"));
+    const pkgVersion =
+      typeof rawPkg === "object" &&
+      rawPkg !== null &&
+      "version" in rawPkg &&
+      typeof rawPkg.version === "string"
+        ? rawPkg.version
+        : undefined;
+    if (pkgVersion !== DECLARATION_TYPESCRIPT_VERSION) {
       throw new Error(
-        `declaration TypeScript must be ${DECLARATION_TYPESCRIPT_VERSION}, found ${version.version ?? "missing"}`,
+        `declaration TypeScript must be ${DECLARATION_TYPESCRIPT_VERSION}, found ${pkgVersion ?? "missing"}`,
       );
     }
     const require = createRequire(join(toolsRoot, "package.json"));
@@ -85,14 +94,23 @@ export function ensureDeclarationTools(): string {
         `declaration-tools resolved TypeScript from ${resolvedPackage} instead of its pinned nested install`,
       );
     }
-    const resolved = require("typescript") as { version?: string };
-    if (resolved.version !== DECLARATION_TYPESCRIPT_VERSION) {
+    const resolved: unknown = require("typescript");
+    const resolvedVersion =
+      typeof resolved === "object" &&
+      resolved !== null &&
+      "version" in resolved &&
+      typeof resolved.version === "string"
+        ? resolved.version
+        : undefined;
+    if (resolvedVersion !== DECLARATION_TYPESCRIPT_VERSION) {
       throw new Error(
-        `declaration-tools resolved TypeScript ${resolved.version ?? "missing"} instead of ${DECLARATION_TYPESCRIPT_VERSION}`,
+        `declaration-tools resolved TypeScript ${resolvedVersion ?? "missing"} instead of ${DECLARATION_TYPESCRIPT_VERSION}`,
       );
     }
   } finally {
-    if (ownsInstallLock) rmSync(declarationInstallLock, { recursive: true, force: true });
+    if (ownsInstallLock) {
+      rmSync(declarationInstallLock, { recursive: true, force: true });
+    }
   }
   return toolsRoot;
 }
@@ -106,12 +124,16 @@ function assertNotBareComponentShim(path: string, source: string): void {
 function copyDeclarations(staging: string, dist: string): void {
   mkdirSync(dist, { recursive: true });
   for (const abs of walkFiles(staging)) {
-    if (!abs.endsWith(".d.ts") || abs.endsWith(".d.ts.map")) continue;
+    if (!abs.endsWith(".d.ts") || abs.endsWith(".d.ts.map")) {
+      continue;
+    }
     const rel = relative(staging, abs).split("\\").join("/");
-    if (SKIP_DECLARATION_NAMES.has(rel.split("/").at(-1) ?? "")) continue;
+    if (SKIP_DECLARATION_NAMES.has(rel.split("/").at(-1) ?? "")) {
+      continue;
+    }
     const dest = join(dist, rel);
     mkdirSync(dirname(dest), { recursive: true });
-    let source = readFileSync(abs, "utf8").replace(/^import\s+"[^"]+\.css";\r?\n/gm, "");
+    const source = readFileSync(abs, "utf8").replaceAll(/^import\s+"[^"]+\.css";\r?\n/gm, "");
     const stem = rel.replace(/\.svelte\.d\.ts$/, "").replace(/\.d\.ts$/, "");
     if (rel.endsWith(".svelte.d.ts") && internal.has(stem)) {
       writeFileSync(join(dist, `${stem}.d.ts`), source);
@@ -130,13 +152,17 @@ function copyDeclarations(staging: string, dist: string): void {
   }
 
   for (const abs of walkFiles(dist)) {
-    if (!abs.endsWith(".d.ts")) continue;
+    if (!abs.endsWith(".d.ts")) {
+      continue;
+    }
     const source = readFileSync(abs, "utf8");
     let next = source;
     for (const stem of INTERNAL_SVELTE_NAMES) {
       next = next.replaceAll(`./${stem}.svelte`, `./${stem}.js`);
     }
-    if (next !== source) writeFileSync(abs, next);
+    if (next !== source) {
+      writeFileSync(abs, next);
+    }
   }
 }
 

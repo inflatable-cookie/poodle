@@ -24,7 +24,7 @@ export type Step =
 
 export type TaskNode =
   | { name: string; kind: "command"; command: string; env: Record<string, string> }
-  | { name: string; kind: "composite"; steps: Step[] };
+  | { name: string; kind: "composite"; steps: Array<Step> };
 
 export type ValidationBounds = {
   boardTimeoutMs: number;
@@ -54,28 +54,46 @@ export type BoardSummary = {
   elapsedMs: number;
   unitCount: number;
   reusedCount: number;
-  units: { label: string; elapsedMs: number; status: string; timeoutMs: number }[];
-  slowest: { label: string; elapsedMs: number }[];
-  reused: string[];
+  units: Array<{ label: string; elapsedMs: number; status: string; timeoutMs: number }>;
+  slowest: Array<{ label: string; elapsedMs: number }>;
+  reused: Array<string>;
   failure: string | null;
 };
 
-function isTable(value: unknown): value is Record<string, unknown> {
+type TomlValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | Array<TomlValue>
+  | { [key: string]: TomlValue };
+type TomlTable = { [key: string]: TomlValue };
+
+function isTable(value: unknown): value is TomlTable {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function parseStep(value: unknown, label: string): Step {
-  if (typeof value === "string") return { kind: "run", command: value, env: {} };
+  if (typeof value === "string") {
+    return { kind: "run", command: value, env: {} };
+  }
   if (isTable(value)) {
     if (typeof value.task === "string" && !("run" in value)) {
       return { kind: "task", task: value.task };
     }
     if (typeof value.run === "string" && !("task" in value)) {
       const env = value.env;
-      if (env === undefined) return { kind: "run", command: value.run, env: {} };
-      if (!isTable(env)) throw new Error(`${label} env must be a table`);
-      const entries = Object.entries(env).map(([key, entry]) => {
-        if (typeof entry !== "string") throw new Error(`${label} env.${key} must be a string`);
+      if (env === undefined) {
+        return { kind: "run", command: value.run, env: {} };
+      }
+      if (!isTable(env)) {
+        throw new Error(`${label} env must be a table`);
+      }
+      const entries: Array<[string, string]> = Object.entries(env).map(([key, entry]) => {
+        if (typeof entry !== "string") {
+          throw new Error(`${label} env.${key} must be a string`);
+        }
         return [key, entry];
       });
       return { kind: "run", command: value.run, env: Object.fromEntries(entries) };
@@ -104,18 +122,27 @@ export function parseTaskGraph(source: string): Map<string, TaskNode> {
       continue;
     }
     const step = parseStep(value, label);
-    if (step.kind === "task") nodes.set(name, { name, kind: "composite", steps: [step] });
-    else nodes.set(name, { name, kind: "command", command: step.command, env: step.env });
+    if (step.kind === "task") {
+      nodes.set(name, { name, kind: "composite", steps: [step] });
+    } else {
+      nodes.set(name, { name, kind: "command", command: step.command, env: step.env });
+    }
   }
   return nodes;
 }
 
 function substitute(value: string, root: string): string {
   // Shell parameter expansions (${NAME}) belong to bash.
-  return value.replace(/(?<!\$)\{([A-Za-z_][\w:-]*)\}/g, (placeholder, name: string) => {
-    if (name === "repo") return root;
-    if (name === "args") return "";
-    throw new Error(`unknown validation board placeholder ${placeholder} in ${JSON.stringify(value)}`);
+  return value.replaceAll(/(?<!\$)\{([A-Za-z_][\w:-]*)\}/g, (placeholder, name: string) => {
+    if (name === "repo") {
+      return root;
+    }
+    if (name === "args") {
+      return "";
+    }
+    throw new Error(
+      `unknown validation board placeholder ${placeholder} in ${JSON.stringify(value)}`,
+    );
   });
 }
 
@@ -125,21 +152,21 @@ function substitute(value: string, root: string): string {
  * inline. Identical named tasks and identical inline commands are executed
  * once and reported as reused.
  */
+export type CollectedUnits = { units: Array<BoardUnit>; reused: Array<string> };
+
 export function collectUnits(
   nodes: Map<string, TaskNode>,
   selector: string,
   root: string,
   bounds: ValidationBounds,
-): { units: BoardUnit[]; reused: string[] } {
-  const units: BoardUnit[] = [];
-  const reused: string[] = [];
+): CollectedUnits {
+  const units: Array<BoardUnit> = [];
+  const reused: Array<string> = [];
   const seenNames = new Set<string>();
   const seenCommands = new Set<string>();
 
   const substituteEnv = (env: Record<string, string>): Record<string, string> =>
-    Object.fromEntries(
-      Object.entries(env).map(([key, value]) => [key, substitute(value, root)]),
-    );
+    Object.fromEntries(Object.entries(env).map(([key, value]) => [key, substitute(value, root)]));
 
   const emit = (unit: Omit<BoardUnit, "reused">, key: string, seen: Set<string>): void => {
     if (seen.has(key)) {
@@ -152,7 +179,9 @@ export function collectUnits(
 
   const visit = (name: string): void => {
     const node = nodes.get(name);
-    if (!node) throw new Error(`validation board references unknown task ${name}`);
+    if (!node) {
+      throw new Error(`validation board references unknown task ${name}`);
+    }
     if (node.kind === "command") {
       emit(
         {
@@ -187,7 +216,10 @@ export function collectUnits(
           timeoutMs: bounds.childTimeoutMs,
           readyFile: null,
         },
-        JSON.stringify([command, Object.entries(env).sort()]),
+        JSON.stringify([
+          command,
+          Object.entries(env).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
+        ]),
         seenCommands,
       );
     }
@@ -204,21 +236,58 @@ export const DEFAULT_BOUNDS: ValidationBounds = {
   readyFiles: {},
 };
 
+function numberMap(value: unknown): Record<string, number> {
+  if (!isTable(value)) {
+    return {};
+  }
+  const entries: Array<[string, number]> = [];
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "number") {
+      entries.push([key, item]);
+    }
+  }
+  return Object.fromEntries(entries);
+}
+
+function stringMap(value: unknown): Record<string, string> {
+  if (!isTable(value)) {
+    return {};
+  }
+  const entries: Array<[string, string]> = [];
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string") {
+      entries.push([key, item]);
+    }
+  }
+  return Object.fromEntries(entries);
+}
+
 export function readBounds(path: string): ValidationBounds {
-  if (!existsSync(path)) return DEFAULT_BOUNDS;
-  const raw = JSON.parse(readFileSync(path, "utf8")) as Partial<ValidationBounds>;
+  if (!existsSync(path)) {
+    return DEFAULT_BOUNDS;
+  }
+  const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
+  if (!isTable(raw)) {
+    return DEFAULT_BOUNDS;
+  }
   return {
-    boardTimeoutMs: raw.boardTimeoutMs ?? DEFAULT_BOUNDS.boardTimeoutMs,
-    childTimeoutMs: raw.childTimeoutMs ?? DEFAULT_BOUNDS.childTimeoutMs,
-    tasks: raw.tasks ?? {},
-    readyFiles: raw.readyFiles ?? {},
+    boardTimeoutMs:
+      typeof raw.boardTimeoutMs === "number" ? raw.boardTimeoutMs : DEFAULT_BOUNDS.boardTimeoutMs,
+    childTimeoutMs:
+      typeof raw.childTimeoutMs === "number" ? raw.childTimeoutMs : DEFAULT_BOUNDS.childTimeoutMs,
+    tasks: numberMap(raw.tasks),
+    readyFiles: stringMap(raw.readyFiles),
   };
 }
 
 export function formatDuration(ms: number): string {
-  if (ms < 1000) return `${Math.round(ms)}ms`;
+  if (ms < 1000) {
+    return `${Math.round(ms)}ms`;
+  }
   const seconds = ms / 1000;
-  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+  if (seconds < 60) {
+    return `${seconds.toFixed(1)}s`;
+  }
   const minutes = Math.floor(seconds / 60);
   return `${minutes}m${(seconds - minutes * 60).toFixed(0)}s`;
 }
@@ -263,7 +332,9 @@ async function runUnit(
     if (unit.readyFile !== null) {
       const deadline = Date.now() + remainingBoardMs;
       while (child.exitCode === null && !existsSync(unit.readyFile) && Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 20);
+        });
       }
       if (!existsSync(unit.readyFile)) {
         const ownExit = child.exitCode;
@@ -317,6 +388,9 @@ export async function runBoard(args: {
   let failure: string | null = null;
   for (let index = 0; index < units.length; index += 1) {
     const unit = units[index];
+    if (unit === undefined) {
+      continue;
+    }
     const elapsedBoard = performance.now() - started;
     const remainingBoardMs = args.bounds.boardTimeoutMs - elapsedBoard;
     if (remainingBoardMs <= 0) {
@@ -325,11 +399,18 @@ export async function runBoard(args: {
       break;
     }
     const unitStarted = performance.now();
-    log(`  ▶ [${index + 1}/${units.length}] ${unit.label} (bound ${formatDuration(unit.timeoutMs)})`);
+    log(
+      `  ▶ [${index + 1}/${units.length}] ${unit.label} (bound ${formatDuration(unit.timeoutMs)})`,
+    );
     const outcome = await runUnit(unit, args.root, remainingBoardMs, log);
     const elapsedMs = performance.now() - unitStarted;
     log(`  ${outcome.status === "ok" ? "✔" : "✘"} ${unit.label} ${formatDuration(elapsedMs)}`);
-    results.push({ label: unit.label, elapsedMs, status: outcome.status, timeoutMs: unit.timeoutMs });
+    results.push({
+      label: unit.label,
+      elapsedMs,
+      status: outcome.status,
+      timeoutMs: unit.timeoutMs,
+    });
     if (outcome.status !== "ok") {
       failure = `${unit.label} ${outcome.status}`;
       break;
@@ -356,7 +437,9 @@ export async function runBoard(args: {
     `${summary.ok ? "board passed" : "board failed"}: ${results.length}/${units.length} units in ${formatDuration(elapsedMs)}`,
   );
   if (summary.slowest.length > 0) {
-    log(`slowest: ${summary.slowest.map(({ label, elapsedMs: ms }) => `${label} ${formatDuration(ms)}`).join(", ")}`);
+    log(
+      `slowest: ${summary.slowest.map(({ label, elapsedMs: ms }) => `${label} ${formatDuration(ms)}`).join(", ")}`,
+    );
   }
   return summary;
 }
@@ -364,11 +447,14 @@ export async function runBoard(args: {
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const options: Record<string, string> = {};
-  const positionals: string[] = [];
+  const positionals: Array<string> = [];
   let json = false;
   let plan = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+    if (arg === undefined) {
+      continue;
+    }
     if (arg === "--json") {
       json = true;
       continue;
@@ -412,8 +498,12 @@ async function main(): Promise<void> {
     return;
   }
   const summary = await runBoard({ nodes, selector, root, bounds });
-  if (json) process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
-  if (!summary.ok) process.exit(1);
+  if (json) {
+    process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+  }
+  if (!summary.ok) {
+    process.exit(1);
+  }
 }
 
 if (import.meta.main) {

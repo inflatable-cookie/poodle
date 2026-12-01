@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { missingNoticeMarkers } from "./license-compliance-policy.ts";
 
-const errors: string[] = [];
+const errors: Array<string> = [];
 const list = Bun.spawnSync(["git", "ls-files", "-z"], {
   stdout: "pipe",
   stderr: "pipe",
@@ -12,26 +12,33 @@ if (list.exitCode !== 0) {
   throw new Error("Unable to enumerate tracked files with git ls-files.");
 }
 
-const paths = new TextDecoder()
-  .decode(list.stdout)
-  .split("\0")
-  .filter(Boolean);
+const paths = new TextDecoder().decode(list.stdout).split("\0").filter(Boolean);
 const packagePaths = paths.filter((path) => basename(path) === "package.json");
 const cargoPaths = paths.filter((path) => basename(path) === "Cargo.toml");
 const rootLicense = readFileSync("LICENSE", "utf8");
 
 for (const path of packagePaths) {
-  const manifest = JSON.parse(readFileSync(path, "utf8")) as {
-    license?: string;
-    files?: string[];
-    poodleRelease?: { publicIntent?: boolean };
-  };
+  const manifest: unknown = JSON.parse(readFileSync(path, "utf8"));
+  const license =
+    typeof manifest === "object" && manifest !== null && "license" in manifest
+      ? manifest.license
+      : undefined;
+  const poodleRelease =
+    typeof manifest === "object" && manifest !== null && "poodleRelease" in manifest
+      ? manifest.poodleRelease
+      : undefined;
+  const publicIntent =
+    typeof poodleRelease === "object" && poodleRelease !== null && "publicIntent" in poodleRelease
+      ? poodleRelease.publicIntent
+      : undefined;
 
-  if (manifest.license !== "MIT") {
-    errors.push(`${path}: expected license \"MIT\"`);
+  if (license !== "MIT") {
+    errors.push(`${path}: expected license "MIT"`);
   }
 
-  if (manifest.poodleRelease?.publicIntent !== true) continue;
+  if (publicIntent !== true) {
+    continue;
+  }
 
   const packageLicensePath = join(dirname(path), "LICENSE");
   try {
@@ -46,17 +53,20 @@ for (const path of packagePaths) {
 for (const path of cargoPaths) {
   const source = readFileSync(path, "utf8");
   if (!/^license\s*=\s*"MIT"\s*$/m.test(source)) {
-    errors.push(`${path}: expected license = \"MIT\"`);
+    errors.push(`${path}: expected license = "MIT"`);
   }
 }
 
-const coreManifest = JSON.parse(
-  readFileSync("packages/core/package.json", "utf8"),
-) as { files?: string[] };
-if (!coreManifest.files?.includes("THIRD_PARTY_NOTICES.md")) {
-  errors.push(
-    "packages/core/package.json: THIRD_PARTY_NOTICES.md is missing from files",
-  );
+const coreManifest: unknown = JSON.parse(readFileSync("packages/core/package.json", "utf8"));
+const coreFiles =
+  typeof coreManifest === "object" &&
+  coreManifest !== null &&
+  "files" in coreManifest &&
+  Array.isArray(coreManifest.files)
+    ? coreManifest.files
+    : undefined;
+if (!coreFiles?.includes("THIRD_PARTY_NOTICES.md")) {
+  errors.push("packages/core/package.json: THIRD_PARTY_NOTICES.md is missing from files");
 }
 
 const requiredNotices = [
@@ -124,9 +134,7 @@ if (bzip2ResolvedIn.length > 0) {
       continue;
     }
     if (/bzip2|libbz2/i.test(source)) {
-      errors.push(
-        `${path}: still claims bzip2, which no lockfile resolves.`,
-      );
+      errors.push(`${path}: still claims bzip2, which no lockfile resolves.`);
     }
   }
 
@@ -147,7 +155,9 @@ for (const notice of requiredNotices) {
   }
 }
 
-if (errors.length > 0) throw new Error(errors.join("\n"));
+if (errors.length > 0) {
+  throw new Error(errors.join("\n"));
+}
 
 console.log(
   `License compliance clean: ${packagePaths.length} package manifests, ${cargoPaths.length} Cargo manifests, and ${requiredNotices.length} notice surfaces.`,

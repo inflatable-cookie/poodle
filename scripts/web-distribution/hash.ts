@@ -9,25 +9,42 @@ export function sha256File(path: string): string {
   return sha256Bytes(readFileSync(path));
 }
 
-export function sortKeys<T>(value: T): T {
+type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | Array<JsonValue>
+  | { [key: string]: JsonValue };
+
+export function sortKeys(value: unknown): JsonValue {
   if (Array.isArray(value)) {
-    return value.map((item) => sortKeys(item)) as T;
+    return value.map((item: unknown) => sortKeys(item));
   }
-  if (value && typeof value === "object") {
-    const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(value as object).sort()) {
-      sorted[key] = sortKeys((value as Record<string, unknown>)[key]);
-    }
-    return sorted as T;
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value)
+      .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+      .map(([key, item]: [string, unknown]): [string, JsonValue] => [key, sortKeys(item)]);
+    return Object.fromEntries(entries);
   }
-  return value;
+  if (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    value === null ||
+    value === undefined
+  ) {
+    return value;
+  }
+  return null;
 }
 
 export function stableJson(value: unknown): string {
   return `${JSON.stringify(sortKeys(value), null, 2)}\n`;
 }
 
-export function assertSorted(values: readonly string[], label: string): void {
+export function assertSorted(values: ReadonlyArray<string>, label: string): void {
   const sorted = [...values].sort();
   for (let index = 0; index < values.length; index += 1) {
     if (values[index] !== sorted[index]) {

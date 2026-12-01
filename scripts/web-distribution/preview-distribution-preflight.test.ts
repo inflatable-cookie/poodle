@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import type { ChildProcess, SpawnSyncReturns } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
@@ -91,10 +92,10 @@ type OwnedProcess = {
 
 function run(
   command: string,
-  args: string[],
+  args: Array<string>,
   cwd: string,
   timeout = RUN_TIMEOUT_MS,
-): ReturnType<typeof spawnSync> {
+): SpawnSyncReturns<string> {
   return spawnSync(command, args, {
     cwd,
     encoding: "utf8",
@@ -106,14 +107,22 @@ function run(
 // Awaited sibling of `run` for the cleanup path: a blocked event loop cannot
 // fire the runner's deadline timer, so the afterAll bound only means anything
 // if its steps yield.
-function runAsync(command: string, args: string[], cwd: string, timeout: number): Promise<void> {
+function runAsync(
+  command: string,
+  args: Array<string>,
+  cwd: string,
+  timeout: number,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { cwd, env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     const settle = (error?: Error) => {
       clearTimeout(timer);
-      if (error) reject(error);
-      else resolve();
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
     };
     const timer = setTimeout(() => {
       try {
@@ -132,8 +141,11 @@ function runAsync(command: string, args: string[], cwd: string, timeout: number)
     collect(child.stderr);
     child.once("error", (error) => settle(error));
     child.once("exit", (code) => {
-      if (code === 0) settle();
-      else settle(new Error(`${command} ${args.join(" ")} exited ${code}: ${output}`));
+      if (code === 0) {
+        settle();
+      } else {
+        settle(new Error(`${command} ${args.join(" ")} exited ${code}: ${output}`));
+      }
     });
   });
 }
@@ -161,23 +173,34 @@ function sha256File(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
-function fingerprintDist(root: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const rel of DIST_TREES) {
-    const abs = join(root, rel);
-    out[rel] = existsSync(abs) ? hashTree(abs) : "absent";
-  }
-  return out;
+type DistFingerprint = Record<string, string>;
+
+function fingerprintDist(root: string): DistFingerprint {
+  return Object.fromEntries(
+    DIST_TREES.map((rel) => {
+      const abs = join(root, rel);
+      return [rel, existsSync(abs) ? hashTree(abs) : "absent"];
+    }),
+  );
 }
 
 function copyPackageNodeModules(fromRoot: string, toRoot: string): void {
-  const found = run("find", [fromRoot, "-name", "node_modules", "-type", "d", "-prune"], fromRoot, 30_000);
+  const found = run(
+    "find",
+    [fromRoot, "-name", "node_modules", "-type", "d", "-prune"],
+    fromRoot,
+    30_000,
+  );
   if (found.status !== 0) {
     throw new Error(`find node_modules failed: ${found.stderr}`);
   }
   for (const dir of found.stdout.split("\n").filter(Boolean)) {
     const rel = dir.slice(fromRoot.length + 1);
-    if (rel === "node_modules" || rel.startsWith("node_modules/") || rel.includes("/node_modules/")) {
+    if (
+      rel === "node_modules" ||
+      rel.startsWith("node_modules/") ||
+      rel.includes("/node_modules/")
+    ) {
       continue;
     }
     const dest = join(toRoot, rel);
@@ -222,9 +245,15 @@ async function removeFixture(root: string): Promise<void> {
 
 function sequenceFor(toml: string, name: string): Array<{ task?: string; run?: string }> {
   const node = parseTaskGraph(toml).get(name);
-  if (!node) throw new Error(`task ${name} missing`);
-  if (node.kind === "command") return [{ run: node.command }];
-  return node.steps.map((step) => step.kind === "task" ? { task: step.task } : { run: step.command });
+  if (!node) {
+    throw new Error(`task ${name} missing`);
+  }
+  if (node.kind === "command") {
+    return [{ run: node.command }];
+  }
+  return node.steps.map((step) =>
+    step.kind === "task" ? { task: step.task } : { run: step.command },
+  );
 }
 
 function freePort(): Promise<number> {
@@ -240,14 +269,17 @@ function freePort(): Promise<number> {
       }
       const port = address.port;
       server.close((error) => {
-        if (error) reject(error);
-        else resolve(port);
+        if (error) {
+          reject(error);
+        } else {
+          resolve(port);
+        }
       });
     });
   });
 }
 
-function listenersOn(port: number): number[] {
+function listenersOn(port: number): Array<number> {
   return listeningPidsOnPort(port);
 }
 
@@ -278,7 +310,7 @@ function portFree(port: number): Promise<boolean> {
 // build and could push the selector past its deadline. A connect probe answers
 // "is something listening on this port?" without spawning anything. Keep
 // `listenersOn` where the pid is needed (pre-spawn check, kill, cleanup).
-function portListening(port: number, timeoutMs = 1_000): Promise<boolean> {
+function portListening(port: number, timeoutMs = 1000): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = createConnection({ host: "127.0.0.1", port });
     const finish = (value: boolean) => {
@@ -308,12 +340,14 @@ function isAlive(pid: number): boolean {
 // some other group and is left alone.
 function processGroupOf(pid: number): number | undefined {
   const result = spawnSync("ps", ["-o", "pgid=", "-p", String(pid)], { encoding: "utf8" });
-  if (result.status !== 0) return undefined;
+  if (result.status !== 0) {
+    return undefined;
+  }
   const pgid = Number.parseInt(result.stdout.trim(), 10);
   return Number.isInteger(pgid) && pgid > 0 ? pgid : undefined;
 }
 
-function drain(child: ChildProcess): { text: () => string } {
+function drain(child: ChildProcess): OwnedProcess["log"] {
   let data = "";
   const collect = (stream: NodeJS.ReadableStream | null) => {
     stream?.on("data", (chunk: Buffer | string) => {
@@ -340,8 +374,14 @@ function patchPreviewPort(root: string, framework: "svelte" | "react", port: num
   } else {
     next = next.replace(/server:\s*\{/, 'server: {\n    host: "127.0.0.1",');
   }
-  if (!next.includes(`port: ${port}`) || !next.includes('host: "127.0.0.1"') || !/strictPort\s*:/.test(next)) {
-    throw new Error(`failed to patch ${framework} vite port in ${configPath}:\n${original}\n---\n${next}`);
+  if (
+    !next.includes(`port: ${port}`) ||
+    !next.includes('host: "127.0.0.1"') ||
+    !/strictPort\s*:/.test(next)
+  ) {
+    throw new Error(
+      `failed to patch ${framework} vite port in ${configPath}:\n${original}\n---\n${next}`,
+    );
   }
   writeFileSync(configPath, next);
 }
@@ -351,8 +391,8 @@ function stripNamedExport(source: string, name: string): string {
     throw new Error(`cannot plant stale dist: ${name} is absent`);
   }
   const stripped = source
-    .replace(new RegExp(`\\b${name}\\s*,\\s*`, "g"), "")
-    .replace(new RegExp(`,\\s*\\b${name}\\b`, "g"), "");
+    .replaceAll(new RegExp(`\\b${name}\\s*,\\s*`, "g"), "")
+    .replaceAll(new RegExp(`,\\s*\\b${name}\\b`, "g"), "");
   const exportBlock = stripped.match(/export\s*\{[\s\S]*\}/)?.[0] ?? "";
   if (new RegExp(`\\b${name}\\b`).test(exportBlock)) {
     throw new Error(`failed to strip ${name} from the dist export list`);
@@ -362,7 +402,9 @@ function stripNamedExport(source: string, name: string): string {
 
 function distHasExport(root: string): boolean {
   const path = join(root, CORE_DIST_INDEX);
-  if (!existsSync(path)) return false;
+  if (!existsSync(path)) {
+    return false;
+  }
   const exportBlock = readFileSync(path, "utf8").match(/export\s*\{[\s\S]*\}/)?.[0] ?? "";
   return new RegExp(`\\b${PLANTED_EXPORT}\\b`).test(exportBlock);
 }
@@ -418,8 +460,12 @@ async function stopOwned(target?: OwnedProcess): Promise<void> {
         /* group or pid may not exist */
       }
     }
-    const deadline = Date.now() + 5_000;
-    while (Date.now() < deadline && (item.child.exitCode === null && item.child.signalCode === null)) {
+    const deadline = Date.now() + 5000;
+    while (
+      Date.now() < deadline &&
+      item.child.exitCode === null &&
+      item.child.signalCode === null
+    ) {
       await sleep(50);
     }
     if (item.child.exitCode === null && item.child.signalCode === null && pid) {
@@ -438,10 +484,12 @@ async function stopOwned(target?: OwnedProcess): Promise<void> {
     // vite lingering after effigy already exited). Kill by pid, but only
     // after the group check proves the listener belongs to this selector's
     // tree; anything else on the port stays untouched.
-    let unowned: number[] = [];
+    let unowned: Array<number> = [];
     if (pid && !(await portFree(item.port))) {
       for (const suspect of listenersOn(item.port)) {
-        if (processGroupOf(suspect) !== pid) continue;
+        if (processGroupOf(suspect) !== pid) {
+          continue;
+        }
         try {
           process.kill(-pid, "SIGKILL");
         } catch {
@@ -453,7 +501,7 @@ async function stopOwned(target?: OwnedProcess): Promise<void> {
           /* ignore */
         }
       }
-      const sweepDeadline = Date.now() + 5_000;
+      const sweepDeadline = Date.now() + 5000;
       while (Date.now() < sweepDeadline && !(await portFree(item.port))) {
         await sleep(50);
       }
@@ -469,10 +517,11 @@ async function stopOwned(target?: OwnedProcess): Promise<void> {
     // Bound the reap wait by polling instead of an exit-event race: the event
     // may have fired before a listener was attached, which cost a fixed 2s
     // per stop for already-exited children (the planted-failure items).
-    const reapedDeadline = Date.now() + 2_000;
+    const reapedDeadline = Date.now() + 2000;
     while (
       Date.now() < reapedDeadline &&
-      (item.child.exitCode === null && item.child.signalCode === null)
+      item.child.exitCode === null &&
+      item.child.signalCode === null
     ) {
       await sleep(25);
     }
@@ -482,20 +531,20 @@ async function stopOwned(target?: OwnedProcess): Promise<void> {
         (unowned.length > 0 ? `; unowned listener pids left alone: ${unowned.join(", ")}` : "") +
         `\n${item.log.text()}`,
     ).toBe(true);
-    if (item.child.pid) expect(isAlive(item.child.pid)).toBe(false);
+    if (item.child.pid) {
+      expect(isAlive(item.child.pid)).toBe(false);
+    }
     owned.delete(item);
   }
 }
 
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
-async function waitForListener(
-  item: OwnedProcess,
-  root: string,
-  timeout: number,
-): Promise<void> {
+async function waitForListener(item: OwnedProcess, root: string, timeout: number): Promise<void> {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
     if (item.child.exitCode !== null || item.child.signalCode !== null) {
@@ -505,14 +554,18 @@ async function waitForListener(
     }
     const listening = await portListening(item.port);
     if (listening && !distHasExport(root)) {
-      throw new Error(`Vite listened on ${item.port} before core dist exported ${PLANTED_EXPORT}\n${item.log.text()}`);
+      throw new Error(
+        `Vite listened on ${item.port} before core dist exported ${PLANTED_EXPORT}\n${item.log.text()}`,
+      );
     }
     if (listening) {
       try {
         const response = await fetch(`http://127.0.0.1:${item.port}/`, {
-          signal: AbortSignal.timeout(1_000),
+          signal: AbortSignal.timeout(1000),
         });
-        if (response.ok || response.status === 404) return;
+        if (response.ok || response.status === 404) {
+          return;
+        }
       } catch {
         /* not ready */
       }
@@ -527,7 +580,9 @@ async function waitForExit(item: OwnedProcess, timeout: number): Promise<number>
   while (Date.now() < deadline) {
     if (item.child.exitCode !== null) {
       if (await portListening(item.port)) {
-        throw new Error(`builder failed but Vite still listened on ${item.port}\n${item.log.text()}`);
+        throw new Error(
+          `builder failed but Vite still listened on ${item.port}\n${item.log.text()}`,
+        );
       }
       return item.child.exitCode;
     }
@@ -536,11 +591,13 @@ async function waitForExit(item: OwnedProcess, timeout: number): Promise<number>
     }
     await sleep(100);
   }
-  if (item.child.exitCode !== null) return item.child.exitCode;
+  if (item.child.exitCode !== null) {
+    return item.child.exitCode;
+  }
   throw new Error(`timed out waiting for fail-closed exit\n${item.log.text()}`);
 }
 
-function candidateFsUrls(root: string, rel: string, port: number): string[] {
+function candidateFsUrls(root: string, rel: string, port: number): Array<string> {
   const absolute = join(root, rel);
   const paths = [absolute];
   try {
@@ -556,8 +613,8 @@ function candidateFsUrls(root: string, rel: string, port: number): string[] {
   return [...new Set(paths)].map((path) => `http://127.0.0.1:${port}/@fs${path}`);
 }
 
-async function fetchFirstOk(urls: string[]): Promise<{ url: string; body: string }> {
-  const errors: string[] = [];
+async function fetchFirstOk(urls: Array<string>): Promise<{ url: string; body: string }> {
+  const errors: Array<string> = [];
   for (const url of urls) {
     try {
       // Vite transforms a module on first request; the large editor bundle
@@ -595,7 +652,9 @@ async function importNamed(modulePath: string, name: string): Promise<"present" 
     return "present";
   } catch (error) {
     const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    if (text.includes(name)) return "missing";
+    if (text.includes(name)) {
+      return "missing";
+    }
     throw error;
   } finally {
     rmSync(probeModulePath, { force: true });
@@ -680,7 +739,9 @@ describe("g18.015 preview distribution build preflight", () => {
       const svelteStale = await startSelector(fixture, "svelte:preview", svelteStalePort);
       await waitForListener(svelteStale, fixture, PREVIEW_TIMEOUT_MS);
       expect(distHasExport(fixture)).toBe(true);
-      expect(readFileSync(join(fixture, SVELTE_EDITOR_DIST), "utf8")).not.toContain(STALE_EDITOR_MARKER);
+      expect(readFileSync(join(fixture, SVELTE_EDITOR_DIST), "utf8")).not.toContain(
+        STALE_EDITOR_MARKER,
+      );
       await assertServedFresh(fixture, svelteStalePort, "svelte");
       await stopOwned(svelteStale);
 
@@ -691,7 +752,9 @@ describe("g18.015 preview distribution build preflight", () => {
       const reactStale = await startSelector(fixture, "react:preview", reactStalePort);
       await waitForListener(reactStale, fixture, PREVIEW_TIMEOUT_MS);
       expect(distHasExport(fixture)).toBe(true);
-      expect(readFileSync(join(fixture, REACT_EDITOR_DIST), "utf8")).not.toContain(STALE_EDITOR_MARKER);
+      expect(readFileSync(join(fixture, REACT_EDITOR_DIST), "utf8")).not.toContain(
+        STALE_EDITOR_MARKER,
+      );
       await assertServedFresh(fixture, reactStalePort, "react");
       await stopOwned(reactStale);
 
@@ -704,7 +767,9 @@ describe("g18.015 preview distribution build preflight", () => {
         expect(code, item.log.text()).not.toBe(0);
         expect(item.log.text()).toContain("planted g18.015 core-build failure");
         expect(await portFree(port)).toBe(true);
-        if (item.child.pid) expect(isAlive(item.child.pid)).toBe(false);
+        if (item.child.pid) {
+          expect(isAlive(item.child.pid)).toBe(false);
+        }
         await stopOwned(item);
       }
 

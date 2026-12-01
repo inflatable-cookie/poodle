@@ -26,7 +26,7 @@ type Fixture = {
   repoRoot: string;
   packageRoot: string;
   spec: PackageBuildSpec;
-  publicFiles: string[];
+  publicFiles: Array<string>;
 };
 
 function makeFixture(name: string): Fixture {
@@ -147,8 +147,11 @@ function waitForExit(child: ReturnType<typeof spawn>, timeoutMs: number): Promis
     });
     child.on("exit", (code) => {
       clearTimeout(timer);
-      if (code === 0) resolve();
-      else reject(new Error(`reader child exited with code ${code}`));
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`reader child exited with code ${code}`));
+      }
     });
   });
 }
@@ -180,12 +183,19 @@ describe("atomic web distribution staging", () => {
       }
       writeFileSync(donePath, "done\n");
       await closed;
-      const { reads, violations } = JSON.parse(readFileSync(resultPath, "utf8")) as {
-        reads: number;
-        violations: string[];
-      };
-      expect(reads).toBeGreaterThan(0);
-      expect(violations).toEqual([]);
+      const parsed: unknown = JSON.parse(readFileSync(resultPath, "utf8"));
+      if (
+        typeof parsed !== "object" ||
+        parsed === null ||
+        !("reads" in parsed) ||
+        !("violations" in parsed) ||
+        typeof parsed.reads !== "number" ||
+        !Array.isArray(parsed.violations)
+      ) {
+        throw new Error("Unexpected reader result payload");
+      }
+      expect(parsed.reads).toBeGreaterThan(0);
+      expect(parsed.violations).toEqual([]);
     } finally {
       child?.kill();
       rmSync(fixture.repoRoot, { recursive: true, force: true });
@@ -222,16 +232,18 @@ describe("atomic web distribution staging", () => {
       // Plant the failure: the entry source is gone, so the Vite build throws
       // before anything is published.
       rmSync(join(fixture.packageRoot, "src", "index.ts"));
-      await expect(
-        buildPackage(fixture.repoRoot, fixture.spec, fixture.publicFiles),
-      ).rejects.toThrow();
+      let buildError: unknown;
+      try {
+        await buildPackage(fixture.repoRoot, fixture.spec, fixture.publicFiles);
+      } catch (error) {
+        buildError = error;
+      }
+      expect(buildError).toBeDefined();
       expect(readFileSync(join(fixture.packageRoot, "dist", "index.js"), "utf8")).toBe(beforeJs);
-      expect(readFileSync(join(fixture.packageRoot, "dist", "index.d.ts"), "utf8")).toBe(
-        beforeDts,
+      expect(readFileSync(join(fixture.packageRoot, "dist", "index.d.ts"), "utf8")).toBe(beforeDts);
+      expect(readFileSync(join(fixture.packageRoot, "dist", ".poodle-build.json"), "utf8")).toBe(
+        beforeReceipt,
       );
-      expect(
-        readFileSync(join(fixture.packageRoot, "dist", ".poodle-build.json"), "utf8"),
-      ).toBe(beforeReceipt);
       expect(
         readdirSync(fixture.packageRoot).filter((entry) => entry.startsWith(".dist-staging-")),
       ).toEqual([]);

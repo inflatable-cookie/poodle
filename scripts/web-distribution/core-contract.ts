@@ -360,7 +360,7 @@ assertSorted(CORE_CONTROL_SIZE_NAMES, "CORE_CONTROL_SIZE_NAMES");
 assertSorted(CORE_STYLE_FILES, "CORE_STYLE_FILES");
 assertSorted(CORE_ICON_MODULES, "CORE_ICON_MODULES");
 
-export function tokenCssBasenames(): string[] {
+export function tokenCssBasenames(): Array<string> {
   return [
     "poodle-tokens.css",
     "poodle-themes.css",
@@ -372,8 +372,8 @@ export function tokenCssBasenames(): string[] {
   ];
 }
 
-export function coreLibraryEntries(): LibraryEntry[] {
-  const entries: LibraryEntry[] = [
+export function coreLibraryEntries(): Array<LibraryEntry> {
+  const entries: Array<LibraryEntry> = [
     { name: "index", source: "src/index.ts", outputExt: ".js" },
     { name: "icons/index", source: "src/icons/index.ts", outputExt: ".js" },
     { name: "icons/geometry-realize", source: "src/icons/geometry-realize.ts", outputExt: ".js" },
@@ -397,7 +397,7 @@ export function coreLibraryEntries(): LibraryEntry[] {
   return entries;
 }
 
-export function coreAssetCopies(): AssetCopy[] {
+export function coreAssetCopies(): Array<AssetCopy> {
   const styles = CORE_STYLE_FILES.map((file) => ({
     from: `src/styles/${file}`,
     to: `dist/styles/${file}`,
@@ -413,7 +413,7 @@ export function coreAssetCopies(): AssetCopy[] {
   return [...cli, ...styles, ...tokens];
 }
 
-export function corePublicJsFiles(): string[] {
+export function corePublicJsFiles(): Array<string> {
   return [
     "dist/index.js",
     "dist/icons/index.js",
@@ -429,14 +429,14 @@ export function corePublicJsFiles(): string[] {
   ];
 }
 
-export function corePublicCssFiles(): string[] {
+export function corePublicCssFiles(): Array<string> {
   return [
     ...CORE_STYLE_FILES.map((file) => `dist/styles/${file}`),
     ...tokenCssBasenames().map((file) => `dist/tokens/generated/css/${file}`),
   ];
 }
 
-export function corePublicDeclarationFiles(): string[] {
+export function corePublicDeclarationFiles(): Array<string> {
   return [
     "dist/index.d.ts",
     "dist/icons/index.d.ts",
@@ -452,11 +452,11 @@ export function corePublicDeclarationFiles(): string[] {
   ];
 }
 
-export function corePackageExports(): Record<string, string | JsExportMap> {
-  const tokenCss = (exportKey: string, basename: string): [string, string] => [
-    exportKey,
-    `./dist/tokens/generated/css/${basename}`,
-  ];
+function tokenCss(exportKey: string, basename: string): [string, string] {
+  return [exportKey, `./dist/tokens/generated/css/${basename}`];
+}
+
+export function corePackageExports() {
   return {
     ".": jsExport("./dist/index.js", "./dist/index.d.ts"),
     "./icons": jsExport("./dist/icons/index.js", "./dist/icons/index.d.ts"),
@@ -478,9 +478,7 @@ export function corePackageExports(): Record<string, string | JsExportMap> {
     "./tokens/themes.css": "./dist/tokens/generated/css/poodle-themes.css",
     "./tokens/css/poodle-styles.css": "./dist/tokens/generated/css/poodle-styles.css",
     ...Object.fromEntries(
-      styleNames.map((name) =>
-        tokenCss(`./tokens/style-${name}.css`, `poodle-style-${name}.css`),
-      ),
+      styleNames.map((name) => tokenCss(`./tokens/style-${name}.css`, `poodle-style-${name}.css`)),
     ),
     ...Object.fromEntries(
       CORE_THEME_NAMES.map((name) =>
@@ -500,7 +498,7 @@ export function corePackageExports(): Record<string, string | JsExportMap> {
   };
 }
 
-function listFilenames(directory: string, suffix: string): string[] {
+function listFilenames(directory: string, suffix: string): Array<string> {
   if (!existsSync(directory)) {
     throw new Error(`missing inventory directory ${directory}`);
   }
@@ -539,9 +537,17 @@ export function assertCoreInventoriesMatchDisk(repoRoot: string): void {
 }
 
 export function readCorePackageVersion(repoRoot: string): string {
-  const manifest = JSON.parse(
+  const manifest: unknown = JSON.parse(
     readFileSync(join(repoRoot, CORE_PACKAGE_DIR, "package.json"), "utf8"),
-  ) as { version?: string };
-  if (!manifest.version) throw new Error("core package.json is missing version");
+  );
+  if (
+    typeof manifest !== "object" ||
+    manifest === null ||
+    !("version" in manifest) ||
+    typeof manifest.version !== "string" ||
+    manifest.version.length === 0
+  ) {
+    throw new Error("core package.json is missing version");
+  }
   return manifest.version;
 }

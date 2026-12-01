@@ -21,7 +21,13 @@ const ROOT = path.resolve(import.meta.dir, "..");
  * through; a lifecycle moved one file down is not a lifecycle removed.
  */
 const PROGRAMME_COMPONENTS = [
-  { name: "Tabs", svelte: "Tabs.svelte", react: "Tabs.tsx", rust: "tabs.rs", parts: ["tabs-parts"] },
+  {
+    name: "Tabs",
+    svelte: "Tabs.svelte",
+    react: "Tabs.tsx",
+    rust: "tabs.rs",
+    parts: ["tabs-parts"],
+  },
   {
     name: "EditableList",
     svelte: "EditableList.svelte",
@@ -44,7 +50,13 @@ const PROGRAMME_COMPONENTS = [
     rust: "model_catalogue_editor.rs",
     parts: ["model-catalogue-editor"],
   },
-  { name: "OrderBy", svelte: "OrderBy.svelte", react: "OrderBy.tsx", rust: "order_by.rs", parts: ["order-by"] },
+  {
+    name: "OrderBy",
+    svelte: "OrderBy.svelte",
+    react: "OrderBy.tsx",
+    rust: "order_by.rs",
+    parts: ["order-by"],
+  },
   {
     name: "BlockEditor",
     svelte: "BlockEditor.svelte",
@@ -60,13 +72,31 @@ const PROGRAMME_COMPONENTS = [
  * reads as a diagnosis rather than a lint hit.
  */
 const BANNED_TOKENS: Array<{ pattern: RegExp; why: string }> = [
-  { pattern: /\bdraggable\b/, why: "HTML `draggable` attribute; the substrate arms its own gesture" },
-  { pattern: /\bdataTransfer\b/i, why: "`DataTransfer` payload; subjects are opaque and never serialized by a component" },
-  { pattern: /\beffectAllowed\b/, why: "HTML drag operation negotiation; `allowedOperations` is the contract" },
-  { pattern: /\bdropEffect\b/, why: "HTML drag operation negotiation; the session carries the operation" },
-  { pattern: /\bondrag(start|end|over|enter|leave)\b/, why: "DOM drag event handler; the substrate owns the sensor" },
+  {
+    pattern: /\bdraggable\b/,
+    why: "HTML `draggable` attribute; the substrate arms its own gesture",
+  },
+  {
+    pattern: /\bdataTransfer\b/i,
+    why: "`DataTransfer` payload; subjects are opaque and never serialized by a component",
+  },
+  {
+    pattern: /\beffectAllowed\b/,
+    why: "HTML drag operation negotiation; `allowedOperations` is the contract",
+  },
+  {
+    pattern: /\bdropEffect\b/,
+    why: "HTML drag operation negotiation; the session carries the operation",
+  },
+  {
+    pattern: /\bondrag(start|end|over|enter|leave)\b/,
+    why: "DOM drag event handler; the substrate owns the sensor",
+  },
   { pattern: /\bondrop\b/, why: "DOM drop handler; a drop is a registered target's commit" },
-  { pattern: /\bonDrag(Over|Enter|Leave)\b/, why: "React DOM drag handler; the substrate owns the sensor" },
+  {
+    pattern: /\bonDrag(Over|Enter|Leave)\b/,
+    why: "React DOM drag handler; the substrate owns the sensor",
+  },
   {
     pattern: /\b(dragIndex|dragOverIndex|dragSourceIndex|draggingId|dropTargetId)\b/,
     why: "component-local drag index/state; posture is read from the session snapshot",
@@ -112,16 +142,26 @@ const NEGATION_AFTER = 40;
  * removed mechanism are listed.
  */
 const CONTRACT_BANNED_TOKENS: Array<{ pattern: RegExp; why: string }> = [
-  { pattern: /\bdraggable\b/, why: "the HTML `draggable` attribute; rows are substrate drag sources" },
+  {
+    pattern: /\bdraggable\b/,
+    why: "the HTML `draggable` attribute; rows are substrate drag sources",
+  },
   { pattern: /\bdataTransfer\b/i, why: "a `DataTransfer` payload; subjects are opaque" },
   { pattern: /\beffectAllowed\b/, why: "HTML drag operation negotiation" },
   { pattern: /\bdropEffect\b/, why: "HTML drag operation negotiation" },
   {
-    pattern: /\b(dragIndex|dragOverIndex|dragSourceIndex|dropTargetIndex|draggingId|dropTargetId)\b/,
+    pattern:
+      /\b(dragIndex|dragOverIndex|dragSourceIndex|dropTargetIndex|draggingId|dropTargetId)\b/,
     why: "component-owned drag state; posture is read from the session snapshot",
   },
-  { pattern: /\bDRAG_(START|OVER|LEAVE|END)\b/, why: "a component-owned drag machine event; the substrate owns the session" },
-  { pattern: /joined or owned controller/, why: "OrderBy always owns its controller; it cannot join" },
+  {
+    pattern: /\bDRAG_(START|OVER|LEAVE|END)\b/,
+    why: "a component-owned drag machine event; the substrate owns the session",
+  },
+  {
+    pattern: /joined or owned controller/,
+    why: "OrderBy always owns its controller; it cannot join",
+  },
 ];
 
 /**
@@ -165,8 +205,8 @@ const SUBSTRATE_MARKERS = {
 
 function toKebab(name: string): string {
   return name
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
+    .replaceAll(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replaceAll(/([A-Z])([A-Z][a-z])/g, "$1-$2")
     .toLowerCase();
 }
 
@@ -178,9 +218,11 @@ function exists(relativePath: string): boolean {
   return fs.existsSync(path.join(ROOT, relativePath));
 }
 
-function sourcesIn(relativeDirectory: string): string[] {
+function sourcesIn(relativeDirectory: string): Array<string> {
   const directory = path.join(ROOT, relativeDirectory);
-  if (!fs.existsSync(directory)) return [];
+  if (!fs.existsSync(directory)) {
+    return [];
+  }
   return fs
     .readdirSync(directory)
     .filter((entry) => entry.endsWith(".svelte") || entry.endsWith(".tsx") || entry.endsWith(".ts"))
@@ -188,7 +230,7 @@ function sourcesIn(relativeDirectory: string): string[] {
     .sort();
 }
 
-function scan(relativePath: string, failures: string[]): void {
+function scan(relativePath: string, failures: Array<string>): void {
   const source = read(relativePath);
   const lines = source.split("\n");
   for (const { pattern, why } of BANNED_TOKENS) {
@@ -196,7 +238,7 @@ function scan(relativePath: string, failures: string[]): void {
       // A comment may name the thing that was removed; the inventory is about
       // code, and a rule that could not survive its own explanation would be
       // one nobody writes down.
-      const stripped = line.replace(/\/\/.*$/, "").replace(/<!--[\s\S]*?-->/g, "");
+      const stripped = line.replace(/\/\/.*$/, "").replaceAll(/<!--[\s\S]*?-->/g, "");
       if (pattern.test(stripped)) {
         failures.push(`${relativePath}:${index + 1}: ${why}\n    ${line.trim()}`);
       }
@@ -216,31 +258,37 @@ function scan(relativePath: string, failures: string[]): void {
 function logicalLines(source: string): Array<{ line: number; text: string }> {
   const physical = source.split("\n");
   const out: Array<{ line: number; text: string }> = [];
-  let buffer: string[] = [];
+  let buffer: Array<string> = [];
   let start = 0;
 
   const flush = () => {
-    if (buffer.length > 0) out.push({ line: start + 1, text: buffer.join(" ") });
+    if (buffer.length > 0) {
+      out.push({ line: start + 1, text: buffer.join(" ") });
+    }
     buffer = [];
   };
 
   physical.forEach((raw, index) => {
-    const line = raw.replace(/<!--[\s\S]*?-->/g, "");
+    const line = raw.replaceAll(/<!--[\s\S]*?-->/g, "");
     const trimmed = line.trim();
     const standalone = trimmed.length === 0 || trimmed.startsWith("|") || trimmed.startsWith("#");
     if (standalone) {
       flush();
-      if (trimmed.length > 0) out.push({ line: index + 1, text: trimmed });
+      if (trimmed.length > 0) {
+        out.push({ line: index + 1, text: trimmed });
+      }
       return;
     }
-    if (buffer.length === 0) start = index;
+    if (buffer.length === 0) {
+      start = index;
+    }
     buffer.push(trimmed);
   });
   flush();
   return out;
 }
 
-function scanContract(relativePath: string, failures: string[]): void {
+function scanContract(relativePath: string, failures: Array<string>): void {
   for (const { line, text } of logicalLines(read(relativePath))) {
     for (const { pattern, why } of CONTRACT_BANNED_TOKENS) {
       const match = new RegExp(pattern.source, `${pattern.flags}g`);
@@ -249,15 +297,17 @@ function scanContract(relativePath: string, failures: string[]): void {
         const window =
           text.slice(Math.max(0, at - NEGATION_BEFORE), at) +
           text.slice(at + hit[0].length, at + hit[0].length + NEGATION_AFTER);
-        if (CONTRACT_NEGATIONS.test(window)) continue;
+        if (CONTRACT_NEGATIONS.test(window)) {
+          continue;
+        }
         failures.push(`${relativePath}:${line}: contract still claims ${why}\n    ${text.trim()}`);
       }
     }
   }
 }
 
-export function runInventory(): string[] {
-  const failures: string[] = [];
+export function runInventory(): Array<string> {
+  const failures: Array<string> = [];
 
   for (const component of PROGRAMME_COMPONENTS) {
     const svelte = `packages/svelte/components/src/${component.svelte}`;
@@ -282,22 +332,22 @@ export function runInventory(): string[] {
       ...sourcesIn(`packages/react/components/src/${part}`),
     ]);
     for (const file of [svelte, react, ...parts]) {
-      if (exists(file)) scan(file, failures);
+      if (exists(file)) {
+        scan(file, failures);
+      }
     }
 
     // Presence is the other half: a component with no HTML drag left and no
     // substrate registration would pass a pure absence check while reordering
     // nothing at all.
     const svelteSources = [svelte, ...parts.filter((file) => file.includes("/svelte/"))]
-      .filter(exists)
-      .map(read)
+      .flatMap((file) => (exists(file) ? [read(file)] : []))
       .join("\n");
     if (!SUBSTRATE_MARKERS.svelte.some((marker) => svelteSources.includes(marker))) {
       failures.push(`${component.name}: the Svelte surface reaches no drag substrate module`);
     }
     const reactSources = [react, ...parts.filter((file) => file.includes("/react/"))]
-      .filter(exists)
-      .map(read)
+      .flatMap((file) => (exists(file) ? [read(file)] : []))
       .join("\n");
     if (!SUBSTRATE_MARKERS.react.some((marker) => reactSources.includes(marker))) {
       failures.push(`${component.name}: the React surface reaches no drag substrate module`);
@@ -305,7 +355,9 @@ export function runInventory(): string[] {
     if (exists(rust)) {
       const rustSource = read(rust);
       if (!SUBSTRATE_MARKERS.rust.some((marker) => rustSource.includes(marker))) {
-        failures.push(`${component.name}: the shared Rust surface reaches no drag substrate module`);
+        failures.push(
+          `${component.name}: the shared Rust surface reaches no drag substrate module`,
+        );
       }
     }
   }
@@ -329,7 +381,9 @@ if (import.meta.main) {
   const failures = runInventory();
   if (failures.length > 0) {
     console.error("drag inventory failed:\n");
-    for (const failure of failures) console.error(`  ${failure}`);
+    for (const failure of failures) {
+      console.error(`  ${failure}`);
+    }
     console.error(
       `\n${failures.length} finding(s). Every programme component must reach the common substrate and own no HTML drag lifecycle.`,
     );

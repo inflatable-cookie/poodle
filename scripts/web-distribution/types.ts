@@ -30,10 +30,10 @@ export type ReceiptOutput = {
 
 export type BuildReceipt = {
   cssPolicy: string;
-  inputs: string[];
-  lanes: string[];
+  inputs: Array<string>;
+  lanes: Array<string>;
   markdownPolicy: string;
-  outputs: ReceiptOutput[];
+  outputs: Array<ReceiptOutput>;
   package: string;
   schemaVersion: 1;
   sourceCommit: string;
@@ -49,13 +49,13 @@ export type PackageBuildSpec = {
   lanes: ["single"] | ["client", "server"];
   cssPolicy: string;
   markdownPolicy: string;
-  entries: LibraryEntry[];
-  assets: AssetCopy[];
+  entries: Array<LibraryEntry>;
+  assets: Array<AssetCopy>;
   declarationTsconfig: string;
-  extraDeclarationCopies?: AssetCopy[];
-  forbiddenModules: string[];
-  externalModules?: string[];
-  vitePlugins?: PluginOption[];
+  extraDeclarationCopies?: Array<AssetCopy>;
+  forbiddenModules: Array<string>;
+  externalModules?: Array<string>;
+  vitePlugins?: Array<PluginOption>;
   chunkFileNames?: string;
 };
 

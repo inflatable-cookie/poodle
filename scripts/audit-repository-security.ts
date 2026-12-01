@@ -1,4 +1,5 @@
-import { existsSync, lstatSync, readFileSync, readlinkSync, statSync, type Stats } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readlinkSync, statSync } from "node:fs";
+import type { Stats } from "node:fs";
 import { basename } from "node:path";
 import {
   secretPatternHits,
@@ -6,7 +7,7 @@ import {
   validateCargoManifestSources,
 } from "./repository-security-policy.ts";
 
-const errors: string[] = [];
+const errors: Array<string> = [];
 const lifecycleHooks = new Set([
   "install",
   "postinstall",
@@ -21,25 +22,18 @@ const sensitiveName =
   /(?:^|\/)(?:\.env(?:\..+)?|credentials?|secrets?)(?:$|\.)|\.(?:jks|kdbx|key|keystore|p12|pem|pfx)$/i;
 const environmentExample = /(?:^|\/)\.env(?:\.[^/]+)?\.example$/;
 
-const tracked = Bun.spawnSync([
-  "git",
-  "ls-files",
-  "--cached",
-  "--others",
-  "--exclude-standard",
-  "-z",
-], {
-  stdout: "pipe",
-  stderr: "pipe",
-});
+const tracked = Bun.spawnSync(
+  ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+  {
+    stdout: "pipe",
+    stderr: "pipe",
+  },
+);
 if (tracked.exitCode !== 0) {
   throw new Error("Unable to enumerate tracked files with git ls-files.");
 }
 
-const paths = new TextDecoder()
-  .decode(tracked.stdout)
-  .split("\0")
-  .filter(Boolean);
+const paths = new TextDecoder().decode(tracked.stdout).split("\0").filter(Boolean);
 
 // Cargo.lock is ignored for library crates, but the two GPUI graph lockfiles
 // are reviewed source evidence even when a local checkout generated one
@@ -48,7 +42,9 @@ for (const lockPath of [
   "packages/gpui/node-backend/Cargo.lock",
   "packages/gpui/preview/Cargo.lock",
 ]) {
-  if (existsSync(lockPath) && !paths.includes(lockPath)) paths.push(lockPath);
+  if (existsSync(lockPath) && !paths.includes(lockPath)) {
+    paths.push(lockPath);
+  }
 }
 
 for (const path of paths) {
@@ -86,7 +82,9 @@ for (const path of paths) {
       // read, so keep walking rather than throwing.
       continue;
     }
-    if (!target.isFile()) continue;
+    if (!target.isFile()) {
+      continue;
+    }
   } else if (!entry.isFile()) {
     // A gitlink/submodule entry is a directory in the working tree; it has no
     // auditable file bytes.
@@ -94,7 +92,9 @@ for (const path of paths) {
   }
 
   const bytes = readFileSync(path);
-  if (bytes.includes(0)) continue;
+  if (bytes.includes(0)) {
+    continue;
+  }
   const source = bytes.toString("utf8");
   for (const label of secretPatternHits(source)) {
     errors.push(`${path}: contains a ${label} pattern`);
@@ -111,24 +111,38 @@ for (const path of paths) {
     errors.push(...validateCargoLockSources(path, source));
   }
 
-  if (basename(path) !== "package.json") continue;
-  const manifest = JSON.parse(source) as {
-    scripts?: Record<string, string>;
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-    optionalDependencies?: Record<string, string>;
-    peerDependencies?: Record<string, string>;
+  if (basename(path) !== "package.json") {
+    continue;
+  }
+  const rawManifest: unknown = JSON.parse(source);
+  if (typeof rawManifest !== "object" || rawManifest === null || Array.isArray(rawManifest)) {
+    errors.push(`${path}: package.json must be a JSON object`);
+    continue;
+  }
+  const manifestMap = new Map<string, unknown>(Object.entries(rawManifest));
+  const stringMap = (key: string): Record<string, string> | undefined => {
+    const value = manifestMap.get(key);
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      return undefined;
+    }
+    const entries: Array<[string, string]> = [];
+    for (const [k, v] of Object.entries(value)) {
+      if (typeof v === "string") {
+        entries.push([k, v]);
+      }
+    }
+    return Object.fromEntries(entries);
   };
-  for (const hook of Object.keys(manifest.scripts ?? {})) {
+  for (const hook of Object.keys(stringMap("scripts") ?? {})) {
     if (lifecycleHooks.has(hook)) {
       errors.push(`${path}: declares lifecycle hook "${hook}"`);
     }
   }
   for (const dependencies of [
-    manifest.dependencies,
-    manifest.devDependencies,
-    manifest.optionalDependencies,
-    manifest.peerDependencies,
+    stringMap("dependencies"),
+    stringMap("devDependencies"),
+    stringMap("optionalDependencies"),
+    stringMap("peerDependencies"),
   ]) {
     for (const [name, source] of Object.entries(dependencies ?? {})) {
       if (/^(?:git\+|github:|https?:\/\/)/.test(source)) {

@@ -6,7 +6,7 @@ import type { AssetCopy } from "./types";
 
 export function copyAssets(
   packageRoot: string,
-  assets: readonly AssetCopy[],
+  assets: ReadonlyArray<AssetCopy>,
   outDir: string = distDir(packageRoot),
 ): void {
   const defaultDist = distDir(packageRoot);

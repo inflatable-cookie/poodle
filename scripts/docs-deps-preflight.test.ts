@@ -3,13 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import {
-  DOCS_DEPS_HINT,
-  docsDepsInstalled,
-  runDocsDepsPreflight,
-} from "./docs-deps-preflight.ts";
+import { DOCS_DEPS_HINT, docsDepsInstalled, runDocsDepsPreflight } from "./docs-deps-preflight.ts";
 
-const plantRoots: string[] = [];
+const plantRoots: Array<string> = [];
 
 afterAll(() => {
   for (const root of plantRoots) {

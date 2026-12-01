@@ -23,12 +23,13 @@ const SCANNED_EXTENSIONS = new Set([
 ]);
 
 const retiredName = "treatment";
+const retiredTitle = `${retiredName.charAt(0).toUpperCase()}${retiredName.slice(1)}`;
 const forbidden = [
   new RegExp(`--poodle-${retiredName}-`, "i"),
   new RegExp(`data-appearance-${retiredName}`, "i"),
-  new RegExp(`Appearance${retiredName[0].toUpperCase()}${retiredName.slice(1)}`),
-  new RegExp(`${retiredName[0].toUpperCase()}${retiredName.slice(1)}Tokens`),
-  new RegExp(`Section::${retiredName[0].toUpperCase()}${retiredName.slice(1)}s`),
+  new RegExp(`Appearance${retiredTitle}`),
+  new RegExp(`${retiredTitle}Tokens`),
+  new RegExp(`Section::${retiredTitle}s`),
   new RegExp(`\\b${retiredName}[- ](?:tokens?|roles?|system|interactive|surface)\\b`, "i"),
   new RegExp(`["']${retiredName}s["']`, "i"),
 ];
@@ -57,13 +58,17 @@ function excluded(path: string): boolean {
  */
 export async function scanRetiredTreatment(root: string): Promise<RetirementGateResult> {
   const glob = new Bun.Glob("**/*");
-  const failures: string[] = [];
+  const failures: Array<string> = [];
   let checked = 0;
 
   for await (const path of glob.scan({ cwd: root, onlyFiles: true })) {
-    if (excluded(path)) continue;
+    if (excluded(path)) {
+      continue;
+    }
     const dot = path.lastIndexOf(".");
-    if (dot < 0 || !SCANNED_EXTENSIONS.has(path.slice(dot))) continue;
+    if (dot < 0 || !SCANNED_EXTENSIONS.has(path.slice(dot))) {
+      continue;
+    }
 
     checked += 1;
     const lines = (await Bun.file(`${root}/${path}`).text()).split("\n");
@@ -97,7 +102,10 @@ export async function scanRetiredTreatment(root: string): Promise<RetirementGate
 if (import.meta.main) {
   const root = new URL("..", import.meta.url).pathname;
   const result = await scanRetiredTreatment(root);
-  if (result.status !== 0) process.stderr.write(result.output);
-  else process.stdout.write(result.output);
+  if (result.status !== 0) {
+    process.stderr.write(result.output);
+  } else {
+    process.stdout.write(result.output);
+  }
   process.exit(result.status);
 }

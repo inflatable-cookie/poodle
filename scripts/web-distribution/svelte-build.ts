@@ -6,7 +6,8 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { auditPackageDependencies, auditStagedDist } from "./audit";
 import { buildCore, findRepoRoot } from "./core-build";
 import { generateSvelteComponentDeclarations } from "./copy-svelte-declarations";
-import { buildViteLibrary, type ViteLibraryGraph } from "./vite-library";
+import { buildViteLibrary } from "./vite-library";
+import type { ViteLibraryGraph } from "./vite-library";
 import { readLockedTools } from "./lockfile";
 import {
   assertReceiptCoversViteSources,
@@ -33,7 +34,7 @@ import {
 } from "./shell-contract";
 import type { BuiltPackage, PackageBuildSpec } from "./types";
 
-function mergeGraphs(graphs: ViteLibraryGraph[]): ViteLibraryGraph {
+function mergeGraphs(graphs: Array<ViteLibraryGraph>): ViteLibraryGraph {
   return {
     moduleIds: graphs.flatMap((graph) => graph.moduleIds),
     specifiers: graphs.flatMap((graph) => graph.specifiers),
@@ -67,58 +68,90 @@ export function sveltePackagePlugins() {
     svelte({
       compilerOptions: { css: "external" },
       onwarn: (warning, handler) => {
-        if (warning.code.startsWith("a11y_")) return;
+        if (warning.code.startsWith("a11y_")) {
+          return;
+        }
         handler(warning);
       },
     }),
   ];
 }
 
+function stringMap(value: unknown): Record<string, string> | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  const entries: Array<[string, string]> = [];
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string") {
+      entries.push([key, item]);
+    }
+  }
+  return Object.fromEntries(entries);
+}
+
 export function assertSvelteManifest(repoRoot: string): void {
-  const manifest = JSON.parse(
+  const parsed: unknown = JSON.parse(
     readFileSync(join(repoRoot, SVELTE_PACKAGE_DIR, "package.json"), "utf8"),
-  ) as {
-    exports?: unknown;
-    files?: string[];
-    sideEffects?: unknown;
-    svelte?: unknown;
-    peerDependencies?: Record<string, string>;
-    peerDependenciesMeta?: Record<string, { optional?: boolean }>;
-    dependencies?: Record<string, string>;
-  };
-  if (JSON.stringify(manifest.exports) !== JSON.stringify(sveltePackageExports())) {
+  );
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("Svelte package.json must be an object");
+  }
+  const manifest = new Map<string, unknown>(Object.entries(parsed));
+  const exportsValue = manifest.get("exports");
+  const peerDependencies = stringMap(manifest.get("peerDependencies"));
+  const peerDependenciesMeta = manifest.get("peerDependenciesMeta");
+  const markedPeerMeta =
+    typeof peerDependenciesMeta === "object" &&
+    peerDependenciesMeta !== null &&
+    "marked" in peerDependenciesMeta
+      ? peerDependenciesMeta.marked
+      : undefined;
+  const dependencies = stringMap(manifest.get("dependencies"));
+  const devDependencies = stringMap(manifest.get("devDependencies"));
+  const optionalDependencies = stringMap(manifest.get("optionalDependencies"));
+
+  if (JSON.stringify(exportsValue) !== JSON.stringify(sveltePackageExports())) {
     throw new Error("packages/svelte/components/package.json exports do not match spec 070");
   }
-  if ("svelte" in manifest) {
+  if (manifest.has("svelte")) {
     throw new Error("Svelte package must not have a top-level svelte field");
   }
-  if (JSON.stringify(manifest.exports).includes('"import"')) {
+  if (JSON.stringify(exportsValue).includes('"import"')) {
     throw new Error("Svelte exports must not include an import condition");
   }
-  if (JSON.stringify(manifest.exports).includes('"svelte"')) {
+  if (JSON.stringify(exportsValue).includes('"svelte"')) {
     throw new Error("Svelte exports must not include a svelte condition");
   }
-  if (JSON.stringify(manifest.files) !== JSON.stringify(shellFiles())) {
+  if (JSON.stringify(manifest.get("files")) !== JSON.stringify(shellFiles())) {
     throw new Error("Svelte files must be dist plus package docs");
   }
-  if (JSON.stringify(manifest.sideEffects) !== JSON.stringify(shellSideEffects())) {
+  if (JSON.stringify(manifest.get("sideEffects")) !== JSON.stringify(shellSideEffects())) {
     throw new Error('Svelte sideEffects must be ["**/*.css"]');
   }
-  if (manifest.peerDependencies?.svelte !== ">=5.56.8 <6") {
+  if (peerDependencies?.svelte !== ">=5.56.8 <6") {
     throw new Error("Svelte peer floor must be >=5.56.8 <6");
   }
-  if (manifest.peerDependencies?.marked !== "^18.0.9") {
+  if (peerDependencies?.marked !== "^18.0.9") {
     throw new Error("marked must be an optional Svelte peer");
   }
-  if (manifest.peerDependenciesMeta?.marked?.optional !== true) {
+  if (
+    typeof markedPeerMeta !== "object" ||
+    markedPeerMeta === null ||
+    !("optional" in markedPeerMeta) ||
+    markedPeerMeta.optional !== true
+  ) {
     throw new Error("marked Svelte peer must be optional");
   }
-  if (manifest.dependencies?.marked) {
+  if (dependencies?.marked) {
     throw new Error("marked must not be a hard Svelte dependency");
   }
   // g18.012: language support is consumer-owned. A grammar package in any
   // dependency section re-introduces the closed catalogue.
-  auditPackageDependencies(manifest, [...FORBIDDEN_GRAMMAR_MODULES, "react", "react-dom"]);
+  auditPackageDependencies(
+    { dependencies, devDependencies, peerDependencies, optionalDependencies },
+    [...FORBIDDEN_GRAMMAR_MODULES, "react", "react-dom"],
+  );
 }
 
 export async function buildSvelte(repoRoot: string = findRepoRoot()): Promise<BuiltPackage> {
@@ -146,16 +179,23 @@ async function buildSvelteStaged(
   const types = svelteTypesEntry();
   const adapter = svelteEditorAdapterEntry();
   const dualEntries: Record<string, string> = {};
-  for (const entry of dual) dualEntries[entry.name] = join(packageRoot, entry.source);
+  for (const entry of dual) {
+    dualEntries[entry.name] = join(packageRoot, entry.source);
+  }
   // types and the editor adapter are single-lane client entries; vite requires
   // entry maps in sorted name order.
-  const clientEntries: Record<string, string> = { ...dualEntries };
+  const clientEntries = new Map<string, string>(Object.entries(dualEntries));
   for (const entry of [types, adapter]) {
-    clientEntries[entry.name] = join(packageRoot, entry.source);
+    clientEntries.set(entry.name, join(packageRoot, entry.source));
   }
-  const sortedClientNames = Object.keys(clientEntries).sort();
+  const sortedClientNames = [...clientEntries.keys()].sort();
   const orderedClientEntries: Record<string, string> = {};
-  for (const name of sortedClientNames) orderedClientEntries[name] = clientEntries[name];
+  for (const name of sortedClientNames) {
+    const entryPath = clientEntries.get(name);
+    if (entryPath !== undefined) {
+      orderedClientEntries[name] = entryPath;
+    }
+  }
   const plugins = sveltePackagePlugins();
 
   const client = await buildViteLibrary({

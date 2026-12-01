@@ -22,16 +22,21 @@ function sourceCommit(repoRoot: string): string {
   return commit;
 }
 
-function walk(root: string): string[] {
-  const files: string[] = [];
+function walk(root: string): Array<string> {
+  const files: Array<string> = [];
   const visit = (directory: string) => {
     for (const entry of readdirSync(directory).sort()) {
       const full = join(directory, entry);
-      if (statSync(full).isDirectory()) visit(full);
-      else files.push(full);
+      if (statSync(full).isDirectory()) {
+        visit(full);
+      } else {
+        files.push(full);
+      }
     }
   };
-  if (statSync(root).isDirectory()) visit(root);
+  if (statSync(root).isDirectory()) {
+    visit(root);
+  }
   return files;
 }
 
@@ -42,7 +47,9 @@ function packageRelative(packageRoot: string, abs: string): string {
 export function assertNoParallelJavascript(packageRoot: string): void {
   for (const abs of walk(join(packageRoot, "src"))) {
     const rel = packageRelative(packageRoot, abs);
-    if (!rel.endsWith(".ts") || rel.endsWith(".d.ts")) continue;
+    if (!rel.endsWith(".ts") || rel.endsWith(".d.ts")) {
+      continue;
+    }
     const sibling = `${rel.slice(0, -3)}.js`;
     if (existsSync(join(packageRoot, sibling))) {
       throw new Error(
@@ -54,13 +61,15 @@ export function assertNoParallelJavascript(packageRoot: string): void {
 
 export function packageRelativeViteSources(
   packageRoot: string,
-  moduleIds: readonly string[],
-): string[] {
-  const prefix = `${packageRoot.replace(/\\/g, "/")}/`;
+  moduleIds: ReadonlyArray<string>,
+): Array<string> {
+  const prefix = `${packageRoot.replaceAll("\\", "/")}/`;
   const sources = new Set<string>();
   for (const id of moduleIds) {
-    const normalized = id.split("?")[0]?.replace(/\\/g, "/") ?? id;
-    if (normalized.startsWith("\0")) continue;
+    const normalized = id.split("?")[0]?.replaceAll("\\", "/") ?? id;
+    if (normalized.startsWith("\0")) {
+      continue;
+    }
     if (!normalized.startsWith(prefix)) {
       throw new Error(`build consumed source outside package root: ${normalized}`);
     }
@@ -69,7 +78,7 @@ export function packageRelativeViteSources(
   return [...sources].sort();
 }
 
-export function assertTypeScriptAuthority(viteSources: readonly string[]): void {
+export function assertTypeScriptAuthority(viteSources: ReadonlyArray<string>): void {
   for (const rel of viteSources) {
     if (rel.endsWith(".js") && !rel.endsWith(".mjs")) {
       throw new Error(`Vite resolved JavaScript sibling ${rel}; TypeScript is the authority`);
@@ -78,8 +87,8 @@ export function assertTypeScriptAuthority(viteSources: readonly string[]): void 
 }
 
 export function assertReceiptCoversViteSources(
-  inputs: readonly string[],
-  viteSources: readonly string[],
+  inputs: ReadonlyArray<string>,
+  viteSources: ReadonlyArray<string>,
 ): void {
   const inputSet = new Set(inputs);
   const missing = viteSources.filter((src) => !inputSet.has(src));
@@ -88,16 +97,26 @@ export function assertReceiptCoversViteSources(
   }
 }
 
-export function collectInputs(packageRoot: string, spec: PackageBuildSpec): string[] {
+export function collectInputs(packageRoot: string, spec: PackageBuildSpec): Array<string> {
   assertNoParallelJavascript(packageRoot);
   const inputs = new Set<string>(["package.json", spec.declarationTsconfig]);
-  for (const entry of spec.entries) inputs.add(entry.source);
-  for (const asset of spec.assets) inputs.add(asset.from);
-  for (const extra of spec.extraDeclarationCopies ?? []) inputs.add(extra.from);
+  for (const entry of spec.entries) {
+    inputs.add(entry.source);
+  }
+  for (const asset of spec.assets) {
+    inputs.add(asset.from);
+  }
+  for (const extra of spec.extraDeclarationCopies ?? []) {
+    inputs.add(extra.from);
+  }
   for (const abs of walk(join(packageRoot, "src"))) {
     const rel = packageRelative(packageRoot, abs);
-    if (rel.endsWith(".js") && !rel.endsWith(".mjs")) continue;
-    if (/\.(?:[cm]?tsx?|mjs|css|svelte)$/.test(rel)) inputs.add(rel);
+    if (rel.endsWith(".js") && !rel.endsWith(".mjs")) {
+      continue;
+    }
+    if (/\.(?:[cm]?tsx?|mjs|css|svelte)$/.test(rel)) {
+      inputs.add(rel);
+    }
   }
   const sorted = [...inputs].sort();
   return sorted;
@@ -106,14 +125,16 @@ export function collectInputs(packageRoot: string, spec: PackageBuildSpec): stri
 export function collectOutputs(
   packageRoot: string,
   distDirectory: string = join(packageRoot, "dist"),
-): ReceiptOutput[] {
-  const outputs: ReceiptOutput[] = [];
+): Array<ReceiptOutput> {
+  const outputs: Array<ReceiptOutput> = [];
   for (const abs of walk(distDirectory)) {
     // Receipt output paths are package-relative `dist/...` paths whatever
     // directory the tree was staged in, so a staged build records the same
     // receipt as an in-place one.
     const rel = relative(distDirectory, abs).split("\\").join("/");
-    if (rel === RECEIPT_NAME) continue;
+    if (rel === RECEIPT_NAME) {
+      continue;
+    }
     outputs.push({ path: posix.join("dist", rel), sha256: sha256File(abs) });
   }
   outputs.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));

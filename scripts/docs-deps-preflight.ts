@@ -23,7 +23,9 @@ const PREVIEW_CORE_PACKAGE = join(
 );
 
 export function docsDepsInstalled(root: string): boolean {
-  if (!existsSync(join(root, "node_modules"))) return false;
+  if (!existsSync(join(root, "node_modules"))) {
+    return false;
+  }
   return existsSync(join(root, CORE_PACKAGE)) || existsSync(join(root, PREVIEW_CORE_PACKAGE));
 }
 
@@ -55,7 +57,9 @@ export function missingDocsDepsMessage(): string {
  * grown to ~237k entries (bun walks the entry-heavy ancestor), which tripped
  * the test's explicit 5s bound and bun's 5s default.
  */
-export function runDocsDepsPreflight(root: string): { status: number; stderr: string } {
+export type DocsDepsPreflightResult = { status: number; stderr: string };
+
+export function runDocsDepsPreflight(root: string): DocsDepsPreflightResult {
   if (!docsDepsInstalled(root)) {
     return { status: 1, stderr: `${missingDocsDepsMessage()}\n` };
   }
@@ -66,7 +70,9 @@ if (import.meta.main) {
   try {
     const root = checkoutRoot();
     const result = runDocsDepsPreflight(root);
-    if (result.stderr !== "") process.stderr.write(result.stderr);
+    if (result.stderr !== "") {
+      process.stderr.write(result.stderr);
+    }
     process.exit(result.status);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

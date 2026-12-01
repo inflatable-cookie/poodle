@@ -21,7 +21,7 @@ import { afterAll, expect, test } from "bun:test";
 
 import { runReactStylesheetImportGate } from "./check-react-stylesheet-imports.ts";
 
-const tempRoots: string[] = [];
+const tempRoots: Array<string> = [];
 
 function fixtureRepo(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "poodle-react-css-"));

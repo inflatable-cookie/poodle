@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterAll, expect, test } from "bun:test";
 import {
   approvedGitRevisions,
@@ -115,9 +114,7 @@ test("a Git-sourced gpui-unofficial lockfile entry is rejected by name", () => {
     reviewed,
   );
 
-  expect(errors.join("\n")).toContain(
-    "gpui-unofficial resolves from a Git source",
-  );
+  expect(errors.join("\n")).toContain("gpui-unofficial resolves from a Git source");
 });
 
 test("Git-sourced platform crates in the GPUI package family are rejected", () => {
@@ -178,14 +175,12 @@ test("historical documentation is not a Cargo manifest and is never scanned", ()
 });
 
 test("missing notice markers remain a failure", () => {
-  expect(missingNoticeMarkers("present", ["present", "missing"])).toEqual([
-    "missing",
-  ]);
+  expect(missingNoticeMarkers("present", ["present", "missing"])).toEqual(["missing"]);
 });
 
 const tokenBody = "A".repeat(20);
 
-function glued(...parts: string[]): string {
+function glued(...parts: Array<string>): string {
   return parts.join("");
 }
 
@@ -215,50 +210,30 @@ test("quoted OpenAI project tokens remain detected", () => {
 });
 
 test("embedded English compounds are not OpenAI tokens", () => {
-  expect(secretPatternHits("mask-plus-translated-highlight")).not.toContain(
+  expect(secretPatternHits("mask-plus-translated-highlight")).not.toContain("OpenAI token");
+  expect(secretPatternHits("023-task-backed-agent-workflow-contract.md")).not.toContain(
     "OpenAI token",
   );
-  expect(
-    secretPatternHits("023-task-backed-agent-workflow-contract.md"),
-  ).not.toContain("OpenAI token");
 });
 
 test("OpenAI near misses and letter-prefixed embeddings are not tokens", () => {
-  expect(secretPatternHits(glued("sk-", "A".repeat(19)))).not.toContain(
-    "OpenAI token",
-  );
-  expect(secretPatternHits(`a${openAiUserToken()}`)).not.toContain(
-    "OpenAI token",
-  );
-  expect(secretPatternHits(`a${openAiProjectToken()}`)).not.toContain(
-    "OpenAI token",
-  );
+  expect(secretPatternHits(glued("sk-", "A".repeat(19)))).not.toContain("OpenAI token");
+  expect(secretPatternHits(`a${openAiUserToken()}`)).not.toContain("OpenAI token");
+  expect(secretPatternHits(`a${openAiProjectToken()}`)).not.toContain("OpenAI token");
 });
 
 test("every other secret class still matches its production shape", () => {
+  expect(secretPatternHits(glued("-----BEGIN ", "PRIVATE KEY-----"))).toContain("private key");
+  expect(secretPatternHits(glued("AKIA", "B".repeat(16)))).toContain("AWS access key");
+  expect(secretPatternHits(glued("ghp_", "c".repeat(30)))).toContain("GitHub token");
+  expect(secretPatternHits(glued("xoxb-", "d".repeat(10)))).toContain("Slack token");
+  expect(secretPatternHits(glued("rk_live_", "e".repeat(16)))).toContain("Stripe live key");
   expect(
-    secretPatternHits(glued("-----BEGIN ", "PRIVATE KEY-----")),
-  ).toContain("private key");
-  expect(secretPatternHits(glued("AKIA", "B".repeat(16)))).toContain(
-    "AWS access key",
-  );
-  expect(secretPatternHits(glued("ghp_", "c".repeat(30)))).toContain(
-    "GitHub token",
-  );
-  expect(secretPatternHits(glued("xoxb-", "d".repeat(10)))).toContain(
-    "Slack token",
-  );
-  expect(secretPatternHits(glued("rk_live_", "e".repeat(16)))).toContain(
-    "Stripe live key",
-  );
-  expect(
-    secretPatternHits(
-      glued("eyJ", "f".repeat(10), ".", "g".repeat(10), ".", "h".repeat(10)),
-    ),
+    secretPatternHits(glued("eyJ", "f".repeat(10), ".", "g".repeat(10), ".", "h".repeat(10))),
   ).toContain("JWT");
-  expect(
-    secretPatternHits(glued("https://", "alice", ":", "secret", "@", "host")),
-  ).toContain("credential URL");
+  expect(secretPatternHits(glued("https://", "alice", ":", "secret", "@", "host"))).toContain(
+    "credential URL",
+  );
 });
 
 // ── g18.033: tracked symlinks are audited as links, never followed ────
@@ -269,15 +244,11 @@ test("every other secret class still matches its production shape", () => {
 // with `EISDIR`. These fixtures plant the same shape in a throwaway repo: the
 // link's own text must be audited, and a directory target must not be read.
 
-const securityScriptDir = path.dirname(fileURLToPath(import.meta.url));
+const securityScriptDir = import.meta.dirname;
 const securityRepoRoot = path.resolve(securityScriptDir, "..");
-const securityAuditScript = path.join(
-  securityRepoRoot,
-  "scripts",
-  "audit-repository-security.ts",
-);
+const securityAuditScript = path.join(securityRepoRoot, "scripts", "audit-repository-security.ts");
 
-const securityFixtureRoots: string[] = [];
+const securityFixtureRoots: Array<string> = [];
 
 function securityFixtureRepo(): string {
   const root = mkdtempSync(path.join(tmpdir(), "poodle-security-link-"));
@@ -303,7 +274,9 @@ function trackSecurityFixture(root: string): void {
   execFileSync("git", ["add", "-A"], { cwd: root });
 }
 
-function runSecurityAudit(root: string): { status: number; output: string } {
+type SecurityAuditRun = { status: number; output: string };
+
+function runSecurityAudit(root: string): SecurityAuditRun {
   try {
     const output = execFileSync("bun", [securityAuditScript], {
       cwd: root,
@@ -312,15 +285,30 @@ function runSecurityAudit(root: string): { status: number; output: string } {
     });
     return { status: 0, output };
   } catch (error) {
-    const execError = error as {
-      status?: number;
-      stdout?: string | Buffer;
-      stderr?: string | Buffer;
-    };
-    return {
-      status: execError.status ?? 1,
-      output: `${execError.stdout?.toString() ?? ""}${execError.stderr?.toString() ?? ""}`,
-    };
+    const status =
+      typeof error === "object" &&
+      error !== null &&
+      "status" in error &&
+      typeof error.status === "number"
+        ? error.status
+        : 1;
+    const stdout =
+      typeof error === "object" &&
+      error !== null &&
+      "stdout" in error &&
+      error.stdout !== null &&
+      error.stdout !== undefined
+        ? String(error.stdout)
+        : "";
+    const stderr =
+      typeof error === "object" &&
+      error !== null &&
+      "stderr" in error &&
+      error.stderr !== null &&
+      error.stderr !== undefined
+        ? String(error.stderr)
+        : "";
+    return { status, output: `${stdout}${stderr}` };
   }
 }
 
@@ -339,10 +327,7 @@ test("a tracked symlink to a tracked directory is audited without following it",
 
 test("a tracked symlink's own link text is audited, not skipped", () => {
   const root = securityFixtureRepo();
-  symlinkSync(
-    glued("ghp_", "c".repeat(30)),
-    path.join(root, ".claude", "skills", "release-notes"),
-  );
+  symlinkSync(glued("ghp_", "c".repeat(30)), path.join(root, ".claude", "skills", "release-notes"));
   trackSecurityFixture(root);
   const { status, output } = runSecurityAudit(root);
   expect(status).toBe(1);

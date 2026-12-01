@@ -39,7 +39,14 @@ export const RECEIPT_SCHEMA = "poodle.g18-gpui-mounted-receipt.v1";
 export const EXECUTION_SCHEMA = "poodle.g18-expected-test-execution.v2";
 export const MANIFEST_SCHEMA = "poodle.g18-capability-manifest.v1";
 
-export const CENSUS_AXES = ["semantic", "events", "pointer", "keyboard_focus", "accessibility", "visual"] as const;
+export const CENSUS_AXES = [
+  "semantic",
+  "events",
+  "pointer",
+  "keyboard_focus",
+  "accessibility",
+  "visual",
+] as const;
 export type CensusAxis = (typeof CENSUS_AXES)[number];
 
 export const ADMITTED_VIA = ["nucleus-m1", "nucleus-a1", "nucleus-v1", "expected-test"] as const;
@@ -74,26 +81,36 @@ const PRODUCTION_RENDER_RE = /poodle_render::(?!color::)\w+|node_compat::\w+/;
 /// `\s*` / `[^;]`-style classes. `a11y\s*\.` exists because rustfmt split
 /// `n.a11y.label` onto separate chain lines and the split once dropped a true
 /// accessibility admission (poodle#072 census ruling, 2026-09-30).
-export const AXIS_TEST_SIGNALS: Record<CensusAxis, RegExp[]> = {
+export const AXIS_TEST_SIGNALS: Record<CensusAxis, Array<RegExp>> = {
   semantic: [PRODUCTION_RENDER_RE, ASSERT_RE],
-  events: [/counting_handler/i, /payloads?\.\s*lock/i, /assert[^;]*(emit|payload|change|commit|callback)/i],
+  events: [
+    /counting_handler/i,
+    /payloads?\.\s*lock/i,
+    /assert[^;]*(emit|payload|change|commit|callback)/i,
+  ],
   pointer: [/pointer_activate|pointer_press|dispatch_pointer|mouse_|simulate_click|\.click\(/i],
-  keyboard_focus: [/dispatch_key|focus_element|focus_state_for|focus_handle_for|roving|key_press|press_key|keyboard_/i],
-  accessibility: [/a11y\s*\.|NodeToggled|NodeRole|\baria\b|accessible/i, /assert[^;]*announce|announcements\(\)|on_announce/i],
-  visual: [/rem_to_px|resolve_color|resolve_space|resolve_opacity|resolve_radius|_geometry|Geometry|computed_rect|dimensions/i],
+  keyboard_focus: [
+    /dispatch_key|focus_element|focus_state_for|focus_handle_for|roving|key_press|press_key|keyboard_/i,
+  ],
+  accessibility: [
+    /a11y\s*\.|NodeToggled|NodeRole|\baria\b|accessible/i,
+    /assert[^;]*announce|announcements\(\)|on_announce/i,
+  ],
+  visual: [
+    /rem_to_px|resolve_color|resolve_space|resolve_opacity|resolve_radius|_geometry|Geometry|computed_rect|dimensions/i,
+  ],
 };
 
 /** Axes whose test signals are present but whose claim the live component does
  * not yet earn. Each entry is a recorded refusal with its reason, never a
  * silent skip; remove the entry when the gap closes. */
-export const WITHHELD_AXES: Record<string, Partial<Record<CensusAxis, string>>> = {
+export const WITHHELD_AXES = {
   CardToggleGroup: {
     // Planner ruling 2026-10-04 (brief v2): the contract's
     // `min(100%, max(min-width, track width))` clamp stays normative. GPUI
     // cannot express it with today's node vocabulary, so the visual claim is
     // withheld and the shared layout capability is planned as its own task.
-    visual:
-      "narrow-container clamp needs a shared min(100%, max(…)) layout capability",
+    visual: "narrow-container clamp needs a shared min(100%, max(…)) layout capability",
   },
   ListGrid: {
     // Same clamp class as the CardToggleGroup ruling above: the contract's
@@ -103,10 +120,13 @@ export const WITHHELD_AXES: Record<string, Partial<Record<CensusAxis, string>>> 
     // collapses to one full-width column. Withheld pending the same shared
     // container-relative layout capability; the cap, gap, and token proofs
     // stay asserted in the retained test as regression value.
-    visual:
-      "narrow-container floor clamp needs a shared container-relative layout capability",
+    visual: "narrow-container floor clamp needs a shared container-relative layout capability",
   },
-};
+} satisfies Record<string, Partial<Record<CensusAxis, string>>>;
+
+const WITHHELD_AXES_MAP: ReadonlyMap<string, Partial<Record<CensusAxis, string>>> = new Map(
+  Object.entries(WITHHELD_AXES),
+);
 
 const RECEIPT_TEXT_SIGNALS: Record<Exclude<CensusAxis, "semantic">, RegExp> = {
   events: /emit|callback|payload|change|commit|toggle|dismiss|select/i,
@@ -122,8 +142,8 @@ export type ManifestEntry = {
   portable: boolean;
   contract: string;
   substrate: string;
-  required: CensusAxis[];
-  notApplicable: ManifestNotApplicable[];
+  required: Array<CensusAxis>;
+  notApplicable: Array<ManifestNotApplicable>;
 };
 
 export type CensusAdmission = { axis: CensusAxis; via: AdmittedVia; ref: string };
@@ -133,29 +153,29 @@ export type CensusRow = {
   portable: boolean;
   contract: string;
   substrate: string;
-  required: CensusAxis[];
-  admitted: CensusAdmission[];
-  missing: CensusAxis[];
-  holds: CensusHold[];
-  receipts: string[];
-  refusals: string[];
+  required: Array<CensusAxis>;
+  admitted: Array<CensusAdmission>;
+  missing: Array<CensusAxis>;
+  holds: Array<CensusHold>;
+  receipts: Array<string>;
+  refusals: Array<string>;
 };
 
 export type MissingGroup = {
   substrate: string;
-  components: string[];
+  components: Array<string>;
   missingTally: Record<CensusAxis, number>;
-  contracts: string[];
+  contracts: Array<string>;
 };
 
 export type CensusDoc = {
   schema: string;
   task: string;
   source_commit: string;
-  denominator: { public: number; portable: number; notApplicable: string[] };
-  axes: CensusAxis[];
-  manifest: ManifestEntry[];
-  rows: CensusRow[];
+  denominator: { public: number; portable: number; notApplicable: Array<string> };
+  axes: Array<CensusAxis>;
+  manifest: Array<ManifestEntry>;
+  rows: Array<CensusRow>;
   summary: {
     admittedRows: number;
     fullyAdmittedRows: number;
@@ -163,7 +183,7 @@ export type CensusDoc = {
     holdCount: number;
     refusalCount: number;
   };
-  groups: MissingGroup[];
+  groups: Array<MissingGroup>;
   crossRuntime: { constructionClaim: string; mountedScope: string; note: string };
 };
 
@@ -180,28 +200,42 @@ export type LivePlatformProofAttempt = {
  * absent from the portable census roster. */
 export function deriveLiveA2Clearances(
   attempt: LivePlatformProofAttempt,
-  portableComponents: string[],
+  portableComponents: Array<string>,
 ): Set<string> {
-  if (!Array.isArray(attempt.a2ClearedComponents) || attempt.a2ClearedComponents.some((name) => typeof name !== "string")) {
+  if (!Array.isArray(attempt.a2ClearedComponents)) {
     throw new Error("Live platform proof must carry a string a2ClearedComponents list.");
   }
-  const cleared = attempt.a2ClearedComponents as string[];
+  const cleared: Array<string> = [];
+  for (const rawName of attempt.a2ClearedComponents) {
+    const name: unknown = rawName;
+    if (typeof name !== "string") {
+      throw new Error("Live platform proof must carry a string a2ClearedComponents list.");
+    }
+    cleared.push(name);
+  }
   if (new Set(cleared).size !== cleared.length) {
     throw new Error("Live platform proof duplicates an A2-cleared component.");
   }
   if (attempt.outcome === "blocked") {
-    if (cleared.length > 0) throw new Error("A blocked live platform proof cannot clear A2 holds.");
+    if (cleared.length > 0) {
+      throw new Error("A blocked live platform proof cannot clear A2 holds.");
+    }
     return new Set();
   }
   if (attempt.outcome !== "passed") {
     throw new Error(`Unsupported live platform proof outcome ${String(attempt.outcome)}.`);
   }
-  if (attempt.cleanTree?.outcome !== "passed" || attempt.plantedUnnamedControl?.outcome !== "passed") {
+  if (
+    attempt.cleanTree?.outcome !== "passed" ||
+    attempt.plantedUnnamedControl?.outcome !== "passed"
+  ) {
     throw new Error("Live platform proof can clear A2 only after both tree assertions pass.");
   }
   const portable = new Set(portableComponents);
   for (const component of cleared) {
-    if (!portable.has(component)) throw new Error(`Live platform proof clears non-portable or unknown component ${component}.`);
+    if (!portable.has(component)) {
+      throw new Error(`Live platform proof clears non-portable or unknown component ${component}.`);
+    }
   }
   return new Set(cleared);
 }
@@ -209,18 +243,20 @@ export function deriveLiveA2Clearances(
 /** The component itself is a static display surface; any interactions belong
  * to composed children. These contract-backed boundaries stay local so they
  * do not relax the census rules for other styled-only components. */
-const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
+const STATIC_DISPLAY_NOT_APPLICABLE = {
   Spacer: [
     {
       axis: "keyboard_focus",
-      reason: "The contract defines Spacer as decorative layout scaffolding that is never focusable and has no keyboard behavior.",
+      reason:
+        "The contract defines Spacer as decorative layout scaffolding that is never focusable and has no keyboard behavior.",
       contractRef: "docs/contracts/components/spacer.md#6. Accessibility",
     },
   ],
   Skeleton: [
     {
       axis: "keyboard_focus",
-      reason: "The contract defines Skeleton placeholders as decorative and never focusable, with no keyboard interaction.",
+      reason:
+        "The contract defines Skeleton placeholders as decorative and never focusable, with no keyboard interaction.",
       contractRef: "docs/contracts/components/skeleton.md#6. Accessibility",
     },
   ],
@@ -261,14 +297,16 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
     },
     {
       axis: "keyboard_focus",
-      reason: "MetaBar has no keyboard behavior or focus stop; interactive children keep their own focus targets.",
+      reason:
+        "MetaBar has no keyboard behavior or focus stop; interactive children keep their own focus targets.",
       contractRef: "docs/contracts/components/meta-bar.md#6. Accessibility",
     },
   ],
   MetaItem: [
     {
       axis: "events",
-      reason: "MetaItem displays caller-owned value content and dispatches no component-owned events.",
+      reason:
+        "MetaItem displays caller-owned value content and dispatches no component-owned events.",
       contractRef: "docs/contracts/components/meta-item.md#6. Accessibility",
     },
     {
@@ -278,7 +316,8 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
     },
     {
       axis: "keyboard_focus",
-      reason: "MetaItem has no keyboard behavior; an interactive value remains its own focus target.",
+      reason:
+        "MetaItem has no keyboard behavior; an interactive value remains its own focus target.",
       contractRef: "docs/contracts/components/meta-item.md#9. Keyboard",
     },
   ],
@@ -290,7 +329,8 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
     },
     {
       axis: "pointer",
-      reason: "AudioMeter is a temporal level display with no pointer interaction; clip reset is host-owned.",
+      reason:
+        "AudioMeter is a temporal level display with no pointer interaction; clip reset is host-owned.",
       contractRef: "docs/contracts/components/audio-meter.md#6. Accessibility",
     },
     {
@@ -302,7 +342,8 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
   GainReductionMeter: [
     {
       axis: "events",
-      reason: "Hosts own feed cadence and bindable context observation; the meter has no callbacks.",
+      reason:
+        "Hosts own feed cadence and bindable context observation; the meter has no callbacks.",
       contractRef: "docs/contracts/components/gain-reduction-meter.md#5. Callbacks",
     },
     {
@@ -312,7 +353,8 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
     },
     {
       axis: "keyboard_focus",
-      reason: "The root exposes meter semantics from zero to maximum reduction and is not a focus stop.",
+      reason:
+        "The root exposes meter semantics from zero to maximum reduction and is not a focus stop.",
       contractRef: "docs/contracts/components/gain-reduction-meter.md#6. Accessibility",
     },
   ],
@@ -336,12 +378,14 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
   IconProvider: [
     {
       axis: "pointer",
-      reason: "IconProvider renders no element and produces no visual output; pointer interaction belongs to descendant content.",
+      reason:
+        "IconProvider renders no element and produces no visual output; pointer interaction belongs to descendant content.",
       contractRef: "docs/contracts/components/icon-provider.md#6. Accessibility",
     },
     {
       axis: "keyboard_focus",
-      reason: "IconProvider emits no element and takes no focus; descendants keep their own focus targets.",
+      reason:
+        "IconProvider emits no element and takes no focus; descendants keep their own focus targets.",
       contractRef: "docs/contracts/components/icon-provider.md#Keyboard",
     },
   ],
@@ -353,7 +397,8 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
     },
     {
       axis: "pointer",
-      reason: "MetricTile declares no click behavior and no pointer interaction; it is a label-value display surface.",
+      reason:
+        "MetricTile declares no click behavior and no pointer interaction; it is a label-value display surface.",
       contractRef: "docs/contracts/components/metric-tile.md#1. Purpose",
     },
   ],
@@ -365,29 +410,34 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
     },
     {
       axis: "pointer",
-      reason: "StateTile renders label, value, trend text and a host-owned sparkline slot with no pointer interaction of its own.",
+      reason:
+        "StateTile renders label, value, trend text and a host-owned sparkline slot with no pointer interaction of its own.",
       contractRef: "docs/contracts/components/state-tile.md#7. Accessibility",
     },
     {
       axis: "keyboard_focus",
-      reason: "StateTile has no focus stop and no keyboard behavior; a host wrapper owns any promoted semantics.",
+      reason:
+        "StateTile has no focus stop and no keyboard behavior; a host wrapper owns any promoted semantics.",
       contractRef: "docs/contracts/components/state-tile.md#7. Accessibility",
     },
   ],
   MediaPreview: [
     {
       axis: "events",
-      reason: "MediaPreview declares no component-owned events; state posture is delegated to MediaThumbnail.",
+      reason:
+        "MediaPreview declares no component-owned events; state posture is delegated to MediaThumbnail.",
       contractRef: "docs/contracts/components/media-preview.md#6. Events",
     },
     {
       axis: "pointer",
-      reason: "MediaPreview is a styled-only composition; pointer interaction belongs to composed media and body content.",
+      reason:
+        "MediaPreview is a styled-only composition; pointer interaction belongs to composed media and body content.",
       contractRef: "docs/contracts/components/media-preview.md#Behavior Machine",
     },
     {
       axis: "keyboard_focus",
-      reason: "MediaPreview owns no focus stop or keyboard behavior; nested controls keep their own targets.",
+      reason:
+        "MediaPreview owns no focus stop or keyboard behavior; nested controls keep their own targets.",
       contractRef: "docs/contracts/components/media-preview.md#Behavior Machine",
     },
   ],
@@ -425,7 +475,8 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
   DetailSection: [
     {
       axis: "events",
-      reason: "DetailSection is a grouping composite with no component-owned events; slotted actions own theirs.",
+      reason:
+        "DetailSection is a grouping composite with no component-owned events; slotted actions own theirs.",
       contractRef: "docs/contracts/components/detail-section.md#5. Events",
     },
   ],
@@ -437,8 +488,7 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
     },
     {
       axis: "pointer",
-      reason:
-        "ListGrid renders layout only and has no pointer interaction; grid items own theirs.",
+      reason: "ListGrid renders layout only and has no pointer interaction; grid items own theirs.",
       contractRef: "docs/contracts/components/list-grid.md#2. Accessibility",
     },
     {
@@ -456,7 +506,8 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
     },
     {
       axis: "pointer",
-      reason: "FieldSet owns grouping layout only; pointer interaction belongs to the grouped controls.",
+      reason:
+        "FieldSet owns grouping layout only; pointer interaction belongs to the grouped controls.",
       contractRef: "docs/contracts/components/field-set.md#5. Accessibility",
     },
     {
@@ -477,8 +528,7 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
   MotionPolicyProvider: [
     {
       axis: "pointer",
-      reason:
-        "The provider adds no hit target; descendants keep their own pointer behavior.",
+      reason: "The provider adds no hit target; descendants keep their own pointer behavior.",
       contractRef: "docs/contracts/components/motion-policy-provider.md#7. Layout And Composition",
     },
     {
@@ -516,7 +566,12 @@ const STATIC_DISPLAY_NOT_APPLICABLE: Record<string, ManifestNotApplicable[]> = {
       contractRef: "docs/contracts/components/password-requirements.md#6. Accessibility",
     },
   ],
-};
+} satisfies Record<string, Array<ManifestNotApplicable>>;
+
+const STATIC_DISPLAY_NOT_APPLICABLE_MAP: ReadonlyMap<
+  string,
+  Array<ManifestNotApplicable>
+> = new Map(Object.entries(STATIC_DISPLAY_NOT_APPLICABLE));
 
 export type ExecutionRecord = {
   schema: string;
@@ -558,20 +613,32 @@ function read(root: string, relativePath: string): string {
 export function parsePreviewPackageVersion(source: string): string {
   const packageHeaders = [...source.matchAll(/^\[package\][ \t]*$/gm)];
   if (packageHeaders.length !== 1) {
-    throw new Error(`GPUI preview manifest must declare exactly one [package] table; found ${packageHeaders.length}.`);
+    throw new Error(
+      `GPUI preview manifest must declare exactly one [package] table; found ${packageHeaders.length}.`,
+    );
   }
   const header = packageHeaders[0];
+  if (header === undefined) {
+    throw new Error(
+      `GPUI preview manifest must declare exactly one [package] table; found ${packageHeaders.length}.`,
+    );
+  }
   const after = source.slice((header.index ?? 0) + header[0].length);
   const nextTable = after.search(/^\[/m);
   const block = nextTable === -1 ? after : after.slice(0, nextTable);
   const declarations = [...block.matchAll(/^[ \t]*version[ \t]*=[ \t]*([^\r\n]*)$/gm)];
-  if (declarations.length !== 1) {
-    throw new Error(`GPUI preview [package] must declare exactly one version key; found ${declarations.length}.`);
+  const declaration = declarations[0];
+  if (declarations.length !== 1 || declaration?.[1] === undefined) {
+    throw new Error(
+      `GPUI preview [package] must declare exactly one version key; found ${declarations.length}.`,
+    );
   }
-  const raw = declarations[0][1].trim();
+  const raw = declaration[1].trim();
   const quoted = /^"([^"]*)"$/.exec(raw);
-  if (quoted === null || !SEMVER_RE.test(quoted[1])) {
-    throw new Error(`GPUI preview package version must be one quoted semver string; found ${raw === "" ? "nothing" : raw}.`);
+  if (quoted?.[1] === undefined || !SEMVER_RE.test(quoted[1])) {
+    throw new Error(
+      `GPUI preview package version must be one quoted semver string; found ${raw === "" ? "nothing" : raw}.`,
+    );
   }
   return quoted[1];
 }
@@ -583,7 +650,11 @@ export function loadPreviewPackageVersion(root = ROOT): string {
 
 /** A mounted receipt's recorded package version must equal the live manifest.
  * Returns the live version so callers can keep using it after validating. */
-export function validateReceiptPackageVersion(recorded: unknown, live: string, component: string): string {
+export function validateReceiptPackageVersion(
+  recorded: unknown,
+  live: string,
+  component: string,
+): string {
   if (recorded !== live) {
     const found = typeof recorded === "string" && recorded.length > 0 ? recorded : "none";
     throw new Error(
@@ -603,18 +674,24 @@ function validatePinAncestry(sourceCommit: string, root: string): void {
     execSync(`git cat-file -e ${sourceCommit}^{commit}`, { cwd: root, stdio: "ignore" });
     known = true;
   } catch {
-    known = false;
+    /* unknown commit */
   }
-  if (!known) throw new Error(`Execution record pins unknown commit ${sourceCommit}; re-run the expected tests.`);
+  if (!known) {
+    throw new Error(
+      `Execution record pins unknown commit ${sourceCommit}; re-run the expected tests.`,
+    );
+  }
   let descendant = false;
   try {
     execSync(`git merge-base --is-ancestor ${sourceCommit} HEAD`, { cwd: root, stdio: "ignore" });
     descendant = true;
   } catch {
-    descendant = false;
+    /* not an ancestor */
   }
   if (!descendant) {
-    throw new Error(`Current HEAD does not descend from the recorded execution commit ${sourceCommit}; re-run the expected tests and regenerate the census.`);
+    throw new Error(
+      `Current HEAD does not descend from the recorded execution commit ${sourceCommit}; re-run the expected tests and regenerate the census.`,
+    );
   }
 }
 
@@ -622,7 +699,9 @@ function validatePinAncestry(sourceCommit: string, root: string): void {
 function extractTestBodyFromSource(source: string, testName: string): string | undefined {
   const lines = source.split("\n");
   const start = lines.findIndex((line) => line.startsWith(`fn ${testName}(`));
-  if (start < 0) return undefined;
+  if (start < 0) {
+    return undefined;
+  }
   for (let end = start + 1; end < lines.length; end++) {
     // Rustfmt puts a top-level function's closing brace at column zero.
     // Stop here so comments for a following test (or appended tests at EOF)
@@ -630,7 +709,9 @@ function extractTestBodyFromSource(source: string, testName: string): string | u
     if (lines[end] === "}") {
       // Preserve trailing blank lines: the old EOF extraction included the
       // file's final newline, and those existing execution hashes stay stable.
-      while (end + 1 < lines.length && lines[end + 1].trim() === "") end++;
+      while (end + 1 < lines.length && lines[end + 1]?.trim() === "") {
+        end++;
+      }
       return lines.slice(start, end + 1).join("\n");
     }
   }
@@ -639,17 +720,23 @@ function extractTestBodyFromSource(source: string, testName: string): string | u
 
 export function extractTestBody(root: string, testName: string): string | undefined {
   const file = path.join(root, HEADLESS_TEST_FILE);
-  if (!fs.existsSync(file)) return undefined;
+  if (!fs.existsSync(file)) {
+    return undefined;
+  }
   return extractTestBodyFromSource(fs.readFileSync(file, "utf8"), testName);
 }
 
 /** True when the test carries #[ignore]: it never executes, so it can never admit evidence. */
 export function testIsIgnored(root: string, testName: string): boolean {
   const file = path.join(root, HEADLESS_TEST_FILE);
-  if (!fs.existsSync(file)) return true;
+  if (!fs.existsSync(file)) {
+    return true;
+  }
   const lines = fs.readFileSync(file, "utf8").split("\n");
   const start = lines.findIndex((line) => line.startsWith(`fn ${testName}(`));
-  if (start < 0) return true;
+  if (start < 0) {
+    return true;
+  }
   return lines.slice(Math.max(0, start - 4), start).some((line) => line.trim() === "#[ignore]");
 }
 
@@ -662,10 +749,13 @@ export function testBodySha256(root: string, testName: string): string | undefin
 function extractLegacyTestBody(source: string, testName: string): string | undefined {
   const lines = source.split("\n");
   const start = lines.findIndex((line) => line.startsWith(`fn ${testName}(`));
-  if (start < 0) return undefined;
+  if (start < 0) {
+    return undefined;
+  }
   let end = lines.length;
   for (let i = start + 1; i < lines.length; i++) {
-    if (lines[i].startsWith("#[test]") || lines[i].startsWith("fn ")) {
+    const line = lines[i];
+    if (line !== undefined && (line.startsWith("#[test]") || line.startsWith("fn "))) {
       end = i;
       break;
     }
@@ -692,10 +782,16 @@ function executionBodyHashMatches(
   baselineSource: string | undefined,
 ): boolean {
   const currentBody = extractTestBody(root, testName);
-  if (currentBody === undefined) return false;
+  if (currentBody === undefined) {
+    return false;
+  }
   const currentHash = sha256Hex(currentBody);
-  if (currentHash === expectedHash) return true;
-  if (baselineSource === undefined) return false;
+  if (currentHash === expectedHash) {
+    return true;
+  }
+  if (baselineSource === undefined) {
+    return false;
+  }
   const legacyBaseline = extractLegacyTestBody(baselineSource, testName);
   const canonicalBaseline = extractTestBodyFromSource(baselineSource, testName);
   return (
@@ -708,20 +804,28 @@ function executionBodyHashMatches(
 
 type TopLevelFn = { name: string; test: boolean; body: string };
 
-function topLevelFns(source: string): TopLevelFn[] {
+function topLevelFns(source: string): Array<TopLevelFn> {
   const lines = source.split("\n");
-  const fns: TopLevelFn[] = [];
+  const fns: Array<TopLevelFn> = [];
   let start = -1;
   const flush = (end: number): void => {
-    if (start < 0) return;
+    if (start < 0) {
+      return;
+    }
     const head = lines[start];
-    const name = head.slice(3).split("(")[0].split("<")[0].trim();
-    const test = lines.slice(Math.max(0, start - 3), start).some((line) => line.trim() === "#[test]");
+    if (head === undefined) {
+      start = -1;
+      return;
+    }
+    const name = (head.slice(3).split("(")[0] ?? "").split("<")[0]?.trim() ?? "";
+    const test = lines
+      .slice(Math.max(0, start - 3), start)
+      .some((line) => line.trim() === "#[test]");
     fns.push({ name, test, body: lines.slice(start, end).join("\n") });
     start = -1;
   };
   for (let i = 0; i < lines.length; i++) {
-    if (lines[i].startsWith("fn ")) {
+    if (lines[i]?.startsWith("fn ")) {
       flush(i);
       start = i;
     }
@@ -732,26 +836,38 @@ function topLevelFns(source: string): TopLevelFn[] {
 
 /** Identifiers the test file imports straight from the production renderer.
  * A body calling one of these calls poodle_render by name, not by coincidence. */
-export function rendererImportNames(source: string): string[] {
+export function rendererImportNames(source: string): Array<string> {
   const names = new Set<string>();
   for (const match of source.matchAll(/use poodle_render::\{([^}]*)\}/gs)) {
-    for (const part of match[1].split(",")) {
+    const list = match[1];
+    if (list === undefined) {
+      continue;
+    }
+    for (const part of list.split(",")) {
       const alias = part.trim().split(/\s+as\s+/);
-      const name = (alias.length > 1 ? alias[1] : alias[0]).trim();
-      if (/^\w+$/.test(name)) names.add(name);
+      const name = (alias.length > 1 ? (alias[1] ?? "") : (alias[0] ?? "")).trim();
+      if (/^\w+$/.test(name)) {
+        names.add(name);
+      }
     }
   }
   return [...names].sort();
 }
 
 /** Node-compat component types imported directly by mounted regressions. */
-export function nodeCompatImportNames(source: string): string[] {
+export function nodeCompatImportNames(source: string): Array<string> {
   const names = new Set<string>();
   for (const match of source.matchAll(/use node_compat::\{([^}]*)\}/gs)) {
-    for (const part of match[1].split(",")) {
+    const list = match[1];
+    if (list === undefined) {
+      continue;
+    }
+    for (const part of list.split(",")) {
       const alias = part.trim().split(/\s+as\s+/);
-      const name = (alias.length > 1 ? alias[1] : alias[0]).trim();
-      if (/^\w+$/.test(name)) names.add(name);
+      const name = (alias.length > 1 ? (alias[1] ?? "") : (alias[0] ?? "")).trim();
+      if (/^\w+$/.test(name)) {
+        names.add(name);
+      }
     }
   }
   return [...names].sort();
@@ -759,14 +875,20 @@ export function nodeCompatImportNames(source: string): string[] {
 
 /** Non-test helpers that resolve to the production renderer, closed transitively:
  * direct poodle_render/node_compat users plus helpers that only call those. */
-export function rendererHelperNames(source: string): string[] {
+export function rendererHelperNames(source: string): Array<string> {
   const helpers = topLevelFns(source).filter((fn) => !fn.test);
   const imported = rendererImportNames(source);
   const importedCompat = nodeCompatImportNames(source);
   const callsRenderer = (body: string, known: Set<string>): boolean => {
-    if (PRODUCTION_RENDER_RE.test(body)) return true;
-    if (imported.some((name) => new RegExp(`\\b${name}\\s*\\(`).test(body))) return true;
-    if (importedCompat.some((name) => new RegExp(`\\b${name}::\\w+`).test(body))) return true;
+    if (PRODUCTION_RENDER_RE.test(body)) {
+      return true;
+    }
+    if (imported.some((name) => new RegExp(`\\b${name}\\s*\\(`).test(body))) {
+      return true;
+    }
+    if (importedCompat.some((name) => new RegExp(`\\b${name}::\\w+`).test(body))) {
+      return true;
+    }
     return [...known].some((name) => new RegExp(`\\b${name}\\s*\\(`).test(body));
   };
   const known = new Set<string>();
@@ -784,7 +906,7 @@ export function rendererHelperNames(source: string): string[] {
 }
 
 /** Non-test helpers that mount through the real backend driver. */
-export function mountHelperNames(source: string): string[] {
+export function mountHelperNames(source: string): Array<string> {
   return topLevelFns(source)
     .filter((fn) => !fn.test && /HeadlessDriver::\w+/.test(fn.body))
     .map((fn) => fn.name)
@@ -792,10 +914,14 @@ export function mountHelperNames(source: string): string[] {
 }
 
 export function productionMount(body: string, source = "", selfName = ""): boolean {
-  if (!/run_headless\s*\(/.test(body)) return false;
+  if (!/run_headless\s*\(/.test(body)) {
+    return false;
+  }
   const driverDirect = /HeadlessDriver::\w+/.test(body);
   const rendererDirect = PRODUCTION_RENDER_RE.test(body);
-  if (source === "") return driverDirect && rendererDirect && /HeadlessDriver::new/.test(body);
+  if (source === "") {
+    return driverDirect && rendererDirect && /HeadlessDriver::new/.test(body);
+  }
   const rendererHelpers = rendererHelperNames(source).filter((name) => name !== selfName);
   const mountHelpers = mountHelperNames(source).filter((name) => name !== selfName);
   const calls = (name: string): boolean => new RegExp(`\\b${name}\\s*\\(`).test(body);
@@ -810,7 +936,7 @@ export function productionMount(body: string, source = "", selfName = ""): boole
   return renderer && mount;
 }
 /** Distinct matched fragments for one signal, longest first, capped for review. */
-export function matchedText(body: string, signal: RegExp): string[] {
+export function matchedText(body: string, signal: RegExp): Array<string> {
   const flags = signal.flags.includes("g") ? signal.flags : `${signal.flags}g`;
   const hits = body.match(new RegExp(signal.source, flags)) ?? [];
   return [...new Set(hits)].sort((a, b) => b.length - a.length).slice(0, 3);
@@ -821,8 +947,12 @@ export function matchedText(body: string, signal: RegExp): string[] {
  * observation names evidence instead of repeating a canned block. */
 export function observedDriver(body: string, source: string, selfName: string): string {
   const direct = body.match(/HeadlessDriver::\w+/);
-  if (direct !== null) return direct[0];
-  const helper = mountHelperNames(source).filter((name) => name !== selfName).find((name) => new RegExp(`\\b${name}\\s*\\(`).test(body));
+  if (direct !== null) {
+    return direct[0];
+  }
+  const helper = mountHelperNames(source)
+    .filter((name) => name !== selfName)
+    .find((name) => new RegExp(`\\b${name}\\s*\\(`).test(body));
   return helper === undefined ? "unknown" : `mount-helper:${helper}`;
 }
 
@@ -830,12 +960,24 @@ export function observedDriver(body: string, source: string, selfName: string): 
  * an imported poodle_render name, or the fixture helper it goes through. */
 export function observedRenderer(body: string, source: string, selfName: string): string {
   const direct = body.match(/poodle_render::(?!color::)\w+|node_compat::\w+/);
-  if (direct !== null) return direct[0];
-  const imported = rendererImportNames(source).find((name) => new RegExp(`\\b${name}\\s*\\(`).test(body));
-  if (imported !== undefined) return `poodle_render-import:${imported}`;
-  const importedCompat = nodeCompatImportNames(source).find((name) => new RegExp(`\\b${name}::\\w+`).test(body));
-  if (importedCompat !== undefined) return `node_compat-import:${importedCompat}`;
-  const helper = rendererHelperNames(source).filter((name) => name !== selfName).find((name) => new RegExp(`\\b${name}\\s*\\(`).test(body));
+  if (direct !== null) {
+    return direct[0];
+  }
+  const imported = rendererImportNames(source).find((name) =>
+    new RegExp(`\\b${name}\\s*\\(`).test(body),
+  );
+  if (imported !== undefined) {
+    return `poodle_render-import:${imported}`;
+  }
+  const importedCompat = nodeCompatImportNames(source).find((name) =>
+    new RegExp(`\\b${name}::\\w+`).test(body),
+  );
+  if (importedCompat !== undefined) {
+    return `node_compat-import:${importedCompat}`;
+  }
+  const helper = rendererHelperNames(source)
+    .filter((name) => name !== selfName)
+    .find((name) => new RegExp(`\\b${name}\\s*\\(`).test(body));
   return helper === undefined ? "unknown" : `fixture-helper:${helper}`;
 }
 /** Claim-bound axis admission for one expected-test body. Signals without the
@@ -843,33 +985,45 @@ export function observedRenderer(body: string, source: string, selfName: string)
  * fail closed here. Pass the file source so fixture-helper indirection
  * (poodle_render imports, node builders, mount helpers) resolves; without it
  * only literal markers count. */
-export function admitTestAxes(
-  body: string,
-  source = "",
-  selfName = "",
-): {
+export type TestAxisAdmission = {
   production: boolean;
-  axes: CensusAxis[];
-  signals: Record<CensusAxis, string[]>;
-} {
+  axes: Array<CensusAxis>;
+  signals: Record<CensusAxis, Array<string>>;
+};
+
+export function admitTestAxes(body: string, source = "", selfName = ""): TestAxisAdmission {
   const production = productionMount(body, source, selfName);
-  const signals = {} as Record<CensusAxis, string[]>;
-  const axes: CensusAxis[] = [];
+  const signals: Record<CensusAxis, Array<string>> = {
+    semantic: [],
+    events: [],
+    pointer: [],
+    keyboard_focus: [],
+    accessibility: [],
+    visual: [],
+  };
+  const axes: Array<CensusAxis> = [];
   if (!production) {
-    for (const axis of CENSUS_AXES) signals[axis] = [];
     return { production, axes, signals };
   }
   signals.semantic = ASSERT_RE.test(body) ? ["assert", "production-mount"] : [];
-  if (signals.semantic.length > 0) axes.push("semantic");
+  if (signals.semantic.length > 0) {
+    axes.push("semantic");
+  }
   const observed = ASSERT_RE.test(body);
   for (const axis of CENSUS_AXES) {
-    if (axis === "semantic") continue;
+    if (axis === "semantic") {
+      continue;
+    }
     // Receipts store what the body actually said, not the pattern that
     // matched: at most three distinct matched fragments per axis, so review
     // reads evidence instead of regex source.
-    const matched = observed ? AXIS_TEST_SIGNALS[axis].flatMap((signal) => matchedText(body, signal)) : [];
+    const matched = observed
+      ? AXIS_TEST_SIGNALS[axis].flatMap((signal) => matchedText(body, signal))
+      : [];
     signals[axis] = [...new Set(matched)].slice(0, 3);
-    if (signals[axis].length >= 1) axes.push(axis);
+    if (signals[axis].length >= 1) {
+      axes.push(axis);
+    }
   }
   return { production, axes, signals };
 }
@@ -877,49 +1031,100 @@ export function admitTestAxes(
 /** Claim-bound axis admission for validated Nucleus receipt prose. The receipt
  * is already execution evidence; this maps only what its recorded actions and
  * assertions actually name. Semantic is the mounted-production-render baseline. */
-export function admitReceiptTextAxes(text: string): CensusAxis[] {
-  const axes: CensusAxis[] = ["semantic"];
+export function admitReceiptTextAxes(text: string): Array<CensusAxis> {
+  const axes: Array<CensusAxis> = ["semantic"];
   for (const axis of CENSUS_AXES) {
-    if (axis === "semantic") continue;
-    if (RECEIPT_TEXT_SIGNALS[axis].test(text)) axes.push(axis);
+    if (axis === "semantic") {
+      continue;
+    }
+    if (RECEIPT_TEXT_SIGNALS[axis].test(text)) {
+      axes.push(axis);
+    }
   }
   return axes;
 }
 
-function headingBody(markdown: string, start: RegExp): { heading: string; body: string } {
+type HeadingBody = { heading: string; body: string };
+
+function headingBody(markdown: string, start: RegExp): HeadingBody {
   const lines = markdown.split("\n");
   const index = lines.findIndex((line) => start.test(line));
-  if (index < 0) return { heading: "", body: "" };
-  const level = (lines[index].match(/^(#+)/)?.[1] ?? "#").length;
+  const headingLine = index >= 0 ? lines[index] : undefined;
+  if (headingLine === undefined) {
+    return { heading: "", body: "" };
+  }
+  const level = (headingLine.match(/^(#+)/)?.[1] ?? "#").length;
   let end = lines.length;
   for (let i = index + 1; i < lines.length; i++) {
-    const match = lines[i].match(/^(#+)\s/);
-    if (match !== null && match[1].length <= level) {
+    const match = lines[i]?.match(/^(#+)\s/);
+    if (match?.[1] !== undefined && match[1].length <= level) {
       end = i;
       break;
     }
   }
-  return { heading: lines[index].replace(/^#+\s*/, "").trim(), body: lines.slice(index + 1, end).join("\n") };
+  return {
+    heading: headingLine.replace(/^#+\s*/, "").trim(),
+    body: lines.slice(index + 1, end).join("\n"),
+  };
 }
 
 const SUBSTRATE_RULES: Array<{ substrate: string; pattern: RegExp }> = [
-  { substrate: "layout-primitive", pattern: /layout primitive|neutral \w+ container|non-interactive/i },
-  { substrate: "overlay-dismissal", pattern: /\boverlay\b|\bpopover\b|\bdialog\b|\btooltip\b|\bmenu\b|\bdismiss|\bdropdown\b|\bsheet\b|command palette/i },
-  { substrate: "drag-resize-reorder", pattern: /\bdrag\b|\bdrop\b|\bresize\b|\breorder\b|\bgrip\b|move control/i },
-  { substrate: "selection-navigation", pattern: /\bselect\b|\bradio\b|\btab\b|\btree\b|\bbreadcrumb\b|\bpagination\b|\bsegmented\b|\btoggle\b/i },
-  { substrate: "form-editing", pattern: /\binput\b|\beditor\b|\bsegment\b|\bslider\b|\bfader\b|\bknob\b|\bfield\b|\bduration\b|\bnumber\b|\btime\b/i },
-  { substrate: "feedback-status", pattern: /\bcallout\b|\bbanner\b|\btoast\b|\bstatus\b|\bspinner\b|\bskeleton\b|\bprogress\b|\bempty\b|\berror\b|\bconfirm\b|\brating\b/i },
-  { substrate: "workstation-shell", pattern: /\bdock\b|\bregion\b|\bpanel\b|\bshell\b|\bheader\b|\bsidebar\b|\bpalette\b|\bcenter\b|\bstepper\b/i },
-  { substrate: "agent-composites", pattern: /\bagent\b|\btranscript\b|tool call|\bplan\b|\bsubagent\b|\bdiscovery\b/i },
-  { substrate: "text-display", pattern: /\btext\b|\bcode\b|\bmarkdown\b|\blabel\b|\bavatar\b|\bicon\b|\bbadge\b|\btag\b|\bchip\b|\bdetail\b/i },
-  { substrate: "media-data", pattern: /\baudio\b|\bvideo\b|\bimage\b|\bplayer\b|\bupload\b|\bfile\b|\bcalendar\b|\bdate\b|\bchart\b|\bcolor\b/i },
+  {
+    substrate: "layout-primitive",
+    pattern: /layout primitive|neutral \w+ container|non-interactive/i,
+  },
+  {
+    substrate: "overlay-dismissal",
+    pattern:
+      /\boverlay\b|\bpopover\b|\bdialog\b|\btooltip\b|\bmenu\b|\bdismiss|\bdropdown\b|\bsheet\b|command palette/i,
+  },
+  {
+    substrate: "drag-resize-reorder",
+    pattern: /\bdrag\b|\bdrop\b|\bresize\b|\breorder\b|\bgrip\b|move control/i,
+  },
+  {
+    substrate: "selection-navigation",
+    pattern:
+      /\bselect\b|\bradio\b|\btab\b|\btree\b|\bbreadcrumb\b|\bpagination\b|\bsegmented\b|\btoggle\b/i,
+  },
+  {
+    substrate: "form-editing",
+    pattern:
+      /\binput\b|\beditor\b|\bsegment\b|\bslider\b|\bfader\b|\bknob\b|\bfield\b|\bduration\b|\bnumber\b|\btime\b/i,
+  },
+  {
+    substrate: "feedback-status",
+    pattern:
+      /\bcallout\b|\bbanner\b|\btoast\b|\bstatus\b|\bspinner\b|\bskeleton\b|\bprogress\b|\bempty\b|\berror\b|\bconfirm\b|\brating\b/i,
+  },
+  {
+    substrate: "workstation-shell",
+    pattern:
+      /\bdock\b|\bregion\b|\bpanel\b|\bshell\b|\bheader\b|\bsidebar\b|\bpalette\b|\bcenter\b|\bstepper\b/i,
+  },
+  {
+    substrate: "agent-composites",
+    pattern: /\bagent\b|\btranscript\b|tool call|\bplan\b|\bsubagent\b|\bdiscovery\b/i,
+  },
+  {
+    substrate: "text-display",
+    pattern:
+      /\btext\b|\bcode\b|\bmarkdown\b|\blabel\b|\bavatar\b|\bicon\b|\bbadge\b|\btag\b|\bchip\b|\bdetail\b/i,
+  },
+  {
+    substrate: "media-data",
+    pattern:
+      /\baudio\b|\bvideo\b|\bimage\b|\bplayer\b|\bupload\b|\bfile\b|\bcalendar\b|\bdate\b|\bchart\b|\bcolor\b/i,
+  },
 ];
 
 function classifySubstrate(contract: string): string {
   const purpose = headingBody(contract, /^## 1\. /).body;
   const head = purpose.length > 0 ? purpose : contract.split("\n").slice(0, 25).join("\n");
   for (const rule of SUBSTRATE_RULES) {
-    if (rule.pattern.test(head)) return rule.substrate;
+    if (rule.pattern.test(head)) {
+      return rule.substrate;
+    }
   }
   return "general-composite";
 }
@@ -929,11 +1134,13 @@ function classifySubstrate(contract: string): string {
  * and keyboard_focus are required unless the contract itself declares the
  * non-interactive boundary with an exact section reference. Platform state is
  * never a not-applicable reason. */
-export function deriveCapabilityManifest(root = ROOT): ManifestEntry[] {
+export function deriveCapabilityManifest(root = ROOT): Array<ManifestEntry> {
   const roster = deriveLiveRoster(root);
-  const entries: ManifestEntry[] = [];
+  const entries: Array<ManifestEntry> = [];
   for (const component of roster) {
-    if (!component.portable) continue;
+    if (!component.portable) {
+      continue;
+    }
     const contractPath = `docs/contracts/components/${component.slug}.md`;
     const contract = read(root, contractPath);
     // MediaThumbnail has no event section but explicitly declares a passive
@@ -974,7 +1181,9 @@ export function deriveCapabilityManifest(root = ROOT): ManifestEntry[] {
       .filter((line) => /^\s*\|/.test(line))
       .map((line) => line.split("|")[1]?.trim() ?? "")
       .filter((key) => key.length > 0 && !/^:?-{2,}:?$/.test(key));
-    const hasDeclaredEvents = eventTableKeys.some((key) => !/^(event|callback|none|[-—–])$/i.test(key));
+    const hasDeclaredEvents = eventTableKeys.some(
+      (key) => !/^(event|callback|none|[-—–])$/i.test(key),
+    );
     const eventsNone =
       readOnlyRecordWithoutInteraction ||
       layoutOnlyGroup ||
@@ -985,7 +1194,8 @@ export function deriveCapabilityManifest(root = ROOT): ManifestEntry[] {
           /^No component-owned events are dispatched\./m.test(events.body) ||
           ((component.name === "AppHeader" || component.name === "DetailShell") &&
             /^No component-owned events\./m.test(events.body)) ||
-          (component.name === "PageHeader" && /^No component-owned events beyond child action behavior\./m.test(events.body)) ||
+          (component.name === "PageHeader" &&
+            /^No component-owned events beyond child action behavior\./m.test(events.body)) ||
           /layout primitive only|no events/i.test(events.body) ||
           staticFigureWithoutEvents));
     const keyboardRows = keyboard.body
@@ -995,11 +1205,14 @@ export function deriveCapabilityManifest(root = ROOT): ManifestEntry[] {
         const cells = line.split("|").slice(1);
         return { key: cells[0]?.trim() ?? "", behavior: cells[1]?.trim() ?? "" };
       })
-      .filter(({ key }) => key.length > 0 && !/^:?-{2,}:?$/.test(key) && !/^(key|keys)$/i.test(key));
+      .filter(
+        ({ key }) => key.length > 0 && !/^:?-{2,}:?$/.test(key) && !/^(key|keys)$/i.test(key),
+      );
     const tabBehavior = keyboardRows.find(({ key }) => /^`?Tab`?$/i.test(key))?.behavior ?? "";
     const tabNotFocusable = /not focusable/i.test(tabBehavior);
     const hasKeyboardBehavior = keyboardRows.some(
-      ({ key, behavior }) => !/^none$/i.test(key) && !/not focusable|host focus behavior is unaffected/i.test(behavior),
+      ({ key, behavior }) =>
+        !/^none$/i.test(key) && !/not focusable|host focus behavior is unaffected/i.test(behavior),
     );
     const keyboardNone =
       readOnlyRecordWithoutInteraction ||
@@ -1016,8 +1229,8 @@ export function deriveCapabilityManifest(root = ROOT): ManifestEntry[] {
       readOnlyRecordWithoutInteraction ||
       layoutOnlyGroup ||
       decorativeRegion;
-    const required: CensusAxis[] = ["semantic", "accessibility", "visual"];
-    const notApplicable: ManifestNotApplicable[] = [];
+    const required: Array<CensusAxis> = ["semantic", "accessibility", "visual"];
+    const notApplicable: Array<ManifestNotApplicable> = [];
     if (eventsNone) {
       notApplicable.push({
         axis: "events",
@@ -1087,13 +1300,14 @@ export function deriveCapabilityManifest(root = ROOT): ManifestEntry[] {
     } else if (keyboardNone && tabNotFocusable) {
       notApplicable.push({
         axis: "keyboard_focus",
-        reason: "Contract states the component is not focusable and Tab leaves host focus behavior unaffected.",
+        reason:
+          "Contract states the component is not focusable and Tab leaves host focus behavior unaffected.",
         contractRef: `${contractPath}#${keyboard.heading || "Keyboard"}`,
       });
     } else {
       required.push("keyboard_focus");
     }
-    for (const item of STATIC_DISPLAY_NOT_APPLICABLE[component.name] ?? []) {
+    for (const item of STATIC_DISPLAY_NOT_APPLICABLE_MAP.get(component.name) ?? []) {
       const requiredIndex = required.indexOf(item.axis);
       if (requiredIndex >= 0) {
         required.splice(requiredIndex, 1);
@@ -1116,10 +1330,12 @@ export function deriveCapabilityManifest(root = ROOT): ManifestEntry[] {
   return entries;
 }
 
-export function validateCapabilityManifest(entries: ManifestEntry[]): void {
+export function validateCapabilityManifest(entries: Array<ManifestEntry>): void {
   const seen = new Set<string>();
   for (const entry of entries) {
-    if (seen.has(entry.component)) throw new Error(`Capability manifest duplicates ${entry.component}.`);
+    if (seen.has(entry.component)) {
+      throw new Error(`Capability manifest duplicates ${entry.component}.`);
+    }
     seen.add(entry.component);
     const combined = [...entry.required, ...entry.notApplicable.map((item) => item.axis)];
     if (
@@ -1127,10 +1343,14 @@ export function validateCapabilityManifest(entries: ManifestEntry[]): void {
       new Set(combined).size !== CENSUS_AXES.length ||
       !CENSUS_AXES.every((axis) => combined.includes(axis))
     ) {
-      throw new Error(`Capability manifest for ${entry.component} must partition the closed axes (required plus not-applicable).`);
+      throw new Error(
+        `Capability manifest for ${entry.component} must partition the closed axes (required plus not-applicable).`,
+      );
     }
     for (const item of entry.notApplicable) {
-      if (item.reason.trim().length === 0) throw new Error(`Not-applicable ${item.axis} for ${entry.component} needs a reason.`);
+      if (item.reason.trim().length === 0) {
+        throw new Error(`Not-applicable ${item.axis} for ${entry.component} needs a reason.`);
+      }
       if (PLATFORM_LANGUAGE.test(item.reason) || PLATFORM_LANGUAGE.test(item.contractRef)) {
         throw new Error(
           `Not-applicable ${item.axis} for ${entry.component} cites platform state; the A2 hold cannot widen into a component exemption.`,
@@ -1140,32 +1360,131 @@ export function validateCapabilityManifest(entries: ManifestEntry[]): void {
   }
 }
 
-export function validateManifestRefs(entries: ManifestEntry[], root: string): void {
+export function validateManifestRefs(entries: Array<ManifestEntry>, root: string): void {
   for (const entry of entries) {
     if (!fs.existsSync(path.join(root, entry.contract))) {
-      throw new Error(`Capability manifest contract missing for ${entry.component}: ${entry.contract}.`);
+      throw new Error(
+        `Capability manifest contract missing for ${entry.component}: ${entry.contract}.`,
+      );
     }
     for (const item of entry.notApplicable) {
       const [reference, anchor] = item.contractRef.split("#");
+      if (reference === undefined) {
+        throw new Error(`Not-applicable reference missing: ${item.contractRef}.`);
+      }
       const absolute = path.join(root, reference);
-      if (!fs.existsSync(absolute)) throw new Error(`Not-applicable reference missing: ${item.contractRef}.`);
+      if (!fs.existsSync(absolute)) {
+        throw new Error(`Not-applicable reference missing: ${item.contractRef}.`);
+      }
       if (anchor !== undefined) {
         const source = fs.readFileSync(absolute, "utf8");
-        if (!source.includes(anchor)) throw new Error(`Not-applicable reference unresolved: ${item.contractRef}.`);
+        if (!source.includes(anchor)) {
+          throw new Error(`Not-applicable reference unresolved: ${item.contractRef}.`);
+        }
       }
     }
   }
 }
 
+function isExecutionOutcome(value: unknown): value is "passed" | "failed" | "not-run" {
+  return value === "passed" || value === "failed" || value === "not-run";
+}
+
+function parseExecutionRecord(raw: unknown): ExecutionRecord {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new Error("Execution record must be a JSON object.");
+  }
+  const fields = new Map<string, unknown>(Object.entries(raw));
+  const schema = fields.get("schema");
+  const command = fields.get("command");
+  const sourceCommit = fields.get("source_commit");
+  const bodyHashBaselineCommit = fields.get("body_hash_baseline_commit");
+  const lockfile = fields.get("lockfile");
+  const lockfileSha256 = fields.get("lockfile_sha256");
+  const runId = fields.get("run_id");
+  const selectorOutcome = fields.get("selector_outcome");
+  const selectorSummary = fields.get("selector_summary");
+  const rawResults = fields.get("results");
+  if (
+    typeof schema !== "string" ||
+    typeof command !== "string" ||
+    typeof sourceCommit !== "string" ||
+    typeof lockfile !== "string" ||
+    typeof lockfileSha256 !== "string" ||
+    typeof runId !== "string" ||
+    !isExecutionOutcome(selectorOutcome) ||
+    typeof rawResults !== "object" ||
+    rawResults === null ||
+    Array.isArray(rawResults)
+  ) {
+    throw new Error("Execution record is malformed.");
+  }
+  const resultEntries: Array<[string, ExecutionRecord["results"][string]]> = [];
+  for (const [testName, rawEntry] of Object.entries(rawResults)) {
+    const entryVal: unknown = rawEntry;
+    if (typeof entryVal !== "object" || entryVal === null || Array.isArray(entryVal)) {
+      continue;
+    }
+    const entryFields = new Map<string, unknown>(Object.entries(entryVal));
+    const outcome = entryFields.get("outcome");
+    const bodySha256 = entryFields.get("body_sha256");
+    if (!isExecutionOutcome(outcome) || typeof bodySha256 !== "string") {
+      continue;
+    }
+    const parsedEntry: ExecutionRecord["results"][string] = {
+      outcome,
+      body_sha256: bodySha256,
+    };
+    const entryRunId = entryFields.get("run_id");
+    if (typeof entryRunId === "string") {
+      parsedEntry.run_id = entryRunId;
+    }
+    const entryCommand = entryFields.get("command");
+    if (typeof entryCommand === "string") {
+      parsedEntry.command = entryCommand;
+    }
+    const entrySourceCommit = entryFields.get("source_commit");
+    if (typeof entrySourceCommit === "string") {
+      parsedEntry.source_commit = entrySourceCommit;
+    }
+    const entryLockfileSha = entryFields.get("lockfile_sha256");
+    if (typeof entryLockfileSha === "string") {
+      parsedEntry.lockfile_sha256 = entryLockfileSha;
+    }
+    resultEntries.push([testName, parsedEntry]);
+  }
+  const parsed: ExecutionRecord = {
+    schema,
+    command,
+    source_commit: sourceCommit,
+    lockfile,
+    lockfile_sha256: lockfileSha256,
+    run_id: runId,
+    selector_outcome: selectorOutcome,
+    results: Object.fromEntries(resultEntries),
+  };
+  if (typeof bodyHashBaselineCommit === "string") {
+    parsed.body_hash_baseline_commit = bodyHashBaselineCommit;
+  }
+  if (typeof selectorSummary === "string") {
+    parsed.selector_summary = selectorSummary;
+  }
+  return parsed;
+}
+
 export function loadExecutionRecord(root = ROOT): ExecutionRecord {
-  return JSON.parse(read(root, EXECUTION_RECORD_PATH)) as ExecutionRecord;
+  return parseExecutionRecord(JSON.parse(read(root, EXECUTION_RECORD_PATH)));
 }
 
 function namedRegressionCommand(test: string): string {
   return `${NATIVE_SELECTOR} ${test} -- --exact`;
 }
 
-function sourceTextAtCommit(root: string, relativePath: string, commit: string): string | undefined {
+function sourceTextAtCommit(
+  root: string,
+  relativePath: string,
+  commit: string,
+): string | undefined {
   try {
     return execFileSync("git", ["show", `${commit}:${relativePath}`], {
       cwd: root,
@@ -1185,7 +1504,9 @@ function validateRecordedIdentity(
   test: string,
 ): void {
   const identity = `${root}\n${sourceCommit}\n${lockfile}\n${lockfileSha256}`;
-  if (VALIDATED_EXECUTION_IDENTITIES.has(identity)) return;
+  if (VALIDATED_EXECUTION_IDENTITIES.has(identity)) {
+    return;
+  }
   if (!/^[0-9a-f]{40}$/.test(sourceCommit)) {
     throw new Error(`Execution record for ${test} needs a 40-hex source commit.`);
   }
@@ -1204,7 +1525,13 @@ const VALIDATED_EXECUTION_IDENTITIES = new Set<string>();
  * recorded its run id, then persist it on that test before validation. */
 function migrateNamedRunIdentities(record: ExecutionRecord, root: string): void {
   for (const [test, result] of Object.entries(record.results)) {
-    if (result.run_id === undefined || result.run_id === record.run_id || result.source_commit !== undefined) continue;
+    if (
+      result.run_id === undefined ||
+      result.run_id === record.run_id ||
+      result.source_commit !== undefined
+    ) {
+      continue;
+    }
     const needle = `"run_id": "${result.run_id}"`;
     const commits = execFileSync(
       "git",
@@ -1215,14 +1542,16 @@ function migrateNamedRunIdentities(record: ExecutionRecord, root: string): void 
       .split("\n")
       .filter((commit) => /^[0-9a-f]{40}$/.test(commit))
       .reverse();
-    let recovered:
-      | { source_commit: string; lockfile_sha256: string }
-      | undefined;
+    let recovered: { source_commit: string; lockfile_sha256: string } | undefined;
     for (const commit of commits) {
       const snapshotText = sourceTextAtCommit(root, EXECUTION_RECORD_PATH, commit);
-      if (snapshotText === undefined) continue;
-      const snapshot = JSON.parse(snapshotText) as ExecutionRecord;
-      if (snapshot.results[test]?.run_id !== result.run_id) continue;
+      if (snapshotText === undefined) {
+        continue;
+      }
+      const snapshot = parseExecutionRecord(JSON.parse(snapshotText));
+      if (snapshot.results[test]?.run_id !== result.run_id) {
+        continue;
+      }
       recovered = {
         source_commit: snapshot.source_commit,
         lockfile_sha256: snapshot.lockfile_sha256,
@@ -1239,16 +1568,28 @@ function migrateNamedRunIdentities(record: ExecutionRecord, root: string): void 
 }
 
 export function validateExecutionRecord(record: ExecutionRecord, root: string): void {
-  if (record.schema !== EXECUTION_SCHEMA) throw new Error(`Execution record schema is ${record.schema}.`);
-  if (!/^[0-9a-f]{40}$/.test(record.source_commit)) throw new Error("Execution record needs a 40-hex source commit.");
-  if (record.command !== NATIVE_SELECTOR) throw new Error(`Execution record must cite ${NATIVE_SELECTOR}.`);
+  if (record.schema !== EXECUTION_SCHEMA) {
+    throw new Error(`Execution record schema is ${record.schema}.`);
+  }
+  if (!/^[0-9a-f]{40}$/.test(record.source_commit)) {
+    throw new Error("Execution record needs a 40-hex source commit.");
+  }
+  if (record.command !== NATIVE_SELECTOR) {
+    throw new Error(`Execution record must cite ${NATIVE_SELECTOR}.`);
+  }
   if (!["passed", "failed", "not-run"].includes(record.selector_outcome)) {
     throw new Error("Execution record needs an explicit full-selector outcome.");
   }
   if (record.selector_outcome !== "passed" && !record.selector_summary?.trim()) {
     throw new Error("A failed or unrun full selector needs a summary.");
   }
-  validateRecordedIdentity(record.source_commit, record.lockfile_sha256, record.lockfile, root, "default selector");
+  validateRecordedIdentity(
+    record.source_commit,
+    record.lockfile_sha256,
+    record.lockfile,
+    root,
+    "default selector",
+  );
   const bodyHashBaselineCommit = record.body_hash_baseline_commit ?? record.source_commit;
   if (!/^[0-9a-f]{40}$/.test(bodyHashBaselineCommit)) {
     throw new Error("Execution record needs a 40-hex body-hash baseline commit.");
@@ -1260,15 +1601,28 @@ export function validateExecutionRecord(record: ExecutionRecord, root: string): 
   );
   for (const test of expectedTests) {
     const entry = record.results[test];
-    if (entry === undefined) throw new Error(`Execution record has no result for expected test ${test}.`);
-    if (entry.outcome !== "passed") throw new Error(`Expected test ${test} did not pass in the recorded execution.`);
-    const named = entry.run_id !== undefined && entry.run_id !== record.run_id;
-    if (named && (entry.command === undefined || entry.source_commit === undefined || entry.lockfile_sha256 === undefined)) {
-      throw new Error(`Named execution for ${test} has no independent command/source/lockfile identity.`);
+    if (entry === undefined) {
+      throw new Error(`Execution record has no result for expected test ${test}.`);
     }
-    const command = entry.command ?? record.command;
+    if (entry.outcome !== "passed") {
+      throw new Error(`Expected test ${test} did not pass in the recorded execution.`);
+    }
+    const named = entry.run_id !== undefined && entry.run_id !== record.run_id;
+    if (
+      named &&
+      (entry.command === undefined ||
+        entry.source_commit === undefined ||
+        entry.lockfile_sha256 === undefined)
+    ) {
+      throw new Error(
+        `Named execution for ${test} has no independent command/source/lockfile identity.`,
+      );
+    }
+    const command: string = entry.command ?? record.command;
     if (command !== record.command && command !== namedRegressionCommand(test)) {
-      throw new Error(`Execution command for ${test} is not its full selector or exact named selector.`);
+      throw new Error(
+        `Execution command for ${test} is not its full selector or exact named selector.`,
+      );
     }
     validateRecordedIdentity(
       entry.source_commit ?? record.source_commit,
@@ -1278,10 +1632,18 @@ export function validateExecutionRecord(record: ExecutionRecord, root: string): 
       test,
     );
     const current = testBodySha256(root, test);
-    if (current === undefined) throw new Error(`Expected test ${test} is stale: it no longer exists in ${HEADLESS_TEST_FILE}.`);
-    if (testIsIgnored(root, test)) throw new Error(`Expected test ${test} is ignored and never executes.`);
+    if (current === undefined) {
+      throw new Error(
+        `Expected test ${test} is stale: it no longer exists in ${HEADLESS_TEST_FILE}.`,
+      );
+    }
+    if (testIsIgnored(root, test)) {
+      throw new Error(`Expected test ${test} is ignored and never executes.`);
+    }
     if (!executionBodyHashMatches(root, test, entry.body_sha256, baselineSource)) {
-      throw new Error(`Expected test ${test} changed since the recorded execution; re-run it before admitting claims.`);
+      throw new Error(
+        `Expected test ${test} changed since the recorded execution; re-run it before admitting claims.`,
+      );
     }
   }
 }
@@ -1290,13 +1652,25 @@ export function validateExecutionRecord(record: ExecutionRecord, root: string): 
  * Effigy runs passed. The selected names must already be expected census
  * tests; this writer never launches tests or edits execution evidence by hand
  * outside the census tool. The complete record is validated before any write. */
-export function recordExpectedTestExecution(testNames: string[], runId: string, root = ROOT): ExecutionRecord {
-  if (runId.trim().length === 0) throw new Error("Execution recording needs a non-empty run id.");
-  if (testNames.length === 0) throw new Error("Execution recording needs at least one expected test.");
-  if (new Set(testNames).size !== testNames.length) throw new Error("Execution recording contains a duplicate test name.");
+export function recordExpectedTestExecution(
+  testNames: Array<string>,
+  runId: string,
+  root = ROOT,
+): ExecutionRecord {
+  if (runId.trim().length === 0) {
+    throw new Error("Execution recording needs a non-empty run id.");
+  }
+  if (testNames.length === 0) {
+    throw new Error("Execution recording needs at least one expected test.");
+  }
+  if (new Set(testNames).size !== testNames.length) {
+    throw new Error("Execution recording contains a duplicate test name.");
+  }
 
   const expectedTests = new Set(
-    Object.values(EXPECTED_MOUNTED_BEHAVIOUR_TESTS).flatMap((tests) => (Array.isArray(tests) ? tests : [tests])),
+    Object.values(EXPECTED_MOUNTED_BEHAVIOUR_TESTS).flatMap((tests) =>
+      Array.isArray(tests) ? tests : [tests],
+    ),
   );
   for (const test of testNames) {
     if (!/^[A-Za-z0-9_]+$/.test(test) || !expectedTests.has(test)) {
@@ -1315,7 +1689,9 @@ export function recordExpectedTestExecution(testNames: string[], runId: string, 
   record.body_hash_baseline_commit ??= record.source_commit;
   for (const test of testNames) {
     const bodySha = testBodySha256(root, test);
-    if (bodySha === undefined) throw new Error(`Expected test ${test} disappeared after execution.`);
+    if (bodySha === undefined) {
+      throw new Error(`Expected test ${test} disappeared after execution.`);
+    }
     record.results[test] = {
       outcome: "passed",
       body_sha256: bodySha,
@@ -1338,26 +1714,40 @@ export function recordSelectorResult(
   selectorRunId: string,
   selectorOutcome: "passed" | "failed" | "not-run",
   selectorSummary: string,
-  failedTests: string[],
+  failedTests: Array<string>,
   root = ROOT,
 ): ExecutionRecord {
-  if (selectorRunId.trim().length === 0) throw new Error("Execution recording needs a non-empty run id.");
+  if (selectorRunId.trim().length === 0) {
+    throw new Error("Execution recording needs a non-empty run id.");
+  }
   if (selectorOutcome !== "passed" && selectorSummary.trim().length === 0) {
     throw new Error("A failed or unrun full selector needs a summary.");
   }
   const record = loadExecutionRecord(root);
   const expectedTests = new Set(
-    Object.values(EXPECTED_MOUNTED_BEHAVIOUR_TESTS).flatMap((tests) => (Array.isArray(tests) ? tests : [tests])),
+    Object.values(EXPECTED_MOUNTED_BEHAVIOUR_TESTS).flatMap((tests) =>
+      Array.isArray(tests) ? tests : [tests],
+    ),
   );
   const sourceLock = sourceTextAtCommit(root, record.lockfile, sourceCommit);
-  if (sourceLock === undefined) throw new Error(`Cannot read ${record.lockfile} at ${sourceCommit}.`);
+  if (sourceLock === undefined) {
+    throw new Error(`Cannot read ${record.lockfile} at ${sourceCommit}.`);
+  }
   const sourceTests = sourceTextAtCommit(root, HEADLESS_TEST_FILE, sourceCommit);
-  if (sourceTests === undefined) throw new Error(`Cannot read ${HEADLESS_TEST_FILE} at ${sourceCommit}.`);
+  if (sourceTests === undefined) {
+    throw new Error(`Cannot read ${HEADLESS_TEST_FILE} at ${sourceCommit}.`);
+  }
   const failed = new Set(failedTests);
-  if (failed.size !== failedTests.length) throw new Error("Execution recording contains duplicate failed tests.");
+  if (failed.size !== failedTests.length) {
+    throw new Error("Execution recording contains duplicate failed tests.");
+  }
   for (const test of failedTests) {
-    if (!/^[A-Za-z0-9_]+$/.test(test)) throw new Error(`Execution recording has an invalid failed test name ${test}.`);
-    if (!sourceTests.includes(`fn ${test}(`)) throw new Error(`Failed test ${test} is absent at ${sourceCommit}.`);
+    if (!/^[A-Za-z0-9_]+$/.test(test)) {
+      throw new Error(`Execution recording has an invalid failed test name ${test}.`);
+    }
+    if (!sourceTests.includes(`fn ${test}(`)) {
+      throw new Error(`Failed test ${test} is absent at ${sourceCommit}.`);
+    }
   }
   record.schema = EXECUTION_SCHEMA;
   record.source_commit = sourceCommit;
@@ -1368,7 +1758,9 @@ export function recordSelectorResult(
   record.selector_summary = selectorSummary;
   for (const test of expectedTests) {
     const sourceBody = extractTestBodyFromSource(sourceTests, test);
-    if (sourceBody === undefined) throw new Error(`Expected test ${test} is absent at ${sourceCommit}.`);
+    if (sourceBody === undefined) {
+      throw new Error(`Expected test ${test} is absent at ${sourceCommit}.`);
+    }
     record.results[test] = {
       outcome: failed.has(test) ? "failed" : "passed",
       body_sha256: sha256Hex(sourceBody),
@@ -1380,7 +1772,8 @@ export function recordSelectorResult(
 }
 
 const OBSERVED_SENTENCES: Record<CensusAxis, string> = {
-  semantic: "mounted the production renderer through HeadlessDriver and asserted spec/state meaning",
+  semantic:
+    "mounted the production renderer through HeadlessDriver and asserted spec/state meaning",
   events: "asserted emitted payloads or handler delivery through mounted input",
   pointer: "drove real pointer activation through the mounted GPUI node backend",
   keyboard_focus: "drove real keyboard input or backend focus through the mounted tree",
@@ -1389,7 +1782,10 @@ const OBSERVED_SENTENCES: Record<CensusAxis, string> = {
 };
 
 export function receiptFileName(component: string, test: string): string {
-  const slug = test.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase();
+  const slug = test
+    .replaceAll(/[^a-z0-9]+/gi, "-")
+    .replaceAll(/^-+|-+$/g, "")
+    .toLowerCase();
   return `${RECEIPT_DIR}/${component}--${slug}.json`;
 }
 
@@ -1397,8 +1793,8 @@ export type ExpectedTestReceiptInput = {
   component: string;
   test: string;
   command: string;
-  axes: CensusAxis[];
-  signals: Record<CensusAxis, string[]>;
+  axes: Array<CensusAxis>;
+  signals: Record<CensusAxis, Array<string>>;
   driver: string;
   renderer: string;
   packageVersion: string;
@@ -1451,16 +1847,76 @@ export function expectedTestReceiptContent(input: ExpectedTestReceiptInput): str
   )}\n`;
 }
 
-export function generateCensus(root = ROOT): { doc: CensusDoc; receipts: Array<{ file: string; content: string }> } {
-  const roster = deriveLiveRoster(root);
-  const proofArtifact = JSON.parse(read(root, NATIVE_ACCESSIBILITY_PROOF_PATH)) as {
-    livePlatformProofAttempt?: LivePlatformProofAttempt;
+export type GeneratedCensus = {
+  doc: CensusDoc;
+  receipts: Array<{ file: string; content: string }>;
+};
+
+function axisOrder(axis: CensusAxis): number {
+  return CENSUS_AXES.indexOf(axis);
+}
+
+function emptyAxisTally(): Record<CensusAxis, number> {
+  return {
+    semantic: 0,
+    events: 0,
+    pointer: 0,
+    keyboard_focus: 0,
+    accessibility: 0,
+    visual: 0,
   };
-  if (proofArtifact.livePlatformProofAttempt === undefined) {
+}
+
+function parseLivePlatformProofAttempt(raw: unknown): LivePlatformProofAttempt {
+  if (typeof raw !== "object" || raw === null || !("livePlatformProofAttempt" in raw)) {
     throw new Error(`${NATIVE_ACCESSIBILITY_PROOF_PATH} has no livePlatformProofAttempt.`);
   }
+  const attempt = raw.livePlatformProofAttempt;
+  if (
+    typeof attempt !== "object" ||
+    attempt === null ||
+    !("outcome" in attempt) ||
+    (attempt.outcome !== "blocked" && attempt.outcome !== "passed")
+  ) {
+    throw new Error(`${NATIVE_ACCESSIBILITY_PROOF_PATH} livePlatformProofAttempt is malformed.`);
+  }
+  const parsed: LivePlatformProofAttempt = {
+    outcome: attempt.outcome,
+    a2ClearedComponents: "a2ClearedComponents" in attempt ? attempt.a2ClearedComponents : undefined,
+  };
+  if (
+    "cleanTree" in attempt &&
+    typeof attempt.cleanTree === "object" &&
+    attempt.cleanTree !== null
+  ) {
+    const cleanOutcome =
+      "outcome" in attempt.cleanTree && typeof attempt.cleanTree.outcome === "string"
+        ? attempt.cleanTree.outcome
+        : undefined;
+    parsed.cleanTree = cleanOutcome !== undefined ? { outcome: cleanOutcome } : {};
+  }
+  if (
+    "plantedUnnamedControl" in attempt &&
+    typeof attempt.plantedUnnamedControl === "object" &&
+    attempt.plantedUnnamedControl !== null
+  ) {
+    const plantedOutcome =
+      "outcome" in attempt.plantedUnnamedControl &&
+      typeof attempt.plantedUnnamedControl.outcome === "string"
+        ? attempt.plantedUnnamedControl.outcome
+        : undefined;
+    parsed.plantedUnnamedControl = plantedOutcome !== undefined ? { outcome: plantedOutcome } : {};
+  }
+  return parsed;
+}
+
+export function generateCensus(root = ROOT): GeneratedCensus {
+  const roster = deriveLiveRoster(root);
+  const liveAttempt = parseLivePlatformProofAttempt(
+    JSON.parse(read(root, NATIVE_ACCESSIBILITY_PROOF_PATH)),
+  );
   const liveA2Clearances = deriveLiveA2Clearances(
-    proofArtifact.livePlatformProofAttempt,
+    liveAttempt,
     roster.filter((component) => component.portable).map((component) => component.name),
   );
   const manifest = deriveCapabilityManifest(root);
@@ -1479,7 +1935,7 @@ export function generateCensus(root = ROOT): { doc: CensusDoc; receipts: Array<{
   const commit = record.source_commit;
   const receipts: Array<{ file: string; content: string }> = [];
 
-  const rows: CensusRow[] = roster.map((component) => {
+  const rows: Array<CensusRow> = roster.map((component) => {
     const entry = manifestByName.get(component.name);
     const contractPath = `docs/contracts/components/${component.slug}.md`;
     if (!component.portable) {
@@ -1487,7 +1943,9 @@ export function generateCensus(root = ROOT): { doc: CensusDoc; receipts: Array<{
         component: component.name,
         portable: false,
         contract: contractPath,
-        substrate: ROSTER_NATIVE_DEFERRED_NAMES.includes(component.name) ? "native-deferred" : "web-only",
+        substrate: ROSTER_NATIVE_DEFERRED_NAMES.includes(component.name)
+          ? "native-deferred"
+          : "web-only",
         required: [],
         admitted: [],
         missing: [],
@@ -1496,20 +1954,30 @@ export function generateCensus(root = ROOT): { doc: CensusDoc; receipts: Array<{
         refusals: [],
       };
     }
-    if (entry === undefined) throw new Error(`Capability manifest has no row for portable ${component.name}.`);
-    const admitted: CensusAdmission[] = [];
-    const files: string[] = [];
-    const refusals: string[] = [];
+    if (entry === undefined) {
+      throw new Error(`Capability manifest has no row for portable ${component.name}.`);
+    }
+    const admitted: Array<CensusAdmission> = [];
+    const files: Array<string> = [];
+    const refusals: Array<string> = [];
     const admit = (axis: CensusAxis, via: AdmittedVia, ref: string): void => {
-      if (!entry.required.includes(axis)) return;
-      if (admitted.some((item) => item.axis === axis)) return;
+      if (!entry.required.includes(axis)) {
+        return;
+      }
+      if (admitted.some((item) => item.axis === axis)) {
+        return;
+      }
       admitted.push({ axis, via, ref });
     };
 
     const nucleus = nucleusByName.get(component.name);
     if (nucleus?.receipt !== undefined && nucleus.receiptPath !== undefined) {
-      const text = [...(nucleus.receipt.actions ?? []), ...(nucleus.receipt.assertions ?? [])].join("\n");
-      for (const axis of admitReceiptTextAxes(text)) admit(axis, "nucleus-m1", `${nucleus.receiptPath}#proof_level`);
+      const text = [...(nucleus.receipt.actions ?? []), ...(nucleus.receipt.assertions ?? [])].join(
+        "\n",
+      );
+      for (const axis of admitReceiptTextAxes(text)) {
+        admit(axis, "nucleus-m1", `${nucleus.receiptPath}#proof_level`);
+      }
     } else if (nucleus !== undefined) {
       refusals.push(
         `No validated M1 receipt for ${component.name} (expected ${nucleus.entry.expected_selector} ${nucleus.entry.expected_test ?? "with no named test yet"}); nucleus row stays missing.`,
@@ -1522,36 +1990,53 @@ export function generateCensus(root = ROOT): { doc: CensusDoc; receipts: Array<{
       admit("visual", "nucleus-v1", `${nucleus.v1ReceiptPath}#proof_level`);
     }
 
-    const expected = EXPECTED_MOUNTED_BEHAVIOUR_TESTS[component.name];
+    const expectedMountedMap: ReadonlyMap<string, string | Array<string>> = new Map(
+      Object.entries(EXPECTED_MOUNTED_BEHAVIOUR_TESTS),
+    );
+    const expected = expectedMountedMap.get(component.name);
     const tests = expected === undefined ? [] : Array.isArray(expected) ? expected : [expected];
     if (tests.length === 0 && nucleus?.receipt === undefined) {
-      refusals.push(`No validated receipt and no retained expected test for ${component.name}; every required capability stays missing.`);
+      refusals.push(
+        `No validated receipt and no retained expected test for ${component.name}; every required capability stays missing.`,
+      );
     }
     const headlessSource = read(root, HEADLESS_TEST_FILE);
     for (const test of tests) {
       const body = extractTestBody(root, test);
       if (body === undefined) {
-        refusals.push(`Retained expected test ${test} is stale: it no longer exists in ${HEADLESS_TEST_FILE}.`);
+        refusals.push(
+          `Retained expected test ${test} is stale: it no longer exists in ${HEADLESS_TEST_FILE}.`,
+        );
         continue;
       }
       const admission = admitTestAxes(body, headlessSource, test);
       if (!admission.production) {
-        refusals.push(`Expected test ${test} bypasses the mounted GPUI node backend; it admits nothing.`);
+        refusals.push(
+          `Expected test ${test} bypasses the mounted GPUI node backend; it admits nothing.`,
+        );
         continue;
       }
-      const withheld = WITHHELD_AXES[component.name] ?? {};
-      const axes = admission.axes.filter((axis) => entry.required.includes(axis) && withheld[axis] === undefined);
+      const withheld = WITHHELD_AXES_MAP.get(component.name) ?? {};
+      const axes = admission.axes.filter(
+        (axis) => entry.required.includes(axis) && withheld[axis] === undefined,
+      );
       const skipped = admission.axes.filter((axis) => !entry.required.includes(axis));
       const notApplicableAxes = new Set(entry.notApplicable.map((item) => item.axis));
       for (const axis of admission.axes) {
         const reason = withheld[axis];
         if (reason !== undefined && entry.required.includes(axis)) {
-          refusals.push(`Expected test ${test} shows ${axis} signals, but ${axis} is withheld: ${reason}.`);
+          refusals.push(
+            `Expected test ${test} shows ${axis} signals, but ${axis} is withheld: ${reason}.`,
+          );
         }
       }
       for (const axis of skipped) {
-        if (notApplicableAxes.has(axis)) continue;
-        refusals.push(`Expected test ${test} shows ${axis} signals the contract does not require; not admitted.`);
+        if (notApplicableAxes.has(axis)) {
+          continue;
+        }
+        refusals.push(
+          `Expected test ${test} shows ${axis} signals the contract does not require; not admitted.`,
+        );
       }
       const admittedAxes = axes.filter((axis) => !admitted.some((item) => item.axis === axis));
       for (const axis of entry.required) {
@@ -1565,29 +2050,34 @@ export function generateCensus(root = ROOT): { doc: CensusDoc; receipts: Array<{
       }
       const file = receiptFileName(component.name, test);
       files.push(file);
-      for (const axis of axes) admit(axis, "expected-test", `${HEADLESS_TEST_FILE}#${test}`);
+      for (const axis of axes) {
+        admit(axis, "expected-test", `${HEADLESS_TEST_FILE}#${test}`);
+      }
+      const testResult = record.results[test];
+      if (testResult === undefined) {
+        throw new Error(`Execution record has no result for expected test ${test}.`);
+      }
       receipts.push({
         file,
         content: expectedTestReceiptContent({
           component: component.name,
           test,
-          command: record.results[test].command ?? record.command,
+          command: testResult.command ?? record.command,
           axes,
           signals: admission.signals,
           driver: observedDriver(body, headlessSource, test),
           renderer: observedRenderer(body, headlessSource, test),
           packageVersion,
-          sourceCommit: record.results[test].source_commit ?? record.source_commit,
-          lockfileSha256: record.results[test].lockfile_sha256 ?? record.lockfile_sha256,
-          runId: record.results[test].run_id ?? record.run_id,
-          bodySha256: record.results[test].body_sha256,
+          sourceCommit: testResult.source_commit ?? record.source_commit,
+          lockfileSha256: testResult.lockfile_sha256 ?? record.lockfile_sha256,
+          runId: testResult.run_id ?? record.run_id,
+          bodySha256: testResult.body_sha256,
         }),
       });
       void admittedAxes;
     }
 
-    const order = (axis: CensusAxis): number => CENSUS_AXES.indexOf(axis);
-    admitted.sort((a, b) => order(a.axis) - order(b.axis));
+    admitted.sort((a, b) => axisOrder(a.axis) - axisOrder(b.axis));
     const missing = entry.required.filter((axis) => !admitted.some((item) => item.axis === axis));
     return {
       component: component.name,
@@ -1612,31 +2102,41 @@ export function generateCensus(root = ROOT): { doc: CensusDoc; receipts: Array<{
     };
   });
 
-  const missingTally = {} as Record<CensusAxis, number>;
-  for (const axis of CENSUS_AXES) missingTally[axis] = 0;
+  const missingTally = emptyAxisTally();
   let admittedRows = 0;
   let fullyAdmittedRows = 0;
   let refusalCount = 0;
   for (const row of rows) {
-    if (row.portable && row.admitted.length > 0) admittedRows += 1;
-    if (row.portable && row.required.length > 0 && row.missing.length === 0) fullyAdmittedRows += 1;
-    for (const axis of row.missing) missingTally[axis] += 1;
+    if (row.portable && row.admitted.length > 0) {
+      admittedRows += 1;
+    }
+    if (row.portable && row.required.length > 0 && row.missing.length === 0) {
+      fullyAdmittedRows += 1;
+    }
+    for (const axis of row.missing) {
+      missingTally[axis] += 1;
+    }
     refusalCount += row.refusals.length;
   }
 
-  const groups: MissingGroup[] = (() => {
-    const bySubstrate = new Map<string, CensusRow[]>();
+  const groups: Array<MissingGroup> = (() => {
+    const bySubstrate = new Map<string, Array<CensusRow>>();
     for (const row of rows) {
-      if (!row.portable || row.missing.length === 0) continue;
+      if (!row.portable || row.missing.length === 0) {
+        continue;
+      }
       const list = bySubstrate.get(row.substrate) ?? [];
       list.push(row);
       bySubstrate.set(row.substrate, list);
     }
     return [...bySubstrate.entries()]
       .map(([substrate, members]) => {
-        const tally = {} as Record<CensusAxis, number>;
-        for (const axis of CENSUS_AXES) tally[axis] = 0;
-        for (const member of members) for (const axis of member.missing) tally[axis] += 1;
+        const tally = emptyAxisTally();
+        for (const member of members) {
+          for (const axis of member.missing) {
+            tally[axis] += 1;
+          }
+        }
         return {
           substrate,
           components: members.map((member) => member.component).sort(),
@@ -1668,7 +2168,8 @@ export function generateCensus(root = ROOT): { doc: CensusDoc; receipts: Array<{
     },
     groups,
     crossRuntime: {
-      constructionClaim: "Every portable component route constructs through the headless GPUI specimen probe.",
+      constructionClaim:
+        "Every portable component route constructs through the headless GPUI specimen probe.",
       mountedScope:
         "bounded named regression set, not a roster-wide behaviour pass; the g18.001 capability census is the compilation input for repair tranches",
       note: "Construction is not functional completion. A passing route, a test name, or one passing test never marks a component complete.",
@@ -1678,13 +2179,22 @@ export function generateCensus(root = ROOT): { doc: CensusDoc; receipts: Array<{
 }
 
 export function validateCensusDoc(doc: CensusDoc): void {
-  if (doc.schema !== CENSUS_SCHEMA) throw new Error(`Census schema is ${doc.schema}.`);
-  if (doc.task !== "g18.001") throw new Error(`Census task is ${doc.task}.`);
-  if (!/^[0-9a-f]{40}$/.test(doc.source_commit)) throw new Error("Census needs a 40-hex source commit.");
+  if (doc.schema !== CENSUS_SCHEMA) {
+    throw new Error(`Census schema is ${doc.schema}.`);
+  }
+  if (doc.task !== "g18.001") {
+    throw new Error(`Census task is ${doc.task}.`);
+  }
+  if (!/^[0-9a-f]{40}$/.test(doc.source_commit)) {
+    throw new Error("Census needs a 40-hex source commit.");
+  }
   if ([...doc.axes].sort().join(",") !== [...CENSUS_AXES].sort().join(",")) {
     throw new Error("Census must use exactly the closed capability axes.");
   }
-  if (doc.denominator.public !== PUBLIC_COMPONENT_COUNT || doc.denominator.portable !== PORTABLE_ROUTE_COUNT) {
+  if (
+    doc.denominator.public !== PUBLIC_COMPONENT_COUNT ||
+    doc.denominator.portable !== PORTABLE_ROUTE_COUNT
+  ) {
     throw new Error(
       `Census denominator must stay ${PUBLIC_COMPONENT_COUNT} public / ${PORTABLE_ROUTE_COUNT} portable, found ${doc.denominator.public}/${doc.denominator.portable}.`,
     );
@@ -1693,11 +2203,15 @@ export function validateCensusDoc(doc: CensusDoc): void {
     doc.denominator.notApplicable.length !== ROSTER_WEB_ONLY_NAMES.length ||
     !ROSTER_WEB_ONLY_NAMES.every((name) => doc.denominator.notApplicable.includes(name))
   ) {
-    throw new Error(`${ROSTER_WEB_ONLY_NAMES.join(", ")} must be the single contract-approved non-portable row.`);
+    throw new Error(
+      `${ROSTER_WEB_ONLY_NAMES.join(", ")} must be the single contract-approved non-portable row.`,
+    );
   }
   const seen = new Set<string>();
   for (const row of doc.rows) {
-    if (seen.has(row.component)) throw new Error(`Census duplicates ${row.component}.`);
+    if (seen.has(row.component)) {
+      throw new Error(`Census duplicates ${row.component}.`);
+    }
     seen.add(row.component);
     if (row.portable) {
       const combined = [...row.admitted.map((item) => item.axis), ...row.missing];
@@ -1706,17 +2220,25 @@ export function validateCensusDoc(doc: CensusDoc): void {
         new Set(combined).size !== row.required.length ||
         !row.required.every((axis) => combined.includes(axis))
       ) {
-        throw new Error(`Census row for ${row.component} must partition its required axes into admitted plus missing.`);
+        throw new Error(
+          `Census row for ${row.component} must partition its required axes into admitted plus missing.`,
+        );
       }
       for (const item of row.admitted) {
-        if (!ADMITTED_VIA.includes(item.via)) throw new Error(`Census admission via ${item.via} is not closed.`);
+        if (!ADMITTED_VIA.includes(item.via)) {
+          throw new Error(`Census admission via ${item.via} is not closed.`);
+        }
       }
       for (const hold of row.holds) {
         if (hold.axis !== "accessibility" || hold.kind !== "A2-platform-hold") {
-          throw new Error(`Census holds stay narrow: accessibility only, A2 platform hold only (${row.component}).`);
+          throw new Error(
+            `Census holds stay narrow: accessibility only, A2 platform hold only (${row.component}).`,
+          );
         }
         if (hold.ref !== "docs/contracts/003-native-accessibility.md") {
-          throw new Error(`Census holds must cite the native accessibility contract (${row.component}).`);
+          throw new Error(
+            `Census holds must cite the native accessibility contract (${row.component}).`,
+          );
         }
       }
     } else {
@@ -1726,10 +2248,19 @@ export function validateCensusDoc(doc: CensusDoc): void {
           ? "web-only"
           : null;
       if (expectedSubstrate === null || row.substrate !== expectedSubstrate) {
-        throw new Error(`Non-portable row ${row.component} has an unexpected native status or substrate.`);
+        throw new Error(
+          `Non-portable row ${row.component} has an unexpected native status or substrate.`,
+        );
       }
-      if (row.required.length > 0 || row.admitted.length > 0 || row.missing.length > 0 || row.holds.length > 0) {
-        throw new Error(`Non-portable row ${row.component} must not claim native capability evidence.`);
+      if (
+        row.required.length > 0 ||
+        row.admitted.length > 0 ||
+        row.missing.length > 0 ||
+        row.holds.length > 0
+      ) {
+        throw new Error(
+          `Non-portable row ${row.component} must not claim native capability evidence.`,
+        );
       }
     }
   }
@@ -1740,88 +2271,117 @@ export function validateCensusDoc(doc: CensusDoc): void {
     }
   }
   validateCapabilityManifest(doc.manifest);
-  for (const claim of [doc.crossRuntime.constructionClaim, doc.crossRuntime.mountedScope, doc.crossRuntime.note]) {
+  for (const claim of [
+    doc.crossRuntime.constructionClaim,
+    doc.crossRuntime.mountedScope,
+    doc.crossRuntime.note,
+  ]) {
     for (const pattern of OVERCLAIM_LANGUAGE) {
-      if (pattern.test(claim)) throw new Error(`Census cross-runtime summary overclaims: ${claim}`);
+      if (pattern.test(claim)) {
+        throw new Error(`Census cross-runtime summary overclaims: ${claim}`);
+      }
     }
   }
-  if (!doc.crossRuntime.mountedScope.includes("bounded") || !doc.crossRuntime.mountedScope.includes("not a roster-wide behaviour pass")) {
+  if (
+    !doc.crossRuntime.mountedScope.includes("bounded") ||
+    !doc.crossRuntime.mountedScope.includes("not a roster-wide behaviour pass")
+  ) {
     throw new Error("Census mounted scope must stay bounded and refuse roster-wide promotion.");
   }
   if (doc.rows.length !== doc.denominator.public) {
-    throw new Error(`Census must carry exactly ${doc.denominator.public} rows, found ${doc.rows.length}.`);
+    throw new Error(
+      `Census must carry exactly ${doc.denominator.public} rows, found ${doc.rows.length}.`,
+    );
   }
   const holdCount = doc.rows.reduce((count, row) => count + row.holds.length, 0);
   if (doc.summary.holdCount !== holdCount) {
-    throw new Error(`Census A2 hold count is ${doc.summary.holdCount}, but its rows carry ${holdCount}.`);
+    throw new Error(
+      `Census A2 hold count is ${doc.summary.holdCount}, but its rows carry ${holdCount}.`,
+    );
   }
 }
 
 export function censusMarkdown(doc: CensusDoc): string {
-  const lines: string[] = [];
-  lines.push("# g18.001 — Contract-bound GPUI functionality census");
-  lines.push("");
-  lines.push(`Default full-selector source commit (individual mounted receipts carry their own execution identity): \`${doc.source_commit}\``);
-  const nativeDeferredSummary = ROSTER_NATIVE_DEFERRED_NAMES.length === 0
-    ? "no native-deferred rows"
-    : `${ROSTER_NATIVE_DEFERRED_NAMES.join(", ")} native implementation is deferred`;
-  lines.push(`Denominator: **${doc.denominator.public}** public / **${doc.denominator.portable}** portable; \`${doc.denominator.notApplicable[0]}\` is the single contract-approved web-only row; ${nativeDeferredSummary}.`);
-  lines.push("");
-  lines.push("<!-- g18-census-method -->");
-  lines.push("## Method");
-  lines.push("");
-  lines.push("Capability axes are closed: `semantic`, `events`, `pointer`, `keyboard_focus`, `accessibility`, `visual`.");
-  lines.push("Each portable row requires the axes its contract declares; `not-applicable` needs an exact contract section and can never cite platform state.");
-  const a2Cleared = doc.rows.filter((row) => row.portable && row.holds.length === 0).map((row) => row.component);
+  const lines: Array<string> = [];
   lines.push(
-    `Live macOS AXUIElement proof clears A2 for ${a2Cleared.length === 0 ? "no components" : a2Cleared.join(", ")}; every other portable row retains its hold because no live platform-tree assertion covers it yet.`,
+    "# g18.001 — Contract-bound GPUI functionality census",
+    "",
+    `Default full-selector source commit (individual mounted receipts carry their own execution identity): \`${doc.source_commit}\``,
   );
-  lines.push("Admitted capabilities trace to validated Nucleus M1/A1/V1 receipts or to retained expected tests whose individual execution records identify the source and dependency they ran against, mount the production renderer plus GPUI node backend, and show the claimed axis signals in their bodies.");
-  lines.push("Construction is not functional completion. A passing route, a test name, or one passing test never marks a component complete.");
-  lines.push("");
-  lines.push("<!-- g18-census-summary -->");
-  lines.push("## Summary");
-  lines.push("");
-  lines.push(`Rows with at least one admitted capability: **${doc.summary.admittedRows}**/${doc.denominator.portable}.`);
-  lines.push(`Fully admitted rows: **${doc.summary.fullyAdmittedRows}**/${doc.denominator.portable}.`);
-  lines.push(`Missing by axis: ${CENSUS_AXES.map((axis) => `${axis} ${doc.summary.missingTally[axis]}`).join("; ")}.`);
-  lines.push(`Accessibility platform holds (A2, narrow): **${doc.summary.holdCount}**. Refusals recorded: **${doc.summary.refusalCount}**.`);
-  lines.push("");
-  lines.push("## Rows");
-  lines.push("");
-  lines.push("| Component | Required | Admitted | Missing | Holds | Receipts |");
-  lines.push("| --- | --- | --- | --- | --- | --- |");
+  const nativeDeferredSummary =
+    ROSTER_NATIVE_DEFERRED_NAMES.length === 0
+      ? "no native-deferred rows"
+      : `${ROSTER_NATIVE_DEFERRED_NAMES.join(", ")} native implementation is deferred`;
+  const a2Cleared = doc.rows
+    .filter((row) => row.portable && row.holds.length === 0)
+    .map((row) => row.component);
+  lines.push(
+    `Denominator: **${doc.denominator.public}** public / **${doc.denominator.portable}** portable; \`${doc.denominator.notApplicable[0]}\` is the single contract-approved web-only row; ${nativeDeferredSummary}.`,
+    "",
+    "<!-- g18-census-method -->",
+    "## Method",
+    "",
+    "Capability axes are closed: `semantic`, `events`, `pointer`, `keyboard_focus`, `accessibility`, `visual`.",
+    "Each portable row requires the axes its contract declares; `not-applicable` needs an exact contract section and can never cite platform state.",
+    `Live macOS AXUIElement proof clears A2 for ${a2Cleared.length === 0 ? "no components" : a2Cleared.join(", ")}; every other portable row retains its hold because no live platform-tree assertion covers it yet.`,
+    "Admitted capabilities trace to validated Nucleus M1/A1/V1 receipts or to retained expected tests whose individual execution records identify the source and dependency they ran against, mount the production renderer plus GPUI node backend, and show the claimed axis signals in their bodies.",
+    "Construction is not functional completion. A passing route, a test name, or one passing test never marks a component complete.",
+    "",
+    "<!-- g18-census-summary -->",
+    "## Summary",
+    "",
+    `Rows with at least one admitted capability: **${doc.summary.admittedRows}**/${doc.denominator.portable}.`,
+    `Fully admitted rows: **${doc.summary.fullyAdmittedRows}**/${doc.denominator.portable}.`,
+    `Missing by axis: ${CENSUS_AXES.map((axis) => `${axis} ${doc.summary.missingTally[axis]}`).join("; ")}.`,
+    `Accessibility platform holds (A2, narrow): **${doc.summary.holdCount}**. Refusals recorded: **${doc.summary.refusalCount}**.`,
+    "",
+    "## Rows",
+    "",
+    "| Component | Required | Admitted | Missing | Holds | Receipts |",
+    "| --- | --- | --- | --- | --- | --- |",
+  );
   for (const row of doc.rows) {
     if (!row.portable) {
-      const status = row.substrate === "native-deferred"
-        ? "deferred (native implementation follows)"
-        : "not-applicable (web-only)";
+      const status =
+        row.substrate === "native-deferred"
+          ? "deferred (native implementation follows)"
+          : "not-applicable (web-only)";
       lines.push(`| ${row.component} | ${status} | — | — | — | — |`);
       continue;
     }
-    const admitted = row.admitted.length === 0 ? "—" : row.admitted.map((item) => `${item.axis} (${item.via})`).join("; ");
+    const admitted =
+      row.admitted.length === 0
+        ? "—"
+        : row.admitted.map((item) => `${item.axis} (${item.via})`).join("; ");
     const missing = row.missing.length === 0 ? "—" : row.missing.join("; ");
-    const holds = row.holds.length === 0 ? "—" : row.holds.map((hold) => `${hold.axis} (${hold.kind})`).join("; ");
-    const receipts = row.receipts.length === 0 ? "—" : row.receipts.map((file) => `\`${file}\``).join("; ");
-    lines.push(`| ${row.component} | ${row.required.join("; ")} | ${admitted} | ${missing} | ${holds} | ${receipts} |`);
+    const holds =
+      row.holds.length === 0
+        ? "—"
+        : row.holds.map((hold) => `${hold.axis} (${hold.kind})`).join("; ");
+    const receipts =
+      row.receipts.length === 0 ? "—" : row.receipts.map((file) => `\`${file}\``).join("; ");
+    lines.push(
+      `| ${row.component} | ${row.required.join("; ")} | ${admitted} | ${missing} | ${holds} | ${receipts} |`,
+    );
   }
-  lines.push("");
-  lines.push("<!-- g18-census-refusals -->");
-  lines.push("## Refusals");
-  lines.push("");
+  lines.push("", "<!-- g18-census-refusals -->", "## Refusals", "");
   const refused = doc.rows.filter((row) => row.refusals.length > 0);
   if (refused.length === 0) {
     lines.push("None.");
   } else {
     for (const row of refused) {
-      for (const refusal of row.refusals) lines.push(`- ${row.component}: ${refusal}`);
+      for (const refusal of row.refusals) {
+        lines.push(`- ${row.component}: ${refusal}`);
+      }
     }
   }
-  lines.push("");
-  lines.push("## Missing-capability groups");
-  lines.push("");
-  lines.push("Shared-substrate groupings for repair-tranche compilation. Grouping only; no tranche is planned here.");
-  lines.push("");
+  lines.push(
+    "",
+    "## Missing-capability groups",
+    "",
+    "Shared-substrate groupings for repair-tranche compilation. Grouping only; no tranche is planned here.",
+    "",
+  );
   for (const group of doc.groups) {
     lines.push(
       `- ${group.substrate}: ${group.components.length} components (${group.components.join(", ")}); missing ${CENSUS_AXES.map((axis) => `${axis} ${group.missingTally[axis]}`).join("; ")}`,
@@ -1837,18 +2397,32 @@ function writeFile(root: string, relativePath: string, content: string): void {
   fs.writeFileSync(absolute, content);
 }
 
-export function writeCensusArtifacts(root = ROOT): { rows: number; admitted: number; receipts: number } {
+export type CensusWriteStats = { rows: number; admitted: number; receipts: number };
+
+export function writeCensusArtifacts(root = ROOT): CensusWriteStats {
   const { doc, receipts } = generateCensus(root);
-  validateCensusDoc(doc, root);
-  writeFile(root, MANIFEST_PATH, `${JSON.stringify({ schema: MANIFEST_SCHEMA, task: "g18.001", entries: doc.manifest }, null, 2)}\n`);
-  const existing = fs.existsSync(path.join(root, RECEIPT_DIR)) ? fs.readdirSync(path.join(root, RECEIPT_DIR)) : [];
+  validateCensusDoc(doc);
+  writeFile(
+    root,
+    MANIFEST_PATH,
+    `${JSON.stringify({ schema: MANIFEST_SCHEMA, task: "g18.001", entries: doc.manifest }, null, 2)}\n`,
+  );
+  const existing = fs.existsSync(path.join(root, RECEIPT_DIR))
+    ? fs.readdirSync(path.join(root, RECEIPT_DIR))
+    : [];
   for (const file of existing) {
     if (!receipts.some((receipt) => receipt.file === `${RECEIPT_DIR}/${file}`)) {
       fs.rmSync(path.join(root, RECEIPT_DIR, file));
     }
   }
-  for (const receipt of receipts) writeFile(root, receipt.file, receipt.content);
-  writeFile(root, CENSUS_JSON_PATH, `${JSON.stringify({ ...doc, manifest: undefined }, null, 2)}\n`);
+  for (const receipt of receipts) {
+    writeFile(root, receipt.file, receipt.content);
+  }
+  writeFile(
+    root,
+    CENSUS_JSON_PATH,
+    `${JSON.stringify({ ...doc, manifest: undefined }, null, 2)}\n`,
+  );
   writeFile(root, CENSUS_MD_PATH, censusMarkdown(doc));
   writeFile(
     root,
@@ -1858,86 +2432,182 @@ export function writeCensusArtifacts(root = ROOT): { rows: number; admitted: num
   return { rows: doc.rows.length, admitted: doc.summary.admittedRows, receipts: receipts.length };
 }
 
-function validateReceiptFile(content: string, root: string, baselineSource: string | undefined): void {
-  const receipt = JSON.parse(content) as {
-    schema?: string;
-    component?: string;
-    test?: string;
-    selector?: string;
-    contract_claims?: string[];
-    package_version?: unknown;
-    source_commit?: string;
-    lockfile_sha256?: string;
-    execution?: { command?: string; outcome?: string; body_sha256?: string };
-    production_path_observation?: { driver?: unknown; renderer?: unknown };
-  };
-  if (receipt.schema !== RECEIPT_SCHEMA) throw new Error(`Mounted receipt schema is ${receipt.schema}.`);
-  if (receipt.selector !== NATIVE_SELECTOR) throw new Error(`Mounted receipt selector must be ${NATIVE_SELECTOR}.`);
-  if (typeof receipt.component !== "string" || typeof receipt.test !== "string") {
+function isCensusAxis(value: unknown): value is CensusAxis {
+  return typeof value === "string" && (CENSUS_AXES as ReadonlyArray<string>).includes(value);
+}
+
+function validateReceiptFile(
+  content: string,
+  root: string,
+  baselineSource: string | undefined,
+): void {
+  const raw: unknown = JSON.parse(content);
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new Error("Mounted receipt must be a JSON object.");
+  }
+  const fields = new Map<string, unknown>(Object.entries(raw));
+  const schema = fields.get("schema");
+  const component = fields.get("component");
+  const test = fields.get("test");
+  const selector = fields.get("selector");
+  const contractClaims = fields.get("contract_claims");
+  const packageVersion = fields.get("package_version");
+  const sourceCommit = fields.get("source_commit");
+  const lockfileSha256 = fields.get("lockfile_sha256");
+  const execution = fields.get("execution");
+  const observation = fields.get("production_path_observation");
+
+  if (schema !== RECEIPT_SCHEMA) {
+    throw new Error(`Mounted receipt schema is ${String(schema)}.`);
+  }
+  if (selector !== NATIVE_SELECTOR) {
+    throw new Error(`Mounted receipt selector must be ${NATIVE_SELECTOR}.`);
+  }
+  if (typeof component !== "string" || typeof test !== "string") {
     throw new Error("Mounted receipt needs a component and test.");
   }
-  if (!Array.isArray(receipt.contract_claims) || receipt.contract_claims.length === 0) {
-    throw new Error(`Mounted receipt for ${receipt.component} names no contract claims.`);
+  if (!Array.isArray(contractClaims) || contractClaims.length === 0) {
+    throw new Error(`Mounted receipt for ${component} names no contract claims.`);
   }
-  for (const axis of receipt.contract_claims) {
-    if (!(CENSUS_AXES as readonly string[]).includes(axis)) throw new Error(`Mounted receipt claims unknown axis ${axis}.`);
+  const parsedClaims: Array<CensusAxis> = [];
+  for (const rawAxis of contractClaims) {
+    const axis: unknown = rawAxis;
+    if (!isCensusAxis(axis)) {
+      throw new Error(`Mounted receipt claims unknown axis ${String(axis)}.`);
+    }
+    parsedClaims.push(axis);
   }
-  validateReceiptPackageVersion(receipt.package_version, loadPreviewPackageVersion(root), receipt.component);
-  if (!/^[0-9a-f]{40}$/.test(receipt.source_commit ?? "")) throw new Error("Mounted receipt needs a 40-hex source commit.");
-  const command = receipt.execution?.command;
-  if (command !== NATIVE_SELECTOR && command !== namedRegressionCommand(receipt.test)) {
-    throw new Error(`Mounted receipt for ${receipt.component} has no full or exact named Effigy selector.`);
+  validateReceiptPackageVersion(packageVersion, loadPreviewPackageVersion(root), component);
+  if (typeof sourceCommit !== "string" || !/^[0-9a-f]{40}$/.test(sourceCommit)) {
+    throw new Error("Mounted receipt needs a 40-hex source commit.");
+  }
+  const execCommand =
+    typeof execution === "object" && execution !== null && "command" in execution
+      ? execution.command
+      : undefined;
+  if (execCommand !== NATIVE_SELECTOR && execCommand !== namedRegressionCommand(test)) {
+    throw new Error(`Mounted receipt for ${component} has no full or exact named Effigy selector.`);
   }
   validateRecordedIdentity(
-    receipt.source_commit,
-    receipt.lockfile_sha256 ?? "",
+    sourceCommit,
+    typeof lockfileSha256 === "string" ? lockfileSha256 : "",
     GPUI_LOCKFILE,
     root,
-    receipt.test,
+    test,
   );
-  if (receipt.execution?.outcome !== "passed") {
-    throw new Error(`Mounted receipt for ${receipt.component} has no passing execution.`);
+  const execOutcome =
+    typeof execution === "object" && execution !== null && "outcome" in execution
+      ? execution.outcome
+      : undefined;
+  if (execOutcome !== "passed") {
+    throw new Error(`Mounted receipt for ${component} has no passing execution.`);
   }
-  const body = extractTestBody(root, receipt.test);
-  if (body === undefined) throw new Error(`Mounted receipt test ${receipt.test} is stale.`);
-  if (testIsIgnored(root, receipt.test)) throw new Error(`Mounted receipt test ${receipt.test} is ignored.`);
-  const admission = admitTestAxes(body, read(root, HEADLESS_TEST_FILE), receipt.test);
-  if (!admission.production) throw new Error(`Mounted receipt test ${receipt.test} bypasses the mounted backend.`);
-  const observation = receipt.production_path_observation;
-  if (typeof observation?.driver !== "string" || observation.driver === "unknown" || typeof observation?.renderer !== "string" || observation.renderer === "unknown") {
-    throw new Error(`Mounted receipt for ${receipt.component} has no resolved production observation.`);
+  const body = extractTestBody(root, test);
+  if (body === undefined) {
+    throw new Error(`Mounted receipt test ${test} is stale.`);
   }
-  for (const axis of receipt.contract_claims) {
-    if (!admission.axes.includes(axis as CensusAxis)) {
-      throw new Error(`Mounted receipt for ${receipt.component} claims ${axis} its test body does not show.`);
+  if (testIsIgnored(root, test)) {
+    throw new Error(`Mounted receipt test ${test} is ignored.`);
+  }
+  const admission = admitTestAxes(body, read(root, HEADLESS_TEST_FILE), test);
+  if (!admission.production) {
+    throw new Error(`Mounted receipt test ${test} bypasses the mounted backend.`);
+  }
+  const driver =
+    typeof observation === "object" && observation !== null && "driver" in observation
+      ? observation.driver
+      : undefined;
+  const renderer =
+    typeof observation === "object" && observation !== null && "renderer" in observation
+      ? observation.renderer
+      : undefined;
+  if (
+    typeof driver !== "string" ||
+    driver === "unknown" ||
+    typeof renderer !== "string" ||
+    renderer === "unknown"
+  ) {
+    throw new Error(`Mounted receipt for ${component} has no resolved production observation.`);
+  }
+  for (const axis of parsedClaims) {
+    if (!admission.axes.includes(axis)) {
+      throw new Error(
+        `Mounted receipt for ${component} claims ${axis} its test body does not show.`,
+      );
     }
   }
-  if (!executionBodyHashMatches(root, receipt.test, receipt.execution.body_sha256, baselineSource)) {
-    throw new Error(`Mounted receipt test ${receipt.test} changed since its recorded execution.`);
+  const bodySha256 =
+    typeof execution === "object" && execution !== null && "body_sha256" in execution
+      ? execution.body_sha256
+      : undefined;
+  if (
+    typeof bodySha256 !== "string" ||
+    !executionBodyHashMatches(root, test, bodySha256, baselineSource)
+  ) {
+    throw new Error(`Mounted receipt test ${test} changed since its recorded execution.`);
   }
 }
 
 function validateCrossRuntimeReport(root: string): void {
-  const report = JSON.parse(read(root, CROSS_RUNTIME_REPORT)) as {
-    generation?: string;
-    construction?: { claim?: string };
-    mountedBehaviour?: { scope?: string; testFile?: string; namedTests?: string[] };
-  };
-  if (report.generation !== "g16.001") throw new Error("Cross-runtime report must keep targeting g16.001.");
-  const claim = report.construction?.claim ?? "";
+  const raw: unknown = JSON.parse(read(root, CROSS_RUNTIME_REPORT));
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new Error("Cross-runtime report must be a JSON object.");
+  }
+  const fields = new Map<string, unknown>(Object.entries(raw));
+  if (fields.get("generation") !== "g16.001") {
+    throw new Error("Cross-runtime report must keep targeting g16.001.");
+  }
+  const construction = fields.get("construction");
+  const claim =
+    typeof construction === "object" &&
+    construction !== null &&
+    "claim" in construction &&
+    typeof construction.claim === "string"
+      ? construction.claim
+      : "";
   for (const pattern of OVERCLAIM_LANGUAGE) {
-    if (pattern.test(claim)) throw new Error(`Cross-runtime construction claim overclaims: ${claim}`);
+    if (pattern.test(claim)) {
+      throw new Error(`Cross-runtime construction claim overclaims: ${claim}`);
+    }
   }
-  const scope = report.mountedBehaviour?.scope ?? "";
+  const mountedBehaviour = fields.get("mountedBehaviour");
+  const scope =
+    typeof mountedBehaviour === "object" &&
+    mountedBehaviour !== null &&
+    "scope" in mountedBehaviour &&
+    typeof mountedBehaviour.scope === "string"
+      ? mountedBehaviour.scope
+      : "";
   if (!scope.includes("bounded") || !scope.includes("not a roster-wide behaviour pass")) {
-    throw new Error("Cross-runtime mounted scope must stay bounded and refuse roster-wide promotion.");
+    throw new Error(
+      "Cross-runtime mounted scope must stay bounded and refuse roster-wide promotion.",
+    );
   }
-  if (!scope.includes("g18.001")) throw new Error("Cross-runtime mounted scope must cite the g18.001 census.");
-  const testFile = report.mountedBehaviour?.testFile ?? "";
-  if (!fs.existsSync(path.join(root, testFile))) throw new Error("Cross-runtime mounted test file is missing.");
+  if (!scope.includes("g18.001")) {
+    throw new Error("Cross-runtime mounted scope must cite the g18.001 census.");
+  }
+  const testFile =
+    typeof mountedBehaviour === "object" &&
+    mountedBehaviour !== null &&
+    "testFile" in mountedBehaviour &&
+    typeof mountedBehaviour.testFile === "string"
+      ? mountedBehaviour.testFile
+      : "";
+  if (!fs.existsSync(path.join(root, testFile))) {
+    throw new Error("Cross-runtime mounted test file is missing.");
+  }
   const source = read(root, testFile);
-  for (const test of report.mountedBehaviour?.namedTests ?? []) {
-    if (!source.includes(test)) throw new Error(`Cross-runtime mounted regression is unresolved: ${test}.`);
+  const namedTests =
+    typeof mountedBehaviour === "object" &&
+    mountedBehaviour !== null &&
+    "namedTests" in mountedBehaviour &&
+    Array.isArray(mountedBehaviour.namedTests)
+      ? mountedBehaviour.namedTests.filter((item): item is string => typeof item === "string")
+      : [];
+  for (const test of namedTests) {
+    if (!source.includes(test)) {
+      throw new Error(`Cross-runtime mounted regression is unresolved: ${test}.`);
+    }
   }
 }
 
@@ -1947,7 +2617,7 @@ function validateCrossRuntimeReport(root: string): void {
  * record against the current tree. */
 export function checkCensusArtifacts(root = ROOT): void {
   const { doc, receipts } = generateCensus(root);
-  validateCensusDoc(doc, root);
+  validateCensusDoc(doc);
   const expectedManifest = `${JSON.stringify({ schema: MANIFEST_SCHEMA, task: "g18.001", entries: doc.manifest }, null, 2)}\n`;
   const expectedJson = `${JSON.stringify({ ...doc, manifest: undefined }, null, 2)}\n`;
   const expectedMd = censusMarkdown(doc);
@@ -1957,13 +2627,17 @@ export function checkCensusArtifacts(root = ROOT): void {
   const baselineSource = testSourceAtCommit(root, baselineCommit);
   const compare = (relativePath: string, expected: string): void => {
     const actual = read(root, relativePath);
-    if (actual !== expected) throw new Error(`Checked-in ${relativePath} disagrees with the generator; regenerate.`);
+    if (actual !== expected) {
+      throw new Error(`Checked-in ${relativePath} disagrees with the generator; regenerate.`);
+    }
   };
   compare(MANIFEST_PATH, expectedManifest);
   compare(CENSUS_JSON_PATH, expectedJson);
   compare(CENSUS_MD_PATH, expectedMd);
   compare(GROUPS_PATH, expectedGroups);
-  const onDisk = fs.existsSync(path.join(root, RECEIPT_DIR)) ? fs.readdirSync(path.join(root, RECEIPT_DIR)).sort() : [];
+  const onDisk = fs.existsSync(path.join(root, RECEIPT_DIR))
+    ? fs.readdirSync(path.join(root, RECEIPT_DIR)).sort()
+    : [];
   const generated = receipts.map((receipt) => path.basename(receipt.file)).sort();
   if (onDisk.join("\n") !== generated.join("\n")) {
     throw new Error(`Checked-in ${RECEIPT_DIR} disagrees with the generator; regenerate.`);
@@ -1973,7 +2647,9 @@ export function checkCensusArtifacts(root = ROOT): void {
     // Validate the checked-in receipt first so a stale package version fails
     // with its own provenance message, not only a generic byte mismatch.
     validateReceiptFile(actual, root, baselineSource);
-    if (actual !== receipt.content) throw new Error(`Checked-in ${receipt.file} disagrees with the generator; regenerate.`);
+    if (actual !== receipt.content) {
+      throw new Error(`Checked-in ${receipt.file} disagrees with the generator; regenerate.`);
+    }
   }
   validateManifestRefs(doc.manifest, root);
   validateCrossRuntimeReport(root);
@@ -1983,8 +2659,15 @@ function main(): void {
   const args = process.argv.slice(2);
   if (args[0] === "--record-selector-result") {
     const [sourceCommit, selectorRunId, outcome, summary, ...failedTests] = args.slice(1);
-    if (sourceCommit === undefined || selectorRunId === undefined || outcome === undefined || summary === undefined) {
-      throw new Error("Usage: gpui-functionality-census.ts --record-selector-result <source-commit> <run-id> <passed|failed|not-run> <summary> <failed-test>...");
+    if (
+      sourceCommit === undefined ||
+      selectorRunId === undefined ||
+      outcome === undefined ||
+      summary === undefined
+    ) {
+      throw new Error(
+        "Usage: gpui-functionality-census.ts --record-selector-result <source-commit> <run-id> <passed|failed|not-run> <summary> <failed-test>...",
+      );
     }
     if (outcome !== "passed" && outcome !== "failed" && outcome !== "not-run") {
       throw new Error(`Unsupported full-selector outcome ${outcome}.`);
@@ -1999,8 +2682,12 @@ function main(): void {
   }
   if (args[0] === "--record-passed") {
     const [runId, ...testNames] = args.slice(1);
-    if (runId === undefined) throw new Error("Usage: gpui-functionality-census.ts --record-passed <run-id> <expected-test>...");
-    const record = recordExpectedTestExecution(testNames, runId);
+    if (runId === undefined) {
+      throw new Error(
+        "Usage: gpui-functionality-census.ts --record-passed <run-id> <expected-test>...",
+      );
+    }
+    recordExpectedTestExecution(testNames, runId);
     const stats = writeCensusArtifacts();
     checkCensusArtifacts();
     console.log(
@@ -2011,7 +2698,9 @@ function main(): void {
   const check = process.argv.includes("--check");
   if (check) {
     checkCensusArtifacts();
-    console.log("gpui-functionality-census: checked-in artifacts match the generator and all oracles hold.");
+    console.log(
+      "gpui-functionality-census: checked-in artifacts match the generator and all oracles hold.",
+    );
   } else {
     const stats = writeCensusArtifacts();
     checkCensusArtifacts();
@@ -2021,4 +2710,6 @@ function main(): void {
   }
 }
 
-if (import.meta.main) main();
+if (import.meta.main) {
+  main();
+}

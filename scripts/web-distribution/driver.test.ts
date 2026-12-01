@@ -12,7 +12,7 @@ import { stableJson } from "./hash";
 import { assertNoParallelJavascript, packageRelativeViteSources } from "./receipt";
 import { buildViteLibrary, isExternalId } from "./vite-library";
 
-const fixtureRoots: string[] = [];
+const fixtureRoots: Array<string> = [];
 
 function fixtureRoot(prefix: string): string {
   const root = mkdtempSync(join(tmpdir(), prefix));
@@ -21,7 +21,9 @@ function fixtureRoot(prefix: string): string {
 }
 
 afterEach(() => {
-  for (const root of fixtureRoots.splice(0)) rmSync(root, { recursive: true, force: true });
+  for (const root of fixtureRoots.splice(0)) {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 function fixtureDist(): string {
@@ -55,7 +57,9 @@ const publicFiles = ["dist/index.js", "dist/styles/button.css", "dist/index.d.ts
 describe("web distribution driver", () => {
   test("reads the locked build tools from the root packages", () => {
     const root = fixtureRoot("poodle-tools-lock-");
-    writeFileSync(join(root, "bun.lock"), `{
+    writeFileSync(
+      join(root, "bun.lock"),
+      `{
   "lockfileVersion": 1,
   "packages": {
     "svelte": ["svelte@5.0.1", "", {}, ""],
@@ -64,7 +68,8 @@ describe("web distribution driver", () => {
     "other/vite": ["vite@6.0.4", "", {}, ""],
   },
 }
-`);
+`,
+    );
     expect(readLockedTools(root)).toEqual({
       svelte: "5.0.1",
       typescript: "7.0.2",
@@ -75,25 +80,25 @@ describe("web distribution driver", () => {
   test("a hashed public filename fails the staged audit", () => {
     const distDir = fixtureDist();
     writeFileSync(join(distDir, "index-a1b2c3d4.js"), "export const ok = 1;\n");
-    expect(() =>
-      auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] }),
-    ).toThrow(/hashed filename|unexpected staged file/);
+    expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] })).toThrow(
+      /hashed filename|unexpected staged file/,
+    );
   });
 
   test("a missing style export fails the staged audit", () => {
     const distDir = fixtureDist();
     rmSync(join(distDir, "styles", "button.css"));
-    expect(() =>
-      auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] }),
-    ).toThrow(/missing staged public file/);
+    expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] })).toThrow(
+      /missing staged public file/,
+    );
   });
 
   test("staged non-declaration TypeScript fails the source audit", () => {
     const distDir = fixtureDist();
     writeFileSync(join(distDir, "index.ts"), "export const ok = 1;\n");
-    expect(() =>
-      auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] }),
-    ).toThrow(/raw source is forbidden/);
+    expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] })).toThrow(
+      /raw source is forbidden/,
+    );
   });
 
   test("a timestamp in the receipt fails the audit", () => {
@@ -102,9 +107,9 @@ describe("web distribution driver", () => {
       join(distDir, ".poodle-build.json"),
       `${JSON.stringify({ builtAt: "2026-09-02T10:00:00.000Z", schemaVersion: 1 }, null, 2)}\n`,
     );
-    expect(() =>
-      auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] }),
-    ).toThrow(/timestamp/);
+    expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] })).toThrow(
+      /timestamp/,
+    );
   });
 
   test("a Svelte import in core output fails the dependency audit", () => {
@@ -157,17 +162,16 @@ describe("web distribution driver", () => {
       `export const value = "/assets/app.js";\n`,
       `export const assets = ["/assets/app.js"];\n`,
       String.raw`export const path = "\/workspace\/poodle\/src\/x.ts";` + "\n",
-      String.raw`export const path = "\u002fworkspace\u002fpoodle\u002fsrc\u002fx.ts";` +
-        "\n",
+      String.raw`export const path = "\u002fworkspace\u002fpoodle\u002fsrc\u002fx.ts";` + "\n",
       String.raw`export const assetUrl = "\u002fassets\u002fapp.js";` + "\n",
       `export const path = "/root/poodle/src/x.ts";\n`,
       `export const path = "/opt/build/poodle/src/x.ts";\n`,
       `export const path = "/private/var/folders/x/src/x.ts";\n`,
     ]) {
       writeFileSync(join(distDir, "index.js"), source);
-      expect(() =>
-        auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] }),
-      ).toThrow(/workspace path/);
+      expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] })).toThrow(
+        /workspace path/,
+      );
     }
   });
 
@@ -175,7 +179,7 @@ describe("web distribution driver", () => {
     const distDir = fixtureDist();
     writeFileSync(
       join(distDir, "index.js"),
-        `export const url = "https://example.com/a";\n` +
+      `export const url = "https://example.com/a";\n` +
         `export const protocolRelative = "//cdn.example.com/a";\n` +
         `export const moduleId = "node:fs";\n` +
         `export const segments = "a/b".split("/");\n` +
@@ -191,29 +195,33 @@ describe("web distribution driver", () => {
   test("a generic unix path in the receipt input inventory fails the audit", () => {
     const distDir = fixtureDist();
     const receiptPath = join(distDir, ".poodle-build.json");
-    const receipt = JSON.parse(readFileSync(receiptPath, "utf8")) as { inputs: string[] };
-    receipt.inputs.push("/workspace/poodle/src/index.ts");
+    const receipt: unknown = JSON.parse(readFileSync(receiptPath, "utf8"));
+    const inputs =
+      typeof receipt === "object" && receipt !== null && "inputs" in receipt
+        ? receipt.inputs
+        : undefined;
+    if (!Array.isArray(inputs)) {
+      throw new Error("Expected receipt.inputs array");
+    }
+    inputs.push("/workspace/poodle/src/index.ts");
     writeFileSync(receiptPath, stableJson(receipt));
-    expect(() =>
-      auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] }),
-    ).toThrow(/receipt contains an absolute path/);
+    expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] })).toThrow(
+      /receipt contains an absolute path/,
+    );
   });
 
   test("unix, windows, UNC, and file paths in declarations fail the audit", () => {
     const distDir = fixtureDist();
     for (const path of [
       "/opt/build/poodle/src/x.ts",
-      "C:\\Users\\reviewer\\src\\x.ts",
-      "\\\\server\\share\\src\\x.ts",
+      String.raw`C:\Users\reviewer\src\x.ts`,
+      String.raw`\\server\share\src\x.ts`,
       "file:///workspace/poodle/src/x.ts",
     ]) {
-      writeFileSync(
-        join(distDir, "index.d.ts"),
-        `export type Leak = ${JSON.stringify(path)};\n`,
+      writeFileSync(join(distDir, "index.d.ts"), `export type Leak = ${JSON.stringify(path)};\n`);
+      expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] })).toThrow(
+        /workspace path/,
       );
-      expect(() =>
-        auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] }),
-      ).toThrow(/workspace path/);
     }
   });
 
@@ -333,9 +341,11 @@ describe("web distribution driver", () => {
   test("external ids match package names and subpaths only", () => {
     expect(isExternalId("svelte", ["svelte"])).toBe(true);
     expect(isExternalId("svelte/internal/client", ["svelte"])).toBe(true);
-    expect(isExternalId("@inflatable-cookie/poodle-core/styles/button.css", [
-      "@inflatable-cookie/poodle-core",
-    ])).toBe(true);
+    expect(
+      isExternalId("@inflatable-cookie/poodle-core/styles/button.css", [
+        "@inflatable-cookie/poodle-core",
+      ]),
+    ).toBe(true);
     expect(isExternalId("./Button.svelte", ["svelte"])).toBe(false);
     expect(isExternalId("/tmp/x.js", ["svelte"])).toBe(false);
   });
@@ -350,9 +360,9 @@ describe("web distribution driver", () => {
       join(distDir, "index.js"),
       "const ok = 1;\nexport function f(id?) {\n  return id;\n}\n",
     );
-    expect(() =>
-      auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] }),
-    ).toThrow(/invalid JavaScript in dist\/index\.js:2:/);
+    expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: ["marked"] })).toThrow(
+      /invalid JavaScript in dist\/index\.js:2:/,
+    );
   });
 
   test("a planted Svelte optional parameter packages as valid JavaScript", async () => {

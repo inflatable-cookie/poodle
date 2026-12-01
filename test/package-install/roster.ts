@@ -81,14 +81,17 @@ function parseExplicitRootExports(source: string): string[] {
   const exportBlocks = /export\s*\{([\s\S]*?)\}\s*from\s+"[^"]+"/g;
 
   for (const match of source.matchAll(exportBlocks)) {
-    for (const rawSpecifier of match[1].split(",")) {
+    const block = match[1];
+    if (block === undefined) continue;
+    for (const rawSpecifier of block.split(",")) {
       const specifier = rawSpecifier.trim();
       if (!specifier || specifier.startsWith("type ")) continue;
 
       const alias = specifier.match(
         /(?:default|[A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/,
       );
-      names.push(alias?.[1] ?? specifier.split(/\s+/)[0]);
+      const name = alias?.[1] ?? specifier.split(/\s+/)[0];
+      if (name) names.push(name);
     }
   }
 
@@ -109,7 +112,7 @@ function parseFrozenNames(rosterMarkdown: string): string[] {
       .slice(start, end)
       .matchAll(/^\| `([^`]+)` \|/gm),
   ]
-    .map((match) => match[1])
+    .flatMap((match) => (match[1] !== undefined ? [match[1]] : []))
     .sort();
 }
 
@@ -118,7 +121,7 @@ function parseSvelteComponentExports(source: string): string[] {
     ...source.matchAll(
       /export\s*\{\s*default as\s+(\w+)\s*\}\s*from\s+"\.\/[^"\n]+\.svelte"/g,
     ),
-  ].map((match) => match[1]);
+  ].flatMap((match) => (match[1] !== undefined ? [match[1]] : []));
 }
 
 function rootComponentNames(frozenNames: string[]): string[] {
