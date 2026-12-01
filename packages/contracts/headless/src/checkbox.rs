@@ -45,13 +45,3 @@ pub fn checkbox_transition(
         CheckboxEvent::SetChecked { checked } => (CheckboxContext { checked, ..context }, vec![]),
     }
 }
-
-pub fn checkbox_state(context: CheckboxContext) -> &'static str {
-    if context.mixed {
-        "mixed"
-    } else if context.checked {
-        "checked"
-    } else {
-        "unchecked"
-    }
-}

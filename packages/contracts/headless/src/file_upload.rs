@@ -243,7 +243,7 @@ mod tests {
         assert_eq!(format_file_size(10 * 1024 * 1024 + 1), "10 MB");
         assert_eq!(format_file_size(1024 * 1024 * 1024), "1 GB");
         assert_eq!(
-            validate_upload_file("a.bin", None, 2 * 1024 * 1024, Some(1 * 1024 * 1024), None),
+            validate_upload_file("a.bin", None, 2 * 1024 * 1024, Some(1024 * 1024), None),
             Some("File too large. Maximum size is 1 MB".to_string())
         );
         assert_eq!(

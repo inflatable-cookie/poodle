@@ -253,7 +253,7 @@ pub fn tree_keydown_intent(
 
             Some(TreeKeyIntent::Focus {
                 value: next.map(|r| r.value.clone()),
-                extend_selection: modifiers.shift && next.map_or(false, |r| !r.disabled),
+                extend_selection: modifiers.shift && next.is_some_and(|r| !r.disabled),
             })
         }
         "ArrowUp" => {
@@ -265,7 +265,7 @@ pub fn tree_keydown_intent(
 
             Some(TreeKeyIntent::Focus {
                 value: prev.map(|r| r.value.clone()),
-                extend_selection: modifiers.shift && prev.map_or(false, |r| !r.disabled),
+                extend_selection: modifiers.shift && prev.is_some_and(|r| !r.disabled),
             })
         }
         "ArrowRight" => {
@@ -273,7 +273,7 @@ pub fn tree_keydown_intent(
                 return None;
             }
 
-            if !expanded.iter().any(|value| *value == row.value) {
+            if !expanded.contains(&row.value) {
                 return Some(TreeKeyIntent::Expand {
                     value: row.value.clone(),
                 });
@@ -285,7 +285,7 @@ pub fn tree_keydown_intent(
             })
         }
         "ArrowLeft" => {
-            if row.branch && expanded.iter().any(|value| *value == row.value) {
+            if row.branch && expanded.contains(&row.value) {
                 return Some(TreeKeyIntent::Collapse {
                     value: row.value.clone(),
                 });

@@ -134,19 +134,6 @@ pub fn resolve_question_answer(
     None
 }
 
-/// Dismissal resolves the question as declined.
-///
-/// A turn cannot finish with an open question, so dismissal has to send
-/// something. It is a resolution, not an escape from one.
-pub fn decline_question(question: &AgentQuestionItem) -> AgentQuestionAnswer {
-    AgentQuestionAnswer {
-        question_id: question.id.clone(),
-        outcome: AgentQuestionOutcome::Declined,
-        values: Vec::new(),
-        text: String::new(),
-    }
-}
-
 /// True when an answer can be submitted from this state.
 pub fn can_submit_question(
     question: Option<&AgentQuestionItem>,
@@ -158,10 +145,11 @@ pub fn can_submit_question(
 
 // ── Batch progress ──
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum QuestionProgressState {
     Answered,
     Current,
+    #[default]
     Pending,
 }
 
@@ -182,12 +170,6 @@ pub struct QuestionProgress {
     /// 1-based position, for the "2 of 4" label.
     pub current: usize,
     pub total: usize,
-}
-
-impl Default for QuestionProgressState {
-    fn default() -> Self {
-        QuestionProgressState::Pending
-    }
 }
 
 /// Position in a batch.
@@ -263,10 +245,4 @@ pub fn answered_question_summary(record: &AnsweredQuestion) -> String {
             .collect::<Vec<_>>()
             .join(", "),
     }
-}
-
-/// True when an option was the one chosen, for rendering the record.
-pub fn is_chosen_option(record: &AnsweredQuestion, value: &str) -> bool {
-    record.answer.outcome == AgentQuestionOutcome::Selected
-        && record.answer.values.iter().any(|entry| entry == value)
 }
