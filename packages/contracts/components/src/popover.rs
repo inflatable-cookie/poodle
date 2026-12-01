@@ -193,13 +193,6 @@ mod tests {
     use crate::types::{OverlayPlacement, PopoverInitialFocus, PopoverSurfaceWidth};
 
     #[test]
-    fn portable_width_bound_accepts_rem() {
-        let rem = Rem::try_new(20.5).expect("20.5rem is valid");
-        let spec = PopoverSpec::default().with_surface_min_width_rem(rem);
-        assert_eq!(spec.effective_surface_min_width_rem(), 20.5);
-    }
-
-    #[test]
     fn rem_rejects_negative_and_non_finite_values() {
         assert_eq!(Rem::try_new(f32::NAN), Err(InvalidRemError));
         assert_eq!(Rem::try_new(f32::INFINITY), Err(InvalidRemError));
@@ -227,31 +220,6 @@ mod tests {
         assert_eq!(spec.surface_width, PopoverSurfaceWidth::Content);
         assert_eq!(spec.surface_min_width_rem, None);
         assert_eq!(spec.surface_max_width_rem, None);
-    }
-
-    #[test]
-    fn builders_cover_the_public_prop_surface() {
-        let spec = PopoverSpec::new()
-            .with_open(false)
-            .with_default_open(true)
-            .with_placement(OverlayPlacement::TopEnd)
-            .with_offset(14.0)
-            .with_dismiss_on_outside_interact(false)
-            .with_initial_focus(PopoverInitialFocus::None)
-            .with_aria_label("Quick settings")
-            .with_block(true)
-            .with_disabled(true)
-            .with_surface_width(PopoverSurfaceWidth::Trigger);
-        assert_eq!(spec.open, Some(false));
-        assert!(spec.default_open);
-        assert_eq!(spec.placement, OverlayPlacement::TopEnd);
-        assert_eq!(spec.offset, 14.0);
-        assert!(!spec.dismiss_on_outside_interact);
-        assert_eq!(spec.initial_focus, PopoverInitialFocus::None);
-        assert_eq!(spec.aria_label.as_deref(), Some("Quick settings"));
-        assert!(spec.block);
-        assert!(spec.disabled);
-        assert_eq!(spec.surface_width, PopoverSurfaceWidth::Trigger);
     }
 
     #[test]

@@ -732,19 +732,54 @@ mod tests {
     }
 
     #[test]
-    fn default_operators_cover_all_kinds() {
-        assert_eq!(
-            default_operators_for_kind(FilterFieldKind::Boolean).len(),
-            1
-        );
-        assert_eq!(default_operators_for_kind(FilterFieldKind::Enum).len(), 2);
-        assert_eq!(
-            default_operators_for_kind(FilterFieldKind::MultiEnum).len(),
-            3
-        );
-        assert_eq!(default_operators_for_kind(FilterFieldKind::Text).len(), 5);
-        assert_eq!(default_operators_for_kind(FilterFieldKind::Number).len(), 6);
-        assert_eq!(default_operators_for_kind(FilterFieldKind::Range).len(), 2);
+    fn default_operators_match_the_contract_keys_and_labels() {
+        use FilterFieldKind as Kind;
+
+        let cases: &[(FilterFieldKind, &[(&str, &str)])] = &[
+            (Kind::Boolean, &[("is", "is")]),
+            (Kind::Enum, &[("is", "is"), ("is_not", "is not")]),
+            (
+                Kind::MultiEnum,
+                &[
+                    ("any_of", "is any of"),
+                    ("all_of", "is all of"),
+                    ("none_of", "is none of"),
+                ],
+            ),
+            (
+                Kind::Text,
+                &[
+                    ("contains", "contains"),
+                    ("not_contains", "does not contain"),
+                    ("equals", "equals"),
+                    ("starts_with", "starts with"),
+                    ("ends_with", "ends with"),
+                ],
+            ),
+            (
+                Kind::Number,
+                &[
+                    ("eq", "equals"),
+                    ("neq", "not equal"),
+                    ("gt", "greater than"),
+                    ("gte", "at least"),
+                    ("lt", "less than"),
+                    ("lte", "at most"),
+                ],
+            ),
+            (
+                Kind::Range,
+                &[("between", "between"), ("outside", "outside")],
+            ),
+        ];
+        for &(kind, expected) in cases {
+            let operators = default_operators_for_kind(kind);
+            let keys_and_labels: Vec<_> = operators
+                .iter()
+                .map(|operator| (operator.key.as_str(), operator.label.as_str()))
+                .collect();
+            assert_eq!(keys_and_labels, expected, "{kind:?}");
+        }
     }
 
     #[test]

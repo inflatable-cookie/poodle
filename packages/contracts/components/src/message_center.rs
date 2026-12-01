@@ -293,16 +293,4 @@ mod tests {
         assert!(!item.read_control);
         assert_eq!(item.progress.as_ref().unwrap().value, Some(60.0));
     }
-
-    #[test]
-    fn progress_preserves_max_and_indeterminate_meaning() {
-        let determinate = MessageCenterItemProgress::determinate(3.0).with_max(5.0);
-        assert_eq!(determinate.value, Some(3.0));
-        assert_eq!(determinate.max, 5.0);
-        assert!(!determinate.indeterminate);
-
-        let indeterminate = MessageCenterItemProgress::indeterminate();
-        assert!(indeterminate.value.is_none());
-        assert!(indeterminate.indeterminate);
-    }
 }

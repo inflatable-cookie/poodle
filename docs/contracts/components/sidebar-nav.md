@@ -387,7 +387,7 @@ None.
 - Size/density scaling must match the custom property override tables
 - `SidebarNavItem.endLabel` renders through the shared renderer: the item
   becomes a row with a flexible, wrapping label and a fixed, one-line end
-  label at the contract's 0.85× item size in muted tertiary. The item's
+  label using the caption size in §8 and muted tertiary text. The item's
   accessible name is the explicit `label`; the end label's generated id is
   the item's `described_by`, the native carrier of `aria-describedby`
 - Generated native ids are collision-safe for arbitrary item values: values

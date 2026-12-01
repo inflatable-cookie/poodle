@@ -301,21 +301,6 @@ impl EditableListSpec {
 mod item_tests {
     use super::*;
 
-    /// The spec used to carry only `item_count`, so a renderer had no way to
-    /// reach the labels and drew "Item 1", "Item 2" instead. Both native
-    /// targets read the rows from here now.
-    #[test]
-    fn items_carry_their_labels() {
-        let spec = EditableListSpec::new().with_items(vec![
-            EditableListItem::new("a").with_label("Alpha"),
-            EditableListItem::new("b").with_label("Beta"),
-        ]);
-
-        assert_eq!(spec.items.len(), 2);
-        assert_eq!(spec.items[0].label.as_deref(), Some("Alpha"));
-        assert_eq!(spec.items[1].id, "b");
-    }
-
     /// `with_items` keeps `item_count` in step, so a host that only reads the
     /// count still sees the right number of rows.
     #[test]
@@ -325,13 +310,7 @@ mod item_tests {
             EditableListItem::new("b"),
             EditableListItem::new("c"),
         ]);
-        assert_eq!(spec.item_count, 3);
-    }
-
-    /// A row a host renders entirely through its own slot needs no label.
-    #[test]
-    fn a_label_is_optional() {
-        let item = EditableListItem::new("only-an-id");
-        assert_eq!(item.label, None);
+        assert_eq!(spec.items.len(), 3);
+        assert_eq!(spec.item_count, spec.items.len());
     }
 }

@@ -310,28 +310,16 @@ mod tests {
     /// unavailable deletion all told the operator "Entry does not exist".
     #[test]
     fn every_refusal_meaning_stays_distinct() {
-        let mut messages: Vec<&str> = REJECTION_COPY.iter().map(|(_, m)| *m).collect();
-        let distinct = messages.len();
-        messages.sort_unstable();
-        messages.dedup();
-        assert_eq!(messages.len(), distinct, "no two codes may share copy");
-
-        let unknown = HistoryCenterSpec::new()
-            .with_rejection(HistoryCenterRejection::UnknownEntry)
-            .rejection_message();
-        for code in [
-            HistoryCenterRejection::StaleHistory,
-            HistoryCenterRejection::ProtectedEntry,
-            HistoryCenterRejection::DeletionUnavailable,
-        ] {
-            assert_ne!(
+        let messages: std::collections::HashSet<_> = REJECTION_COPY
+            .iter()
+            .map(|&(code, _)| {
                 HistoryCenterSpec::new()
                     .with_rejection(code)
-                    .rejection_message(),
-                unknown,
-                "{code:?} is a refused deletion, not a missing entry",
-            );
-        }
+                    .rejection_message()
+                    .expect("each refusal has a message")
+            })
+            .collect();
+        assert_eq!(messages.len(), REJECTION_COPY.len());
     }
 
     #[test]

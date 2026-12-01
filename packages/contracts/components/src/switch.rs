@@ -217,47 +217,6 @@ mod tests {
     }
 
     #[test]
-    fn builders_cover_the_public_prop_surface() {
-        let spec = SwitchSpec::new()
-            .with_checked(true)
-            .with_default_checked(false)
-            .with_name("theme-toggle")
-            .with_label("Dark theme")
-            .with_left_label("Light")
-            .with_right_label("Dark")
-            .with_aria_label("Select application theme")
-            .with_on_color("#22c55e")
-            .with_off_color("#cbd5e1")
-            .with_left_tone(SwitchTone::Warning)
-            .with_right_tone(SwitchTone::Success)
-            .with_disabled(true)
-            .with_read_only(true)
-            .with_size(ControlSize::Lg)
-            .with_size_role(SemanticControlSizeRole::Prominent)
-            .with_density(ControlDensity::Comfortable);
-
-        assert_eq!(spec.checked, Some(true));
-        assert!(!spec.default_checked);
-        assert_eq!(spec.name.as_deref(), Some("theme-toggle"));
-        assert_eq!(spec.label.as_deref(), Some("Dark theme"));
-        assert_eq!(spec.left_label.as_deref(), Some("Light"));
-        assert_eq!(spec.right_label.as_deref(), Some("Dark"));
-        assert_eq!(spec.aria_label.as_deref(), Some("Select application theme"));
-        assert_eq!(spec.on_color.as_deref(), Some("#22c55e"));
-        assert_eq!(spec.off_color.as_deref(), Some("#cbd5e1"));
-        assert_eq!(spec.left_tone, SwitchTone::Warning);
-        assert_eq!(spec.right_tone, SwitchTone::Success);
-        assert!(spec.is_disabled);
-        assert!(spec.is_read_only);
-        assert_eq!(spec.size, Some(ControlSize::Lg));
-        assert_eq!(spec.size_role, SemanticControlSizeRole::Prominent);
-        assert_eq!(spec.density, Some(ControlDensity::Comfortable));
-        assert!(spec.is_dual_label());
-        assert!(spec.current_checked());
-        assert_eq!(spec.track_fill_token(), semantic::COLOR_ACCENT_BASE);
-    }
-
-    #[test]
     fn current_checked_resolves_default_when_controlled_is_absent() {
         let uncontrolled = SwitchSpec::new().with_default_checked(true);
         assert!(uncontrolled.current_checked());

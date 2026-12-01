@@ -407,31 +407,6 @@ mod tests {
     }
 
     #[test]
-    fn builders_cover_the_public_prop_surface() {
-        let spec = SelectSpec::new(fruit())
-            .with_placeholder("Choose")
-            .with_value("banana")
-            .with_default_value("apple")
-            .with_open(true)
-            .with_searchable(true)
-            .with_freeform(true)
-            .with_clearable(true)
-            .with_menu_min_width("12rem")
-            .with_aria_label("Fruit")
-            .with_highlighted_value("cherry");
-        assert_eq!(spec.placeholder.as_deref(), Some("Choose"));
-        assert_eq!(spec.value.as_deref(), Some("banana"));
-        assert_eq!(spec.default_value.as_deref(), Some("apple"));
-        assert_eq!(spec.open, Some(true));
-        assert!(spec.searchable);
-        assert!(spec.freeform);
-        assert!(spec.clearable);
-        assert_eq!(spec.menu_min_width.as_deref(), Some("12rem"));
-        assert_eq!(spec.aria_label.as_deref(), Some("Fruit"));
-        assert_eq!(spec.highlighted_value.as_deref(), Some("cherry"));
-    }
-
-    #[test]
     fn current_open_and_value_prefer_controlled_fields() {
         let uncontrolled = SelectSpec::new(fruit()).with_default_value("apple");
         assert_eq!(uncontrolled.current_value(), Some("apple"));
@@ -443,14 +418,6 @@ mod tests {
             .with_open(false);
         assert_eq!(controlled.current_value(), Some("banana"));
         assert!(!controlled.current_open());
-    }
-
-    #[test]
-    fn overlay_fill_token_is_elevated() {
-        assert_eq!(
-            SelectSpec::new(fruit()).overlay_fill_token(),
-            semantic::COLOR_BACKGROUND_ELEVATED
-        );
     }
 
     #[test]

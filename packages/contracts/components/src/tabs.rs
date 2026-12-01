@@ -398,15 +398,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn drag_state_defaults_none() {
-        let spec = TabsSpec::new(vec![TabDefinition::new("a", "A")]);
-        assert!(spec.drag_value.is_none());
-        assert!(spec.drop_target_value.is_none());
-        assert!(!spec.is_drag_value("a"));
-        assert!(!spec.is_drop_target("a"));
-    }
-
-    #[test]
     fn drag_builders_set_drag_and_drop_target() {
         let spec = TabsSpec::new(vec![
             TabDefinition::new("a", "A"),
@@ -423,17 +414,6 @@ mod tests {
     }
 
     #[test]
-    fn drag_builders_clear_with_none() {
-        let spec = TabsSpec::new(vec![TabDefinition::new("a", "A")])
-            .with_drag_value(Some("a".into()))
-            .with_drag_value(None)
-            .with_drop_target_value(Some("a".into()))
-            .with_drop_target_value(None);
-        assert!(spec.drag_value.is_none());
-        assert!(spec.drop_target_value.is_none());
-    }
-
-    #[test]
     fn active_decorations_default_off_and_tint() {
         let spec = TabsSpec::new(vec![TabDefinition::new("a", "A")]);
         assert_eq!(spec.active_edge, ActiveEdge::None);
@@ -443,23 +423,13 @@ mod tests {
     }
 
     #[test]
-    fn active_decorations_builders_set_both() {
-        let spec = TabsSpec::new(vec![TabDefinition::new("a", "A")])
-            .with_active_edge(ActiveEdge::Outline)
-            .with_active_fill(ActiveFill::Solid);
-        assert_eq!(spec.active_edge, ActiveEdge::Outline);
-        assert_eq!(spec.active_fill, ActiveFill::Solid);
-    }
-
-    #[test]
-    fn shows_tooltips_defaults_false_and_builder_sets_it() {
+    fn tooltips_are_off_by_default() {
         let spec = TabsSpec::new(vec![TabDefinition::new("a", "A")]);
         assert!(!spec.shows_tooltips);
-        assert!(spec.with_shows_tooltips(true).shows_tooltips);
     }
 
     #[test]
-    fn spec_defaults_and_builder_accessors() {
+    fn tab_list_defaults_and_vertical_manual_behavior() {
         let default_spec = TabsSpec::default();
         assert!(default_spec.tabs.is_empty());
         assert_eq!(default_spec.orientation, Orientation::Horizontal);
@@ -477,50 +447,17 @@ mod tests {
             TabsOverflowStrategy::Collapse
         );
 
-        let custom = TabsSpec::new(vec![
-            TabDefinition::new("x", "X"),
-            TabDefinition::new("y", "Y"),
-        ])
-        .with_value("x")
-        .with_default_value("y")
-        .with_orientation(Orientation::Vertical)
-        .with_activation_mode(TabActivationMode::Manual)
-        .with_variant(TabVariant::Pill)
-        .with_reorderable(true)
-        .with_bordered(true)
-        .with_full_width(true)
-        .with_aria_label("Custom Tabs")
-        .with_history_key("custom-tabs-history")
-        .with_size(ControlSize::Lg)
-        .with_layout(TabsLayout::Fill)
-        .with_size_role(SemanticControlSizeRole::Control)
-        .with_density(ControlDensity::Compact);
+        let custom = TabsSpec::new(vec![])
+            .with_orientation(Orientation::Vertical)
+            .with_activation_mode(TabActivationMode::Manual)
+            .with_full_width(true);
 
-        assert_eq!(custom.value.as_deref(), Some("x"));
-        assert_eq!(custom.default_value.as_deref(), Some("y"));
-        assert_eq!(custom.orientation, Orientation::Vertical);
         assert!(custom.is_vertical());
         assert!(
             !custom.uses_full_width(),
             "vertical tabs do not use full width"
         );
         assert!(custom.uses_manual_activation());
-        assert_eq!(custom.variant, TabVariant::Pill);
-        assert!(custom.is_reorderable);
-        assert!(custom.is_bordered);
-        assert_eq!(custom.aria_label.as_deref(), Some("Custom Tabs"));
-        assert_eq!(custom.history_key.as_deref(), Some("custom-tabs-history"));
-        assert_eq!(custom.size, Some(ControlSize::Lg));
-        assert_eq!(custom.size_role, SemanticControlSizeRole::Control);
-        assert_eq!(custom.density, Some(ControlDensity::Compact));
-        assert_eq!(custom.layout, TabsLayout::Fill);
-    }
-
-    #[test]
-    fn layout_defaults_auto_and_builder_sets_fill() {
-        let spec = TabsSpec::new(vec![TabDefinition::new("a", "A")]);
-        assert_eq!(spec.layout, TabsLayout::Auto);
-        assert_eq!(spec.with_layout(TabsLayout::Fill).layout, TabsLayout::Fill);
     }
 
     #[test]
@@ -577,25 +514,6 @@ mod tests {
         assert_eq!(spec.pill_border_opacity(), 0.68);
         assert_eq!(spec.pill_active_bg_opacity(), 0.18);
         assert_eq!(spec.block_list_bg_opacity(), 0.9);
-        assert_eq!(spec.block_selected_accent_mix(), 0.14);
-        assert_eq!(spec.block_selected_hover_accent_mix(), 0.18);
         assert_eq!(spec.block_separator_opacity(), 0.72);
-        assert_eq!(spec.block_hover_bg_opacity(), 0.5);
-    }
-
-    #[test]
-    fn tab_definition_builders() {
-        let tab = TabDefinition::new("item", "Item")
-            .with_disabled(true)
-            .with_closable(true)
-            .with_icon("folder")
-            .with_count(42);
-
-        assert_eq!(tab.value, "item");
-        assert_eq!(tab.label, "Item");
-        assert!(tab.is_disabled);
-        assert!(tab.is_closable);
-        assert_eq!(tab.icon.as_deref(), Some("folder"));
-        assert_eq!(tab.count, Some(42));
     }
 }

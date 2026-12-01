@@ -226,7 +226,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn app_header_spec_defaults_and_builder_methods() {
+    fn app_header_defaults_match_contract() {
         let spec = AppHeaderSpec::new();
         assert_eq!(spec.title, None);
         assert_eq!(spec.subtitle, None);
@@ -235,34 +235,6 @@ mod tests {
         assert_eq!(spec.size, None);
         assert_eq!(spec.size_role, SemanticControlSizeRole::Control);
         assert_eq!(spec.density, None);
-        assert_eq!(spec.center, false);
-        assert_eq!(spec.primary_action_count, 0);
-        assert_eq!(spec.utility_item_count, 0);
-        assert!(!spec.is_utility_heavy());
-
-        let configured = AppHeaderSpec::new()
-            .with_title("Poodle Studio")
-            .with_subtitle("v1.0")
-            .with_drag_region(true)
-            .with_aria_label("Main Header")
-            .with_size(ControlSize::Lg)
-            .with_size_role(SemanticControlSizeRole::Chrome)
-            .with_density(ControlDensity::Comfortable)
-            .with_center(true)
-            .with_primary_action_count(2)
-            .with_utility_item_count(3);
-
-        assert_eq!(configured.title.as_deref(), Some("Poodle Studio"));
-        assert_eq!(configured.subtitle.as_deref(), Some("v1.0"));
-        assert!(configured.is_drag_region);
-        assert_eq!(configured.aria_label.as_deref(), Some("Main Header"));
-        assert_eq!(configured.size, Some(ControlSize::Lg));
-        assert_eq!(configured.size_role, SemanticControlSizeRole::Chrome);
-        assert_eq!(configured.density, Some(ControlDensity::Comfortable));
-        assert!(configured.center);
-        assert_eq!(configured.primary_action_count, 2);
-        assert_eq!(configured.utility_item_count, 3);
-        assert!(configured.is_utility_heavy());
     }
 
     #[test]

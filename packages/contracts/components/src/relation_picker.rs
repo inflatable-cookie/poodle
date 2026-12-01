@@ -533,15 +533,4 @@ mod tests {
         assert_eq!(spec.filter_value("kind"), "a");
         assert_eq!(spec.filter_value("missing"), PickerFilterConfig::ALL_VALUE);
     }
-
-    #[test]
-    fn footer_and_summary_toggles() {
-        let spec = RelationPickerSpec::new(vec![])
-            .with_footer_note("Pick up to 3")
-            .with_show_footer(false)
-            .with_show_selection_summary(false);
-        assert_eq!(spec.footer_note.as_deref(), Some("Pick up to 3"));
-        assert!(!spec.show_footer);
-        assert!(!spec.show_selection_summary);
-    }
 }

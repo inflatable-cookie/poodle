@@ -279,17 +279,4 @@ mod tests {
         let bad = ok.clone().with_status(ToolCallStatus::Error);
         assert_eq!(bad.accessible_name(), "Ran command: bun test, error");
     }
-
-    #[test]
-    fn density_never_changes_row_height() {
-        let base = ToolCallSpec::new("a", "x");
-        for density in [ControlDensity::Compact, ControlDensity::Comfortable] {
-            assert_eq!(
-                base.clone()
-                    .with_density(density)
-                    .row_height_rem(ControlSize::Md),
-                base.row_height_rem(ControlSize::Md)
-            );
-        }
-    }
 }

@@ -162,32 +162,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_spec_and_builder_methods() {
-        let opt1 = SegmentedControlOption::new("grid", "Grid");
-        let opt2 = SegmentedControlOption::new("list", "List");
-        let mut spec = SegmentedControlSpec::new("view-picker", vec![opt1, opt2])
-            .with_default_value("grid")
-            .with_equal_width(false)
-            .with_size(ControlSize::Lg)
-            .with_size_role(SemanticControlSizeRole::Chrome)
-            .with_density(ControlDensity::Compact);
-        spec.aria_label = Some("View picker".to_string());
-        spec.is_disabled = true;
+    fn controlled_selection_wins_over_the_default() {
+        let options = vec![
+            SegmentedControlOption::new("grid", "Grid"),
+            SegmentedControlOption::new("list", "List"),
+        ];
+        let default = SegmentedControlSpec::new("view-picker", options).with_default_value("grid");
+        assert_eq!(default.current_value(), Some("grid"));
 
-        assert_eq!(spec.instance_id, "view-picker");
-        assert_eq!(spec.default_value.as_deref(), Some("grid"));
-        assert_eq!(spec.current_value(), Some("grid"));
-        assert!(!spec.equal_width);
-        assert!(spec.is_disabled);
-        assert_eq!(spec.aria_label.as_deref(), Some("View picker"));
-        assert_eq!(spec.size, Some(ControlSize::Lg));
-        assert_eq!(spec.size_role, SemanticControlSizeRole::Chrome);
-        assert_eq!(spec.density, Some(ControlDensity::Compact));
-        assert_eq!(spec.selected_fill_token(), semantic::COLOR_ACCENT_BASE);
-
-        // Controlled value overrides default value
-        spec.value = Some("list".to_string());
-        assert_eq!(spec.current_value(), Some("list"));
+        let mut controlled = default;
+        controlled.value = Some("list".into());
+        assert_eq!(controlled.current_value(), Some("list"));
     }
 
     #[test]

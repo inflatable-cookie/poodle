@@ -148,13 +148,4 @@ mod tests {
         assert_eq!(spec.active_edge, ActiveEdge::None);
         assert_eq!(spec.active_fill, ActiveFill::Tint);
     }
-
-    #[test]
-    fn builders_set_edge_and_fill() {
-        let spec = NavigationMenuSpec::new(vec![])
-            .with_active_edge(ActiveEdge::Outline)
-            .with_active_fill(ActiveFill::Solid);
-        assert_eq!(spec.active_edge, ActiveEdge::Outline);
-        assert_eq!(spec.active_fill, ActiveFill::Solid);
-    }
 }

@@ -1,5 +1,3 @@
-use poodle_tokens::semantic;
-
 use crate::types::{Dimension, Inset, PaddingScale};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -48,20 +46,6 @@ pub enum GridColumns {
     AutoFit { min_rem: f32 },
 }
 
-/// Contract §8 `SpaceScale` map for Grid `gap`/`padding`:
-/// `none`→0, `sm`→`space-inline-sm`, `md`→`space-panel-y`, `lg`→`space-panel-x`.
-///
-/// This is distinct from `PaddingScale::inline_gap`/`stack_gap`/`layout_inset`,
-/// so Grid resolves through this dedicated mapping rather than reusing those.
-fn grid_space(scale: PaddingScale) -> Option<&'static str> {
-    match scale {
-        PaddingScale::None => None,
-        PaddingScale::Sm => Some(semantic::SPACE_INLINE_SM),
-        PaddingScale::Md => Some(semantic::SPACE_PANEL_Y),
-        PaddingScale::Lg => Some(semantic::SPACE_PANEL_X),
-    }
-}
-
 impl GridSpec {
     pub fn new() -> Self {
         Self::default()
@@ -100,26 +84,20 @@ impl GridSpec {
     /// Column gap token. Contract §8: single `gap` value, same on both axes,
     /// resolved through the Grid `SpaceScale` map (`md`→`space-panel-y`).
     pub fn resolved_column_gap(&self) -> Option<&'static str> {
-        grid_space(self.gap)
+        self.gap.space_scale_token()
     }
 
     /// Row gap token. CSS `gap` is one value applied to both axes, so the row
     /// gap is identical to the column gap (contract §8 documents one `gap`).
     pub fn resolved_row_gap(&self) -> Option<&'static str> {
-        grid_space(self.gap)
+        self.gap.space_scale_token()
     }
 
     /// Interior padding. Contract §8 maps `padding` through the same Grid
     /// `SpaceScale` (`md`→`space-panel-y`, `lg`→`space-panel-x`), applied
     /// uniformly on both axes (CSS `padding: <value>`).
     pub fn resolved_padding(&self) -> Inset {
-        match grid_space(self.padding) {
-            Some(token) => Inset {
-                horizontal: Some(token),
-                vertical: Some(token),
-            },
-            None => Inset::none(),
-        }
+        self.padding.space_scale_inset()
     }
 
     /// Parse `columns` into a track model the Rust targets can approximate with
@@ -231,13 +209,6 @@ mod tests {
     }
 
     #[test]
-    fn row_gap_equals_column_gap() {
-        // CSS `gap` is one value on both axes.
-        let spec = GridSpec::new().with_gap(PaddingScale::Md);
-        assert_eq!(spec.resolved_column_gap(), spec.resolved_row_gap());
-    }
-
-    #[test]
     fn padding_resolves_contract_space_scale_both_axes() {
         let inset = GridSpec::new()
             .with_padding(PaddingScale::Md)
@@ -317,12 +288,5 @@ mod tests {
             cols,
             GridColumns::Tracks(vec![GridTrack::Fr(1.0); MAX_GRID_REPEAT_TRACKS])
         );
-    }
-
-    #[test]
-    fn aria_label_round_trips() {
-        let spec = GridSpec::new().with_role("list").with_aria_label("Cards");
-        assert_eq!(spec.role.as_deref(), Some("list"));
-        assert_eq!(spec.aria_label.as_deref(), Some("Cards"));
     }
 }

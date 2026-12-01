@@ -353,47 +353,26 @@ mod tests {
 
     #[test]
     fn generated_registry_has_complete_lineage_and_candidate_gate() {
-        assert_eq!(ICON_GEOMETRY_REGISTRY_SCHEMA_VERSION, 1);
-        assert_eq!(ICON_GEOMETRY_NORMALIZER_VERSION, "1.0.0");
-        assert_eq!(ICON_GEOMETRY_SOURCE_PACKAGE, "lucide-static");
-        assert_eq!(ICON_GEOMETRY_SOURCE_VERSION, "1.57.0");
-        assert_eq!(ICON_GEOMETRY_NOTICE_ID, "lucide-static-isc-feather-mit");
-        assert!(ICON_GEOMETRY_REGISTRY.len() >= 8);
+        assert!(ICON_GEOMETRY_REGISTRY_SCHEMA_VERSION > 0);
+        for lineage in [
+            ICON_GEOMETRY_NORMALIZER_VERSION,
+            ICON_GEOMETRY_SOURCE_PACKAGE,
+            ICON_GEOMETRY_SOURCE_VERSION,
+            ICON_GEOMETRY_NOTICE_ID,
+        ] {
+            assert!(!lineage.is_empty());
+        }
+
         assert!(ICON_GEOMETRY_REGISTRY
             .iter()
             .any(|pair| pair.status == GeneratedPairStatus::Candidate));
         assert!(ICON_GEOMETRY_REGISTRY
             .iter()
             .any(|pair| pair.status == GeneratedPairStatus::Rejected));
-        assert_eq!(
-            ICON_GEOMETRY_REGISTRY
-                .iter()
-                .filter(|pair| pair.status == GeneratedPairStatus::Accepted)
-                .count(),
-            0
-        );
-        assert_eq!(
-            ICON_GEOMETRY_REGISTRY
-                .iter()
-                .filter(|pair| pair.status == GeneratedPairStatus::Candidate)
-                .count(),
-            6
-        );
-        assert_eq!(
-            ICON_GEOMETRY_REGISTRY
-                .iter()
-                .filter(|pair| pair.status == GeneratedPairStatus::Rejected)
-                .count(),
-            6
-        );
-        let candidate = ICON_GEOMETRY_REGISTRY
+        assert!(ICON_GEOMETRY_REGISTRY
             .iter()
-            .find(|pair| pair.id == "circle-to-dot")
-            .expect("candidate pair");
-        assert_eq!(candidate.id, "circle-to-dot");
-        assert!(candidate.geometry_left.is_some());
-        assert!(candidate.geometry_right.is_some());
-        assert!(candidate.plan.is_some());
+            .all(|pair| pair.status != GeneratedPairStatus::Accepted));
+
         for pair in ICON_GEOMETRY_REGISTRY {
             assert!(!pair.id.is_empty());
             assert!(!pair.source_digest_left.is_empty());

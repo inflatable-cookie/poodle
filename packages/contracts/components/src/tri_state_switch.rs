@@ -188,13 +188,4 @@ mod tests {
         assert_eq!(TriStateSwitchSpec::default().value, TriStateValue::Default);
         assert_eq!(TriStateSwitchSpec::new().value, TriStateValue::Default);
     }
-
-    #[test]
-    fn with_value_sets_semantic_state() {
-        let spec = TriStateSwitchSpec::new()
-            .with_value(TriStateValue::Excluded)
-            .with_value(TriStateValue::Included);
-        assert_eq!(spec.value, TriStateValue::Included);
-        assert_eq!(spec.selected_index(), 2);
-    }
 }

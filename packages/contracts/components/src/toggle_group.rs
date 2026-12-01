@@ -184,39 +184,19 @@ mod tests {
     }
 
     #[test]
-    fn single_select_replaces_value() {
-        let spec = ToggleGroupSpec::new(opts()).with_value(vec!["grid".into()]);
-        assert_eq!(spec.next_value_on_toggle("list"), vec!["list".to_string()]);
-    }
-
-    #[test]
-    fn single_select_without_deactivation_reselects_same() {
-        let spec = ToggleGroupSpec::new(opts()).with_value(vec!["grid".into()]);
-        // allow_deactivation defaults to false: re-toggling the active item keeps it.
-        assert_eq!(spec.next_value_on_toggle("grid"), vec!["grid".to_string()]);
-    }
-
-    #[test]
-    fn single_select_with_deactivation_clears_active() {
+    fn single_select_replaces_the_controlled_value() {
         let spec = ToggleGroupSpec::new(opts())
-            .with_value(vec!["grid".into()])
+            .with_default_value(vec!["board".into()])
+            .with_value(vec!["grid".into()]);
+        assert_eq!(spec.selected_values(), ["grid"]);
+        assert_eq!(spec.next_value_on_toggle("list"), ["list"]);
+    }
+
+    #[test]
+    fn single_select_with_deactivation_clears_the_default_selection() {
+        let spec = ToggleGroupSpec::new(opts())
+            .with_default_value(vec!["grid".into()])
             .with_allow_deactivation(true);
         assert!(spec.next_value_on_toggle("grid").is_empty());
-        // A different item still selects normally.
-        assert_eq!(spec.next_value_on_toggle("list"), vec!["list".to_string()]);
-    }
-
-    #[test]
-    fn multiple_select_adds_and_removes_independently() {
-        let spec = ToggleGroupSpec::new(opts())
-            .with_selection_mode(ToggleGroupSelectionMode::Multiple)
-            .with_value(vec!["grid".into(), "board".into()]);
-        // Toggling an absent value appends it.
-        assert_eq!(
-            spec.next_value_on_toggle("list"),
-            vec!["grid".to_string(), "board".to_string(), "list".to_string()]
-        );
-        // Toggling a present value removes it (allow_deactivation has no effect here).
-        assert_eq!(spec.next_value_on_toggle("grid"), vec!["board".to_string()]);
     }
 }

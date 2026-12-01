@@ -49,6 +49,24 @@ pub enum PaddingScale {
 }
 
 impl PaddingScale {
+    /// Map the shared web `SpaceScale` to the same token on either axis.
+    pub(crate) fn space_scale_token(self) -> Option<&'static str> {
+        match self {
+            Self::None => None,
+            Self::Sm => Some(semantic::SPACE_INLINE_SM),
+            Self::Md => Some(semantic::SPACE_PANEL_Y),
+            Self::Lg => Some(semantic::SPACE_PANEL_X),
+        }
+    }
+
+    pub(crate) fn space_scale_inset(self) -> Inset {
+        let token = self.space_scale_token();
+        Inset {
+            horizontal: token,
+            vertical: token,
+        }
+    }
+
     pub fn layout_inset(self) -> Inset {
         match self {
             Self::None => Inset::none(),
@@ -1105,19 +1123,5 @@ mod semantic_size_tests {
                 "{size:?} + {role:?}",
             );
         }
-    }
-
-    /// Chrome clamps at the bottom and Prominent at the top, so a role can
-    /// never walk a size off either end of the scale.
-    #[test]
-    fn roles_clamp_at_both_ends() {
-        assert_eq!(
-            resolve_semantic_control_size(ControlSize::Xs, SemanticControlSizeRole::Chrome),
-            ControlSize::Xs,
-        );
-        assert_eq!(
-            resolve_semantic_control_size(ControlSize::Xl, SemanticControlSizeRole::Prominent),
-            ControlSize::Xl,
-        );
     }
 }

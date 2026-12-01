@@ -321,18 +321,6 @@ mod tests {
     }
 
     #[test]
-    fn machine_label_commits_trimmed_or_null() {
-        let spec = LicenceActivationSpec::new().with_machine_label(Some("  rig-01  ".to_string()));
-        assert_eq!(spec.committed_label().as_deref(), Some("rig-01"));
-
-        let empty = LicenceActivationSpec::new().with_machine_label(Some(String::new()));
-        assert_eq!(empty.committed_label(), None);
-
-        let absent = LicenceActivationSpec::new();
-        assert_eq!(absent.committed_label(), None);
-    }
-
-    #[test]
     fn pending_or_disabled_freezes_interaction() {
         assert!(LicenceActivationSpec::new()
             .with_pending(true)

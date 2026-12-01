@@ -101,8 +101,6 @@ pub fn stepper(spec: &StepperSpec, ctx: &RenderContext<'_>, handlers: StepperHan
             &handlers,
             SummaryColors {
                 border,
-                accent,
-                danger,
                 label: label_color,
                 active_label,
             },
@@ -123,12 +121,9 @@ pub fn stepper(spec: &StepperSpec, ctx: &RenderContext<'_>, handlers: StepperHan
         let has_rerun = spec.show_rerun && step.status == StepStatus::Complete;
         let is_disabled = spec.is_disabled || step.is_disabled;
 
-        let marker_color = match step.status {
-            StepStatus::Failed => danger,
-            StepStatus::Complete | StepStatus::Running => accent,
-            StepStatus::Pending if is_current => accent,
-            StepStatus::Pending => label_color,
-        };
+        let marker_color = ctx
+            .theme()
+            .resolve_color(spec.marker_token(step.status, is_current));
 
         // Failed wins over current: the breakage is the more urgent fact.
         let text_color = match step.status {
@@ -338,8 +333,6 @@ pub fn stepper(spec: &StepperSpec, ctx: &RenderContext<'_>, handlers: StepperHan
 /// The colours the summary row shares with the step rows.
 struct SummaryColors {
     border: ColorValue,
-    accent: ColorValue,
-    danger: ColorValue,
     label: ColorValue,
     active_label: ColorValue,
 }
@@ -366,7 +359,6 @@ fn summary_row(
         spec.resolved_size(base_size),
     )));
     let count_color = ctx.theme().resolve_color(spec.count_token());
-    let rail_pending = ctx.theme().resolve_color(spec.rail_pending_token());
 
     let is_collapsed = spec.is_collapsed_now();
     let completed = spec.completed_count();
@@ -471,12 +463,12 @@ fn summary_row(
     for step in &spec.steps {
         let is_current = current_value.as_deref() == Some(step.value.as_str());
         let segment_width = rem_to_px(spec.rail_segment_width_rem(base_size, is_current));
-        let fill = match step.status {
-            StepStatus::Complete => colors.accent,
-            // The same hue as complete, dimmer: running is on its way to it.
-            StepStatus::Running => with_alpha(colors.accent, colors.accent.3 * 0.55),
-            StepStatus::Failed => colors.danger,
-            StepStatus::Pending => rail_pending,
+        let fill = ctx.theme().resolve_color(spec.rail_token(step.status));
+        // Running shares the complete hue at reduced opacity.
+        let fill = if step.status == StepStatus::Running {
+            with_alpha(fill, fill.3 * 0.55)
+        } else {
+            fill
         };
         let mut segment = Node::container();
         {

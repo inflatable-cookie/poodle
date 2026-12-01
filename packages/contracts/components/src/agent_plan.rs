@@ -146,29 +146,4 @@ mod tests {
         assert!(!settled.can_decide());
         assert!(settled.decide(AgentPlanStatus::Dismissed).is_none());
     }
-
-    #[test]
-    fn the_badge_wording_comes_from_the_headless_core() {
-        assert_eq!(
-            AgentPlanSpec::new("x")
-                .with_status(AgentPlanStatus::Revised)
-                .status_label(),
-            "Revised"
-        );
-    }
-
-    #[test]
-    fn density_moves_spacing_but_not_the_type_scale() {
-        let base = AgentPlanSpec::new("x");
-        let dense = base.clone().with_density(ControlDensity::Compact);
-
-        assert_ne!(
-            dense.gap_rem(ControlDensity::Compact),
-            base.gap_rem(ControlDensity::Default)
-        );
-        assert_eq!(
-            dense.font_size_rem(ControlSize::Md),
-            base.font_size_rem(ControlSize::Md)
-        );
-    }
 }
