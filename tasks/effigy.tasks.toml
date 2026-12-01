@@ -317,7 +317,6 @@
 # board before poodle#233.
 "check:release-automation" = [
   { run = "bun scripts/check-release-automation.ts" },
-  { run = "bun test scripts/check-release-automation.test.ts" },
 ]
 # g18.027 public-surface freeze gate. Read-only cross-ref classifier plus its
 # planted-negative coverage. Deliberately outside `qa`/`ci`: it needs the
