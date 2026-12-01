@@ -1019,6 +1019,7 @@ pub(super) fn apply_listeners(el: Stateful<Div>, node: &Node, id: &str) -> State
         let press = handler.clone();
         let mv = handler.clone();
         let captured_mv = handler.clone();
+        let drag_start = handler.clone();
         let release = handler.clone();
         let axis = node.interaction.scrub_axis;
         let gesture_id = next_gesture_id();
@@ -1057,8 +1058,25 @@ pub(super) fn apply_listeners(el: Stateful<Div>, node: &Node, id: &str) -> State
                     cx.refresh_windows();
                 }
             })
-            .on_drag(NodeGestureDrag(gesture_id.clone()), |_, _, _window, cx| {
-                cx.new(|_| EmptyDragPreview)
+            .on_drag(NodeGestureDrag(gesture_id.clone()), {
+                let track_start = track.clone();
+                move |_, _offset, window, cx| {
+                    // GPUI starts a drag on the first pointer move past its
+                    // threshold, and the captured drag-move listeners run
+                    // before that start, so this move reaches neither them
+                    // nor the bubble move listener. Report its position
+                    // here, from the window's mouse position (set before
+                    // listeners run, and in the same space as the press), so
+                    // one long jump is not lost.
+                    if let Some(bounds) = *track_start.borrow() {
+                        drag_start(
+                            scrub_fraction(window.mouse_position(), bounds, axis),
+                            ScrubPhase::Drag,
+                        );
+                        cx.refresh_windows();
+                    }
+                    cx.new(|_| EmptyDragPreview)
+                }
             })
             .on_drag_move::<NodeGestureDrag>(move |event, _window, cx| {
                 if event.drag(cx).0 != gesture_id {

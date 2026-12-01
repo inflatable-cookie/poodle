@@ -2646,16 +2646,16 @@ fn a_scrub_reports_change_while_dragging_and_commits_once_at_release() {
         driver.wait_for_focus_handle("range-slider-lower");
 
         driver.pointer_scrub_at(0.9, "press");
-        // A real drag moves while held — gpui arms the drag once the pointer
-        // exceeds its movement threshold. That arming move establishes the
-        // payload; the following move is the first captured drag dispatch.
+        // A real drag moves while held. The move that arms gpui's drag is
+        // itself a live change: the drag constructor reports it from the
+        // window's mouse position.
         driver.pointer_scrub_at(0.93, "drag");
         driver.pointer_scrub_at(0.95, "drag");
         driver.pointer_scrub_at(0.95, "release");
 
         assert_eq!(
             trace.lock().expect("trace lock").as_slice(),
-            ["valueChange", "valueChange", "valueCommit"],
+            ["valueChange", "valueChange", "valueChange", "valueCommit"],
         );
         assert_eq!(*value.lock().expect("value lock"), (20.0, 95.0));
     });
@@ -7763,7 +7763,7 @@ fn slider_axis_keyboard_and_disabled_rebuild_the_host_spec() {
         driver.pointer_scrub_at(0.95, "release");
         assert_eq!(
             trace.lock().expect("trace lock").as_slice(),
-            ["valueChange", "valueChange", "valueCommit"]
+            ["valueChange", "valueChange", "valueChange", "valueCommit"]
         );
         assert_eq!(*live.lock().expect("value lock"), 95.0);
 
@@ -8015,16 +8015,46 @@ fn block_slider_hit_rtl_and_terminal_on_the_mounted_host() {
         assert_eq!(f32::from(upper.size.height), 44.0);
         // Coincident thumbs: a press below them grabs the lower thumb, while a
         // press at or above them grabs the upper (range-slider.md, Pointer).
-        // The pointer moves in small steps, as a real one does: a single long
-        // jump after the press is not delivered as a drag move on this host.
+        // The sparse drag is one long jump: the move that starts a GPUI drag
+        // must still reach the scrub, or the lower thumb never moves.
         driver.pointer_scrub_at(0.49, "press");
-        for step in (20..=48).rev() {
-            driver.pointer_scrub_at(step as f32 / 100.0, "drag");
-        }
+        driver.pointer_scrub_at(0.2, "drag");
         assert_eq!(*live.lock().expect("value lock"), (20.0, 50.0));
         tab_until_focused(&mut driver, "range-slider-upper");
         driver.dispatch_key_raw("right");
         assert_eq!(*live.lock().expect("value lock"), (20.0, 51.0));
+    });
+
+    run_headless(|cx| {
+        let live = Arc::new(Mutex::new((50.0f64, 50.0f64)));
+        let sink = Arc::clone(&live);
+        let spec = RangeSliderSpec {
+            size: Some(ControlSize::Xs),
+            ..RangeSliderSpec::new(50.0, 50.0).with_bounds(0.0, 100.0)
+        }
+        .with_aria_label("Range");
+        let theme = theme();
+        let layout_root = RenderContext::new(&theme);
+        let ctx = layout_root.with_block_layout_width(160.0);
+        let node = poodle_render::range_slider(
+            &spec,
+            &ctx,
+            poodle_render::RangeSliderHandlers {
+                on_change: Some(Arc::new(move |lo, hi| {
+                    *sink.lock().expect("value lock") = (lo, hi);
+                })),
+                on_value_commit: None,
+            },
+        );
+        let mounted = Arc::new(Mutex::new(node));
+        let mut driver = HeadlessDriver::new_in_box(cx, Arc::clone(&mounted), 160.0, 80.0);
+        driver.wait_for_focus_handle("range-slider-lower");
+
+        // A press at the coincident point takes the upper thumb, and a sparse
+        // drag right moves only that thumb.
+        driver.pointer_scrub_at(0.5, "press");
+        driver.pointer_scrub_at(0.8, "drag");
+        assert_eq!(*live.lock().expect("value lock"), (50.0, 80.0));
     });
 }
 
@@ -63782,11 +63812,11 @@ fn first_mounted_parity_waveform_display() {
         driver.pointer_drag(at(0.375));
         driver.pointer_drag(at(0.5));
         driver.pointer_release(at(0.5));
-        // The first move opens the backend drag session; the press and the
-        // final move report live through the mounted tree.
+        // Every move reports live through the mounted tree, including the one
+        // that starts the drag: 0.375 of the viewport is sample 1536.
         assert_eq!(
             cursor_changes.lock().expect("cursor lock").as_slice(),
-            &[1024, 2048],
+            &[1024, 1536, 2048],
             "scrub fractions map to viewport samples"
         );
         assert_eq!(
@@ -63795,6 +63825,10 @@ fn first_mounted_parity_waveform_display() {
                 Some(WaveformSelection {
                     start: 1024,
                     end: 1024
+                }),
+                Some(WaveformSelection {
+                    start: 1024,
+                    end: 1536
                 }),
                 Some(WaveformSelection {
                     start: 1024,
