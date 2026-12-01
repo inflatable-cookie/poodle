@@ -423,8 +423,8 @@ mod tests {
         CheckState, CheckboxSpec, ChoiceOption, CollapsibleSpec, ContextMenuSpec, ControlDensity,
         ControlSize, DatePickerSpec, DateRangePickerSpec, DateRangeValue, DateTimePickerSpec,
         DateTimeRangePickerSpec, DateTimeRangeValue, DateTimeValue, DialogKind, DialogSpec,
-        DrawerEdge, DrawerSpec, FieldSpec, FormActionAlign, FormActionDangerItem, FormActionsSpec,
-        GridSpec, IconButtonSpec, MenuEntry, MenuItemKind, MenuSpec, MenubarEntry, MenubarSpec,
+        FieldSpec, FormActionAlign, FormActionDangerItem, FormActionsSpec, GridSpec,
+        IconButtonSpec, MenuEntry, MenuItemKind, MenuSpec, MenubarEntry, MenubarSpec,
         NavigationMenuEntry, NavigationMenuSpec, Orientation, OverlayPlacement, PaddingScale,
         ProgressSpec, RadioGroupSpec, ScrollShellSpec, SegmentedControlOption,
         SegmentedControlSpec, SelectSpec, SeparatorSpec, SliderSpec, StackSpec,
@@ -523,7 +523,7 @@ mod tests {
     }
 
     #[test]
-    fn primary_button_uses_accent_and_suppresses_activation_while_loading() {
+    fn primary_button_uses_accent_while_loading() {
         let spec = ButtonSpec::new()
             .with_variant(ButtonVariant::Primary)
             .with_size(ControlSize::Lg)
@@ -534,8 +534,6 @@ mod tests {
         assert_eq!(spec.resolved_text_token(), semantic::COLOR_ACCENT_ON);
         // Contract: icons in buttons always render at size="sm"
         assert_eq!(spec.icon_size_token(), semantic::SIZE_ICON_SM);
-        assert!(!spec.activation_allowed());
-        assert!(!spec.requires_aria_label());
     }
 
     #[test]
@@ -574,21 +572,14 @@ mod tests {
             .with_pending_message("Validating title.")
             .with_validation_state(ValidationState::Invalid);
 
-        let relationships = spec.relationships();
         assert_eq!(
-            relationships.description_id.as_deref(),
+            spec.description_id().as_deref(),
             Some("project-title-description")
         );
+        assert_eq!(spec.error_id().as_deref(), Some("project-title-error"));
+        assert_eq!(spec.message_id().as_deref(), Some("project-title-error"));
         assert_eq!(
-            relationships.error_id.as_deref(),
-            Some("project-title-error")
-        );
-        assert_eq!(
-            relationships.message_id.as_deref(),
-            Some("project-title-error")
-        );
-        assert_eq!(
-            relationships.described_by.as_deref(),
+            spec.described_by().as_deref(),
             Some("project-title-description project-title-error")
         );
     }
@@ -658,16 +649,9 @@ mod tests {
         // Second item keeps its explicit value and disabled flag.
         assert_eq!(spec.danger_items[1].resolved_value(1), "archive");
         assert!(spec.danger_items[1].disabled);
-        assert_eq!(spec.danger_inline_gap_token(), semantic::SPACE_INLINE_MD);
-        assert_eq!(spec.danger_inline_gap_rem(ControlDensity::Default), None);
-        assert_eq!(
-            spec.danger_inline_gap_rem(ControlDensity::Compact),
-            Some(0.5)
-        );
-        assert_eq!(
-            spec.danger_inline_gap_rem(ControlDensity::Comfortable),
-            Some(0.875)
-        );
+        assert_eq!(spec.gap_rem(ControlDensity::Default), None);
+        assert_eq!(spec.gap_rem(ControlDensity::Compact), Some(0.5));
+        assert_eq!(spec.gap_rem(ControlDensity::Comfortable), Some(0.875));
     }
 
     #[test]
@@ -751,7 +735,10 @@ mod tests {
 
     #[test]
     fn badge_and_status_indicator_resolve_tokens() {
-        let badge = BadgeSpec::new().with_variant(BadgeVariant::Muted);
+        let badge = BadgeSpec {
+            variant: BadgeVariant::Muted,
+            ..BadgeSpec::new()
+        };
         let status = StatusIndicatorSpec::new().with_status(StatusTone::Warning);
 
         assert_eq!(badge.fill_token(), semantic::COLOR_BACKGROUND_SURFACE);
@@ -776,9 +763,11 @@ mod tests {
             Some("2026-05")
         );
 
-        let picker = DatePickerSpec::new()
-            .with_default_value("2026-03-12")
-            .with_default_open(true);
+        let picker = DatePickerSpec {
+            default_value: Some("2026-03-12".into()),
+            default_open: true,
+            ..DatePickerSpec::new()
+        };
         assert_eq!(picker.current_value(), Some("2026-03-12"));
         assert!(picker.current_open());
 
@@ -864,40 +853,33 @@ mod tests {
 
     #[test]
     fn accordion_and_collapsible_surface_disclosure_state() {
-        let accordion = AccordionSpec::new(vec![
-            AccordionItemSpec::new("filters", "Filters"),
-            AccordionItemSpec::new("reference", "Reference"),
-        ])
-        .with_selection_mode(AccordionSelectionMode::Multiple)
-        .with_collapsible(true)
-        .with_default_value(AccordionSelectionValue::Multiple(vec![
-            String::from("filters"),
-            String::from("reference"),
-        ]));
+        let accordion = AccordionSpec {
+            default_value: Some(AccordionSelectionValue::Multiple(vec![
+                String::from("filters"),
+                String::from("reference"),
+            ])),
+            ..AccordionSpec::new(vec![
+                AccordionItemSpec::new("filters", "Filters"),
+                AccordionItemSpec::new("reference", "Reference"),
+            ])
+            .with_selection_mode(AccordionSelectionMode::Multiple)
+            .with_collapsible(true)
+        };
         let collapsible = CollapsibleSpec::new()
             .with_title("Reference")
             .with_default_open(true);
 
         assert_eq!(accordion.selection_mode, AccordionSelectionMode::Multiple);
-        assert_eq!(accordion.expanded_item_count(), 2);
-        assert_eq!(accordion.item_gap_token(), semantic::SPACE_STACK_SM);
+        assert_eq!(accordion.current_value(), accordion.default_value.as_ref());
         assert!(collapsible.current_open());
-        assert!(collapsible.activation_allowed());
     }
 
     #[test]
-    fn dialog_and_drawer_keep_native_dismissal_posture_explicit() {
+    fn dialog_backdrop_dismissal_respects_the_configured_flag() {
         let dialog = DialogSpec::new()
             .with_role(DialogKind::AlertDialog)
             .with_default_open(true)
             .with_title("Delete review");
-        let drawer = DrawerSpec::new()
-            .with_default_open(true)
-            .with_edge(DrawerEdge::Left)
-            .with_modal(true);
-
-        assert!(dialog.current_open());
-        assert!(dialog.is_alert_dialog());
         // The role does not suppress backdrop dismissal — `AlertDialog.svelte`
         // passes `dismissOnBackdrop={!working}`, so only the working state does.
         assert!(dialog.effective_dismiss_on_backdrop());
@@ -909,9 +891,6 @@ mod tests {
             dialog.backdrop_fill_token(),
             semantic::COLOR_BACKGROUND_OVERLAY
         );
-        assert!(drawer.current_open());
-        assert!(drawer.shows_backdrop());
-        assert_eq!(drawer.shadow_token(), semantic::ELEVATION_DIALOG);
     }
 
     #[test]
@@ -935,15 +914,16 @@ mod tests {
             MenuEntry::new("danger", "Delete").with_disabled(true),
         ];
         let menu = MenuSpec::new(items.clone()).with_default_open(true);
-        let context_menu = ContextMenuSpec::new(items)
-            .with_open(true)
-            .with_anchor_point(200, 120);
+        let context_menu = ContextMenuSpec {
+            anchor_point: Some((200, 120)),
+            ..ContextMenuSpec::new(items).with_open(true)
+        };
 
         assert!(menu.current_open());
         assert_eq!(menu.actionable_item_count(), 2);
         assert_eq!(menu.checked_item_count(), 1);
         assert!(context_menu.current_open());
-        assert_eq!(context_menu.actionable_item_count(), 2);
+        assert_eq!(context_menu.menu.actionable_item_count(), 2);
     }
 
     #[test]
@@ -1179,7 +1159,6 @@ mod tests {
         assert_eq!(spec.visible_row_count(), 2);
         assert_eq!(spec.selected_visible_row_count(), 1);
         assert_eq!(spec.select_all_state(), CheckState::Mixed);
-        assert_eq!(spec.sortable_column_count(), 1);
         assert_eq!(
             spec.header_fill_token(),
             semantic::COLOR_BACKGROUND_ELEVATED
@@ -1195,7 +1174,6 @@ mod tests {
             .with_variant(EmptyStateVariant::FirstRun)
             .with_actions(vec![RemediationAction::new("add", "Add first asset")]);
 
-        assert!(!detail.has_ready_content());
         assert_eq!(detail.body_fill_token(), semantic::COLOR_BACKGROUND_PANEL);
         assert_eq!(empty.action_count(), 1);
         assert_eq!(
@@ -1381,7 +1359,6 @@ mod tests {
 
         let done = FileUploadItem::new("b", "doc.pdf", 2048).with_progress(100);
         assert_eq!(done.status, FileUploadStatus::Complete);
-        assert!(done.is_complete());
 
         let bad = FileUploadItem::new("c", "big.zip", 9999).with_error("Too large");
         assert!(bad.is_error());

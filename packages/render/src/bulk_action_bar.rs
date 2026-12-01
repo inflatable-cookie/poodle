@@ -335,12 +335,14 @@ mod tests {
     fn region_carries_the_bulk_actions_name_and_select_all_total_suffix() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec = BulkActionBarSpec::new()
-            .with_selection_count(5)
-            .with_total_count(42)
-            .with_show_select_all(true)
-            .with_select_all_label("Select everything")
-            .add_action(BulkAction::new("export", "Export").with_icon("download"));
+        let spec = BulkActionBarSpec {
+            select_all_label: "Select everything".into(),
+            actions: vec![BulkAction::new("export", "Export").with_icon("download")],
+            ..BulkActionBarSpec::new()
+                .with_selection_count(5)
+                .with_total_count(42)
+                .with_show_select_all(true)
+        };
         let node = bulk_action_bar(&spec, &ctx, BulkActionBarHandlers::default());
         assert_eq!(node.a11y.role, Some(NodeRole::Region));
         assert_eq!(node.a11y.label.as_deref(), Some("Bulk actions"));

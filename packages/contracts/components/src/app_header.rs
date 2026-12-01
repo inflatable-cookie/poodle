@@ -74,36 +74,9 @@ impl AppHeaderSpec {
         self
     }
 
-    pub fn with_size_role(mut self, role: SemanticControlSizeRole) -> Self {
-        self.size_role = role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
-    }
-
-    /// Declare the optional centre region present (contract `center`). The
-    /// renderer still keys the layout switch off the actual `center` node
-    /// being passed, mirroring the web snippet's presence semantics.
-    pub fn with_center(mut self, center: bool) -> Self {
-        self.center = center;
-        self
-    }
-
-    pub fn with_primary_action_count(mut self, primary_action_count: usize) -> Self {
-        self.primary_action_count = primary_action_count;
-        self
-    }
-
-    pub fn with_utility_item_count(mut self, utility_item_count: usize) -> Self {
-        self.utility_item_count = utility_item_count;
-        self
-    }
-
-    pub fn is_utility_heavy(&self) -> bool {
-        self.utility_item_count > 0
     }
 
     pub fn background_token(&self) -> &'static str {
@@ -297,17 +270,25 @@ mod tests {
 
     #[test]
     fn app_header_effective_size_resolution() {
-        let spec_control = AppHeaderSpec::new().with_size_role(SemanticControlSizeRole::Control);
+        let spec_control = AppHeaderSpec {
+            size_role: SemanticControlSizeRole::Control,
+            ..AppHeaderSpec::new()
+        };
         assert_eq!(
             spec_control.effective_size(ControlSize::Md),
             ControlSize::Md
         );
 
-        let spec_chrome = AppHeaderSpec::new().with_size_role(SemanticControlSizeRole::Chrome);
+        let spec_chrome = AppHeaderSpec {
+            size_role: SemanticControlSizeRole::Chrome,
+            ..AppHeaderSpec::new()
+        };
         assert_eq!(spec_chrome.effective_size(ControlSize::Md), ControlSize::Sm);
 
-        let spec_prominent =
-            AppHeaderSpec::new().with_size_role(SemanticControlSizeRole::Prominent);
+        let spec_prominent = AppHeaderSpec {
+            size_role: SemanticControlSizeRole::Prominent,
+            ..AppHeaderSpec::new()
+        };
         assert_eq!(
             spec_prominent.effective_size(ControlSize::Md),
             ControlSize::Lg

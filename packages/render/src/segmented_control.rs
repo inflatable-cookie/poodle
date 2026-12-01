@@ -825,8 +825,13 @@ mod tests {
             poodle_specs::FilterFieldKind::Boolean,
         );
         poodle_specs::FilterBuilderSpec::new()
-            .with_fields(vec![field.clone()])
-            .with_draft(poodle_specs::FilterDraft::adding(&field))
+            .with_fields(vec![field])
+            .with_draft(poodle_specs::FilterDraft {
+                key: "active".into(),
+                operator: "is".into(),
+                operand: poodle_specs::FilterOperand::Boolean(true),
+                editing_id: None,
+            })
             .with_open(true)
     }
 

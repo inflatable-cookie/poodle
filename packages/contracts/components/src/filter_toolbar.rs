@@ -52,11 +52,6 @@ impl Default for FilterToolbarSpec {
 }
 
 impl FilterToolbarSpec {
-    pub fn with_min_item_width(mut self, width: impl Into<Dimension>) -> Self {
-        self.min_item_width = width.into();
-        self
-    }
-
     pub fn new() -> Self {
         Self::default()
     }
@@ -86,11 +81,6 @@ impl FilterToolbarSpec {
         self
     }
 
-    pub fn with_sticky(mut self, sticky: bool) -> Self {
-        self.sticky = sticky;
-        self
-    }
-
     /// Whether the filter grid should be visible for the current state.
     pub fn is_grid_visible(&self) -> bool {
         !self.collapsible || !self.collapsed
@@ -100,10 +90,6 @@ impl FilterToolbarSpec {
 
     pub fn background_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_ELEVATED
-    }
-
-    pub fn background_opacity(&self) -> f32 {
-        0.92
     }
 
     pub fn border_token(&self) -> &'static str {
@@ -138,33 +124,6 @@ impl FilterToolbarSpec {
     /// Actions slot gap token (`space.inline.xs`, 0.25rem). Contract §8.
     pub fn actions_gap_token(&self) -> &'static str {
         semantic::SPACE_INLINE_XS
-    }
-
-    /// Sticky elevation shadow token (`elevation.surface`). Contract §8
-    /// `.filter-toolbar[data-sticky="true"]`.
-    pub fn sticky_shadow_token(&self) -> &'static str {
-        semantic::ELEVATION_SURFACE
-    }
-
-    /// Collapse-toggle hit-area size token (`size.icon.md`). Drives the
-    /// chevron toggle's square tap target.
-    pub fn toggle_size_token(&self) -> &'static str {
-        semantic::SIZE_ICON_MD
-    }
-
-    /// Collapse-toggle corner radius token (`radius.control`).
-    pub fn toggle_radius_token(&self) -> &'static str {
-        semantic::RADIUS_CONTROL
-    }
-
-    /// Focus-ring color token for the header button (`accent.focusRing`).
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
-    }
-
-    /// Focus-ring width token for the header button (`border.width.focus`).
-    pub fn focus_ring_width_token(&self) -> &'static str {
-        semantic::BORDER_WIDTH_FOCUS
     }
 
     pub fn summary_color_token(&self) -> &'static str {
@@ -230,11 +189,6 @@ impl FilterToolbarSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

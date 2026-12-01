@@ -62,16 +62,6 @@ impl DebugDialogSpec {
         self
     }
 
-    pub fn with_show_close_button(mut self, show_close_button: bool) -> Self {
-        self.show_close_button = show_close_button;
-        self
-    }
-
-    pub fn with_close_label(mut self, close_label: impl Into<String>) -> Self {
-        self.close_label = close_label.into();
-        self
-    }
-
     pub fn has_value(&self) -> bool {
         self.value.is_some()
     }

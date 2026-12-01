@@ -48,11 +48,6 @@ impl CheckboxSpec {
         self
     }
 
-    pub fn with_default_checked(mut self, default_checked: bool) -> Self {
-        self.default_checked = default_checked;
-        self
-    }
-
     pub fn with_mixed(mut self, is_mixed: bool) -> Self {
         self.is_mixed = is_mixed;
         self
@@ -78,11 +73,6 @@ impl CheckboxSpec {
         self
     }
 
-    pub fn with_description_id(mut self, description_id: impl Into<String>) -> Self {
-        self.description_id = Some(description_id.into());
-        self
-    }
-
     pub fn with_selected_color(mut self, color: impl Into<String>) -> Self {
         self.selected_color = Some(color.into());
         self
@@ -96,10 +86,6 @@ impl CheckboxSpec {
         } else {
             CheckState::Unchecked
         }
-    }
-
-    pub fn is_interactive(&self) -> bool {
-        !self.is_disabled && !self.is_read_only
     }
 
     pub fn indicator_fill_token(&self) -> &'static str {

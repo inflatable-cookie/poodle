@@ -97,11 +97,6 @@ impl CollapseToggleSpec {
         self
     }
 
-    /// Whether clicking this toggle should be allowed.
-    pub fn activation_allowed(&self) -> bool {
-        !self.is_disabled
-    }
-
     /// The effective icon name based on collapsed state and direction.
     ///
     /// When expanded, the icon points in the collapse `direction`.
@@ -155,11 +150,6 @@ impl CollapseToggleSpec {
 
     // ── Token methods ────────────────────────────────────────
 
-    /// Icon size token for the chevron, scaled by the effective control size.
-    pub fn icon_size_token(&self, size: ControlSize) -> &'static str {
-        self.effective_icon_size(size).size_token()
-    }
-
     /// Small primitive radius used by the Svelte toggle button.
     pub fn radius_token(&self) -> &'static str {
         poodle_tokens::primitives::RADIUS_SM
@@ -193,21 +183,6 @@ impl CollapseToggleSpec {
     /// Focus ring width.
     pub fn focus_ring_width_token(&self) -> &'static str {
         semantic::BORDER_WIDTH_FOCUS
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
     }
 }
 

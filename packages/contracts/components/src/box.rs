@@ -48,28 +48,8 @@ impl BoxSpec {
         self
     }
 
-    pub fn with_min_width(mut self, min_width: impl Into<Dimension>) -> Self {
-        self.min_width = Some(min_width.into());
-        self
-    }
-
-    pub fn with_min_height(mut self, min_height: impl Into<Dimension>) -> Self {
-        self.min_height = Some(min_height.into());
-        self
-    }
-
     pub fn with_overflow(mut self, overflow: Overflow) -> Self {
         self.overflow = overflow;
-        self
-    }
-
-    pub fn with_role(mut self, role: impl Into<String>) -> Self {
-        self.role = Some(role.into());
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
         self
     }
 

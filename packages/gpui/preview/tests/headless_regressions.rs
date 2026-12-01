@@ -1852,11 +1852,13 @@ fn text_and_code_wrap_match_svelte_line_feed_and_token_rows() {
                 &mut root,
                 id,
                 poodle_render::code(
-                    &CodeSpec::new()
-                        .with_content(content)
-                        .with_inline(true)
-                        .with_copyable(false)
-                        .with_wrap(wrap),
+                    &CodeSpec {
+                        wrap,
+                        ..CodeSpec::new()
+                            .with_content(content)
+                            .with_inline(true)
+                            .with_copyable(false)
+                    },
                     &ctx,
                 ),
                 width,
@@ -1884,10 +1886,10 @@ fn text_and_code_wrap_match_svelte_line_feed_and_token_rows() {
                 &mut root,
                 id,
                 poodle_render::code(
-                    &CodeSpec::new()
-                        .with_content(content)
-                        .with_copyable(false)
-                        .with_wrap(wrap),
+                    &CodeSpec {
+                        wrap,
+                        ..CodeSpec::new().with_content(content).with_copyable(false)
+                    },
                     &ctx,
                 ),
                 width,
@@ -2118,9 +2120,10 @@ fn app_header_resolves_structure_token_styling_and_layout_through_mounted_backen
         );
 
         let centered = poodle_render::app_header(
-            &AppHeaderSpec::new()
-                .with_title("Centered")
-                .with_center(true),
+            &poodle_specs::AppHeaderSpec {
+                center: true,
+                ..AppHeaderSpec::new().with_title("Centered")
+            },
             &ctx,
             None,
             Some(Box::new(|_| Node::text("center"))),
@@ -2251,9 +2254,11 @@ fn app_header_resolves_structure_token_styling_and_layout_through_mounted_backen
             icon_node
         });
 
-        let spec = AppHeaderSpec::new()
-            .with_center(true)
-            .with_aria_label("Nucleus Application Shell");
+        let spec = poodle_specs::AppHeaderSpec {
+            center: true,
+            ..AppHeaderSpec::new()
+        }
+        .with_aria_label("Nucleus Application Shell");
 
         let mut header_node = poodle_render::app_header(
             &spec,
@@ -2431,9 +2436,10 @@ fn a_mounted_button_carries_its_controls_target() {
     run_headless(|cx| {
         let (handler, activations) = counting_handler();
         let node = Arc::new(Mutex::new(button_node(
-            poodle_specs::ButtonSpec::new()
-                .with_label("Details")
-                .with_controls("details"),
+            poodle_specs::ButtonSpec {
+                controls: Some("details".into()),
+                ..poodle_specs::ButtonSpec::new().with_label("Details")
+            },
             Some(handler),
         )));
         let mut driver = HeadlessDriver::new(cx, Arc::clone(&node));
@@ -9015,13 +9021,15 @@ fn first_mounted_parity_audio_player() {
     run_headless(|cx| {
         let theme_provider = theme();
         let ctx = RenderContext::new(&theme_provider);
-        let spec = AudioPlayerSpec::new("sample.mp3")
-            .with_aria_label("Interview audio")
-            .with_duration(100.0)
-            .with_current_time(30.0)
-            .with_volume(0.4)
-            .with_show_speed_control(true)
-            .with_rate(1.0);
+        let spec = poodle_specs::AudioPlayerSpec {
+            aria_label: Some("Interview audio".into()),
+            ..AudioPlayerSpec::new("sample.mp3")
+        }
+        .with_duration(100.0)
+        .with_current_time(30.0)
+        .with_volume(0.4)
+        .with_show_speed_control(true)
+        .with_rate(1.0);
         let live_spec = Arc::new(Mutex::new(spec.clone()));
         let actions = Arc::new(Mutex::new(Vec::<String>::new()));
         let mut handlers = AudioPlayerHandlers::new("mounted-proof");
@@ -9433,9 +9441,11 @@ fn first_mounted_parity_filter_builder() {
         let ctx = RenderContext::new(&theme_provider);
         let payloads = Arc::new(Mutex::new(Vec::<&'static str>::new()));
         let sink = Arc::clone(&payloads);
-        let spec = FilterBuilderSpec::new()
-            .with_aria_label("Filter")
-            .with_open(true);
+        let spec = poodle_specs::FilterBuilderSpec {
+            aria_label: "Filter".into(),
+            ..FilterBuilderSpec::new()
+        }
+        .with_open(true);
         let mut node = filter_builder(
             &spec,
             &ctx,
@@ -9898,9 +9908,11 @@ fn first_mounted_parity_date_picker() {
     const SURFACE: &str = "date-picker-proof:surface";
     const DAY: &str = "date-picker-proof:calendar:day:2026-03-15";
     let theme_provider = theme();
-    let mut witness_spec = DatePickerSpec::new()
-        .with_default_value("2026-03-14")
-        .with_default_open(true);
+    let mut witness_spec = poodle_specs::DatePickerSpec {
+        default_value: Some("2026-03-14".into()),
+        default_open: true,
+        ..DatePickerSpec::new()
+    };
     witness_spec.aria_label = Some("Choose a date".to_owned());
     let witness = poodle_render::date_picker_with_callbacks(
         &witness_spec,
@@ -9937,9 +9949,11 @@ fn first_mounted_parity_date_picker() {
         let dismissed = Arc::clone(&dismissed);
         let theme_provider = theme_provider.clone();
         Rc::new(move || {
-            let mut spec = DatePickerSpec::new()
-                .with_default_value("2026-03-14")
-                .with_default_open(*open.lock().expect("open state"));
+            let mut spec = poodle_specs::DatePickerSpec {
+                default_value: Some("2026-03-14".into()),
+                default_open: *open.lock().expect("open state"),
+                ..DatePickerSpec::new()
+            };
             spec.aria_label = Some("Choose a date".to_owned());
             let selection_sink = Arc::clone(&selected);
             let dismissal_sink = Arc::clone(&dismissed);
@@ -11384,8 +11398,10 @@ fn agent_transcript_dependency_observation() -> headless_driver::MountedObservat
         let theme_provider = theme();
         let build: Rc<dyn Fn() -> gpui::AnyElement> = Rc::new(move || {
             crate::node_compat::AgentTranscript::from_spec(
-                AgentTranscriptSpec::new(build_items.borrow().clone())
-                    .with_empty_label("No mounted records"),
+                poodle_specs::AgentTranscriptSpec {
+                    empty_label: "No mounted records".into(),
+                    ..AgentTranscriptSpec::new(build_items.borrow().clone())
+                },
                 &theme_provider,
             )
             .with_instance_id("dependencies")
@@ -16870,17 +16886,19 @@ fn callout_dismiss_rebuilds_the_host_spec_through_mounted_input() {
     };
 
     fn spec(dismissible: bool) -> CallOutSpec {
-        CallOutSpec::new()
-            .with_tone(StatusTone::Warning)
-            .with_fill(ToneFill::Tint)
-            .with_title("Maintenance window")
-            .with_content("Save before the scheduled restart.")
-            .with_size(ControlSize::Sm)
-            .with_density(ControlDensity::Compact)
-            .with_announce_mode(CalloutAnnounceMode::Polite)
-            .with_aria_label("Maintenance notice")
-            .with_dismiss_label("Dismiss maintenance notice")
-            .dismissible(dismissible)
+        poodle_specs::CallOutSpec {
+            aria_label: Some("Maintenance notice".into()),
+            dismiss_label: "Dismiss maintenance notice".into(),
+            ..CallOutSpec::new()
+                .with_tone(StatusTone::Warning)
+                .with_fill(ToneFill::Tint)
+                .with_title("Maintenance window")
+                .with_content("Save before the scheduled restart.")
+                .with_size(ControlSize::Sm)
+                .with_density(ControlDensity::Compact)
+                .with_announce_mode(CalloutAnnounceMode::Polite)
+        }
+        .dismissible(dismissible)
     }
 
     let theme_provider = theme();
@@ -17926,19 +17944,23 @@ fn dock_region_hovered_tab_policy_and_static_insert_run_through_mounted_input() 
 
     run_headless(|cx| {
         let refused = Arc::new(Mutex::new(Vec::new()));
-        let left = DockRegionSpec::new(
-            DockEdge::Left,
-            vec![PanelTabItem::new("explorer", "Explorer")],
-        )
-        .with_can_accept_panel(true)
-        .with_drag_zone_id("zone-a")
+        let left = poodle_specs::DockRegionSpec {
+            drag_zone_id: Some("zone-a".into()),
+            ..DockRegionSpec::new(
+                DockEdge::Left,
+                vec![PanelTabItem::new("explorer", "Explorer")],
+            )
+            .with_can_accept_panel(true)
+        }
         .with_value("explorer");
-        let right = DockRegionSpec::new(
-            DockEdge::Left,
-            vec![PanelTabItem::new("outline", "Outline")],
-        )
-        .with_can_accept_panel(true)
-        .with_drag_zone_id("zone-b")
+        let right = poodle_specs::DockRegionSpec {
+            drag_zone_id: Some("zone-b".into()),
+            ..DockRegionSpec::new(
+                DockEdge::Left,
+                vec![PanelTabItem::new("outline", "Outline")],
+            )
+            .with_can_accept_panel(true)
+        }
         .with_value("outline");
 
         let left_dock = poodle_render::dock_region(
@@ -17999,23 +18021,27 @@ fn dock_region_hovered_tab_policy_and_static_insert_run_through_mounted_input() 
 
     run_headless(|cx| {
         let moved = Arc::new(Mutex::new(Vec::new()));
-        let source_spec = DockRegionSpec::new(
-            DockEdge::Top,
-            vec![PanelTabItem::new("explorer", "Explorer")],
-        )
-        .with_sizing(DockSizing::Static)
-        .with_can_accept_panel(true)
-        .with_drag_zone_id("stack-a");
-        let target_spec = DockRegionSpec::new(
-            DockEdge::Top,
-            vec![
-                PanelTabItem::new("outline", "Outline"),
-                PanelTabItem::new("inspector", "Inspector"),
-            ],
-        )
-        .with_sizing(DockSizing::Static)
-        .with_can_accept_panel(true)
-        .with_drag_zone_id("stack-b");
+        let source_spec = poodle_specs::DockRegionSpec {
+            drag_zone_id: Some("stack-a".into()),
+            ..DockRegionSpec::new(
+                DockEdge::Top,
+                vec![PanelTabItem::new("explorer", "Explorer")],
+            )
+            .with_sizing(DockSizing::Static)
+            .with_can_accept_panel(true)
+        };
+        let target_spec = poodle_specs::DockRegionSpec {
+            drag_zone_id: Some("stack-b".into()),
+            ..DockRegionSpec::new(
+                DockEdge::Top,
+                vec![
+                    PanelTabItem::new("outline", "Outline"),
+                    PanelTabItem::new("inspector", "Inspector"),
+                ],
+            )
+            .with_sizing(DockSizing::Static)
+            .with_can_accept_panel(true)
+        };
 
         let source_dock = poodle_render::dock_region(
             &source_spec,
@@ -18078,23 +18104,27 @@ fn dock_region_hovered_tab_policy_and_static_insert_run_through_mounted_input() 
 
     run_headless(|cx| {
         let moved = Arc::new(Mutex::new(Vec::new()));
-        let source_spec = DockRegionSpec::new(
-            DockEdge::Left,
-            vec![PanelTabItem::new("explorer", "Explorer")],
-        )
-        .with_sizing(DockSizing::Static)
-        .with_can_accept_panel(true)
-        .with_drag_zone_id("side-a");
-        let target_spec = DockRegionSpec::new(
-            DockEdge::Left,
-            vec![
-                PanelTabItem::new("outline", "Outline"),
-                PanelTabItem::new("inspector", "Inspector"),
-            ],
-        )
-        .with_sizing(DockSizing::Static)
-        .with_can_accept_panel(true)
-        .with_drag_zone_id("side-b");
+        let source_spec = poodle_specs::DockRegionSpec {
+            drag_zone_id: Some("side-a".into()),
+            ..DockRegionSpec::new(
+                DockEdge::Left,
+                vec![PanelTabItem::new("explorer", "Explorer")],
+            )
+            .with_sizing(DockSizing::Static)
+            .with_can_accept_panel(true)
+        };
+        let target_spec = poodle_specs::DockRegionSpec {
+            drag_zone_id: Some("side-b".into()),
+            ..DockRegionSpec::new(
+                DockEdge::Left,
+                vec![
+                    PanelTabItem::new("outline", "Outline"),
+                    PanelTabItem::new("inspector", "Inspector"),
+                ],
+            )
+            .with_sizing(DockSizing::Static)
+            .with_can_accept_panel(true)
+        };
 
         let source_dock = poodle_render::dock_region(
             &source_spec,
@@ -18841,9 +18871,6 @@ fn agent_question_choices_rebuild_the_host_spec_through_mounted_input() {
                 .find(&|node| matches!(node.kind, NodeKind::Icon { .. }))
                 .is_some()
     }));
-    assert!(spec.submits_on_select());
-    assert!(!AgentQuestionSpec::new(vec![question(true)]).submits_on_select());
-
     let pending = crate::node_compat::AgentQuestion::from_spec(
         AgentQuestionSpec::new(vec![question(false)]).with_active_index(1),
         &theme_provider,
@@ -22434,13 +22461,15 @@ fn accordion_result_disclosure_focus_identity_and_disabled_paths() {
         ) -> Node {
             let mount = Arc::clone(&mounted);
             let sink = Arc::clone(&payloads);
-            let spec = AccordionSpec::new(vec![
-                AccordionItemSpec::new("first", "First"),
-                AccordionItemSpec::new("second", "Second"),
-            ])
-            .with_collapsible(collapsible)
-            .with_value(value)
-            .with_aria_label("FAQ")
+            let spec = poodle_specs::AccordionSpec {
+                aria_label: Some("FAQ".into()),
+                ..AccordionSpec::new(vec![
+                    AccordionItemSpec::new("first", "First"),
+                    AccordionItemSpec::new("second", "Second"),
+                ])
+                .with_collapsible(collapsible)
+                .with_value(value)
+            }
             .with_size(poodle_specs::ControlSize::Md)
             .with_density(poodle_specs::ControlDensity::Default);
             let mut node = accordion_with_content(
@@ -27268,12 +27297,14 @@ fn duration_routing_tree(host: &Arc<DurationRouting>, mounted: &Arc<Mutex<Node>>
     let provider = theme();
     let ctx = RenderContext::new(&provider);
     let (hours, minutes, seconds) = *host.segments.lock().expect("segments");
-    let spec = poodle_specs::DurationInputSpec::new()
-        .with_show_seconds(host.show_seconds)
-        .with_segments(hours, minutes, seconds)
-        .with_max_hours(host.max_hours)
-        .with_disabled(host.disabled)
-        .with_aria_label("duration");
+    let spec = poodle_specs::DurationInputSpec {
+        aria_label: Some("duration".into()),
+        max_hours: host.max_hours,
+        ..poodle_specs::DurationInputSpec::new()
+            .with_show_seconds(host.show_seconds)
+            .with_segments(hours, minutes, seconds)
+            .with_disabled(host.disabled)
+    };
 
     let change_host = Arc::clone(host);
     let change_mount = Arc::clone(mounted);
@@ -27584,15 +27615,17 @@ fn mounted_label_element(host: &Arc<MountedLabelHost>, name: &str) -> gpui::AnyE
     use node_compat::IntoCompatNode;
 
     let state = host.take_for_render(name);
-    let mut spec = poodle_specs::EditableLabelSpec::new()
-        .with_value(&state.value)
-        .with_draft_value(state.editing.then_some(state.draft.clone()))
-        .with_editing(state.editing)
-        .with_disabled(state.disabled)
-        .with_activation_mode(state.activation)
-        .with_select_on_focus(state.select_on_focus)
-        .with_selection(state.selection.0, state.selection.1)
-        .with_request_focus(state.request_focus);
+    let mut spec = poodle_specs::EditableLabelSpec {
+        select_on_focus: state.select_on_focus,
+        ..poodle_specs::EditableLabelSpec::new()
+            .with_value(&state.value)
+            .with_draft_value(state.editing.then_some(state.draft.clone()))
+            .with_editing(state.editing)
+            .with_disabled(state.disabled)
+            .with_activation_mode(state.activation)
+    }
+    .with_selection(state.selection.0, state.selection.1)
+    .with_request_focus(state.request_focus);
     if let Some(max_length) = state.max_length {
         spec = spec.with_max_length(max_length);
     }
@@ -30337,14 +30370,20 @@ fn breadcrumbs_callback_navigation_through_mounted_pointer_and_keyboard() {
         let payloads = Arc::new(Mutex::new(Vec::<String>::new()));
         let sink = Arc::clone(&payloads);
         let trail = poodle_render::breadcrumbs(
-            &poodle_specs::BreadcrumbsSpec::new(vec![
-                poodle_specs::BreadcrumbItem::new("home", "Home"),
-                poodle_specs::BreadcrumbItem::new("hidden", "Hidden"),
-                poodle_specs::BreadcrumbItem::new("workspace", "Workspace").with_href("/workspace"),
-                poodle_specs::BreadcrumbItem::new("projects", "Projects").with_icon_only("folder"),
-                poodle_specs::BreadcrumbItem::new("poodle", "Poodle").with_is_current(true),
-            ])
-            .with_aria_label("Trail")
+            &poodle_specs::BreadcrumbsSpec {
+                aria_label: "Trail".into(),
+                ..poodle_specs::BreadcrumbsSpec::new(vec![
+                    poodle_specs::BreadcrumbItem::new("home", "Home"),
+                    poodle_specs::BreadcrumbItem::new("hidden", "Hidden"),
+                    poodle_specs::BreadcrumbItem {
+                        href: Some("/workspace".into()),
+                        ..poodle_specs::BreadcrumbItem::new("workspace", "Workspace")
+                    },
+                    poodle_specs::BreadcrumbItem::new("projects", "Projects")
+                        .with_icon_only("folder"),
+                    poodle_specs::BreadcrumbItem::new("poodle", "Poodle").with_is_current(true),
+                ])
+            }
             .with_max_visible_items(4),
             &RenderContext::new(&theme()),
             Some(Arc::new(move |value: &str| {
@@ -30971,7 +31010,10 @@ fn collapsible_disclosure_and_identity_through_mounted_pointer_and_keyboard() {
                 },
             ))
             .child(collapsible_with_handlers(
-                &CollapsibleSpec::new().with_aria_label("Hidden section"),
+                &poodle_specs::CollapsibleSpec {
+                    aria_label: Some("Hidden section".into()),
+                    ..CollapsibleSpec::new()
+                },
                 &RenderContext::new(&theme()),
                 None,
                 CollapsibleHandlers {
@@ -36708,11 +36750,12 @@ fn editable_list_substrate_reorder_rebuilds_the_host_spec() {
                 rebuild();
             }));
             editable_list(
-                &EditableListSpec::new()
-                    .with_items(items)
-                    .with_size(ControlSize::Md)
-                    .with_density(ControlDensity::Default)
-                    .with_aria_label("Rows"),
+                &poodle_specs::EditableListSpec {
+                    size: Some(ControlSize::Md),
+                    density: Some(ControlDensity::Default),
+                    aria_label: "Rows".into(),
+                    ..EditableListSpec::new().with_items(items)
+                },
                 &ctx,
                 handlers,
             )
@@ -42245,11 +42288,12 @@ fn detail_item_scoped_node_matches_contract_defaults_structure_and_tokens() {
 
     // Caller scope is supplied in arrange/act, before the biting assertion.
     let default_stacked = node_compat::DetailItem::from_spec(
-        DetailItemSpec::new("Workspace")
-            .with_description("Current workspace identity")
-            .with_empty_text("Not configured")
-            .with_layout(DetailItemLayout::Stacked)
-            .with_density(ControlDensity::Comfortable),
+        poodle_specs::DetailItemSpec {
+            empty_text: "Not configured".into(),
+            ..DetailItemSpec::new("Workspace").with_description("Current workspace identity")
+        }
+        .with_layout(DetailItemLayout::Stacked)
+        .with_density(ControlDensity::Comfortable),
         &theme_provider,
     )
     .with_instance_id("counterexample")
@@ -42404,34 +42448,42 @@ fn detail_item_structure_states_actions_and_identity_rebuild_through_mounted_bac
             }
         };
         let spec = match (scope, advanced) {
-            ("left", false) => DetailItemSpec::new("Workspace")
-                .with_description("Current workspace identity")
-                .with_value("Poodle design system with a deliberately long mounted value")
-                .with_truncate_value(true)
-                .with_aria_label("Workspace detail")
-                .with_presentation(DetailItemPresentation::Surface)
-                .with_span(DetailItemSpan::Full)
-                .with_density(ControlDensity::Compact),
-            ("left", true) => DetailItemSpec::new("Workspace")
-                .with_description("Current workspace identity")
-                .with_value("Poodle design system")
-                .with_aria_label("Workspace detail")
-                .with_layout(DetailItemLayout::Stacked)
-                .with_presentation(DetailItemPresentation::Surface)
-                .with_span(DetailItemSpan::Half)
-                .with_density(ControlDensity::Comfortable),
-            ("right", false) => DetailItemSpec::new("Workspace")
-                .with_empty_text("Not configured")
-                .with_aria_label("Workspace detail witness")
-                .with_layout(DetailItemLayout::Stacked)
-                .with_density(ControlDensity::Comfortable),
-            ("right", true) => DetailItemSpec::new("Workspace")
-                .with_description("Host supplied configuration")
-                .with_value("Configured")
-                .with_aria_label("Workspace detail witness")
-                .with_presentation(DetailItemPresentation::Simple)
-                .with_span(DetailItemSpan::Full)
-                .with_density(ControlDensity::Compact),
+            ("left", false) => DetailItemSpec {
+                span: Some(DetailItemSpan::Full),
+                aria_label: Some("Workspace detail".into()),
+                ..DetailItemSpec::new("Workspace")
+                    .with_description("Current workspace identity")
+                    .with_value("Poodle design system with a deliberately long mounted value")
+                    .with_truncate_value(true)
+                    .with_presentation(DetailItemPresentation::Surface)
+                    .with_density(ControlDensity::Compact)
+            },
+            ("left", true) => DetailItemSpec {
+                span: Some(DetailItemSpan::Half),
+                aria_label: Some("Workspace detail".into()),
+                ..DetailItemSpec::new("Workspace")
+                    .with_description("Current workspace identity")
+                    .with_value("Poodle design system")
+                    .with_layout(DetailItemLayout::Stacked)
+                    .with_presentation(DetailItemPresentation::Surface)
+                    .with_density(ControlDensity::Comfortable)
+            },
+            ("right", false) => DetailItemSpec {
+                empty_text: "Not configured".into(),
+                aria_label: Some("Workspace detail witness".into()),
+                ..DetailItemSpec::new("Workspace")
+            }
+            .with_layout(DetailItemLayout::Stacked)
+            .with_density(ControlDensity::Comfortable),
+            ("right", true) => DetailItemSpec {
+                span: Some(DetailItemSpan::Full),
+                aria_label: Some("Workspace detail witness".into()),
+                ..DetailItemSpec::new("Workspace")
+                    .with_description("Host supplied configuration")
+                    .with_value("Configured")
+                    .with_presentation(DetailItemPresentation::Simple)
+                    .with_density(ControlDensity::Compact)
+            },
             _ => panic!("unknown DetailItem scope"),
         };
         let action_host = Arc::clone(host);
@@ -43045,15 +43097,17 @@ fn agent_chat_input_builder(
     id: &str,
 ) -> node_compat::AgentChatInput {
     let state = host.state(id);
-    let mut spec = poodle_specs::AgentChatInputSpec::new()
-        .with_value(&state.value)
-        .with_placeholder("Describe the change")
-        .with_status(state.status)
-        .with_disabled(state.disabled)
-        .with_read_only(state.read_only)
-        .with_allow_empty_submit(state.allow_empty_submit)
-        .with_max_length(48)
-        .with_context(32.0, 128.0);
+    let mut spec = poodle_specs::AgentChatInputSpec {
+        max_length: Some(48),
+        ..poodle_specs::AgentChatInputSpec::new()
+            .with_value(&state.value)
+            .with_placeholder("Describe the change")
+            .with_status(state.status)
+            .with_disabled(state.disabled)
+            .with_read_only(state.read_only)
+            .with_allow_empty_submit(state.allow_empty_submit)
+    }
+    .with_context(32.0, 128.0);
     if state.detailed_structure {
         spec = spec.with_attachments(vec![poodle_specs::AgentChatAttachment::new(
             "trace",
@@ -43837,14 +43891,16 @@ fn command_palette_composition_navigation_dismissal_and_identity_rebuild_the_hos
     }
 
     let theme_provider = theme();
-    let proof_spec = CommandPaletteSpec::new(actions())
-        .with_open(true)
-        .with_title("Workspace commands")
-        .with_description("Search every available action.")
-        .with_invocation_hint("Cmd+K")
-        .with_active_action_id("open")
-        .with_size(ControlSize::Sm)
-        .with_density(ControlDensity::Compact);
+    let proof_spec = poodle_specs::CommandPaletteSpec {
+        active_action_id: Some("open".into()),
+        ..CommandPaletteSpec::new(actions())
+            .with_open(true)
+            .with_title("Workspace commands")
+            .with_description("Search every available action.")
+            .with_invocation_hint("Cmd+K")
+    }
+    .with_size(ControlSize::Sm)
+    .with_density(ControlDensity::Compact);
     let proof = node_compat::CommandPalette::from_spec(proof_spec.clone(), &theme_provider)
         .with_id("proof")
         .on_select(Arc::new(|_| {}))
@@ -45277,9 +45333,10 @@ fn sidebar_menu_tree(me: &Arc<SidebarMenuHost>) -> Node {
             .expect("open menu item exists");
         let actions_host = Arc::clone(me);
         let action_value = value.clone();
+        let mut spec = ContextMenuSpec::new(item.context_menu_items.clone());
+        spec.menu.aria_label = Some(item.context_menu_aria_label_or_default().into());
         let mut menu = poodle_render::context_menu(
-            &ContextMenuSpec::new(item.context_menu_items.clone())
-                .with_aria_label(item.context_menu_aria_label_or_default()),
+            &spec,
             &ctx,
             poodle_render::ContextMenuHandlers {
                 on_action: Some(Arc::new(move |action| {
@@ -46449,9 +46506,9 @@ fn context_menu_open_panel_semantics_activation_and_dismissal_through_mounted_ba
     }
 
     fn build_tree(host: &Arc<ContextHost>) -> Node {
-        let spec = ContextMenuSpec::new(menu_items(*host.dark_mode.lock().expect("dark read")))
-            .with_open(*host.open.lock().expect("open read"))
-            .with_aria_label("Edit actions");
+        let mut spec = ContextMenuSpec::new(menu_items(*host.dark_mode.lock().expect("dark read")))
+            .with_open(*host.open.lock().expect("open read"));
+        spec.menu.aria_label = Some("Edit actions".into());
         let mut trigger = Node::button("Document target");
         trigger.id = Some(TRIGGER.to_string());
         trigger.a11y.label = Some("Document target".to_string());
@@ -48804,11 +48861,13 @@ fn first_mounted_parity_form_dialog() {
     run_headless(|cx| {
         let theme_provider = theme();
         let ctx = RenderContext::new(&theme_provider);
-        let spec = FormDialogSpec::new("Save workspace")
-            .with_description("Name the workspace before saving.")
-            .with_submit_label("Save")
-            .with_cancel_label("Cancel")
-            .with_error("Save failed");
+        let spec = poodle_specs::FormDialogSpec {
+            error: Some("Save failed".into()),
+            ..FormDialogSpec::new("Save workspace")
+                .with_description("Name the workspace before saving.")
+                .with_submit_label("Save")
+                .with_cancel_label("Cancel")
+        };
         let mut body = Node::text("Workspace name");
         body.id = Some("form-dialog-body".to_string());
         let open = poodle_render::form_dialog(
@@ -48855,7 +48914,10 @@ fn first_mounted_parity_form_dialog() {
         );
 
         let pending = poodle_render::form_dialog(
-            &spec.clone().with_submitting(true),
+            &poodle_specs::FormDialogSpec {
+                is_submitting: true,
+                ..spec.clone()
+            },
             &ctx,
             vec![body.clone()],
             None,
@@ -48894,24 +48956,29 @@ fn first_mounted_parity_form_dialog() {
             }
             let submit_host = Arc::clone(host);
             let cancel_host = Arc::clone(host);
-            let mut node =
-                FormDialog::from_spec(spec.clone().with_submitting(current.submitting), &theme())
-                    .with_child(body.clone())
-                    .on_submit(Arc::new(move || {
-                        submit_host
-                            .lock()
-                            .expect("FormDialog host")
-                            .events
-                            .push("submit".to_owned());
-                    }))
-                    .on_cancel(Arc::new(move || {
-                        let mut host = cancel_host.lock().expect("FormDialog host");
-                        host.events.push("cancel".to_owned());
-                        if host.accept_close {
-                            host.open = false;
-                        }
-                    }))
-                    .into_compat_node();
+            let mut node = FormDialog::from_spec(
+                poodle_specs::FormDialogSpec {
+                    is_submitting: current.submitting,
+                    ..spec.clone()
+                },
+                &theme(),
+            )
+            .with_child(body.clone())
+            .on_submit(Arc::new(move || {
+                submit_host
+                    .lock()
+                    .expect("FormDialog host")
+                    .events
+                    .push("submit".to_owned());
+            }))
+            .on_cancel(Arc::new(move || {
+                let mut host = cancel_host.lock().expect("FormDialog host");
+                host.events.push("cancel".to_owned());
+                if host.accept_close {
+                    host.open = false;
+                }
+            }))
+            .into_compat_node();
             stamp_labelled_id(&mut node, "Cancel", "form-cancel");
             if current.submitting {
                 stamp_labelled_id(&mut node, "Submitting...", "form-submit");
@@ -49174,12 +49241,14 @@ fn first_mounted_parity_drawer() {
     run_headless(|cx| {
         let theme_provider = theme();
         let ctx = RenderContext::new(&theme_provider);
-        let spec = DrawerSpec::new()
-            .with_open(true)
-            .with_title("Inspector")
-            .with_description("Review the selected asset.")
-            .with_edge(DrawerEdge::Right)
-            .with_modal(true);
+        let spec = DrawerSpec {
+            is_modal: true,
+            open: Some(true),
+            ..DrawerSpec::new()
+                .with_title("Inspector")
+                .with_description("Review the selected asset.")
+                .with_edge(DrawerEdge::Right)
+        };
         let mut body = Node::text("Asset details");
         body.id = Some("drawer-body".to_string());
         let open =
@@ -52317,11 +52386,13 @@ fn first_mounted_parity_avatar() {
         );
 
         let mut image = poodle_render::avatar(
-            &AvatarSpec::new()
-                .with_src("fixture-media-preview.png")
-                .with_alt("Jane Doe")
-                .with_aria_label("Alternate name")
-                .with_size(AvatarSize::Sm),
+            &poodle_specs::AvatarSpec {
+                aria_label: Some("Alternate name".into()),
+                ..AvatarSpec::new()
+                    .with_src("fixture-media-preview.png")
+                    .with_alt("Jane Doe")
+            }
+            .with_size(AvatarSize::Sm),
             &ctx,
         );
         image.id = Some("avatar-image".to_owned());
@@ -52333,10 +52404,12 @@ fn first_mounted_parity_avatar() {
         ));
 
         let mut decorative = poodle_render::avatar(
-            &AvatarSpec::new()
-                .with_src("fixture-media-preview.png")
-                .with_alt("Ignored name")
-                .with_decorative(true),
+            &poodle_specs::AvatarSpec {
+                decorative: true,
+                ..AvatarSpec::new()
+                    .with_src("fixture-media-preview.png")
+                    .with_alt("Ignored name")
+            },
             &ctx,
         );
         decorative.id = Some("avatar-decorative".to_owned());
@@ -53571,7 +53644,10 @@ fn first_mounted_parity_card() {
         LayoutDirection::Column
     );
     let horizontal = poodle_render::card(
-        &CardSpec::new().with_layout(CardLayout::Horizontal),
+        &poodle_specs::CardSpec {
+            layout: CardLayout::Horizontal,
+            ..CardSpec::new()
+        },
         &ctx,
         vec![],
     );
@@ -54409,13 +54485,15 @@ fn first_mounted_parity_card_radio_group() {
 
     let theme_provider = theme();
     let ctx = RenderContext::new(&theme_provider);
-    let spec = CardRadioGroupSpec::new(vec![
-        ChoiceOption::new("free", "Free").with_description("Basic features."),
-        ChoiceOption::new("pro", "Pro").with_disabled(true),
-        ChoiceOption::new("team", "Team").with_description("Shared workspace."),
-    ])
-    .with_value("free")
-    .with_aria_label("Plan");
+    let spec = poodle_specs::CardRadioGroupSpec {
+        aria_label: Some("Plan".into()),
+        ..CardRadioGroupSpec::new(vec![
+            ChoiceOption::new("free", "Free").with_description("Basic features."),
+            ChoiceOption::new("pro", "Pro").with_disabled(true),
+            ChoiceOption::new("team", "Team").with_description("Shared workspace."),
+        ])
+        .with_value("free")
+    };
 
     let payloads: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let sink = Arc::clone(&payloads);
@@ -54501,7 +54579,10 @@ fn first_mounted_parity_card_radio_group() {
         "team sits in the second row"
     );
     let one_column = card_radio_group_with_handlers(
-        &spec.clone().with_columns(1),
+        &poodle_specs::CardRadioGroupSpec {
+            columns: 1,
+            ..spec.clone()
+        },
         &ctx,
         CardRadioGroupHandlers::new("plan-one-column"),
     );
@@ -54662,7 +54743,10 @@ fn first_mounted_parity_card_radio_group() {
     run_headless(|cx| {
         poodle_gpui_node_backend::begin_probe_capture();
         let one_column = card_radio_group_with_handlers(
-            &spec.clone().with_columns(1),
+            &poodle_specs::CardRadioGroupSpec {
+                columns: 1,
+                ..spec.clone()
+            },
             &ctx,
             CardRadioGroupHandlers::new("plan-one-column"),
         );
@@ -54744,15 +54828,18 @@ fn first_mounted_parity_card_toggle_group() {
 
     let theme_provider = theme();
     let ctx = RenderContext::new(&theme_provider);
-    let spec = CardToggleGroupSpec::new(vec![
-        CardToggleOption::new("alpha", "Grid view")
-            .with_description("Cards.")
-            .with_count("24"),
-        CardToggleOption::new("beta", "List view").with_disabled(true),
-        CardToggleOption::new("gamma", "Board view"),
-    ])
-    .with_values(vec!["alpha".to_string()])
-    .with_aria_label("Views");
+    let spec = poodle_specs::CardToggleGroupSpec {
+        aria_label: Some("Views".into()),
+        ..CardToggleGroupSpec::new(vec![
+            CardToggleOption {
+                count: Some("24".into()),
+                ..CardToggleOption::new("alpha", "Grid view").with_description("Cards.")
+            },
+            CardToggleOption::new("beta", "List view").with_disabled(true),
+            CardToggleOption::new("gamma", "Board view"),
+        ])
+        .with_values(vec!["alpha".to_string()])
+    };
 
     let payloads: Arc<Mutex<Vec<Option<String>>>> = Arc::new(Mutex::new(Vec::new()));
     let sink = Arc::clone(&payloads);
@@ -54976,12 +55063,14 @@ fn first_mounted_parity_card_toggle_group() {
     run_headless(|cx| {
         poodle_gpui_node_backend::begin_probe_capture();
         let one_column = card_toggle_group_with_handlers(
-            &CardToggleGroupSpec::new(vec![
-                CardToggleOption::new("alpha", "Grid view"),
-                CardToggleOption::new("beta", "List view"),
-                CardToggleOption::new("gamma", "Board view"),
-            ])
-            .with_columns(1),
+            &poodle_specs::CardToggleGroupSpec {
+                columns: 1,
+                ..CardToggleGroupSpec::new(vec![
+                    CardToggleOption::new("alpha", "Grid view"),
+                    CardToggleOption::new("beta", "List view"),
+                    CardToggleOption::new("gamma", "Board view"),
+                ])
+            },
             &ctx,
             CardToggleGroupHandlers::new("views-one-column"),
         );
@@ -55022,12 +55111,14 @@ fn first_mounted_parity_card_toggle_group() {
     // reports `null` when the selected card is pressed again.
     let seen: Arc<Mutex<Vec<Option<String>>>> = Arc::new(Mutex::new(Vec::new()));
     let sink = Arc::clone(&seen);
-    let deactivating = CardToggleGroupSpec::new(vec![
-        CardToggleOption::new("alpha", "Grid view"),
-        CardToggleOption::new("gamma", "Board view"),
-    ])
-    .with_values(vec!["alpha".to_string()])
-    .with_allow_deactivation(true);
+    let deactivating = poodle_specs::CardToggleGroupSpec {
+        allow_deactivation: true,
+        ..CardToggleGroupSpec::new(vec![
+            CardToggleOption::new("alpha", "Grid view"),
+            CardToggleOption::new("gamma", "Board view"),
+        ])
+        .with_values(vec!["alpha".to_string()])
+    };
     let node = card_toggle_group_with_handlers(
         &deactivating,
         &ctx,
@@ -55061,9 +55152,11 @@ fn first_mounted_parity_card_toggle_group() {
         let payloads: Arc<Mutex<Vec<Option<String>>>> = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&payloads);
         let solo = card_toggle_group_with_handlers(
-            &CardToggleGroupSpec::new(vec![CardToggleOption::new("solo", "Solo")])
-                .with_values(vec!["solo".to_string()])
-                .with_allow_deactivation(true),
+            &poodle_specs::CardToggleGroupSpec {
+                allow_deactivation: true,
+                ..CardToggleGroupSpec::new(vec![CardToggleOption::new("solo", "Solo")])
+                    .with_values(vec!["solo".to_string()])
+            },
             &ctx,
             CardToggleGroupHandlers::new("solo-toggle").on_value_change(Arc::new(
                 move |value: Option<&str>| {
@@ -55355,9 +55448,10 @@ fn first_mounted_parity_calendar() {
         navigations: Vec::new(),
     }));
     let theme_provider = theme();
-    let mut witness_spec = CalendarSpec::new()
-        .with_today("2026-03-12")
-        .with_size(ControlSize::Md);
+    let mut witness_spec = poodle_specs::CalendarSpec {
+        size: Some(ControlSize::Md),
+        ..CalendarSpec::new().with_today("2026-03-12")
+    };
     witness_spec.default_value = Some("2026-03-14".to_owned());
     witness_spec.visible_month = Some("2026-03".to_owned());
     witness_spec.aria_label = Some("Appointment date".to_owned());
@@ -55391,11 +55485,12 @@ fn first_mounted_parity_calendar() {
                 let host = host.lock().expect("Calendar host");
                 (host.value.clone(), host.month.clone())
             };
-            let mut spec = CalendarSpec::new()
-                .with_today("2026-03-12")
-                .with_size(ControlSize::Md)
-                .with_visible_month(month)
-                .with_value(value);
+            let mut spec = poodle_specs::CalendarSpec {
+                size: Some(ControlSize::Md),
+                ..CalendarSpec::new().with_today("2026-03-12")
+            }
+            .with_visible_month(month)
+            .with_value(value);
             spec.aria_label = Some("Appointment date".to_owned());
             let selection_host = Arc::clone(&host);
             let navigation_host = Arc::clone(&host);
@@ -55973,7 +56068,13 @@ fn embed_input_url_entry_validation_and_preview_rebuild_the_host_spec() {
             .is_some(),
         "the nested TextInput keeps the contract id"
     );
-    let custom = poodle_render::embed_input(&EmbedInputSpec::new().with_id("embed-custom"), &ctx);
+    let custom = poodle_render::embed_input(
+        &poodle_specs::EmbedInputSpec {
+            id: "embed-custom".into(),
+            ..EmbedInputSpec::new()
+        },
+        &ctx,
+    );
     assert!(
         custom
             .find(&|node| node.id.as_deref() == Some(FIELD))
@@ -56027,10 +56128,12 @@ fn embed_input_url_entry_validation_and_preview_rebuild_the_host_spec() {
             let value = host.lock().expect("embed host").value.clone();
             let edit_host = Arc::clone(&host);
             let edit_payloads = Arc::clone(&payloads);
-            let spec = EmbedInputSpec::new()
-                .with_id("embed-custom")
-                .with_value(value)
-                .with_detected_parse();
+            let spec = poodle_specs::EmbedInputSpec {
+                id: "embed-custom".into(),
+                ..EmbedInputSpec::new()
+            }
+            .with_value(value)
+            .with_detected_parse();
             let mut node = poodle_render::embed_input_with_handlers(
                 &spec,
                 &RenderContext::new(&theme_provider),
@@ -56972,7 +57075,10 @@ fn keyboard_pointer_computer_key_and_held_notes_rebuild_the_host_spec() {
 
 #[test]
 fn keyboard_equal_rows_align_visual_and_pointer_through_partial_scroll() {
-    use poodle_headless::audio::{keyboard_visual_state, KeyboardContext, KeyboardOrientation};
+    use poodle_headless::audio::{
+        keyboard_visual_state, keyboard_visual_state_with_layout, KeyboardContext,
+        KeyboardOrientation,
+    };
     use poodle_specs::{KeyboardKeyLayout, KeyboardSpec};
 
     const ROOT: &str = "keyboard-equal-rows";
@@ -56983,8 +57089,11 @@ fn keyboard_equal_rows_align_visual_and_pointer_through_partial_scroll() {
         orientation: KeyboardOrientation::Vertical,
         ..KeyboardContext::default()
     };
-    let spec = KeyboardSpec::new(keyboard_visual_state(&context))
-        .with_key_layout(KeyboardKeyLayout::EqualRows)
+    let visual = keyboard_visual_state_with_layout(
+        keyboard_visual_state(&context),
+        KeyboardKeyLayout::EqualRows,
+    );
+    let spec = KeyboardSpec::new(visual)
         .with_row_height_px(10.0)
         .with_scroll_offset_px(5.0);
     let live = Arc::new(Mutex::new(poodle_render::KeyboardLive::from_context(
@@ -57131,9 +57240,10 @@ fn first_mounted_parity_detail_shell() {
         );
         refresh.id = Some("detail-shell-refresh".into());
 
-        let spec = DetailShellSpec::new()
-            .with_title("Profile")
-            .with_aria_label("Profile details");
+        let spec = poodle_specs::DetailShellSpec {
+            aria_label: Some("Profile details".into()),
+            ..DetailShellSpec::new().with_title("Profile")
+        };
         let mut shell = poodle_render::detail_shell(
             &spec,
             &ctx,
@@ -57334,11 +57444,12 @@ fn detail_auto_fit_tracks_account_for_gaps_and_narrow_containers() {
                     )
                 } else {
                     poodle_render::detail_section(
-                        &DetailSectionSpec::new()
-                            .with_max_auto_columns(cap)
-                            .with_item_min_column_width(min_width)
-                            .with_density(ControlDensity::Comfortable)
-                            .with_separated(false),
+                        &DetailSectionSpec {
+                            is_separated: false,
+                            max_auto_columns: cap,
+                            item_min_column_width: Some(min_width),
+                            ..DetailSectionSpec::new().with_density(ControlDensity::Comfortable)
+                        },
                         &ctx,
                         items,
                         None,
@@ -58065,15 +58176,17 @@ fn first_mounted_parity_box() {
         let plain = poodle_render::bx(&BoxSpec::new(), &ctx, Vec::new());
         assert_eq!(plain.a11y.role, None, "Box stays neutral by default");
 
-        let spec = BoxSpec::new()
-            .with_padding(PaddingScale::Lg)
-            .with_width("12rem")
-            .with_height("6rem")
-            .with_min_width("8rem")
-            .with_min_height("4rem")
-            .with_overflow(Overflow::Hidden)
-            .with_role("region")
-            .with_aria_label("Tools");
+        let spec = BoxSpec {
+            role: Some("region".into()),
+            aria_label: Some("Tools".into()),
+            min_width: Some("8rem".into()),
+            min_height: Some("4rem".into()),
+            ..BoxSpec::new()
+                .with_padding(PaddingScale::Lg)
+                .with_width("12rem")
+                .with_height("6rem")
+                .with_overflow(Overflow::Hidden)
+        };
         let mut node = poodle_render::bx(&spec, &ctx, vec![Node::text("content")]);
         node.id = Some("mounted-box-region".to_owned());
         assert_eq!(node.a11y.role, Some(NodeRole::Region));
@@ -60261,10 +60374,12 @@ fn first_mounted_parity_detail_section() {
         poodle_gpui_node_backend::begin_probe_capture();
         let presses = Arc::new(Mutex::new(Vec::<&'static str>::new()));
         let mut section = poodle_render::detail_section(
-            &DetailSectionSpec::new()
-                .with_title("Connections")
-                .with_description("Linked accounts")
-                .with_aria_label("Connections details"),
+            &poodle_specs::DetailSectionSpec {
+                aria_label: Some("Connections details".into()),
+                ..DetailSectionSpec::new()
+                    .with_title("Connections")
+                    .with_description("Linked accounts")
+            },
             &ctx,
             vec![action("Body", "section-body", &presses)],
             Some(action("Edit", "section-edit", &presses)),
@@ -60910,11 +61025,11 @@ fn first_mounted_parity_code() {
         );
         assert_eq!(fragment.style.descriptor.text_color, Some(text_primary));
         let mut inline_anywhere = poodle_render::code(
-            &CodeSpec::new()
-                .with_content(long_token)
-                .with_inline(true)
-                .with_wrap(CodeWrap::Anywhere)
-                .with_copyable(false),
+            &poodle_specs::CodeSpec {
+                wrap: CodeWrap::Anywhere,
+                ..CodeSpec::new().with_content(long_token).with_inline(true)
+            }
+            .with_copyable(false),
             &ctx,
         );
         inline_anywhere.id = Some("code-inline-anywhere".to_owned());
@@ -61089,12 +61204,14 @@ fn first_mounted_parity_eyebrow() {
         assert_eq!(plain.a11y.role, None);
 
         let mut heading = poodle_render::eyebrow(
-            &EyebrowSpec::new()
-                .with_content("Primitive")
-                .with_element(EyebrowElement::H3)
-                .with_size(EyebrowSize::Md)
-                .with_spacing(EyebrowSpacing::Bottom)
-                .with_aria_label("Custom name"),
+            &poodle_specs::EyebrowSpec {
+                aria_label: Some("Custom name".into()),
+                ..EyebrowSpec::new()
+                    .with_content("Primitive")
+                    .with_element(EyebrowElement::H3)
+                    .with_size(EyebrowSize::Md)
+                    .with_spacing(EyebrowSpacing::Bottom)
+            },
             &ctx,
         );
         heading.id = Some("eyebrow-heading".to_owned());
@@ -62141,19 +62258,6 @@ fn first_mounted_parity_field_set() {
             theme_provider.resolve_space("space.panel.y")
                 + poodle_render::presentation::rem_to_px(0.5),
             "single-column rows keep the scale-plus-half-rem Svelte gap"
-        );
-
-        // Parent-grid span values match Svelte.
-        assert_eq!(
-            FieldSetSpec::new()
-                .with_span("full")
-                .span_value()
-                .as_deref(),
-            Some("1 / -1")
-        );
-        assert_eq!(
-            FieldSetSpec::new().with_span("3").span_value().as_deref(),
-            Some("span 3")
         );
 
         // ── Mounted: group semantics, description, and stacking survive ──

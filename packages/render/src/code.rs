@@ -404,11 +404,13 @@ mod tests {
         assert!(!words_fragment.style.no_wrap);
 
         let anywhere = code(
-            &CodeSpec::new()
-                .with_content("very-long-identifier")
-                .with_inline(true)
-                .with_wrap(CodeWrap::Anywhere)
-                .with_copyable(false),
+            &CodeSpec {
+                wrap: CodeWrap::Anywhere,
+                ..CodeSpec::new()
+                    .with_content("very-long-identifier")
+                    .with_inline(true)
+            }
+            .with_copyable(false),
             &ctx,
         );
         let anywhere_fragment = &anywhere.children[0];
@@ -446,9 +448,10 @@ mod tests {
         assert_eq!(numbered_scroll.children.len(), 2);
 
         let anywhere = code(
-            &CodeSpec::new()
-                .with_content("first\n")
-                .with_wrap(CodeWrap::Anywhere),
+            &CodeSpec {
+                wrap: CodeWrap::Anywhere,
+                ..CodeSpec::new().with_content("first\n")
+            },
             &ctx,
         );
         let anywhere_source = anywhere

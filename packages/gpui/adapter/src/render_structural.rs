@@ -237,7 +237,10 @@ mod tests {
     #[test]
     fn render_box_with_role() {
         let a = adapter();
-        let spec = BoxSpec::new().with_role("sidebar");
+        let spec = BoxSpec {
+            role: Some("sidebar".into()),
+            ..BoxSpec::new()
+        };
         let handle = a.render(&spec, &style(), &theme());
         assert_eq!(handle.element_id, "box-sidebar");
     }

@@ -1,4 +1,4 @@
-use crate::{ControlDensity, ControlSize, SemanticControlSizeRole, StatusTone};
+use crate::{ControlDensity, ControlSize, SemanticControlSizeRole};
 use poodle_tokens::semantic;
 
 use crate::composite_types::{ActionDiscoverySection, DiscoveryState};
@@ -46,34 +46,9 @@ impl ActionDiscoveryPanelSpec {
         self
     }
 
-    pub fn with_empty_message(mut self, empty_message: impl Into<String>) -> Self {
-        self.empty_message = Some(empty_message.into());
-        self
-    }
-
     pub fn with_active_id(mut self, active_id: impl Into<String>) -> Self {
         self.active_id = Some(active_id.into());
         self
-    }
-
-    pub fn section_count(&self) -> usize {
-        self.sections.len()
-    }
-
-    pub fn action_count(&self) -> usize {
-        self.sections
-            .iter()
-            .map(|section| section.actions.len())
-            .sum()
-    }
-
-    pub fn summary_tone(&self) -> StatusTone {
-        match self.state {
-            DiscoveryState::Error => StatusTone::Danger,
-            DiscoveryState::Loading => StatusTone::Pending,
-            DiscoveryState::Empty | DiscoveryState::NoResults => StatusTone::Neutral,
-            DiscoveryState::Ready => StatusTone::Info,
-        }
     }
 
     pub fn gap_token(&self) -> &'static str {

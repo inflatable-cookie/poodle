@@ -71,7 +71,10 @@ mod tests {
             .with_max_columns(2)
             .with_min_column_width(poodle_specs::AbsoluteLength::px(240))
             .with_item_min_column_width(poodle_specs::AbsoluteLength::rem(8));
-        let section = poodle_specs::DetailSectionSpec::new().with_separated(false);
+        let section = poodle_specs::DetailSectionSpec {
+            is_separated: false,
+            ..poodle_specs::DetailSectionSpec::new()
+        };
         let build = |scope: &RenderContext<'_>, spec: &poodle_specs::DetailSectionSpec| {
             crate::detail_section::detail_section(spec, scope, vec![Node::text("Item")], None)
         };
@@ -80,9 +83,10 @@ mod tests {
                 build(scope, &section),
                 build(
                     scope,
-                    &section
-                        .clone()
-                        .with_item_min_column_width(poodle_specs::AbsoluteLength::px(100)),
+                    &poodle_specs::DetailSectionSpec {
+                        item_min_column_width: Some(poodle_specs::AbsoluteLength::px(100)),
+                        ..section.clone()
+                    },
                 ),
                 build(scope, &section),
             ]

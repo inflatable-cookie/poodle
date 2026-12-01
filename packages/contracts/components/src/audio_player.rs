@@ -22,11 +22,6 @@ pub struct AudioPlayerSpec {
 }
 
 impl AudioPlayerSpec {
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn new(src: impl Into<String>) -> Self {
         Self {
             src: src.into(),

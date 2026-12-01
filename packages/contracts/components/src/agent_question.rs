@@ -8,8 +8,7 @@
 
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
 use poodle_headless::agent_question::{
-    question_progress, resolve_question_answer, shows_question_progress, submits_on_select,
-    AgentQuestionAnswer, AgentQuestionItem, QuestionProgress,
+    question_progress, shows_question_progress, AgentQuestionItem, QuestionProgress,
 };
 use poodle_tokens::semantic;
 
@@ -67,10 +66,6 @@ impl AgentQuestionSpec {
         self.is_dismissible = dismissible;
         self
     }
-    pub fn with_progress_label(mut self, label: impl Into<String>) -> Self {
-        self.progress_label = Some(label.into());
-        self
-    }
     pub fn with_show_shortcuts(mut self, show: bool) -> Self {
         self.show_shortcuts = show;
         self
@@ -92,11 +87,6 @@ impl AgentQuestionSpec {
         self.active_question().is_some_and(|q| q.allow_multiple)
     }
 
-    /// Single-select resolves on one click; multi-select never can.
-    pub fn submits_on_select(&self) -> bool {
-        submits_on_select(self.active_question())
-    }
-
     pub fn is_selected(&self, value: &str) -> bool {
         self.selections.iter().any(|entry| entry == value)
     }
@@ -116,14 +106,6 @@ impl AgentQuestionSpec {
         }
         let progress = self.progress();
         format!("{} of {}", progress.current, progress.total)
-    }
-
-    pub fn answer(&self) -> Option<AgentQuestionAnswer> {
-        resolve_question_answer(
-            self.active_question(),
-            &self.selections,
-            &self.override_text,
-        )
     }
 
     /// Shortcuts run out after nine; the tenth option has no digit.
@@ -233,7 +215,7 @@ impl AgentQuestionSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use poodle_headless::agent_question::{AgentQuestionOption, AgentQuestionOutcome};
+    use poodle_headless::agent_question::AgentQuestionOption;
 
     fn question(allow_multiple: bool) -> AgentQuestionItem {
         AgentQuestionItem {
@@ -254,17 +236,6 @@ mod tests {
             allow_multiple,
             ..Default::default()
         }
-    }
-
-    #[test]
-    fn an_override_wins_over_a_selection() {
-        let spec = AgentQuestionSpec::new(vec![question(false)])
-            .with_selections(vec!["inline".into()])
-            .with_override("somewhere else");
-        let answer = spec.answer().expect("an answer");
-
-        assert_eq!(answer.outcome, AgentQuestionOutcome::Override);
-        assert!(answer.values.is_empty());
     }
 
     #[test]

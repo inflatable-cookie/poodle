@@ -582,9 +582,10 @@ mod tests {
             (poodle_specs::ControlSize::Xl, 14.0, 10.0, 2.0),
         ];
         for (size, expected_font, expected_pad_x, expected_pad_y) in cases {
-            let spec = CardToggleGroupSpec::new(vec![
-                CardToggleOption::new("alpha", "Alpha").with_count("24")
-            ])
+            let spec = CardToggleGroupSpec::new(vec![CardToggleOption {
+                count: Some("24".into()),
+                ..CardToggleOption::new("alpha", "Alpha")
+            }])
             .with_size(size);
             let node = card_toggle_group(&spec, &ctx, None);
             let count = node
@@ -709,9 +710,10 @@ mod tests {
         let sink = Arc::clone(&seen);
         let on_change: Arc<dyn Fn(Option<&str>) + Send + Sync> =
             Arc::new(move |v: Option<&str>| sink.lock().unwrap().push(v.map(str::to_owned)));
-        let spec = CardToggleGroupSpec::new(options())
-            .with_values(vec!["alpha".to_string()])
-            .with_allow_deactivation(true);
+        let spec = CardToggleGroupSpec {
+            allow_deactivation: true,
+            ..CardToggleGroupSpec::new(options()).with_values(vec!["alpha".to_string()])
+        };
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = card_toggle_group_with_handlers(
@@ -822,7 +824,10 @@ mod tests {
         // minimum width is what forces a wrap; there is no fixed row scaffold.
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec = CardToggleGroupSpec::new(options()).with_columns(3);
+        let spec = CardToggleGroupSpec {
+            columns: 3,
+            ..CardToggleGroupSpec::new(options())
+        };
         let node = card_toggle_group(&spec, &ctx, None);
         assert_eq!(node.style.descriptor.layout.direction, LayoutDirection::Row);
         assert!(
@@ -842,7 +847,10 @@ mod tests {
 
         // The 1–4 clamp still bounds the share.
         let clamped = card_toggle_group(
-            &CardToggleGroupSpec::new(options()).with_columns(9),
+            &CardToggleGroupSpec {
+                columns: 9,
+                ..CardToggleGroupSpec::new(options())
+            },
             &ctx,
             None,
         );

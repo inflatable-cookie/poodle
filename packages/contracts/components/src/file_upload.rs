@@ -86,10 +86,6 @@ impl FileUploadItem {
         self.status == FileUploadStatus::Uploading
     }
 
-    pub fn is_complete(&self) -> bool {
-        self.status == FileUploadStatus::Complete
-    }
-
     /// Human-readable byte size (`B` / `KB` / `MB` / `GB`) matching
     /// `format-file-size.md` and `poodle-core`'s `formatFileSize`.
     pub fn formatted_size(&self) -> String {
@@ -112,12 +108,9 @@ pub struct FileUploadSpec {
     /// session. Only meaningful when `is_multiple` is true. When None
     /// there is no cap.
     pub max_files: Option<u32>,
-    /// When true the component advertises that images will be
-    /// compressed client-side before upload. The compression itself
-    /// is consumer-owned; this flag only drives the "Will compress
-    /// images" helper copy.
     /// Show image thumbnails for uploaded files.
     pub show_preview: bool,
+    /// Advertise that the host will compress images before upload.
     pub compress: bool,
     /// Pre-computed validation error to display beneath the drop
     /// zone. Mirrors Svelte's `validate` closure returning a
@@ -200,15 +193,6 @@ impl FileUploadSpec {
 
     pub fn with_validation_error(mut self, error: impl Into<String>) -> Self {
         self.validation_error = Some(error.into());
-        self
-    }
-
-    pub fn has_validation_error(&self) -> bool {
-        self.validation_error.is_some()
-    }
-
-    pub fn with_files(mut self, files: Vec<FileUploadItem>) -> Self {
-        self.files = files;
         self
     }
 

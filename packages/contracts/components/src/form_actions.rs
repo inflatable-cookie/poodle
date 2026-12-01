@@ -54,12 +54,6 @@ impl FormActionsSpec {
         self
     }
 
-    /// Replace the overflow danger-item descriptors (contract `dangerItems`).
-    pub fn with_danger_items(mut self, items: Vec<FormActionDangerItem>) -> Self {
-        self.danger_items = items;
-        self
-    }
-
     /// Append a single overflow danger-item descriptor.
     pub fn with_danger_item(mut self, item: FormActionDangerItem) -> Self {
         self.danger_items.push(item);
@@ -128,22 +122,5 @@ impl FormActionsSpec {
     /// are host/runtime concerns.
     pub fn has_danger_menu(&self) -> bool {
         !self.danger_items.is_empty()
-    }
-
-    /// Inline danger group gap (contract §8 Danger Inline: `gap =
-    /// var(--poodle-form-actions-gap)`), in rem, when density overrides the
-    /// token default. Mirrors [`Self::gap_rem`] so the danger row tracks the root.
-    pub fn danger_inline_gap_rem(&self, density: ControlDensity) -> Option<f32> {
-        self.gap_rem(density)
-    }
-
-    /// Token backing the inline danger group gap when no density override
-    /// applies (the root [`Self::action_gap_token`]).
-    pub fn danger_inline_gap_token(&self) -> &'static str {
-        self.action_gap_token()
-    }
-
-    pub fn wraps_on_narrow_widths(&self) -> bool {
-        true
     }
 }

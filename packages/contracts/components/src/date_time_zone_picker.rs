@@ -73,19 +73,9 @@ impl DateTimeZonePickerSpec {
         self.value.as_ref().unwrap_or(&self.default_value)
     }
 
-    /// True when the effective value has no committed constituent field.
-    pub fn is_placeholder(&self) -> bool {
-        self.current_value().is_empty()
-    }
-
     // ── Open state ────────────────────────────────────────────
     pub fn with_open(mut self, open: bool) -> Self {
         self.open = Some(open);
-        self
-    }
-
-    pub fn with_default_open(mut self, default_open: bool) -> Self {
-        self.default_open = default_open;
         self
     }
 
@@ -94,39 +84,8 @@ impl DateTimeZonePickerSpec {
         self.open.unwrap_or(self.default_open)
     }
 
-    // ── Remaining props ───────────────────────────────────────
-    pub fn with_placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.placeholder = placeholder.into();
-        self
-    }
-
-    pub fn with_week_starts_on(mut self, week_starts_on: CalendarWeekStart) -> Self {
-        self.week_starts_on = week_starts_on;
-        self
-    }
-
-    pub fn with_locale(mut self, locale: impl Into<String>) -> Self {
-        self.locale = locale.into();
-        self
-    }
-
-    pub fn with_time_zone_options(mut self, options: Vec<TimeZoneOption>) -> Self {
-        self.time_zone_options = options;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn with_disabled(mut self, is_disabled: bool) -> Self {
         self.is_disabled = is_disabled;
-        self
-    }
-
-    pub fn with_zone_open(mut self, zone_open: bool) -> Self {
-        self.zone_open = zone_open;
         self
     }
 
@@ -141,20 +100,5 @@ impl DateTimeZonePickerSpec {
 
     pub fn shadow_token(&self) -> &'static str {
         semantic::ELEVATION_OVERLAY
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
     }
 }

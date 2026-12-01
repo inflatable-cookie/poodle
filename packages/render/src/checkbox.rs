@@ -201,7 +201,10 @@ mod tests {
     #[test]
     fn description_relationship_reaches_the_checkbox_node() {
         let theme = crate::test_support::test_theme();
-        let spec = CheckboxSpec::new().with_description_id("required-fields");
+        let spec = CheckboxSpec {
+            description_id: Some("required-fields".into()),
+            ..CheckboxSpec::new()
+        };
         let node = checkbox(&spec, &RenderContext::new(&theme), None);
         assert_eq!(node.a11y.described_by.as_deref(), Some("required-fields"));
     }

@@ -74,7 +74,10 @@ mod tests {
 
         // ContextMenu's own refusal wins over the composed MenuSpec default
         // and reaches the rendered surface.
-        let refusing = ContextMenuSpec::default().with_dismiss_on_outside_interact(false);
+        let refusing = ContextMenuSpec {
+            dismiss_on_outside_interact: false,
+            ..ContextMenuSpec::default()
+        };
         let node = context_menu(&refusing, &ctx, ContextMenuHandlers::default());
         assert!(node.interaction.on_activate.is_some());
     }
