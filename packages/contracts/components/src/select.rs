@@ -196,10 +196,22 @@ impl SelectSpec {
         self.options.iter().find(|option| option.value == current)
     }
 
+    /// Whether a value is chosen. The empty value is "nothing selected", even
+    /// when an option carries it.
+    pub fn has_selection(&self) -> bool {
+        self.current_value().is_some_and(|value| !value.is_empty())
+    }
+
+    /// The selected option's label, else the placeholder. With nothing selected
+    /// the placeholder wins over an empty-valued option's label.
     pub fn trigger_text(&self) -> Option<&str> {
-        self.selected_option()
-            .map(|option| option.label.as_str())
-            .or(self.placeholder.as_deref())
+        let selected = self.selected_option().map(|option| option.label.as_str());
+        let placeholder = self.placeholder.as_deref();
+        if self.has_selection() {
+            selected.or(placeholder)
+        } else {
+            placeholder.or(selected)
+        }
     }
 
     pub fn overlay_fill_token(&self) -> &'static str {
@@ -334,11 +346,11 @@ impl SelectSpec {
     /// Apply one complete transition context. Hosts rebuild from this rather
     /// than merging individual fields: highlight events emit no effects.
     pub fn applying_context(mut self, context: &SelectContext) -> Self {
-        self.value = if context.value.is_empty() {
-            None
-        } else {
-            Some(context.value.clone())
-        };
+        // An empty value is a real choice when it can be told apart from "unset":
+        // `None` would bring back `default_value`, or drop an empty option's mark.
+        let keeps_empty = self.default_value.is_some()
+            || self.options.iter().any(|option| option.value.is_empty());
+        self.value = (keeps_empty || !context.value.is_empty()).then(|| context.value.clone());
         self.open = Some(context.open);
         self.search_query = Some(context.query.clone());
         self.highlighted_value = context.highlighted_value.clone();
@@ -437,6 +449,74 @@ mod tests {
         assert_eq!(next.search_query.as_deref(), Some("Banana"));
         assert_eq!(next.highlighted_value.as_deref(), Some("banana"));
         assert_eq!(next.select_context().clear_value, "");
+    }
+
+    fn commit(spec: SelectSpec, value: &str) -> SelectSpec {
+        let (context, _) = poodle_headless::select::select_transition(
+            spec.select_context(),
+            poodle_headless::select::SelectEvent::CommitOption {
+                value: value.to_owned(),
+            },
+        );
+        spec.applying_context(&context)
+    }
+
+    fn with_none_option() -> Vec<ChoiceOption> {
+        let mut options = fruit();
+        options.insert(0, ChoiceOption::new("", "None"));
+        options
+    }
+
+    #[test]
+    fn committing_an_empty_option_does_not_restore_the_default() {
+        let spec = SelectSpec::new(with_none_option())
+            .with_default_value("apple")
+            .with_open(true);
+        let next = commit(spec, "");
+        assert_eq!(next.current_value(), Some(""));
+        assert_eq!(next.trigger_text(), Some("None"));
+        assert!(!next.has_selection());
+    }
+
+    #[test]
+    fn an_empty_value_overrides_a_default_without_an_empty_option() {
+        let spec = SelectSpec::new(fruit())
+            .with_default_value("apple")
+            .with_placeholder("Pick");
+        let mut context = spec.select_context();
+        context.value.clear();
+        let next = spec.applying_context(&context);
+        assert_eq!(next.current_value(), Some(""));
+        assert_eq!(next.trigger_text(), Some("Pick"));
+    }
+
+    #[test]
+    fn an_empty_option_stays_selected_without_a_default() {
+        let spec = SelectSpec::new(with_none_option())
+            .with_value("banana")
+            .with_open(true);
+        let next = commit(spec, "");
+        assert_eq!(next.current_value(), Some(""));
+        assert_eq!(
+            next.selected_option().map(|o| o.label.as_str()),
+            Some("None")
+        );
+    }
+
+    #[test]
+    fn an_empty_value_with_nothing_to_distinguish_it_stays_unset() {
+        let spec = SelectSpec::new(fruit()).with_value("banana");
+        let mut context = spec.select_context();
+        context.value.clear();
+        assert_eq!(spec.applying_context(&context).value, None);
+    }
+
+    #[test]
+    fn the_placeholder_wins_over_an_empty_option_label_when_nothing_is_selected() {
+        let spec = SelectSpec::new(with_none_option())
+            .with_value("")
+            .with_placeholder("Pick");
+        assert_eq!(spec.trigger_text(), Some("Pick"));
     }
 
     #[test]

@@ -547,6 +547,9 @@ Applied when viewport-aware horizontal flipping determines the menu would overfl
 ## 10. GPUI Notes
 
 - expected crate/module surface: `poodle_gpui::primitives::select`
+- `SelectSpec::applying_context` keeps a committed empty value as `Some("")`
+  when a default or an empty-valued option exists, so the default does not come
+  back; the empty value still counts as no selection
 - GPUI must model the select as a trigger that opens a platform-appropriate option list
 - Host-owned `SelectSpec` carries value, open, query, and highlighted option; the renderer does not hide those
 - Native handlers require a stable `instance_scope` and one optional transition-result callback

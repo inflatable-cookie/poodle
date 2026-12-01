@@ -386,63 +386,57 @@ impl RelationPickerSpec {
         self.query.as_str()
     }
 
-    pub fn current_items(&self) -> Vec<PickerItemSpec> {
-        if let Some(ref drill_down) = self.drill_down {
-            if drill_down.is_at_leaf(&self.drill_down_path) {
-                return drill_down.leaf_items_for(&self.drill_down_path).to_vec();
+    /// The candidate items: the leaf group once drilled all the way down, else
+    /// `items`.
+    pub fn current_items(&self) -> &[PickerItemSpec] {
+        match &self.drill_down {
+            Some(drill_down) if drill_down.is_at_leaf(&self.drill_down_path) => {
+                drill_down.leaf_items_for(&self.drill_down_path)
             }
+            _ => &self.items,
         }
-
-        self.items.clone()
     }
 
-    pub fn drill_items(&self) -> Vec<DrillDownItem> {
+    /// The rows of the drill level not yet entered; empty without a drill-down
+    /// or at the leaf.
+    pub fn drill_items(&self) -> &[DrillDownItem] {
         self.drill_down
             .as_ref()
             .and_then(|dd| dd.next_level(&self.drill_down_path))
-            .map(|level| level.items.clone())
-            .unwrap_or_default()
+            .map_or(&[], |level| level.items.as_slice())
     }
 
     pub fn current_result_count(&self) -> usize {
-        if self.drill_down.is_some() && !self.drill_items().is_empty() {
-            return self.drill_items().len();
+        match self.drill_items().len() {
+            0 => self.current_items().len(),
+            drill_rows => drill_rows,
         }
-
-        self.current_items().len()
     }
 
+    /// A summary entry per selected id found in `items` or any leaf group, in
+    /// selection order.
     pub fn selection_summary_items(&self) -> Vec<crate::composite_types::SelectionSummaryItem> {
-        let mut items = self
-            .items
-            .iter()
-            .map(|item| (item.id.clone(), item.label.clone(), item.meta.clone()))
-            .collect::<Vec<_>>();
-
-        if let Some(ref drill_down) = self.drill_down {
-            for group in &drill_down.leaf_groups {
-                for item in &group.items {
-                    items.push((item.id.clone(), item.label.clone(), item.meta.clone()));
-                }
-            }
-        }
-
         self.selected_ids
             .iter()
             .filter_map(|selected_id| {
-                items
+                let leaf_items = self
+                    .drill_down
                     .iter()
-                    .find(|(id, _, _)| id == selected_id)
-                    .map(|(_, label, meta)| {
-                        let mut item = crate::composite_types::SelectionSummaryItem::new(
-                            selected_id.clone(),
-                            label.clone(),
-                        );
-                        if let Some(meta) = meta {
-                            item = item.with_meta(meta.clone());
-                        }
-                        item
-                    })
+                    .flat_map(|dd| &dd.leaf_groups)
+                    .flat_map(|group| &group.items);
+                let found = self
+                    .items
+                    .iter()
+                    .chain(leaf_items)
+                    .find(|item| &item.id == selected_id)?;
+                let mut item = crate::composite_types::SelectionSummaryItem::new(
+                    selected_id.clone(),
+                    found.label.clone(),
+                );
+                if let Some(meta) = &found.meta {
+                    item = item.with_meta(meta.clone());
+                }
+                Some(item)
             })
             .collect()
     }
@@ -525,6 +519,54 @@ mod tests {
         let custom = PickerFilterConfig::new("k", "K", vec![PickerFilterOption::new("a", "A")])
             .with_all_label("Any");
         assert_eq!(custom.resolved_options()[0].1, "Any");
+    }
+
+    fn drilled(path: &[&str]) -> RelationPickerSpec {
+        RelationPickerSpec::new(vec![PickerItemSpec::new("flat", "Flat")])
+            .with_drill_down(DrillDownConfig::new(
+                vec![DrillDownLevel::new(
+                    "kind",
+                    "Kind",
+                    vec![
+                        DrillDownItem::new("docs", "Docs"),
+                        DrillDownItem::new("media", "Media"),
+                    ],
+                )],
+                vec![DrillDownLeafGroup::new(
+                    "docs",
+                    vec![PickerItemSpec::new("guide", "Guide").with_meta("PDF")],
+                )],
+            ))
+            .with_drill_down_path(path.iter().map(|id| id.to_string()).collect())
+    }
+
+    #[test]
+    fn results_follow_the_drill_depth() {
+        let top = drilled(&[]);
+        assert_eq!(top.drill_items().len(), 2);
+        assert_eq!(top.current_result_count(), 2);
+
+        let leaf = drilled(&["docs"]);
+        assert!(leaf.drill_items().is_empty());
+        assert_eq!(leaf.current_items()[0].id, "guide");
+        assert_eq!(leaf.current_result_count(), 1);
+
+        assert_eq!(drilled(&["media"]).current_result_count(), 0);
+
+        let flat = RelationPickerSpec::new(vec![PickerItemSpec::new("flat", "Flat")]);
+        assert!(flat.drill_items().is_empty());
+        assert_eq!(flat.current_result_count(), 1);
+    }
+
+    #[test]
+    fn the_summary_follows_selection_order_across_items_and_leaf_groups() {
+        let spec =
+            drilled(&[]).with_selected_ids(vec!["guide".into(), "missing".into(), "flat".into()]);
+        let summary = spec.selection_summary_items();
+        let ids: Vec<&str> = summary.iter().map(|item| item.id.as_str()).collect();
+        assert_eq!(ids, ["guide", "flat"]);
+        assert_eq!(summary[0].meta.as_deref(), Some("PDF"));
+        assert_eq!(summary[1].meta, None);
     }
 
     #[test]

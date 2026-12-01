@@ -179,6 +179,27 @@ mod tests {
     }
 
     #[test]
+    fn typing_in_the_search_appends_to_the_query() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink = Arc::clone(&seen);
+        let mut handlers = TimeZoneSelectHandlers::new("zone");
+        handlers.on_query = Some(Arc::new(move |query: &str| {
+            sink.lock().expect("query sink").push(query.to_owned());
+        }));
+        let spec = TimeZoneSelectSpec::new()
+            .with_open(true)
+            .with_search_query("a");
+        let node = time_zone_select(&spec, &ctx, handlers);
+        let search = node
+            .find(&|n| n.runtime_id.as_deref() == Some("select:zone:search"))
+            .expect("search editor");
+        search.interaction.on_edit_insert.as_ref().expect("insert")("m");
+        assert_eq!(*seen.lock().expect("query sink"), ["am"]);
+    }
+
+    #[test]
     #[should_panic(
         expected = "TimeZoneSelectHandlers requires a non-empty lifetime-stable instance_id"
     )]

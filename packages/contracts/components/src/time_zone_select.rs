@@ -189,8 +189,13 @@ impl TimeZoneSelectSpec {
         spec.default_value = self.default_value.clone();
         spec.aria_label = self.aria_label.clone();
         spec.description_id = self.described_by.clone();
-        spec.search_query = self.search_query.clone();
-        spec
+        // This spec holds no search selection, so the composed editor's caret
+        // sits at the end of the query: at offset 0 each keystroke would be
+        // inserted in front of the last one.
+        match &self.search_query {
+            Some(query) => spec.with_search_query(query.clone()),
+            None => spec,
+        }
     }
 
     /// Trigger label: the selected zone's display label when a value is set,

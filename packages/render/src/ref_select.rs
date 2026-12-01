@@ -34,6 +34,8 @@ use crate::text_input::{text_input_with_handlers, TextInputHandlers};
 pub struct RefSelectHandlers {
     pub instance_id: String,
     pub on_change: Option<Arc<dyn Fn(&str) + Send + Sync>>,
+    /// Fires with the next query. The host stores it in `local_query` to have
+    /// the spec filter, or in `search_value` when the host filters.
     pub on_search_change: Option<Arc<dyn Fn(&str) + Send + Sync>>,
     pub on_open_change: Option<Arc<dyn Fn(bool) + Send + Sync>>,
     pub on_dismiss: Option<Arc<dyn Fn(DismissReason) + Send + Sync>>,
@@ -202,13 +204,17 @@ pub fn ref_select_with_handlers(
         panel.style.descriptor.layout.spacing.gap = rem_to_px(0.5);
 
         if spec.is_searchable {
+            // The spec holds no search selection, so the caret sits at the end
+            // of the query: at offset 0 each keystroke would be inserted in
+            // front of the last one.
+            let query = spec.query();
+            let caret = query.chars().count();
             let mut search = TextInputSpec::new()
+                .with_value(query)
+                .with_selection(caret, caret)
                 .with_size(effective_size)
                 .with_density(density)
                 .with_disabled(spec.is_disabled);
-            if let Some(query) = &spec.search_value {
-                search = search.with_value(query.clone());
-            }
             search.placeholder = Some(spec.search_placeholder.clone());
             // A search field inside a panel has no visible label of its own.
             search.aria_label = Some("Search references".to_string());
@@ -430,8 +436,84 @@ pub fn ref_select_with_handlers(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use poodle_specs::RefOption;
 
     use crate::test_support::test_theme as theme;
+
+    fn searchable() -> RefSelectSpec {
+        RefSelectSpec::new()
+            .with_refs(vec![
+                RefOption::new("main", "main"),
+                RefOption::new("tree-component", "tree-component"),
+            ])
+            .with_open(true)
+    }
+
+    fn row_ids(node: &Node) -> Vec<&'static str> {
+        ["main", "tree-component"]
+            .into_iter()
+            .filter(|value| {
+                let id = format!("refs:option:{value}");
+                node.find(&|n| n.runtime_id.as_deref() == Some(id.as_str()))
+                    .is_some()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn typing_in_the_search_appends_to_either_query() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        for spec in [
+            searchable().with_local_query("a"),
+            searchable().with_search_value("a"),
+        ] {
+            let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+            let sink = Arc::clone(&seen);
+            let node = ref_select_with_handlers(
+                &spec,
+                &ctx,
+                RefSelectHandlers {
+                    instance_id: "refs".to_owned(),
+                    on_search_change: Some(Arc::new(move |query: &str| {
+                        sink.lock().expect("query sink").push(query.to_owned());
+                    })),
+                    ..RefSelectHandlers::default()
+                },
+            );
+            let editor = node
+                .find(&|n| n.interaction.on_edit_insert.is_some())
+                .expect("search editor");
+            editor.interaction.on_edit_insert.as_ref().expect("insert")("m");
+            assert_eq!(*seen.lock().expect("query sink"), ["am"]);
+        }
+    }
+
+    #[test]
+    fn the_local_query_filters_rows_and_a_host_query_does_not() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let render = |spec: RefSelectSpec| {
+            ref_select_with_handlers(
+                &spec,
+                &ctx,
+                RefSelectHandlers {
+                    instance_id: "refs".to_owned(),
+                    ..RefSelectHandlers::default()
+                },
+            )
+        };
+        assert_eq!(
+            row_ids(&render(searchable().with_local_query("tree"))),
+            ["tree-component"]
+        );
+        assert_eq!(
+            row_ids(&render(searchable().with_search_value("tree"))),
+            ["main", "tree-component"]
+        );
+        let none = render(searchable().with_local_query("zzz"));
+        assert!(row_ids(&none).is_empty() && none.has_text("No refs found"));
+    }
 
     #[test]
     fn outside_interact_refusal_marks_the_open_surface() {
