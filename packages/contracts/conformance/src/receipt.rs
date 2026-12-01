@@ -48,9 +48,13 @@ pub struct ResultEntry {
 }
 
 impl Case {
+    fn requires_dispatch(&self) -> bool {
+        !self.actions.is_empty()
+    }
+
     /// Execute the case against mounted backend output. Dispatch is pending.
     pub fn run(&self, backend: &mut impl Backend) -> ResultEntry {
-        let (status, observation) = if self.actions.is_empty() {
+        let (status, observation) = if !self.requires_dispatch() {
             backend.mount(&self.root, self.viewport);
             let mut status = Status::Pass;
             let mut observations = Vec::new();
@@ -158,7 +162,7 @@ impl Receipt {
     /// Stamp results against the current corpus and reject incomplete input.
     ///
     /// # Errors
-    /// Returns an error if provenance, case IDs, or proof levels are invalid.
+    /// Returns an error if provenance, case IDs, proof levels, or statuses are invalid.
     pub fn new(identity: Identity, results: Vec<ResultEntry>) -> Result<Self, ReceiptError> {
         let corpus: Vec<_> = cases().collect();
         let receipt = Self {
@@ -216,20 +220,23 @@ impl Receipt {
         {
             return invalid("full commits, lock SHA-256 and platform are required".into());
         }
-        let expected: BTreeMap<_, _> = corpus
-            .iter()
-            .map(|case| (case.id.as_str(), case.proof))
-            .collect();
+        let expected: BTreeMap<_, _> = corpus.iter().map(|case| (case.id.as_str(), case)).collect();
         let mut seen = BTreeSet::new();
         for entry in &self.results {
-            let Some(proof) = expected.get(entry.id.as_str()) else {
+            let Some(case) = expected.get(entry.id.as_str()) else {
                 return invalid(format!("unknown case {}", entry.id));
             };
             if !seen.insert(entry.id.as_str()) {
                 return invalid(format!("duplicate case {}", entry.id));
             }
-            if *proof != entry.proof {
+            if case.proof != entry.proof {
                 return invalid(format!("wrong proof level for {}", entry.id));
+            }
+            if entry.status == Status::Pass && case.requires_dispatch() {
+                return invalid(format!(
+                    "case {} requires dispatch and cannot pass in this kit",
+                    entry.id
+                ));
             }
         }
         if let Some(missing) = expected.keys().find(|id| !seen.contains(*id)) {

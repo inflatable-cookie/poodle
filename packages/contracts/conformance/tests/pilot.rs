@@ -68,7 +68,7 @@ fn a_bar_cannot_pass_for_a_quarter_ring() {
 }
 
 #[test]
-fn receipt_rejects_unknown_missing_duplicate_and_wrong_proof() {
+fn receipt_rejects_invalid_case_results() {
     let identity = Identity {
         poodle_commit: "a".repeat(40),
         backend_commit: "b".repeat(40),
@@ -90,7 +90,11 @@ fn receipt_rejects_unknown_missing_duplicate_and_wrong_proof() {
     let dispatch = activate.run(&mut backend);
     assert_eq!(dispatch.status, Status::NotRun);
     assert!(activate.recorded.lock().expect("event recorder").is_empty());
-    *results.last_mut().expect("dispatch result") = dispatch;
+    let dispatch_row = results
+        .iter_mut()
+        .find(|result| result.id == dispatch.id)
+        .expect("dispatch result");
+    *dispatch_row = dispatch;
     let receipt = Receipt::new(identity, results).expect("canonical IDs");
     let json = receipt.to_json().expect("encode receipt");
     assert_eq!(
@@ -104,6 +108,7 @@ fn receipt_rejects_unknown_missing_duplicate_and_wrong_proof() {
         ("missing", "missing case"),
         ("duplicate", "duplicate case"),
         ("proof", "wrong proof level"),
+        ("dispatch pass", "requires dispatch and cannot pass"),
     ] {
         let mut altered = baseline.clone();
         let rows = altered["results"].as_array_mut().expect("receipt rows");
@@ -118,6 +123,13 @@ fn receipt_rejects_unknown_missing_duplicate_and_wrong_proof() {
             }
             "duplicate" => rows.push(rows[ring].clone()),
             "proof" => rows[ring]["proof"] = json!("dispatch"),
+            "dispatch pass" => {
+                let row = rows
+                    .iter_mut()
+                    .find(|row| row["id"] == "dispatch.activate")
+                    .expect("dispatch row");
+                row["status"] = json!("pass");
+            }
             _ => unreachable!("test case"),
         }
         let bytes = serde_json::to_vec(&altered).expect("serialize altered receipt");

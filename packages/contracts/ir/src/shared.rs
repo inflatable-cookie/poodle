@@ -61,19 +61,10 @@ pub struct SharedEnumMember {
     pub description: String,
 }
 
-/// Reference from a component to a shared type (g13-b003 R6.1). The id must
-/// resolve to a [`SharedType`] in the model or validation reports an
-/// `InvalidReference` finding.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct SharedTypeRef {
-    /// Id of the referenced [`SharedType`].
-    pub id: Identifier,
-}
-
 /// First-class permitted subset of a shared type's members (g13-b003 R6.2;
 /// spec 063 "the subset of a shared type this component permits").
 ///
-/// A component attaches this to a prop or binding that references a shared
+/// A component attaches this to a prop that directly references a shared
 /// type. Values naming members outside `members` are rejected by
 /// [`validate`](crate::validate) with a `PermittedSubsetViolation` finding,
 /// preventing the silent-render-as-default drift the Button tone case

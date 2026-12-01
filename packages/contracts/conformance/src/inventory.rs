@@ -131,6 +131,10 @@ kinds! {
 }
 
 /// SHA-256 of the declarations and classifications covered by the pilot.
+///
+/// # Panics
+/// Panics if the embedded node source no longer has a tracked declaration
+/// in the expected form.
 pub fn vocabulary_fingerprint() -> String {
     let node = include_str!("../../node/src/lib.rs");
     let drag = include_str!("../../node/src/drag.rs");
@@ -145,20 +149,7 @@ pub fn vocabulary_fingerprint() -> String {
         (drag, "struct NodeDragSource"),
         (drag, "struct NodeDropTarget"),
     ] {
-        let (_, body) = source
-            .split_once(&format!("pub {name} {{\n"))
-            .expect("inventoried vocabulary declaration");
-        let (body, _) = body
-            .split_once("\n}")
-            .expect("end of vocabulary declaration");
-        vocabulary.push_str(name);
-        for line in body
-            .lines()
-            .filter(|line| !line.trim_start().starts_with("//"))
-        {
-            vocabulary.extend(line.chars().filter(|c| !c.is_whitespace()));
-        }
-        vocabulary.push('\n');
+        append_declaration(&mut vocabulary, source, name);
     }
     vocabulary.push_str(&KINDS.join("\n"));
     vocabulary.push('\n');
@@ -171,8 +162,37 @@ pub fn vocabulary_fingerprint() -> String {
     digest(vocabulary.as_bytes())
 }
 
+fn append_declaration(vocabulary: &mut String, source: &str, name: &str) {
+    let signature = format!("pub {name} {{");
+    let mut lines = source.lines();
+    lines
+        .find(|line| line.trim_end() == signature)
+        .unwrap_or_else(|| panic!("missing inventoried declaration '{name}'"));
+    vocabulary.push_str(name);
+    for line in lines {
+        if line.trim_end() == "}" {
+            vocabulary.push('\n');
+            return;
+        }
+        if !line.trim_start().starts_with("//") {
+            vocabulary.extend(line.chars().filter(|c| !c.is_whitespace()));
+        }
+    }
+    panic!("missing end of inventoried declaration '{name}'");
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn declaration_fingerprint_ignores_line_endings() {
+        let declaration = "pub struct Example {\n    // comment\n    pub value: bool,\n}\n";
+        for source in [declaration.to_owned(), declaration.replace('\n', "\r\n")] {
+            let mut vocabulary = String::new();
+            super::append_declaration(&mut vocabulary, &source, "struct Example");
+            assert_eq!(vocabulary, "struct Examplepubvalue:bool,\n");
+        }
+    }
+
     #[test]
     fn every_declared_case_is_in_the_manifest() {
         use super::{fields_inventory, role_name, KINDS, ROLES};

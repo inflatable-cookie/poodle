@@ -15,6 +15,7 @@ use poodle_codegen::{
     check_outputs, generate, load_and_validate, targets, write_outputs, CodegenError, DriftKind,
     GeneratedFile, GENERATOR_VERSION,
 };
+use poodle_ir::PropType;
 
 /// Repo-relative fixture path, exactly as the Effigy selector passes it —
 /// this is also the authored source path the headers carry.
@@ -57,6 +58,57 @@ fn render_fixture() -> Vec<GeneratedFile> {
     let model = load_and_validate(&fixture_path()).expect("fixture loads and validates");
     let target = targets::by_id("typescript").expect("typescript target registered");
     generate(&model, FIXTURE, target).expect("fixture renders")
+}
+
+#[test]
+fn nested_shared_types_are_imported_and_indexed() {
+    let mut model = load_and_validate(&fixture_path()).expect("fixture loads");
+    let gauge = model
+        .components
+        .iter_mut()
+        .find(|component| component.id.as_str() == "gauge")
+        .expect("gauge fixture");
+    let orientation = gauge
+        .props
+        .iter_mut()
+        .find(|prop| prop.id.as_str() == "orientation")
+        .expect("orientation prop");
+    orientation.prop_type = PropType::List(Box::new(orientation.prop_type.clone()));
+    orientation.default = None;
+    assert_eq!(model.validate(), []);
+
+    let render = |target, path| {
+        generate(&model, FIXTURE, targets::by_id(target).expect("target"))
+            .expect("emission succeeds")
+            .into_iter()
+            .find(|file| file.path == path)
+            .expect("emitted file")
+            .contents
+    };
+    let ts = render("typescript", "gauge.ts");
+    assert!(
+        ts.contains("import type { Orientation } from \"./shared-types\";"),
+        "{ts}"
+    );
+    assert!(ts.contains("orientation?: Array<Orientation>"), "{ts}");
+
+    let surface: serde_json::Value =
+        serde_json::from_str(&render("json", "gauge.json")).expect("JSON surface");
+    assert_eq!(surface["shared_types"][0]["id"], "orientation");
+    assert_eq!(
+        surface["shared_types"][0]["referenced_by"],
+        serde_json::json!(["orientation"])
+    );
+
+    let registry: serde_json::Value =
+        serde_json::from_str(&render("registry", "registry.json")).expect("registry");
+    let gauge = registry["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|component| component["id"] == "gauge")
+        .expect("gauge entry");
+    assert_eq!(gauge["shared_types"], serde_json::json!(["orientation"]));
 }
 
 fn write_fixture(root: &Path) -> Vec<GeneratedFile> {

@@ -12,6 +12,8 @@ use poodle_tokens::typed::ColorValue;
 /// values in a node tree. Each backend can supply its own theme provider.
 pub trait ThemeProvider {
     /// Resolve a color token path to an RGBA color value, falling back to opaque black.
+    ///
+    /// Use [`Self::try_resolve_color`] when a missing token needs distinct handling.
     fn resolve_color(&self, token: &str) -> ColorValue {
         self.try_resolve_color(token)
             .unwrap_or(ColorValue(0.0, 0.0, 0.0, 1.0))

@@ -41,7 +41,8 @@ manifest SHA-256 digests, the Poodle and backend source commits, the runner
 lockfile SHA-256, and the platform. Each case carries its ID, proof level,
 status, and observations in check order. A mismatch records the target,
 probe, expected value, and actual value. `Receipt::from_json` rejects stale
-stamps, unknown or missing IDs, duplicate rows, and mismatched proof levels.
+stamps, unknown or missing IDs, duplicate rows, mismatched proof levels, and
+passing results for cases that require dispatch.
 Read a historical receipt with the kit at its stamped commit.
 
 The GPUI runner targets macOS and Linux. Run the headless test at the clean

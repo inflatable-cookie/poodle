@@ -7,8 +7,7 @@
 
 /// A semantic event emitted by a Poodle component.
 ///
-/// Each variant describes a meaningful interaction that both rendering targets
-/// can produce from their native event systems.
+/// Each variant describes an interaction a native rendering adapter can emit.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SemanticEvent {
     /// A component was activated (button click, enter key, tap).
@@ -132,7 +131,7 @@ pub enum NavigateDirection {
 
 /// Describes which semantic events a component category emits.
 ///
-/// Used by the adapter trait to know which events to wire up.
+/// Profiles describe typical event sets for native components.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ComponentEventProfile {
     /// Buttons, links, menu items: Activated, Hovered, FocusChanged

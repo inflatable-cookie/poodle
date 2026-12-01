@@ -124,13 +124,10 @@ fn render_component_file(
     let mut imports: Vec<&str> = component
         .props
         .iter()
-        .filter_map(|prop| match &prop.prop_type {
-            PropType::Shared(id) if prop.permitted_subset.is_none() => {
-                Some(shared_type_name(model, id).ok()?)
-            }
-            _ => None,
-        })
-        .collect();
+        .filter(|prop| prop.permitted_subset.is_none())
+        .filter_map(|prop| prop.prop_type.shared_type_id())
+        .map(|id| shared_type_name(model, id))
+        .collect::<Result<_>>()?;
     imports.sort_unstable();
     imports.dedup();
     if !imports.is_empty() {
