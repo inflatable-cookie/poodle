@@ -262,7 +262,7 @@ pub use model_connection_picker::ModelConnectionPickerSpec;
 pub use model_connection_setup::ModelConnectionSetupSpec;
 pub use model_picker::{
     ModelAxisBinding, ModelAxisControl, ModelAxisControlKind, ModelAxisKind, ModelAxisOption,
-    ModelAxisRef, ModelAxisValue, ModelCapabilityAxis, ModelImage, ModelOption,
+    ModelAxisRef, ModelAxisValue, ModelCapabilityAxis, ModelImage, ModelOption, ModelOptionVisual,
     ModelPickerEmphasis, ModelPickerSpec, ModelPickerVariant, ModelSelection,
     SEGMENTED_AXIS_MAX_OPTIONS,
 };
