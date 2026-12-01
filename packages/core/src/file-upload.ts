@@ -21,12 +21,16 @@ export function generateFileUploadId(): string {
 }
 
 export function formatFileSize(bytes: number | null | undefined): string {
-  if (bytes == null || Number.isNaN(bytes)) return "";
-  if (bytes === 0) return "0 B";
+  if (bytes == null || Number.isNaN(bytes)) {
+    return "";
+  }
+  if (bytes === 0) {
+    return "0 B";
+  }
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+  return `${Number.parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }
 
 /**
@@ -38,7 +42,9 @@ export function formatFileSize(bytes: number | null | undefined): string {
  * matcher, so a rule that admits an upload admits the same drop.
  */
 export function fileTypeAccepted(accept: string, name: string, mediaType: string): boolean {
-  if (accept === "*") return true;
+  if (accept === "*") {
+    return true;
+  }
   const acceptedTypes = accept.split(",").map((type) => type.trim());
   const fileExtension = `.${name.split(".").pop()?.toLowerCase()}`;
 
@@ -91,12 +97,7 @@ export async function compressImage(
     return file;
   }
 
-  const {
-    maxWidth = 1920,
-    maxHeight = 1080,
-    quality = 0.85,
-    format,
-  } = options;
+  const { maxWidth = 1920, maxHeight = 1080, quality = 0.85, format } = options;
 
   return new Promise((resolve) => {
     const img = new Image();
@@ -118,8 +119,7 @@ export async function compressImage(
       if (ctx) {
         ctx.drawImage(img, 0, 0, width, height);
 
-        const outputFormat =
-          format || (file.type === "image/png" ? "image/png" : "image/jpeg");
+        const outputFormat = format || (file.type === "image/png" ? "image/png" : "image/jpeg");
 
         canvas.toBlob(
           (blob) => {

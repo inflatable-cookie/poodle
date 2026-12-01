@@ -8,8 +8,8 @@ import {
   sampleIconGeometry,
   setIconGeometryPolicy,
   teardownIconGeometry,
-  type GeometryEndpoint,
 } from "./geometry-runtime";
+import type { GeometryEndpoint } from "./geometry-runtime";
 
 export const ICON_GEOMETRY_REALIZE_STATE_NAMES = [
   "endpoint-from",
@@ -39,7 +39,7 @@ export type IconGeometryRealizeState = NamedState | FrameState;
 
 export type IconGeometryRealization = {
   svgAttributes: Readonly<Record<string, string>>;
-  paths: { d: string }[];
+  paths: Array<{ d: string }>;
 };
 
 const SVG_ATTRIBUTES = Object.freeze({
@@ -123,8 +123,10 @@ function frameForNamedState(state: NamedState): GeometryFrameBuffer | null {
   return currentIconGeometryFrame(runtime);
 }
 
-function pathsForFrame(frame: GeometryFrameBuffer | null): { d: string }[] {
-  if (!frame) return [];
+function pathsForFrame(frame: GeometryFrameBuffer | null): Array<{ d: string }> {
+  if (!frame) {
+    return [];
+  }
   return frame.contours.map((contour) => ({
     d: contourPath(contour.closed, contour.points, contour.count),
   }));
@@ -132,15 +134,19 @@ function pathsForFrame(frame: GeometryFrameBuffer | null): { d: string }[] {
 
 function contourPath(
   closed: boolean,
-  points: readonly (readonly [number, number])[],
+  points: ReadonlyArray<readonly [number, number]>,
   count: number,
 ): string {
-  if (count === 0) return "";
-  const commands: string[] = [];
+  if (count === 0) {
+    return "";
+  }
+  const commands: Array<string> = [];
   for (let index = 0; index < count; index += 1) {
     const point = points[index]!;
     commands.push(`${index === 0 ? "M" : "L"}${point[0] / 10_000} ${point[1] / 10_000}`);
   }
-  if (closed) commands.push("Z");
+  if (closed) {
+    commands.push("Z");
+  }
   return commands.join(" ");
 }

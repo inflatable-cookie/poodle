@@ -8,18 +8,22 @@ export function readTreeDropMetrics(row: HTMLElement): { indentPx: number; gutte
   const indentEl = row.querySelector(".poodle-tree__indent");
   const twistyEl = row.querySelector(".poodle-tree__twisty");
   const indentPx = indentEl?.getBoundingClientRect().width || indentVar;
-  const padPx = parseFloat(getComputedStyle(row).paddingLeft) || padVar;
+  const padPx = Number.parseFloat(getComputedStyle(row).paddingLeft) || padVar;
   const twistyPx = twistyEl?.getBoundingClientRect().width || twistyVar;
   return { indentPx, gutterPx: padPx + twistyPx };
 }
 
 function cssLength(styles: CSSStyleDeclaration, property: string, fallback: number): number {
   const raw = styles.getPropertyValue(property).trim();
-  if (!raw) return fallback;
-  const value = parseFloat(raw);
-  if (!Number.isFinite(value)) return fallback;
+  if (!raw) {
+    return fallback;
+  }
+  const value = Number.parseFloat(raw);
+  if (!Number.isFinite(value)) {
+    return fallback;
+  }
   if (raw.endsWith("rem")) {
-    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const root = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     return value * root;
   }
   return value;

@@ -76,7 +76,11 @@ export function adjustDurationSegment(
     nextHours = clamp(nextHours - 1, 0, maxHours);
   }
 
-  return { hours: nextHours, minutes: clamp(nextMinutes, 0, 59), seconds: clamp(nextSeconds, 0, 59) };
+  return {
+    hours: nextHours,
+    minutes: clamp(nextMinutes, 0, 59),
+    seconds: clamp(nextSeconds, 0, 59),
+  };
 }
 
 /** Direct segment entry: clamp into the segment's valid range. */

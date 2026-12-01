@@ -1,4 +1,5 @@
-import { alpha, fitAway, hex, over, type ThemeColor } from "./theme-color";
+import { alpha, fitAway, hex, over } from "./theme-color";
+import type { ThemeColor } from "./theme-color";
 import type { ThemeRole, ThemeRoles, ThemeScheme } from "./theme-resolver";
 import type { cssVars } from "./tokens/generated/ts/index";
 
@@ -72,7 +73,9 @@ function mix(front: ThemeColor, back: ThemeColor, weight: number): ThemeColor {
   const frontAlpha = front[3] * weight;
   const backAlpha = back[3] * (1 - weight);
   const opacity = frontAlpha + backAlpha;
-  if (opacity === 0) return [0, 0, 0, 0];
+  if (opacity === 0) {
+    return [0, 0, 0, 0];
+  }
   return [
     (front[0] * frontAlpha + back[0] * backAlpha) / opacity,
     (front[1] * frontAlpha + back[1] * backAlpha) / opacity,
@@ -85,7 +88,10 @@ function mix(front: ThemeColor, back: ThemeColor, weight: number): ThemeColor {
  * Map resolved roles to Poodle's semantic colour tokens, as `#rrggbb` or
  * `#rrggbbaa`. `scheme` is the scheme the roles were resolved for.
  */
-export function themeTokens(roles: ThemeRoles, scheme: ThemeScheme): Record<ThemeTokenPath, string> {
+export function themeTokens(
+  roles: ThemeRoles,
+  scheme: ThemeScheme,
+): Record<ThemeTokenPath, string> {
   const light = scheme === "light";
   const fed = Object.fromEntries(
     Object.entries(themeRoleTokens).map(([role, path]) => [path, roles[role as ThemeRole]]),
@@ -96,10 +102,15 @@ export function themeTokens(roles: ThemeRoles, scheme: ThemeScheme): Record<Them
   }
 
   const surface = fed["color.background.surface"];
-  const layers = [roles["layer.canvas"], roles["layer.surface"], roles["layer.raised"], roles["layer.overlay"]];
+  const layers = [
+    roles["layer.canvas"],
+    roles["layer.surface"],
+    roles["layer.raised"],
+    roles["layer.overlay"],
+  ];
   const selection = roles["select.accent"];
   const selectionOpacity = selection[3] / 255;
-  const subtleSelection = alpha(selection, selectionOpacity * 14 / 18);
+  const subtleSelection = alpha(selection, (selectionOpacity * 14) / 18);
   const border = roles["border.subtle"];
 
   const derived: Record<DerivedTokenPath, ThemeColor> = {
@@ -112,7 +123,7 @@ export function themeTokens(roles: ThemeRoles, scheme: ThemeScheme): Record<Them
     "color.icon.primary": roles["text.primary"],
     "color.icon.muted": roles["text.secondary"],
     "color.select.accentSubtle": subtleSelection,
-    "color.select.accentStrong": alpha(selection, selectionOpacity * 22 / 18),
+    "color.select.accentStrong": alpha(selection, (selectionOpacity * 22) / 18),
     "color.select.accentSurface": over(subtleSelection, surface),
     "color.select.accentSurfaceHover": over(selection, surface),
     "color.select.accentBorder": mix(roles["accent.text"], border, 0.32),

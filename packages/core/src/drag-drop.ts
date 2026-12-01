@@ -79,8 +79,12 @@ export function dropCommitDestination(intent: DropIntent): DropDestination {
 }
 
 export function asDropResolveResult(value: ResolvedDropPosition | null): DropResolveResult | null {
-  if (value === null) return null;
-  if (typeof value === "string") return { position: value };
+  if (value === null) {
+    return null;
+  }
+  if (typeof value === "string") {
+    return { position: value };
+  }
   return value;
 }
 
@@ -154,7 +158,7 @@ export interface DragSession {
   sourceId: string;
   subject: DragSubject;
   operation: DragOperation;
-  allowedOperations: readonly DragOperation[];
+  allowedOperations: ReadonlyArray<DragOperation>;
   intent: DropIntent | null;
 }
 
@@ -171,7 +175,7 @@ export type DragSessionEvent =
       sourceId: string;
       subject: DragSubject;
       operation: DragOperation;
-      allowedOperations: readonly DragOperation[];
+      allowedOperations: ReadonlyArray<DragOperation>;
     }
   | { type: "PREPARED"; sessionId: string }
   /**
@@ -261,11 +265,15 @@ function isActivePhase(phase: DragSessionPhase): boolean {
 }
 
 function currentSession(context: DragSessionContext, sessionId: string): DragSession | null {
-  return context.session !== null && context.session.sessionId === sessionId ? context.session : null;
+  return context.session !== null && context.session.sessionId === sessionId
+    ? context.session
+    : null;
 }
 
 function sameIntent(left: DropIntent | null, right: DropIntent): boolean {
-  if (left === null) return false;
+  if (left === null) {
+    return false;
+  }
   if (
     left.targetId !== right.targetId ||
     left.position !== right.position ||
@@ -289,7 +297,7 @@ function terminal(
   kind: DragAnnouncementKind,
   next: "ended" | "cancelled",
 ): DragSessionResult {
-  const effects: DragSessionEffect[] = [
+  const effects: Array<DragSessionEffect> = [
     { type: "emitDropResult", sessionId: session.sessionId, outcome },
     { type: "announce", kind },
   ];
@@ -392,8 +400,12 @@ export function dragSessionTransition(
 
     case "PREPARE_DECLINED":
     case "PREPARE_FAILED":
-      if (phase !== "preparing") return inert;
-      if (event.transport === "local") return { state: "armed", context, effects: [] };
+      if (phase !== "preparing") {
+        return inert;
+      }
+      if (event.transport === "local") {
+        return { state: "armed", context, effects: [] };
+      }
       return cancel(
         phase,
         session,
@@ -419,9 +431,15 @@ export function dragSessionTransition(
         : inert;
 
     case "TARGET_INTENT": {
-      if (phase !== "dragging") return inert;
-      if (!session.allowedOperations.includes(event.intent.operation)) return inert;
-      if (sameIntent(session.intent, event.intent)) return inert;
+      if (phase !== "dragging") {
+        return inert;
+      }
+      if (!session.allowedOperations.includes(event.intent.operation)) {
+        return inert;
+      }
+      if (sameIntent(session.intent, event.intent)) {
+        return inert;
+      }
 
       return {
         state: "dragging",
@@ -442,9 +460,15 @@ export function dragSessionTransition(
         : inert;
 
     case "OPERATION_CHANGED": {
-      if (phase !== "dragging") return inert;
-      if (!session.allowedOperations.includes(event.operation)) return inert;
-      if (session.operation === event.operation) return inert;
+      if (phase !== "dragging") {
+        return inert;
+      }
+      if (!session.allowedOperations.includes(event.operation)) {
+        return inert;
+      }
+      if (session.operation === event.operation) {
+        return inert;
+      }
 
       const intent =
         session.intent === null ? null : { ...session.intent, operation: event.operation };
@@ -461,7 +485,9 @@ export function dragSessionTransition(
         ? {
             state: "dropping",
             context,
-            effects: [{ type: "requestDrop", sessionId: session.sessionId, intent: session.intent }],
+            effects: [
+              { type: "requestDrop", sessionId: session.sessionId, intent: session.intent },
+            ],
           }
         : inert;
 
@@ -523,7 +549,9 @@ export function dragSessionTransition(
       return isActivePhase(phase) ? cancel(phase, session, "window-lost") : inert;
 
     case "HOST_TERMINAL": {
-      if (!isActivePhase(phase)) return inert;
+      if (!isActivePhase(phase)) {
+        return inert;
+      }
       const outcome = event.outcome;
 
       if (outcome.status === "cancelled") {
@@ -540,11 +568,19 @@ export function dragSessionTransition(
         );
       }
 
-      return terminal(phase, session, outcome, outcome.status === "rejected" ? "rejected" : "failed", "ended");
+      return terminal(
+        phase,
+        session,
+        outcome,
+        outcome.status === "rejected" ? "rejected" : "failed",
+        "ended",
+      );
     }
 
     case "RESET":
-      return isTerminalPhase(phase) ? { state: "idle", context: { session: null }, effects: [] } : inert;
+      return isTerminalPhase(phase)
+        ? { state: "idle", context: { session: null }, effects: [] }
+        : inert;
   }
 }
 
@@ -569,7 +605,9 @@ function outranks(candidate: DropTargetCandidate, best: DropTargetCandidate): bo
  * explicit priority among equal depth, then stable registration order. Returns
  * at most one intent — never several simultaneous drops.
  */
-export function resolveDropTarget(candidates: readonly DropTargetCandidate[]): DropIntent | null {
+export function resolveDropTarget(
+  candidates: ReadonlyArray<DropTargetCandidate>,
+): DropIntent | null {
   let best: DropTargetCandidate | null = null;
   let bestIntent: DropIntent | null = null;
 

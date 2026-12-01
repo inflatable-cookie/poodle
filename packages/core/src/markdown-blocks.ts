@@ -22,18 +22,18 @@
 export type MdInline =
   | { type: "text"; value: string }
   | { type: "code"; value: string }
-  | { type: "strong"; children: MdInline[] }
-  | { type: "em"; children: MdInline[] }
-  | { type: "del"; children: MdInline[] }
-  | { type: "link"; href: string; children: MdInline[] }
+  | { type: "strong"; children: Array<MdInline> }
+  | { type: "em"; children: Array<MdInline> }
+  | { type: "del"; children: Array<MdInline> }
+  | { type: "link"; href: string; children: Array<MdInline> }
   | { type: "break" };
 
 export type MdBlock =
-  | { type: "paragraph"; children: MdInline[] }
-  | { type: "heading"; level: 1 | 2 | 3 | 4 | 5 | 6; children: MdInline[] }
+  | { type: "paragraph"; children: Array<MdInline> }
+  | { type: "heading"; level: 1 | 2 | 3 | 4 | 5 | 6; children: Array<MdInline> }
   | { type: "code"; lang: string | null; value: string }
-  | { type: "list"; ordered: boolean; start: number; items: MdBlock[][] }
-  | { type: "blockquote"; children: MdBlock[] }
+  | { type: "list"; ordered: boolean; start: number; items: Array<Array<MdBlock>> }
+  | { type: "blockquote"; children: Array<MdBlock> }
   | { type: "rule" };
 
 /**
@@ -53,8 +53,8 @@ export interface MarkedToken {
   ordered?: boolean;
   start?: number | "";
   loose?: boolean;
-  items?: MarkedToken[];
-  tokens?: MarkedToken[];
+  items?: Array<MarkedToken>;
+  tokens?: Array<MarkedToken>;
 }
 
 const clampHeadingLevel = (depth: number | undefined): 1 | 2 | 3 | 4 | 5 | 6 => {
@@ -70,10 +70,12 @@ const clampHeadingLevel = (depth: number | undefined): 1 | 2 | 3 | 4 | 5 | 6 => 
  * parser classified part of it as raw HTML, and dropping content silently is
  * the worst available failure for a transcript.
  */
-export function inlineFromMarked(tokens: readonly MarkedToken[] | undefined): MdInline[] {
-  if (!tokens?.length) return [];
+export function inlineFromMarked(tokens: ReadonlyArray<MarkedToken> | undefined): Array<MdInline> {
+  if (!tokens?.length) {
+    return [];
+  }
 
-  const out: MdInline[] = [];
+  const out: Array<MdInline> = [];
 
   for (const token of tokens) {
     switch (token.type) {
@@ -125,10 +127,12 @@ export function inlineFromMarked(tokens: readonly MarkedToken[] | undefined): Md
 }
 
 /** Normalise `marked.lexer()` output into the shared block model. */
-export function blocksFromMarked(tokens: readonly MarkedToken[] | undefined): MdBlock[] {
-  if (!tokens?.length) return [];
+export function blocksFromMarked(tokens: ReadonlyArray<MarkedToken> | undefined): Array<MdBlock> {
+  if (!tokens?.length) {
+    return [];
+  }
 
-  const out: MdBlock[] = [];
+  const out: Array<MdBlock> = [];
 
   for (const token of tokens) {
     switch (token.type) {
@@ -197,8 +201,8 @@ export function blocksFromMarked(tokens: readonly MarkedToken[] | undefined): Md
  * needs to know code was there; skipping it would make an answer that is mostly
  * a snippet read as almost empty.
  */
-export function markdownPlainText(blocks: readonly MdBlock[]): string {
-  const inlineText = (nodes: readonly MdInline[]): string =>
+export function markdownPlainText(blocks: ReadonlyArray<MdBlock>): string {
+  const inlineText = (nodes: ReadonlyArray<MdInline>): string =>
     nodes
       .map((node) => {
         switch (node.type) {
@@ -213,7 +217,7 @@ export function markdownPlainText(blocks: readonly MdBlock[]): string {
       })
       .join("");
 
-  const blockText = (list: readonly MdBlock[]): string[] =>
+  const blockText = (list: ReadonlyArray<MdBlock>): Array<string> =>
     list.flatMap((block) => {
       switch (block.type) {
         case "paragraph":

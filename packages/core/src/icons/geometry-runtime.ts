@@ -8,22 +8,20 @@
  * Not a public IconMorph. Candidate geometry is fixture input only.
  */
 
-import {
-  MOTION_DURATION_MS,
-  motionKey,
-  type MotionInterruption,
-  type MotionPolicy,
-} from "../motion-policy";
+import { MOTION_DURATION_MS, motionKey } from "../motion-policy";
+import type { MotionInterruption, MotionPolicy } from "../motion-policy";
 import {
   ICON_GEOMETRY_NORMALIZER_VERSION,
   ICON_GEOMETRY_SAMPLE_COUNT,
   ICON_GEOMETRY_SCHEMA_VERSION,
   reserveFrameForPlan,
   writeFrameAt,
-  type GeometryFrameBuffer,
-  type GeometrySegment,
-  type NormalizedIconGeometry,
-  type PlannedIconGeometryPair,
+} from "./geometry";
+import type {
+  GeometryFrameBuffer,
+  GeometrySegment,
+  NormalizedIconGeometry,
+  PlannedIconGeometryPair,
 } from "./geometry";
 import { ICON_GEOMETRY_REGISTRY } from "./morph-pairs.generated";
 
@@ -76,9 +74,7 @@ export type IconGeometryClockTiming = {
   durationMs: number;
 };
 
-export function createIconGeometryRuntime(
-  policy: MotionPolicy = "full",
-): IconGeometryRuntime {
+export function createIconGeometryRuntime(policy: MotionPolicy = "full"): IconGeometryRuntime {
   return {
     policy,
     owner: null,
@@ -98,11 +94,13 @@ export function iconGeometryClockTiming(
   key: string,
 ): IconGeometryClockTiming | null {
   const clock = runtime.clock;
-  if (!clock || clock.key !== key) return null;
+  if (!clock || clock.key !== key) {
+    return null;
+  }
   return { progress: clock.progress, durationMs: clock.durationMs };
 }
 
-export function candidateFixtureIds(): readonly string[] {
+export function candidateFixtureIds(): ReadonlyArray<string> {
   return ICON_GEOMETRY_REGISTRY.pairs
     .filter((pair) => pair.status === "candidate")
     .map((pair) => pair.id);
@@ -110,7 +108,13 @@ export function candidateFixtureIds(): readonly string[] {
 
 export function plannedCandidateFixture(pairId: string): PlannedIconGeometryPair | null {
   const record = ICON_GEOMETRY_REGISTRY.pairs.find((pair) => pair.id === pairId);
-  if (!record || record.status !== "candidate" || !record.geometryLeft || !record.geometryRight || !record.plan) {
+  if (
+    !record ||
+    record.status !== "candidate" ||
+    !record.geometryLeft ||
+    !record.geometryRight ||
+    !record.plan
+  ) {
     return null;
   }
   return {
@@ -284,7 +288,7 @@ export function completeIconGeometry(
 export function setIconGeometryPolicy(
   runtime: IconGeometryRuntime,
   policy: MotionPolicy,
-): GeometryRuntimeDecision[] {
+): Array<GeometryRuntimeDecision> {
   runtime.policy = policy;
   const clock = runtime.clock;
   if (!clock) {
@@ -314,14 +318,14 @@ export function setIconGeometryPolicy(
 export function abortIconGeometry(
   runtime: IconGeometryRuntime,
   key?: string,
-): GeometryRuntimeDecision[] {
+): Array<GeometryRuntimeDecision> {
   return cancelClock(runtime, key, "endpoint");
 }
 
 export function teardownIconGeometry(
   runtime: IconGeometryRuntime,
   key?: string,
-): GeometryRuntimeDecision[] {
+): Array<GeometryRuntimeDecision> {
   const decisions = cancelClock(runtime, key, "none");
   if (!key || runtime.clock === null) {
     clearRuntime(runtime);
@@ -336,15 +340,16 @@ export function startIconGeometryFrameLoop(
   onFrame: () => void,
 ): () => void {
   const timing = iconGeometryClockTiming(runtime, key);
-  if (!timing) return () => {};
+  if (!timing) {
+    return () => {};
+  }
   const started = performance.now();
   const initialProgress = timing.progress;
   const remainingDuration = timing.durationMs * (1 - initialProgress);
   let handle = 0;
   const tick = (now: number) => {
-    const elapsedProgress = remainingDuration <= 0
-      ? 1
-      : Math.min(1, (now - started) / remainingDuration);
+    const elapsedProgress =
+      remainingDuration <= 0 ? 1 : Math.min(1, (now - started) / remainingDuration);
     const progress = initialProgress + (1 - initialProgress) * elapsedProgress;
     sampleIconGeometry(runtime, key, progress);
     onFrame();
@@ -389,7 +394,7 @@ function cancelClock(
   runtime: IconGeometryRuntime,
   key: string | undefined,
   remnant: "endpoint" | "none",
-): GeometryRuntimeDecision[] {
+): Array<GeometryRuntimeDecision> {
   const clock = runtime.clock;
   if (!clock || (key && clock.key !== key)) {
     return [];
@@ -422,28 +427,26 @@ function clearRuntime(runtime: IconGeometryRuntime): void {
 
 type GeneratedContour = {
   readonly closed: boolean;
-  readonly segments?: readonly (readonly [number, number, number, number, boolean])[];
-  readonly points?: readonly (readonly [number, number])[];
+  readonly segments?: ReadonlyArray<readonly [number, number, number, number, boolean]>;
+  readonly points?: ReadonlyArray<readonly [number, number]>;
 };
 
 type GeneratedGeometry = {
   readonly schemaVersion: 1;
   readonly normalizerVersion: "1.0.0";
-  readonly canonical: { readonly contours: readonly GeneratedContour[] };
-  readonly sampled: { readonly contours: readonly GeneratedContour[] };
+  readonly canonical: { readonly contours: ReadonlyArray<GeneratedContour> };
+  readonly sampled: { readonly contours: ReadonlyArray<GeneratedContour> };
 };
 
 function inflateGeneratedGeometry(geometry: GeneratedGeometry): NormalizedIconGeometry {
   const canonicalContours = geometry.canonical.contours.map((contour) => ({
     closed: contour.closed,
-    segments: (contour.segments ?? []).map(
-      (segment): GeometrySegment => ({
-        kind: "line",
-        start: [segment[0], segment[1]],
-        end: [segment[2], segment[3]],
-        closing: segment[4],
-      }),
-    ),
+    segments: (contour.segments ?? []).map((segment): GeometrySegment => ({
+      kind: "line",
+      start: [segment[0], segment[1]],
+      end: [segment[2], segment[3]],
+      closing: segment[4],
+    })),
   }));
   const sampledContours = geometry.sampled.contours.map((contour) => ({
     closed: contour.closed,

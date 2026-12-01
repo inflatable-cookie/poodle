@@ -15,7 +15,7 @@ export type PickerFilterOption = {
 export type PickerFilterConfig = {
   key: string;
   label: string;
-  options: PickerFilterOption[];
+  options: Array<PickerFilterOption>;
   includeAll?: boolean;
   allLabel?: string;
 };
@@ -30,21 +30,21 @@ export type DrillDownContext = Record<string, string>;
 export type DrillDownSearchFn = (
   query: string,
   context: DrillDownContext,
-) => DrillDownItem[] | Promise<DrillDownItem[]>;
+) => Array<DrillDownItem> | Promise<Array<DrillDownItem>>;
 
 export type DrillDownLevel = {
   key: string;
   label: string;
-  items: DrillDownItem[] | DrillDownSearchFn;
+  items: Array<DrillDownItem> | DrillDownSearchFn;
   searchPlaceholder?: string;
 };
 
 export type DrillDownItemsFn = (
   query: string,
   context: DrillDownContext,
-) => PickerItem[] | Promise<PickerItem[]>;
+) => Array<PickerItem> | Promise<Array<PickerItem>>;
 
 export type DrillDownConfig = {
-  levels: DrillDownLevel[];
+  levels: Array<DrillDownLevel>;
   finalItems?: DrillDownItemsFn;
 };

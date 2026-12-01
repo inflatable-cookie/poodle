@@ -10,64 +10,65 @@
  */
 
 import { collectScrollParents } from "./anchor";
-import {
-  createCrossWindowDataTransferAdapter,
-  type CrossWindowDataTransferAdapter,
-} from "./cross-window-data-transfer";
-import {
-  isCrossWindowDragReceipt,
-  sameCrossWindowDragReceipt,
-  type CrossWindowDragProjection,
-  type CrossWindowDragReceipt,
-  type CrossWindowDragSourceBridge,
-  type CrossWindowDragTargetBridge,
-  type CrossWindowDragTargetEvent,
-  type CrossWindowDragTransport,
+import { createCrossWindowDataTransferAdapter } from "./cross-window-data-transfer";
+import type { CrossWindowDataTransferAdapter } from "./cross-window-data-transfer";
+import { isCrossWindowDragReceipt, sameCrossWindowDragReceipt } from "../cross-window-drag";
+import type {
+  CrossWindowDragProjection,
+  CrossWindowDragReceipt,
+  CrossWindowDragSourceBridge,
+  CrossWindowDragTargetBridge,
+  CrossWindowDragTargetEvent,
+  CrossWindowDragTransport,
 } from "../cross-window-drag";
 import {
   canExportAnything,
   validateFileExport,
   validateInboundFiles,
   INBOUND_FILE_SUBJECT_KIND,
-  type DragExportBridge,
-  type DragExportSnapshot,
-  type DragExportState,
-  type DragExportTerminal,
-  type InboundFileBatch,
-  type InboundFileConstraints,
-  type InboundFileEvent,
-  type InboundFileDomBridge,
-  type InboundFileHostBridge,
-  type InboundFileOutcome,
-  type PreparedFileExport,
 } from "../external-file-drag";
-import {
-  resolveAutoScroll,
-  type AutoScrollCandidate,
-  type AutoScrollMetrics,
-  type AutoScrollRect,
+import type {
+  DragExportBridge,
+  DragExportSnapshot,
+  DragExportState,
+  DragExportTerminal,
+  InboundFileBatch,
+  InboundFileConstraints,
+  InboundFileEvent,
+  InboundFileDomBridge,
+  InboundFileHostBridge,
+  InboundFileOutcome,
+  PreparedFileExport,
+} from "../external-file-drag";
+import { resolveAutoScroll } from "./drag-drop-auto-scroll";
+import type {
+  AutoScrollCandidate,
+  AutoScrollMetrics,
+  AutoScrollRect,
 } from "./drag-drop-auto-scroll";
 import {
   asDropResolveResult,
   dragSessionTransition,
   dropCommitDestination,
   resolveDropTarget,
-  type DragAnnouncementKind,
-  type DragCancelReason,
-  type DragDropCommitResult,
-  type DragOperation,
-  type DragSession,
-  type DragSessionContext,
-  type DragSessionEffect,
-  type DragSessionEvent,
-  type DragSessionPhase,
-  type DragSubject,
-  type DragTerminalOutcome,
-  type DropEligibility,
-  type DropIntent,
-  type DropPosition,
-  type DropTargetCandidate,
-  type ResolvedDropPosition,
+} from "../drag-drop";
+import type {
+  DragAnnouncementKind,
+  DragCancelReason,
+  DragDropCommitResult,
+  DragOperation,
+  DragSession,
+  DragSessionContext,
+  DragSessionEffect,
+  DragSessionEvent,
+  DragSessionPhase,
+  DragSubject,
+  DragTerminalOutcome,
+  DropEligibility,
+  DropIntent,
+  DropPosition,
+  DropTargetCandidate,
+  ResolvedDropPosition,
 } from "../drag-drop";
 
 export type { DragDropCommitResult, ResolvedDropPosition };
@@ -106,7 +107,7 @@ export interface DragPositionResolverInput {
 export interface DragSourceRegistration {
   readonly sourceId: string;
   readonly subject: DragSubject;
-  readonly allowedOperations: readonly DragOperation[];
+  readonly allowedOperations: ReadonlyArray<DragOperation>;
   readonly operation?: DragOperation;
   readonly disabled?: boolean;
   readonly label: string;
@@ -161,7 +162,7 @@ export interface DragSourceRegistration {
 
 export interface DropTargetRegistration {
   readonly targetId: string;
-  readonly acceptedKinds: readonly string[];
+  readonly acceptedKinds: ReadonlyArray<string>;
   readonly disabled?: boolean;
   readonly priority?: number;
   readonly label: string;
@@ -208,7 +209,7 @@ export interface KeyboardPositionResolverInput {
 
 export interface KeyboardDropTargetRegistration {
   readonly targetId: string;
-  readonly acceptedKinds: readonly string[];
+  readonly acceptedKinds: ReadonlyArray<string>;
   readonly disabled?: boolean;
   readonly priority?: number;
   readonly label: string;
@@ -424,7 +425,9 @@ function defaultSessionId(): string {
 }
 
 function asInputKind(pointerType: string): DragInputKind {
-  if (pointerType === "touch" || pointerType === "pen") return pointerType;
+  if (pointerType === "touch" || pointerType === "pen") {
+    return pointerType;
+  }
   return "mouse";
 }
 
@@ -449,13 +452,17 @@ function containsPoint(rect: CachedRect, x: number, y: number): boolean {
   return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 }
 
-function eventPath(event: Event): EventTarget[] {
-  const path: EventTarget[] = [];
+function eventPath(event: Event): Array<EventTarget> {
+  const path: Array<EventTarget> = [];
   if (typeof event.composedPath === "function") {
     for (const node of event.composedPath()) {
-      if (node !== undefined) path.push(node);
+      if (node !== undefined) {
+        path.push(node);
+      }
     }
-    if (path.length > 0) return path;
+    if (path.length > 0) {
+      return path;
+    }
   }
 
   let node: Node | null = event.target as Node | null;
@@ -471,11 +478,21 @@ function isDisabled(element: Element): boolean {
 }
 
 function freezeSnapshot(snapshot: DragDropSnapshot): DragDropSnapshot {
-  if (snapshot.session) Object.freeze(snapshot.session);
-  if (snapshot.pointer) Object.freeze(snapshot.pointer);
-  if (snapshot.preview) Object.freeze(snapshot.preview);
-  if (snapshot.fileExport) Object.freeze(snapshot.fileExport);
-  if (snapshot.inboundFiles) Object.freeze(snapshot.inboundFiles);
+  if (snapshot.session) {
+    Object.freeze(snapshot.session);
+  }
+  if (snapshot.pointer) {
+    Object.freeze(snapshot.pointer);
+  }
+  if (snapshot.preview) {
+    Object.freeze(snapshot.preview);
+  }
+  if (snapshot.fileExport) {
+    Object.freeze(snapshot.fileExport);
+  }
+  if (snapshot.inboundFiles) {
+    Object.freeze(snapshot.inboundFiles);
+  }
   return Object.freeze(snapshot);
 }
 
@@ -484,7 +501,9 @@ function emptySnapshot(phase: DragSessionPhase, session: DragSession | null): Dr
     fileExport: null,
     inboundFiles: null,
     phase,
-    session: session ? Object.freeze({ ...session, allowedOperations: [...session.allowedOperations] }) : null,
+    session: session
+      ? Object.freeze({ ...session, allowedOperations: [...session.allowedOperations] })
+      : null,
     inputKind: null,
     pointer: null,
     sourceId: session?.sourceId ?? null,
@@ -556,7 +575,9 @@ function isFocusableHost(element: Element): element is HTMLElement | SVGElement 
 }
 
 function focusHost(element: Element): void {
-  if (isFocusableHost(element)) element.focus();
+  if (isFocusableHost(element)) {
+    element.focus();
+  }
 }
 
 function canPointerCapture(element: Element): boolean {
@@ -564,11 +585,12 @@ function canPointerCapture(element: Element): boolean {
 }
 
 const NO_DRAG_ATTR = "data-poodle-no-drag";
-const INTERACTIVE_SELECTOR =
-  `button, input, textarea, select, a[href], [role='button'], [role='slider'], [contenteditable]:not([contenteditable='false']), [${NO_DRAG_ATTR}]`;
+const INTERACTIVE_SELECTOR = `button, input, textarea, select, a[href], [role='button'], [role='slider'], [contenteditable]:not([contenteditable='false']), [${NO_DRAG_ATTR}]`;
 
 function resolveHandle(element: Element, handle: Element | string | undefined): Element {
-  if (handle === undefined) return element;
+  if (handle === undefined) {
+    return element;
+  }
   if (typeof handle === "string") {
     return (element as Element).querySelector(handle) ?? element;
   }
@@ -576,7 +598,9 @@ function resolveHandle(element: Element, handle: Element | string | undefined): 
 }
 
 function interactiveHost(target: EventTarget | null): Element | null {
-  if (!(target instanceof Element)) return null;
+  if (!(target instanceof Element)) {
+    return null;
+  }
   return target.closest(INTERACTIVE_SELECTOR);
 }
 
@@ -584,23 +608,36 @@ const SCROLL_OVERFLOW = /(auto|scroll|overlay)/;
 
 function hitElementFromPoint(doc: Document, x: number, y: number): Element | null {
   const stack =
-    typeof doc.elementsFromPoint === "function" ? doc.elementsFromPoint(x, y) : [doc.elementFromPoint(x, y)];
+    typeof doc.elementsFromPoint === "function"
+      ? doc.elementsFromPoint(x, y)
+      : [doc.elementFromPoint(x, y)];
   for (const node of stack) {
-    if (!(node instanceof Element)) continue;
-    if (node.classList.contains("poodle-drag-overlay") || node.classList.contains("poodle-drag-preview")) {
+    if (!(node instanceof Element)) {
+      continue;
+    }
+    if (
+      node.classList.contains("poodle-drag-overlay") ||
+      node.classList.contains("poodle-drag-preview")
+    ) {
       continue;
     }
     const style = node.ownerDocument.defaultView?.getComputedStyle(node);
-    if (style?.pointerEvents === "none") continue;
+    if (style?.pointerEvents === "none") {
+      continue;
+    }
     return node;
   }
   return null;
 }
 
 function isScrollOwner(element: Element): element is HTMLElement {
-  if (!(element instanceof HTMLElement)) return false;
+  if (!(element instanceof HTMLElement)) {
+    return false;
+  }
   const style = element.ownerDocument.defaultView?.getComputedStyle(element);
-  if (!style) return false;
+  if (!style) {
+    return false;
+  }
   return SCROLL_OVERFLOW.test(`${style.overflowY} ${style.overflowX} ${style.overflow}`);
 }
 
@@ -702,9 +739,11 @@ interface CrossWindowTargetTransaction {
   committing: boolean;
 }
 
-export function createDragDropController(options: DragDropControllerOptions = {}): DragDropController {
+export function createDragDropController(
+  options: DragDropControllerOptions = {},
+): DragDropController {
   const createSessionId = options.createSessionId ?? defaultSessionId;
-  let describeAnnouncement = options.describeAnnouncement;
+  const describeAnnouncement = options.describeAnnouncement;
   const crossWindowTargetBridge = options.crossWindowTargetBridge;
   const inboundFileBridge = options.inboundFileBridge;
   /**
@@ -789,8 +828,11 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   let exportState: DragExportState = "idle";
   let exportSourceId: string | null = null;
   let exportReason: string | null = null;
-  let exportDetail: { form: PreparedFileExport["form"]; fileCount: number; displayName: string | null } | null =
-    null;
+  let exportDetail: {
+    form: PreparedFileExport["form"];
+    fileCount: number;
+    displayName: string | null;
+  } | null = null;
 
   let inbound: InboundFileTransaction | null = null;
   /**
@@ -816,7 +858,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   let inboundUnsubscribe: (() => void) | null = null;
   let inboundDisconnect: (() => void) | null = null;
 
-  const documentListeners: Array<[string, EventListener, AddEventListenerOptions | boolean | undefined]> = [];
+  const documentListeners: Array<
+    [string, EventListener, AddEventListenerOptions | boolean | undefined]
+  > = [];
   let resizeObserver: ResizeObserver | null = null;
   let restoredRootUserSelect: { value: string; priority: string } | undefined;
   let restoredRootWebkitUserSelect: { value: string; priority: string } | undefined;
@@ -856,7 +900,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function notify(): void {
     snapshot = buildSnapshot();
-    for (const listener of listeners) listener();
+    for (const listener of listeners) {
+      listener();
+    }
   }
 
   function currentSource(): SourceEntry | undefined {
@@ -871,17 +917,25 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function measure(element: Element): CachedRect {
     const cached = rects.get(element);
-    if (!layoutDirty && cached) return cached;
+    if (!layoutDirty && cached) {
+      return cached;
+    }
     const next = copyRect(element.getBoundingClientRect());
     rects.set(element, next);
     return next;
   }
 
   function refreshLayout(): void {
-    if (!layoutDirty) return;
+    if (!layoutDirty) {
+      return;
+    }
     rects.clear();
-    for (const source of sources.values()) measure(source.element);
-    for (const target of targets.values()) measure(target.element);
+    for (const source of sources.values()) {
+      measure(source.element);
+    }
+    for (const target of targets.values()) {
+      measure(target.element);
+    }
     layoutDirty = false;
   }
 
@@ -889,7 +943,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     let depth = 0;
     let current: Element | null = element.parentElement;
     while (current) {
-      if (targetsByElement.has(current)) depth += 1;
+      if (targetsByElement.has(current)) {
+        depth += 1;
+      }
       current = current.parentElement;
     }
     return depth;
@@ -898,10 +954,14 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   function projectAttributes(): void {
     const session = context.session;
     const activeSourceId = session?.sourceId ?? null;
-    const acceptedId = phase === "dragging" || phase === "dropping" ? session?.intent?.targetId ?? null : null;
+    const acceptedId =
+      phase === "dragging" || phase === "dropping" ? (session?.intent?.targetId ?? null) : null;
 
     for (const [id, source] of sources) {
-      if (activeSourceId === id && (phase === "preparing" || phase === "armed" || phase === "dragging" || phase === "dropping")) {
+      if (
+        activeSourceId === id &&
+        (phase === "preparing" || phase === "armed" || phase === "dragging" || phase === "dropping")
+      ) {
         source.element.setAttribute(SOURCE_ATTR, phase);
       } else {
         source.element.removeAttribute(SOURCE_ATTR);
@@ -913,8 +973,11 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       if (acceptedId === id) {
         target.element.setAttribute(TARGET_ATTR, "accepted");
         const position = session?.intent?.position;
-        if (position !== undefined) target.element.setAttribute(POSITION_ATTR, position);
-        else target.element.removeAttribute(POSITION_ATTR);
+        if (position !== undefined) {
+          target.element.setAttribute(POSITION_ATTR, position);
+        } else {
+          target.element.removeAttribute(POSITION_ATTR);
+        }
       } else if (rejectedTargetId === id) {
         target.element.setAttribute(TARGET_ATTR, "rejected");
         target.element.removeAttribute(POSITION_ATTR);
@@ -957,8 +1020,11 @@ export function createDragDropController(options: DragDropControllerOptions = {}
         : null;
 
     let targetPosture: DragDropTargetPosture = null;
-    if (dragging && session?.intent) targetPosture = "accepted";
-    else if (dragging && rejectedTargetId) targetPosture = "rejected";
+    if (dragging && session?.intent) {
+      targetPosture = "accepted";
+    } else if (dragging && rejectedTargetId) {
+      targetPosture = "rejected";
+    }
 
     return freezeSnapshot({
       phase,
@@ -991,7 +1057,10 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     const source = session ? sources.get(session.sourceId) : undefined;
     const target = commit ? targetForAnnouncement(commit.targetId) : undefined;
     const reason =
-      outcome && (outcome.status === "rejected" || outcome.status === "failed" || outcome.status === "cancelled")
+      outcome &&
+      (outcome.status === "rejected" ||
+        outcome.status === "failed" ||
+        outcome.status === "cancelled")
         ? "reason" in outcome
           ? outcome.reason
           : undefined
@@ -1000,7 +1069,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     const event: DragAnnouncementEvent = {
       kind,
       exportState:
-        fileExport !== null && session?.sessionId === fileExport.sessionId ? exportState : undefined,
+        fileExport !== null && session?.sessionId === fileExport.sessionId
+          ? exportState
+          : undefined,
       sourceLabel:
         source?.registration.label ?? externalSourceLabel ?? session?.subject.id ?? "item",
       targetLabel: target?.registration.label,
@@ -1009,18 +1080,21 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       reason,
     };
 
-    const throttle =
-      inputKind !== "keyboard" && (kind === "intentChanged" || kind === "rejected");
+    const throttle = inputKind !== "keyboard" && (kind === "intentChanged" || kind === "rejected");
     if (throttle) {
       pendingIntentAnnouncement = event;
       const now = Date.now();
       const wait = Math.max(0, ANNOUNCE_THROTTLE_MS - (now - lastAnnounceAt));
-      if (announceTimer !== null) return;
+      if (announceTimer !== null) {
+        return;
+      }
       announceTimer = setTimeout(() => {
         announceTimer = null;
         const pending = pendingIntentAnnouncement;
         pendingIntentAnnouncement = null;
-        if (pending) publishAnnouncement(pending);
+        if (pending) {
+          publishAnnouncement(pending);
+        }
       }, wait);
       return;
     }
@@ -1039,35 +1113,47 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     // session begins and held for its whole life: a throttled intent and a
     // terminal that arrives after the session is cleared must answer the same
     // way as the pickup did.
-    if (sessionOwnsAnnouncements) return;
+    if (sessionOwnsAnnouncements) {
+      return;
+    }
     const text = describeAnnouncement ? describeAnnouncement(event) : defaultAnnouncement(event);
-    if (text === null) return;
+    if (text === null) {
+      return;
+    }
     announcement = text;
     lastAnnounceAt = Date.now();
     notify();
   }
 
   function dispatch(event: DragSessionEvent): void {
-    if (destroyed) return;
+    if (destroyed) {
+      return;
+    }
 
-    const queue: DragSessionEvent[] = [event];
+    const queue: Array<DragSessionEvent> = [event];
     let changed = false;
 
     while (queue.length > 0) {
       const next = queue.shift();
-      if (next === undefined) break;
+      if (next === undefined) {
+        break;
+      }
 
       const result = dragSessionTransition(phase, context, next);
       const inert =
         result.state === phase && result.context === context && result.effects.length === 0;
-      if (inert) continue;
+      if (inert) {
+        continue;
+      }
 
       phase = result.state;
       context = result.context;
       changed = true;
 
       for (const effect of result.effects) {
-        for (const follow of runEffect(effect)) queue.push(follow);
+        for (const follow of runEffect(effect)) {
+          queue.push(follow);
+        }
       }
 
       if (phase === "ended" || phase === "cancelled") {
@@ -1091,7 +1177,7 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
   }
 
-  function runEffect(effect: DragSessionEffect): DragSessionEvent[] {
+  function runEffect(effect: DragSessionEffect): Array<DragSessionEvent> {
     switch (effect.type) {
       case "prepareSession": {
         // An incoming host projection has no local source to prepare — the
@@ -1125,7 +1211,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       case "emitDragStart": {
         const source = sources.get(effect.sourceId);
         const session = context.session;
-        if (source && session) source.registration.onDragStart?.(session);
+        if (source && session) {
+          source.registration.onDragStart?.(session);
+        }
         return [];
       }
 
@@ -1174,7 +1262,6 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
   }
 
-
   // ── Cross-window host bridge ───────────────────────────────────────────
 
   /**
@@ -1188,8 +1275,12 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    * transport's immediate preparation and stays a perfectly good local drag.
    */
   function crossWindowCarries(bridge: CrossWindowDragSourceBridge, kind: DragInputKind): boolean {
-    if (kind === "keyboard") return bridge.capabilities.keyboardTargetPicker;
-    if (kind === "touch") return bridge.capabilities.touch;
+    if (kind === "keyboard") {
+      return bridge.capabilities.keyboardTargetPicker;
+    }
+    if (kind === "touch") {
+      return bridge.capabilities.touch;
+    }
     return bridge.capabilities.pointer;
   }
 
@@ -1203,13 +1294,20 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    * not have; keyboard has no pointer at all.
    */
   function crossWindowTransport(kind: DragInputKind): CrossWindowDragTransport {
-    if (kind === "keyboard") return "keyboard-picker";
-    if (kind === "touch") return "window-capture";
+    if (kind === "keyboard") {
+      return "keyboard-picker";
+    }
+    if (kind === "touch") {
+      return "window-capture";
+    }
     return "data-transfer";
   }
 
   /** Mouse and pen hand the gesture to the browser rather than to the sensor. */
-  function crossWindowUsesNativeDrag(bridge: CrossWindowDragSourceBridge, kind: DragInputKind): boolean {
+  function crossWindowUsesNativeDrag(
+    bridge: CrossWindowDragSourceBridge,
+    kind: DragInputKind,
+  ): boolean {
     return (kind === "mouse" || kind === "pen") && bridge.capabilities.pointer;
   }
 
@@ -1243,7 +1341,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   }
 
   function gestureCanContinueLocally(sessionId: string): boolean {
-    if (!gesture || gesture.sessionId !== sessionId || gesture.activated) return false;
+    if (!gesture || gesture.sessionId !== sessionId || gesture.activated) {
+      return false;
+    }
     const source = sources.get(gesture.sourceId);
     return source !== undefined && !source.registration.disabled && source.element.isConnected;
   }
@@ -1253,14 +1353,22 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    * than waiting for another pointer move that may never come.
    */
   function activatePendingGesture(sessionId: string): void {
-    if (gesture?.sessionId !== sessionId || !gesture.thresholdReached || currentPhase() !== "armed") {
+    if (
+      gesture?.sessionId !== sessionId ||
+      !gesture.thresholdReached ||
+      currentPhase() !== "armed"
+    ) {
       return;
     }
     const source = sources.get(gesture.sourceId);
-    if (!source) return;
+    if (!source) {
+      return;
+    }
     const handle = resolveHandle(source.element, source.registration.handle);
     activate(sessionId, handle, gesture.pointerId);
-    if (gesture) hitTest(gesture.x, gesture.y);
+    if (gesture) {
+      hitTest(gesture.x, gesture.y);
+    }
   }
 
   /**
@@ -1335,12 +1443,16 @@ export function createDragDropController(options: DragDropControllerOptions = {}
         transaction.receipt = receipt;
         // Armed: only now may the element advertise the browser's own drag.
         const advertised = sources.get(transaction.sourceId);
-        if (advertised) applySourceDom(advertised);
+        if (advertised) {
+          applySourceDom(advertised);
+        }
         dispatch({ type: "PREPARED", sessionId });
         activatePendingGesture(sessionId);
       },
       () => {
-        if (crossWindowSource !== transaction || abort.signal.aborted) return;
+        if (crossWindowSource !== transaction || abort.signal.aborted) {
+          return;
+        }
         endExternalPreparation(sessionId, "PREPARE_FAILED");
       },
     );
@@ -1356,14 +1468,20 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    */
   function startCrossWindowTransport(sessionId: string, transport: CrossWindowDragTransport): void {
     const transaction = crossWindowSource;
-    if (!transaction || transaction.sessionId !== sessionId) return;
-    if (transaction.stopTerminal !== null || transaction.receipt === null) return;
+    if (!transaction || transaction.sessionId !== sessionId) {
+      return;
+    }
+    if (transaction.stopTerminal !== null || transaction.receipt === null) {
+      return;
+    }
 
     transaction.transport = transport;
     const receipt = transaction.receipt;
     try {
       transaction.stopTerminal = transaction.bridge.start(receipt, transport, (outcome) => {
-        if (crossWindowSource !== transaction || transaction.settled) return;
+        if (crossWindowSource !== transaction || transaction.settled) {
+          return;
+        }
         transaction.settled = true;
         dispatch({ type: "HOST_TERMINAL", sessionId, outcome });
       });
@@ -1382,13 +1500,19 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    */
   function releaseCrossWindowSource(reason: DragCancelReason): void {
     const transaction = crossWindowSource;
-    if (!transaction) return;
+    if (!transaction) {
+      return;
+    }
     crossWindowSource = null;
     nativeDragSessionId = null;
     const advertised = sources.get(transaction.sourceId);
-    if (advertised) applySourceDom(advertised);
+    if (advertised) {
+      applySourceDom(advertised);
+    }
 
-    if (!transaction.abort.signal.aborted) transaction.abort.abort(reason);
+    if (!transaction.abort.signal.aborted) {
+      transaction.abort.abort(reason);
+    }
 
     const stop = transaction.stopTerminal;
     transaction.stopTerminal = null;
@@ -1408,8 +1532,12 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   /** Release whichever outgoing host transaction this session holds. */
   function releaseSourceTransaction(sessionId: string, reason: DragCancelReason): void {
-    if (crossWindowSource?.sessionId === sessionId) releaseCrossWindowSource(reason);
-    if (fileExport?.sessionId === sessionId) releaseFileExport(reason);
+    if (crossWindowSource?.sessionId === sessionId) {
+      releaseCrossWindowSource(reason);
+    }
+    if (fileExport?.sessionId === sessionId) {
+      releaseFileExport(reason);
+    }
   }
 
   /** The cancel reason to hand the host, taken from the terminal that ran. */
@@ -1419,9 +1547,13 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function releaseCrossWindowTarget(): void {
     const transaction = crossWindowTarget;
-    if (!transaction) return;
+    if (!transaction) {
+      return;
+    }
     crossWindowTarget = null;
-    if (!transaction.abort.signal.aborted) transaction.abort.abort();
+    if (!transaction.abort.signal.aborted) {
+      transaction.abort.abort();
+    }
   }
 
   // ── Native file drag-out ───────────────────────────────────────────────
@@ -1444,7 +1576,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     exportState = state;
     exportReason = reason;
     const entry = exportSourceId === null ? undefined : sources.get(exportSourceId);
-    if (entry) applySourceDom(entry);
+    if (entry) {
+      applySourceDom(entry);
+    }
     notify();
   }
 
@@ -1507,7 +1641,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
         if (fileExport !== transaction || abort.signal.aborted) {
           // The host still made something for a session that is gone. Hand it
           // back; it is not Poodle's to keep and not Poodle's to delete.
-          if (prepared) returnPreparedExport(bridge, prepared, "superseded");
+          if (prepared) {
+            returnPreparedExport(bridge, prepared, "superseded");
+          }
           return;
         }
         if (prepared === null) {
@@ -1535,12 +1671,16 @@ export function createDragDropController(options: DragDropControllerOptions = {}
         setExportState("armed");
         // Armed: only now may the element advertise a native drag.
         const advertised = sources.get(transaction.sourceId);
-        if (advertised) applySourceDom(advertised);
+        if (advertised) {
+          applySourceDom(advertised);
+        }
         dispatch({ type: "PREPARED", sessionId });
         activatePendingGesture(sessionId);
       },
       (error: unknown) => {
-        if (fileExport !== transaction || abort.signal.aborted) return;
+        if (fileExport !== transaction || abort.signal.aborted) {
+          return;
+        }
         setExportState("failed", error instanceof Error ? error.message : String(error));
         endExternalPreparation(sessionId, "PREPARE_FAILED");
       },
@@ -1576,8 +1716,12 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    */
   function startFileExport(sessionId: string): void {
     const transaction = fileExport;
-    if (!transaction || transaction.sessionId !== sessionId) return;
-    if (transaction.stopTerminal !== null || transaction.prepared === null) return;
+    if (!transaction || transaction.sessionId !== sessionId) {
+      return;
+    }
+    if (transaction.stopTerminal !== null || transaction.prepared === null) {
+      return;
+    }
 
     const prepared = transaction.prepared;
     setExportState("dragging");
@@ -1585,7 +1729,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     let stop: (() => void) | null = null;
     try {
       stop = transaction.bridge.start(prepared, (terminal) => {
-        if (fileExport !== transaction || transaction.settled) return;
+        if (fileExport !== transaction || transaction.settled) {
+          return;
+        }
         transaction.settled = true;
         applyExportTerminal(sessionId, terminal);
       });
@@ -1646,7 +1792,10 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     dispatch({
       type: "HOST_TERMINAL",
       sessionId,
-      outcome: terminal.reason === undefined ? { status: "failed" } : { status: "failed", reason: terminal.reason },
+      outcome:
+        terminal.reason === undefined
+          ? { status: "failed" }
+          : { status: "failed", reason: terminal.reason },
     });
   }
 
@@ -1660,12 +1809,18 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    */
   function releaseFileExport(reason: DragCancelReason): void {
     const transaction = fileExport;
-    if (!transaction) return;
+    if (!transaction) {
+      return;
+    }
     fileExport = null;
     const advertised = sources.get(transaction.sourceId);
-    if (advertised) applySourceDom(advertised);
+    if (advertised) {
+      applySourceDom(advertised);
+    }
 
-    if (!transaction.abort.signal.aborted) transaction.abort.abort(reason);
+    if (!transaction.abort.signal.aborted) {
+      transaction.abort.abort(reason);
+    }
 
     const stop = transaction.stopTerminal;
     transaction.stopTerminal = null;
@@ -1682,10 +1837,11 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       // A failure already said what happened. Overwriting it here would turn
       // "the host could not start this" into "the user cancelled", which is
       // both wrong and the only thing the surface had to show.
-      if (exportState !== "failed") setExportState("cancelled", reason);
+      if (exportState !== "failed") {
+        setExportState("cancelled", reason);
+      }
     }
   }
-
 
   // ── Inbound external files ─────────────────────────────────────────────
 
@@ -1702,7 +1858,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     constraints: InboundFileConstraints | undefined,
     subject: DragSubject,
   ): string | null {
-    if (subject.kind !== INBOUND_FILE_SUBJECT_KIND) return null;
+    if (subject.kind !== INBOUND_FILE_SUBJECT_KIND) {
+      return null;
+    }
     const live = inbound;
     if (!inboundFileBridge || !live || live.batch.batchId !== subject.id) {
       return "external-files-unavailable";
@@ -1724,9 +1882,15 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   }
 
   function inboundOutcomeFor(outcome: DragTerminalOutcome | undefined): InboundFileOutcome {
-    if (outcome?.status === "committed") return "committed";
-    if (outcome?.status === "rejected") return "rejected";
-    if (outcome?.status === "failed") return "failed";
+    if (outcome?.status === "committed") {
+      return "committed";
+    }
+    if (outcome?.status === "rejected") {
+      return "rejected";
+    }
+    if (outcome?.status === "failed") {
+      return "failed";
+    }
     return "cancelled";
   }
 
@@ -1742,7 +1906,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     // Exactly once, for the lifetime of this installation. Every path that
     // ends a batch comes through here, so this is the only place the rule
     // needs to hold.
-    if (inboundAnswered.has(batchId)) return;
+    if (inboundAnswered.has(batchId)) {
+      return;
+    }
     inboundAnswered.add(batchId);
 
     try {
@@ -1761,9 +1927,13 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    */
   function releaseInboundFiles(outcome: InboundFileOutcome): void {
     const live = inbound;
-    if (!live) return;
+    if (!live) {
+      return;
+    }
     inbound = null;
-    if (live.released) return;
+    if (live.released) {
+      return;
+    }
     live.released = true;
     refuseInboundBatch(live.batchId, outcome);
   }
@@ -1780,25 +1950,33 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    * supersede a drag they are still making.
    */
   function onInboundFileEvent(event: InboundFileEvent): void {
-    if (!inboundFileBridge) return;
+    if (!inboundFileBridge) {
+      return;
+    }
     if (destroyed || !connectedRoot) {
       // News from a surface that is gone. Only an `entered` introduces a batch
       // this window has not yet answered, so only that one is refused —
       // answering a later event would be a second release for one batch.
-      if (event.type === "entered") refuseInboundBatch(event.batch.batchId, "rejected");
+      if (event.type === "entered") {
+        refuseInboundBatch(event.batch.batchId, "rejected");
+      }
       return;
     }
 
     if (event.type === "entered") {
       // The same batch again is one observation, not two: it is already
       // owned, and answering it here would be a second release.
-      if (inbound?.batchId === event.batch.batchId) return;
+      if (inbound?.batchId === event.batch.batchId) {
+        return;
+      }
 
       // An id this installation already answered stays answered. A host that
       // re-publishes a committed, refused, or cancelled batch is repeating
       // itself, not offering a new one, and taking it again would release the
       // same id twice.
-      if (inboundAnswered.has(event.batch.batchId)) return;
+      if (inboundAnswered.has(event.batch.batchId)) {
+        return;
+      }
 
       // A local gesture, or a batch already in flight, owns this controller.
       // The newcomer is still answered rather than dropped on the floor.
@@ -1851,10 +2029,14 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     const live = inbound;
-    if (!live) return;
+    if (!live) {
+      return;
+    }
 
     if (event.type === "cancelled") {
-      if (live.batchId !== event.batchId) return;
+      if (live.batchId !== event.batchId) {
+        return;
+      }
       if (context.session?.sessionId === live.sessionId && phase !== "idle") {
         dispatch({
           type: "HOST_TERMINAL",
@@ -1868,8 +2050,12 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     const batchId = event.type === "moved" ? event.batchId : event.batch.batchId;
-    if (live.batchId !== batchId) return;
-    if (context.session?.sessionId !== live.sessionId || currentPhase() !== "dragging") return;
+    if (live.batchId !== batchId) {
+      return;
+    }
+    if (context.session?.sessionId !== live.sessionId || currentPhase() !== "dragging") {
+      return;
+    }
 
     pointerPosition = { x: event.x, y: event.y };
 
@@ -1891,13 +2077,16 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     dispatch({ type: "DROP_REQUESTED", sessionId: live.sessionId });
   }
 
-
   // ── Cross-window target projection ─────────────────────────────────────
 
   /** The host reports a device class; this window never observed the device. */
   function projectedInputKind(kind: CrossWindowDragProjection["inputKind"]): DragInputKind {
-    if (kind === "keyboard") return "keyboard";
-    if (kind === "touch") return "touch";
+    if (kind === "keyboard") {
+      return "keyboard";
+    }
+    if (kind === "touch") {
+      return "touch";
+    }
     return "mouse";
   }
 
@@ -1910,13 +2099,15 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    */
   function projectedRegistration(targetId: string): {
     disabled?: boolean;
-    acceptedKinds: readonly string[];
+    acceptedKinds: ReadonlyArray<string>;
     canDrop: DropTargetRegistration["canDrop"];
     label: string;
   } | null {
     const dom = targets.get(targetId);
     if (dom) {
-      if (isDisabled(dom.element)) return null;
+      if (isDisabled(dom.element)) {
+        return null;
+      }
       return dom.registration;
     }
     const logical = keyboardTargets.get(targetId);
@@ -1934,13 +2125,16 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    */
   function applyProjection(projection: CrossWindowDragProjection): void {
     const session = context.session;
-    if (!session || phase !== "dragging") return;
+    if (!session || phase !== "dragging") {
+      return;
+    }
 
     if (projection.targetId === null || projection.position === null) {
       rejectedTargetId = null;
       rejectedReason = undefined;
-      if (session.intent) dispatch({ type: "TARGET_CLEARED", sessionId: session.sessionId });
-      else {
+      if (session.intent) {
+        dispatch({ type: "TARGET_CLEARED", sessionId: session.sessionId });
+      } else {
         projectAttributes();
         notify();
       }
@@ -1975,8 +2169,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
     rejectedTargetId = registration ? projection.targetId : null;
     rejectedReason = eligibility.accepted === false ? eligibility.reason : undefined;
-    if (session.intent) dispatch({ type: "TARGET_CLEARED", sessionId: session.sessionId });
-    else {
+    if (session.intent) {
+      dispatch({ type: "TARGET_CLEARED", sessionId: session.sessionId });
+    } else {
       projectAttributes();
       notify();
     }
@@ -1991,22 +2186,32 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    * local gesture ends.
    */
   function onCrossWindowTargetEvent(event: CrossWindowDragTargetEvent): void {
-    if (destroyed || !connectedRoot) return;
+    if (destroyed || !connectedRoot) {
+      return;
+    }
 
     if (event.type === "projection") {
       const projection = event.projection;
-      if (!isCrossWindowDragReceipt(projection.receipt)) return;
+      if (!isCrossWindowDragReceipt(projection.receipt)) {
+        return;
+      }
 
       const live = crossWindowTarget;
       if (live && sameCrossWindowDragReceipt(live.receipt, projection.receipt)) {
-        if (context.session?.sessionId !== live.sessionId) return;
+        if (context.session?.sessionId !== live.sessionId) {
+          return;
+        }
         live.projection = projection;
         applyProjection(projection);
         return;
       }
 
-      if (live) releaseCrossWindowTargetSession("superseded");
-      if (gesture !== null || keyboardSourceId !== null || phase !== "idle") return;
+      if (live) {
+        releaseCrossWindowTargetSession("superseded");
+      }
+      if (gesture !== null || keyboardSourceId !== null || phase !== "idle") {
+        return;
+      }
 
       const sessionId = createSessionId();
       const transaction: CrossWindowTargetTransaction = {
@@ -2048,7 +2253,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     const live = crossWindowTarget;
-    if (!live || !sameCrossWindowDragReceipt(live.receipt, event.receipt)) return;
+    if (!live || !sameCrossWindowDragReceipt(live.receipt, event.receipt)) {
+      return;
+    }
 
     if (event.type === "left") {
       rejectedTargetId = null;
@@ -2068,9 +2275,15 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   /** End the incoming session with the host's reason, exactly once. */
   function releaseCrossWindowTargetSession(reason: DragCancelReason): void {
     const live = crossWindowTarget;
-    if (!live) return;
+    if (!live) {
+      return;
+    }
     if (context.session?.sessionId === live.sessionId && phase !== "idle") {
-      dispatch({ type: "HOST_TERMINAL", sessionId: live.sessionId, outcome: { status: "cancelled", reason } });
+      dispatch({
+        type: "HOST_TERMINAL",
+        sessionId: live.sessionId,
+        outcome: { status: "cancelled", reason },
+      });
       return;
     }
     releaseCrossWindowTarget();
@@ -2088,17 +2301,31 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    */
   function maybePickTarget(transaction: CrossWindowTargetTransaction): void {
     const bridge = crossWindowTargetBridge;
-    if (!bridge || transaction.projection.inputKind !== "keyboard") return;
-    if (!bridge.capabilities.keyboardTargetPicker) return;
+    if (!bridge || transaction.projection.inputKind !== "keyboard") {
+      return;
+    }
+    if (!bridge.capabilities.keyboardTargetPicker) {
+      return;
+    }
     const pick = bridge.pickTarget;
-    if (!pick) return;
+    if (!pick) {
+      return;
+    }
 
     void Promise.resolve(pick.call(bridge, transaction.receipt, transaction.abort.signal)).then(
       (projection) => {
-        if (crossWindowTarget !== transaction || transaction.abort.signal.aborted) return;
-        if (context.session?.sessionId !== transaction.sessionId || phase !== "dragging") return;
-        if (projection === null) return;
-        if (!sameCrossWindowDragReceipt(projection.receipt, transaction.receipt)) return;
+        if (crossWindowTarget !== transaction || transaction.abort.signal.aborted) {
+          return;
+        }
+        if (context.session?.sessionId !== transaction.sessionId || phase !== "dragging") {
+          return;
+        }
+        if (projection === null) {
+          return;
+        }
+        if (!sameCrossWindowDragReceipt(projection.receipt, transaction.receipt)) {
+          return;
+        }
         transaction.projection = projection;
         applyProjection(projection);
         if (context.session?.intent) {
@@ -2106,7 +2333,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
         }
       },
       () => {
-        if (crossWindowTarget !== transaction) return;
+        if (crossWindowTarget !== transaction) {
+          return;
+        }
         releaseCrossWindowTargetSession("transport-lost");
       },
     );
@@ -2119,11 +2348,19 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    * are required, because either alone would accept a drop it cannot honour.
    */
   function onNativeDragOver(event: Event): void {
-    if (!(event instanceof DragEvent) || !event.dataTransfer) return;
+    if (!(event instanceof DragEvent) || !event.dataTransfer) {
+      return;
+    }
     const live = crossWindowTarget;
-    if (!live || context.session?.sessionId !== live.sessionId) return;
-    if (!crossWindowCodec.accepts(event.dataTransfer)) return;
-    if (!context.session.intent) return;
+    if (!live || context.session?.sessionId !== live.sessionId) {
+      return;
+    }
+    if (!crossWindowCodec.accepts(event.dataTransfer)) {
+      return;
+    }
+    if (!context.session.intent) {
+      return;
+    }
 
     event.preventDefault();
     event.dataTransfer.dropEffect = nativeEffectFor(context.session.operation);
@@ -2139,10 +2376,16 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    * became of its lease.
    */
   function onNativeDrop(event: Event): void {
-    if (!(event instanceof DragEvent) || !event.dataTransfer) return;
+    if (!(event instanceof DragEvent) || !event.dataTransfer) {
+      return;
+    }
     const live = crossWindowTarget;
-    if (!live || context.session?.sessionId !== live.sessionId) return;
-    if (!crossWindowCodec.accepts(event.dataTransfer)) return;
+    if (!live || context.session?.sessionId !== live.sessionId) {
+      return;
+    }
+    if (!crossWindowCodec.accepts(event.dataTransfer)) {
+      return;
+    }
 
     event.preventDefault();
     const receipt = crossWindowCodec.read(event.dataTransfer);
@@ -2155,7 +2398,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       return;
     }
 
-    if (!context.session.intent || live.committing) return;
+    if (!context.session.intent || live.committing) {
+      return;
+    }
     dispatch({ type: "DROP_REQUESTED", sessionId: live.sessionId });
   }
 
@@ -2217,11 +2462,15 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
     void Promise.resolve(pending).then(
       (commit) => {
-        if (generation !== dropGeneration) return;
+        if (generation !== dropGeneration) {
+          return;
+        }
         applyCommit(sessionId, eligibility.intent, commit);
       },
       (error: unknown) => {
-        if (generation !== dropGeneration) return;
+        if (generation !== dropGeneration) {
+          return;
+        }
         dispatch({
           type: "DROP_FAILED",
           sessionId,
@@ -2240,7 +2489,10 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     for (const entry of sources.values()) {
-      if (entry.registration.subject.kind === subject.kind && entry.registration.subject.id === subject.id) {
+      if (
+        entry.registration.subject.kind === subject.kind &&
+        entry.registration.subject.id === subject.id
+      ) {
         if (entry.element.isConnected) {
           focusHost(entry.element);
           return;
@@ -2263,8 +2515,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
     const captureStyle = gesture?.captureElement ? styledElement(gesture.captureElement) : null;
     if (captureStyle) {
-      if (gesture?.restoredTouchAction === null) captureStyle.style.removeProperty(TOUCH_ACTION);
-      else if (gesture?.restoredTouchAction) {
+      if (gesture?.restoredTouchAction === null) {
+        captureStyle.style.removeProperty(TOUCH_ACTION);
+      } else if (gesture?.restoredTouchAction) {
         captureStyle.style.setProperty(TOUCH_ACTION, gesture.restoredTouchAction);
       }
     }
@@ -2285,13 +2538,18 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     property: string,
     restored: { value: string; priority: string } | undefined,
   ): void {
-    if (!restored || restored.value === "") style.removeProperty(property);
-    else style.setProperty(property, restored.value, restored.priority);
+    if (!restored || restored.value === "") {
+      style.removeProperty(property);
+    } else {
+      style.setProperty(property, restored.value, restored.priority);
+    }
   }
 
   function suppressRootUserSelect(): void {
     const rootStyle = connectedRoot ? styledElement(connectedRoot) : null;
-    if (!rootStyle || restoredRootUserSelect !== undefined) return;
+    if (!rootStyle || restoredRootUserSelect !== undefined) {
+      return;
+    }
     restoredRootUserSelect = {
       value: rootStyle.style.getPropertyValue("user-select"),
       priority: rootStyle.style.getPropertyPriority("user-select"),
@@ -2305,7 +2563,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   }
 
   function restoreRootUserSelect(): void {
-    if (!connectedRoot || restoredRootUserSelect === undefined) return;
+    if (!connectedRoot || restoredRootUserSelect === undefined) {
+      return;
+    }
     const style = styledElement(connectedRoot);
     if (style) {
       restoreInlineUserSelect(style.style, "user-select", restoredRootUserSelect);
@@ -2341,11 +2601,17 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function onCompatibilityClick(event: Event): void {
     const source = compatibilityClickSource;
-    if (!source) return;
-    if (!eventPath(event).includes(source)) return;
+    if (!source) {
+      return;
+    }
+    if (!eventPath(event).includes(source)) {
+      return;
+    }
     clearCompatibilityClickGuard();
     event.stopImmediatePropagation();
-    if (event.cancelable) event.preventDefault();
+    if (event.cancelable) {
+      event.preventDefault();
+    }
   }
 
   /**
@@ -2421,7 +2687,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     pointerId: number | null,
   ): void {
     const sessionId = beginSession(source, kind, x, y);
-    if (gesture) gesture.sessionId = sessionId;
+    if (gesture) {
+      gesture.sessionId = sessionId;
+    }
     activate(sessionId, captureElement, pointerId);
   }
 
@@ -2445,30 +2713,48 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   ): void {
     const pending = gesture;
     if (pending && context.session?.sessionId === pending.sessionId) {
-      if (phase === "preparing") return;
+      if (phase === "preparing") {
+        return;
+      }
       const bridge = source.registration.crossWindowSourceBridge;
       // The browser's own `dragstart` activates a native cross-window gesture,
       // because that is the only moment its envelope can be written. Arming
       // here as well would start the session with the wrong transport.
-      if (bridge && crossWindowUsesNativeDrag(bridge, kind) && crossWindowSource?.sessionId === pending.sessionId) {
+      if (
+        bridge &&
+        crossWindowUsesNativeDrag(bridge, kind) &&
+        crossWindowSource?.sessionId === pending.sessionId
+      ) {
         return;
       }
       if (phase === "armed") {
         activate(pending.sessionId, captureElement, pointerId);
-        if (gesture) hitTest(x, y);
+        if (gesture) {
+          hitTest(x, y);
+        }
       }
       return;
     }
 
     armAndActivate(source, kind, x, y, captureElement, pointerId);
-    if (gesture) hitTest(x, y);
+    if (gesture) {
+      hitTest(x, y);
+    }
   }
 
-  function activate(sessionId: string, captureElement: Element | null, pointerId: number | null): void {
+  function activate(
+    sessionId: string,
+    captureElement: Element | null,
+    pointerId: number | null,
+  ): void {
     dispatch({ type: "ACTIVATE", sessionId });
-    if (phase !== "dragging") return;
+    if (phase !== "dragging") {
+      return;
+    }
 
-    if (gesture) gesture.activated = true;
+    if (gesture) {
+      gesture.activated = true;
+    }
 
     suppressRootUserSelect();
 
@@ -2497,7 +2783,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function scrollOwnerId(element: Element): string {
     const existing = scrollOwnerIds.get(element);
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
     scrollOwnerSeq += 1;
     const id = `scroll-${scrollOwnerSeq}`;
     scrollOwnerIds.set(element, id);
@@ -2508,7 +2796,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     let depth = isScrollOwner(element) ? 1 : 0;
     let current: HTMLElement | null = element.parentElement;
     while (current) {
-      if (isScrollOwner(current)) depth += 1;
+      if (isScrollOwner(current)) {
+        depth += 1;
+      }
       current = current.parentElement;
     }
     return depth;
@@ -2520,8 +2810,12 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     list: Array<AutoScrollCandidate & { element: HTMLElement }>,
     explicit = false,
   ): void {
-    if (!(element instanceof HTMLElement) || seen.has(element)) return;
-    if (!explicit && !isScrollOwner(element)) return;
+    if (!(element instanceof HTMLElement) || seen.has(element)) {
+      return;
+    }
+    if (!explicit && !isScrollOwner(element)) {
+      return;
+    }
     seen.add(element);
     list.push({
       id: scrollOwnerId(element),
@@ -2541,11 +2835,17 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
     origins.push(connectedRoot);
     for (const target of targets.values()) {
-      if (target.registration.autoScroll) origins.push(target.element);
+      if (target.registration.autoScroll) {
+        origins.push(target.element);
+      }
     }
 
     for (const origin of origins) {
-      const explicit = origin instanceof Element && [...targets.values()].some((target) => target.registration.autoScroll && target.element === origin);
+      const explicit =
+        origin instanceof Element &&
+        [...targets.values()].some(
+          (target) => target.registration.autoScroll && target.element === origin,
+        );
       considerScrollOwner(origin, seen, list, explicit);
       if (origin instanceof Element) {
         for (const parent of collectScrollParents(origin)) {
@@ -2561,8 +2861,14 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function isExplicitAutoScrollTree(element: HTMLElement): boolean {
     for (const target of targets.values()) {
-      if (!target.registration.autoScroll) continue;
-      if (target.element === element || element.contains(target.element) || target.element.contains(element)) {
+      if (!target.registration.autoScroll) {
+        continue;
+      }
+      if (
+        target.element === element ||
+        element.contains(target.element) ||
+        target.element.contains(element)
+      ) {
         return true;
       }
     }
@@ -2590,25 +2896,46 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     owner: AutoScrollCandidate & { element: HTMLElement },
     source: SourceEntry | undefined,
   ): boolean {
-    if (isExplicitAutoScrollTree(owner.element)) return true;
+    if (isExplicitAutoScrollTree(owner.element)) {
+      return true;
+    }
     const clip = owner.metrics.rect;
     const kind = context.session?.subject.kind;
-    if (source && rectOverflowsClip(measure(source.element), clip)) return true;
-    if (!kind) return false;
+    if (source && rectOverflowsClip(measure(source.element), clip)) {
+      return true;
+    }
+    if (!kind) {
+      return false;
+    }
     for (const target of targets.values()) {
-      if (!target.registration.acceptedKinds.includes(kind)) continue;
-      if (rectOverflowsClip(measure(target.element), clip)) return true;
+      if (!target.registration.acceptedKinds.includes(kind)) {
+        continue;
+      }
+      if (rectOverflowsClip(measure(target.element), clip)) {
+        return true;
+      }
     }
     return false;
   }
 
-  function applyAutoScroll(id: string, dx: number, dy: number, owners: Array<AutoScrollCandidate & { element: HTMLElement }>): boolean {
+  function applyAutoScroll(
+    id: string,
+    dx: number,
+    dy: number,
+    owners: Array<AutoScrollCandidate & { element: HTMLElement }>,
+  ): boolean {
     const owner = owners.find((entry) => entry.id === id);
-    if (!owner) return false;
+    if (!owner) {
+      return false;
+    }
     const beforeTop = owner.element.scrollTop;
     const beforeLeft = owner.element.scrollLeft;
-    if (dy !== 0) owner.element.scrollTop = beforeTop + dy;
-    if (dx !== 0) owner.element.scrollLeft = beforeLeft + dx;
+    if (dy !== 0) {
+      owner.element.scrollTop = beforeTop + dy;
+    }
+    if (dx !== 0) {
+      owner.element.scrollLeft = beforeLeft + dx;
+    }
     return owner.element.scrollTop !== beforeTop || owner.element.scrollLeft !== beforeLeft;
   }
 
@@ -2622,22 +2949,32 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   }
 
   function startAutoScroll(): void {
-    if (phase !== "dragging" || inputKind === "keyboard") return;
+    if (phase !== "dragging" || inputKind === "keyboard") {
+      return;
+    }
     autoScrollRunning = true;
     scheduleAutoScroll();
   }
 
   function scheduleAutoScroll(): void {
-    if (!autoScrollRunning || autoScrollFrame !== null || !connectedWindow) return;
+    if (!autoScrollRunning || autoScrollFrame !== null || !connectedWindow) {
+      return;
+    }
     autoScrollFrame = -1;
     let sync = true;
     const frame = connectedWindow.requestAnimationFrame((now) => {
-      if (autoScrollFrame === -1 || autoScrollFrame === frame) autoScrollFrame = null;
+      if (autoScrollFrame === -1 || autoScrollFrame === frame) {
+        autoScrollFrame = null;
+      }
       const keepGoing = onAutoScrollFrame(now);
-      if (!sync && keepGoing) scheduleAutoScroll();
+      if (!sync && keepGoing) {
+        scheduleAutoScroll();
+      }
     });
     sync = false;
-    if (autoScrollFrame === -1) autoScrollFrame = frame;
+    if (autoScrollFrame === -1) {
+      autoScrollFrame = frame;
+    }
   }
 
   function onAutoScrollFrame(now: number): boolean {
@@ -2646,7 +2983,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       return false;
     }
     const dt = lastAutoScrollTs === null ? 16 : Math.min(Math.max(now - lastAutoScrollTs, 0), 64);
-    if (dt === 0) return true;
+    if (dt === 0) {
+      return true;
+    }
     lastAutoScrollTs = now;
     refreshLayout();
     const owners = collectAutoScrollCandidates().filter((owner) =>
@@ -2725,10 +3064,12 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function hitTest(x: number, y: number): void {
     const session = context.session;
-    if (!session || phase !== "dragging" || inputKind === null) return;
+    if (!session || phase !== "dragging" || inputKind === null) {
+      return;
+    }
 
     refreshLayout();
-    const candidates: DropTargetCandidate[] = [];
+    const candidates: Array<DropTargetCandidate> = [];
     let rejected: { targetId: string; reason?: string } | null = null;
 
     for (const entry of targets.values()) {
@@ -2747,7 +3088,7 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     const intent = resolveDropTarget(candidates);
-    rejectedTargetId = intent ? null : rejected?.targetId ?? null;
+    rejectedTargetId = intent ? null : (rejected?.targetId ?? null);
     rejectedReason = intent ? undefined : rejected?.reason;
 
     if (intent) {
@@ -2774,38 +3115,63 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function hasMatchingLogicalTarget(kind: string): boolean {
     for (const entry of keyboardTargets.values()) {
-      if (entry.registration.acceptedKinds.includes(kind)) return true;
+      if (entry.registration.acceptedKinds.includes(kind)) {
+        return true;
+      }
     }
     return false;
   }
 
   function matchingLogicalKeyboard(source?: SourceEntry | null): boolean {
     const kind = source?.registration.subject.kind;
-    return source?.registration.keyboardOrder !== undefined && kind !== undefined && hasMatchingLogicalTarget(kind);
+    return (
+      source?.registration.keyboardOrder !== undefined &&
+      kind !== undefined &&
+      hasMatchingLogicalTarget(kind)
+    );
   }
 
   function requestKeyboardDrop(command: KeyboardDropCommand): boolean {
-    if (destroyed || phase !== "idle") return false;
+    if (destroyed || phase !== "idle") {
+      return false;
+    }
     const source = sources.get(command.sourceId);
-    if (!source || source.registration.disabled || isDisabled(source.element)) return false;
-    if (source.registration.allowedOperations.length === 0) return false;
+    if (!source || source.registration.disabled || isDisabled(source.element)) {
+      return false;
+    }
+    if (source.registration.allowedOperations.length === 0) {
+      return false;
+    }
 
     const logical = keyboardTargets.get(command.targetId);
     const dom = targets.get(command.targetId);
     const registration = logical?.registration ?? dom?.registration;
-    if (!registration || registration.disabled) return false;
-    if (!logical && dom && isDisabled(dom.element)) return false;
-    if (!registration.acceptedKinds.includes(source.registration.subject.kind)) return false;
+    if (!registration || registration.disabled) {
+      return false;
+    }
+    if (!logical && dom && isDisabled(dom.element)) {
+      return false;
+    }
+    if (!registration.acceptedKinds.includes(source.registration.subject.kind)) {
+      return false;
+    }
 
     const rect = measure(source.element);
-    const sessionId = beginSession(source, "keyboard", rect.left + rect.width / 2, rect.top + rect.height / 2);
+    const sessionId = beginSession(
+      source,
+      "keyboard",
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+    );
     keyboardLogicalSession = logical !== undefined;
     keyboardCommandSession = true;
     keyboardSourceId = source.registration.sourceId;
     lastKeyboardDirection = null;
     activate(sessionId, null, null);
     const session = context.session;
-    if (!session || session.sessionId !== sessionId) return false;
+    if (!session || session.sessionId !== sessionId) {
+      return false;
+    }
 
     const operation = session.operation;
     const intent: DropIntent = {
@@ -2840,7 +3206,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   } | null {
     if (keyboardCommandSession || (inputKind === "keyboard" && usesLogicalKeyboard())) {
       const logical = keyboardTargets.get(intent.targetId);
-      if (logical) return logical.registration;
+      if (logical) {
+        return logical.registration;
+      }
       if (keyboardCommandSession) {
         const dom = targets.get(intent.targetId);
         return dom?.registration ?? null;
@@ -2848,15 +3216,21 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       return null;
     }
     const target = targets.get(intent.targetId);
-    if (!target) return null;
+    if (!target) {
+      return null;
+    }
     return target.registration;
   }
 
   function commandTargetUnavailable(intent: DropIntent): boolean {
     const logical = keyboardTargets.get(intent.targetId);
-    if (logical) return Boolean(logical.registration.disabled);
+    if (logical) {
+      return Boolean(logical.registration.disabled);
+    }
     const dom = targets.get(intent.targetId);
-    if (!dom) return true;
+    if (!dom) {
+      return true;
+    }
     return Boolean(dom.registration.disabled) || isDisabled(dom.element);
   }
 
@@ -2885,7 +3259,10 @@ export function createDragDropController(options: DragDropControllerOptions = {}
         dispatch({ type: "DROP_REJECTED", sessionId, reason: "target-unavailable" });
         return;
       }
-      const eligibility = eligibilityFromCanDrop(registration.canDrop(intent, session.subject), intent);
+      const eligibility = eligibilityFromCanDrop(
+        registration.canDrop(intent, session.subject),
+        intent,
+      );
       if (eligibility.accepted === false) {
         dispatch({ type: "DROP_REJECTED", sessionId, reason: eligibility.reason });
         return;
@@ -2913,7 +3290,10 @@ export function createDragDropController(options: DragDropControllerOptions = {}
         position,
         operation: session.operation,
       };
-      const eligibility = eligibilityFromCanDrop(registration.canDrop(revalidated, session.subject), revalidated);
+      const eligibility = eligibilityFromCanDrop(
+        registration.canDrop(revalidated, session.subject),
+        revalidated,
+      );
       if (eligibility.accepted === false) {
         dispatch({ type: "DROP_REJECTED", sessionId, reason: eligibility.reason });
         return;
@@ -2952,14 +3332,21 @@ export function createDragDropController(options: DragDropControllerOptions = {}
         subject: session.subject,
         inboundFiles: inbound?.sessionId === sessionId ? inbound.batch : null,
       });
-      if (result !== undefined && typeof (result as Promise<DragDropCommitResult>).then === "function") {
+      if (
+        result !== undefined &&
+        typeof (result as Promise<DragDropCommitResult>).then === "function"
+      ) {
         void Promise.resolve(result).then(
           (commit) => {
-            if (generation !== dropGeneration) return;
+            if (generation !== dropGeneration) {
+              return;
+            }
             applyCommit(sessionId, accepted, commit);
           },
           (error: unknown) => {
-            if (generation !== dropGeneration) return;
+            if (generation !== dropGeneration) {
+              return;
+            }
             dispatch({
               type: "DROP_FAILED",
               sessionId,
@@ -2998,7 +3385,11 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     const liveTarget = liveDropRegistration(intent);
-    if (!liveTarget || liveTarget.disabled || (keyboardCommandSession && commandTargetUnavailable(intent))) {
+    if (
+      !liveTarget ||
+      liveTarget.disabled ||
+      (keyboardCommandSession && commandTargetUnavailable(intent))
+    ) {
       dispatch({ type: "DROP_REJECTED", sessionId, reason: "target-unavailable" });
       return;
     }
@@ -3016,35 +3407,61 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function sourceFromEvent(event: Event): SourceEntry | null {
     for (const node of eventPath(event)) {
-      if (!(node instanceof Element)) continue;
+      if (!(node instanceof Element)) {
+        continue;
+      }
       const id = sourcesByElement.get(node);
-      if (id === undefined) continue;
+      if (id === undefined) {
+        continue;
+      }
       const entry = sources.get(id);
-      if (!entry || entry.registration.disabled || isDisabled(entry.element)) continue;
+      if (!entry || entry.registration.disabled || isDisabled(entry.element)) {
+        continue;
+      }
       const handle = resolveHandle(entry.element, entry.registration.handle);
       const target = event.target;
-      if (target instanceof Node && !handle.contains(target) && handle !== target) continue;
+      if (target instanceof Node && !handle.contains(target) && handle !== target) {
+        continue;
+      }
       const interactive = interactiveHost(target);
-      if (interactive && interactive !== handle) continue;
+      if (interactive && interactive !== handle) {
+        continue;
+      }
       return entry;
     }
     return null;
   }
 
   function isPrimaryPointer(event: PointerEvent): boolean {
-    if (event.pointerType === "touch") return event.isPrimary !== false;
+    if (event.pointerType === "touch") {
+      return event.isPrimary !== false;
+    }
     return event.button === 0;
   }
 
   function onPointerDown(event: Event): void {
-    if (!(event instanceof PointerEvent)) return;
-    if (!isPrimaryPointer(event)) return;
-    if (!gesture) clearCompatibilityClickGuard();
-    if (gesture || phase !== "idle") return;
+    if (!(event instanceof PointerEvent)) {
+      return;
+    }
+    if (!isPrimaryPointer(event)) {
+      return;
+    }
+    if (!gesture) {
+      clearCompatibilityClickGuard();
+    }
+    if (gesture || phase !== "idle") {
+      return;
+    }
 
     const source = sourceFromEvent(event);
-    if (!source) return;
-    if (connectedRoot && !connectedRoot.contains(source.element) && connectedRoot !== source.element) {
+    if (!source) {
+      return;
+    }
+    if (
+      connectedRoot &&
+      !connectedRoot.contains(source.element) &&
+      connectedRoot !== source.element
+    ) {
       return;
     }
 
@@ -3093,10 +3510,16 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     if (kind === "touch") {
       const touch = activationFor(source.registration, "touch") as DragActivationHold;
       gesture.holdTimer = setTimeout(() => {
-        if (destroyed || !connectedRoot) return;
-        if (!gesture || gesture.sessionId !== sessionId || gesture.activated) return;
+        if (destroyed || !connectedRoot) {
+          return;
+        }
+        if (!gesture || gesture.sessionId !== sessionId || gesture.activated) {
+          return;
+        }
         const live = sources.get(source.registration.sourceId);
-        if (!live || live.registration.disabled) return;
+        if (!live || live.registration.disabled) {
+          return;
+        }
         const capture = resolveHandle(live.element, live.registration.handle);
         gesture.thresholdReached = true;
         reachThreshold(live, kind, gesture.x, gesture.y, capture, event.pointerId);
@@ -3106,14 +3529,18 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   }
 
   function flushMove(x: number, y: number): void {
-    if (!gesture) return;
+    if (!gesture) {
+      return;
+    }
     gesture.x = x;
     gesture.y = y;
     pointerPosition = { x, y };
 
     if (!gesture.activated) {
       const source = sources.get(gesture.sourceId);
-      if (!source) return;
+      if (!source) {
+        return;
+      }
       const kind = gesture.pointerType;
       const origin = { x: gesture.originX, y: gesture.originY };
       const travelled = distance(origin.x, origin.y, x, y);
@@ -3145,11 +3572,15 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   }
 
   function suppressScroll(event: Event): void {
-    if (gesture?.activated) event.preventDefault();
+    if (gesture?.activated) {
+      event.preventDefault();
+    }
   }
 
   function onPointerMove(event: Event): void {
-    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) return;
+    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
+      return;
+    }
 
     if (gesture.activated) {
       event.preventDefault();
@@ -3160,16 +3591,22 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       flushMove(event.clientX, event.clientY);
       return;
     }
-    if (moveFrame !== null) return;
+    if (moveFrame !== null) {
+      return;
+    }
 
     moveFrame = -1;
     const frame = connectedWindow.requestAnimationFrame(() => {
       moveFrame = null;
       const pending = pendingMove;
       pendingMove = null;
-      if (pending) flushMove(pending.x, pending.y);
+      if (pending) {
+        flushMove(pending.x, pending.y);
+      }
     });
-    if (moveFrame === -1) moveFrame = frame;
+    if (moveFrame === -1) {
+      moveFrame = frame;
+    }
   }
 
   /**
@@ -3187,7 +3624,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       moveFrame = null;
     }
     flushMove(x, y);
-    if (!gesture) return;
+    if (!gesture) {
+      return;
+    }
 
     const sessionId = gesture.sessionId;
     const activated = gesture.activated;
@@ -3199,7 +3638,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     const source = sources.get(gesture.sourceId);
-    if (source) armCompatibilityClickGuard(source.element);
+    if (source) {
+      armCompatibilityClickGuard(source.element);
+    }
 
     releasePointerHardware();
     gesture = null;
@@ -3213,25 +3654,35 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   }
 
   function onPointerUp(event: Event): void {
-    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) return;
+    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
+      return;
+    }
     endPointerGesture(event.clientX, event.clientY);
   }
 
   function onPointerCancel(event: Event): void {
-    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) return;
+    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
+      return;
+    }
     if (!gesture.activated) {
       abandonUnarmedGesture();
       return;
     }
     const source = sources.get(gesture.sourceId);
-    if (source) armCompatibilityClickGuard(source.element);
+    if (source) {
+      armCompatibilityClickGuard(source.element);
+    }
     const sessionId = gesture.sessionId;
     dispatch({ type: "TRANSPORT_LOST", sessionId });
   }
 
   function onLostCapture(event: Event): void {
-    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) return;
-    if (!gesture.activated) return;
+    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
+      return;
+    }
+    if (!gesture.activated) {
+      return;
+    }
 
     // A capture dropped by the release arrives before `pointerup` when the
     // pointer comes up away from the captured element, and the browser reports
@@ -3251,10 +3702,14 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   }
 
   function onVisibility(): void {
-    if (!connectedDocument || connectedDocument.visibilityState !== "hidden") return;
+    if (!connectedDocument || connectedDocument.visibilityState !== "hidden") {
+      return;
+    }
     stopCandidate();
     const sessionId = context.session?.sessionId;
-    if (!sessionId) return;
+    if (!sessionId) {
+      return;
+    }
     dispatch({ type: "WINDOW_LOST", sessionId });
   }
 
@@ -3269,51 +3724,78 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
   }
 
-  function spatialTargets(): TargetEntry[] {
+  function spatialTargets(): Array<TargetEntry> {
     refreshLayout();
     return [...targets.values()].sort((left, right) => {
       const a = measure(left.element);
       const b = measure(right.element);
-      if (a.top !== b.top) return a.top - b.top;
-      if (a.left !== b.left) return a.left - b.left;
+      if (a.top !== b.top) {
+        return a.top - b.top;
+      }
+      if (a.left !== b.left) {
+        return a.left - b.left;
+      }
       return left.order - right.order;
     });
   }
 
-  function eligibleKeyboardTargets(subject: DragSubject, operation: DragOperation): TargetEntry[] {
-    const listed: TargetEntry[] = [];
+  function eligibleKeyboardTargets(
+    subject: DragSubject,
+    operation: DragOperation,
+  ): Array<TargetEntry> {
+    const listed: Array<TargetEntry> = [];
     for (const entry of spatialTargets()) {
       const rect = measure(entry.element);
       const x = rect.left + rect.width / 2;
       const y = rect.top + rect.height / 2;
       const { candidate } = evaluateTarget(entry, x, y, subject, operation, "keyboard");
-      if (candidate.eligibility.accepted) listed.push(entry);
+      if (candidate.eligibility.accepted) {
+        listed.push(entry);
+      }
     }
     return listed;
   }
 
   function spatialCompare(left: CachedRect, right: CachedRect): number {
-    if (left.top !== right.top) return left.top - right.top;
-    if (left.left !== right.left) return left.left - right.left;
+    if (left.top !== right.top) {
+      return left.top - right.top;
+    }
+    if (left.left !== right.left) {
+      return left.left - right.left;
+    }
     return 0;
   }
 
-  function firstTargetAfterSource(listed: TargetEntry[], source: SourceEntry | undefined): number {
-    if (!source) return listed.length > 0 ? 0 : -1;
+  function firstTargetAfterSource(
+    listed: Array<TargetEntry>,
+    source: SourceEntry | undefined,
+  ): number {
+    if (!source) {
+      return listed.length > 0 ? 0 : -1;
+    }
     const origin = measure(source.element);
     for (let index = 0; index < listed.length; index += 1) {
       const entry = listed[index];
-      if (entry && spatialCompare(measure(entry.element), origin) > 0) return index;
+      if (entry && spatialCompare(measure(entry.element), origin) > 0) {
+        return index;
+      }
     }
     return -1;
   }
 
-  function firstTargetBeforeSource(listed: TargetEntry[], source: SourceEntry | undefined): number {
-    if (!source) return listed.length - 1;
+  function firstTargetBeforeSource(
+    listed: Array<TargetEntry>,
+    source: SourceEntry | undefined,
+  ): number {
+    if (!source) {
+      return listed.length - 1;
+    }
     const origin = measure(source.element);
     for (let index = listed.length - 1; index >= 0; index -= 1) {
       const entry = listed[index];
-      if (entry && spatialCompare(measure(entry.element), origin) < 0) return index;
+      if (entry && spatialCompare(measure(entry.element), origin) < 0) {
+        return index;
+      }
     }
     return -1;
   }
@@ -3323,26 +3805,45 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
     pointerPosition = { x, y };
-    const { candidate } = evaluateTarget(entry, x, y, session.subject, session.operation, "keyboard");
+    const { candidate } = evaluateTarget(
+      entry,
+      x,
+      y,
+      session.subject,
+      session.operation,
+      "keyboard",
+    );
     if (candidate.eligibility.accepted) {
       rejectedTargetId = null;
       rejectedReason = undefined;
-      dispatch({ type: "TARGET_INTENT", sessionId: session.sessionId, intent: candidate.eligibility.intent });
+      dispatch({
+        type: "TARGET_INTENT",
+        sessionId: session.sessionId,
+        intent: candidate.eligibility.intent,
+      });
     }
   }
 
   function focusedSource(): SourceEntry | null {
     const active = connectedDocument?.activeElement;
-    if (!(active instanceof Element)) return null;
+    if (!(active instanceof Element)) {
+      return null;
+    }
     const id = sourcesByElement.get(active);
-    if (id === undefined) return null;
+    if (id === undefined) {
+      return null;
+    }
     const entry = sources.get(id);
-    if (!entry || entry.registration.disabled) return null;
+    if (!entry || entry.registration.disabled) {
+      return null;
+    }
     return entry;
   }
 
   function onKeyDown(event: Event): void {
-    if (!(event instanceof KeyboardEvent)) return;
+    if (!(event instanceof KeyboardEvent)) {
+      return;
+    }
 
     if (event.key === "Escape") {
       if (gesture && !gesture.activated) {
@@ -3358,9 +3859,13 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     if (phase === "idle") {
-      if (event.key !== " " && event.key !== "Enter") return;
+      if (event.key !== " " && event.key !== "Enter") {
+        return;
+      }
       const source = focusedSource();
-      if (!source || source.registration.keyboardOrder === undefined) return;
+      if (!source || source.registration.keyboardOrder === undefined) {
+        return;
+      }
       event.preventDefault();
       const rect = measure(source.element);
       const x = rect.left + rect.width / 2;
@@ -3372,15 +3877,20 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       return;
     }
 
-    if (phase !== "dragging" || inputKind !== "keyboard" || !context.session) return;
+    if (phase !== "dragging" || inputKind !== "keyboard" || !context.session) {
+      return;
+    }
 
     const session = context.session;
     const source = keyboardSourceId ? sources.get(keyboardSourceId) : undefined;
 
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (session.intent) dispatch({ type: "DROP_REQUESTED", sessionId: session.sessionId });
-      else dispatch({ type: "CANCEL", sessionId: session.sessionId });
+      if (session.intent) {
+        dispatch({ type: "DROP_REQUESTED", sessionId: session.sessionId });
+      } else {
+        dispatch({ type: "CANCEL", sessionId: session.sessionId });
+      }
       return;
     }
 
@@ -3390,7 +3900,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     const listed = eligibleKeyboardTargets(session.subject, session.operation);
-    if (listed.length === 0) return;
+    if (listed.length === 0) {
+      return;
+    }
 
     let next = keyboardTargetIndex;
     if (event.key === "Home") {
@@ -3403,7 +3915,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       event.preventDefault();
       if (keyboardTargetIndex < 0) {
         next = firstTargetAfterSource(listed, source);
-        if (next < 0) return;
+        if (next < 0) {
+          return;
+        }
       } else if (keyboardTargetIndex >= listed.length - 1) {
         return;
       } else {
@@ -3413,7 +3927,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       event.preventDefault();
       if (keyboardTargetIndex < 0) {
         next = firstTargetBeforeSource(listed, source);
-        if (next < 0) return;
+        if (next < 0) {
+          return;
+        }
       } else if (keyboardTargetIndex <= 0) {
         return;
       } else {
@@ -3424,12 +3940,17 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     const entry = listed[next];
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     keyboardTargetIndex = next;
     applyKeyboardIntent(entry, session);
   }
 
-  function eligibleLogicalTargets(subject: DragSubject, operation: DragOperation): KeyboardTargetEntry[] {
+  function eligibleLogicalTargets(
+    subject: DragSubject,
+    operation: DragOperation,
+  ): Array<KeyboardTargetEntry> {
     return [...keyboardTargets.values()]
       .sort((left, right) => {
         if (left.registration.order !== right.registration.order) {
@@ -3438,7 +3959,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
         return left.order - right.order;
       })
       .filter((entry) => {
-        if (entry.registration.disabled) return false;
+        if (entry.registration.disabled) {
+          return false;
+        }
         return entry.registration.acceptedKinds.includes(subject.kind);
       });
   }
@@ -3457,8 +3980,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     if (position === null) {
       rejectedTargetId = null;
       rejectedReason = undefined;
-      if (session.intent) dispatch({ type: "TARGET_CLEARED", sessionId: session.sessionId });
-      else {
+      if (session.intent) {
+        dispatch({ type: "TARGET_CLEARED", sessionId: session.sessionId });
+      } else {
         projectAttributes();
         notify();
       }
@@ -3469,7 +3993,10 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       position,
       operation: session.operation,
     };
-    const eligibility = eligibilityFromCanDrop(entry.registration.canDrop(intent, session.subject), intent);
+    const eligibility = eligibilityFromCanDrop(
+      entry.registration.canDrop(intent, session.subject),
+      intent,
+    );
     if (eligibility.accepted) {
       rejectedTargetId = null;
       rejectedReason = undefined;
@@ -3477,17 +4004,24 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     } else {
       rejectedTargetId = entry.registration.targetId;
       rejectedReason = eligibility.accepted === false ? eligibility.reason : undefined;
-      if (session.intent) dispatch({ type: "TARGET_CLEARED", sessionId: session.sessionId });
-      else {
+      if (session.intent) {
+        dispatch({ type: "TARGET_CLEARED", sessionId: session.sessionId });
+      } else {
         projectAttributes();
         notify();
       }
     }
   }
 
-  function onLogicalKeyboardMove(event: KeyboardEvent, session: DragSession, source: SourceEntry | undefined): void {
+  function onLogicalKeyboardMove(
+    event: KeyboardEvent,
+    session: DragSession,
+    source: SourceEntry | undefined,
+  ): void {
     const listed = eligibleLogicalTargets(session.subject, session.operation);
-    if (listed.length === 0) return;
+    if (listed.length === 0) {
+      return;
+    }
 
     const origin = source?.registration.keyboardOrder;
     let next = keyboardTargetIndex;
@@ -3505,8 +4039,12 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       event.preventDefault();
       direction = "next";
       if (keyboardTargetIndex < 0) {
-        next = listed.findIndex((entry) => origin === undefined || entry.registration.order > origin);
-        if (next < 0) return;
+        next = listed.findIndex(
+          (entry) => origin === undefined || entry.registration.order > origin,
+        );
+        if (next < 0) {
+          return;
+        }
       } else if (keyboardTargetIndex >= listed.length - 1) {
         return;
       } else {
@@ -3524,7 +4062,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
             break;
           }
         }
-        if (next < 0) return;
+        if (next < 0) {
+          return;
+        }
       } else if (keyboardTargetIndex <= 0) {
         return;
       } else {
@@ -3535,7 +4075,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
 
     const entry = listed[next];
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     keyboardTargetIndex = next;
     applyLogicalKeyboardIntent(entry, session, direction);
   }
@@ -3555,9 +4097,13 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    * source never starts a second, browser-owned gesture beside the sensor's.
    */
   function onNativeDragStart(event: Event): void {
-    if (!(event instanceof DragEvent)) return;
+    if (!(event instanceof DragEvent)) {
+      return;
+    }
     const source = sourceFromEvent(event);
-    if (!source) return;
+    if (!source) {
+      return;
+    }
 
     const session = context.session;
     const exporting = fileExport;
@@ -3573,8 +4119,12 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       // drag, then start the native one), and two live drags for one gesture
       // would leave the page's `dragend` looking like an outcome.
       event.preventDefault();
-      if (phase === "armed") activate(exporting.sessionId, null, null);
-      if (currentPhase() !== "dragging") return;
+      if (phase === "armed") {
+        activate(exporting.sessionId, null, null);
+      }
+      if (currentPhase() !== "dragging") {
+        return;
+      }
       startFileExport(exporting.sessionId);
       // Nothing local owns the gesture now, and no pointer event will arrive
       // to release capture: the host's terminal is the only way out.
@@ -3607,7 +4157,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     }
     event.dataTransfer.effectAllowed = nativeEffectFor(session.operation);
 
-    if (phase === "armed") activate(transaction.sessionId, null, null);
+    if (phase === "armed") {
+      activate(transaction.sessionId, null, null);
+    }
     if (phase !== "dragging") {
       event.preventDefault();
       return;
@@ -3633,8 +4185,12 @@ export function createDragDropController(options: DragDropControllerOptions = {}
    * nothing left to do but drop the local gesture state.
    */
   function onNativeDragEnd(event: Event): void {
-    if (!(event instanceof DragEvent)) return;
-    if (nativeDragSessionId === null) return;
+    if (!(event instanceof DragEvent)) {
+      return;
+    }
+    if (nativeDragSessionId === null) {
+      return;
+    }
     if (context.session?.sessionId !== nativeDragSessionId) {
       nativeDragSessionId = null;
       return;
@@ -3762,24 +4318,45 @@ export function createDragDropController(options: DragDropControllerOptions = {}
     const element = entry.element;
     element.removeAttribute(SOURCE_ATTR);
     if (entry.addedTabIndex) {
-      if (entry.authoredTabIndex === null) element.removeAttribute("tabindex");
-      else element.setAttribute("tabindex", entry.authoredTabIndex);
+      if (entry.authoredTabIndex === null) {
+        element.removeAttribute("tabindex");
+      } else {
+        element.setAttribute("tabindex", entry.authoredTabIndex);
+      }
     }
     if (entry.addedAriaLabel) {
-      if (entry.authoredAriaLabel === null) element.removeAttribute("aria-label");
-      else element.setAttribute("aria-label", entry.authoredAriaLabel);
+      if (entry.authoredAriaLabel === null) {
+        element.removeAttribute("aria-label");
+      } else {
+        element.setAttribute("aria-label", entry.authoredAriaLabel);
+      }
     }
-    if (entry.authoredAriaDescription === null) element.removeAttribute("aria-description");
-    else element.setAttribute("aria-description", entry.authoredAriaDescription);
-    if (entry.authoredDraggable === null) element.removeAttribute("draggable");
-    else element.setAttribute("draggable", entry.authoredDraggable);
+    if (entry.authoredAriaDescription === null) {
+      element.removeAttribute("aria-description");
+    } else {
+      element.setAttribute("aria-description", entry.authoredAriaDescription);
+    }
+    if (entry.authoredDraggable === null) {
+      element.removeAttribute("draggable");
+    } else {
+      element.setAttribute("draggable", entry.authoredDraggable);
+    }
   }
 
   function unregisterSource(id: string): void {
     const entry = sources.get(id);
-    if (!entry) return;
-    if (gesture?.sourceId === id) stopCandidate();
-    if (context.session?.sourceId === id && phase !== "idle" && phase !== "ended" && phase !== "cancelled") {
+    if (!entry) {
+      return;
+    }
+    if (gesture?.sourceId === id) {
+      stopCandidate();
+    }
+    if (
+      context.session?.sourceId === id &&
+      phase !== "idle" &&
+      phase !== "ended" &&
+      phase !== "cancelled"
+    ) {
       dispatch({ type: "SOURCE_LOST", sessionId: context.session.sessionId });
     }
     restoreSourceDom(entry);
@@ -3791,7 +4368,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
   }
 
   function loseIntentTarget(id: string): void {
-    if (context.session?.intent?.targetId !== id) return;
+    if (context.session?.intent?.targetId !== id) {
+      return;
+    }
     if (phase === "dropping") {
       dispatch({
         type: "DROP_REJECTED",
@@ -3805,7 +4384,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function unregisterTarget(id: string): void {
     const entry = targets.get(id);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     if (!(inputKind === "keyboard" && usesLogicalKeyboard() && keyboardTargets.has(id))) {
       loseIntentTarget(id);
     }
@@ -3820,7 +4401,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
   function unregisterKeyboardTarget(id: string): void {
     const entry = keyboardTargets.get(id);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     if (inputKind === "keyboard" && usesLogicalKeyboard()) {
       loseIntentTarget(id);
     }
@@ -3849,7 +4432,10 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       // Installed with the document, not with the controller: a projection
       // arriving before there is a window to render it into has nowhere to go.
       if (crossWindowTargetBridge) {
-        if (crossWindowTargetBridge.capabilities.keyboardTargetPicker && !crossWindowTargetBridge.pickTarget) {
+        if (
+          crossWindowTargetBridge.capabilities.keyboardTargetPicker &&
+          !crossWindowTargetBridge.pickTarget
+        ) {
           throw new Error(
             "crossWindowTargetBridge advertises keyboardTargetPicker but implements no pickTarget",
           );
@@ -3878,21 +4464,31 @@ export function createDragDropController(options: DragDropControllerOptions = {}
         // text may legitimately name a different batch.
         inboundAnswered = new Set();
         inboundUnsubscribe = inboundFileBridge.subscribe(onInboundFileEvent);
-        if (bindsDocument) inboundDisconnect = dom.connect?.(doc) ?? null;
+        if (bindsDocument) {
+          inboundDisconnect = dom.connect?.(doc) ?? null;
+        }
       }
       if (typeof ResizeObserver === "function") {
         resizeObserver = new ResizeObserver(() => onScrollOrResize());
         resizeObserver.observe(root);
-        for (const source of sources.values()) resizeObserver.observe(source.element);
-        for (const target of targets.values()) resizeObserver.observe(target.element);
+        for (const source of sources.values()) {
+          resizeObserver.observe(source.element);
+        }
+        for (const target of targets.values()) {
+          resizeObserver.observe(target.element);
+        }
       }
 
       return () => {
-        if (connectedRoot !== root) return;
+        if (connectedRoot !== root) {
+          return;
+        }
         stopAutoScroll();
         stopCandidate();
         clearCompatibilityClickGuard();
-        if (context.session) dispatch({ type: "CANCEL", sessionId: context.session.sessionId });
+        if (context.session) {
+          dispatch({ type: "CANCEL", sessionId: context.session.sessionId });
+        }
         const unsubscribe = crossWindowUnsubscribe;
         crossWindowUnsubscribe = null;
         unsubscribe?.();
@@ -3945,7 +4541,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       let live = true;
       return {
         update(next: DragSourceRegistration) {
-          if (!live || destroyed) return;
+          if (!live || destroyed) {
+            return;
+          }
           if (next.sourceId !== entry.registration.sourceId) {
             throw new Error(
               `Drag source id "${entry.registration.sourceId}" is immutable on a live handle`,
@@ -3957,7 +4555,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
           entry.registration = next;
           applySourceDom(entry);
           if (!wasDisabled && next.disabled) {
-            if (gesture?.sourceId === id) stopCandidate();
+            if (gesture?.sourceId === id) {
+              stopCandidate();
+            }
             if (context.session?.sourceId === id) {
               dispatch({ type: "SOURCE_LOST", sessionId: context.session.sessionId });
             }
@@ -3965,9 +4565,13 @@ export function createDragDropController(options: DragDropControllerOptions = {}
           layoutDirty = true;
         },
         unregister() {
-          if (!live) return;
+          if (!live) {
+            return;
+          }
           live = false;
-          if (destroyed) return;
+          if (destroyed) {
+            return;
+          }
           unregisterSource(entry.registration.sourceId);
         },
       };
@@ -3995,7 +4599,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       let live = true;
       return {
         update(next: DropTargetRegistration) {
-          if (!live || destroyed) return;
+          if (!live || destroyed) {
+            return;
+          }
           if (next.targetId !== entry.registration.targetId) {
             throw new Error(
               `Drop target id "${entry.registration.targetId}" is immutable on a live handle`,
@@ -4005,7 +4611,12 @@ export function createDragDropController(options: DragDropControllerOptions = {}
           const wasDisabled = entry.registration.disabled;
           entry.registration = next;
           layoutDirty = true;
-          if (!wasDisabled && next.disabled && phase === "dropping" && context.session?.intent?.targetId === id) {
+          if (
+            !wasDisabled &&
+            next.disabled &&
+            phase === "dropping" &&
+            context.session?.intent?.targetId === id
+          ) {
             dispatch({
               type: "DROP_REJECTED",
               sessionId: context.session.sessionId,
@@ -4014,9 +4625,13 @@ export function createDragDropController(options: DragDropControllerOptions = {}
           }
         },
         unregister() {
-          if (!live) return;
+          if (!live) {
+            return;
+          }
           live = false;
-          if (destroyed) return;
+          if (destroyed) {
+            return;
+          }
           unregisterTarget(entry.registration.targetId);
         },
       };
@@ -4039,7 +4654,9 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       let live = true;
       return {
         update(next: KeyboardDropTargetRegistration) {
-          if (!live || destroyed) return;
+          if (!live || destroyed) {
+            return;
+          }
           if (next.targetId !== entry.registration.targetId) {
             throw new Error(
               `Keyboard drop target id "${entry.registration.targetId}" is immutable on a live handle`,
@@ -4064,9 +4681,13 @@ export function createDragDropController(options: DragDropControllerOptions = {}
           }
         },
         unregister() {
-          if (!live) return;
+          if (!live) {
+            return;
+          }
           live = false;
-          if (destroyed) return;
+          if (destroyed) {
+            return;
+          }
           unregisterKeyboardTarget(entry.registration.targetId);
         },
       };
@@ -4085,22 +4706,30 @@ export function createDragDropController(options: DragDropControllerOptions = {}
 
     invalidateLayout() {
       layoutDirty = true;
-      if (phase === "dragging" && pointerPosition) hitTest(pointerPosition.x, pointerPosition.y);
+      if (phase === "dragging" && pointerPosition) {
+        hitTest(pointerPosition.x, pointerPosition.y);
+      }
     },
 
     cancel() {
       stopAutoScroll();
       stopCandidate();
-      if (!context.session) return;
+      if (!context.session) {
+        return;
+      }
       dispatch({ type: "CANCEL", sessionId: context.session.sessionId });
     },
 
     destroy() {
-      if (destroyed) return;
+      if (destroyed) {
+        return;
+      }
       stopAutoScroll();
       stopCandidate();
       clearCompatibilityClickGuard();
-      if (context.session) dispatch({ type: "CANCEL", sessionId: context.session.sessionId });
+      if (context.session) {
+        dispatch({ type: "CANCEL", sessionId: context.session.sessionId });
+      }
       const unsubscribe = crossWindowUnsubscribe;
       crossWindowUnsubscribe = null;
       unsubscribe?.();
@@ -4114,11 +4743,19 @@ export function createDragDropController(options: DragDropControllerOptions = {}
       inboundUnsubscribe = null;
       disconnectInbound?.();
       stopInbound?.();
-      for (const id of [...sources.keys()]) unregisterSource(id);
-      for (const id of [...targets.keys()]) unregisterTarget(id);
-      for (const id of [...keyboardTargets.keys()]) unregisterKeyboardTarget(id);
+      for (const id of [...sources.keys()]) {
+        unregisterSource(id);
+      }
+      for (const id of [...targets.keys()]) {
+        unregisterTarget(id);
+      }
+      for (const id of [...keyboardTargets.keys()]) {
+        unregisterKeyboardTarget(id);
+      }
       unbindDocument();
-      if (announceTimer !== null) clearTimeout(announceTimer);
+      if (announceTimer !== null) {
+        clearTimeout(announceTimer);
+      }
       releasePointerHardware();
       gesture = null;
       listeners.clear();

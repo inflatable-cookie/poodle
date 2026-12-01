@@ -78,7 +78,7 @@ export interface CrossWindowDragPrepareRequest {
   readonly sourceId: string;
   readonly subject: DragSubject;
   readonly operation: DragOperation;
-  readonly allowedOperations: readonly DragOperation[];
+  readonly allowedOperations: ReadonlyArray<DragOperation>;
 }
 
 /**
@@ -166,10 +166,7 @@ export interface CrossWindowDragSourceBridge {
 export interface CrossWindowDragTargetBridge {
   readonly capabilities: CrossWindowDragCapabilities;
   subscribe(listener: (event: CrossWindowDragTargetEvent) => void): () => void;
-  commit(
-    request: CrossWindowDragCommitRequest,
-    signal: AbortSignal,
-  ): Promise<DragDropCommitResult>;
+  commit(request: CrossWindowDragCommitRequest, signal: AbortSignal): Promise<DragDropCommitResult>;
   pickTarget?(
     receipt: CrossWindowDragReceipt,
     signal: AbortSignal,
@@ -200,7 +197,9 @@ export const CROSS_WINDOW_DRAG_MAX_TOKEN_LENGTH = 512;
  * understand is one it cannot honestly claim to have matched.
  */
 export function isCrossWindowDragReceipt(value: unknown): value is CrossWindowDragReceipt {
-  if (typeof value !== "object" || value === null) return false;
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
   const candidate = value as { protocolVersion?: unknown; token?: unknown };
   return (
     candidate.protocolVersion === CROSS_WINDOW_DRAG_PROTOCOL_VERSION &&
@@ -215,6 +214,8 @@ export function sameCrossWindowDragReceipt(
   left: CrossWindowDragReceipt | null | undefined,
   right: CrossWindowDragReceipt | null | undefined,
 ): boolean {
-  if (!left || !right) return false;
+  if (!left || !right) {
+    return false;
+  }
   return left.protocolVersion === right.protocolVersion && left.token === right.token;
 }

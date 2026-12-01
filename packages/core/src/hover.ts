@@ -11,19 +11,9 @@
  */
 
 import type { TransitionResult } from "./machine";
-import type {
-  HoverState,
-  HoverContext,
-  HoverEvent,
-  HoverEffect,
-} from "./generated/machines/hover";
+import type { HoverState, HoverContext, HoverEvent, HoverEffect } from "./generated/machines/hover";
 
-export type {
-  HoverState,
-  HoverContext,
-  HoverEvent,
-  HoverEffect,
-};
+export type { HoverState, HoverContext, HoverEvent, HoverEffect };
 
 export type HoverResult = TransitionResult<HoverState, HoverContext, HoverEffect>;
 

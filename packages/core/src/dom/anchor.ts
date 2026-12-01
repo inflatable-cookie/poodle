@@ -155,8 +155,7 @@ function scrollsOverflow(element: HTMLElement): boolean {
  */
 export function createsFixedContainingBlock(element: HTMLElement): boolean {
   const style = getComputedStyle(element);
-  const set = (value: string | undefined): boolean =>
-    Boolean(value) && value !== "none";
+  const set = (value: string | undefined): boolean => Boolean(value) && value !== "none";
 
   return (
     set(style.transform) ||
@@ -184,8 +183,12 @@ function positionOf(element: HTMLElement): string {
 
 function escapeOf(element: HTMLElement): Escape {
   const position = positionOf(element);
-  if (position === "fixed") return "fixed";
-  if (position === "absolute") return "absolute";
+  if (position === "fixed") {
+    return "fixed";
+  }
+  if (position === "absolute") {
+    return "absolute";
+  }
   return "static";
 }
 
@@ -204,9 +207,11 @@ function escapeOf(element: HTMLElement): Escape {
  * because the anchor is usually static and it is an *ancestor* pane that is
  * fixed. Reading only the anchor's own position would miss exactly that case.
  */
-export function collectClipAncestors(element: Element | null): HTMLElement[] {
-  const ancestors: HTMLElement[] = [];
-  if (!isElement(element)) return ancestors;
+export function collectClipAncestors(element: Element | null): Array<HTMLElement> {
+  const ancestors: Array<HTMLElement> = [];
+  if (!isElement(element)) {
+    return ancestors;
+  }
 
   let escape = escapeOf(element);
   let node = element.parentElement;
@@ -235,8 +240,8 @@ export function collectClipAncestors(element: Element | null): HTMLElement[] {
 }
 
 /** Every scrollable ancestor of the element, innermost first. */
-export function collectScrollParents(element: Element | null): HTMLElement[] {
-  const parents: HTMLElement[] = [];
+export function collectScrollParents(element: Element | null): Array<HTMLElement> {
+  const parents: Array<HTMLElement> = [];
   let node = element?.parentElement ?? null;
 
   while (isElement(node) && node !== document.documentElement) {

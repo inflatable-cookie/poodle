@@ -23,28 +23,28 @@ export type GeometrySegment = {
 
 export type CanonicalContour = {
   readonly closed: boolean;
-  readonly segments: readonly GeometrySegment[];
+  readonly segments: ReadonlyArray<GeometrySegment>;
 };
 
 export type CanonicalGeometry = {
   readonly viewBox: readonly [0, 0, 24, 24];
-  readonly contours: readonly CanonicalContour[];
+  readonly contours: ReadonlyArray<CanonicalContour>;
 };
 
 export type SampledContour = {
   readonly closed: boolean;
-  readonly points: readonly GeometryPoint[];
+  readonly points: ReadonlyArray<GeometryPoint>;
 };
 
 export type SampledGeometry = {
   readonly sampleCount: 64;
-  readonly contours: readonly SampledContour[];
+  readonly contours: ReadonlyArray<SampledContour>;
 };
 
 export type GeometryTopology = {
   readonly contourCount: number;
-  readonly closed: readonly boolean[];
-  readonly segmentCounts: readonly number[];
+  readonly closed: ReadonlyArray<boolean>;
+  readonly segmentCounts: ReadonlyArray<number>;
   readonly sampleCount: 64;
 };
 
@@ -54,7 +54,7 @@ export type NormalizedIconGeometry = {
   readonly canonical: CanonicalGeometry;
   readonly sampled: SampledGeometry;
   readonly topology: GeometryTopology;
-  readonly elementTypes: readonly string[];
+  readonly elementTypes: ReadonlyArray<string>;
 };
 
 export type IconGeometryInput = {
@@ -64,7 +64,7 @@ export type IconGeometryInput = {
   readonly strokeWidth: number;
   readonly strokeLinecap: string;
   readonly strokeLinejoin: string;
-  readonly nodes: readonly IconNodeElement[];
+  readonly nodes: ReadonlyArray<IconNodeElement>;
 };
 
 export type GeometryErrorCode =
@@ -111,7 +111,7 @@ export type ContourCorrespondence = {
 };
 
 export type IconGeometryPairPlan = {
-  readonly contourMappings: readonly ContourCorrespondence[];
+  readonly contourMappings: ReadonlyArray<ContourCorrespondence>;
   readonly costMicros: number;
 };
 
@@ -122,7 +122,7 @@ export type PlannedIconGeometryPair = {
 };
 
 export type GeometryFrame = {
-  readonly contours: readonly SampledContour[];
+  readonly contours: ReadonlyArray<SampledContour>;
 };
 
 /** Mutable sampled frame reused on the hot path after plan creation. */
@@ -147,27 +147,21 @@ export function paintedContours(frame: GeometryFrameBuffer): GeometryFrame {
 }
 
 type FloatPoint = [number, number];
-type RawContour = { points: FloatPoint[]; closed: boolean };
-type PathToken =
-  | { kind: "command"; value: string }
-  | { kind: "number"; value: number };
+type RawContour = { points: Array<FloatPoint>; closed: boolean };
+type PathToken = { kind: "command"; value: string } | { kind: "number"; value: number };
 
-const numberPattern =
-  /[-+]?(?:(?:\d+\.\d*)|(?:\.\d+)|(?:\d+))(?:[eE][-+]?\d+)?/y;
-const fullNumberPattern =
-  /^[+-]?(?:(?:\d+\.\d*)|(?:\.\d+)|(?:\d+))(?:[eE][+-]?\d+)?$/;
+const numberPattern = /[-+]?(?:(?:\d+\.\d*)|(?:\.\d+)|(?:\d+))(?:[eE][-+]?\d+)?/y;
+const fullNumberPattern = /^[+-]?(?:(?:\d+\.\d*)|(?:\.\d+)|(?:\d+))(?:[eE][+-]?\d+)?$/;
 
 function fail(code: GeometryErrorCode, message: string): never {
   throw new IconGeometryError(code, message);
 }
 
-function readNumber(
-  attrs: Record<string, string>,
-  key: string,
-  fallback?: number,
-): number {
+function readNumber(attrs: Record<string, string>, key: string, fallback?: number): number {
   const raw = attrs[key];
-  if (raw === undefined && fallback !== undefined) return fallback;
+  if (raw === undefined && fallback !== undefined) {
+    return fallback;
+  }
   if (raw === undefined || raw.trim() === "") {
     fail("invalid-number", `missing ${key}`);
   }
@@ -176,29 +170,37 @@ function readNumber(
     fail("invalid-number", `${key} is not a valid SVG number`);
   }
   const value = Number(normalized);
-  if (!Number.isFinite(value)) fail("invalid-number", `${key} is not finite`);
+  if (!Number.isFinite(value)) {
+    fail("invalid-number", `${key} is not finite`);
+  }
   return value;
 }
 
 function validateAttributes(
   tag: string,
   attrs: Record<string, string>,
-  allowed: readonly string[],
+  allowed: ReadonlyArray<string>,
 ): void {
   for (const key of Object.keys(attrs)) {
-    if (key === "transform") fail("unsupported-transform", `${tag}.${key}`);
+    if (key === "transform") {
+      fail("unsupported-transform", `${tag}.${key}`);
+    }
     if (!allowed.includes(key)) {
       fail("unsupported-attribute", `${tag}.${key}`);
     }
   }
 }
 
-function tokenizePath(value: string): PathToken[] {
-  const tokens: PathToken[] = [];
+function tokenizePath(value: string): Array<PathToken> {
+  const tokens: Array<PathToken> = [];
   let index = 0;
   while (index < value.length) {
-    while (index < value.length && /[\s,]/.test(value[index]!)) index += 1;
-    if (index >= value.length) break;
+    while (index < value.length && /[\s,]/.test(value[index]!)) {
+      index += 1;
+    }
+    if (index >= value.length) {
+      break;
+    }
 
     const character = value[index]!;
     if (/[A-Za-z]/.test(character)) {
@@ -212,19 +214,23 @@ function tokenizePath(value: string): PathToken[] {
 
     numberPattern.lastIndex = index;
     const match = numberPattern.exec(value);
-    if (!match) fail("malformed-path", `unexpected token at ${index}`);
+    if (!match) {
+      fail("malformed-path", `unexpected token at ${index}`);
+    }
     const numberText = match[0]!;
     const number = Number(numberText);
-    if (!Number.isFinite(number)) fail("invalid-number", numberText);
+    if (!Number.isFinite(number)) {
+      fail("invalid-number", numberText);
+    }
     tokens.push({ kind: "number", value: number });
     index = numberPattern.lastIndex;
   }
   return tokens;
 }
 
-function parsePath(value: string): RawContour[] {
+function parsePath(value: string): Array<RawContour> {
   const tokens = tokenizePath(value);
-  const contours: RawContour[] = [];
+  const contours: Array<RawContour> = [];
   let tokenIndex = 0;
   let command: string | null = null;
   let commandNeedsValues = false;
@@ -233,7 +239,9 @@ function parsePath(value: string): RawContour[] {
   let start: FloatPoint = [0, 0];
 
   const hasCurrent = (): RawContour => {
-    if (!current) fail("malformed-path", "drawing command has no moveto");
+    if (!current) {
+      fail("malformed-path", "drawing command has no moveto");
+    }
     return current;
   };
 
@@ -247,7 +255,9 @@ function parsePath(value: string): RawContour[] {
   };
 
   const pushCurrent = (): void => {
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     if (current.points.length < 2) {
       fail("empty-contour", "a contour needs at least one segment");
     }
@@ -257,7 +267,9 @@ function parsePath(value: string): RawContour[] {
 
   while (tokenIndex < tokens.length) {
     const token = tokens[tokenIndex];
-    if (!token) fail("malformed-path", "path ended unexpectedly");
+    if (!token) {
+      fail("malformed-path", "path ended unexpectedly");
+    }
     if (token.kind === "command") {
       command = token.value;
       tokenIndex += 1;
@@ -275,11 +287,13 @@ function parsePath(value: string): RawContour[] {
       continue;
     }
 
-    if (!command) fail("malformed-path", "numbers require a command");
+    if (!command) {
+      fail("malformed-path", "numbers require a command");
+    }
     const absolute = command === command.toUpperCase();
 
-    const take = (count: number): number[] => {
-      const values: number[] = [];
+    const take = (count: number): Array<number> => {
+      const values: Array<number> = [];
       for (let offset = 0; offset < count; offset += 1) {
         const next = tokens[tokenIndex + offset];
         if (!next || next.kind !== "number") {
@@ -329,42 +343,56 @@ function parsePath(value: string): RawContour[] {
     fail("unsupported-path-command", command);
   }
 
-  if (commandNeedsValues) fail("malformed-path", `command ${command} has no values`);
+  if (commandNeedsValues) {
+    fail("malformed-path", `command ${command} has no values`);
+  }
   pushCurrent();
-  if (contours.length === 0) fail("empty-contour", "path has no contours");
+  if (contours.length === 0) {
+    fail("empty-contour", "path has no contours");
+  }
   return contours;
 }
 
-function parsePointList(value: string): FloatPoint[] {
-  const values: number[] = [];
+function parsePointList(value: string): Array<FloatPoint> {
+  const values: Array<number> = [];
   let index = 0;
   while (index < value.length) {
-    while (index < value.length && /[\s,]/.test(value[index]!)) index += 1;
-    if (index >= value.length) break;
+    while (index < value.length && /[\s,]/.test(value[index]!)) {
+      index += 1;
+    }
+    if (index >= value.length) {
+      break;
+    }
     numberPattern.lastIndex = index;
     const match = numberPattern.exec(value);
-    if (!match) fail("malformed-path", `invalid points at ${index}`);
+    if (!match) {
+      fail("malformed-path", `invalid points at ${index}`);
+    }
     const numberText = match[0]!;
     const number = Number(numberText);
-    if (!Number.isFinite(number)) fail("invalid-number", numberText);
+    if (!Number.isFinite(number)) {
+      fail("invalid-number", numberText);
+    }
     values.push(number);
     index = numberPattern.lastIndex;
   }
   if (values.length < 4 || values.length % 2 !== 0) {
     fail("malformed-path", "points must contain coordinate pairs");
   }
-  const points: FloatPoint[] = [];
+  const points: Array<FloatPoint> = [];
   for (let index = 0; index < values.length; index += 2) {
     points.push([values[index]!, values[index + 1]!]);
   }
   return points;
 }
 
-function lowerNode([tag, attrs]: IconNodeElement): RawContour[] {
+function lowerNode([tag, attrs]: IconNodeElement): Array<RawContour> {
   switch (tag) {
     case "path":
       validateAttributes(tag, attrs, ["d"]);
-      if (!attrs.d) fail("malformed-path", "path has no d attribute");
+      if (!attrs.d) {
+        fail("malformed-path", "path has no d attribute");
+      }
       return parsePath(attrs.d);
     case "line":
       validateAttributes(tag, attrs, ["x1", "x2", "y1", "y2"]);
@@ -387,12 +415,16 @@ function lowerNode([tag, attrs]: IconNodeElement): RawContour[] {
       validateAttributes(tag, attrs, ["x", "y", "width", "height", "rx", "ry"]);
       const rx = readNumber(attrs, "rx", 0);
       const ry = readNumber(attrs, "ry", 0);
-      if (rx !== 0 || ry !== 0) fail("rounded-rect", "rounded rectangles are unsupported");
+      if (rx !== 0 || ry !== 0) {
+        fail("rounded-rect", "rounded rectangles are unsupported");
+      }
       const x = readNumber(attrs, "x", 0);
       const y = readNumber(attrs, "y", 0);
       const width = readNumber(attrs, "width");
       const height = readNumber(attrs, "height");
-      if (width <= 0 || height <= 0) fail("degenerate-contour", "rect has no area");
+      if (width <= 0 || height <= 0) {
+        fail("degenerate-contour", "rect has no area");
+      }
       return [
         {
           points: [
@@ -410,7 +442,9 @@ function lowerNode([tag, attrs]: IconNodeElement): RawContour[] {
       const cx = readNumber(attrs, "cx", 0);
       const cy = readNumber(attrs, "cy", 0);
       const radius = readNumber(attrs, "r");
-      if (radius <= 0) fail("degenerate-contour", "circle has no radius");
+      if (radius <= 0) {
+        fail("degenerate-contour", "circle has no radius");
+      }
       return [
         {
           points: Array.from({ length: CIRCLE_SEGMENTS }, (_, index) => {
@@ -427,7 +461,9 @@ function lowerNode([tag, attrs]: IconNodeElement): RawContour[] {
       const cy = readNumber(attrs, "cy", 0);
       const rx = readNumber(attrs, "rx");
       const ry = readNumber(attrs, "ry");
-      if (rx <= 0 || ry <= 0) fail("degenerate-contour", "ellipse has no area");
+      if (rx <= 0 || ry <= 0) {
+        fail("degenerate-contour", "ellipse has no area");
+      }
       return [
         {
           points: Array.from({ length: CIRCLE_SEGMENTS }, (_, index) => {
@@ -444,19 +480,16 @@ function lowerNode([tag, attrs]: IconNodeElement): RawContour[] {
 }
 
 function quantize(value: number): number {
-  if (!Number.isFinite(value)) fail("invalid-number", `${value}`);
+  if (!Number.isFinite(value)) {
+    fail("invalid-number", `${value}`);
+  }
   return Math.round(value * ICON_GEOMETRY_QUANTIZATION_SCALE);
 }
 
 function quantizePoint(point: FloatPoint): GeometryPoint {
   const quantized: GeometryPoint = [quantize(point[0]), quantize(point[1])];
   const max = ICON_GEOMETRY_GRID_SIZE * ICON_GEOMETRY_QUANTIZATION_SCALE;
-  if (
-    quantized[0] < 0 ||
-    quantized[0] > max ||
-    quantized[1] < 0 ||
-    quantized[1] > max
-  ) {
+  if (quantized[0] < 0 || quantized[0] > max || quantized[1] < 0 || quantized[1] > max) {
     fail("out-of-bounds", `${point[0]},${point[1]}`);
   }
   return quantized;
@@ -468,10 +501,14 @@ function samePoint(left: GeometryPoint, right: GeometryPoint): boolean {
 
 function canonicalizeContour(raw: RawContour): CanonicalContour {
   const points = raw.points.map(quantizePoint);
-  if (raw.closed && samePoint(points[0]!, points[points.length - 1]!)) points.pop();
-  if (points.length < 2) fail("empty-contour", "a contour has fewer than two points");
+  if (raw.closed && samePoint(points[0]!, points.at(-1)!)) {
+    points.pop();
+  }
+  if (points.length < 2) {
+    fail("empty-contour", "a contour has fewer than two points");
+  }
 
-  const segments: GeometrySegment[] = [];
+  const segments: Array<GeometrySegment> = [];
   for (let index = 0; index < points.length - 1; index += 1) {
     if (samePoint(points[index]!, points[index + 1]!)) {
       fail("degenerate-contour", "a contour contains a zero-length segment");
@@ -484,12 +521,12 @@ function canonicalizeContour(raw: RawContour): CanonicalContour {
     });
   }
   if (raw.closed) {
-    if (samePoint(points[points.length - 1]!, points[0]!)) {
+    if (samePoint(points.at(-1)!, points[0]!)) {
       fail("degenerate-contour", "a closed contour has no closing segment");
     }
     segments.push({
       kind: "line",
-      start: points[points.length - 1]!,
+      start: points.at(-1)!,
       end: points[0]!,
       closing: true,
     });
@@ -499,14 +536,18 @@ function canonicalizeContour(raw: RawContour): CanonicalContour {
 
 function pointFromSegmentStart(contour: CanonicalContour): GeometryPoint {
   const first = contour.segments[0];
-  if (!first) fail("empty-contour", "contour has no segments");
+  if (!first) {
+    fail("empty-contour", "contour has no segments");
+  }
   return first.start;
 }
 
-function canonicalPoints(contour: CanonicalContour): GeometryPoint[] {
+function canonicalPoints(contour: CanonicalContour): Array<GeometryPoint> {
   const points = [pointFromSegmentStart(contour)];
   for (const segment of contour.segments) {
-    if (!segment.closing) points.push(segment.end);
+    if (!segment.closing) {
+      points.push(segment.end);
+    }
   }
   return points;
 }
@@ -522,10 +563,12 @@ function sampleContour(contour: CanonicalContour): SampledContour {
   const edges = contour.segments;
   const lengths = edges.map((edge) => distance(edge.start, edge.end));
   const total = lengths.reduce((sum, length) => sum + length, 0);
-  if (total <= 0) fail("degenerate-contour", "contour has no length");
+  if (total <= 0) {
+    fail("degenerate-contour", "contour has no length");
+  }
 
   const sampleCount = ICON_GEOMETRY_SAMPLE_COUNT;
-  const samples: GeometryPoint[] = [];
+  const samples: Array<GeometryPoint> = [];
   for (let index = 0; index < sampleCount; index += 1) {
     const target = contour.closed
       ? (index / sampleCount) * total
@@ -568,23 +611,22 @@ function validateInput(input: IconGeometryInput): void {
 
 export function normalizeIconGeometry(input: IconGeometryInput): NormalizedIconGeometry {
   validateInput(input);
-  const rawContours: RawContour[] = [];
-  const elementTypes: string[] = [];
+  const rawContours: Array<RawContour> = [];
+  const elementTypes: Array<string> = [];
   for (const node of input.nodes) {
     elementTypes.push(node[0]);
     rawContours.push(...lowerNode(node));
   }
-  if (rawContours.length === 0) fail("empty-contour", "icon has no geometry");
+  if (rawContours.length === 0) {
+    fail("empty-contour", "icon has no geometry");
+  }
   if (rawContours.length > ICON_GEOMETRY_MAX_CONTOURS) {
     fail("too-many-contours", `${rawContours.length} contours`);
   }
 
   const contours = rawContours.map(canonicalizeContour);
   const sampledContours = contours.map(sampleContour);
-  const sampleTotal = sampledContours.reduce(
-    (sum, contour) => sum + contour.points.length,
-    0,
-  );
+  const sampleTotal = sampledContours.reduce((sum, contour) => sum + contour.points.length, 0);
   if (sampleTotal > ICON_GEOMETRY_MAX_SAMPLES) {
     fail("too-many-samples", `${sampleTotal} samples`);
   }
@@ -614,7 +656,9 @@ export function tryNormalizeIconGeometry(input: IconGeometryInput): NormalizeRes
   try {
     return { ok: true, value: normalizeIconGeometry(input) };
   } catch (error) {
-    if (error instanceof IconGeometryError) return { ok: false, error };
+    if (error instanceof IconGeometryError) {
+      return { ok: false, error };
+    }
     throw error;
   }
 }
@@ -643,7 +687,9 @@ function contourMetrics(contour: SampledContour): ContourMetrics {
     maxX = Math.max(maxX, point[0]);
     maxY = Math.max(maxY, point[1]);
     const next = points[(index + 1) % points.length]!;
-    if (index < points.length - 1 || contour.closed) length += distance(point, next);
+    if (index < points.length - 1 || contour.closed) {
+      length += distance(point, next);
+    }
   }
   return {
     length,
@@ -664,13 +710,17 @@ function orientedPoints(
   contour: SampledContour,
   reversed: boolean,
   offset: number,
-): GeometryPoint[] {
-  return contour.points.map((_, index) =>
-    contour.points[orientedIndex(index, contour.points.length, reversed, offset)]!,
+): Array<GeometryPoint> {
+  return contour.points.map(
+    (_, index) => contour.points[orientedIndex(index, contour.points.length, reversed, offset)]!,
   );
 }
 
-function contourCost(left: SampledContour, right: SampledContour, rightPoints: readonly GeometryPoint[]): number {
+function contourCost(
+  left: SampledContour,
+  right: SampledContour,
+  rightPoints: ReadonlyArray<GeometryPoint>,
+): number {
   const leftMetrics = contourMetrics(left);
   const rightMetrics = contourMetrics({ closed: right.closed, points: rightPoints });
   const grid = ICON_GEOMETRY_GRID_SIZE * ICON_GEOMETRY_QUANTIZATION_SCALE;
@@ -695,9 +745,15 @@ function betterOption(
   candidateCost: number,
   current: { correspondence: ContourCorrespondence; cost: number } | null,
 ): boolean {
-  if (!current) return true;
-  if (candidateCost < current.cost - COST_EPSILON) return true;
-  if (Math.abs(candidateCost - current.cost) > COST_EPSILON) return false;
+  if (!current) {
+    return true;
+  }
+  if (candidateCost < current.cost - COST_EPSILON) {
+    return true;
+  }
+  if (Math.abs(candidateCost - current.cost) > COST_EPSILON) {
+    return false;
+  }
   if (candidate.reversed !== current.correspondence.reversed) {
     return !candidate.reversed;
   }
@@ -726,16 +782,25 @@ function bestCorrespondence(
         offset: actualOffset,
         costMicros: Math.round(cost * 1_000_000),
       };
-      if (betterOption(correspondence, cost, best)) best = { correspondence, cost };
+      if (betterOption(correspondence, cost, best)) {
+        best = { correspondence, cost };
+      }
     }
   }
-  if (!best) fail("pair-planning", "no contour correspondence");
+  if (!best) {
+    fail("pair-planning", "no contour correspondence");
+  }
   return best;
 }
 
-function lexicographicallyBefore(left: readonly number[], right: readonly number[]): boolean {
+function lexicographicallyBefore(
+  left: ReadonlyArray<number>,
+  right: ReadonlyArray<number>,
+): boolean {
   for (let index = 0; index < left.length; index += 1) {
-    if (left[index] !== right[index]) return left[index]! < right[index]!;
+    if (left[index] !== right[index]) {
+      return left[index]! < right[index]!;
+    }
   }
   return false;
 }
@@ -761,9 +826,13 @@ export function planIconGeometryPair(
         : null,
     ),
   );
-  let best: { assignment: number[]; cost: number; mappings: ContourCorrespondence[] } | null = null;
+  let best: {
+    assignment: Array<number>;
+    cost: number;
+    mappings: Array<ContourCorrespondence>;
+  } | null = null;
 
-  const visit = (assignment: number[], used: Set<number>, cost: number): void => {
+  const visit = (assignment: Array<number>, used: Set<number>, cost: number): void => {
     const leftIndex = assignment.length;
     if (leftIndex === count) {
       const mappings = assignment.map(
@@ -781,7 +850,9 @@ export function planIconGeometryPair(
     }
     for (let rightIndex = 0; rightIndex < count; rightIndex += 1) {
       const option = options[leftIndex]![rightIndex];
-      if (used.has(rightIndex) || !option) continue;
+      if (used.has(rightIndex) || !option) {
+        continue;
+      }
       used.add(rightIndex);
       assignment.push(rightIndex);
       visit(assignment, used, cost + option.cost);
@@ -790,11 +861,13 @@ export function planIconGeometryPair(
     }
   };
   visit([], new Set(), 0);
-  if (!best) fail("pair-planning", "no contour assignment");
+  if (!best) {
+    fail("pair-planning", "no contour assignment");
+  }
   const selected = best as {
-    assignment: number[];
+    assignment: Array<number>;
     cost: number;
-    mappings: ContourCorrespondence[];
+    mappings: Array<ContourCorrespondence>;
   };
   return {
     contourMappings: selected.mappings,
@@ -809,10 +882,7 @@ export function planIconGeometryPairWithEndpoints(
   return { left, right, plan: planIconGeometryPair(left, right) };
 }
 
-export function frameAt(
-  pair: PlannedIconGeometryPair,
-  progress: number,
-): GeometryFrame {
+export function frameAt(pair: PlannedIconGeometryPair, progress: number): GeometryFrame {
   const buffer: GeometryFrameBuffer = { contours: [] };
   writeFrameAt(pair, progress, buffer);
   return paintedContours(buffer);
@@ -824,7 +894,9 @@ export function writeFrameAt(
   progress: number,
   out: GeometryFrameBuffer,
 ): void {
-  if (!Number.isFinite(progress)) fail("pair-planning", "progress is not finite");
+  if (!Number.isFinite(progress)) {
+    fail("pair-planning", "progress is not finite");
+  }
   if (progress <= 0) {
     writeCanonicalFrame(pair.left, out);
     return;
@@ -857,10 +929,7 @@ export function writeFrameAt(
   }
 }
 
-export function reserveFrameForPlan(
-  pair: PlannedIconGeometryPair,
-  out: GeometryFrameBuffer,
-): void {
+export function reserveFrameForPlan(pair: PlannedIconGeometryPair, out: GeometryFrameBuffer): void {
   const contourCount = pair.left.sampled.contours.length;
   ensureContourRows(out, contourCount);
   for (let index = 0; index < contourCount; index += 1) {
@@ -872,7 +941,7 @@ export function reserveFrameForPlan(
 }
 
 function mappingForLeft(
-  mappings: readonly ContourCorrespondence[],
+  mappings: ReadonlyArray<ContourCorrespondence>,
   leftIndex: number,
 ): ContourCorrespondence {
   const direct = mappings[leftIndex];
@@ -906,12 +975,16 @@ function writeCanonicalFrame(geometry: NormalizedIconGeometry, out: GeometryFram
     const count = canonicalVertexCount(contour);
     ensurePointRows(dest.points, count);
     const first = contour.segments[0];
-    if (!first) fail("empty-contour", "contour has no segments");
+    if (!first) {
+      fail("empty-contour", "contour has no segments");
+    }
     dest.points[0]![0] = first.start[0];
     dest.points[0]![1] = first.start[1];
     let written = 1;
     for (const segment of contour.segments) {
-      if (segment.closing) continue;
+      if (segment.closing) {
+        continue;
+      }
       dest.points[written]![0] = segment.end[0];
       dest.points[written]![1] = segment.end[1];
       written += 1;
@@ -986,9 +1059,9 @@ export function pairPlanToWire(plan: IconGeometryPairPlan): object {
   };
 }
 
-const FNV_OFFSET_BASIS_64 = 0xcbf29ce484222325n;
-const FNV_PRIME_64 = 0x100000001b3n;
-const FNV_MASK_64 = 0xffffffffffffffffn;
+const FNV_OFFSET_BASIS_64 = 0xcb_f2_9c_e4_84_22_23_25n;
+const FNV_PRIME_64 = 0x1_00_00_00_01_b3n;
+const FNV_MASK_64 = 0xff_ff_ff_ff_ff_ff_ff_ffn;
 
 function fnv1a64(value: string): string {
   let hash = FNV_OFFSET_BASIS_64;
@@ -1014,8 +1087,8 @@ function geometryWireText(geometry: NormalizedIconGeometry): string {
   ];
   geometry.canonical.contours.forEach((contour, index) => {
     const sampled = geometry.sampled.contours[index]!;
-    fields.push(`contour-${index}-closed=${wireBoolean(contour.closed)}`);
     fields.push(
+      `contour-${index}-closed=${wireBoolean(contour.closed)}`,
       `contour-${index}-segments=${contour.segments
         .map((segment) =>
           [
@@ -1027,15 +1100,13 @@ function geometryWireText(geometry: NormalizedIconGeometry): string {
           ].join(","),
         )
         .join(";")}`,
-    );
-    fields.push(
-      `contour-${index}-samples=${sampled.points
-        .map((point) => point.join(","))
-        .join(";")}`,
+      `contour-${index}-samples=${sampled.points.map((point) => point.join(",")).join(";")}`,
     );
   });
-  fields.push(`topology-closed=${geometry.topology.closed.map(wireBoolean).join(",")}`);
-  fields.push(`topology-segments=${geometry.topology.segmentCounts.join(",")}`);
+  fields.push(
+    `topology-closed=${geometry.topology.closed.map(wireBoolean).join(",")}`,
+    `topology-segments=${geometry.topology.segmentCounts.join(",")}`,
+  );
   return fields.join("|");
 }
 

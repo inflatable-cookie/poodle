@@ -25,21 +25,21 @@
  *    standing, not replace it.
  */
 
-import {
-  INBOUND_FILE_PROTOCOL_VERSION,
-  type InboundFileBatch,
-  type InboundFileCapabilities,
-  type InboundFileDomBridge,
-  type InboundFileEvent,
-  type InboundFileOutcome,
-  type InboundFileReceipt,
+import { INBOUND_FILE_PROTOCOL_VERSION } from "../external-file-drag";
+import type {
+  InboundFileBatch,
+  InboundFileCapabilities,
+  InboundFileDomBridge,
+  InboundFileEvent,
+  InboundFileOutcome,
+  InboundFileReceipt,
 } from "../external-file-drag";
 
 export interface InboundFileDataTransferOptions<T> {
   /** Whether this window will take more than one file at a time. */
   readonly multipleFiles?: boolean;
   /** Custom types this window is willing to consider beside files. */
-  readonly customDataTypes?: readonly string[];
+  readonly customDataTypes?: ReadonlyArray<string>;
   /**
    * The consumer's own view of a dropped file.
    *
@@ -51,20 +51,25 @@ export interface InboundFileDataTransferOptions<T> {
   readonly project?: (file: File, receipt: InboundFileReceipt) => T;
 }
 
-export interface InboundFileDataTransferBridge<T = InboundFileReceipt>
-  extends InboundFileDomBridge {
+export interface InboundFileDataTransferBridge<
+  T = InboundFileReceipt,
+> extends InboundFileDomBridge {
   /**
    * The consumer-authored projection of one batch, valid until the batch is
    * released. `null` once released, or for a batch this bridge never held.
    */
-  resolve(batchId: string): readonly T[] | null;
+  resolve(batchId: string): ReadonlyArray<T> | null;
   /** Live batches this bridge is still holding. Cleanup evidence. */
-  heldBatches(): readonly string[];
+  heldBatches(): ReadonlyArray<string>;
 }
 
 function carriesFiles(dataTransfer: DataTransfer | null): boolean {
-  if (!dataTransfer) return false;
-  if (Array.from(dataTransfer.types).includes("Files")) return true;
+  if (!dataTransfer) {
+    return false;
+  }
+  if (Array.from(dataTransfer.types).includes("Files")) {
+    return true;
+  }
   return Array.from(dataTransfer.items ?? []).some((item) => item.kind === "file");
 }
 
@@ -72,7 +77,7 @@ function carriesFiles(dataTransfer: DataTransfer | null): boolean {
  * The hover view: one receipt per file item, with only what `dragover`
  * actually discloses.
  */
-function describeHover(dataTransfer: DataTransfer, batchId: string): InboundFileReceipt[] {
+function describeHover(dataTransfer: DataTransfer, batchId: string): Array<InboundFileReceipt> {
   const items = Array.from(dataTransfer.items ?? []).filter((item) => item.kind === "file");
   if (items.length > 0) {
     return items.map((item, index) => ({
@@ -88,7 +93,7 @@ function describeHover(dataTransfer: DataTransfer, batchId: string): InboundFile
   return [{ receiptId: `${batchId}:0`, name: null, mediaType: "", size: null }];
 }
 
-function describeDrop(files: readonly File[], batchId: string): InboundFileReceipt[] {
+function describeDrop(files: ReadonlyArray<File>, batchId: string): Array<InboundFileReceipt> {
   return files.map((file, index) => ({
     receiptId: `${batchId}:${index}`,
     name: file.name,
@@ -120,7 +125,7 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
   let depth = 0;
   let issued = 0;
   let liveBatchId: string | null = null;
-  const held = new Map<string, readonly T[]>();
+  const held = new Map<string, ReadonlyArray<T>>();
 
   function emit(event: InboundFileEvent): void {
     listener?.(event);
@@ -130,13 +135,19 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
     const batchId = liveBatchId;
     liveBatchId = null;
     depth = 0;
-    if (batchId !== null) emit({ type: "cancelled", batchId });
+    if (batchId !== null) {
+      emit({ type: "cancelled", batchId });
+    }
   }
 
   function onDragEnter(event: Event): void {
-    if (!(event instanceof DragEvent)) return;
+    if (!(event instanceof DragEvent)) {
+      return;
+    }
     depth += 1;
-    if (!carriesFiles(event.dataTransfer) || liveBatchId !== null || !event.dataTransfer) return;
+    if (!carriesFiles(event.dataTransfer) || liveBatchId !== null || !event.dataTransfer) {
+      return;
+    }
 
     issued += 1;
     const batchId = `inbound-${issued}`;
@@ -151,29 +162,43 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
   }
 
   function onDragOver(event: Event): void {
-    if (!(event instanceof DragEvent) || liveBatchId === null) return;
-    if (!carriesFiles(event.dataTransfer)) return;
+    if (!(event instanceof DragEvent) || liveBatchId === null) {
+      return;
+    }
+    if (!carriesFiles(event.dataTransfer)) {
+      return;
+    }
 
     // Claimed: without this the browser refuses the drop and then navigates to
     // the file, destroying the surface the user was dragging onto. Poodle's
     // own target posture — not the OS cursor — is where a refusal is shown.
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "copy";
+    }
     emit({ type: "moved", batchId: liveBatchId, x: event.clientX, y: event.clientY });
   }
 
   function onDragLeave(event: Event): void {
-    if (!(event instanceof DragEvent)) return;
+    if (!(event instanceof DragEvent)) {
+      return;
+    }
     depth = Math.max(0, depth - 1);
     // Per-element leaves are noise; only the last one is the drag leaving the
     // window, and a session that ended on the first would die crossing a row.
-    if (depth === 0) endLive();
+    if (depth === 0) {
+      endLive();
+    }
   }
 
   function onDrop(event: Event): void {
-    if (!(event instanceof DragEvent) || liveBatchId === null) return;
+    if (!(event instanceof DragEvent) || liveBatchId === null) {
+      return;
+    }
     const dataTransfer = event.dataTransfer;
-    if (!carriesFiles(dataTransfer) || !dataTransfer) return;
+    if (!carriesFiles(dataTransfer) || !dataTransfer) {
+      return;
+    }
 
     event.preventDefault();
     const batchId = liveBatchId;
@@ -183,11 +208,11 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
     const files = Array.from(dataTransfer.files ?? []);
     const receipts = describeDrop(files, batchId);
     const project = options.project;
-    let projected: readonly T[];
+    let projected: ReadonlyArray<T>;
     try {
       projected = project
         ? files.map((file, index) => project(file, receipts[index] as InboundFileReceipt))
-        : (receipts as readonly unknown[] as readonly T[]);
+        : (receipts as ReadonlyArray<unknown> as ReadonlyArray<T>);
     } catch {
       // The consumer's own projection threw. There is nothing to hand on, and
       // returning here would leave the controller dragging a batch that will
@@ -216,7 +241,9 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
     capabilities,
 
     connect(document) {
-      if (connected) throw new Error("Inbound file bridge is already connected");
+      if (connected) {
+        throw new Error("Inbound file bridge is already connected");
+      }
       connected = document;
       document.addEventListener("dragenter", onDragEnter, true);
       document.addEventListener("dragover", onDragOver, true);
@@ -240,7 +267,9 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
     subscribe(next) {
       listener = next;
       return () => {
-        if (listener === next) listener = null;
+        if (listener === next) {
+          listener = null;
+        }
       };
     },
 

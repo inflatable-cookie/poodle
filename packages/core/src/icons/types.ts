@@ -2,7 +2,7 @@
 export type IconNodeElement = [string, Record<string, string>];
 
 /** The SVG node data for a single icon. */
-export type IconNodes = IconNodeElement[];
+export type IconNodes = Array<IconNodeElement>;
 
 /** A name-to-node set accepted by Poodle icon providers. */
 export type IconSet = Record<string, IconNodes>;

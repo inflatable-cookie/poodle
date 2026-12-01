@@ -26,7 +26,7 @@ export interface AgentQuestionItem {
   /** Short label shown as an eyebrow above the prompt. */
   header?: string;
   prompt: string;
-  options: AgentQuestionOption[];
+  options: Array<AgentQuestionOption>;
   /**
    * Opt-in, per question.
    *
@@ -43,7 +43,7 @@ export interface AgentQuestionAnswer {
   questionId: string;
   outcome: AgentQuestionOutcome;
   /** Chosen option values. Empty for `override` and `declined`. */
-  values: string[];
+  values: Array<string>;
   /** The free-text answer. Empty unless `outcome` is `override`. */
   text: string;
 }
@@ -63,10 +63,12 @@ export function submitsOnSelect(question: AgentQuestionItem | null): boolean {
  */
 export function toggleQuestionSelection(
   question: AgentQuestionItem | null,
-  selections: readonly string[],
+  selections: ReadonlyArray<string>,
   value: string,
-): string[] {
-  if (!question) return [];
+): Array<string> {
+  if (!question) {
+    return [];
+  }
 
   if (question.allowMultiple !== true) {
     return [value];
@@ -89,10 +91,12 @@ export function toggleQuestionSelection(
  */
 export function resolveQuestionAnswer(
   question: AgentQuestionItem | null,
-  selections: readonly string[],
+  selections: ReadonlyArray<string>,
   override: string,
 ): AgentQuestionAnswer | null {
-  if (!question) return null;
+  if (!question) {
+    return null;
+  }
 
   const text = override.trim();
   if (text.length > 0) {
@@ -126,7 +130,7 @@ export function declineQuestion(question: AgentQuestionItem): AgentQuestionAnswe
 /** True when an answer can be submitted from this state. */
 export function canSubmitQuestion(
   question: AgentQuestionItem | null,
-  selections: readonly string[],
+  selections: ReadonlyArray<string>,
   override: string,
 ): boolean {
   return resolveQuestionAnswer(question, selections, override) !== null;
@@ -138,7 +142,7 @@ export type QuestionProgressState = "answered" | "current" | "pending";
 
 export interface QuestionProgress {
   /** One entry per question, in order. */
-  states: QuestionProgressState[];
+  states: Array<QuestionProgressState>;
   /** 1-based position, for the "2 of 4" label. */
   current: number;
   total: number;
@@ -151,7 +155,7 @@ export interface QuestionProgress {
  * already has. The dots are a picture of the label, not controls.
  */
 export function questionProgress(
-  questions: readonly AgentQuestionItem[],
+  questions: ReadonlyArray<AgentQuestionItem>,
   activeIndex: number,
 ): QuestionProgress {
   const total = questions.length;
@@ -167,13 +171,13 @@ export function questionProgress(
 }
 
 /** Progress is chrome for a batch; a lone question does not need a picture of "1 of 1". */
-export function showsQuestionProgress(questions: readonly AgentQuestionItem[]): boolean {
+export function showsQuestionProgress(questions: ReadonlyArray<AgentQuestionItem>): boolean {
   return questions.length > 1;
 }
 
 /** The next index after resolving one, clamped at the end of the batch. */
 export function nextQuestionIndex(
-  questions: readonly AgentQuestionItem[],
+  questions: ReadonlyArray<AgentQuestionItem>,
   activeIndex: number,
 ): number {
   return Math.min(activeIndex + 1, questions.length);
@@ -181,7 +185,7 @@ export function nextQuestionIndex(
 
 /** True once every question has been resolved and the turn may continue. */
 export function questionBatchComplete(
-  questions: readonly AgentQuestionItem[],
+  questions: ReadonlyArray<AgentQuestionItem>,
   activeIndex: number,
 ): boolean {
   return activeIndex >= questions.length;
@@ -205,8 +209,12 @@ export interface AnsweredQuestion {
 export function answeredQuestionSummary(record: AnsweredQuestion): string {
   const { question, answer } = record;
 
-  if (answer.outcome === "declined") return "Declined";
-  if (answer.outcome === "override") return answer.text;
+  if (answer.outcome === "declined") {
+    return "Declined";
+  }
+  if (answer.outcome === "override") {
+    return answer.text;
+  }
 
   const labels = answer.values.map(
     (value) => question.options.find((option) => option.value === value)?.label ?? value,

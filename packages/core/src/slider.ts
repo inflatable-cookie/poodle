@@ -18,8 +18,8 @@ import {
   denormalizeAudioValue,
   linearValueLaw,
   normalizeAudioValue,
-  type AudioValueLaw,
 } from "./audio/laws";
+import type { AudioValueLaw } from "./audio/laws";
 
 export type SliderVariant = "block" | "embedded";
 export type SliderPolarity = "unipolar" | "bipolar";
@@ -68,7 +68,7 @@ export type SliderEffect =
 
 export interface SliderResult {
   context: SliderContext;
-  effects: SliderEffect[];
+  effects: Array<SliderEffect>;
 }
 
 export function normalizeSliderValue(
@@ -79,8 +79,12 @@ export function normalizeSliderValue(
 
   // Bounds are authoritative stops even when the configured step does not
   // divide the range evenly. Only values strictly inside the range snap.
-  if (raw <= context.min) return context.min;
-  if (raw >= max) return max;
+  if (raw <= context.min) {
+    return context.min;
+  }
+  if (raw >= max) {
+    return max;
+  }
 
   return clampValue(snapToStep(raw, context.min, context.step), context.min, max);
 }
@@ -128,7 +132,9 @@ export interface SliderVisualState {
   enabled: boolean;
 }
 
-export function createSliderControlContext(input: Partial<SliderControlContext> = {}): SliderControlContext {
+export function createSliderControlContext(
+  input: Partial<SliderControlContext> = {},
+): SliderControlContext {
   return {
     value: 0,
     min: 0,
@@ -143,14 +149,31 @@ export function createSliderControlContext(input: Partial<SliderControlContext> 
   };
 }
 
-function sliderCenterValue(context: Pick<SliderControlContext, "min" | "max" | "polarity" | "centerValue">): number {
-  if (context.polarity === "unipolar") return clampAudioValue(0, context.min, safeSliderMax(context.min, context.max));
-  if (context.centerValue != null) return clampAudioValue(context.centerValue, context.min, safeSliderMax(context.min, context.max));
-  return context.min < 0 && context.max > 0 ? 0 : context.min + (safeSliderMax(context.min, context.max) - context.min) / 2;
+function sliderCenterValue(
+  context: Pick<SliderControlContext, "min" | "max" | "polarity" | "centerValue">,
+): number {
+  if (context.polarity === "unipolar") {
+    return clampAudioValue(0, context.min, safeSliderMax(context.min, context.max));
+  }
+  if (context.centerValue != null) {
+    return clampAudioValue(
+      context.centerValue,
+      context.min,
+      safeSliderMax(context.min, context.max),
+    );
+  }
+  return context.min < 0 && context.max > 0
+    ? 0
+    : context.min + (safeSliderMax(context.min, context.max) - context.min) / 2;
 }
 
 function sliderControlValueAt(context: SliderControlContext, valueNorm: number): number {
-  const value = denormalizeAudioValue(valueNorm, context.min, safeSliderMax(context.min, context.max), context.law);
+  const value = denormalizeAudioValue(
+    valueNorm,
+    context.min,
+    safeSliderMax(context.min, context.max),
+    context.law,
+  );
   return normalizeSliderValue(context, value);
 }
 
@@ -172,22 +195,40 @@ export function sliderVisualState(context: SliderControlContext): SliderVisualSt
   };
 }
 
-export function sliderControlTransition(context: SliderControlContext, event: SliderControlEvent): SliderResult & { context: SliderControlContext } {
+export function sliderControlTransition(
+  context: SliderControlContext,
+  event: SliderControlEvent,
+): SliderResult & { context: SliderControlContext } {
   switch (event.type) {
     case "POINTER_BEGIN": {
-      if (context.disabled) return { context, effects: [] };
+      if (context.disabled) {
+        return { context, effects: [] };
+      }
       const value = sliderControlValueAt(context, event.valueNorm);
-      return { context: { ...context, value, pointerActive: true }, effects: [{ type: "emitValueChange", value }] };
+      return {
+        context: { ...context, value, pointerActive: true },
+        effects: [{ type: "emitValueChange", value }],
+      };
     }
     case "POINTER_MOVE": {
-      if (context.disabled || !context.pointerActive) return { context, effects: [] };
+      if (context.disabled || !context.pointerActive) {
+        return { context, effects: [] };
+      }
       const value = sliderControlValueAt(context, event.valueNorm);
       return { context: { ...context, value }, effects: [{ type: "emitValueChange", value }] };
     }
-    case "POINTER_END": return context.pointerActive
-      ? { context: { ...context, pointerActive: false }, effects: [{ type: "emitValueCommit", value: context.value }] }
-      : { context, effects: [] };
-    case "SET_VALUE": return { context: { ...context, value: normalizeSliderValue(context, event.value) }, effects: [] };
+    case "POINTER_END":
+      return context.pointerActive
+        ? {
+            context: { ...context, pointerActive: false },
+            effects: [{ type: "emitValueCommit", value: context.value }],
+          }
+        : { context, effects: [] };
+    case "SET_VALUE":
+      return {
+        context: { ...context, value: normalizeSliderValue(context, event.value) },
+        effects: [],
+      };
   }
 }
 
@@ -212,7 +253,7 @@ export type RangeSliderEffect =
 
 export interface RangeSliderResult {
   context: RangeSliderContext;
-  effects: RangeSliderEffect[];
+  effects: Array<RangeSliderEffect>;
 }
 
 /** Display pair with thumbs ordered and clamped into range. */
@@ -287,7 +328,9 @@ export interface RangeSliderVisualState {
   enabled: boolean;
 }
 
-export function createRangeSliderControlContext(input: Partial<RangeSliderControlContext> = {}): RangeSliderControlContext {
+export function createRangeSliderControlContext(
+  input: Partial<RangeSliderControlContext> = {},
+): RangeSliderControlContext {
   return {
     value: [0, 100],
     min: 0,
@@ -304,7 +347,12 @@ export function createRangeSliderControlContext(input: Partial<RangeSliderContro
 }
 
 function rangeControlValueAt(context: RangeSliderControlContext, valueNorm: number): number {
-  const value = denormalizeAudioValue(valueNorm, context.min, safeSliderMax(context.min, context.max), context.law);
+  const value = denormalizeAudioValue(
+    valueNorm,
+    context.min,
+    safeSliderMax(context.min, context.max),
+    context.law,
+  );
   return normalizeSliderValue(context, value);
 }
 
@@ -314,13 +362,14 @@ export function rangeSliderVisualState(context: RangeSliderControlContext): Rang
   const lowerNorm = normalizeAudioValue(value[0], context.min, max, context.law);
   const upperNorm = normalizeAudioValue(value[1], context.min, max, context.law);
   const centerNorm = normalizeAudioValue(sliderCenterValue(context), context.min, max, context.law);
-  const negativeFillSpanNorm = context.polarity === "bipolar"
-    ? Math.max(0, Math.min(upperNorm, centerNorm) - lowerNorm)
-    : 0;
-  const positiveFillStartNorm = context.polarity === "bipolar" ? Math.max(lowerNorm, centerNorm) : lowerNorm;
-  const positiveFillSpanNorm = context.polarity === "bipolar"
-    ? Math.max(0, upperNorm - positiveFillStartNorm)
-    : upperNorm - lowerNorm;
+  const negativeFillSpanNorm =
+    context.polarity === "bipolar" ? Math.max(0, Math.min(upperNorm, centerNorm) - lowerNorm) : 0;
+  const positiveFillStartNorm =
+    context.polarity === "bipolar" ? Math.max(lowerNorm, centerNorm) : lowerNorm;
+  const positiveFillSpanNorm =
+    context.polarity === "bipolar"
+      ? Math.max(0, upperNorm - positiveFillStartNorm)
+      : upperNorm - lowerNorm;
   return {
     value,
     lowerNorm,
@@ -346,31 +395,64 @@ export function rangeSliderControlTransition(
 ): RangeSliderResult & { context: RangeSliderControlContext } {
   switch (event.type) {
     case "POINTER_BEGIN": {
-      if (context.disabled) return { context, effects: [] };
+      if (context.disabled) {
+        return { context, effects: [] };
+      }
       const visual = rangeSliderVisualState(context);
       const coincident = Math.abs(visual.upperNorm - visual.lowerNorm) <= Number.EPSILON;
-      const thumb = event.thumb ?? (coincident
-        ? (event.valueNorm < visual.lowerNorm ? "lower" : "upper")
-        : (Math.abs(event.valueNorm - visual.lowerNorm) <= Math.abs(visual.upperNorm - event.valueNorm) ? "lower" : "upper"));
+      const thumb =
+        event.thumb ??
+        (coincident
+          ? event.valueNorm < visual.lowerNorm
+            ? "lower"
+            : "upper"
+          : Math.abs(event.valueNorm - visual.lowerNorm) <=
+              Math.abs(visual.upperNorm - event.valueNorm)
+            ? "lower"
+            : "upper");
       const raw = rangeControlValueAt(context, event.valueNorm);
       const result = rangeSliderTransition(context, { type: "INPUT", thumb, raw });
-      return { context: { ...context, value: result.context.value, pointerActive: true, activeThumb: thumb }, effects: result.effects };
+      return {
+        context: {
+          ...context,
+          value: result.context.value,
+          pointerActive: true,
+          activeThumb: thumb,
+        },
+        effects: result.effects,
+      };
     }
     case "POINTER_MOVE": {
-      if (context.disabled || !context.pointerActive || !context.activeThumb) return { context, effects: [] };
+      if (context.disabled || !context.pointerActive || !context.activeThumb) {
+        return { context, effects: [] };
+      }
       const raw = rangeControlValueAt(context, event.valueNorm);
-      const result = rangeSliderTransition(context, { type: "INPUT", thumb: context.activeThumb, raw });
+      const result = rangeSliderTransition(context, {
+        type: "INPUT",
+        thumb: context.activeThumb,
+        raw,
+      });
       return { context: { ...context, value: result.context.value }, effects: result.effects };
     }
-    case "POINTER_END": return context.pointerActive
-      ? { context: { ...context, pointerActive: false, activeThumb: null }, effects: [{ type: "emitValueCommit", value: context.value }] }
-      : { context, effects: [] };
-    case "SET_VALUE": return { context: { ...context, value: normalizeRangeValue({ ...context, value: event.value }) }, effects: [] };
+    case "POINTER_END":
+      return context.pointerActive
+        ? {
+            context: { ...context, pointerActive: false, activeThumb: null },
+            effects: [{ type: "emitValueCommit", value: context.value }],
+          }
+        : { context, effects: [] };
+    case "SET_VALUE":
+      return {
+        context: { ...context, value: normalizeRangeValue({ ...context, value: event.value }) },
+        effects: [],
+      };
   }
 }
 
 export function omitEmptyVisibleText(text: string | null | undefined): string | null {
-  if (text == null || text === "") return null;
+  if (text == null || text === "") {
+    return null;
+  }
   return text;
 }
 
@@ -406,13 +488,16 @@ export function sliderDisplayPrecision(min: number, step: number): number {
  * exact form.
  */
 export function defaultVisibleValueText(value: number, min: number, step: number): string {
-  if (!Number.isFinite(value)) return String(value);
-  if (!Number.isFinite(step) || step <= 0) return String(value);
+  if (!Number.isFinite(value)) {
+    return String(value);
+  }
+  if (!Number.isFinite(step) || step <= 0) {
+    return String(value);
+  }
   const precision = sliderDisplayPrecision(min, step);
   const rounded = value.toFixed(precision);
   return Number(rounded) === 0 ? (0).toFixed(precision) : rounded;
 }
-
 
 export function resolveSliderVisibleValue(
   value: number,
@@ -439,7 +524,10 @@ export function resolveRangeVisibleValue(
   );
 }
 
-export function blockRegionAvailable(unoccludedSpan: number, contentInset = SLIDER_BLOCK_CONTENT_INSET_PX): number {
+export function blockRegionAvailable(
+  unoccludedSpan: number,
+  contentInset = SLIDER_BLOCK_CONTENT_INSET_PX,
+): number {
   return Math.floor(unoccludedSpan - 2 * contentInset);
 }
 
@@ -453,13 +541,18 @@ export interface BlockAssignedItem {
 }
 
 export function blockInlineFits(
-  items: BlockAssignedItem[],
+  items: Array<BlockAssignedItem>,
   measure: (text: string) => number,
   contentInset = SLIDER_BLOCK_CONTENT_INSET_PX,
 ): boolean {
   return items.every((item) => {
-    if (!item.text) return true;
-    return blockItemFits(blockRegionAvailable(item.unoccludedSpan, contentInset), measure(item.text));
+    if (!item.text) {
+      return true;
+    }
+    return blockItemFits(
+      blockRegionAvailable(item.unoccludedSpan, contentInset),
+      measure(item.text),
+    );
   });
 }
 
@@ -543,12 +636,18 @@ export function layoutRangeSliderBlock(input: {
 }
 
 export function measureInlineAdvance(text: string, font: string): number {
-  if (!text) return 0;
-  if (typeof document === "undefined") return text.length * 8;
+  if (!text) {
+    return 0;
+  }
+  if (typeof document === "undefined") {
+    return text.length * 8;
+  }
   try {
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
-    if (!context) return text.length * 8;
+    if (!context) {
+      return text.length * 8;
+    }
     context.font = font;
     const width = context.measureText(text).width;
     return width > 0 ? width : text.length * 8;

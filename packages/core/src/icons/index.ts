@@ -9,7 +9,9 @@ export { createIconSet } from "./types";
 const reportedMissingIcons = new Set<string>();
 
 function lookupIcon(set: IconSet, name: string): IconNodes | undefined {
-  if (!(name in set)) return undefined;
+  if (!(name in set)) {
+    return undefined;
+  }
   return set[name];
 }
 
@@ -32,17 +34,26 @@ function reportMissingIcon(name: string): IconNodes {
 export function resolveIconNodes(
   ref: IconNodes | string | null | undefined,
   iconSet?: IconSet | null,
-): IconNodeElement[] {
-  if (!ref) return [];
-  if (Array.isArray(ref)) return ref;
+): Array<IconNodeElement> {
+  if (!ref) {
+    return [];
+  }
+  if (Array.isArray(ref)) {
+    return ref;
+  }
 
   const canonical = iconAliases[ref] ?? ref;
-  const fromSet =
-    iconSet ? lookupIcon(iconSet, canonical) ?? lookupIcon(iconSet, ref) : undefined;
-  if (fromSet) return fromSet;
+  const fromSet = iconSet
+    ? (lookupIcon(iconSet, canonical) ?? lookupIcon(iconSet, ref))
+    : undefined;
+  if (fromSet) {
+    return fromSet;
+  }
   const fromDefault =
     lookupIcon(defaultLucideIconSet, canonical) ?? lookupIcon(defaultLucideIconSet, ref);
-  if (fromDefault) return fromDefault;
+  if (fromDefault) {
+    return fromDefault;
+  }
 
   return reportMissingIcon(ref);
 }

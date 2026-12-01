@@ -32,7 +32,7 @@ export interface EnvelopeVisualPoint {
 }
 
 export interface EnvelopeVisualState {
-  points: EnvelopeVisualPoint[];
+  points: Array<EnvelopeVisualPoint>;
   hoverPointId: string | null;
   focus: boolean;
   enabled: boolean;
@@ -89,29 +89,44 @@ export interface KeyboardVisualState {
   firstNote: number;
   lastNote: number;
   octaveShift: number;
-  keys: KeyboardKeyVisualState[];
-  heldNotes: number[];
-  externalHeldNotes: number[];
+  keys: Array<KeyboardKeyVisualState>;
+  heldNotes: Array<number>;
+  externalHeldNotes: Array<number>;
   enabled: boolean;
 }
 
-export interface WaveformPeakPair { min: number; max: number }
-export interface WaveformPeakLevel { samplesPerPeak: number; peaks: WaveformPeakPair[] }
-export interface WaveformPeakPyramid { sampleCount: number; levels: WaveformPeakLevel[] }
-export interface WaveformSelection { start: number; end: number }
+export interface WaveformPeakPair {
+  min: number;
+  max: number;
+}
+export interface WaveformPeakLevel {
+  samplesPerPeak: number;
+  peaks: Array<WaveformPeakPair>;
+}
+export interface WaveformPeakPyramid {
+  sampleCount: number;
+  levels: Array<WaveformPeakLevel>;
+}
+export interface WaveformSelection {
+  start: number;
+  end: number;
+}
 
 export interface WaveformVisualState {
   sampleCount: number;
   visibleStart: number;
   visibleEnd: number;
-  columns: WaveformPeakPair[];
+  columns: Array<WaveformPeakPair>;
   cursorSample: number | null;
   selection: WaveformSelection | null;
   focus: boolean;
   enabled: boolean;
 }
 
-export interface ModMatrixHeader { id: string; label: string }
+export interface ModMatrixHeader {
+  id: string;
+  label: string;
+}
 export interface ModMatrixCellParameters {
   min?: number;
   max?: number;
@@ -140,9 +155,9 @@ export interface ModMatrixVisualCell extends Omit<ModMatrixCell, "parameters"> {
   focused: boolean;
 }
 export interface ModMatrixVisualState {
-  sources: ModMatrixHeader[];
-  destinations: ModMatrixHeader[];
-  cells: ModMatrixVisualCell[];
+  sources: Array<ModMatrixHeader>;
+  destinations: Array<ModMatrixHeader>;
+  cells: Array<ModMatrixVisualCell>;
   focus: { sourceId: string; destinationId: string } | null;
   enabled: boolean;
 }
@@ -160,8 +175,12 @@ export interface AudioRect {
 }
 
 export function hitTestRect(point: AudioPoint, rect: AudioRect): boolean {
-  return point.x >= rect.left && point.x <= rect.left + rect.width
-    && point.y >= rect.top && point.y <= rect.top + rect.height;
+  return (
+    point.x >= rect.left &&
+    point.x <= rect.left + rect.width &&
+    point.y >= rect.top &&
+    point.y <= rect.top + rect.height
+  );
 }
 
 export function hitTestCircle(point: AudioPoint, rect: AudioRect): boolean {

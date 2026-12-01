@@ -86,12 +86,7 @@ const ALLOWED_ELEMENTS: ReadonlySet<string> = new Set([
 ]);
 
 /** Void elements never carry a closing tag in emitted output. */
-const VOID_ELEMENTS: ReadonlySet<string> = new Set([
-  "br",
-  "hr",
-  "img",
-  "input",
-]);
+const VOID_ELEMENTS: ReadonlySet<string> = new Set(["br", "hr", "img", "input"]);
 
 /**
  * Elements dropped together with everything up to their closing tag. These are
@@ -133,21 +128,9 @@ const DROP_CONTENT_ELEMENTS: ReadonlySet<string> = new Set([
  * URL schemes allowed on `href`/`src`. Everything else — `javascript:`,
  * `data:`, `vbscript:`, `file:` — is refused and the attribute dropped.
  */
-const ALLOWED_URL_SCHEMES: ReadonlySet<string> = new Set([
-  "http",
-  "https",
-  "mailto",
-  "sms",
-  "tel",
-]);
+const ALLOWED_URL_SCHEMES: ReadonlySet<string> = new Set(["http", "https", "mailto", "sms", "tel"]);
 
-type AttributeKind =
-  | "align"
-  | "boolean"
-  | "integer"
-  | "language-class"
-  | "safe-text"
-  | "url";
+type AttributeKind = "align" | "boolean" | "integer" | "language-class" | "safe-text" | "url";
 
 /** Attributes read on every allowed element. */
 const GLOBAL_ATTRIBUTES: Readonly<Record<string, AttributeKind>> = {
@@ -183,13 +166,7 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
 };
 
 /** The five XML entities browsers also accept without a trailing semicolon. */
-const LEGACY_NAMED_ENTITIES: ReadonlySet<string> = new Set([
-  "amp",
-  "apos",
-  "gt",
-  "lt",
-  "quot",
-]);
+const LEGACY_NAMED_ENTITIES: ReadonlySet<string> = new Set(["amp", "apos", "gt", "lt", "quot"]);
 
 const ENTITY_PATTERN = /&(?:#([0-9]+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z][a-zA-Z0-9]*))(;?)/g;
 const ASCII_WHITESPACE_OR_CONTROL = /[\u0000-\u0020\u007f]/g;
@@ -198,16 +175,23 @@ const LANGUAGE_CLASS_PATTERN = /^language-[A-Za-z0-9_+#.-]+$/;
 const ALIGN_VALUES: ReadonlySet<string> = new Set(["center", "justify", "left", "right"]);
 
 export function decodeHtmlEntities(value: string): string {
-  return value.replace(
+  return value.replaceAll(
     ENTITY_PATTERN,
-    (match, decimals: string | undefined, hex: string | undefined, name: string | undefined, semicolon: string) => {
+    (
+      match,
+      decimals: string | undefined,
+      hex: string | undefined,
+      name: string | undefined,
+      semicolon: string,
+    ) => {
       if (decimals !== undefined || hex !== undefined) {
-        const codePoint = decimals !== undefined ? Number.parseInt(decimals, 10) : Number.parseInt(hex ?? "", 16);
+        const codePoint =
+          decimals !== undefined ? Number.parseInt(decimals, 10) : Number.parseInt(hex ?? "", 16);
         if (
           !Number.isFinite(codePoint) ||
           codePoint < 0 ||
-          codePoint > 0x10ffff ||
-          (codePoint >= 0xd800 && codePoint <= 0xdfff)
+          codePoint > 0x10_ff_ff ||
+          (codePoint >= 0xd8_00 && codePoint <= 0xdf_ff)
         ) {
           return match;
         }
@@ -215,15 +199,19 @@ export function decodeHtmlEntities(value: string): string {
       }
       const key = (name ?? "").toLowerCase();
       const replacement = NAMED_ENTITIES[key];
-      if (replacement === undefined) return match;
-      if (semicolon === ";" || LEGACY_NAMED_ENTITIES.has(key)) return replacement;
+      if (replacement === undefined) {
+        return match;
+      }
+      if (semicolon === ";" || LEGACY_NAMED_ENTITIES.has(key)) {
+        return replacement;
+      }
       return match;
     },
   );
 }
 
 function escapeText(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 function escapeAttribute(value: string): string {
@@ -251,13 +239,15 @@ type ParsedTag = {
   name: string;
   closing: boolean;
   selfClosing: boolean;
-  attributes: ParsedAttribute[];
+  attributes: Array<ParsedAttribute>;
   end: number;
 };
 
 function readElementName(source: string, from: number): { name: string; end: number } | null {
   const match = /^[a-zA-Z][a-zA-Z0-9:-]*/.exec(source.slice(from));
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   return { name: match[0], end: from + match[0].length };
 }
 
@@ -279,15 +269,21 @@ function parseTag(source: string, start: number): ParsedTag | null {
   }
 
   const name = readElementName(source, index);
-  if (!name) return null;
+  if (!name) {
+    return null;
+  }
   index = name.end;
 
-  const attributes: ParsedAttribute[] = [];
+  const attributes: Array<ParsedAttribute> = [];
   let selfClosing = false;
 
   while (index < source.length) {
-    while (index < source.length && /\s/.test(source[index] ?? "")) index += 1;
-    if (index >= source.length) return null;
+    while (index < source.length && /\s/.test(source[index] ?? "")) {
+      index += 1;
+    }
+    if (index >= source.length) {
+      return null;
+    }
 
     const character = source[index] ?? "";
 
@@ -306,12 +302,16 @@ function parseTag(source: string, start: number): ParsedTag | null {
 
     // A `<` inside a tag means the document is malformed. Abort the tag; the
     // caller re-scans from that `<` as a fresh tag or escapes it as text.
-    if (character === "<") return null;
+    if (character === "<") {
+      return null;
+    }
 
     let attributeName = "";
     while (index < source.length) {
       const next = source[index] ?? "";
-      if (isAttributeNameTerminator(next)) break;
+      if (isAttributeNameTerminator(next)) {
+        break;
+      }
       attributeName += next;
       index += 1;
     }
@@ -321,23 +321,33 @@ function parseTag(source: string, start: number): ParsedTag | null {
       continue;
     }
 
-    while (index < source.length && /\s/.test(source[index] ?? "")) index += 1;
+    while (index < source.length && /\s/.test(source[index] ?? "")) {
+      index += 1;
+    }
 
     let value: string | null = null;
     if (source[index] === "=") {
       index += 1;
-      while (index < source.length && /\s/.test(source[index] ?? "")) index += 1;
+      while (index < source.length && /\s/.test(source[index] ?? "")) {
+        index += 1;
+      }
       const quote = source[index];
       if (quote === '"' || quote === "'") {
         index += 1;
         const valueStart = index;
-        while (index < source.length && source[index] !== quote) index += 1;
-        if (index >= source.length) return null;
+        while (index < source.length && source[index] !== quote) {
+          index += 1;
+        }
+        if (index >= source.length) {
+          return null;
+        }
         value = source.slice(valueStart, index);
         index += 1;
       } else {
         const valueStart = index;
-        while (index < source.length && !/[\s>]/.test(source[index] ?? "")) index += 1;
+        while (index < source.length && !/[\s>]/.test(source[index] ?? "")) {
+          index += 1;
+        }
         value = source.slice(valueStart, index);
       }
     }
@@ -368,16 +378,16 @@ function sanitizeUrl(value: string): string | null {
   // Browsers ignore ASCII whitespace and controls inside URLs before scheme
   // detection ("java\tscript:" still executes), so remove them from the value
   // we both inspect and emit rather than only from the inspection copy.
-  const cleaned = value.replace(ASCII_WHITESPACE_OR_CONTROL, "");
+  const cleaned = value.replaceAll(ASCII_WHITESPACE_OR_CONTROL, "");
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(cleaned);
-  if (scheme && !ALLOWED_URL_SCHEMES.has(scheme[1]!.toLowerCase())) return null;
+  if (scheme && !ALLOWED_URL_SCHEMES.has(scheme[1]!.toLowerCase())) {
+    return null;
+  }
   return cleaned;
 }
 
 function sanitizeLanguageClass(value: string): string | null {
-  const tokens = value
-    .split(/\s+/)
-    .filter((token) => LANGUAGE_CLASS_PATTERN.test(token));
+  const tokens = value.split(/\s+/).filter((token) => LANGUAGE_CLASS_PATTERN.test(token));
   return tokens.length > 0 ? tokens.join(" ") : null;
 }
 
@@ -388,7 +398,9 @@ function renderAttributes(tag: ParsedTag): string {
   for (const attribute of tag.attributes) {
     const name = attribute.name.toLowerCase();
     const kind = elementAllowlist[name] ?? GLOBAL_ATTRIBUTES[name];
-    if (!kind) continue;
+    if (!kind) {
+      continue;
+    }
 
     // Boolean markup only: any value is discarded and re-emitted as present.
     if (kind === "boolean") {
@@ -400,27 +412,35 @@ function renderAttributes(tag: ParsedTag): string {
 
     if (kind === "url") {
       const url = sanitizeUrl(raw);
-      if (url === null) continue;
+      if (url === null) {
+        continue;
+      }
       rendered += ` ${name}="${escapeAttribute(url)}"`;
       continue;
     }
 
     if (kind === "integer") {
-      if (!/^-?[0-9]+$/.test(raw.trim())) continue;
+      if (!/^-?[0-9]+$/.test(raw.trim())) {
+        continue;
+      }
       rendered += ` ${name}="${escapeAttribute(raw.trim())}"`;
       continue;
     }
 
     if (kind === "align") {
       const align = raw.trim().toLowerCase();
-      if (!ALIGN_VALUES.has(align)) continue;
+      if (!ALIGN_VALUES.has(align)) {
+        continue;
+      }
       rendered += ` ${name}="${align}"`;
       continue;
     }
 
     if (kind === "language-class") {
       const language = sanitizeLanguageClass(raw);
-      if (language === null) continue;
+      if (language === null) {
+        continue;
+      }
       rendered += ` ${name}="${escapeAttribute(language)}"`;
       continue;
     }
@@ -442,7 +462,9 @@ function sanitizeInputElement(tag: ParsedTag): string {
   for (const attribute of tag.attributes) {
     const name = attribute.name.toLowerCase();
     if (name === "type") {
-      type = decodeHtmlEntities(attribute.value ?? "").trim().toLowerCase();
+      type = decodeHtmlEntities(attribute.value ?? "")
+        .trim()
+        .toLowerCase();
       admitted.push({ name: "type", value: type });
     } else if (name === "checked") {
       admitted.push({ name: "checked", value: "" });
@@ -451,7 +473,9 @@ function sanitizeInputElement(tag: ParsedTag): string {
     }
   }
 
-  if (type !== "checkbox") return "";
+  if (type !== "checkbox") {
+    return "";
+  }
   const attributes = admitted
     .map((attribute) => ` ${attribute.name}="${escapeAttribute(attribute.value)}"`)
     .join("");
@@ -459,7 +483,9 @@ function sanitizeInputElement(tag: ParsedTag): string {
 }
 
 function renderOpenTag(tag: ParsedTag): string {
-  if (tag.name === "input") return sanitizeInputElement(tag);
+  if (tag.name === "input") {
+    return sanitizeInputElement(tag);
+  }
   return `<${tag.name}${renderAttributes(tag)}>`;
 }
 
@@ -512,11 +538,15 @@ export function sanitizeMarkdownHtml(html: string): string {
     }
 
     if (DROP_CONTENT_ELEMENTS.has(tag.name)) {
-      if (!tag.selfClosing) index = skipDroppedContent(html, tag.name, index);
+      if (!tag.selfClosing) {
+        index = skipDroppedContent(html, tag.name, index);
+      }
       continue;
     }
 
-    if (!ALLOWED_ELEMENTS.has(tag.name)) continue;
+    if (!ALLOWED_ELEMENTS.has(tag.name)) {
+      continue;
+    }
     output += renderOpenTag(tag);
   }
 

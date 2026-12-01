@@ -22,7 +22,10 @@ export function roundRatingToStep(value: number, step: number): number {
   return Number(rounded.toFixed(4));
 }
 
-export function clampRatingDisplayValue(value: number | null | undefined, max: number): number | null {
+export function clampRatingDisplayValue(
+  value: number | null | undefined,
+  max: number,
+): number | null {
   if (value === null || value === undefined) {
     return null;
   }

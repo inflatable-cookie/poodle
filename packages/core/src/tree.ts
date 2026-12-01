@@ -10,16 +10,12 @@
  * and focus calls stay adapter-side.
  */
 
-import {
-  dropCommitDestination,
-  type DragDropCommitResult,
-  type DropEligibility,
-  type DropIntent,
-} from "./drag-drop";
+import { dropCommitDestination } from "./drag-drop";
+import type { DragDropCommitResult, DropEligibility, DropIntent } from "./drag-drop";
 
 export interface TreeNodeLike {
   value: string;
-  children?: TreeNodeLike[];
+  children?: Array<TreeNodeLike>;
   isBranch?: boolean;
   isDisabled?: boolean;
 }
@@ -36,17 +32,17 @@ export function isTreeBranch(node: TreeNodeLike): boolean {
 
 /** Depth-first flatten of the rows currently visible given the expansion set. */
 export function flattenVisibleTreeRows<T extends TreeNodeLike>(
-  nodes: readonly T[],
-  expandedValues: readonly string[],
-): TreeRow<T>[] {
-  const rows: TreeRow<T>[] = [];
+  nodes: ReadonlyArray<T>,
+  expandedValues: ReadonlyArray<string>,
+): Array<TreeRow<T>> {
+  const rows: Array<TreeRow<T>> = [];
 
-  const walk = (list: readonly T[], depth: number, parent: string | null): void => {
+  const walk = (list: ReadonlyArray<T>, depth: number, parent: string | null): void => {
     for (const node of list) {
       rows.push({ node, depth, parent });
 
       if (isTreeBranch(node) && expandedValues.includes(node.value) && node.children?.length) {
-        walk(node.children as T[], depth + 1, node.value);
+        walk(node.children as Array<T>, depth + 1, node.value);
       }
     }
   };
@@ -56,13 +52,16 @@ export function flattenVisibleTreeRows<T extends TreeNodeLike>(
   return rows;
 }
 
-export function findTreeNode<T extends TreeNodeLike>(nodes: readonly T[], value: string): T | null {
+export function findTreeNode<T extends TreeNodeLike>(
+  nodes: ReadonlyArray<T>,
+  value: string,
+): T | null {
   for (const node of nodes) {
     if (node.value === value) {
       return node;
     }
 
-    const found = node.children ? findTreeNode(node.children as T[], value) : null;
+    const found = node.children ? findTreeNode(node.children as Array<T>, value) : null;
 
     if (found) {
       return found;
@@ -75,7 +74,7 @@ export function findTreeNode<T extends TreeNodeLike>(nodes: readonly T[], value:
 // ── Tri-state checkbox cascade ──
 
 /** Checkable atoms under a node: itself when childless, else every leaf descendant. */
-export function treeCheckableUnder(node: TreeNodeLike): string[] {
+export function treeCheckableUnder(node: TreeNodeLike): Array<string> {
   if (!node.children?.length) {
     return [node.value];
   }
@@ -85,7 +84,10 @@ export function treeCheckableUnder(node: TreeNodeLike): string[] {
 
 export type TreeCheckState = "checked" | "unchecked" | "mixed";
 
-export function treeCheckState(node: TreeNodeLike, checkedValues: readonly string[]): TreeCheckState {
+export function treeCheckState(
+  node: TreeNodeLike,
+  checkedValues: ReadonlyArray<string>,
+): TreeCheckState {
   const leaves = treeCheckableUnder(node);
   const checked = leaves.filter((value) => checkedValues.includes(value)).length;
 
@@ -93,7 +95,10 @@ export function treeCheckState(node: TreeNodeLike, checkedValues: readonly strin
 }
 
 /** Cascade toggle: all-on clears the subtree, otherwise checks it fully. */
-export function treeToggleCheck(node: TreeNodeLike, checkedValues: readonly string[]): string[] {
+export function treeToggleCheck(
+  node: TreeNodeLike,
+  checkedValues: ReadonlyArray<string>,
+): Array<string> {
   const leaves = treeCheckableUnder(node);
   const allOn = leaves.every((value) => checkedValues.includes(value));
 
@@ -105,10 +110,10 @@ export function treeToggleCheck(node: TreeNodeLike, checkedValues: readonly stri
 // ── Shift-range selection over the visible order ──
 
 export function treeRangeSelection<T extends TreeNodeLike>(
-  rows: readonly TreeRow<T>[],
+  rows: ReadonlyArray<TreeRow<T>>,
   anchorValue: string | null,
   toValue: string,
-): string[] | null {
+): Array<string> | null {
   const order = rows.map((row) => row.node.value);
   const a = order.indexOf(anchorValue ?? toValue);
   const b = order.indexOf(toValue);
@@ -127,7 +132,7 @@ export function treeRangeSelection<T extends TreeNodeLike>(
 // ── Sibling reorder target ──
 
 export function treeSiblingReorderTarget<T extends TreeNodeLike>(
-  siblings: readonly T[],
+  siblings: ReadonlyArray<T>,
   value: string,
   direction: 1 | -1,
 ): { target: string; position: "before" | "after" } | null {
@@ -165,11 +170,11 @@ export type TreeKeyIntent =
  * Shift+Arrow range extension over enabled rows.
  */
 export function treeKeydownIntent<T extends TreeNodeLike>(
-  rows: readonly TreeRow<T>[],
+  rows: ReadonlyArray<TreeRow<T>>,
   currentValue: string,
   key: string,
   modifiers: { altKey: boolean; shiftKey: boolean },
-  options: { reorderable: boolean; expandedValues: readonly string[] },
+  options: { reorderable: boolean; expandedValues: ReadonlyArray<string> },
 ): TreeKeyIntent | null {
   const index = rows.findIndex((row) => row.node.value === currentValue);
   const row = rows[index];
@@ -228,7 +233,7 @@ export function treeKeydownIntent<T extends TreeNodeLike>(
     case "Home":
       return { type: "focus", value: rows[0]?.node.value ?? null, extendSelection: false };
     case "End":
-      return { type: "focus", value: rows[rows.length - 1]?.node.value ?? null, extendSelection: false };
+      return { type: "focus", value: rows.at(-1)?.node.value ?? null, extendSelection: false };
     case "Enter":
       return node.isDisabled ? null : { type: "activate" };
     case " ":
@@ -263,8 +268,12 @@ export function treeVirtualWindow(
   let startIndex = Math.min(endIndex, Math.max(0, firstRow - overscan));
 
   if (pinIndex !== null && pinIndex >= 0 && pinIndex < rowCount) {
-    if (pinIndex < startIndex) startIndex = pinIndex;
-    if (pinIndex >= endIndex) endIndex = pinIndex + 1;
+    if (pinIndex < startIndex) {
+      startIndex = pinIndex;
+    }
+    if (pinIndex >= endIndex) {
+      endIndex = pinIndex + 1;
+    }
   }
 
   return {
@@ -277,12 +286,14 @@ export function treeVirtualWindow(
 
 /** True when `descendant` is in the subtree of `ancestor` (not itself). */
 export function treeSubtreeContains<T extends TreeNodeLike>(
-  nodes: readonly T[],
+  nodes: ReadonlyArray<T>,
   ancestor: string,
   descendant: string,
 ): boolean {
   const node = findTreeNode(nodes, ancestor);
-  if (!node || ancestor === descendant) return false;
+  if (!node || ancestor === descendant) {
+    return false;
+  }
   return findTreeNode(node.children ?? [], descendant) !== null;
 }
 
@@ -291,18 +302,22 @@ export function treeSubtreeContains<T extends TreeNodeLike>(
  * subtree. Hosts still apply `reorder_nodes`; this is hover/drop-time rejection.
  */
 export function treeCanAcceptDrop<T extends TreeNodeLike>(
-  nodes: readonly T[],
+  nodes: ReadonlyArray<T>,
   from: string,
   to: string,
 ): boolean {
-  if (from === to) return false;
-  if (!findTreeNode(nodes, from) || !findTreeNode(nodes, to)) return false;
+  if (from === to) {
+    return false;
+  }
+  if (!findTreeNode(nodes, from) || !findTreeNode(nodes, to)) {
+    return false;
+  }
   return !treeSubtreeContains(nodes, from, to);
 }
 
 /** Hover and commit eligibility against the authoritative destination. */
 export function treeDropEligibility<T extends TreeNodeLike>(
-  nodes: readonly T[],
+  nodes: ReadonlyArray<T>,
   from: string,
   intent: DropIntent,
 ): DropEligibility {
@@ -323,21 +338,27 @@ export function treeDropEligibility<T extends TreeNodeLike>(
 /** Where `value` sits in the tree: its parent, sibling list, and index. */
 export interface TreeLocation<T extends TreeNodeLike = TreeNodeLike> {
   parent: string | null;
-  siblings: readonly T[];
+  siblings: ReadonlyArray<T>;
   index: number;
 }
 
 export function treeLocate<T extends TreeNodeLike>(
-  nodes: readonly T[],
+  nodes: ReadonlyArray<T>,
   value: string,
 ): TreeLocation<T> | null {
-  const search = (siblings: readonly T[], parent: string | null): TreeLocation<T> | null => {
+  const search = (siblings: ReadonlyArray<T>, parent: string | null): TreeLocation<T> | null => {
     const index = siblings.findIndex((node) => node.value === value);
-    if (index >= 0) return { parent, siblings, index };
+    if (index >= 0) {
+      return { parent, siblings, index };
+    }
     for (const node of siblings) {
-      if (!node.children?.length) continue;
-      const found = search(node.children as T[], node.value);
-      if (found) return found;
+      if (!node.children?.length) {
+        continue;
+      }
+      const found = search(node.children as Array<T>, node.value);
+      if (found) {
+        return found;
+      }
     }
     return null;
   };
@@ -348,7 +369,7 @@ export type TreeDropPosition = "before" | "after" | "inside";
 
 export interface TreeReorderSubject {
   readonly sourceValue: string;
-  readonly movingValues: readonly string[];
+  readonly movingValues: ReadonlyArray<string>;
 }
 
 export interface TreeReorderCandidate {
@@ -359,12 +380,10 @@ export interface TreeReorderCandidate {
 export interface TreeReorderAuthority {
   projectMovingValues(
     sourceValue: string,
-    selectedValues: readonly string[],
-  ): readonly string[];
+    selectedValues: ReadonlyArray<string>,
+  ): ReadonlyArray<string>;
   canDrop(candidate: TreeReorderCandidate): DropEligibility;
-  onDrop(
-    candidate: TreeReorderCandidate,
-  ): DragDropCommitResult | Promise<DragDropCommitResult>;
+  onDrop(candidate: TreeReorderCandidate): DragDropCommitResult | Promise<DragDropCommitResult>;
 }
 
 export type TreeReorderProps =
@@ -384,27 +403,35 @@ export function isTreeDropPosition(position: DropIntent["position"]): position i
  * reduced to `[sourceValue]`.
  */
 export function treeMovingValuesAreValid<T extends TreeNodeLike>(
-  nodes: readonly T[],
+  nodes: ReadonlyArray<T>,
   sourceValue: string,
-  movingValues: readonly string[],
+  movingValues: ReadonlyArray<string>,
 ): boolean {
-  if (movingValues.length === 0) return false;
+  if (movingValues.length === 0) {
+    return false;
+  }
   const seen = new Set<string>();
   for (const value of movingValues) {
-    if (seen.has(value)) return false;
+    if (seen.has(value)) {
+      return false;
+    }
     seen.add(value);
-    if (findTreeNode(nodes, value) === null) return false;
+    if (findTreeNode(nodes, value) === null) {
+      return false;
+    }
   }
   return seen.has(sourceValue);
 }
 
 /** Latch a valid projected subject, or `null` when the projection is refused. */
 export function treeLatchReorderSubject<T extends TreeNodeLike>(
-  nodes: readonly T[],
+  nodes: ReadonlyArray<T>,
   sourceValue: string,
-  movingValues: readonly string[],
+  movingValues: ReadonlyArray<string>,
 ): TreeReorderSubject | null {
-  if (!treeMovingValuesAreValid(nodes, sourceValue, movingValues)) return null;
+  if (!treeMovingValuesAreValid(nodes, sourceValue, movingValues)) {
+    return null;
+  }
   return freezeReorderSubject({ sourceValue, movingValues });
 }
 
@@ -448,7 +475,7 @@ function snapshotDropIntent(intent: DropIntent): DropIntent {
  * latched session keep the frozen copy.
  */
 export function treeAuthorityDropEligibility<T extends TreeNodeLike>(
-  nodes: readonly T[],
+  nodes: ReadonlyArray<T>,
   subject: TreeReorderSubject | null,
   authority: TreeReorderAuthority | null | undefined,
   intent: DropIntent,
@@ -460,13 +487,17 @@ export function treeAuthorityDropEligibility<T extends TreeNodeLike>(
   const hovered = snapshotDropIntent(intent);
   for (const moving of latched.movingValues) {
     const safety = treeDropEligibility(nodes, moving, hovered);
-    if (!safety.accepted) return safety;
+    if (!safety.accepted) {
+      return safety;
+    }
   }
   const policy = authority.canDrop({
     subject: cloneReorderSubject(latched),
     intent: snapshotDropIntent(intent),
   });
-  if (!policy.accepted) return policy;
+  if (!policy.accepted) {
+    return policy;
+  }
   if (
     policy.intent.targetId !== hovered.targetId ||
     policy.intent.position !== hovered.position ||
@@ -492,7 +523,9 @@ export function treeAuthorityDropEligibility<T extends TreeNodeLike>(
   };
   for (const moving of latched.movingValues) {
     const safety = treeDropEligibility(nodes, moving, destIntent);
-    if (!safety.accepted) return safety;
+    if (!safety.accepted) {
+      return safety;
+    }
   }
   return { accepted: true, intent: acceptedIntent };
 }

@@ -21,7 +21,10 @@ function fixed(value: number, places: number): string {
 
 const NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"] as const;
 
-export function formatAudioValue(value: number, format: AudioValueFormat = numberValueFormat): string {
+export function formatAudioValue(
+  value: number,
+  format: AudioValueFormat = numberValueFormat,
+): string {
   switch (format.type) {
     case "number":
       return `${fixed(value, decimals(format, 2))}${format.suffix ?? ""}`;
@@ -56,25 +59,38 @@ function parseNumber(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-export function parseAudioValue(text: string, format: AudioValueFormat = numberValueFormat): number | null {
+export function parseAudioValue(
+  text: string,
+  format: AudioValueFormat = numberValueFormat,
+): number | null {
   if (format.type === "note") {
     const match = text.trim().match(/^([A-Ga-g])([#♯b♭]?)(-?\d+)$/u);
-    if (!match) return parseNumber(text);
+    if (!match) {
+      return parseNumber(text);
+    }
     const naturals: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
     const letter = match[1]!.toUpperCase();
-    const accidental = match[2] === "#" || match[2] === "♯" ? 1 : match[2] === "b" || match[2] === "♭" ? -1 : 0;
+    const accidental =
+      match[2] === "#" || match[2] === "♯" ? 1 : match[2] === "b" || match[2] === "♭" ? -1 : 0;
     return (Number(match[3]) + 1) * 12 + naturals[letter]! + accidental;
   }
 
   const value = parseNumber(text);
-  if (value === null) return null;
+  if (value === null) {
+    return null;
+  }
   const lower = text.toLowerCase();
 
   switch (format.type) {
-    case "percent": return value / 100;
-    case "hz": return lower.includes("khz") ? value * 1000 : value;
-    case "khz": return lower.includes("hz") && !lower.includes("khz") ? value / 1000 : value;
-    case "milliseconds": return /(^|\s)s\s*$/u.test(lower) && !lower.includes("ms") ? value * 1000 : value;
-    default: return value;
+    case "percent":
+      return value / 100;
+    case "hz":
+      return lower.includes("khz") ? value * 1000 : value;
+    case "khz":
+      return lower.includes("hz") && !lower.includes("khz") ? value / 1000 : value;
+    case "milliseconds":
+      return /(^|\s)s\s*$/u.test(lower) && !lower.includes("ms") ? value * 1000 : value;
+    default:
+      return value;
   }
 }

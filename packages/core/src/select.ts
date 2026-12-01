@@ -19,7 +19,7 @@ export interface SelectOptionLike {
 
 export interface SelectGroupLike<T extends SelectOptionLike = SelectOptionLike> {
   label: string;
-  options: T[];
+  options: Array<T>;
 }
 
 export interface SelectOptionState {
@@ -33,7 +33,7 @@ export interface SelectContext {
   open: boolean;
   query: string;
   highlightedValue: string | null;
-  options: SelectOptionState[];
+  options: Array<SelectOptionState>;
   clearValue: string;
   searchable: boolean;
   freeform: boolean;
@@ -54,7 +54,7 @@ export type SelectEvent =
   | { type: "COMMIT_OPTION"; value: string }
   | { type: "COMMIT_FREEFORM" }
   | { type: "CLEAR" }
-  | { type: "OPTIONS_CHANGED"; options: SelectOptionState[] };
+  | { type: "OPTIONS_CHANGED"; options: Array<SelectOptionState> };
 
 export type SelectEffect =
   | { type: "openChanged"; open: boolean }
@@ -63,7 +63,7 @@ export type SelectEffect =
 
 export interface SelectResult {
   context: SelectContext;
-  effects: SelectEffect[];
+  effects: Array<SelectEffect>;
 }
 
 export function isSelectOptionDisabled(option: SelectOptionLike): boolean {
@@ -72,8 +72,8 @@ export function isSelectOptionDisabled(option: SelectOptionLike): boolean {
 
 /** Grouped or flat items → flat option list. */
 export function flattenSelectOptions<T extends SelectOptionLike>(
-  items: readonly (T | SelectGroupLike<T>)[],
-): T[] {
+  items: ReadonlyArray<T | SelectGroupLike<T>>,
+): Array<T> {
   const first = items[0];
 
   if (first === undefined) {
@@ -81,14 +81,17 @@ export function flattenSelectOptions<T extends SelectOptionLike>(
   }
 
   if ("options" in first) {
-    return (items as SelectGroupLike<T>[]).flatMap((group) => group.options);
+    return (items as Array<SelectGroupLike<T>>).flatMap((group) => group.options);
   }
 
-  return [...(items as T[])];
+  return [...(items as Array<T>)];
 }
 
 /** Enabled options whose label contains the query (case-insensitive); empty query keeps all enabled. */
-export function filterSelectOptions<T extends SelectOptionLike>(options: readonly T[], query: string): T[] {
+export function filterSelectOptions<T extends SelectOptionLike>(
+  options: ReadonlyArray<T>,
+  query: string,
+): Array<T> {
   const enabled = options.filter((option) => !isSelectOptionDisabled(option));
 
   if (query.length === 0) {
@@ -102,9 +105,9 @@ export function filterSelectOptions<T extends SelectOptionLike>(options: readonl
 
 /** Per-group label filter; groups left empty by the filter are dropped. */
 export function filterSelectGroups<T extends SelectOptionLike>(
-  groups: readonly SelectGroupLike<T>[],
+  groups: ReadonlyArray<SelectGroupLike<T>>,
   query: string,
-): SelectGroupLike<T>[] {
+): Array<SelectGroupLike<T>> {
   const lowered = query.toLowerCase();
 
   return groups
@@ -117,7 +120,7 @@ export function filterSelectGroups<T extends SelectOptionLike>(
 
 /** Highlight index on open: the selected option when present, else the first. */
 export function selectOpenHighlightIndex<T extends SelectOptionLike>(
-  filtered: readonly T[],
+  filtered: ReadonlyArray<T>,
   selectedValue: string | null,
 ): number {
   if (selectedValue === null) {
@@ -146,12 +149,14 @@ export function selectMatchesQuery(label: string, query: string): boolean {
  * non-searchable Select seeds `query` with the selected label so the trigger
  * can display it, and treating that label as a search term would hide every
  * other option from keyboard navigation while the menu still renders them. */
-export function selectVisibleOptions(context: SelectContext): SelectOptionState[] {
-  if (!context.searchable && !context.freeform) return context.options;
+export function selectVisibleOptions(context: SelectContext): Array<SelectOptionState> {
+  if (!context.searchable && !context.freeform) {
+    return context.options;
+  }
   return context.options.filter((option) => selectMatchesQuery(option.label, context.query));
 }
 
-export function selectEnabledVisibleValues(context: SelectContext): string[] {
+export function selectEnabledVisibleValues(context: SelectContext): Array<string> {
   return selectVisibleOptions(context)
     .filter((option) => !option.disabled)
     .map((option) => option.value);
@@ -189,19 +194,19 @@ function inert(context: SelectContext): SelectResult {
   return { context, effects: [] };
 }
 
-function pushOpen(effects: SelectEffect[], previous: boolean, next: boolean): void {
+function pushOpen(effects: Array<SelectEffect>, previous: boolean, next: boolean): void {
   if (previous !== next) {
     effects.push({ type: "openChanged", open: next });
   }
 }
 
-function pushQuery(effects: SelectEffect[], previous: string, next: string): void {
+function pushQuery(effects: Array<SelectEffect>, previous: string, next: string): void {
   if (previous !== next) {
     effects.push({ type: "queryChanged", query: next });
   }
 }
 
-function pushValue(effects: SelectEffect[], previous: string, next: string): void {
+function pushValue(effects: Array<SelectEffect>, previous: string, next: string): void {
   if (previous !== next) {
     effects.push({ type: "valueChanged", value: next });
   }
@@ -211,8 +216,8 @@ function orderedEffects(
   previous: SelectContext,
   next: Pick<SelectContext, "open" | "query" | "value">,
   includeQuery: boolean,
-): SelectEffect[] {
-  const effects: SelectEffect[] = [];
+): Array<SelectEffect> {
+  const effects: Array<SelectEffect> = [];
 
   pushOpen(effects, previous.open, next.open);
 
@@ -265,7 +270,10 @@ function moveHighlight(context: SelectContext, direction: 1 | -1): SelectResult 
   }
 
   const highlightedValue = moveActiveOption(
-    selectVisibleOptions(context), context.highlightedValue, direction === 1 ? "next" : "previous", false,
+    selectVisibleOptions(context),
+    context.highlightedValue,
+    direction === 1 ? "next" : "previous",
+    false,
   );
 
   if (highlightedValue === context.highlightedValue) {
@@ -291,9 +299,17 @@ function jumpHighlight(context: SelectContext, position: "first" | "last"): Sele
 
 function commitOption(context: SelectContext, value: string): SelectResult {
   const candidate = findOption(context, value);
-  if (!candidate) return inert(context);
-  const [option] = selectionTransition([], { type: "SELECT", item: candidate, disabled: candidate.disabled });
-  if (!option) return inert(context);
+  if (!candidate) {
+    return inert(context);
+  }
+  const [option] = selectionTransition([], {
+    type: "SELECT",
+    item: candidate,
+    disabled: candidate.disabled,
+  });
+  if (!option) {
+    return inert(context);
+  }
 
   const next: SelectContext = {
     ...context,
@@ -307,7 +323,11 @@ function commitOption(context: SelectContext, value: string): SelectResult {
 }
 
 function commitFreeform(context: SelectContext): SelectResult {
-  if (!selectFreeformEnabled(context) || context.highlightedValue !== null || context.query === context.value) {
+  if (
+    !selectFreeformEnabled(context) ||
+    context.highlightedValue !== null ||
+    context.query === context.value
+  ) {
     return inert(context);
   }
 
@@ -379,7 +399,9 @@ export function selectTransition(context: SelectContext, event: SelectEvent): Se
         ...context,
         value: context.clearValue,
         query: "",
-        highlightedValue: context.open ? selectOpenHighlightValue({ ...context, value: context.clearValue, query: "" }) : null,
+        highlightedValue: context.open
+          ? selectOpenHighlightValue({ ...context, value: context.clearValue, query: "" })
+          : null,
       };
 
       return { context: next, effects: orderedEffects(context, next, true) };

@@ -14,11 +14,8 @@ import {
   motionKey,
   sampleMotion,
   setMotionTracePolicy,
-  type MotionDecision,
-  type MotionIntent,
-  type MotionPolicy,
-  type MotionTrace,
 } from "../motion-policy";
+import type { MotionDecision, MotionIntent, MotionPolicy, MotionTrace } from "../motion-policy";
 
 export interface WebMotionHandle {
   cancel(): void;
@@ -98,7 +95,9 @@ export function afterFirstFrame(onReady: () => void): () => void {
     };
   }
   const frame = raf(() => {
-    if (!cancelled) onReady();
+    if (!cancelled) {
+      onReady();
+    }
   });
   return () => {
     cancelled = true;
@@ -158,11 +157,7 @@ function registerAnimation(
   track(key, handle);
 }
 
-function liveClippedHeight(
-  element: HTMLElement,
-  key: string,
-  trace: MotionTrace,
-): number | null {
+function liveClippedHeight(element: HTMLElement, key: string, trace: MotionTrace): number | null {
   const animation = animations.get(key);
   const naturalHeight = element.scrollHeight;
   if (!animation || naturalHeight <= 0) {
@@ -209,7 +204,7 @@ export function playWebAnimation(
   trace: MotionTrace,
   intent: MotionIntent,
   element: Element,
-  keyframes: Keyframe[],
+  keyframes: Array<Keyframe>,
   easing = "ease-out",
   onComplete?: (status: "finish" | "cancel") => void,
 ): MotionDecision {
@@ -355,16 +350,16 @@ export interface ToastVisual {
 }
 
 export function nextToastVisuals(
-  previous: ToastVisual[],
-  liveIds: string[],
+  previous: Array<ToastVisual>,
+  liveIds: Array<string>,
   initial: boolean,
-): ToastVisual[] {
+): Array<ToastVisual> {
   if (initial) {
     return liveIds.map((id) => ({ id, phase: "settled" as const }));
   }
   const live = new Set(liveIds);
   const previousById = new Map(previous.map((item) => [item.id, item]));
-  const next: ToastVisual[] = liveIds.map((id) => {
+  const next: Array<ToastVisual> = liveIds.map((id) => {
     const prior = previousById.get(id);
     if (!prior || prior.phase === "exit") {
       return { id, phase: "enter" as const };
@@ -379,11 +374,11 @@ export function nextToastVisuals(
   return next;
 }
 
-export function dropToastVisual(visuals: ToastVisual[], id: string): ToastVisual[] {
+export function dropToastVisual(visuals: Array<ToastVisual>, id: string): Array<ToastVisual> {
   return visuals.filter((item) => item.id !== id);
 }
 
-export function settleToastVisual(visuals: ToastVisual[], id: string): ToastVisual[] {
+export function settleToastVisual(visuals: Array<ToastVisual>, id: string): Array<ToastVisual> {
   return visuals.map((item) =>
     item.id === id && item.phase === "enter" ? { ...item, phase: "settled" as const } : item,
   );
@@ -511,7 +506,7 @@ export function playToastPresence(
   cancelWebMotion(motionKey(options.owner, siblingRole, "item"));
   const key = motionKey(intent.owner, intent.role, intent.channel);
   const trace = retainedTrace(key, options.policy);
-  const keyframes: Keyframe[] =
+  const keyframes: Array<Keyframe> =
     options.policy === "full"
       ? [
           { opacity: opacity[0], transform: `translateY(${translate[0]})` },

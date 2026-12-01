@@ -59,11 +59,11 @@ export interface DismissLayer {
  * target nor is an ancestor of a layer that does.
  */
 export function resolveDismiss(
-  layers: readonly DismissLayer[],
+  layers: ReadonlyArray<DismissLayer>,
   reason: "escape" | "outside",
   target: Node | null,
-): DismissLayer[] {
-  const top = layers[layers.length - 1];
+): Array<DismissLayer> {
+  const top = layers.at(-1);
 
   if (!top) {
     return [];
@@ -85,9 +85,7 @@ export function resolveDismiss(
   return layers
     .slice()
     .reverse()
-    .filter(
-      (layer) => layer.dismissOnOutsideInteract && !(spared !== null && spared.has(layer)),
-    );
+    .filter((layer) => layer.dismissOnOutsideInteract && !(spared !== null && spared.has(layer)));
 }
 
 /**
@@ -97,10 +95,7 @@ export function resolveDismiss(
  * not a DOM descendant of its host, so the relationship lives in the layers'
  * containment, not the DOM tree.
  */
-function sparedByAncestry(
-  layers: readonly DismissLayer[],
-  target: Node,
-): Set<DismissLayer> {
+function sparedByAncestry(layers: ReadonlyArray<DismissLayer>, target: Node): Set<DismissLayer> {
   const spared = new Set<DismissLayer>();
 
   for (const layer of layers) {
@@ -132,7 +127,7 @@ export function layerContains(
   return elements.some((element) => element?.contains(target) ?? false);
 }
 
-const stack: DismissLayer[] = [];
+const stack: Array<DismissLayer> = [];
 let listenersAttached = false;
 
 function handlePointerDown(event: MouseEvent): void {
@@ -144,7 +139,12 @@ function handlePointerDown(event: MouseEvent): void {
 }
 
 function handleKeydown(event: KeyboardEvent): void {
-  if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229) {
+  if (
+    event.key !== "Escape" ||
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.keyCode === 229
+  ) {
     return;
   }
 
@@ -199,7 +199,7 @@ export function registerDismissLayer(layer: DismissLayer): () => void {
       }
     }
   } else {
-    parent = stack[stack.length - 1] ?? null;
+    parent = stack.at(-1) ?? null;
   }
   layer.parent = parent;
 
@@ -215,10 +215,7 @@ export function registerDismissLayer(layer: DismissLayer): () => void {
     stack.splice(insertAt, 0, layer);
     for (let index = insertAt + 1; index < stack.length; index += 1) {
       const existing = stack[index];
-      if (
-        existing?.hostElement &&
-        layer.contains(existing.hostElement as Node)
-      ) {
+      if (existing?.hostElement && layer.contains(existing.hostElement as Node)) {
         existing.parent = layer;
       }
     }

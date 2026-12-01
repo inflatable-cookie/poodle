@@ -1,4 +1,4 @@
-import type { MeterDrawPass, MeterSurfacePainter, MeterSurfacePalette } from "./meter-surface";
+import type { MeterSurfacePainter, MeterSurfacePalette } from "./meter-surface";
 
 /**
  * Default Canvas2D painter for one meter surface. It reproduces the standalone
@@ -18,7 +18,9 @@ export function createCanvas2dMeterSurfacePainter(): MeterSurfacePainter {
   let height = 0;
 
   const rebuildGradients = (): void => {
-    if (context === null || palette === null) return;
+    if (context === null || palette === null) {
+      return;
+    }
     // Mirror of the standalone bar-fill defaults:
     // linear-gradient(to top, success 0 70%, warning 85%, danger 100%).
     verticalGradient = context.createLinearGradient(0, 1, 0, 0);
@@ -38,7 +40,9 @@ export function createCanvas2dMeterSurfacePainter(): MeterSurfacePainter {
       rebuildGradients();
     },
     resize(widthPx, heightPx, dpr) {
-      if (canvas === null) return;
+      if (canvas === null) {
+        return;
+      }
       width = widthPx;
       height = heightPx;
       canvas.width = Math.max(Math.round(widthPx * dpr), 1);
@@ -50,7 +54,9 @@ export function createCanvas2dMeterSurfacePainter(): MeterSurfacePainter {
     },
     paint(pass) {
       const ctx = context;
-      if (ctx === null || palette === null) return;
+      if (ctx === null || palette === null) {
+        return;
+      }
       ctx.setTransform(pass.dpr, 0, 0, pass.dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
       ctx.translate(pass.originX, pass.originY);
@@ -117,7 +123,12 @@ export function createCanvas2dMeterSurfacePainter(): MeterSurfacePainter {
               if (horizontal) {
                 ctx.fillRect(innerX + offset, innerY, segmentExtent, innerH);
               } else {
-                ctx.fillRect(innerX, innerY + innerH - offset - segmentExtent, innerW, segmentExtent);
+                ctx.fillRect(
+                  innerX,
+                  innerY + innerH - offset - segmentExtent,
+                  innerW,
+                  segmentExtent,
+                );
               }
             }
           }
@@ -128,15 +139,31 @@ export function createCanvas2dMeterSurfacePainter(): MeterSurfacePainter {
           const thickness = pass.peakThicknessPx[index]!;
           ctx.fillStyle = palette.peakFill;
           if (horizontal) {
-            ctx.fillRect(innerX + Math.min(peak * innerW, innerW - thickness), innerY, thickness, innerH);
+            ctx.fillRect(
+              innerX + Math.min(peak * innerW, innerW - thickness),
+              innerY,
+              thickness,
+              innerH,
+            );
           } else {
-            ctx.fillRect(innerX, innerY + Math.max(innerH - peak * innerH - thickness, 0), innerW, thickness);
+            ctx.fillRect(
+              innerX,
+              innerY + Math.max(innerH - peak * innerH - thickness, 0),
+              innerW,
+              thickness,
+            );
           }
         }
         ctx.restore();
 
         ctx.beginPath();
-        ctx.roundRect(pass.clipX[index]!, pass.clipY[index]!, pass.clipW[index]!, pass.clipH[index]!, pass.clipRadiusPx[index]!);
+        ctx.roundRect(
+          pass.clipX[index]!,
+          pass.clipY[index]!,
+          pass.clipW[index]!,
+          pass.clipH[index]!,
+          pass.clipRadiusPx[index]!,
+        );
         ctx.fillStyle = pass.clip[index] === 1 ? palette.clipOn : palette.clipOff;
         ctx.fill();
       }

@@ -112,10 +112,16 @@ export function startOfMonth(date: Date): Date {
 }
 
 export function monthAnchorIso(value: string | null | undefined): string {
-  return formatIsoDate(startOfMonth(parseIsoDate(value) ?? parseIsoDate(todayIsoDate())!)) ?? todayIsoDate();
+  return (
+    formatIsoDate(startOfMonth(parseIsoDate(value) ?? parseIsoDate(todayIsoDate())!)) ??
+    todayIsoDate()
+  );
 }
 
-export function compareIsoDate(left: string | null | undefined, right: string | null | undefined): number {
+export function compareIsoDate(
+  left: string | null | undefined,
+  right: string | null | undefined,
+): number {
   if (!left && !right) {
     return 0;
   }
@@ -271,10 +277,7 @@ export function formatTimeLabel(value: string | null, locale = "en-US"): string 
   }).format(date);
 }
 
-export function normalizeDateTimeValue(value: {
-  date: string | null;
-  time: string | null;
-}): {
+export function normalizeDateTimeValue(value: { date: string | null; time: string | null }): {
   date: string | null;
   time: string | null;
 } {
@@ -286,7 +289,7 @@ export function normalizeDateTimeValue(value: {
 
 export function formatDateTimeLabel(
   value: { date: string | null; time: string | null },
-  locale = "en-US"
+  locale = "en-US",
 ): string {
   const dateLabel = formatDateLabel(value.date, locale);
   const timeLabel = formatTimeLabel(value.time, locale);
@@ -344,10 +347,7 @@ export function normalizeDateTimeRangeValue(value: DateTimeRangeValue): DateTime
   return normalized;
 }
 
-export function formatDateTimeRangeLabel(
-  value: DateTimeRangeValue,
-  locale = "en-US"
-): string {
+export function formatDateTimeRangeLabel(value: DateTimeRangeValue, locale = "en-US"): string {
   const startLabel = formatDateTimeLabel(value.start, locale);
   const endLabel = formatDateTimeLabel(value.end, locale);
 
@@ -387,9 +387,9 @@ export function formatTimeZoneLabel(value: string | null): string {
   return value.replaceAll("_", " ");
 }
 
-export function defaultTimeZoneOptions(): TimeZoneOption[] {
+export function defaultTimeZoneOptions(): Array<TimeZoneOption> {
   const intlWithSupportedValues = Intl as typeof Intl & {
-    supportedValuesOf?: (key: string) => string[];
+    supportedValuesOf?: (key: string) => Array<string>;
   };
   const values =
     typeof intlWithSupportedValues.supportedValuesOf === "function"
@@ -420,10 +420,7 @@ export function normalizeZonedDateTimeValue(value: ZonedDateTimeValue): ZonedDat
   };
 }
 
-export function formatZonedDateTimeLabel(
-  value: ZonedDateTimeValue,
-  locale = "en-US"
-): string {
+export function formatZonedDateTimeLabel(value: ZonedDateTimeValue, locale = "en-US"): string {
   const dateTimeLabel = formatDateTimeLabel(value, locale);
   const timeZoneLabel = formatTimeZoneLabel(value.timeZone);
 
@@ -453,14 +450,14 @@ export function startOfWeek(date: Date, weekStartsOn: CalendarWeekStart): Date {
 export function buildCalendarWeeks(
   visibleMonth: string,
   weekStartsOn: CalendarWeekStart,
-  today: string = todayIsoDate()
-): CalendarDay[][] {
+  today: string = todayIsoDate(),
+): Array<Array<CalendarDay>> {
   const monthDate = startOfMonth(parseIsoDate(visibleMonth) ?? parseIsoDate(today)!);
   const firstVisibleDay = startOfWeek(monthDate, weekStartsOn);
-  const weeks: CalendarDay[][] = [];
+  const weeks: Array<Array<CalendarDay>> = [];
 
   for (let weekIndex = 0; weekIndex < 6; weekIndex += 1) {
-    const week: CalendarDay[] = [];
+    const week: Array<CalendarDay> = [];
 
     for (let dayIndex = 0; dayIndex < 7; dayIndex += 1) {
       const date = addDays(firstVisibleDay, weekIndex * 7 + dayIndex);
@@ -480,10 +477,7 @@ export function buildCalendarWeeks(
   return weeks;
 }
 
-export function getWeekdayLabels(
-  weekStartsOn: CalendarWeekStart,
-  locale = "en-US"
-): string[] {
+export function getWeekdayLabels(weekStartsOn: CalendarWeekStart, locale = "en-US"): Array<string> {
   const sundayAnchor = new Date(Date.UTC(2026, 0, 4));
 
   return Array.from({ length: 7 }, (_, index) => {
@@ -500,7 +494,7 @@ export function getWeekdayLabels(
 export function dayDeltaForWeekBoundary(
   iso: string,
   weekStartsOn: CalendarWeekStart,
-  edge: "start" | "end"
+  edge: "start" | "end",
 ): number {
   const date = parseIsoDate(iso);
 

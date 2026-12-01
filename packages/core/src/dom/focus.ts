@@ -37,7 +37,7 @@ export function trapFocusKeydown(surface: HTMLElement | null, event: KeyboardEve
   }
 
   const first = focusable[0];
-  const last = focusable[focusable.length - 1];
+  const last = focusable.at(-1);
   const active = surface.ownerDocument.activeElement as HTMLElement | null;
   const activeIndex = active ? focusable.indexOf(active) : -1;
 
@@ -94,7 +94,7 @@ function isTabbable(element: HTMLElement): boolean {
   return element.closest("[inert]") === null;
 }
 
-export function getFocusableElements(root: HTMLElement | null): HTMLElement[] {
+export function getFocusableElements(root: HTMLElement | null): Array<HTMLElement> {
   if (!root) {
     return [];
   }

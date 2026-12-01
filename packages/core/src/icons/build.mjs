@@ -30,7 +30,7 @@ export function renderIconSetModule(iconSet) {
   const reserved = new Set(["delete", "export", "import", "package", "private", "public", "static"]);
   const exportNames = new Set();
   const namedExports = Object.keys(iconSet).map((name) => {
-    const camelName = name.replace(/-([a-z0-9])/g, (_, character) => character.toUpperCase());
+    const camelName = name.replaceAll(/-([a-z0-9])/g, (_, character) => character.toUpperCase());
     const exportName = reserved.has(camelName) ? `${camelName}Icon` : camelName;
     if (!/^[$A-Z_a-z][$\w]*$/.test(exportName) || exportNames.has(exportName)) {
       throw new Error(`Cannot generate a unique JavaScript export for Lucide icon "${name}"`);
@@ -51,10 +51,10 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 2) {
     const flag = argv[index];
     const value = argv[index + 1];
-    if (!flag?.startsWith("--") || !value) throw new Error(usage());
+    if (!flag?.startsWith("--") || !value) {throw new Error(usage());}
     options[flag.slice(2)] = value;
   }
-  if (!options.names || !options.out) throw new Error(usage());
+  if (!options.names || !options.out) {throw new Error(usage());}
   return options;
 }
 

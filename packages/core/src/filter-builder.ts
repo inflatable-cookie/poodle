@@ -3,21 +3,9 @@
 
 export type FilterCombinator = "and" | "or";
 
-export type FilterFieldKind =
-  | "boolean"
-  | "enum"
-  | "multi-enum"
-  | "text"
-  | "number"
-  | "range";
+export type FilterFieldKind = "boolean" | "enum" | "multi-enum" | "text" | "number" | "range";
 
-export type FilterOperandKind =
-  | "none"
-  | "text"
-  | "number"
-  | "boolean"
-  | "options"
-  | "range";
+export type FilterOperandKind = "none" | "text" | "number" | "boolean" | "options" | "range";
 
 /** Discriminated operand payload. */
 export type FilterOperand =
@@ -25,7 +13,7 @@ export type FilterOperand =
   | { kind: "text"; value: string }
   | { kind: "number"; value: number }
   | { kind: "boolean"; value: boolean }
-  | { kind: "options"; values: string[] }
+  | { kind: "options"; values: Array<string> }
   | { kind: "range"; min: number | null; max: number | null };
 
 export type FilterOption = {
@@ -46,9 +34,9 @@ export type FilterFieldDefinition = {
   label: string;
   kind: FilterFieldKind;
   /** Restricts or relabels the standard operators for this field. */
-  operators?: FilterOperatorDefinition[];
+  operators?: Array<FilterOperatorDefinition>;
   /** Options for `enum` and `multi-enum` fields. */
-  options?: FilterOption[];
+  options?: Array<FilterOption>;
   /** Operator key selected when a new draft opens. */
   defaultOperator?: string;
   /** Allows more than one active clause for the field. Defaults to false. */
@@ -67,11 +55,11 @@ export type FilterClause = {
 /** A flat clause list under one root combinator. */
 export type FilterExpression = {
   combinator: FilterCombinator;
-  clauses: FilterClause[];
+  clauses: Array<FilterClause>;
 };
 
 /** Standard operators for a field kind. Hosts own their evaluation semantics. */
-export function defaultOperatorsForKind(kind: FilterFieldKind): FilterOperatorDefinition[] {
+export function defaultOperatorsForKind(kind: FilterFieldKind): Array<FilterOperatorDefinition> {
   switch (kind) {
     case "boolean":
       return [{ key: "is", label: "is", operandKind: "boolean" }];
@@ -113,13 +101,16 @@ export function defaultOperatorsForKind(kind: FilterFieldKind): FilterOperatorDe
   }
 }
 
-export function resolveOperators(field: FilterFieldDefinition): FilterOperatorDefinition[] {
+export function resolveOperators(field: FilterFieldDefinition): Array<FilterOperatorDefinition> {
   return field.operators?.length ? field.operators : defaultOperatorsForKind(field.kind);
 }
 
 export function resolveDefaultOperator(field: FilterFieldDefinition): string {
   const operators = resolveOperators(field);
-  if (field.defaultOperator && operators.some((operator) => operator.key === field.defaultOperator)) {
+  if (
+    field.defaultOperator &&
+    operators.some((operator) => operator.key === field.defaultOperator)
+  ) {
     return field.defaultOperator;
   }
   return operators[0]?.key ?? "";
@@ -188,11 +179,13 @@ export function isClauseComplete(
   clause: { operator: string; operand: FilterOperand },
 ): boolean {
   const operator = findOperator(field, clause.operator);
-  if (!operator || operator.operandKind !== clause.operand.kind) return false;
+  if (!operator || operator.operandKind !== clause.operand.kind) {
+    return false;
+  }
   return isOperandValid(clause.operand);
 }
 
-function optionLabel(options: FilterOption[] | undefined, value: string): string {
+function optionLabel(options: Array<FilterOption> | undefined, value: string): string {
   return options?.find((option) => option.value === value)?.label ?? value;
 }
 
@@ -210,9 +203,15 @@ function operandText(field: FilterFieldDefinition, operand: FilterOperand): stri
       return operand.values.map((value) => optionLabel(field.options, value)).join(", ");
     case "range": {
       const { min, max } = operand;
-      if (min !== null && max !== null) return `${min} – ${max}`;
-      if (min !== null) return `≥ ${min}`;
-      if (max !== null) return `≤ ${max}`;
+      if (min !== null && max !== null) {
+        return `${min} – ${max}`;
+      }
+      if (min !== null) {
+        return `≥ ${min}`;
+      }
+      if (max !== null) {
+        return `≤ ${max}`;
+      }
       return "";
     }
     default:
@@ -220,8 +219,13 @@ function operandText(field: FilterFieldDefinition, operand: FilterOperand): stri
   }
 }
 
-export function clauseLabel(field: FilterFieldDefinition | undefined, clause: FilterClause): string {
-  if (!field) return `${clause.key} ${clause.operator}`.trim();
+export function clauseLabel(
+  field: FilterFieldDefinition | undefined,
+  clause: FilterClause,
+): string {
+  if (!field) {
+    return `${clause.key} ${clause.operator}`.trim();
+  }
   const operator = findOperator(field, clause.operator);
   const operatorLabel = operator?.label ?? clause.operator;
   const value = operandText(field, clause.operand);

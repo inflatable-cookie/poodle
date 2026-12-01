@@ -51,7 +51,7 @@ export function resolveToastTone(toast: ToastHostInput): ToastTone {
 
 export function normalizeToast(toast: ToastHostInput): NormalizedToast {
   const title = toast.title?.trim() || toast.message || "Notification";
-  const message = toast.title?.trim() ? toast.message ?? null : null;
+  const message = toast.title?.trim() ? (toast.message ?? null) : null;
 
   return {
     id: toast.id,
@@ -62,7 +62,10 @@ export function normalizeToast(toast: ToastHostInput): NormalizedToast {
   };
 }
 
-export function isToastSticky(toast: ToastHostInput, stickyTones: readonly ToastTone[]): boolean {
+export function isToastSticky(
+  toast: ToastHostInput,
+  stickyTones: ReadonlyArray<ToastTone>,
+): boolean {
   if (toast.sticky === true) {
     return true;
   }
@@ -74,9 +77,9 @@ export function isToastSticky(toast: ToastHostInput, stickyTones: readonly Toast
  * One live row per `id`. First occurrence keeps order; last occurrence wins
  * copy, tone, action, and sticky fields.
  */
-export function uniqueToastInputs<T extends { id: string }>(next: readonly T[]): T[] {
+export function uniqueToastInputs<T extends { id: string }>(next: ReadonlyArray<T>): Array<T> {
   const lastById = new Map<string, T>();
-  const order: string[] = [];
+  const order: Array<string> = [];
   for (const toast of next) {
     if (!lastById.has(toast.id)) {
       order.push(toast.id);
@@ -88,9 +91,9 @@ export function uniqueToastInputs<T extends { id: string }>(next: readonly T[]):
 
 export interface ToastTimerPlan {
   /** Timer ids to cancel: their toasts left the store or became sticky. */
-  clear: string[];
+  clear: Array<string>;
   /** Toast ids to start auto-dismiss timers for. */
-  start: string[];
+  start: Array<string>;
   /** Delay used for every id in `start`; `0` when `start` is empty. */
   delayMs: number;
 }
@@ -105,9 +108,9 @@ export interface ToastTimerPlan {
  * Non-positive `autoDismissMs` starts nothing.
  */
 export function reconcileToastTimers(
-  runningTimerIds: readonly string[],
-  next: readonly ToastHostInput[],
-  options: { autoDismissMs: number; stickyTones: readonly ToastTone[] },
+  runningTimerIds: ReadonlyArray<string>,
+  next: ReadonlyArray<ToastHostInput>,
+  options: { autoDismissMs: number; stickyTones: ReadonlyArray<ToastTone> },
 ): ToastTimerPlan {
   const unique = uniqueToastInputs(next);
   const byId = new Map(unique.map((toast) => [toast.id, toast]));

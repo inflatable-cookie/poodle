@@ -18,7 +18,7 @@ function isEnabled(item: MaybeDisabled | undefined): boolean {
  * `-1` for an empty list.
  */
 export function findNextEnabledIndex<T extends MaybeDisabled>(
-  items: T[],
+  items: Array<T>,
   startIndex: number,
   direction: 1 | -1,
 ): number {
@@ -41,6 +41,6 @@ export function findNextEnabledIndex<T extends MaybeDisabled>(
   return startIndex;
 }
 
-export function firstEnabledIndex<T extends MaybeDisabled>(items: T[]): number {
+export function firstEnabledIndex<T extends MaybeDisabled>(items: Array<T>): number {
   return items.findIndex((item) => isEnabled(item));
 }

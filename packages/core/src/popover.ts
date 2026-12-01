@@ -16,13 +16,7 @@ import type {
   PopoverEffect,
 } from "./generated/machines/popover";
 
-export type {
-  PopoverState,
-  PopoverInitialFocus,
-  PopoverContext,
-  PopoverEvent,
-  PopoverEffect,
-};
+export type { PopoverState, PopoverInitialFocus, PopoverContext, PopoverEvent, PopoverEffect };
 
 export type PopoverResult = TransitionResult<PopoverState, PopoverContext, PopoverEffect>;
 
@@ -41,10 +35,7 @@ function close(context: PopoverContext): PopoverResult {
   return {
     state: "closed",
     context,
-    effects: [
-      { type: "emitOpenChange", open: false },
-      { type: "restoreTriggerFocus" },
-    ],
+    effects: [{ type: "emitOpenChange", open: false }, { type: "restoreTriggerFocus" }],
   };
 }
 
@@ -125,9 +116,17 @@ export function popoverParts(
       "data-disabled": context.disabled,
       role: props.triggerIsInteractive ? undefined : "button",
       tabindex: props.triggerIsInteractive ? undefined : context.disabled ? -1 : 0,
-      "aria-disabled": props.triggerIsInteractive ? undefined : context.disabled ? "true" : undefined,
+      "aria-disabled": props.triggerIsInteractive
+        ? undefined
+        : context.disabled
+          ? "true"
+          : undefined,
       "aria-expanded": props.triggerIsInteractive ? undefined : isOpen ? "true" : "false",
-      "aria-controls": props.triggerIsInteractive ? undefined : isOpen ? props.surfaceId : undefined,
+      "aria-controls": props.triggerIsInteractive
+        ? undefined
+        : isOpen
+          ? props.surfaceId
+          : undefined,
     },
     surface: {
       "data-part": "surface",

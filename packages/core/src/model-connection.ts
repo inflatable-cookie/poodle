@@ -13,30 +13,16 @@ import { applyReorder } from "./tabs";
 
 // ── Shared display vocabulary ────────────────────────────────────────────
 
-export type ModelConnectionBadgeTone =
-  | "neutral"
-  | "info"
-  | "success"
-  | "warning"
-  | "danger";
+export type ModelConnectionBadgeTone = "neutral" | "info" | "success" | "warning" | "danger";
 
 export type ModelConnectionBadge = {
   label: string;
   tone?: ModelConnectionBadgeTone;
 };
 
-export type ModelConnectionAvailability =
-  | "available"
-  | "checking"
-  | "unavailable"
-  | "unsupported";
+export type ModelConnectionAvailability = "available" | "checking" | "unavailable" | "unsupported";
 
-export type ModelConnectionPickerState =
-  | "ready"
-  | "loading"
-  | "error"
-  | "empty"
-  | "noResults";
+export type ModelConnectionPickerState = "ready" | "loading" | "error" | "empty" | "noResults";
 
 /** PickerShell browse-state spelling for `noResults`. */
 export type ModelConnectionPickerShellState =
@@ -52,7 +38,7 @@ export type ModelConnectionOption = {
   routeLabel: string | null;
   description: string | null;
   group: string;
-  keywords: string[];
+  keywords: Array<string>;
   availability: ModelConnectionAvailability;
   availabilityLabel: string;
   isDisabled: boolean;
@@ -94,7 +80,7 @@ export type ModelCatalogueItem = {
   label: string;
   providerLabel: string | null;
   description: string | null;
-  badges: ModelConnectionBadge[];
+  badges: Array<ModelConnectionBadge>;
   visible: boolean;
   isDisabled: boolean;
 };
@@ -104,16 +90,11 @@ export type ModelCatalogueVisibilityChange = {
   visible: boolean;
 };
 
-export type ModelConnectionStatusTone =
-  | "neutral"
-  | "success"
-  | "warning"
-  | "danger"
-  | "info";
+export type ModelConnectionStatusTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 export type ModelConnectionOptionGroup = {
   group: string;
-  options: ModelConnectionOption[];
+  options: Array<ModelConnectionOption>;
 };
 
 // ── Picker filtering ─────────────────────────────────────────────────────
@@ -123,7 +104,9 @@ function caseFold(value: string): string {
 }
 
 function optionMatchesQuery(option: ModelConnectionOption, foldedQuery: string): boolean {
-  if (!foldedQuery) return true;
+  if (!foldedQuery) {
+    return true;
+  }
 
   const haystacks = [
     option.providerLabel,
@@ -139,19 +122,21 @@ function optionMatchesQuery(option: ModelConnectionOption, foldedQuery: string):
 /** Case-folded filter across provider, route, description, group, and keywords.
  *  Retains host source order. */
 export function filterModelConnectionOptions(
-  options: readonly ModelConnectionOption[],
+  options: ReadonlyArray<ModelConnectionOption>,
   query: string,
-): ModelConnectionOption[] {
+): Array<ModelConnectionOption> {
   const folded = caseFold(query.trim());
-  if (!folded) return [...options];
+  if (!folded) {
+    return [...options];
+  }
   return options.filter((option) => optionMatchesQuery(option, folded));
 }
 
 /** Group filtered options while retaining first-seen group order and source order. */
 export function groupModelConnectionOptions(
-  options: readonly ModelConnectionOption[],
-): ModelConnectionOptionGroup[] {
-  const groups: ModelConnectionOptionGroup[] = [];
+  options: ReadonlyArray<ModelConnectionOption>,
+): Array<ModelConnectionOptionGroup> {
+  const groups: Array<ModelConnectionOptionGroup> = [];
   const indexByGroup = new Map<string, number>();
 
   for (const option of options) {
@@ -162,7 +147,9 @@ export function groupModelConnectionOptions(
       continue;
     }
     const group = groups[existing];
-    if (!group) continue;
+    if (!group) {
+      continue;
+    }
     group.options.push(option);
   }
 
@@ -179,23 +166,26 @@ export function resolveModelConnectionPickerShellState(
   matchCount: number,
   query: string,
 ): ModelConnectionPickerShellState {
-  if (state === "loading" || state === "error") return state;
-  if (state === "empty" || sourceCount === 0) return "empty";
+  if (state === "loading" || state === "error") {
+    return state;
+  }
+  if (state === "empty" || sourceCount === 0) {
+    return "empty";
+  }
   if (state === "noResults" || (query.trim() !== "" && matchCount === 0)) {
     return "no-results";
   }
   return "ready";
 }
 
-export function modelConnectionPickerResultAnnouncement(
-  matchCount: number,
-  query: string,
-): string {
+export function modelConnectionPickerResultAnnouncement(matchCount: number, query: string): string {
   const trimmed = query.trim();
   if (!trimmed) {
     return matchCount === 1 ? "1 connection" : `${matchCount} connections`;
   }
-  if (matchCount === 0) return `No connections match “${trimmed}”`;
+  if (matchCount === 0) {
+    return `No connections match “${trimmed}”`;
+  }
   return matchCount === 1
     ? `1 connection matches “${trimmed}”`
     : `${matchCount} connections match “${trimmed}”`;
@@ -225,9 +215,7 @@ export function modelConnectionPickerStateCopy(
       const trimmed = query.trim();
       return {
         title: "No matching connections",
-        message: trimmed
-          ? `No connections match “${trimmed}”.`
-          : "Try a different search.",
+        message: trimmed ? `No connections match “${trimmed}”.` : "Try a different search.",
       };
     }
     case "ready":
@@ -241,7 +229,7 @@ export type ModelConnectionSetupContext = {
   stage: ModelConnectionSetupStage;
   value: string | null;
   query: string;
-  options: readonly ModelConnectionOption[];
+  options: ReadonlyArray<ModelConnectionOption>;
   canSubmit: boolean;
   isPending: boolean;
 };
@@ -265,20 +253,22 @@ export type ModelConnectionSetupEffect =
 
 export type ModelConnectionSetupResult = {
   context: ModelConnectionSetupContext;
-  effects: ModelConnectionSetupEffect[];
+  effects: Array<ModelConnectionSetupEffect>;
 };
 
-function selectedOption(
-  context: ModelConnectionSetupContext,
-): ModelConnectionOption | undefined {
-  if (context.value === null) return undefined;
+function selectedOption(context: ModelConnectionSetupContext): ModelConnectionOption | undefined {
+  if (context.value === null) {
+    return undefined;
+  }
   return context.options.find((option) => option.id === context.value);
 }
 
 export function modelConnectionSetupCanContinue(
   context: Pick<ModelConnectionSetupContext, "value" | "options" | "isPending">,
 ): boolean {
-  if (context.isPending || context.value === null) return false;
+  if (context.isPending || context.value === null) {
+    return false;
+  }
   const option = context.options.find((candidate) => candidate.id === context.value);
   return option !== undefined && modelConnectionOptionSelectable(option);
 }
@@ -289,10 +279,16 @@ export function modelConnectionSetupCanSubmit(
     "stage" | "value" | "options" | "canSubmit" | "isPending"
   >,
 ): boolean {
-  if (context.isPending || !context.canSubmit) return false;
-  if (context.value === null) return false;
+  if (context.isPending || !context.canSubmit) {
+    return false;
+  }
+  if (context.value === null) {
+    return false;
+  }
   const option = context.options.find((candidate) => candidate.id === context.value);
-  if (!option) return false;
+  if (!option) {
+    return false;
+  }
   if (context.stage === "choose") {
     return !option.requiresConfiguration && modelConnectionOptionSelectable(option);
   }
@@ -313,7 +309,9 @@ export function modelConnectionSetupTransition(
       return { context: { ...context, stage: event.stage }, effects: [] };
 
     case "SET_QUERY": {
-      if (context.isPending) return stay;
+      if (context.isPending) {
+        return stay;
+      }
       return {
         context: { ...context, query: event.query },
         effects: [{ type: "emitQueryChange", query: event.query }],
@@ -321,10 +319,16 @@ export function modelConnectionSetupTransition(
     }
 
     case "SELECT": {
-      if (context.isPending) return stay;
+      if (context.isPending) {
+        return stay;
+      }
       const option = context.options.find((candidate) => candidate.id === event.id);
-      if (!option || !modelConnectionOptionSelectable(option)) return stay;
-      if (context.value === event.id) return stay;
+      if (!option || !modelConnectionOptionSelectable(option)) {
+        return stay;
+      }
+      if (context.value === event.id) {
+        return stay;
+      }
       return {
         context: { ...context, value: event.id },
         effects: [{ type: "emitValueChange", id: event.id }],
@@ -332,7 +336,9 @@ export function modelConnectionSetupTransition(
     }
 
     case "CONTINUE": {
-      if (!modelConnectionSetupCanContinue(context)) return stay;
+      if (!modelConnectionSetupCanContinue(context)) {
+        return stay;
+      }
       return {
         context: { ...context, stage: "configure" },
         effects: [{ type: "emitStageChange", stage: "configure" }],
@@ -340,7 +346,9 @@ export function modelConnectionSetupTransition(
     }
 
     case "BACK": {
-      if (context.isPending || context.stage !== "configure") return stay;
+      if (context.isPending || context.stage !== "configure") {
+        return stay;
+      }
       return {
         context: { ...context, stage: "choose" },
         effects: [{ type: "emitStageChange", stage: "choose" }],
@@ -358,7 +366,9 @@ export function modelConnectionSetupTransition(
     }
 
     case "CANCEL": {
-      if (context.isPending) return stay;
+      if (context.isPending) {
+        return stay;
+      }
       return { context, effects: [{ type: "emitCancel" }] };
     }
   }
@@ -367,7 +377,9 @@ export function modelConnectionSetupTransition(
 export function modelConnectionSelectedSummary(
   option: ModelConnectionOption | undefined,
 ): Pick<ModelConnectionSummary, "id" | "title" | "providerLabel" | "routeLabel"> | null {
-  if (!option) return null;
+  if (!option) {
+    return null;
+  }
   return {
     id: option.id,
     title: option.providerLabel,
@@ -385,23 +397,23 @@ export function modelConnectionSetupSelectedOption(
 // ── Catalogue order and visibility ───────────────────────────────────────
 
 export function shownModelCatalogueItems(
-  items: readonly ModelCatalogueItem[],
-): ModelCatalogueItem[] {
+  items: ReadonlyArray<ModelCatalogueItem>,
+): Array<ModelCatalogueItem> {
   return items.filter((item) => item.visible);
 }
 
 export function hiddenModelCatalogueItems(
-  items: readonly ModelCatalogueItem[],
-): ModelCatalogueItem[] {
+  items: ReadonlyArray<ModelCatalogueItem>,
+): Array<ModelCatalogueItem> {
   return items.filter((item) => !item.visible);
 }
 
 /** Complete shown-id order after moving one shown index to another. */
 export function requestModelCatalogueOrder(
-  shownIds: readonly string[],
+  shownIds: ReadonlyArray<string>,
   fromIndex: number,
   toIndex: number,
-): string[] | null {
+): Array<string> | null {
   if (
     fromIndex < 0 ||
     toIndex < 0 ||
@@ -423,13 +435,17 @@ export function requestModelCatalogueVisibility(
 }
 
 export function modelCatalogueFocusAfterHide(
-  shownIds: readonly string[],
+  shownIds: ReadonlyArray<string>,
   hiddenId: string,
 ): { kind: "shown"; id: string } | { kind: "hidden-section" } {
   const index = shownIds.indexOf(hiddenId);
-  if (index < 0) return { kind: "hidden-section" };
+  if (index < 0) {
+    return { kind: "hidden-section" };
+  }
   const next = shownIds[index + 1] ?? shownIds[index - 1];
-  if (next === undefined) return { kind: "hidden-section" };
+  if (next === undefined) {
+    return { kind: "hidden-section" };
+  }
   return { kind: "shown", id: next };
 }
 
@@ -441,10 +457,7 @@ export function modelCatalogueReorderAnnouncement(
   return `Moved ${label} to position ${position} of ${total}.`;
 }
 
-export function modelCatalogueVisibilityAnnouncement(
-  label: string,
-  visible: boolean,
-): string {
+export function modelCatalogueVisibilityAnnouncement(label: string, visible: boolean): string {
   return visible ? `Restored ${label}.` : `Hid ${label}.`;
 }
 
@@ -536,7 +549,7 @@ export function modelCatalogueStateCopy(state: ModelCatalogueState): {
 
 // ── Specimen fixtures (inert placeholders only) ──────────────────────────
 
-export const MODEL_CONNECTION_PICKER_FIXTURES: ModelConnectionOption[] = [
+export const MODEL_CONNECTION_PICKER_FIXTURES: Array<ModelConnectionOption> = [
   {
     id: "openai-responses",
     providerLabel: "OpenAI",
@@ -623,7 +636,7 @@ export const MODEL_CONNECTION_PICKER_FIXTURES: ModelConnectionOption[] = [
   },
 ];
 
-export const MODEL_CONNECTION_CARD_FIXTURES: ModelConnectionSummary[] = [
+export const MODEL_CONNECTION_CARD_FIXTURES: Array<ModelConnectionSummary> = [
   {
     id: "conn-openai-work",
     title: "OpenAI · Work",
@@ -681,7 +694,7 @@ export const MODEL_CONNECTION_CARD_FIXTURES: ModelConnectionSummary[] = [
   },
 ];
 
-export const MODEL_CATALOGUE_FIXTURES: ModelCatalogueItem[] = [
+export const MODEL_CATALOGUE_FIXTURES: Array<ModelCatalogueItem> = [
   {
     id: "model-alpha",
     label: "Frontier Alpha",
