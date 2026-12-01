@@ -1,0 +1,46 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": [
+    "**/generated/**",
+    "packages/core/src/tokens/**",
+    "test/package-install/fixture/**"
+  ],
+  // These packages have their own build and test boundaries.
+  "ignoreWorkspaces": [
+    "packages/tokens",
+    "packages/svelte/components",
+    "packages/svelte/preview",
+    "packages/react/components",
+    "packages/react/preview"
+  ],
+  "ignoreBinaries": ["effigy"],
+  // The registry probe resolves grammars from the Svelte preview workspace.
+  "ignoreDependencies": ["oxfmt", "postcss", "@codemirror/lang-javascript", "@codemirror/lang-json"],
+  // The smoke test writes this loader into its temporary consumer.
+  "ignoreUnresolved": ["^\\./css-register\\.mjs$"],
+  "ignoreIssues": {
+    // Vite loads these defaults; component workspaces consume the fixture exports.
+    "test/**/vite.config.ts": ["exports"],
+    "test/fixtures/component-props.ts": ["exports"]
+  },
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.ts", "test/**/*.{ts,tsx}"],
+      "project": ["scripts/**/*.ts", "test/**/*.{ts,tsx,svelte}"],
+      "includeEntryExports": true,
+      "ignoreExportsUsedInFile": true
+    },
+    "packages/core": {
+      "entry": [
+        "src/index.ts",
+        "src/icons/index.ts",
+        "src/icons/build.mjs",
+        "src/icons/geometry-realize.ts",
+        "test/**/*.ts"
+      ],
+      "project": ["src/**/*.{ts,mjs}", "test/**/*.ts"],
+      // Core export hygiene belongs to the separate core-exports verdict.
+      "ignoreIssues": { "src/**": ["exports", "types"] }
+    }
+  }
+}

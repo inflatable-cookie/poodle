@@ -32,10 +32,6 @@ export type WorkspaceLockEntry = {
   peerDependencies?: DepMap;
 };
 
-export type BunLockFile = {
-  workspaces?: Record<string, WorkspaceLockEntry>;
-};
-
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies"] as const;
 
 type JsonValue = string | number | boolean | null | Array<JsonValue> | { [key: string]: JsonValue };

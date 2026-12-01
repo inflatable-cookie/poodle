@@ -999,7 +999,7 @@
 
 # TypeScript toolchain selectors (level-up TS toolchain T1; wired into ci:web in T6
 # once batches T2-T5 clean the in-scope trees). Configs live in .oxfmtrc.json,
-# oxlint.config.ts, and knip.json.
+# oxlint.config.ts, and knip.jsonc.
 "check:tsfmt".visibility = "public"
 "check:tsfmt".group = "Validation"
 "check:tsfmt".description = "Check TypeScript formatting over in-scope files"

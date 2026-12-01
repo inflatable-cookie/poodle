@@ -6,8 +6,6 @@ import type { A1Exclusion } from "../test/nucleus-a11y/contract";
 import { GEOMETRY, PIXELS, ROLES } from "../test/visual/button-comparison/policy";
 
 export const NUCLEUS_MANIFEST_PATH = "docs/evidence/nucleus/nucleus-parity-manifest.json";
-export const NUCLEUS_MANIFEST_SCHEMA_PATH =
-  "docs/evidence/nucleus/nucleus-parity-manifest.schema.json";
 export const NUCLEUS_SCHEMA_PATH = "docs/evidence/nucleus/nucleus-parity-receipt.schema.json";
 export const NUCLEUS_RECEIPT_DIR = "docs/evidence/nucleus/nucleus-parity-receipts";
 export const NUCLEUS_RECEIPT_SCHEMA = "poodle.g16-nucleus-parity-receipt.v1";
@@ -1826,12 +1824,6 @@ export function deriveV1Receipts(
       finding_count,
     };
   });
-}
-
-/// g17.001: V1 receipts are frozen history. Derivation still validates the
-/// committed bytes; this writer is retired so a run cannot rewrite them.
-export function emitNucleusV1Receipts(_root = ROOT): Array<string> {
-  throw new Error("Nucleus V1 receipts are frozen history and must not be rewritten");
 }
 
 function validateV1Receipt(

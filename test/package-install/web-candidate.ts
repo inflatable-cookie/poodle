@@ -40,7 +40,6 @@ import {
 import type { InstalledScopeMode, InstalledScopeProof } from "./scope";
 
 export const WEB_CANDIDATE_MODE = "web-candidate" as const;
-export const WEB_CANDIDATE_MODE_ENV = "POODLE_WEB_CANDIDATE_MODE";
 
 const ROOT_JS_MANIFEST_PATH = "package.json";
 /** Root, core, Svelte and the private paired React build move in lockstep. */
@@ -181,13 +180,6 @@ export async function deriveWebCandidateVersions(
 
 export function isWebCandidateEvidencePath(path: string): boolean {
   return WEB_CANDIDATE_EVIDENCE_PATTERNS.some((pattern) => pattern.test(path));
-}
-
-export function isWebCandidateReleaseInputPath(
-  path: string,
-  releaseInputPaths: ReadonlyArray<string>,
-): boolean {
-  return releaseInputPaths.includes(path);
 }
 
 type ManifestLeafAllowlist = Record<string, ReadonlyArray<string>>;
