@@ -127,13 +127,14 @@ Normalisations that exist purely to keep the two in step, and must not be
 - **Containers nest 32 deep** (lists, blockquotes, emphasis, strikethrough,
   links). A deeper one is dropped and its content joins the deepest one kept.
 
-The cap bounds the model walk and every renderer. It does not bound `marked`'s
-own lexer, which recurses before the model sees a token.
+The cap bounds the model walk and every renderer. `marked`'s own lexer recurses
+before the model sees a token, so the web renderers go through
+`blocksFromMarkdown`. A source the lexer cannot read, such as one nested
+thousands deep, is one paragraph of source text on the web. Native renderers
+still show it as capped blocks.
 
 Known gaps between the parsers:
 
-- The web decodes numeric references and the HTML 4.01 names plus `&apos;`.
-  Rarer HTML5 names stay literal there and decode natively.
 - Emphasis inside a bare URL is text on the web and emphasis natively.
 - In a table, an unescaped pipe inside a code span, or two trailing spaces on a
   line, reads differently.
@@ -168,7 +169,7 @@ type MdBlock =
 
 | Name | Formula |
 |------|---------|
-| `blocks` | `blocksFromMarked(marked.lexer(markdown))` (web), `parse_markdown(markdown)` (native) |
+| `blocks` | `blocksFromMarkdown(markdown, lexer)` (web), `parse_markdown(markdown)` (native) |
 | `plainText` | `markdownPlainText(blocks)` |
 | `showsCaret` | `isStreaming` |
 

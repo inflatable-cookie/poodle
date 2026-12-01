@@ -25,6 +25,13 @@ const x = 1;
     expect(root.querySelector(".poodle-code")).not.toBeNull();
   });
 
+  it("renders markdown too deeply nested to lex instead of throwing", () => {
+    const markdown = `${">".repeat(30_000)} bottom`;
+    const { container } = render(<AgentMessage markdown={markdown} />);
+
+    expect(container.querySelector(".poodle-agent-message__paragraph")?.textContent).toBe(markdown);
+  });
+
   it("renders lists, blockquotes, and separators as real elements", () => {
     // Expression form, not a JSX string attribute: `"\n"` in an attribute
     // literal stays a backslash and an `n`, collapsing the whole fixture to

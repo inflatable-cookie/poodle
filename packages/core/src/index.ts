@@ -448,6 +448,7 @@ export {
 
 export {
   blocksFromMarked,
+  blocksFromMarkdown,
   inlineFromMarked,
   markdownPlainText,
   type MdBlock,

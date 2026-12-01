@@ -1,12 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { marked } from "marked";
 
-import { blocksFromMarked, inlineFromMarked, markdownPlainText } from "../src/markdown-blocks.ts";
+import {
+  blocksFromMarkdown,
+  blocksFromMarked,
+  inlineFromMarked,
+  markdownPlainText,
+} from "../src/markdown-blocks.ts";
 import type { MarkedToken, MdBlock, MdInline } from "../src/markdown-blocks.ts";
 
 import fixtures from "../../contracts/headless/vectors/markdown-blocks.json" with { type: "json" };
 
-const parse = (src: string): Array<MdBlock> => blocksFromMarked([...marked.lexer(src)]);
+const lex = (src: string) => [...marked.lexer(src)];
+const parse = (src: string): Array<MdBlock> => blocksFromMarked(lex(src));
 
 /**
  * The vector file is the contract between the two parsers. This side proves
@@ -134,7 +140,40 @@ describe("nesting depth", () => {
   });
 });
 
+describe("deeply nested source", () => {
+  test("input that overflows the lexer is shown as written", () => {
+    const source = `${">".repeat(30_000)} bottom`;
+
+    expect(() => lex(source)).toThrow();
+    expect(blocksFromMarkdown(source, lex)).toEqual([
+      { type: "paragraph", children: [{ type: "text", value: source }] },
+    ]);
+  });
+
+  test("input the lexer survives is capped", () => {
+    const blocks = blocksFromMarkdown(`${">".repeat(500)} bottom`, lex);
+
+    expect(nesting(blocks)).toBe(32);
+    expect(markdownPlainText(blocks)).toBe("bottom");
+  });
+
+  test("any lexer failure degrades, whatever it throws", () => {
+    const blocks = blocksFromMarkdown("as written", () => {
+      // Firefox reports an overflow as an `InternalError`, not a `RangeError`.
+      throw new Error("too much recursion");
+    });
+
+    expect(markdownPlainText(blocks)).toBe("as written");
+  });
+});
+
 describe("character references", () => {
+  test("names of one and two code points decode", () => {
+    expect(markdownPlainText(parse("&NotEqualTilde; &fjlig; &Afr; &nvlt;"))).toBe(
+      "\u{2242}\u{338} fj \u{1d504} <\u{20d2}",
+    );
+  });
+
   test("numeric references outside Unicode become the replacement character", () => {
     expect(parse("[x](/&#0;&#xD800;&#x110000;)")[0]).toMatchObject({
       children: [{ href: "/\u{fffd}\u{fffd}\u{fffd}" }],

@@ -2,7 +2,7 @@ import { Fragment, type ReactNode, useMemo } from "react";
 
 import "@inflatable-cookie/poodle-core/styles/agent-message.css";
 
-import { blocksFromMarked, type MarkedToken, type MdBlock, type MdInline } from "@inflatable-cookie/poodle-core";
+import { blocksFromMarkdown, type MdBlock, type MdInline } from "@inflatable-cookie/poodle-core";
 import { marked } from "marked";
 
 import { Code } from "./Code";
@@ -49,7 +49,7 @@ export function AgentMessage({
    * fence, and getting that wrong renders the rest of the message as code.
    */
   const blocks = useMemo(
-    () => blocksFromMarked(marked.lexer(markdown) as unknown as MarkedToken[]),
+    () => blocksFromMarkdown(markdown, (source) => [...marked.lexer(source)]),
     [markdown],
   );
 
