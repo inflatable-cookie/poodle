@@ -382,7 +382,7 @@ impl AgentChatInputSpec {
     /// and ceiling. Native targets use this in place of text measurement
     /// (contract §12).
     pub fn visible_rows(&self) -> usize {
-        let lines = self.value.lines().count().max(1);
+        let lines = self.value.split('\n').count();
         lines.clamp(
             self.min_rows.max(1),
             self.max_rows.max(self.min_rows.max(1)),
@@ -775,6 +775,15 @@ mod tests {
         let spec = AgentChatInputSpec::new().with_rows(2, 4);
         assert_eq!(spec.clone().with_value("").visible_rows(), 2);
         assert_eq!(spec.clone().with_value("a\nb\nc").visible_rows(), 3);
-        assert_eq!(spec.with_value("a\nb\nc\nd\ne\nf").visible_rows(), 4);
+        assert_eq!(
+            spec.clone().with_value("a\nb\nc\nd\ne\nf").visible_rows(),
+            4
+        );
+
+        // Trailing newline (Shift+Enter) grows the composer immediately.
+        let single_floor = AgentChatInputSpec::new().with_rows(1, 5);
+        assert_eq!(single_floor.clone().with_value("a").visible_rows(), 1);
+        assert_eq!(single_floor.clone().with_value("a\n").visible_rows(), 2);
+        assert_eq!(single_floor.with_value("a\nb\n").visible_rows(), 3);
     }
 }

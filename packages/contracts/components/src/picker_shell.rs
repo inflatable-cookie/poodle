@@ -18,16 +18,9 @@ pub struct PickerShellSpec {
     pub state_message: Option<String>,
     pub status_text: Option<String>,
     pub status_id: Option<String>,
-    /// How many items are currently selected — drives the summary copy.
-    pub selection_count: usize,
 }
 
 impl PickerShellSpec {
-    pub fn with_selection_count(mut self, value: usize) -> Self {
-        self.selection_count = value;
-        self
-    }
-
     pub fn new(title: impl Into<String>) -> Self {
         Self {
             title: title.into(),
@@ -43,7 +36,6 @@ impl PickerShellSpec {
             state_message: None,
             status_text: None,
             status_id: None,
-            selection_count: 0,
         }
     }
 
@@ -208,5 +200,29 @@ mod tests {
     #[test]
     fn popover_max_width_is_32rem() {
         assert_eq!(PickerShellSpec::new("t").popover_max_width_rem(), 32.0);
+    }
+
+    #[test]
+    fn selected_count_text_reflects_selected_count() {
+        assert_eq!(
+            PickerShellSpec::new("t")
+                .with_selected_count(3)
+                .selected_count_text(),
+            "3 selected"
+        );
+        assert_eq!(
+            PickerShellSpec::new("t")
+                .with_selection_mode(SelectionMode::Single)
+                .with_selected_count(1)
+                .selected_count_text(),
+            "1 selected"
+        );
+        assert_eq!(
+            PickerShellSpec::new("t")
+                .with_selection_mode(SelectionMode::Single)
+                .with_selected_count(0)
+                .selected_count_text(),
+            "0 selected"
+        );
     }
 }

@@ -4,9 +4,10 @@ use crate::types::OverlayPlacement;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HoverCardSpec {
-    pub is_open: bool,
-    /// When true, the card starts open. Distinct from `is_open` —
-    /// this is an initial-state signal for uncontrolled usage.
+    /// Controlled open state (`Some(true)` / `Some(false)`). When `None`,
+    /// [`Self::current_open`] falls back to uncontrolled `default_open`.
+    pub open: Option<bool>,
+    /// When true, the card starts open. Honoured when `open` is `None`.
     pub default_open: bool,
     pub placement: OverlayPlacement,
     /// Hover-in delay in milliseconds before the card appears.
@@ -24,7 +25,7 @@ impl Default for HoverCardSpec {
         // Contract/Svelte defaults: placement="top", openDelayMs=180,
         // closeDelayMs=120 (HoverCard.svelte:26-27, contract §3).
         Self {
-            is_open: false,
+            open: None,
             default_open: false,
             placement: OverlayPlacement::Top,
             open_delay_ms: 180,
@@ -45,7 +46,7 @@ impl HoverCardSpec {
     }
 
     pub fn with_open(mut self, is_open: bool) -> Self {
-        self.is_open = is_open;
+        self.open = Some(is_open);
         self
     }
 
@@ -69,14 +70,11 @@ impl HoverCardSpec {
         self
     }
 
-    /// Resolved effective open state honouring the default when no
-    /// controlled value has been set.
+    /// Resolved effective open state: controlled `open` wins (including an
+    /// explicit `Some(false)` close), otherwise falls back to uncontrolled
+    /// `default_open`.
     pub fn current_open(&self) -> bool {
-        // With bool `is_open`, we can't distinguish "explicitly
-        // false" from "uncontrolled" — callers that want controlled
-        // behaviour set is_open directly. Default state is read when
-        // the consumer chooses to honour it.
-        self.is_open || self.default_open
+        self.open.unwrap_or(self.default_open)
     }
 
     pub fn fill_token(&self) -> &'static str {
@@ -85,5 +83,24 @@ impl HoverCardSpec {
 
     pub fn shadow_token(&self) -> &'static str {
         semantic::ELEVATION_OVERLAY
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn controlled_open_overrides_default_open() {
+        assert!(!HoverCardSpec::new().current_open());
+        assert!(HoverCardSpec::new().with_default_open(true).current_open());
+        assert!(!HoverCardSpec::new()
+            .with_default_open(true)
+            .with_open(false)
+            .current_open());
+        assert!(HoverCardSpec::new()
+            .with_default_open(false)
+            .with_open(true)
+            .current_open());
     }
 }

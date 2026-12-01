@@ -461,4 +461,20 @@ mod tests {
         assert!(anywhere_source.style.wrap_anywhere);
         assert!(!anywhere_source.style.no_wrap);
     }
+
+    #[test]
+    fn block_copyable_false_omits_copy_button() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let node = code(
+            &CodeSpec::new()
+                .with_content("echo hi")
+                .with_language("bash")
+                .with_copyable(false),
+            &ctx,
+        );
+        assert!(node
+            .find(&|n| n.id.as_deref() == Some("poodle-code-copy"))
+            .is_none());
+    }
 }

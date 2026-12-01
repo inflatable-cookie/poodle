@@ -15,11 +15,11 @@ pub struct ColorPickerSpec {
     pub value: Option<String>,
     pub default_value: Option<String>,
     pub swatches: Vec<String>,
-    pub is_open: bool,
-    /// Uncontrolled initial open state. Honoured when `is_open` is
-    /// false by default and the caller hasn't driven the controlled
-    /// `is_open` flag themselves. Matches the contract doc's
-    /// `defaultOpen` prop.
+    /// Controlled open state (`Some(true)` / `Some(false)`). When `None`,
+    /// [`Self::current_open`] falls back to uncontrolled `default_open`.
+    pub open: Option<bool>,
+    /// Uncontrolled initial open state. Honoured when `open` is `None`.
+    /// Matches the contract doc's `defaultOpen` prop.
     pub default_open: bool,
     pub is_disabled: bool,
     pub show_alpha: bool,
@@ -38,7 +38,7 @@ impl Default for ColorPickerSpec {
             value: None,
             default_value: None,
             swatches: Vec::new(),
-            is_open: false,
+            open: None,
             default_open: false,
             is_disabled: false,
             show_alpha: false,
@@ -78,7 +78,7 @@ impl ColorPickerSpec {
     }
 
     pub fn with_open(mut self, is_open: bool) -> Self {
-        self.is_open = is_open;
+        self.open = Some(is_open);
         self
     }
 
@@ -87,10 +87,11 @@ impl ColorPickerSpec {
         self
     }
 
-    /// Resolved effective open state: controlled `is_open` wins,
-    /// otherwise falls through to the uncontrolled `default_open`.
+    /// Resolved effective open state: controlled `open` wins (including an
+    /// explicit `Some(false)` close), otherwise falls back to uncontrolled
+    /// `default_open`.
     pub fn current_open(&self) -> bool {
-        self.is_open || self.default_open
+        self.open.unwrap_or(self.default_open)
     }
 
     pub fn with_disabled(mut self, is_disabled: bool) -> Self {
@@ -158,5 +159,26 @@ impl ColorPickerSpec {
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn controlled_open_overrides_default_open() {
+        assert!(!ColorPickerSpec::new().current_open());
+        assert!(ColorPickerSpec::new()
+            .with_default_open(true)
+            .current_open());
+        assert!(!ColorPickerSpec::new()
+            .with_default_open(true)
+            .with_open(false)
+            .current_open());
+        assert!(ColorPickerSpec::new()
+            .with_default_open(false)
+            .with_open(true)
+            .current_open());
     }
 }

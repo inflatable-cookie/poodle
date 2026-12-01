@@ -32,10 +32,12 @@ pub struct CodeInputSpec {
     /// **Rust targets only.** The web target hides a real `<input>` behind the
     /// slots and lets the browser own the caret; with no such input the host
     /// owns it, the same way it owns `TextInputSpec::selection_start`.
-    /// `selection_start == selection_end` is a plain caret; a one-wide range is
-    /// a selected slot, which is what clicking a filled slot produces.
-    pub selection_start: usize,
-    pub selection_end: usize,
+    /// `None` means the host has not placed the caret yet, so
+    /// [`Self::selection_range`] defaults to the first empty slot.
+    /// `Some((start, end))` with `start == end` is a plain caret (including
+    /// `Some((0, 0))` at Home); a one-wide range is a selected slot, which is
+    /// what clicking a filled slot produces.
+    pub selection: Option<(usize, usize)>,
     /// When true (default), the value sanitizes to digits only. Set false to
     /// allow arbitrary alphanumeric characters. Mirrors the Svelte
     /// `numbersOnly` prop.
@@ -71,8 +73,7 @@ impl Default for CodeInputSpec {
             hint: None,
             error: None,
             mask: false,
-            selection_start: 0,
-            selection_end: 0,
+            selection: None,
             numbers_only: true,
             groups: None,
             separator: None,
@@ -211,22 +212,22 @@ impl CodeInputSpec {
 
     /// Where the caret sits, clamped to the sanitized value.
     ///
-    /// Defaults to the first empty slot, which is where typing lands in a code
-    /// nobody has clicked into — the behaviour before a caret existed.
+    /// Defaults to the first empty slot when no selection has been set, which
+    /// is where typing lands in a code nobody has clicked into. An explicit
+    /// `(0, 0)` (e.g. pressing Home in a filled code) stays at `(0, 0)`.
     pub fn selection_range(&self) -> (usize, usize) {
         let len = self.sanitized_chars().len();
-        let default = len.min(self.length.saturating_sub(1));
-        if self.selection_start == 0 && self.selection_end == 0 && len > 0 {
+        let Some((raw_start, raw_end)) = self.selection else {
+            let default = len.min(self.length.saturating_sub(1));
             return (default, default);
-        }
-        let start = self.selection_start.min(len);
-        let end = self.selection_end.min(len).max(start);
+        };
+        let start = raw_start.min(len);
+        let end = raw_end.min(len).max(start);
         (start, end)
     }
 
     pub fn with_selection(mut self, start: usize, end: usize) -> Self {
-        self.selection_start = start;
-        self.selection_end = end;
+        self.selection = Some((start, end));
         self
     }
 
@@ -379,5 +380,22 @@ mod tests {
             CodeInputSpec::new().with_length(6).visible_completion(),
             None
         );
+    }
+
+    /// Unset selection defaults to the first empty slot, while an explicit
+    /// `(0, 0)` (Home in a filled code) stays at index 0.
+    #[test]
+    fn selection_range_distinguishes_unset_from_home() {
+        let partial = CodeInputSpec::new().with_length(6).with_value("123");
+        assert_eq!(partial.selection_range(), (3, 3));
+
+        let full = CodeInputSpec::new().with_length(6).with_value("123456");
+        assert_eq!(full.selection_range(), (5, 5));
+
+        let at_home = partial.clone().with_selection(0, 0);
+        assert_eq!(at_home.selection_range(), (0, 0));
+
+        let clamped = partial.with_selection(99, 1);
+        assert_eq!(clamped.selection_range(), (3, 3));
     }
 }

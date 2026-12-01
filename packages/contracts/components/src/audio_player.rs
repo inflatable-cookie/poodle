@@ -81,11 +81,8 @@ impl AudioPlayerSpec {
 
     /// Format the playback rate for the SpeedSelect label, e.g. `"1x"`/`"1.5x"`.
     pub fn rate_label(&self) -> String {
-        if (self.rate.fract()).abs() < f64::EPSILON {
-            format!("{}x", self.rate as i64)
-        } else {
-            format!("{}x", self.rate)
-        }
+        let value = if self.rate == 0.0 { 0.0 } else { self.rate };
+        format!("{value}x")
     }
 
     pub fn progress(&self) -> f64 {
@@ -117,5 +114,30 @@ impl AudioPlayerSpec {
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rate_label_formats_without_i64_saturation() {
+        assert_eq!(
+            AudioPlayerSpec::new("a.wav").with_rate(1.0).rate_label(),
+            "1x"
+        );
+        assert_eq!(
+            AudioPlayerSpec::new("a.wav").with_rate(1.5).rate_label(),
+            "1.5x"
+        );
+        assert_eq!(
+            AudioPlayerSpec::new("a.wav").with_rate(1e20).rate_label(),
+            "100000000000000000000x"
+        );
+        assert_eq!(
+            AudioPlayerSpec::new("a.wav").with_rate(-0.0).rate_label(),
+            "0x"
+        );
     }
 }

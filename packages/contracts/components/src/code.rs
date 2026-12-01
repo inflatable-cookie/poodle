@@ -44,8 +44,6 @@ pub struct CodeSpec {
     pub density: Option<ControlDensity>,
     /// Accessible name (contract §7). `None` falls back to the visible label.
     pub aria_label: Option<String>,
-    /// Whether the copy-to-clipboard control renders.
-    pub shows_copy_button: bool,
     /// Copy feedback latch (contract §4: the 2s `copied` swap, adapter-owned).
     /// When true the copy affordance reads "Copied" with the check glyph;
     /// the host owns flipping it after a clipboard write and resetting it.
@@ -70,7 +68,6 @@ impl Default for CodeSpec {
             size_role: SemanticControlSizeRole::Chrome,
             density: None,
             aria_label: None,
-            shows_copy_button: true,
             copied: false,
             wrap: CodeWrap::Normal,
         }
@@ -78,11 +75,6 @@ impl Default for CodeSpec {
 }
 
 impl CodeSpec {
-    pub fn with_copy_button(mut self, value: bool) -> Self {
-        self.shows_copy_button = value;
-        self
-    }
-
     pub fn with_copied(mut self, copied: bool) -> Self {
         self.copied = copied;
         self
