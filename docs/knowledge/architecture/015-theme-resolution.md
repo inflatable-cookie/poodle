@@ -99,6 +99,8 @@ A build test holds each theme literal to `themeTokens(resolve(preset))` in
 CSS, TypeScript and Rust. `effigy tokens:contrast` gates the study's
 minimum-contrast table at full contrast, checks that Chromium, Firefox and
 WebKit paint the authored literals, and holds WCAG AA at the softer settings.
+It also reads the solid Pill, Callout and RemediationBanner recipes from their
+stylesheets and holds their text to 4.5:1 in every theme.
 
 ## Live previews (Svelte and React)
 
