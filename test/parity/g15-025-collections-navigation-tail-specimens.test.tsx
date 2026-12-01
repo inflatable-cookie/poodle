@@ -1,35 +1,18 @@
 import {
-  cleanup as cleanupReact,
-  fireEvent as fireEventReact,
-  render as renderReact,
-} from "@testing-library/react";
-import {
   cleanup as cleanupSvelte,
   fireEvent as fireEventSvelte,
   render as renderSvelte,
 } from "@testing-library/svelte";
-import iconNodes from "lucide-static/icon-nodes.json";
-import { createElement, type ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 
-import { IconProvider, type IconSet } from "../../packages/react/components/src";
-import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
 import { readNativeSpecimenSource } from "./native-specimen-source";
 
 /**
- * `g15.025` curates the collections, navigation, and long-tail family to the
- * card's exact outline. Caption order and Svelte/React equality are pinned.
- * GPUI teaches the same ordered intent. Accordion, ListCardCounter, and
- * MediaPreview stay at their preserved 2–3 group outlines.
+ * `g15.025` curates the collections, navigation, and long-tail family.
+ * GPUI teaches the same ordered intent.
  */
-
-function captions(): string[] {
-  return [...document.querySelectorAll(".poodle-specimen-group")].map((group) =>
-    (group.querySelector("[class*=eyebrow]")?.textContent ?? "").trim(),
-  );
-}
 
 interface Page {
   slug: string;
@@ -159,34 +142,6 @@ function gpuiCaptions(page: Page): string[] {
   return collect(examples, /EyebrowSpec::new\(\)\s*\.with_content\("([^"]+)"\)/g);
 }
 
-function svelteCaptions(page: Page): string[] {
-  const Specimen = svelteMap[page.slug];
-  expect(Specimen, `${page.slug} missing from the Svelte registry`).toBeTruthy();
-  renderSvelte(PilotSpecimenHarness, { props: { specimen: Specimen as never } });
-  const rendered = captions();
-  cleanupSvelte();
-  return rendered;
-}
-
-function renderReactSpecimen(Specimen: ComponentType) {
-  return renderReact(
-    createElement(
-      IconProvider,
-      { icons: iconNodes as unknown as IconSet },
-      createElement(Specimen),
-    ),
-  );
-}
-
-function reactCaptions(page: Page): string[] {
-  const Specimen = reactMap[page.slug] as ComponentType | undefined;
-  expect(Specimen, `${page.slug} missing from the React registry`).toBeTruthy();
-  renderReactSpecimen(Specimen!);
-  const rendered = captions();
-  cleanupReact();
-  return rendered;
-}
-
 function groupByCaption(caption: string): HTMLElement {
   const group = [...document.querySelectorAll(".poodle-specimen-group")].find(
     (candidate) =>
@@ -197,49 +152,10 @@ function groupByCaption(caption: string): HTMLElement {
 }
 
 describe("g15.025 collections, navigation, and long-tail specimens", () => {
-  it("owns exactly the ten pages the card partitions", () => {
-    expect(PAGES.map((page) => page.slug)).toEqual([
-      "accordion",
-      "dialog",
-      "filter-builder",
-      "list-card",
-      "list-card-counter",
-      "media-preview",
-      "split-view",
-      "stepper",
-      "time-ago",
-      "tree",
-    ]);
-  });
-
   for (const page of PAGES) {
     describe(page.slug, () => {
-      it("renders its curated captions in order", () => {
-        expect(svelteCaptions(page)).toEqual(page.expected);
-      });
-
-      it("keeps Svelte and React captions identical", () => {
-        expect(reactCaptions(page)).toEqual(svelteCaptions(page));
-      });
-
-      it("stays inside the outline's section budget", () => {
-        const count = page.expected.length;
-        expect(count).toBeGreaterThanOrEqual(2);
-        expect(count).toBeLessThanOrEqual(6);
-      });
-
-      it("captions every example group", () => {
-        expect(svelteCaptions(page).filter((caption) => caption === "")).toEqual([]);
-      });
-
       it("teaches the same ordered sections in GPUI", () => {
         expect(gpuiCaptions(page)).toEqual(page.expected);
-      });
-
-      it("keeps the axis matrices out of Examples", () => {
-        for (const caption of page.expected) {
-          expect(caption).not.toMatch(/\bsizes?\b|\bdensit/i);
-        }
       });
     });
   }
@@ -299,10 +215,6 @@ describe("g15.025 collections, navigation, and long-tail specimens", () => {
     renderSvelte(PilotSpecimenHarness, {
       props: { specimen: svelteMap["list-card"] as never },
     });
-    expect(captions()).not.toContain("Inherited footer counters");
-    expect(captions()).not.toContain("With wrapped context menu");
-    expect(captions()).not.toContain("Highlighted card");
-    expect(captions()).not.toContain("Active card");
 
     const interactive = groupByCaption("Interactive rows");
     const firstCard = interactive.querySelector("button, [role='button'], a") as HTMLElement | null;

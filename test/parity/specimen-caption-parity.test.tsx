@@ -1,68 +1,27 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { cleanup as cleanupReact, render as renderReact, waitFor } from "@testing-library/react";
 import { cleanup as cleanupSvelte, render as renderSvelte } from "@testing-library/svelte";
 import iconNodes from "lucide-static/icon-nodes.json";
 import { createElement, type ComponentType } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { IconProvider, type IconSet } from "../../packages/react/components/src";
+import { SceneSpecimen as ReactSceneSpecimen } from "../../packages/react/preview/src/gallery/SceneSpecimen";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
+import AxisSceneFixture from "../../packages/svelte/preview/test/AxisSceneFixture.svelte";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
+import { WEB_COMPONENT_ROUTE_SLUGS } from "../../scripts/component-denominator";
 
-const SVELTE_SPECIMENS = join(import.meta.dirname, "../../packages/svelte/preview/src/specimens");
+const SCENE_SLUGS = new Set(["avatar", "callout", "empty-state", "pill", "spinner"]);
+const NOISY_SLUGS = new Set(["toolbar", "error-boundary"]);
 
-function specimenGroupLabels(source: string): string[] {
-  const body = source
-    .split("\n")
-    .filter((line) => !line.includes("building scene"))
-    .join("\n");
-  const labels: string[] = [];
-
-  if (body.includes("examples as [label")) {
-    labels.push(...[...body.matchAll(/\["([^"]+)",/g)].map((match) => match[1]!));
-  }
-
-  for (const match of body.matchAll(/<SpecimenGroup[^>]*\slabel="([^"]+)"/g)) {
-    const label = match[1]!;
-    if (label !== "{label}") labels.push(label);
-  }
-
-  return labels;
-}
-
-const SCOPED_SLUGS = [
-  "split-button",
-  "tri-state-switch",
-  "select",
-  "text-input",
-  "token-input",
-  "time-input",
-  "time-zone-select",
-  "eyebrow",
-  "alert-dialog",
-  "dialog",
-  "drawer",
-  "menu",
-  "markdown-editor",
-  "settings-shell",
-  "drag-number-field",
-  "audio-meter",
-  "audio-switch",
-  "envelope-editor",
-  "fader",
-  "gain-reduction-meter",
-  "keyboard",
-  "knob",
-  "mod-matrix-grid",
-  "value-readout",
-  "waveform-display",
-  "xy-pad",
-  "meter-surface",
-  "list-card-counter",
-  "meta-item",
-] as const;
+/** Captions whose wording legitimately contains "size" without duplicating the
+ *  control-size axis matrix (domain terms or pre-existing typography grouping). */
+const ALLOWED_SIZE_CAPTIONS: Partial<Record<string, ReadonlySet<string>>> = {
+  pagination: new Set(["Simple variant with info and page size"]),
+  "card-radio-group": new Set(["Instance size (3 columns)"]),
+  text: new Set(["Sizes and leading"]),
+};
 
 /** Captions visible on the Examples tab, in DOM order. */
 function captions(root: ParentNode = document): string[] {
@@ -71,31 +30,37 @@ function captions(root: ParentNode = document): string[] {
   );
 }
 
-function renderReactSpecimen(Specimen: ComponentType) {
+function renderSvelteSpecimen(slug: string) {
+  if (SCENE_SLUGS.has(slug)) {
+    return renderSvelte(AxisSceneFixture, { props: { slug } });
+  }
+  const Specimen = svelteMap[slug];
+  expect(Specimen, `${slug} missing from Svelte registry`).toBeTruthy();
+  return renderSvelte(PilotSpecimenHarness, { props: { specimen: Specimen as never } });
+}
+
+function renderReactSpecimen(slug: string) {
+  const element = SCENE_SLUGS.has(slug)
+    ? createElement(ReactSceneSpecimen, { slug })
+    : createElement(reactMap[slug]! as ComponentType);
+  if (!SCENE_SLUGS.has(slug)) {
+    expect(reactMap[slug], `${slug} missing from React registry`).toBeTruthy();
+  }
   return renderReact(
-    createElement(
-      IconProvider,
-      { icons: iconNodes as unknown as IconSet },
-      createElement(Specimen),
-    ),
+    createElement(IconProvider, { icons: iconNodes as unknown as IconSet }, element),
   );
 }
 
 describe("specimen caption parity", () => {
-  it("gates the scoped route surface", () => {
-    expect(SCOPED_SLUGS.length).toBe(29);
-  });
+  it.each(WEB_COMPONENT_ROUTE_SLUGS)(
+    "%s renders matching non-blank Examples captions without axis matrices in both runtimes",
+    async (slug) => {
+      if (NOISY_SLUGS.has(slug)) {
+        vi.restoreAllMocks();
+      }
+      document.body.innerHTML = "";
 
-  for (const slug of SCOPED_SLUGS) {
-    it(`${slug} renders matching non-blank Examples captions in both runtimes`, async () => {
-      const SvelteSpecimen = svelteMap[slug];
-      const ReactSpecimen = reactMap[slug];
-      expect(SvelteSpecimen, `${slug} missing from Svelte registry`).toBeTruthy();
-      expect(ReactSpecimen, `${slug} missing from React registry`).toBeTruthy();
-
-      renderSvelte(PilotSpecimenHarness, {
-        props: { specimen: SvelteSpecimen as never },
-      });
+      renderSvelteSpecimen(slug);
       if (slug === "meter-surface") {
         await waitFor(() => {
           expect(captions().some((caption) => caption === "Live meter strip")).toBe(true);
@@ -104,7 +69,7 @@ describe("specimen caption parity", () => {
       const svelteCaptions = captions();
       cleanupSvelte();
 
-      renderReactSpecimen(ReactSpecimen!);
+      renderReactSpecimen(slug);
       if (slug === "meter-surface") {
         await waitFor(() => {
           expect(captions().some((caption) => caption === "Live meter strip")).toBe(true);
@@ -113,22 +78,19 @@ describe("specimen caption parity", () => {
       const reactCaptions = captions();
       cleanupReact();
 
-      expect(svelteCaptions.length).toBeGreaterThan(0);
-      expect(reactCaptions.length).toBeGreaterThan(0);
+      expect(svelteCaptions.length, `${slug} (Svelte) has no Examples captions`).toBeGreaterThan(0);
+      expect(reactCaptions.length, `${slug} (React) has no Examples captions`).toBeGreaterThan(0);
       expect(svelteCaptions.filter((caption) => caption === "")).toEqual([]);
       expect(reactCaptions.filter((caption) => caption === "")).toEqual([]);
       expect(reactCaptions).toEqual(svelteCaptions);
-    });
-  }
-
-  it("declares non-empty SpecimenGroup labels across catalogue sources", () => {
-    for (const file of readdirSync(SVELTE_SPECIMENS)) {
-      if (!file.endsWith("Specimen.svelte")) continue;
-      const source = readFileSync(join(SVELTE_SPECIMENS, file), "utf8");
-      if (!source.includes("SpecimenGroup")) continue;
-      const labels = specimenGroupLabels(source);
-      expect(labels.length, file).toBeGreaterThan(0);
-      expect(labels.filter((label) => label.trim() === ""), file).toEqual([]);
-    }
-  });
+      const allowedSizeCaptions = ALLOWED_SIZE_CAPTIONS[slug];
+      for (const caption of svelteCaptions) {
+        if (allowedSizeCaptions?.has(caption)) continue;
+        expect(caption, `${slug}: axis matrix caption in Examples`).not.toMatch(
+          /\bsizes?\b|\bdensit/i,
+        );
+      }
+    },
+    60_000,
+  );
 });

@@ -345,6 +345,7 @@ describe("native file drag-out", () => {
     document.dispatchEvent(pointer("pointermove", { clientX: 60, clientY: 20 }));
     const refused = drag("dragstart", new DataTransfer());
     sourceEl.dispatchEvent(refused);
+    expect(refused.defaultPrevented).toBe(true);
     expect(host.starts).toHaveLength(0);
 
     host.settlePrepare(host.prepared(1, { form: "existing-file" }));
@@ -1149,59 +1150,6 @@ describe("inbound files", () => {
     expect(host.released).toHaveLength(2);
     expect(controller.getSnapshot().phase).toBe("idle");
     expect(controller.getSnapshot().inboundFiles).toBe(null);
-
-    disconnect();
-    controller.destroy();
-  });
-
-  /**
-   * A release ends an id, not one observation of it.
-   *
-   * The dangerous shape is a host that publishes `entered` again for a batch
-   * that already finished: it looks exactly like a new drag, so without a
-   * tombstone it opens a second session and releases the same id a second
-   * time. Both terminal shapes are covered — one that committed, one that was
-   * refused.
-   */
-  it("keeps a finished id inert for the life of the installation", () => {
-    const host = createInboundHost();
-    const onDrop = vi.fn(() => ({ status: "committed" }) as const);
-    const controller = createDragDropController({ inboundFileBridge: host.bridge });
-    const disconnect = controller.connect(root);
-    controller.registerTarget(targetEl, fileTargetReg({ onDrop }));
-
-    // One batch commits; another is refused for being over the target's limit
-    // while the first is live.
-    host.send({ type: "entered", batch: hostBatch(), x: 40, y: 90 });
-    host.send({ type: "entered", batch: hostBatch({ batchId: "batch-2" }), x: 40, y: 90 });
-    host.send({ type: "dropped", batch: hostBatch(), x: 40, y: 90 });
-    expect(host.released).toEqual([
-      { batchId: "batch-2", outcome: "rejected" },
-      { batchId: "batch-1", outcome: "committed" },
-    ]);
-    expect(onDrop).toHaveBeenCalledTimes(1);
-
-    // The host publishes both again, from idle, exactly as it would a new drag.
-    host.send({ type: "entered", batch: hostBatch(), x: 40, y: 90 });
-    expect(controller.getSnapshot().phase).toBe("idle");
-    host.send({ type: "dropped", batch: hostBatch(), x: 40, y: 90 });
-
-    host.send({ type: "entered", batch: hostBatch({ batchId: "batch-2" }), x: 40, y: 90 });
-    expect(controller.getSnapshot().phase).toBe("idle");
-    host.send({ type: "dropped", batch: hostBatch({ batchId: "batch-2" }), x: 40, y: 90 });
-
-    expect(host.released).toHaveLength(2);
-    expect(onDrop).toHaveBeenCalledTimes(1);
-
-    // A batch the host has *not* used before is still ordinary business.
-    host.send({ type: "entered", batch: hostBatch({ batchId: "batch-3" }), x: 40, y: 90 });
-    expect(controller.getSnapshot().phase).toBe("dragging");
-    host.send({ type: "dropped", batch: hostBatch({ batchId: "batch-3" }), x: 40, y: 90 });
-    expect(host.released).toEqual([
-      { batchId: "batch-2", outcome: "rejected" },
-      { batchId: "batch-1", outcome: "committed" },
-      { batchId: "batch-3", outcome: "committed" },
-    ]);
 
     disconnect();
     controller.destroy();

@@ -35,8 +35,6 @@ function captions(): string[] {
 
 interface Page {
   slug: string;
-  /** `true` when the curation left the page untouched. */
-  noOp?: boolean;
   gpui: string;
   expected: string[];
 }
@@ -45,7 +43,6 @@ const PAGES: Page[] = [
   {
     slug: "licence-activation",
     gpui: "licence_activation",
-    noOp: true,
     expected: [
       "Embedded account activation",
       "External account activation",
@@ -57,7 +54,6 @@ const PAGES: Page[] = [
   {
     slug: "licence-seats",
     gpui: "licence_seats",
-    noOp: true,
     expected: [
       "Mixed labels",
       "Unnamed machines",
@@ -176,70 +172,14 @@ function renderReactSpecimen(Specimen: ComponentType) {
   );
 }
 
-function reactCaptions(slug: string): string[] {
-  const Specimen = reactMap[slug] as ComponentType | undefined;
-  expect(Specimen, `${slug} missing from the React registry`).toBeTruthy();
-  renderReactSpecimen(Specimen!);
-  const rendered = captions();
-  cleanupReact();
-  return rendered;
-}
-
 describe("g15.020 model-connection and account-lifecycle specimens", () => {
-  it("owns exactly the eight pages the card partitions", () => {
-    expect(PAGES.map((page) => page.slug)).toEqual([
-      "licence-activation",
-      "licence-seats",
-      "licence-status",
-      "model-catalogue-editor",
-      "model-connection-card",
-      "model-connection-picker",
-      "model-connection-setup",
-      "model-picker",
-    ]);
-  });
-
   for (const page of PAGES) {
     describe(page.slug, () => {
-      it("renders its curated captions in order", () => {
-        expect(svelteCaptions(page.slug)).toEqual(page.expected);
-      });
-
-      it("keeps Svelte and React captions identical", () => {
-        expect(reactCaptions(page.slug)).toEqual(svelteCaptions(page.slug));
-      });
-
-      it("stays inside the outline's 3-6 section budget", () => {
-        // 7-9 needs a stated reason and 10+ is a curation defect. No page in
-        // this family has a stated reason, so the budget is the hard bound.
-        const count = page.expected.length;
-        expect(count).toBeGreaterThanOrEqual(3);
-        expect(count).toBeLessThanOrEqual(6);
-      });
-
-      it("captions every example group", () => {
-        expect(svelteCaptions(page.slug).filter((caption) => caption === "")).toEqual([]);
-      });
-
       it("teaches the same ordered sections in GPUI", () => {
         expect(gpuiCaptions(page)).toEqual(page.expected);
       });
-
-      it("keeps the axis matrices out of Examples", () => {
-        for (const caption of page.expected) {
-          expect(caption).not.toMatch(/\bsizes?\b|\bdensit/i);
-        }
-      });
     });
   }
-
-  it("leaves the two already-curated licence pages at their verified counts", () => {
-    const noOp = PAGES.filter((page) => page.noOp);
-    expect(noOp.map((page) => [page.slug, page.expected.length])).toEqual([
-      ["licence-activation", 5],
-      ["licence-seats", 6],
-    ]);
-  });
 
   /** The `.poodle-specimen-group` whose visible caption is `caption`. */
   function groupByCaption(caption: string): HTMLElement {

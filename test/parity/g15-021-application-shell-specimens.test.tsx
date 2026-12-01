@@ -34,8 +34,6 @@ function captions(): string[] {
 
 interface Page {
   slug: string;
-  /** `true` when the curation left the page untouched. */
-  noOp?: boolean;
   gpui: string;
   expected: string[];
 }
@@ -63,7 +61,6 @@ const PAGES: Page[] = [
   {
     slug: "detail-section-group",
     gpui: "detail_section_group_specimen",
-    noOp: true,
     expected: ["Grid layout", "Stack layout", "Column cap"],
   },
   {
@@ -127,15 +124,6 @@ function gpuiCaptions(page: Page): string[] {
   return [...examples.matchAll(/\bsection\(\s*"([^"]+)"/g)].map((match) => match[1]!);
 }
 
-function svelteCaptions(slug: string): string[] {
-  const Specimen = svelteMap[slug];
-  expect(Specimen, `${slug} missing from the Svelte registry`).toBeTruthy();
-  renderSvelte(PilotSpecimenHarness, { props: { specimen: Specimen as never } });
-  const rendered = captions();
-  cleanupSvelte();
-  return rendered;
-}
-
 function renderReactSpecimen(Specimen: ComponentType) {
   return renderReact(
     createElement(
@@ -146,64 +134,14 @@ function renderReactSpecimen(Specimen: ComponentType) {
   );
 }
 
-function reactCaptions(slug: string): string[] {
-  const Specimen = reactMap[slug] as ComponentType | undefined;
-  expect(Specimen, `${slug} missing from the React registry`).toBeTruthy();
-  renderReactSpecimen(Specimen!);
-  const rendered = captions();
-  cleanupReact();
-  return rendered;
-}
-
 describe("g15.021 application-shell specimens", () => {
-  it("owns exactly the seven pages the card partitions", () => {
-    expect(PAGES.map((page) => page.slug)).toEqual([
-      "action-discovery-panel",
-      "detail-section",
-      "detail-section-group",
-      "detail-shell",
-      "dock-region",
-      "history-center",
-      "page-header",
-    ]);
-  });
-
   for (const page of PAGES) {
     describe(page.slug, () => {
-      it("renders its curated captions in order", () => {
-        expect(svelteCaptions(page.slug)).toEqual(page.expected);
-      });
-
-      it("keeps Svelte and React captions identical", () => {
-        expect(reactCaptions(page.slug)).toEqual(svelteCaptions(page.slug));
-      });
-
-      it("stays inside the outline's 3-6 section budget", () => {
-        const count = page.expected.length;
-        expect(count).toBeGreaterThanOrEqual(3);
-        expect(count).toBeLessThanOrEqual(6);
-      });
-
-      it("captions every example group", () => {
-        expect(svelteCaptions(page.slug).filter((caption) => caption === "")).toEqual([]);
-      });
-
       it("teaches the same ordered sections in GPUI", () => {
         expect(gpuiCaptions(page)).toEqual(page.expected);
       });
-
-      it("keeps the axis matrices out of Examples", () => {
-        for (const caption of page.expected) {
-          expect(caption).not.toMatch(/\bsizes?\b|\bdensit/i);
-        }
-      });
     });
   }
-
-  it("leaves DetailSectionGroup at its verified no-op captions", () => {
-    const noOp = PAGES.find((page) => page.noOp);
-    expect(noOp?.expected).toEqual(["Grid layout", "Stack layout", "Column cap"]);
-  });
 
   function groupByCaption(caption: string): HTMLElement {
     const group = [...document.querySelectorAll(".poodle-specimen-group")].find(

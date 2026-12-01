@@ -416,6 +416,9 @@ describe("cross-window drag bridge", () => {
     // is handed straight back.
     host.settlePrepare(0);
     await settle();
+    expect(host.cancels).toEqual([{ token: "lease-1", reason: "superseded" }]);
+    expect(controller.getSnapshot().phase).toBe("preparing");
+    expect(sourceEl.getAttribute("draggable")).toBe("false");
     expect(controller.getSnapshot().session?.sessionId).not.toBe(host.prepares[0]);
     expect(outcomes).toHaveLength(1);
 
@@ -869,9 +872,28 @@ describe("cross-window drag bridge", () => {
       }),
     );
 
-    const receipt = { protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION, token: "lease-1" };
+    const validReceipt = { protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION, token: "lease-1" };
     host.setPick({
-      receipt,
+      receipt: validReceipt,
+      sourceId: "src",
+      sourceLabel: "Alpha",
+      subject: { kind: "item", id: "a" },
+      operation: "move",
+      inputKind: "keyboard",
+      targetId: "dst",
+      position: "inside",
+    });
+    host.project({ receipt: validReceipt, inputKind: "keyboard", targetId: null, position: null });
+    await settle();
+
+    expect(host.commits).toHaveLength(1);
+    expect(host.commits[0]?.receipt).toEqual(validReceipt);
+    expect(host.commits[0]?.intent).toMatchObject({ targetId: "dst", position: "inside", operation: "move" });
+    expect(controller.getSnapshot().phase).toBe("idle");
+
+    const staleReceipt = { protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION, token: "lease-2" };
+    host.setPick({
+      receipt: staleReceipt,
       sourceId: "src",
       sourceLabel: "Alpha",
       subject: { kind: "item", id: "a" },
@@ -880,12 +902,12 @@ describe("cross-window drag bridge", () => {
       targetId: "gone",
       position: "inside",
     });
-    host.project({ receipt, inputKind: "keyboard", targetId: null, position: null });
+    host.project({ receipt: staleReceipt, inputKind: "keyboard", targetId: null, position: null });
     await settle();
 
     // The picker named a target this window does not have. Ordinary
     // revalidation refuses it; no second callback path appears.
-    expect(host.commits).toEqual([]);
+    expect(host.commits).toHaveLength(1);
     expect(controller.getSnapshot().session?.intent).toBeNull();
 
     disconnect();
