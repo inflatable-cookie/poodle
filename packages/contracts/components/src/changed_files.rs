@@ -58,16 +58,8 @@ impl ChangedFilesSpec {
         self.is_expanded = expanded;
         self
     }
-    pub fn with_expanded_paths(mut self, paths: Vec<String>) -> Self {
-        self.expanded_paths = paths;
-        self
-    }
     pub fn with_chip_limit(mut self, limit: usize) -> Self {
         self.chip_limit = limit;
-        self
-    }
-    pub fn with_count_label(mut self, label: impl Into<String>) -> Self {
-        self.count_label = Some(label.into());
         self
     }
     pub fn with_show_open_diff(mut self, show: bool) -> Self {

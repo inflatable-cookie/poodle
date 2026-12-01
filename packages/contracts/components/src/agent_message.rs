@@ -49,10 +49,6 @@ impl AgentMessageSpec {
         self.is_streaming = streaming;
         self
     }
-    pub fn with_link_target(mut self, target: impl Into<String>) -> Self {
-        self.link_target = Some(target.into());
-        self
-    }
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
         self
@@ -92,10 +88,6 @@ impl AgentMessageSpec {
     pub fn radius_token(&self) -> &'static str {
         semantic::RADIUS_SURFACE
     }
-    pub fn caret_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_LINE
-    }
-
     // ── Size ─────────────────────────────────────────────────
     pub fn font_size_rem(&self, size: ControlSize) -> f32 {
         match size {
@@ -106,17 +98,6 @@ impl AgentMessageSpec {
             ControlSize::Xl => 1.125,
         }
     }
-    /// The prose measure, so long answers stay readable.
-    pub fn measure_rem(&self, size: ControlSize) -> f32 {
-        match size {
-            ControlSize::Xs => 38.0,
-            ControlSize::Sm => 42.0,
-            ControlSize::Md => 46.0,
-            ControlSize::Lg => 50.0,
-            ControlSize::Xl => 54.0,
-        }
-    }
-
     // ── Density ──────────────────────────────────────────────
     pub fn block_gap_rem(&self, density: ControlDensity) -> f32 {
         match density {

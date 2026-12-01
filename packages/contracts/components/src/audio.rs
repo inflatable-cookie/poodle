@@ -412,14 +412,6 @@ impl KeyboardSpec {
         self
     }
 
-    pub fn with_key_layout(mut self, key_layout: KeyboardKeyLayout) -> Self {
-        self.visual_state = poodle_headless::audio::keyboard_visual_state_with_layout(
-            self.visual_state,
-            key_layout,
-        );
-        self
-    }
-
     pub fn with_scroll_offset_px(mut self, scroll_offset_px: f64) -> Self {
         self.visual_state.scroll_offset_px =
             poodle_headless::audio::normalize_keyboard_scroll_offset_px(scroll_offset_px);

@@ -20,26 +20,6 @@ pub enum CalloutAnnounceMode {
     Assertive,
 }
 
-impl CalloutAnnounceMode {
-    /// ARIA `role` derived from the announce mode, if any.
-    pub fn role(self) -> Option<&'static str> {
-        match self {
-            Self::None => None,
-            Self::Polite => Some("status"),
-            Self::Assertive => Some("alert"),
-        }
-    }
-
-    /// ARIA `aria-live` value derived from the announce mode, if any.
-    pub fn aria_live(self) -> Option<&'static str> {
-        match self {
-            Self::None => None,
-            Self::Polite => Some("polite"),
-            Self::Assertive => Some("assertive"),
-        }
-    }
-}
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CallOutSpec {
     pub tone: StatusTone,
@@ -107,18 +87,8 @@ impl CallOutSpec {
         self
     }
 
-    pub fn with_dismiss_label(mut self, label: impl Into<String>) -> Self {
-        self.dismiss_label = label.into();
-        self
-    }
-
     pub fn with_announce_mode(mut self, mode: CalloutAnnounceMode) -> Self {
         self.announce_mode = mode;
-        self
-    }
-
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = Some(label.into());
         self
     }
 
@@ -147,11 +117,6 @@ impl CallOutSpec {
 
     pub fn is_solid_fill(&self) -> bool {
         matches!(self.fill, ToneFill::Solid)
-    }
-
-    /// Token for the neutral-tone fill source (panel) before the 94% mix.
-    pub fn neutral_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_PANEL
     }
 
     /// Token for the neutral-tone border source (border-subtle) before the 88% mix.

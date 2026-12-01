@@ -1,3 +1,5 @@
+use poodle_tokens::semantic;
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum AvatarSize {
     Xs,
@@ -51,16 +53,6 @@ impl AvatarSpec {
 
     pub fn with_initials(mut self, initials: impl Into<String>) -> Self {
         self.initials = Some(initials.into());
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
-    pub fn with_decorative(mut self, decorative: bool) -> Self {
-        self.decorative = decorative;
         self
     }
 
@@ -118,8 +110,8 @@ impl AvatarSpec {
     /// Neutral → `background.surface`; accent → `accent.base`.
     pub fn background_base_token(&self) -> &'static str {
         match self.tone {
-            AvatarTone::Neutral => "color.background.surface",
-            AvatarTone::Accent => "color.accent.base",
+            AvatarTone::Neutral => semantic::COLOR_BACKGROUND_SURFACE,
+            AvatarTone::Accent => semantic::COLOR_ACCENT_BASE,
         }
     }
 
@@ -127,8 +119,8 @@ impl AvatarSpec {
     /// Neutral → `text.primary`; accent → `background.surface`.
     pub fn background_mix_token(&self) -> &'static str {
         match self.tone {
-            AvatarTone::Neutral => "color.text.primary",
-            AvatarTone::Accent => "color.background.surface",
+            AvatarTone::Neutral => semantic::COLOR_TEXT_PRIMARY,
+            AvatarTone::Accent => semantic::COLOR_BACKGROUND_SURFACE,
         }
     }
 
@@ -145,8 +137,8 @@ impl AvatarSpec {
     /// Neutral → `text.secondary`; accent → `accent.on`.
     pub fn color_token(&self) -> &'static str {
         match self.tone {
-            AvatarTone::Neutral => "color.text.secondary",
-            AvatarTone::Accent => "color.accent.on",
+            AvatarTone::Neutral => semantic::COLOR_TEXT_SECONDARY,
+            AvatarTone::Accent => semantic::COLOR_ACCENT_ON,
         }
     }
 
@@ -154,7 +146,7 @@ impl AvatarSpec {
     /// Circle shape is computed as half the resolved size (`border-radius: 50%`),
     /// so it has no token of its own; see `is_circle`.
     pub fn radius_token(&self) -> &'static str {
-        "radius.control"
+        semantic::RADIUS_CONTROL
     }
 
     /// True when the shape is a circle (`border-radius: 50%`).

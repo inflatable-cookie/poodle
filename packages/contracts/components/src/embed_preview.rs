@@ -43,11 +43,6 @@ impl EmbedPreviewSpec {
         self
     }
 
-    pub fn with_aspect_ratio(mut self, aspect_ratio: f32) -> Self {
-        self.aspect_ratio = Some(aspect_ratio);
-        self
-    }
-
     pub fn with_auto_aspect_ratio(mut self) -> Self {
         self.aspect_ratio = None;
         self
@@ -110,9 +105,5 @@ impl EmbedPreviewSpec {
 
     pub fn fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_PANEL
-    }
-
-    pub fn border_token(&self) -> &'static str {
-        semantic::COLOR_BORDER_SUBTLE
     }
 }

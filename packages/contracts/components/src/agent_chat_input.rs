@@ -93,11 +93,6 @@ impl AgentChatAttachment {
         self
     }
 
-    /// Whether this attachment renders as a tile rather than a chip.
-    pub fn is_thumbnail(&self) -> bool {
-        self.thumbnail_url.is_some()
-    }
-
     pub fn with_kind(mut self, kind: impl Into<String>) -> Self {
         self.kind = Some(kind.into());
         self
@@ -105,11 +100,6 @@ impl AgentChatAttachment {
 
     pub fn with_icon(mut self, icon: impl Into<String>) -> Self {
         self.icon = Some(icon.into());
-        self
-    }
-
-    pub fn with_disabled(mut self, disabled: bool) -> Self {
-        self.is_disabled = disabled;
         self
     }
 }
@@ -193,18 +183,8 @@ impl AgentChatInputSpec {
         self
     }
 
-    pub fn with_question_placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.question_placeholder = placeholder.into();
-        self
-    }
-
     pub fn with_question_can_submit(mut self, can_submit: bool) -> Self {
         self.question_can_submit = can_submit;
-        self
-    }
-
-    pub fn with_plan_placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.plan_placeholder = placeholder.into();
         self
     }
 
@@ -228,16 +208,6 @@ impl AgentChatInputSpec {
         self
     }
 
-    pub fn with_submit_label(mut self, label: impl Into<String>) -> Self {
-        self.submit_label = label.into();
-        self
-    }
-
-    pub fn with_stop_label(mut self, label: impl Into<String>) -> Self {
-        self.stop_label = label.into();
-        self
-    }
-
     pub fn with_submit_on_enter(mut self, submit_on_enter: bool) -> Self {
         self.submit_on_enter = submit_on_enter;
         self
@@ -246,11 +216,6 @@ impl AgentChatInputSpec {
     pub fn with_rows(mut self, min_rows: usize, max_rows: usize) -> Self {
         self.min_rows = min_rows;
         self.max_rows = max_rows;
-        self
-    }
-
-    pub fn with_max_length(mut self, max_length: usize) -> Self {
-        self.max_length = Some(max_length);
         self
     }
 
@@ -270,16 +235,6 @@ impl AgentChatInputSpec {
         self
     }
 
-    pub fn with_context_warn_at(mut self, warn_at: f64) -> Self {
-        self.context_warn_at = warn_at;
-        self
-    }
-
-    pub fn with_context_label(mut self, label: impl Into<String>) -> Self {
-        self.context_label = label.into();
-        self
-    }
-
     pub fn with_toolbar_dividers(mut self, dividers: bool) -> Self {
         self.toolbar_dividers = dividers;
         self
@@ -287,11 +242,6 @@ impl AgentChatInputSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -631,9 +581,11 @@ mod tests {
 
     #[test]
     fn status_selects_the_editor_placeholder() {
-        let spec = AgentChatInputSpec::new()
-            .with_question_placeholder("Answer the question")
-            .with_plan_placeholder("Revise the plan");
+        let spec = AgentChatInputSpec {
+            question_placeholder: "Answer the question".into(),
+            plan_placeholder: "Revise the plan".into(),
+            ..AgentChatInputSpec::new()
+        };
 
         assert_eq!(spec.effective_placeholder(), "Send a message");
         assert_eq!(
@@ -738,11 +690,10 @@ mod tests {
     #[test]
     fn attachments_switch_to_tiles_when_they_carry_a_thumbnail() {
         let file = AgentChatAttachment::new("a1", "release-notes.md");
-        assert!(!file.is_thumbnail());
+        assert_eq!(file.thumbnail_url, None);
 
         let image =
             AgentChatAttachment::new("a2", "diagram.png").with_thumbnail("/tmp/diagram.png");
-        assert!(image.is_thumbnail());
         assert_eq!(image.thumbnail_url.as_deref(), Some("/tmp/diagram.png"));
 
         // Tiles are square and grow with the size ladder.

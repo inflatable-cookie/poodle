@@ -116,11 +116,6 @@ impl EditableLabelSpec {
         self
     }
 
-    pub fn with_select_on_focus(mut self, v: bool) -> Self {
-        self.select_on_focus = v;
-        self
-    }
-
     pub fn with_variant(mut self, variant: EditableLabelVariant) -> Self {
         self.variant = variant;
         self
@@ -204,12 +199,7 @@ impl EditableLabelSpec {
     }
 
     pub fn fill_token(&self) -> &'static str {
-        if self.is_editing {
-            semantic::COLOR_BACKGROUND_SURFACE
-        } else {
-            // transparent in display mode
-            semantic::COLOR_BACKGROUND_SURFACE
-        }
+        semantic::COLOR_BACKGROUND_SURFACE
     }
 
     pub fn focus_ring_color_token(&self) -> &'static str {
@@ -220,21 +210,8 @@ impl EditableLabelSpec {
         semantic::STATE_OPACITY_DISABLED
     }
 
-    pub fn body_size_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_SIZE
-    }
-
-    pub fn body_line_height_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_LINE_HEIGHT
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

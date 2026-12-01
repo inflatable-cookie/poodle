@@ -54,11 +54,6 @@ impl FieldSpec {
         self
     }
 
-    pub fn with_hint(mut self, hint: impl Into<String>) -> Self {
-        self.hint = Some(hint.into());
-        self
-    }
-
     pub fn with_error(mut self, error: impl Into<String>) -> Self {
         self.error = Some(error.into());
         self
@@ -89,18 +84,8 @@ impl FieldSpec {
         self
     }
 
-    pub fn with_grid_area(mut self, grid_area: impl Into<String>) -> Self {
-        self.grid_area = Some(grid_area.into());
-        self
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -147,16 +132,6 @@ impl FieldSpec {
             None
         } else {
             Some(ids.join(" "))
-        }
-    }
-
-    pub fn relationships(&self) -> FieldRelationships {
-        FieldRelationships {
-            described_by: self.described_by(),
-            description_id: self.description_id(),
-            error_id: self.error_id(),
-            message_id: self.message_id(),
-            validation_state: self.validation_state,
         }
     }
 

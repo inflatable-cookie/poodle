@@ -67,16 +67,6 @@ impl EditorBlock {
         self.content = Some(content.into());
         self
     }
-
-    pub fn with_version(mut self, version: impl Into<String>) -> Self {
-        self.version = Some(version.into());
-        self
-    }
-
-    pub fn with_hash(mut self, hash: impl Into<String>) -> Self {
-        self.hash = Some(hash.into());
-        self
-    }
 }
 
 /// BlockEditor — pure shell for a block-based editor.
@@ -140,38 +130,8 @@ impl BlockEditorSpec {
         self
     }
 
-    pub fn with_disabled(mut self, is_disabled: bool) -> Self {
-        self.is_disabled = is_disabled;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = aria_label.into();
-        self
-    }
-
     pub fn with_mode(mut self, mode: BlockEditorMode) -> Self {
         self.mode = mode;
-        self
-    }
-
-    pub fn with_allow_reorder(mut self, allow_reorder: bool) -> Self {
-        self.allow_reorder = Some(allow_reorder);
-        self
-    }
-
-    pub fn with_allow_add(mut self, allow_add: bool) -> Self {
-        self.allow_add = Some(allow_add);
-        self
-    }
-
-    pub fn with_allow_remove(mut self, allow_remove: bool) -> Self {
-        self.allow_remove = Some(allow_remove);
-        self
-    }
-
-    pub fn with_allow_type_change(mut self, allow_type_change: bool) -> Self {
-        self.allow_type_change = Some(allow_type_change);
         self
     }
 
@@ -179,21 +139,8 @@ impl BlockEditorSpec {
         semantic::COLOR_BACKGROUND_SURFACE
     }
 
-    pub fn border_token(&self) -> &'static str {
-        semantic::COLOR_BORDER_DEFAULT
-    }
-
-    pub fn block_gap_token(&self) -> &'static str {
-        semantic::SPACE_STACK_SM
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

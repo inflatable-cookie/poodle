@@ -17,16 +17,6 @@ pub struct CardRadioGroupSpec {
 }
 
 impl CardRadioGroupSpec {
-    pub fn with_columns(mut self, value: u8) -> Self {
-        self.columns = value;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn new(options: Vec<ChoiceOption>) -> Self {
         Self {
             options,
@@ -39,11 +29,6 @@ impl CardRadioGroupSpec {
             columns: 2,
             aria_label: None,
         }
-    }
-
-    pub fn with_default_value(mut self, default_value: impl Into<String>) -> Self {
-        self.default_value = Some(default_value.into());
-        self
     }
 
     pub fn with_value(mut self, value: impl Into<String>) -> Self {
@@ -63,10 +48,6 @@ impl CardRadioGroupSpec {
     /// Column count clamped to the contract's 1–4 range (default 2).
     pub fn column_count(&self) -> usize {
         self.columns.clamp(1, 4) as usize
-    }
-
-    pub fn selected_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_ELEVATED
     }
 
     /// Radio indicator outer-circle size in rem for the given effective size.
@@ -122,26 +103,7 @@ impl CardRadioGroupSpec {
         0.125
     }
 
-    pub fn unselected_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_SURFACE
-    }
-
     pub fn border_token(&self) -> &'static str {
         semantic::COLOR_BORDER_DEFAULT
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
     }
 }

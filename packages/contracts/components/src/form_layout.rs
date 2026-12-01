@@ -37,46 +37,6 @@ impl FormLayoutSpec {
         Self::default()
     }
 
-    pub fn with_columns(mut self, columns: u32) -> Self {
-        self.columns = columns;
-        self
-    }
-
-    pub fn with_error(mut self, error: impl Into<String>) -> Self {
-        self.error = Some(error.into());
-        self
-    }
-
-    pub fn with_success(mut self, success: impl Into<String>) -> Self {
-        self.success = Some(success.into());
-        self
-    }
-
-    pub fn with_description(mut self, description: impl Into<String>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
-    /// Add a single field-error entry. Order is preserved.
-    pub fn with_field_error(
-        mut self,
-        field: impl Into<String>,
-        message: impl Into<String>,
-    ) -> Self {
-        self.field_errors.push((field.into(), message.into()));
-        self
-    }
-
-    /// Replace the full field-error list.
-    pub fn with_field_errors(mut self, errors: Vec<(String, String)>) -> Self {
-        self.field_errors = errors;
-        self
-    }
-
-    pub fn has_status_message(&self) -> bool {
-        self.error.is_some() || self.success.is_some()
-    }
-
     /// Whether the accessible field-errors summary should render.
     pub fn has_field_errors(&self) -> bool {
         !self.field_errors.is_empty()

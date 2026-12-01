@@ -77,11 +77,6 @@ impl DurationInputSpec {
         }
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn new() -> Self {
         Self::default()
     }
@@ -93,21 +88,6 @@ impl DurationInputSpec {
 
     pub fn with_show_seconds(mut self, show_seconds: bool) -> Self {
         self.show_seconds = show_seconds;
-        self
-    }
-
-    pub fn with_max_hours(mut self, max_hours: u32) -> Self {
-        self.max_hours = max_hours;
-        self
-    }
-
-    pub fn with_min_total_seconds(mut self, min: u64) -> Self {
-        self.min_total_seconds = min;
-        self
-    }
-
-    pub fn with_max_total_seconds(mut self, max: u64) -> Self {
-        self.max_total_seconds = Some(max);
         self
     }
 
@@ -142,29 +122,6 @@ impl DurationInputSpec {
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
     }
-
-    pub fn body_size_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_SIZE
-    }
-
-    pub fn body_line_height_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_LINE_HEIGHT
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
-    }
 }
 
 #[cfg(test)]
@@ -195,25 +152,29 @@ mod segment_tests {
 
     #[test]
     fn inclusive_bounds_are_valid_and_outside_is_invalid() {
-        let at_min = DurationInputSpec::new()
-            .with_segments(0, 1, 0)
-            .with_min_total_seconds(60);
+        let at_min = DurationInputSpec {
+            min_total_seconds: 60,
+            ..DurationInputSpec::new().with_segments(0, 1, 0)
+        };
         assert!(!at_min.is_out_of_bounds());
 
-        let under = DurationInputSpec::new()
-            .with_segments(0, 0, 59)
-            .with_min_total_seconds(60);
+        let under = DurationInputSpec {
+            min_total_seconds: 60,
+            ..DurationInputSpec::new().with_segments(0, 0, 59)
+        };
         assert!(under.is_out_of_bounds());
         assert_eq!(under.border_token(), semantic::COLOR_STATUS_DANGER);
 
-        let at_max = DurationInputSpec::new()
-            .with_segments(1, 0, 0)
-            .with_max_total_seconds(3600);
+        let at_max = DurationInputSpec {
+            max_total_seconds: Some(3600),
+            ..DurationInputSpec::new().with_segments(1, 0, 0)
+        };
         assert!(!at_max.is_out_of_bounds());
 
-        let over = DurationInputSpec::new()
-            .with_segments(1, 0, 1)
-            .with_max_total_seconds(3600);
+        let over = DurationInputSpec {
+            max_total_seconds: Some(3600),
+            ..DurationInputSpec::new().with_segments(1, 0, 1)
+        };
         assert!(over.is_out_of_bounds());
     }
 

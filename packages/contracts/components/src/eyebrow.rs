@@ -88,11 +88,6 @@ impl EyebrowSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn with_size(mut self, size: EyebrowSize) -> Self {
         self.size = size;
         self
@@ -109,11 +104,6 @@ impl EyebrowSpec {
 
     pub fn font_size_token(&self) -> &'static str {
         semantic::TYPOGRAPHY_LABEL_SIZE
-    }
-
-    /// Label font-family token string (contract §8 `font-family`).
-    pub fn font_family(&self) -> &'static str {
-        semantic::TYPOGRAPHY_LABEL_FAMILY
     }
 
     /// Contract §8 `font-weight: 600` — a literal, not the label-weight token

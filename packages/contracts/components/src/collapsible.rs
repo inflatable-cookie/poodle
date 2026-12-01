@@ -67,33 +67,8 @@ impl CollapsibleSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn current_open(&self) -> bool {
         self.open.unwrap_or(self.default_open)
-    }
-
-    pub fn activation_allowed(&self) -> bool {
-        !self.is_disabled
-    }
-
-    pub fn requires_accessible_name(&self) -> bool {
-        self.title
-            .as_ref()
-            .map(|title| title.trim().is_empty())
-            .unwrap_or(true)
-            && self
-                .aria_label
-                .as_ref()
-                .map(|label| label.trim().is_empty())
-                .unwrap_or(true)
-    }
-
-    pub fn content_gap_token(&self) -> &'static str {
-        semantic::SPACE_STACK_SM
     }
 
     /// Accent token sourcing the highlighted Root border + halo (contract §8).
@@ -121,11 +96,6 @@ impl CollapsibleSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

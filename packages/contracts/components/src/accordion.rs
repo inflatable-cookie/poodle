@@ -63,46 +63,13 @@ impl AccordionSpec {
         self
     }
 
-    pub fn with_default_value(mut self, default_value: AccordionSelectionValue) -> Self {
-        self.default_value = Some(default_value);
-        self
-    }
-
     pub fn with_collapsible(mut self, is_collapsible: bool) -> Self {
         self.is_collapsible = is_collapsible;
         self
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn current_value(&self) -> Option<&AccordionSelectionValue> {
         self.value.as_ref().or(self.default_value.as_ref())
-    }
-
-    pub fn expanded_values(&self) -> Vec<&str> {
-        match self.current_value() {
-            Some(AccordionSelectionValue::Single(Some(value))) => vec![value.as_str()],
-            Some(AccordionSelectionValue::Single(None)) => Vec::new(),
-            Some(AccordionSelectionValue::Multiple(values)) => {
-                values.iter().map(String::as_str).collect()
-            }
-            None => Vec::new(),
-        }
-    }
-
-    pub fn expanded_item_count(&self) -> usize {
-        self.expanded_values().len()
-    }
-
-    pub fn trigger_gap_token(&self) -> &'static str {
-        semantic::SPACE_STACK_SM
-    }
-
-    pub fn item_gap_token(&self) -> &'static str {
-        semantic::SPACE_STACK_SM
     }
 
     /// Root gap between items (contract §8 Root `gap` = `space.stack.md`).
@@ -160,24 +127,6 @@ impl AccordionSpec {
         0.36
     }
 
-    /// Inset top-highlight alpha + offset (contract §8 Item `box-shadow`
-    /// = `inset 0 0.0625rem 0 text-inverse 8%`).
-    pub fn inset_highlight_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_INVERSE
-    }
-
-    pub fn inset_highlight_alpha(&self) -> f32 {
-        0.08
-    }
-
-    pub fn inset_highlight_offset_rem(&self) -> f32 {
-        0.0625
-    }
-
-    pub fn border_color_token(&self) -> &'static str {
-        semantic::COLOR_BORDER_DEFAULT
-    }
-
     pub fn focus_ring_color_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_FOCUS_RING
     }
@@ -188,11 +137,6 @@ impl AccordionSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -214,39 +158,15 @@ mod tests {
     }
 
     #[test]
-    fn single_mode_represents_open_and_collapsed_results() {
-        let open = AccordionSpec::new(items())
-            .with_value(AccordionSelectionValue::Single(Some("first".into())));
-        assert_eq!(open.expanded_values(), ["first"]);
-
-        let collapsed =
-            AccordionSpec::new(items()).with_value(AccordionSelectionValue::Single(None));
-        assert!(collapsed.expanded_values().is_empty());
-        assert_eq!(collapsed.expanded_item_count(), 0);
-    }
-
-    #[test]
-    fn multiple_mode_represents_open_and_empty_sets() {
-        let open = AccordionSpec::new(items())
-            .with_selection_mode(AccordionSelectionMode::Multiple)
-            .with_value(AccordionSelectionValue::Multiple(vec!["second".into()]));
-        assert_eq!(open.expanded_values(), ["second"]);
-
-        let empty = AccordionSpec::new(items())
-            .with_selection_mode(AccordionSelectionMode::Multiple)
-            .with_value(AccordionSelectionValue::Multiple(vec![]));
-        assert!(empty.expanded_values().is_empty());
-    }
-
-    #[test]
     fn controlled_value_wins_over_default_value() {
-        let spec = AccordionSpec::new(items())
-            .with_default_value(AccordionSelectionValue::Single(Some("first".into())))
-            .with_value(AccordionSelectionValue::Single(Some("second".into())));
+        let spec = AccordionSpec {
+            default_value: Some(AccordionSelectionValue::Single(Some("first".into()))),
+            ..AccordionSpec::new(items())
+        }
+        .with_value(AccordionSelectionValue::Single(Some("second".into())));
         assert_eq!(
             spec.current_value(),
             Some(&AccordionSelectionValue::Single(Some("second".into())))
         );
-        assert_eq!(spec.expanded_values(), ["second"]);
     }
 }

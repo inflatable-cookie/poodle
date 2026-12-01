@@ -70,12 +70,9 @@ pub struct BulkActionBarSpec {
     pub selection_count: usize,
     pub total_count: Option<usize>,
     pub actions: Vec<BulkAction>,
-    /// When true, render a select-all affordance in the summary region.
-    /// Label text shifts between "Select all" and "Deselect all" based
-    /// on `all_selected`.
+    /// Show the select-all control in the summary until all items are selected.
     pub show_select_all: bool,
-    /// Current all-selected state. Read by the bar to toggle the
-    /// select-all label / visual indicator.
+    /// Hide the select-all control when all items are selected.
     pub all_selected: bool,
     /// When true, the bar renders in a loading state — action buttons
     /// are dimmed and interactive handlers are suppressed.
@@ -109,11 +106,6 @@ impl Default for BulkActionBarSpec {
 }
 
 impl BulkActionBarSpec {
-    pub fn with_select_all_label(mut self, value: impl Into<String>) -> Self {
-        self.select_all_label = value.into();
-        self
-    }
-
     pub fn new() -> Self {
         Self::default()
     }
@@ -130,11 +122,6 @@ impl BulkActionBarSpec {
 
     pub fn with_actions(mut self, actions: Vec<BulkAction>) -> Self {
         self.actions = actions;
-        self
-    }
-
-    pub fn add_action(mut self, action: BulkAction) -> Self {
-        self.actions.push(action);
         self
     }
 
@@ -170,18 +157,6 @@ impl BulkActionBarSpec {
         self.is_unavailable() || self.selection_count == 0
     }
 
-    pub fn select_all_label(&self) -> &'static str {
-        if self.all_selected {
-            "Deselect all"
-        } else {
-            "Select all"
-        }
-    }
-
-    pub fn warning_border_token(&self) -> &'static str {
-        semantic::COLOR_STATUS_WARNING
-    }
-
     pub fn warning_text_token(&self) -> &'static str {
         semantic::COLOR_STATUS_WARNING
     }
@@ -190,18 +165,7 @@ impl BulkActionBarSpec {
         semantic::STATE_OPACITY_DISABLED
     }
 
-    pub fn summary_text(&self) -> String {
-        match self.total_count {
-            Some(total) => format!("{} of {} selected", self.selection_count, total),
-            None => format!("{} selected", self.selection_count),
-        }
-    }
-
     // ── Token methods ──────────────────────────────────────────
-
-    pub fn fill_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
-    }
 
     pub fn border_token(&self) -> &'static str {
         semantic::COLOR_BORDER_SUBTLE
@@ -219,22 +183,6 @@ impl BulkActionBarSpec {
         semantic::COLOR_TEXT_SECONDARY
     }
 
-    pub fn button_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_SURFACE
-    }
-
-    pub fn button_border_token(&self) -> &'static str {
-        semantic::COLOR_BORDER_DEFAULT
-    }
-
-    pub fn button_radius_token(&self) -> &'static str {
-        semantic::RADIUS_CONTROL
-    }
-
-    pub fn danger_border_token(&self) -> &'static str {
-        semantic::COLOR_STATUS_DANGER
-    }
-
     pub fn danger_text_token(&self) -> &'static str {
         semantic::COLOR_STATUS_DANGER
     }
@@ -243,25 +191,8 @@ impl BulkActionBarSpec {
         semantic::SPACE_INLINE_SM
     }
 
-    pub fn padding_x_token(&self) -> &'static str {
-        semantic::SPACE_PANEL_X
-    }
-
-    pub fn padding_y_token(&self) -> &'static str {
-        semantic::SPACE_PANEL_Y
-    }
-
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

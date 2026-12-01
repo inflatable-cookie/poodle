@@ -96,11 +96,6 @@ impl CodeInputCompletion {
             CodeInputCompletion::Passed(value) | CodeInputCompletion::Failed(value) => value,
         }
     }
-
-    /// Whether this is a passing result (drives the tick vs cross glyph).
-    pub fn is_passed(&self) -> bool {
-        matches!(self, CodeInputCompletion::Passed(_))
-    }
 }
 
 impl CodeInputSpec {
@@ -123,18 +118,8 @@ impl CodeInputSpec {
         self
     }
 
-    pub fn with_name(mut self, name: impl Into<String>) -> Self {
-        self.name = name.into();
-        self
-    }
-
     pub fn with_label(mut self, label: impl Into<String>) -> Self {
         self.label = label.into();
-        self
-    }
-
-    pub fn with_hint(mut self, hint: impl Into<String>) -> Self {
-        self.hint = Some(hint.into());
         self
     }
 
@@ -246,11 +231,6 @@ impl CodeInputSpec {
         self
     }
 
-    pub fn with_validation_state(mut self, validation_state: ValidationState) -> Self {
-        self.validation_state = validation_state;
-        self
-    }
-
     /// Returns the effective validation state, promoting to Invalid when an error message is set.
     pub fn effective_validation_state(&self) -> ValidationState {
         if self.error.is_some() {
@@ -260,32 +240,12 @@ impl CodeInputSpec {
         }
     }
 
-    /// Whether the input is controlled (value explicitly provided).
-    pub fn is_controlled(&self) -> bool {
-        self.value.is_some()
-    }
-
     /// The current effective value of the input.
     pub fn current_value(&self) -> &str {
         match &self.value {
             Some(v) => v.as_str(),
             None => self.default_value.as_str(),
         }
-    }
-
-    /// Whether the code has been fully entered (all slots filled).
-    pub fn is_complete(&self) -> bool {
-        self.sanitized_chars().len() >= self.length
-    }
-
-    /// The effective accessible label for the input group.
-    pub fn effective_aria_label(&self) -> &str {
-        self.aria_label.as_deref().unwrap_or(self.label.as_str())
-    }
-
-    /// Count of filled slot positions.
-    pub fn filled_count(&self) -> usize {
-        self.sanitized_chars().len()
     }
 
     // ── Token methods ────────────────────────────────────────
@@ -298,33 +258,8 @@ impl CodeInputSpec {
         semantic::COLOR_ACCENT_FOCUS_RING
     }
 
-    pub fn fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_SURFACE
-    }
-
-    pub fn text_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_PRIMARY
-    }
-
-    pub fn radius_token(&self) -> &'static str {
-        semantic::RADIUS_CONTROL
-    }
-
-    pub fn disabled_opacity_token(&self) -> &'static str {
-        semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn code_font_size_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_SIZE
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -359,7 +294,6 @@ mod tests {
             spec.visible_completion(),
             Some(&CodeInputCompletion::Passed("123456".to_string()))
         );
-        assert!(spec.visible_completion().unwrap().is_passed());
 
         // Same length, different content: the indicator is gone.
         let edited = spec.clone().with_value("654321");
@@ -370,7 +304,10 @@ mod tests {
             .with_length(6)
             .with_value("999999")
             .with_completion_result(CodeInputCompletion::Failed("999999".to_string()));
-        assert!(!failed.visible_completion().unwrap().is_passed());
+        assert_eq!(
+            failed.visible_completion(),
+            Some(&CodeInputCompletion::Failed("999999".into()))
+        );
     }
 
     /// Without a completion result there is nothing to show.

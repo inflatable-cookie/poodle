@@ -202,9 +202,10 @@ mod tests {
     fn absolute_item_width_is_applied_to_the_wrapping_cells() {
         let theme = crate::test_support::test_theme();
         let ctx = RenderContext::new(&theme);
-        let spec = FilterToolbarSpec::new()
-            .with_collapsible(false)
-            .with_min_item_width("120px");
+        let spec = FilterToolbarSpec {
+            min_item_width: "120px".into(),
+            ..FilterToolbarSpec::new().with_collapsible(false)
+        };
         let toolbar = filter_toolbar(
             &spec,
             &ctx,

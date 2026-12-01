@@ -126,11 +126,6 @@ impl DockRegionSpec {
         self
     }
 
-    pub fn with_show_collapse_toggle(mut self, show_collapse_toggle: bool) -> Self {
-        self.show_collapse_toggle = show_collapse_toggle;
-        self
-    }
-
     /// Whether the strip renders its own CollapseToggle.
     pub fn shows_collapse_toggle(&self) -> bool {
         self.is_collapsible && self.show_collapse_toggle
@@ -138,11 +133,6 @@ impl DockRegionSpec {
 
     pub fn with_show_tabs(mut self, show_tabs: bool) -> Self {
         self.show_tabs = show_tabs;
-        self
-    }
-
-    pub fn with_tabs_placement(mut self, tabs_placement: DockTabsPlacement) -> Self {
-        self.tabs_placement = tabs_placement;
         self
     }
 
@@ -163,10 +153,6 @@ impl DockRegionSpec {
             .or_else(|| self.items.first().map(|item| item.value.as_str()))
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.items.is_empty()
-    }
-
     pub fn strip_fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_SURFACE
     }
@@ -176,18 +162,8 @@ impl DockRegionSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
-        self
-    }
-
-    pub fn with_drag_zone_id(mut self, drag_zone_id: impl Into<String>) -> Self {
-        self.drag_zone_id = Some(drag_zone_id.into());
         self
     }
 }
@@ -231,9 +207,10 @@ mod tests {
         let base = DockRegionSpec::new(DockEdge::Left, vec![]);
         assert!(!base.shows_collapse_toggle());
         assert!(base.clone().with_collapsible(true).shows_collapse_toggle());
-        assert!(!base
-            .with_collapsible(true)
-            .with_show_collapse_toggle(false)
-            .shows_collapse_toggle());
+        let hidden = DockRegionSpec {
+            show_collapse_toggle: false,
+            ..base.with_collapsible(true)
+        };
+        assert!(!hidden.shows_collapse_toggle());
     }
 }

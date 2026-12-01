@@ -64,19 +64,4 @@ impl DateTimeRangePickerSpec {
     pub fn current_open(&self) -> bool {
         self.open.unwrap_or(self.default_open)
     }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
-    }
 }

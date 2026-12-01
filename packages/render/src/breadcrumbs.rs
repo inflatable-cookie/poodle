@@ -324,9 +324,10 @@ mod tests {
     fn item_icons_take_the_resolved_breadcrumbs_size_without_a_role_shift() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec =
-            BreadcrumbsSpec::new(vec![BreadcrumbItem::new("home", "Home").with_icon("home")])
-                .with_size(ControlSize::Lg);
+        let spec = BreadcrumbsSpec {
+            size: Some(ControlSize::Lg),
+            ..BreadcrumbsSpec::new(vec![BreadcrumbItem::new("home", "Home").with_icon("home")])
+        };
         let tree = breadcrumbs(&spec, &ctx, None);
 
         // Explicit lg is the final Breadcrumbs size; the icon follows it and
@@ -352,7 +353,7 @@ mod tests {
             tree.children[0].style.descriptor.layout.spacing.gap,
             expected
         );
-        assert!(expected < theme.resolve_space(spec.gap_token()));
+        assert!(expected < tree.style.descriptor.layout.spacing.gap);
     }
 
     #[test]
@@ -397,7 +398,10 @@ mod tests {
             vec![
                 BreadcrumbItem::new("home", "Home"),
                 BreadcrumbItem::new("hidden", "Hidden"),
-                BreadcrumbItem::new("workspace", "Workspace").with_href("/workspace"),
+                BreadcrumbItem {
+                    href: Some("/workspace".into()),
+                    ..BreadcrumbItem::new("workspace", "Workspace")
+                },
                 BreadcrumbItem::new("projects", "Projects").with_icon_only("folder"),
                 BreadcrumbItem::new("poodle", "Poodle").with_is_current(true),
             ],

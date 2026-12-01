@@ -8,8 +8,7 @@
 
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
 use poodle_headless::agent_question::{
-    answered_question_summary, is_chosen_option, AgentQuestionAnswer, AgentQuestionItem,
-    AgentQuestionOutcome, AnsweredQuestion,
+    AgentQuestionAnswer, AgentQuestionItem, AgentQuestionOutcome,
 };
 use poodle_tokens::semantic;
 
@@ -62,13 +61,6 @@ impl AgentQuestionRecordSpec {
         self
     }
 
-    fn record(&self) -> AnsweredQuestion {
-        AnsweredQuestion {
-            question: self.question.clone(),
-            answer: self.answer.clone(),
-        }
-    }
-
     /// An override or a declined question took no option, so there is no list
     /// to show.
     pub fn shows_options(&self) -> bool {
@@ -76,14 +68,28 @@ impl AgentQuestionRecordSpec {
     }
 
     pub fn is_chosen(&self, value: &str) -> bool {
-        is_chosen_option(&self.record(), value)
+        self.answer.outcome == AgentQuestionOutcome::Selected
+            && self.answer.values.iter().any(|entry| entry == value)
     }
 
     pub fn summary(&self) -> String {
-        if self.answer.outcome == AgentQuestionOutcome::Declined {
-            return self.declined_label.clone();
+        match self.answer.outcome {
+            AgentQuestionOutcome::Declined => self.declined_label.clone(),
+            AgentQuestionOutcome::Override => self.answer.text.clone(),
+            AgentQuestionOutcome::Selected => self
+                .answer
+                .values
+                .iter()
+                .map(|value| {
+                    self.question
+                        .options
+                        .iter()
+                        .find(|option| &option.value == value)
+                        .map_or(value.as_str(), |option| option.label.as_str())
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
         }
-        answered_question_summary(&self.record())
     }
 
     /// The tick alone is not the signal; the chosen option says so in words.
@@ -207,12 +213,17 @@ mod tests {
         // "Why did it pick that" is usually answered by what it did not pick.
         let spec = AgentQuestionRecordSpec::new(
             question(),
-            answer(AgentQuestionOutcome::Selected, vec!["composer"], ""),
+            answer(
+                AgentQuestionOutcome::Selected,
+                vec!["composer", "other"],
+                "",
+            ),
         );
         assert!(spec.shows_options());
         assert_eq!(spec.question.options.len(), 2);
         assert!(spec.is_chosen("composer"));
         assert!(!spec.is_chosen("inline"));
+        assert_eq!(spec.summary(), "Composer, other");
     }
 
     #[test]

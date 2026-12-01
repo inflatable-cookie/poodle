@@ -48,16 +48,6 @@ impl Default for DetailSectionSpec {
 }
 
 impl DetailSectionSpec {
-    pub fn with_item_min_column_width(mut self, width: AbsoluteLength) -> Self {
-        self.item_min_column_width = Some(width);
-        self
-    }
-
-    pub fn with_max_auto_columns(mut self, columns: u8) -> Self {
-        self.max_auto_columns = columns;
-        self
-    }
-
     pub fn new() -> Self {
         Self::default()
     }
@@ -69,16 +59,6 @@ impl DetailSectionSpec {
 
     pub fn with_description(mut self, description: impl Into<String>) -> Self {
         self.description = Some(description.into());
-        self
-    }
-
-    pub fn with_separated(mut self, is_separated: bool) -> Self {
-        self.is_separated = is_separated;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
         self
     }
 
@@ -159,21 +139,5 @@ impl DetailSectionSpec {
 
     pub fn separator_color_token(&self) -> &'static str {
         semantic::COLOR_BORDER_SUBTLE
-    }
-
-    pub fn body_gap_token(&self) -> &'static str {
-        semantic::SPACE_STACK_SM
-    }
-
-    pub fn section_gap_token(&self) -> &'static str {
-        semantic::SPACE_STACK_LG
-    }
-
-    pub fn header_gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_MD
-    }
-
-    pub fn title_body_gap_token(&self) -> &'static str {
-        semantic::SPACE_STACK_SM
     }
 }

@@ -190,9 +190,11 @@ mod tests {
     fn auto_fit_uses_the_default_cap_and_authored_item_width() {
         let theme = crate::test_support::test_theme();
         let ctx = RenderContext::new(&theme);
-        let spec = DetailSectionSpec::new()
-            .with_separated(false)
-            .with_item_min_column_width(poodle_specs::AbsoluteLength::px(140));
+        let spec = DetailSectionSpec {
+            is_separated: false,
+            item_min_column_width: Some(poodle_specs::AbsoluteLength::px(140)),
+            ..DetailSectionSpec::new()
+        };
         let node = detail_section(&spec, &ctx, vec![Node::text("Cell"); 5], None);
         let body = &node.children[0];
         assert!(body.style.flex_wrap);
@@ -204,7 +206,10 @@ mod tests {
         );
 
         let narrower = detail_section(
-            &spec.with_max_auto_columns(2),
+            &DetailSectionSpec {
+                max_auto_columns: 2,
+                ..spec
+            },
             &ctx,
             vec![Node::text("Cell"); 5],
             None,
@@ -219,9 +224,11 @@ mod tests {
     fn four_fixed_tracks_keep_full_and_partial_rows_aligned() {
         let theme = crate::test_support::test_theme();
         let ctx = RenderContext::new(&theme);
-        let spec = DetailSectionSpec::new()
-            .with_separated(false)
-            .with_columns(DetailSectionColumns::Four);
+        let spec = DetailSectionSpec {
+            is_separated: false,
+            ..DetailSectionSpec::new()
+        }
+        .with_columns(DetailSectionColumns::Four);
         let content = (1..=5)
             .map(|item| Node::text(format!("Item {item}")))
             .collect();
