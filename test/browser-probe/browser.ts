@@ -1,5 +1,6 @@
 /** Engine selection, browser lifetime and page-timing helpers for the browser probes. */
-import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
+import { chromium, webkit } from "playwright";
+import type { Browser, BrowserType, LaunchOptions, Page } from "playwright";
 
 export type EngineName = "chromium" | "webkit";
 
@@ -11,7 +12,9 @@ export function selectedEngines(): Array<[EngineName, BrowserType]> {
     ["webkit", webkit],
   ];
   const selected = engines.filter(([name]) => flag === undefined || flag === name);
-  if (selected.length === 0) throw new Error(`Unknown --browser=${flag}`);
+  if (selected.length === 0) {
+    throw new Error(`Unknown --browser=${flag}`);
+  }
   return selected;
 }
 

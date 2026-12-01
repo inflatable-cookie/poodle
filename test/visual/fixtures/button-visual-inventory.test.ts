@@ -28,11 +28,9 @@ import {
 /** Repo root, so the suite does not depend on the caller's working directory. */
 const ROOT = resolve(import.meta.dir, "../../..");
 /** The card-sanctioned non-test consumer: the GPUI capture binary's loader. */
-const SANCTIONED_CONSUMERS = new Set([
-  "packages/gpui/preview/src/bin/window_capture/inventory.rs",
-]);
+const SANCTIONED_CONSUMERS = new Set(["packages/gpui/preview/src/bin/window_capture/inventory.rs"]);
 
-type RawInventory = Record<string, unknown> & { fixtures: Record<string, unknown>[] };
+type RawInventory = Record<string, unknown> & { fixtures: Array<Record<string, unknown>> };
 
 function canonical(): RawInventory {
   return JSON.parse(readFileSync(INVENTORY_PATH, "utf8")) as RawInventory;
@@ -40,24 +38,28 @@ function canonical(): RawInventory {
 
 function rowAt(inventory: RawInventory, name: string): Record<string, unknown> {
   const row = inventory.fixtures.find((entry) => entry.name === name);
-  if (row === undefined) throw new Error(`planting error: no fixture named '${name}'`);
+  if (row === undefined) {
+    throw new Error(`planting error: no fixture named '${name}'`);
+  }
   return row;
 }
 
 /** Plant a fault, parse, and return the reported problems. */
-function problemsFor(mutate: (inventory: RawInventory) => void): string[] {
+function problemsFor(mutate: (inventory: RawInventory) => void): Array<string> {
   const inventory = canonical();
   mutate(inventory);
   try {
     parseButtonVisualInventory(inventory);
   } catch (error) {
-    if (error instanceof ButtonInventoryError) return error.problems;
+    if (error instanceof ButtonInventoryError) {
+      return error.problems;
+    }
     throw error;
   }
   throw new Error("expected the planted inventory to be rejected, but it parsed clean");
 }
 
-function expectProblem(problems: string[], needle: string): void {
+function expectProblem(problems: Array<string>, needle: string): void {
   expect(problems.some((problem) => problem.includes(needle))).toBe(true);
 }
 
@@ -88,7 +90,9 @@ describe("canonical inventory", () => {
   test("declares the fixed environment on every row that does not override it", () => {
     const inventory = loadButtonVisualInventory();
     const base = inventory.fixtures.filter((fixture) => fixture.name !== "button/theme-iceberg");
-    for (const fixture of base) expect(fixture.theme).toBe("eclipse");
+    for (const fixture of base) {
+      expect(fixture.theme).toBe("eclipse");
+    }
     for (const fixture of inventory.fixtures) {
       expect(fixture.viewport).toEqual({ width: 240, height: 80 });
       expect(fixture.scale).toBe(2);
@@ -271,19 +275,28 @@ describe("shape faults keep the format Button-specific", () => {
       delete (rowAt(inventory, "button/content-icon-only").content as Record<string, unknown>)
         .ariaLabel;
     });
-    expectProblem(missingAria, "fixture 'button/content-icon-only': content 'icon-only' is missing 'ariaLabel'");
+    expectProblem(
+      missingAria,
+      "fixture 'button/content-icon-only': content 'icon-only' is missing 'ariaLabel'",
+    );
 
     const strayIcon = problemsFor((inventory) => {
       (rowAt(inventory, "button/rest-secondary").content as Record<string, unknown>).icon = "play";
     });
-    expectProblem(strayIcon, "fixture 'button/rest-secondary': content 'label' has unknown key 'icon'");
+    expectProblem(
+      strayIcon,
+      "fixture 'button/rest-secondary': content 'label' has unknown key 'icon'",
+    );
   });
 
   test("landmarks must match the content shape and state", () => {
     const noSpinner = problemsFor((inventory) => {
       rowAt(inventory, "button/state-loading").landmarks = ["root", "content"];
     });
-    expectProblem(noSpinner, "fixture 'button/state-loading': landmarks must be exactly [root, content, spinner]");
+    expectProblem(
+      noSpinner,
+      "fixture 'button/state-loading': landmarks must be exactly [root, content, spinner]",
+    );
 
     const noIcon = problemsFor((inventory) => {
       rowAt(inventory, "button/content-leading-icon").landmarks = ["root", "content"];
@@ -439,12 +452,7 @@ describe("declared arrays must match element by element", () => {
 
   test("non-string landmark inserted names its fixture", () => {
     const problems = problemsFor((inventory) => {
-      rowAt(inventory, "button/content-leading-icon").landmarks = [
-        "root",
-        "content",
-        "icon",
-        null,
-      ];
+      rowAt(inventory, "button/content-leading-icon").landmarks = ["root", "content", "icon", null];
     });
     expectProblem(
       problems,
@@ -467,14 +475,30 @@ describe("authority boundary", () => {
   test("no published package source imports the inventory", () => {
     // Search source in the working tree without traversing ignored build output.
     const sources = ["ts", "tsx", "svelte", "rs"].map((ext) => `:(glob)packages/**/*.${ext}`);
-    const result = Bun.spawnSync([
-      "git", "grep", "--untracked", "--exclude-standard", "-l", "-z", "-F", "-e", "button-visual-inventory", "--",
-      ...sources, ":(exclude,glob)packages/**/tests/**", ":(exclude,glob)packages/**/node_modules/**",
-    ], { cwd: ROOT });
+    const result = Bun.spawnSync(
+      [
+        "git",
+        "grep",
+        "--untracked",
+        "--exclude-standard",
+        "-l",
+        "-z",
+        "-F",
+        "-e",
+        "button-visual-inventory",
+        "--",
+        ...sources,
+        ":(exclude,glob)packages/**/tests/**",
+        ":(exclude,glob)packages/**/node_modules/**",
+      ],
+      { cwd: ROOT },
+    );
     if (result.exitCode !== 0 && result.exitCode !== 1) {
       throw new Error(`could not scan package source: ${result.stderr.toString()}`);
     }
-    const hits = result.stdout.toString().split("\0")
+    const hits = result.stdout
+      .toString()
+      .split("\0")
       .filter((path) => path && !SANCTIONED_CONSUMERS.has(path));
     expect(hits).toEqual([]);
   });

@@ -25,7 +25,14 @@ export const COMPONENT_PROPS: Record<string, Record<string, unknown>> = {
   EnvelopeEditor: { ariaLabel: "Envelope" },
   Fader: { ariaLabel: "Fader value" },
   GainReductionMeter: { ariaLabel: "Gain reduction" },
-  Keyboard: { firstNote: 60, lastNote: 72, orientation: "vertical", keyLayout: "equal-rows", rowHeightPx: 12, scrollOffsetPx: 5 },
+  Keyboard: {
+    firstNote: 60,
+    lastNote: 72,
+    orientation: "vertical",
+    keyLayout: "equal-rows",
+    rowHeightPx: 12,
+    scrollOffsetPx: 5,
+  },
   Knob: { ariaLabel: "Knob value" },
   XYPad: { ariaLabel: "XY position" },
   // Agent transcript set. AgentMessage and ChangedFiles both render nothing
@@ -93,7 +100,13 @@ export const COMPONENT_PROPS: Record<string, Record<string, unknown>> = {
   ToolCallGroup: {
     id: "run",
     calls: [
-      { kind: "tool-call", id: "c1", label: "Ran command", detail: "cargo check", status: "success" },
+      {
+        kind: "tool-call",
+        id: "c1",
+        label: "Ran command",
+        detail: "cargo check",
+        status: "success",
+      },
       { kind: "tool-call", id: "c2", label: "Ran command", detail: "bun test", status: "success" },
     ],
   },
@@ -166,7 +179,7 @@ export const COMPONENT_PROPS: Record<string, Record<string, unknown>> = {
     store: {
       // Minimal store protocol: `toasts` is subscribable, plus `dismiss`.
       toasts: {
-        subscribe: (run: (v: unknown[]) => void) => {
+        subscribe: (run: (v: Array<unknown>) => void) => {
           run([{ id: "t1", message: "Saved" }]);
           return () => {};
         },
@@ -352,4 +365,4 @@ export const A11Y_EXCLUDE: Record<string, string> = {};
 // from the consumer are given snippet fixtures in test/a11y/ rather than being
 // excluded, so they are genuinely asserted. Never add an entry without a reason
 // in the commit — an entry here is debt, not a fix.
-export const A11Y_BASELINE: Record<string, string[]> = {};
+export const A11Y_BASELINE: Record<string, Array<string>> = {};

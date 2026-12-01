@@ -30,14 +30,14 @@ export type VisualDebtEntry = {
   /** Specimen slug (the `#components/<slug>` route both previews serve). */
   slug: string;
   /** Axis ids this entry covers, e.g. `eclipse-compact-md`. */
-  axes: readonly string[];
+  axes: ReadonlyArray<string>;
   kind: VisualDebtFailureKind;
   /** True only for non-deterministic flippers; never flagged as stale when passing. */
   intermittent?: boolean;
   reason: string;
 };
 
-export const DEBT: VisualDebtEntry[] = [
+export const DEBT: Array<VisualDebtEntry> = [
   {
     slug: "audio-meter",
     axes: ["eclipse-compact-md", "iceberg-compact-md"],
@@ -71,15 +71,13 @@ export const DEBT: VisualDebtEntry[] = [
     slug: "dock-region",
     axes: ["eclipse-compact-md", "iceberg-compact-md"],
     kind: "pixels",
-    reason:
-      "1.13-1.23% — dock stack/splitter geometry drift; untriaged.",
+    reason: "1.13-1.23% — dock stack/splitter geometry drift; untriaged.",
   },
   {
     slug: "fader",
     axes: ["eclipse-compact-md", "iceberg-compact-md"],
     kind: "pixels",
-    reason:
-      "0.115% — fader track/handle antialiasing; untriaged.",
+    reason: "0.115% — fader track/handle antialiasing; untriaged.",
   },
   {
     slug: "gain-reduction-meter",

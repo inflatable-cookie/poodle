@@ -1,15 +1,20 @@
 import { describe, expect, test } from "bun:test";
 
 import { AXIS_TIER_SLUGS, SKIPPED, SWEEP_AXES } from "./config";
-import { DEBT, type VisualDebtEntry } from "./debt";
-import { debtFor, findStaleDebt, type Failure } from "./run";
+import { DEBT } from "./debt";
+import type { VisualDebtEntry } from "./debt";
+import { debtFor, findStaleDebt } from "./run";
+import type { Failure } from "./run";
 
 describe("visual debt ledger and report classification", () => {
   test("every debt entry has a non-empty reason, valid sweep axes, and no skipped slug", () => {
     const sweepAxisIds = new Set(SWEEP_AXES.map((axis) => axis.id));
     for (const entry of DEBT) {
       expect(entry.reason.trim().length, `missing reason for ${entry.slug}`).toBeGreaterThan(0);
-      expect(SKIPPED[entry.slug], `${entry.slug} is skipped and must not be in DEBT`).toBeUndefined();
+      expect(
+        SKIPPED[entry.slug],
+        `${entry.slug} is skipped and must not be in DEBT`,
+      ).toBeUndefined();
       expect(entry.axes.length, `${entry.slug} must list at least one axis`).toBeGreaterThan(0);
       for (const axis of entry.axes) {
         expect(sweepAxisIds.has(axis), `${entry.slug} has unknown axis ${axis}`).toBe(true);
@@ -23,14 +28,15 @@ describe("visual debt ledger and report classification", () => {
   test("strict axis tier contains no debt slugs", () => {
     const debtSlugs = new Set(DEBT.map((entry) => entry.slug));
     for (const slug of AXIS_TIER_SLUGS) {
-      expect(debtSlugs.has(slug), `${slug} has open debt and must stay out of AXIS_TIER_SLUGS`).toBe(
-        false,
-      );
+      expect(
+        debtSlugs.has(slug),
+        `${slug} has open debt and must stay out of AXIS_TIER_SLUGS`,
+      ).toBe(false);
     }
   });
 
   test("a planted stale debt entry fails findStaleDebt naming the slug and axis", () => {
-    const debt: VisualDebtEntry[] = [
+    const debt: Array<VisualDebtEntry> = [
       {
         slug: "button",
         axes: ["eclipse-compact-md", "iceberg-compact-md"],
@@ -39,7 +45,7 @@ describe("visual debt ledger and report classification", () => {
       },
     ];
     const executed = new Set(["button::eclipse-compact-md", "button::iceberg-compact-md"]);
-    const failures: Failure[] = [
+    const failures: Array<Failure> = [
       { slug: "button", axis: "eclipse-compact-md", kind: "pixels", detail: "0.05%" },
     ];
     const stale = findStaleDebt(executed, failures, debt);
@@ -56,7 +62,7 @@ describe("visual debt ledger and report classification", () => {
   });
 
   test("partial runs do not flag unexecuted slugs or axes as stale", () => {
-    const debt: VisualDebtEntry[] = [
+    const debt: Array<VisualDebtEntry> = [
       {
         slug: "pill",
         axes: ["eclipse-compact-md", "iceberg-compact-md"],
@@ -71,14 +77,14 @@ describe("visual debt ledger and report classification", () => {
       },
     ];
     const executed = new Set(["pill::eclipse-compact-md"]);
-    const failures: Failure[] = [
+    const failures: Array<Failure> = [
       { slug: "pill", axis: "eclipse-compact-md", kind: "pixels", detail: "0.5%" },
     ];
     expect(findStaleDebt(executed, failures, debt)).toEqual([]);
   });
 
   test("intermittent entries are never flagged as stale even when all executed axes pass", () => {
-    const debt: VisualDebtEntry[] = [
+    const debt: Array<VisualDebtEntry> = [
       {
         slug: "text-input",
         axes: ["eclipse-compact-md", "iceberg-compact-md"],
@@ -88,7 +94,7 @@ describe("visual debt ledger and report classification", () => {
       },
     ];
     const executed = new Set(["text-input::eclipse-compact-md", "text-input::iceberg-compact-md"]);
-    const oneFails: Failure[] = [
+    const oneFails: Array<Failure> = [
       { slug: "text-input", axis: "iceberg-compact-md", kind: "pixels", detail: "0.068%" },
     ];
     expect(findStaleDebt(executed, oneFails, debt)).toEqual([]);
@@ -96,7 +102,7 @@ describe("visual debt ledger and report classification", () => {
   });
 
   test("skipped or absent slugs in debt are flagged on full sweep", () => {
-    const debt: VisualDebtEntry[] = [
+    const debt: Array<VisualDebtEntry> = [
       {
         slug: "embed-preview",
         axes: ["eclipse-compact-md"],

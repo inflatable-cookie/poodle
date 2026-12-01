@@ -22,27 +22,31 @@ function model(id: string, label: string): ModelCatalogueItem {
   };
 }
 
-const initialCatalogue = () => [model("alpha", "Alpha"), model("beta", "Beta"), model("gamma", "Gamma")];
+const initialCatalogue = () => [
+  model("alpha", "Alpha"),
+  model("beta", "Beta"),
+  model("gamma", "Gamma"),
+];
 
 export function ComponentsHarness() {
   // Deliberately colliding ids across two instances under ONE provider.
-  const [catalogueA, setCatalogueA] = useState<ModelCatalogueItem[]>(initialCatalogue);
-  const [catalogueB, setCatalogueB] = useState<ModelCatalogueItem[]>(initialCatalogue);
-  const [orderA, setOrderA] = useState<string[]>([]);
-  const [orderB, setOrderB] = useState<string[]>([]);
+  const [catalogueA, setCatalogueA] = useState<Array<ModelCatalogueItem>>(initialCatalogue);
+  const [catalogueB, setCatalogueB] = useState<Array<ModelCatalogueItem>>(initialCatalogue);
+  const [orderA, setOrderA] = useState<Array<string>>([]);
+  const [orderB, setOrderB] = useState<Array<string>>([]);
   const [orderACount, setOrderACount] = useState(0);
-  const [hides, setHides] = useState<string[]>([]);
+  const [hides, setHides] = useState<Array<string>>([]);
   const [pendingA, setPendingA] = useState(false);
   const [dragEnabledC, setDragEnabledC] = useState(true);
-  const [catalogueC, setCatalogueC] = useState<ModelCatalogueItem[]>(() => [
+  const [catalogueC, setCatalogueC] = useState<Array<ModelCatalogueItem>>(() => [
     model("alpha", "Alpha"),
     { ...model("beta", "Beta"), isDisabled: true },
     model("gamma", "Gamma"),
   ]);
-  const [orderC, setOrderC] = useState<string[]>([]);
+  const [orderC, setOrderC] = useState<Array<string>>([]);
   const [orderCCount, setOrderCCount] = useState(0);
 
-  const [blocks, setBlocks] = useState<EditorBlock[]>([
+  const [blocks, setBlocks] = useState<Array<EditorBlock>>([
     { id: "b1", type: "paragraph", content: "one", data: {} },
     { id: "b2", type: "paragraph", content: "two", data: {} },
     { id: "b3", type: "paragraph", content: "three", data: {} },
@@ -73,12 +77,12 @@ export function ComponentsHarness() {
     { value: "beta", label: "Beta selectable row label" },
     { value: "gamma", label: "Gamma selectable row label" },
   ];
-  const [treeSelected, setTreeSelected] = useState<string[]>(["a.ts"]);
+  const [treeSelected, setTreeSelected] = useState<Array<string>>(["a.ts"]);
   const [treeDrops, setTreeDrops] = useState(0);
   const [treeMoving, setTreeMoving] = useState("");
   const [treeDest, setTreeDest] = useState("");
-  const [selectSelected, setSelectSelected] = useState<string[]>([]);
-  const [staticSelected, setStaticSelected] = useState<string[]>([]);
+  const [selectSelected, setSelectSelected] = useState<Array<string>>([]);
+  const [staticSelected, setStaticSelected] = useState<Array<string>>([]);
   const treeRefuseRef = useRef(false);
   const treeAuthority: TreeReorderAuthority = {
     projectMovingValues: (source, selected) =>
@@ -104,8 +108,10 @@ export function ComponentsHarness() {
       removeCatalogueItem(id: string) {
         setCatalogueA((current) => current.filter((item) => item.id !== id));
       },
-      replaceCatalogue(ids: string[]) {
-        setCatalogueA((current) => ids.map((id) => current.find((item) => item.id === id)!).filter(Boolean));
+      replaceCatalogue(ids: Array<string>) {
+        setCatalogueA((current) =>
+          ids.map((id) => current.find((item) => item.id === id)!).filter(Boolean),
+        );
       },
       lockCatalogue() {
         setPendingA(true);
@@ -113,10 +119,12 @@ export function ComponentsHarness() {
       disableDragC() {
         setDragEnabledC(false);
       },
-      replaceBlocks(ids: string[]) {
-        setBlocks((current) => ids.map((id) => current.find((entry) => entry.id === id)!).filter(Boolean));
+      replaceBlocks(ids: Array<string>) {
+        setBlocks((current) =>
+          ids.map((id) => current.find((entry) => entry.id === id)!).filter(Boolean),
+        );
       },
-      selectTree(values: string[]) {
+      selectTree(values: Array<string>) {
         setTreeSelected(values);
       },
       refuseTree() {
@@ -178,9 +186,13 @@ export function ComponentsHarness() {
             onOrderChange={(ids) => {
               setOrderA(ids);
               setOrderACount((count) => count + 1);
-              setCatalogueA((current) => ids.map((id) => current.find((item) => item.id === id)!).filter(Boolean));
+              setCatalogueA((current) =>
+                ids.map((id) => current.find((item) => item.id === id)!).filter(Boolean),
+              );
             }}
-            onVisibilityChange={(change) => setHides((current) => [...current, `${change.id}:${change.visible}`])}
+            onVisibilityChange={(change) =>
+              setHides((current) => [...current, `${change.id}:${change.visible}`])
+            }
           />
         </div>
         <div id="react-mce-c">
@@ -190,7 +202,9 @@ export function ComponentsHarness() {
             onOrderChange={(ids) => {
               setOrderC(ids);
               setOrderCCount((count) => count + 1);
-              setCatalogueC((current) => ids.map((id) => current.find((item) => item.id === id)!).filter(Boolean));
+              setCatalogueC((current) =>
+                ids.map((id) => current.find((item) => item.id === id)!).filter(Boolean),
+              );
             }}
           />
         </div>
@@ -226,20 +240,20 @@ export function ComponentsHarness() {
       {/* OrderBy inside an ambient provider: its panel is portalled out of that
           provider's root, so it must still reorder on its own controller. */}
       <DragDropProvider>
-      <div id="react-order">
-        <OrderBy
-          fields={[
-            { key: "title", label: "Title" },
-            { key: "updated", label: "Updated" },
-            { key: "size", label: "Size" },
-          ]}
-          value={sort}
-          onChange={(next) => {
-            setSort(next);
-            setSortCount((count) => count + 1);
-          }}
-        />
-      </div>
+        <div id="react-order">
+          <OrderBy
+            fields={[
+              { key: "title", label: "Title" },
+              { key: "updated", label: "Updated" },
+              { key: "size", label: "Size" },
+            ]}
+            value={sort}
+            onChange={(next) => {
+              setSort(next);
+              setSortCount((count) => count + 1);
+            }}
+          />
+        </div>
       </DragDropProvider>
 
       <div id="react-tree-auth">

@@ -14,9 +14,9 @@ const CACHE_ROOT = join(REPO_ROOT, "node_modules/.vite-browser-probe");
 const FIXTURE_VITE_HOST = join(REPO_ROOT, "packages/svelte/preview");
 
 const START_TIMEOUT_MS = 60_000;
-const REQUEST_TIMEOUT_MS = 5_000;
+const REQUEST_TIMEOUT_MS = 5000;
 const RETRY_MS = 150;
-const STOP_TIMEOUT_MS = 5_000;
+const STOP_TIMEOUT_MS = 5000;
 
 export type PreviewUrls = { svelte: string; react: string };
 
@@ -35,7 +35,10 @@ type DevServer = { url: string; stop: () => Promise<void> };
  * Serves the vite fixture beside the calling probe (pass `import.meta.url`) for
  * the duration of `body`.
  */
-export async function withFixture<T>(probeUrl: string, body: (url: string) => Promise<T>): Promise<T> {
+export async function withFixture<T>(
+  probeUrl: string,
+  body: (url: string) => Promise<T>,
+): Promise<T> {
   const fixtureRoot = fileURLToPath(new URL(".", probeUrl));
   const fixture: ServerSpec = {
     label: `fixture ${fixtureRoot}`,
@@ -64,13 +67,18 @@ export async function withPreviews<T>(body: (urls: PreviewUrls) => Promise<T>): 
   );
 }
 
-async function withServers<T>(specs: ServerSpec[], body: (urls: string[]) => Promise<T>): Promise<T> {
+async function withServers<T>(
+  specs: Array<ServerSpec>,
+  body: (urls: Array<string>) => Promise<T>,
+): Promise<T> {
   // Settle every start before judging any, so a failed one cannot orphan another.
   const starts = await Promise.allSettled(specs.map(startServer));
   const servers = starts.flatMap((start) => (start.status === "fulfilled" ? [start.value] : []));
   try {
     const failed = starts.find((start) => start.status === "rejected");
-    if (failed) throw failed.reason;
+    if (failed) {
+      throw failed.reason;
+    }
     return await body(servers.map((server) => server.url));
   } finally {
     await Promise.all(servers.map((server) => server.stop()));
@@ -82,7 +90,14 @@ async function startServer(spec: ServerSpec): Promise<DevServer> {
   const cacheDir = mkdtempSync(join(CACHE_ROOT, "run-"));
   const reported = Promise.withResolvers<string>();
   const child = Bun.spawn(
-    [process.execPath, SERVE, Bun.resolveSync("vite", spec.viteHost), spec.configFile, cacheDir, spec.logLevel],
+    [
+      process.execPath,
+      SERVE,
+      Bun.resolveSync("vite", spec.viteHost),
+      spec.configFile,
+      cacheDir,
+      spec.logLevel,
+    ],
     {
       cwd: spec.cwd,
       stdout: "inherit",
@@ -102,13 +117,16 @@ async function startServer(spec: ServerSpec): Promise<DevServer> {
   };
 
   const died = child.exited.then((code): never => {
-    throw new Error(`${spec.label} dev server exited with code ${code} before it served; see its output above`);
+    throw new Error(
+      `${spec.label} dev server exited with code ${code} before it served; see its output above`,
+    );
   });
   // Every server exits eventually; only a death during startup is a failure.
   died.catch(() => {});
 
   const deadline = Date.now() + START_TIMEOUT_MS;
-  const timedOut = (): Error => new Error(`${spec.label} dev server did not serve within ${START_TIMEOUT_MS}ms`);
+  const timedOut = (): Error =>
+    new Error(`${spec.label} dev server did not serve within ${START_TIMEOUT_MS}ms`);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const url = await Promise.race([

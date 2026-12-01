@@ -6,14 +6,7 @@
  */
 import type { Page } from "playwright";
 
-import {
-  check,
-  finish,
-  frames,
-  selectedEngines,
-  withBrowser,
-  withFixture,
-} from "../browser-probe";
+import { check, finish, frames, selectedEngines, withBrowser, withFixture } from "../browser-probe";
 
 const engines = selectedEngines();
 
@@ -62,9 +55,11 @@ async function runFramework(page: Page, framework: string, browserName: string):
     }
 
     const widthBefore = indicator.getBoundingClientRect().width;
-    const transitions: string[] = [];
+    const transitions: Array<string> = [];
     const recordTransition = (event: Event) => {
-      if (event instanceof TransitionEvent) transitions.push(event.propertyName);
+      if (event instanceof TransitionEvent) {
+        transitions.push(event.propertyName);
+      }
     };
     indicator.addEventListener("transitionrun", recordTransition);
     try {

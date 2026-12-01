@@ -4,9 +4,9 @@ import { packedMemberMissing } from "./archive-membership";
 
 describe("packed archive directory membership", () => {
   test("a packed src tree without a bare package/src entry is present", () => {
-    expect(
-      packedMemberMissing(["package/package.json", "package/src/index.ts"], "src"),
-    ).toBe(false);
+    expect(packedMemberMissing(["package/package.json", "package/src/index.ts"], "src")).toBe(
+      false,
+    );
   });
 
   test("a packed dist tree without a bare package/dist entry is present", () => {

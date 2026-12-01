@@ -11,10 +11,12 @@ import {
   waitFor as waitForSvelte,
 } from "@testing-library/svelte";
 import iconNodes from "lucide-static/icon-nodes.json";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 
-import { IconProvider, type IconSet } from "../../packages/react/components/src";
+import { IconProvider } from "../../packages/react/components/src";
+import type { IconSet } from "../../packages/react/components/src";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
@@ -29,12 +31,12 @@ import { readNativeSpecimenSource } from "./native-specimen-source";
 interface Page {
   slug: string;
   gpui?: string;
-  expected: string[];
+  expected: Array<string>;
   /** GPUI may shorten a no-op caption; omit when it matches `expected`. */
-  gpuiExpected?: string[];
+  gpuiExpected?: Array<string>;
 }
 
-const PAGES: Page[] = [
+const PAGES: Array<Page> = [
   {
     slug: "card",
     gpui: "card_specimen",
@@ -84,7 +86,12 @@ const PAGES: Page[] = [
   {
     slug: "eyebrow",
     gpui: "eyebrow",
-    expected: ["Above a page title", "Primitive category", "Composite category", "Semantic heading"],
+    expected: [
+      "Above a page title",
+      "Primitive category",
+      "Composite category",
+      "Semantic heading",
+    ],
   },
   {
     slug: "meter",
@@ -145,16 +152,14 @@ const PAGES: Page[] = [
   },
 ];
 
-function collect(source: string, pattern: RegExp): string[] {
+function collect(source: string, pattern: RegExp): Array<string> {
   return [...source.matchAll(pattern)].map((match) => match[1]!);
 }
 
-function gpuiCaptions(page: Page): string[] {
+function gpuiCaptions(page: Page): Array<string> {
   const source = readNativeSpecimenSource(page);
   if (page.slug === "drag-number-field") {
-    const block = source.match(
-      /fn drag_number_field_examples[\s\S]*?fn envelope/,
-    )?.[0];
+    const block = source.match(/fn drag_number_field_examples[\s\S]*?fn envelope/)?.[0];
     expect(block, "drag_number_field_examples not found").toBeTruthy();
     return collect(block!, /\(\s*"([^"]+)",\s*vec!\[/g);
   }
@@ -166,10 +171,14 @@ function gpuiCaptions(page: Page): string[] {
     examples,
     /\bgroup(?:_block)?\(\s*(?:(?:&?theme|state)[^,]*,\s*)?"([^"]+)"/g,
   );
-  if (grouped.length > 0) return grouped;
+  if (grouped.length > 0) {
+    return grouped;
+  }
 
   const sections = collect(examples, /\bsection\(\s*"([^"]+)"/g);
-  if (sections.length > 0) return sections;
+  if (sections.length > 0) {
+    return sections;
+  }
 
   return collect(examples, /EyebrowSpec::new\(\)\s*\.with_content\("([^"]+)"\)/g);
 }
@@ -230,12 +239,12 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
     expect(rings.length).toBe(3);
     expect([...rings].some((meter) => meter.getAttribute("data-level") === "high")).toBe(true);
     expect(
-      [...rings].some((meter) => meter.querySelector(".poodle-meter__value") || meter.textContent?.includes("64")),
+      [...rings].some(
+        (meter) => meter.querySelector(".poodle-meter__value") || meter.textContent?.includes("64"),
+      ),
     ).toBe(true);
 
-    const tones = groupByCaption("Ring tones").querySelectorAll(
-      '.poodle-meter[data-shape="ring"]',
-    );
+    const tones = groupByCaption("Ring tones").querySelectorAll('.poodle-meter[data-shape="ring"]');
     expect(tones.length).toBe(5);
 
     const sizesTab = [...document.querySelectorAll("button, [role='tab']")].find((tab) =>
@@ -264,7 +273,9 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
     const branch = groupByCaption("Branch and tag selection");
     expect(branch.textContent).toMatch(/Selected:/);
     const selection = groupByCaption("Selection states");
-    expect(selection.querySelectorAll("[aria-disabled='true'], [disabled]").length).toBeGreaterThan(0);
+    expect(selection.querySelectorAll("[aria-disabled='true'], [disabled]").length).toBeGreaterThan(
+      0,
+    );
     cleanupSvelte();
   });
 
@@ -276,7 +287,9 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
     const trigger = native.querySelector("select, button, [role='combobox']") as HTMLElement;
     expect(trigger, "native select trigger").toBeTruthy();
     const search = groupByCaption("Search and freeform entry");
-    expect(search.querySelectorAll("button, [role='combobox'], input").length).toBeGreaterThanOrEqual(2);
+    expect(
+      search.querySelectorAll("button, [role='combobox'], input").length,
+    ).toBeGreaterThanOrEqual(2);
     const rich = groupByCaption("Rich and grouped options");
     expect(rich.textContent).toMatch(/Choose a food|Custom country/);
     cleanupSvelte();

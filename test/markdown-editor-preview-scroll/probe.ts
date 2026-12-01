@@ -10,14 +10,7 @@
 
 import type { Page } from "playwright";
 
-import {
-  check,
-  finish,
-  frames,
-  selectedEngines,
-  withBrowser,
-  withFixture,
-} from "../browser-probe";
+import { check, finish, frames, selectedEngines, withBrowser, withFixture } from "../browser-probe";
 
 const engines = selectedEngines();
 
@@ -41,7 +34,9 @@ async function snapshot(page: Page, framework: string, caseName: string): Promis
       const editor = host.querySelector(".poodle-md-editor") as HTMLElement;
       const preview = editor.querySelector(".poodle-md-editor__preview") as HTMLElement;
       const body = editor.querySelector(".poodle-md-editor__body") as HTMLElement;
-      const textarea = editor.querySelector("textarea.poodle-md-editor__textarea") as HTMLTextAreaElement | null;
+      const textarea = editor.querySelector(
+        "textarea.poodle-md-editor__textarea",
+      ) as HTMLTextAreaElement | null;
       const sibling = section.querySelector(`[data-sibling="${caseName}"]`) as HTMLElement | null;
       return {
         hostHeight: host.getBoundingClientRect().height,
@@ -59,11 +54,17 @@ async function snapshot(page: Page, framework: string, caseName: string): Promis
   );
 }
 
-async function scrollPreview(page: Page, framework: string, caseName: string, top: number): Promise<number> {
+async function scrollPreview(
+  page: Page,
+  framework: string,
+  caseName: string,
+  top: number,
+): Promise<number> {
   return page.evaluate(
     ({ framework, caseName, top }) => {
-      const preview = document
-        .querySelector(`[data-framework="${framework}"] [data-case="${caseName}"] .poodle-md-editor__preview`) as HTMLElement;
+      const preview = document.querySelector(
+        `[data-framework="${framework}"] [data-case="${caseName}"] .poodle-md-editor__preview`,
+      ) as HTMLElement;
       preview.scrollTop = top;
       return preview.scrollTop;
     },

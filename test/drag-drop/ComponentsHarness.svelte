@@ -24,10 +24,10 @@
   // Deliberately colliding ids across two instances under ONE provider.
   let catalogueA = $state([model("alpha", "Alpha"), model("beta", "Beta"), model("gamma", "Gamma")]);
   let catalogueB = $state([model("alpha", "Alpha"), model("beta", "Beta"), model("gamma", "Gamma")]);
-  let orderA = $state<string[]>([]);
-  let orderB = $state<string[]>([]);
+  let orderA = $state<Array<string>>([]);
+  let orderB = $state<Array<string>>([]);
   let orderACount = $state(0);
-  let hides = $state<string[]>([]);
+  let hides = $state<Array<string>>([]);
   let pendingA = $state(false);
   let dragEnabledC = $state(true);
   let catalogueC = $state([
@@ -35,10 +35,10 @@
     { ...model("beta", "Beta"), isDisabled: true },
     model("gamma", "Gamma"),
   ]);
-  let orderC = $state<string[]>([]);
+  let orderC = $state<Array<string>>([]);
   let orderCCount = $state(0);
 
-  let blocks = $state<EditorBlock[]>([
+  let blocks = $state<Array<EditorBlock>>([
     { id: "b1", type: "paragraph", content: "one", data: {} },
     { id: "b2", type: "paragraph", content: "two", data: {} },
     { id: "b3", type: "paragraph", content: "three", data: {} },
@@ -69,19 +69,19 @@
     { value: "beta", label: "Beta selectable row label" },
     { value: "gamma", label: "Gamma selectable row label" },
   ];
-  let treeSelected = $state<string[]>(["a.ts"]);
+  let treeSelected = $state<Array<string>>(["a.ts"]);
   let treeRefuse = $state(false);
   let treeDrops = $state(0);
   let treeMoving = $state("");
   let treeDest = $state("");
-  let selectSelected = $state<string[]>([]);
-  let staticSelected = $state<string[]>([]);
+  let selectSelected = $state<Array<string>>([]);
+  let staticSelected = $state<Array<string>>([]);
   const treeAuthority: TreeReorderAuthority = {
     projectMovingValues(source, selected) {
       return selected.includes(source) && selected.length > 0 ? [...selected] : [source];
     },
     canDrop(candidate) {
-      if (treeRefuse) return { accepted: false, reason: "occupied" };
+      if (treeRefuse) {return { accepted: false, reason: "occupied" };}
       return { accepted: true, intent: candidate.intent };
     },
     onDrop(candidate) {
@@ -96,7 +96,7 @@
     },
   };
 
-  function applyOrder(items: ModelCatalogueItem[], ids: string[]): ModelCatalogueItem[] {
+  function applyOrder(items: Array<ModelCatalogueItem>, ids: Array<string>): Array<ModelCatalogueItem> {
     return ids.map((id) => items.find((item) => item.id === id)!).filter(Boolean);
   }
 
@@ -105,7 +105,7 @@
       removeCatalogueItem(id: string) {
         catalogueA = catalogueA.filter((item) => item.id !== id);
       },
-      replaceCatalogue(ids: string[]) {
+      replaceCatalogue(ids: Array<string>) {
         catalogueA = ids.map((id) => catalogueA.find((item) => item.id === id)!).filter(Boolean);
       },
       lockCatalogue() {
@@ -114,10 +114,10 @@
       disableDragC() {
         dragEnabledC = false;
       },
-      replaceBlocks(ids: string[]) {
+      replaceBlocks(ids: Array<string>) {
         blocks = ids.map((id) => blocks.find((entry) => entry.id === id)!).filter(Boolean);
       },
-      selectTree(values: string[]) {
+      selectTree(values: Array<string>) {
         treeSelected = values;
       },
       refuseTree() {

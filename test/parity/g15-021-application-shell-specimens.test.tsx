@@ -9,10 +9,12 @@ import {
   render as renderSvelte,
 } from "@testing-library/svelte";
 import iconNodes from "lucide-static/icon-nodes.json";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 
-import { IconProvider, type IconSet } from "../../packages/react/components/src";
+import { IconProvider } from "../../packages/react/components/src";
+import type { IconSet } from "../../packages/react/components/src";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
@@ -26,7 +28,7 @@ import { readNativeSpecimenSource } from "./native-specimen-source";
  */
 
 /** Captions a reader can actually see on the Examples tab, in DOM order. */
-function captions(): string[] {
+function captions(): Array<string> {
   return [...document.querySelectorAll(".poodle-specimen-group")].map((group) =>
     (group.querySelector("[class*=eyebrow]")?.textContent ?? "").trim(),
   );
@@ -35,10 +37,10 @@ function captions(): string[] {
 interface Page {
   slug: string;
   gpui: string;
-  expected: string[];
+  expected: Array<string>;
 }
 
-const PAGES: Page[] = [
+const PAGES: Array<Page> = [
   {
     slug: "action-discovery-panel",
     gpui: "action_discovery_panel",
@@ -51,12 +53,7 @@ const PAGES: Page[] = [
   {
     slug: "detail-section",
     gpui: "detail_section_specimen",
-    expected: [
-      "Project details",
-      "Section actions",
-      "Described detail rows",
-      "Two-column details",
-    ],
+    expected: ["Project details", "Section actions", "Described detail rows", "Two-column details"],
   },
   {
     slug: "detail-section-group",
@@ -109,17 +106,17 @@ const PAGES: Page[] = [
   },
 ];
 
-function gpuiCaptions(page: Page): string[] {
+function gpuiCaptions(page: Page): Array<string> {
   const source = readNativeSpecimenSource(page);
   const examplesMatch = source.match(/\n\s*specimen_layout\(/);
-  const examples = examplesMatch
-    ? source.slice(0, examplesMatch.index)
-    : source;
-  const labels: string[] = [];
+  const examples = examplesMatch ? source.slice(0, examplesMatch.index) : source;
+  const labels: Array<string> = [];
   for (const match of examples.matchAll(/\bgroup(?:_block)?\(\s*"([^"]+)"/g)) {
     labels.push(match[1]!);
   }
-  if (labels.length > 0) return labels;
+  if (labels.length > 0) {
+    return labels;
+  }
 
   return [...examples.matchAll(/\bsection\(\s*"([^"]+)"/g)].map((match) => match[1]!);
 }
@@ -235,13 +232,14 @@ describe("g15.021 application-shell specimens", () => {
     expect(document.body.textContent).toContain("Last host command: Undo");
 
     const history = [...linear.querySelectorAll("button")].find(
-      (button) => button.textContent?.trim() === "History" || button.getAttribute("aria-label") === "History",
-    ) as HTMLButtonElement | undefined;
+      (button) =>
+        button.textContent?.trim() === "History" || button.getAttribute("aria-label") === "History",
+    );
     expect(history, "linear History trigger").toBeTruthy();
     await fireEventSvelte.click(history!);
     const entry = [...document.querySelectorAll("button")].find(
       (button) => button.textContent?.trim() === "Committed mix 1",
-    ) as HTMLButtonElement | undefined;
+    );
     expect(entry, "linear spine entry").toBeTruthy();
     await fireEventSvelte.click(entry!);
     expect(document.body.textContent).toMatch(/Last host command: Navigate e1/);
@@ -254,8 +252,9 @@ describe("g15.021 application-shell specimens", () => {
     });
     const manage = groupByCaption("Rename and manage a continuation");
     const history = [...manage.querySelectorAll("button")].find(
-      (button) => button.textContent?.trim() === "History" || button.getAttribute("aria-label") === "History",
-    ) as HTMLButtonElement | undefined;
+      (button) =>
+        button.textContent?.trim() === "History" || button.getAttribute("aria-label") === "History",
+    );
     expect(history, "manage History trigger").toBeTruthy();
     await fireEventSvelte.click(history!);
 
@@ -267,7 +266,7 @@ describe("g15.021 application-shell specimens", () => {
 
     const actions = [...document.querySelectorAll("button")].find((button) =>
       /^(Fork actions|Actions for )/.test(button.getAttribute("aria-label") ?? ""),
-    ) as HTMLButtonElement | undefined;
+    );
     expect(actions, "fork actions menu").toBeTruthy();
     await fireEventSvelte.click(actions!);
     const deleteItem = [...document.querySelectorAll('[role="menuitem"]')].find(
@@ -279,7 +278,7 @@ describe("g15.021 application-shell specimens", () => {
     expect(dialog, "delete confirmation dialog").toBeTruthy();
     const confirm = [...dialog!.querySelectorAll("button")].find(
       (button) => button.textContent?.trim() === "Delete",
-    ) as HTMLButtonElement | undefined;
+    );
     expect(confirm, "Delete confirmation").toBeTruthy();
     await fireEventSvelte.click(confirm!);
     expect(document.body.textContent).toMatch(/Last command: Delete /);
@@ -350,7 +349,7 @@ describe("g15.021 application-shell specimens", () => {
 
     // Reorder runs on the shared substrate now, so the keyboard route is the
     // one that needs no synthetic geometry.
-    const [firstTab] = [...dock.querySelectorAll('[role="tab"]')] as HTMLElement[];
+    const [firstTab] = [...dock.querySelectorAll('[role="tab"]')] as Array<HTMLElement>;
     firstTab.focus();
     await fireEventSvelte.keyDown(firstTab, { key: "ArrowRight", altKey: true });
     expect(tabLabels()).not.toEqual(before);
@@ -371,7 +370,9 @@ describe("g15.021 application-shell specimens", () => {
     });
     const nav = groupByCaption("Navigation and actions");
     expect(nav.textContent).not.toContain("›");
-    expect(nav.querySelectorAll('.poodle-breadcrumbs [class*="icon"], .poodle-icon, svg').length).toBeGreaterThanOrEqual(2);
+    expect(
+      nav.querySelectorAll('.poodle-breadcrumbs [class*="icon"], .poodle-icon, svg').length,
+    ).toBeGreaterThanOrEqual(2);
     cleanupSvelte();
   });
 });
@@ -389,10 +390,10 @@ async function dragBetween(source: HTMLElement, from: HTMLElement, to: HTMLEleme
   // The controller coalesces movement onto a frame; run frames inline so a
   // move and its hit test are one step.
   const realRaf = window.requestAnimationFrame;
-  window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+  window.requestAnimationFrame = (callback: FrameRequestCallback) => {
     callback(0);
     return 1;
-  }) as typeof window.requestAnimationFrame;
+  };
 
   const pointerAt = (type: string, x: number) =>
     new PointerEvent(type, {
@@ -418,9 +419,11 @@ async function dragBetween(source: HTMLElement, from: HTMLElement, to: HTMLEleme
 
 function place(region: HTMLElement, originX: number): void {
   rect(region, originX, 0, 500, 200);
-  region.querySelectorAll<HTMLElement>('[role="tab"], .poodle-tabs__item').forEach((node, index) => {
-    rect(node, originX + index * 60, 20, 60, 30);
-  });
+  region
+    .querySelectorAll<HTMLElement>('[role="tab"], .poodle-tabs__item')
+    .forEach((node, index) => {
+      rect(node, originX + index * 60, 20, 60, 30);
+    });
 }
 
 function rect(element: HTMLElement, x: number, y: number, width: number, height: number): void {

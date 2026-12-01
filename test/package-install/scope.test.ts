@@ -22,7 +22,7 @@ import {
   resolveCertificationHead,
 } from "./scope";
 
-const plantRoots: string[] = [];
+const plantRoots: Array<string> = [];
 
 afterAll(() => {
   for (const root of plantRoots) {
@@ -30,7 +30,7 @@ afterAll(() => {
   }
 });
 
-async function runGit(root: string, args: string[]): Promise<string> {
+async function runGit(root: string, args: Array<string>): Promise<string> {
   const child = Bun.spawn(["git", "-C", root, ...args], {
     stdout: "pipe",
     stderr: "pipe",
@@ -59,10 +59,7 @@ async function writeFiles(root: string, files: Record<string, string>): Promise<
 async function commitAll(root: string, message: string): Promise<string> {
   await runGit(root, ["add", "--all"]);
   await runGit(root, ["commit", "--quiet", "-m", message]);
-  return requireExactCommit(
-    (await runGit(root, ["rev-parse", "HEAD"])).trim(),
-    "plant commit",
-  );
+  return requireExactCommit((await runGit(root, ["rev-parse", "HEAD"])).trim(), "plant commit");
 }
 
 async function initPlant(): Promise<string> {
@@ -202,12 +199,8 @@ describe("installed-package scope routing", () => {
     expect(readInstalledScopeMode(undefined)).toBe("ordinary");
     expect(readInstalledScopeMode("ordinary")).toBe("ordinary");
     expect(readInstalledScopeMode("strict")).toBe("strict");
-    expect(readInstalledScopeMode(G16_054_CANDIDATE_SCOPE_MODE)).toBe(
-      G16_054_CANDIDATE_SCOPE_MODE,
-    );
-    expect(readInstalledScopeMode(G18_006_CANDIDATE_SCOPE_MODE)).toBe(
-      G18_006_CANDIDATE_SCOPE_MODE,
-    );
+    expect(readInstalledScopeMode(G16_054_CANDIDATE_SCOPE_MODE)).toBe(G16_054_CANDIDATE_SCOPE_MODE);
+    expect(readInstalledScopeMode(G18_006_CANDIDATE_SCOPE_MODE)).toBe(G18_006_CANDIDATE_SCOPE_MODE);
     expect(emitsCertificationReceipt("ordinary")).toBe(false);
     expect(emitsCertificationReceipt("strict")).toBe(true);
     expect(emitsCertificationReceipt(G16_054_CANDIDATE_SCOPE_MODE)).toBe(true);
@@ -324,7 +317,8 @@ describe("installed-package scope routing", () => {
         "## [Unreleased]\n\n- A real unreleased entry.\n",
       ),
       removedRelease: ordinaryChangelogAfter.replace(
-        /\n## \[0\.2\.2\][\s\S]*?(?=\n## \[0\.2\.0\])/, "",
+        /\n## \[0\.2\.2\][\s\S]*?(?=\n## \[0\.2\.0\])/,
+        "",
       ),
     };
     for (const [kind, changelog] of Object.entries(plants)) {
@@ -361,10 +355,11 @@ describe("installed-package scope routing", () => {
 
   test("ordinary dependency feature and lock refresh is not a version surface", async () => {
     const { root, base, head } = await plantOrdinaryCargoRange({
-      [ORDINARY_CARGO_MANIFEST]: ordinaryCargoManifestBase.replace(
-        'tinyvec = "1.12.0"',
-        'tinyvec = { version = "1.13.0", features = ["std"] }',
-      ) + "\n",
+      [ORDINARY_CARGO_MANIFEST]:
+        ordinaryCargoManifestBase.replace(
+          'tinyvec = "1.12.0"',
+          'tinyvec = { version = "1.13.0", features = ["std"] }',
+        ) + "\n",
       [ORDINARY_CARGO_LOCK]: ordinaryCargoLockBase.replaceAll("1.12.0", "1.13.0") + "\n",
     });
     const proof = await assertInstalledScope(root, base, head, "ordinary");
@@ -375,10 +370,8 @@ describe("installed-package scope routing", () => {
 
   test("ordinary [package] version mutation stays a version surface", async () => {
     const { root, base, head } = await plantOrdinaryCargoRange({
-      [ORDINARY_CARGO_MANIFEST]: ordinaryCargoManifestBase.replace(
-        'version = "0.2.3"',
-        'version = "0.3.0"',
-      ) + "\n",
+      [ORDINARY_CARGO_MANIFEST]:
+        ordinaryCargoManifestBase.replace('version = "0.2.3"', 'version = "0.3.0"') + "\n",
     });
     await expect(assertInstalledScope(root, base, head, "ordinary")).rejects.toThrow(
       `certification scope rejected forbidden version surface: ${ORDINARY_CARGO_MANIFEST}`,
@@ -416,10 +409,11 @@ describe("installed-package scope routing", () => {
 
   test("ordinary inline dependency version is classified by owning section", async () => {
     const { root, base, head } = await plantOrdinaryCargoRange({
-      [ORDINARY_CARGO_MANIFEST]: ordinaryCargoManifestBase.replace(
-        'poodle-ir = { version = "0.2.3", path = "../../contracts/ir" }',
-        'poodle-ir = { version = "0.3.0", features = ["std"], path = "../../contracts/ir" }',
-      ) + "\n",
+      [ORDINARY_CARGO_MANIFEST]:
+        ordinaryCargoManifestBase.replace(
+          'poodle-ir = { version = "0.2.3", path = "../../contracts/ir" }',
+          'poodle-ir = { version = "0.3.0", features = ["std"], path = "../../contracts/ir" }',
+        ) + "\n",
     });
     const proof = await assertInstalledScope(root, base, head, "ordinary");
     expect(proof.changedPaths).toEqual([ORDINARY_CARGO_MANIFEST]);
@@ -557,7 +551,9 @@ describe("installed-package scope routing", () => {
       const withPrivate = JSON.parse(ordinaryJsManifestBase) as Record<string, unknown>;
       withPrivate["private"] = true;
       withPrivate["publishConfig"] = { access: "restricted" };
-      await writeFiles(root, { [ORDINARY_JS_MANIFEST]: `${JSON.stringify(withPrivate, null, 2)}\n` });
+      await writeFiles(root, {
+        [ORDINARY_JS_MANIFEST]: `${JSON.stringify(withPrivate, null, 2)}\n`,
+      });
       const base = await commitAll(root, `ordinary js ${kind} base`);
       const mutated = JSON.parse(JSON.stringify(withPrivate)) as Record<string, unknown>;
       mutate(mutated);
@@ -592,7 +588,9 @@ describe("installed-package scope routing", () => {
     const unparsableBase = await commitAll(root, "ordinary js parsable base");
     await writeFiles(root, { [ORDINARY_JS_MANIFEST]: "planted\n" });
     const unparsable = await commitAll(root, "ordinary js unparsable");
-    await expect(assertInstalledScope(root, unparsableBase, unparsable, "ordinary")).rejects.toThrow(
+    await expect(
+      assertInstalledScope(root, unparsableBase, unparsable, "ordinary"),
+    ).rejects.toThrow(
       `certification scope rejected forbidden version surface: ${ORDINARY_JS_MANIFEST}`,
     );
   });
@@ -612,10 +610,11 @@ describe("installed-package scope routing", () => {
 
   test("strict still path-rejects a Cargo dependency-only edit", async () => {
     const { root, base, head } = await plantOrdinaryCargoRange({
-      [ORDINARY_CARGO_MANIFEST]: ordinaryCargoManifestBase.replace(
-        'tinyvec = "1.12.0"',
-        'tinyvec = { version = "1.13.0", features = ["std"] }',
-      ) + "\n",
+      [ORDINARY_CARGO_MANIFEST]:
+        ordinaryCargoManifestBase.replace(
+          'tinyvec = "1.12.0"',
+          'tinyvec = { version = "1.13.0", features = ["std"] }',
+        ) + "\n",
     });
     await expect(assertCertificationScope(root, base, head, "strict")).rejects.toThrow(
       `certification scope rejected forbidden version surface: ${ORDINARY_CARGO_MANIFEST}`,
@@ -829,9 +828,7 @@ async function plantClosedCandidate(plant: ClosedCandidatePlant = {}): Promise<{
   plant.mutateCandidate?.(candidateFiles);
   await writeFiles(root, candidateFiles);
   const frozen = await commitAll(root, "closed candidate frozen release inputs");
-  const recorded = plant.evidenceSourceCommit
-    ? plant.evidenceSourceCommit(frozen, base)
-    : frozen;
+  const recorded = plant.evidenceSourceCommit ? plant.evidenceSourceCommit(frozen, base) : frozen;
   await writeFiles(root, {
     [CLOSED_CANDIDATE_EVIDENCE]: `${JSON.stringify(
       {
@@ -843,7 +840,9 @@ async function plantClosedCandidate(plant: ClosedCandidatePlant = {}): Promise<{
     )}\n`,
   });
   const evidenceHead = await commitAll(root, "closed candidate evidence");
-  if (!plant.afterEvidence) return { root, base, frozen, head: evidenceHead };
+  if (!plant.afterEvidence) {
+    return { root, base, frozen, head: evidenceHead };
+  }
   await writeFiles(root, plant.afterEvidence);
   const head = await commitAll(root, "closed candidate extra");
   return { root, base, frozen, head };
@@ -859,12 +858,7 @@ describe("closed 0.4.0 candidate scope admission", () => {
 
   test("explicit g18.006 mode certifies the same closed candidate", async () => {
     const { root, base, head } = await plantClosedCandidate();
-    const proof = await assertCertificationScope(
-      root,
-      base,
-      head,
-      G18_006_CANDIDATE_SCOPE_MODE,
-    );
+    const proof = await assertCertificationScope(root, base, head, G18_006_CANDIDATE_SCOPE_MODE);
     expect(proof.mode).toBe(G18_006_CANDIDATE_SCOPE_MODE);
     expect(emitsCertificationReceipt(proof.mode)).toBe(true);
   });
@@ -907,12 +901,7 @@ describe("closed 0.4.0 candidate scope admission", () => {
 
   test("closed candidate scope requires the exact root version-only transition", async () => {
     const { root, base, head } = await plantClosedCandidate();
-    const proof = await assertCertificationScope(
-      root,
-      base,
-      head,
-      G18_006_CANDIDATE_SCOPE_MODE,
-    );
+    const proof = await assertCertificationScope(root, base, head, G18_006_CANDIDATE_SCOPE_MODE);
     expect(proof.changedPaths).toContain("package.json");
 
     const unchanged = await plantClosedCandidate({
@@ -930,9 +919,7 @@ describe("closed 0.4.0 candidate scope admission", () => {
         unchanged.head,
         G18_006_CANDIDATE_SCOPE_MODE,
       ),
-    ).rejects.toThrow(
-      /requires the complete 0\.4\.0 release-input set; missing: .*package\.json/,
-    );
+    ).rejects.toThrow(/requires the complete 0\.4\.0 release-input set; missing: .*package\.json/);
 
     const wrongVersion = await plantClosedCandidate({
       mutateCandidate: (files) => {
@@ -1032,18 +1019,16 @@ describe("closed 0.4.0 candidate scope admission", () => {
   });
 
   test("closed candidate scope rejects stale or arbitrary internal JS dependencies", async () => {
-    const mutateDependency = (
-      manifestPath: string,
-      specifier: string | null,
-    ) => (files: Record<string, string>) => {
-      const manifest = JSON.parse(files[manifestPath] as string);
-      if (specifier === null) {
-        delete manifest.dependencies["@inflatable-cookie/poodle-core"];
-      } else {
-        manifest.dependencies["@inflatable-cookie/poodle-core"] = specifier;
-      }
-      files[manifestPath] = `${JSON.stringify(manifest, null, 2)}\n`;
-    };
+    const mutateDependency =
+      (manifestPath: string, specifier: string | null) => (files: Record<string, string>) => {
+        const manifest = JSON.parse(files[manifestPath] as string);
+        if (specifier === null) {
+          delete manifest.dependencies["@inflatable-cookie/poodle-core"];
+        } else {
+          manifest.dependencies["@inflatable-cookie/poodle-core"] = specifier;
+        }
+        files[manifestPath] = `${JSON.stringify(manifest, null, 2)}\n`;
+      };
     const plants = {
       stale: mutateDependency("packages/svelte/components/package.json", "0.3.0"),
       arbitrary: mutateDependency("packages/react/components/package.json", "^0.4.0"),
@@ -1078,7 +1063,8 @@ describe("closed 0.4.0 candidate scope admission", () => {
   test("closed candidate scope validates duplicate-section Cargo requirements independently", async () => {
     const tokensPath = "packages/contracts/tokens/Cargo.toml";
     const appendDevRequirement = (version: string) => (files: Record<string, string>) => {
-      files[tokensPath] = `${files[tokensPath] as string}[dev-dependencies]\npoodle-ir = { version = "${version}", path = "../../contracts/ir" }\n`;
+      files[tokensPath] =
+        `${files[tokensPath] as string}[dev-dependencies]\npoodle-ir = { version = "${version}", path = "../../contracts/ir" }\n`;
     };
     const { root, base, head } = await plantClosedCandidate({
       mutateBase: appendDevRequirement("0.3.0"),
@@ -1112,9 +1098,7 @@ describe("closed 0.4.0 candidate scope admission", () => {
     });
     await expect(
       assertCertificationScope(drift.root, drift.base, drift.head, G18_006_CANDIDATE_SCOPE_MODE),
-    ).rejects.toThrow(
-      /requires exactly one frozen 0\.4\.0 release-input commit; found 2/,
-    );
+    ).rejects.toThrow(/requires exactly one frozen 0\.4\.0 release-input commit; found 2/);
   });
 
   test("closed candidate scope rejects evidence bound to another commit", async () => {
@@ -1233,7 +1217,10 @@ describe("g18.006 in-lane receipt test repair admission", () => {
         files[TEST_REPAIR_PATH] = baseEmitter;
       },
       mutateCandidate: (files) => {
-        files[TEST_REPAIR_PATH] = baseEmitter.replace("mod receipt_lock_tests", "mod planted_tests");
+        files[TEST_REPAIR_PATH] = baseEmitter.replace(
+          "mod receipt_lock_tests",
+          "mod planted_tests",
+        );
       },
     });
     await expect(
@@ -1525,10 +1512,9 @@ describe("ordinary root manifest scope", () => {
         },
         { packageManager: plant.before },
       );
-      await expect(
-        assertInstalledScope(root, base, head, "ordinary"),
-        kind,
-      ).rejects.toThrow("forbidden packageManager surface: package.json");
+      await expect(assertInstalledScope(root, base, head, "ordinary"), kind).rejects.toThrow(
+        "forbidden packageManager surface: package.json",
+      );
     }
   });
 
@@ -1543,7 +1529,10 @@ describe("ordinary root manifest scope", () => {
   });
 
   test("a root field outside devDependencies is rejected by name", async () => {
-    const plants: Record<string, { field: string; mutate: (manifest: Record<string, unknown>) => void }> = {
+    const plants: Record<
+      string,
+      { field: string; mutate: (manifest: Record<string, unknown>) => void }
+    > = {
       version: {
         field: "version",
         mutate: (manifest) => {
@@ -1574,10 +1563,9 @@ describe("ordinary root manifest scope", () => {
         (manifest.devDependencies as Record<string, string>).typescript = "^7.0.3";
         plant.mutate(manifest);
       });
-      await expect(
-        assertInstalledScope(root, base, head, "ordinary"),
-        kind,
-      ).rejects.toThrow(`forbidden ${plant.field} surface: package.json`);
+      await expect(assertInstalledScope(root, base, head, "ordinary"), kind).rejects.toThrow(
+        `forbidden ${plant.field} surface: package.json`,
+      );
     }
   });
 });
@@ -1647,13 +1635,22 @@ describe("setup-bun version-input admission", () => {
 
   test("only setup-bun version inputs may differ, line for line", () => {
     const pinned = workflow('bun-version: "1.3.14"');
-    expect(isSetupBunVersionOnlyChange(pinned, workflow('bun-version-file: "package.json"'))).toBe(true);
+    expect(isSetupBunVersionOnlyChange(pinned, workflow('bun-version-file: "package.json"'))).toBe(
+      true,
+    );
     expect(isSetupBunVersionOnlyChange(pinned, workflow('bun-version: "1.4.2"'))).toBe(true);
     expect(isSetupBunVersionOnlyChange(pinned, pinned)).toBe(false);
-    expect(isSetupBunVersionOnlyChange(pinned, workflow('bun-version: "1.4.2"', " --fast"))).toBe(false);
-    expect(isSetupBunVersionOnlyChange(pinned, workflow('bun-version: "1.4.2"') + "extra: line\n")).toBe(false);
+    expect(isSetupBunVersionOnlyChange(pinned, workflow('bun-version: "1.4.2"', " --fast"))).toBe(
+      false,
+    );
     expect(
-      isSetupBunVersionOnlyChange(pinned, pinned.replace("setup-bun@0c5077e5", "setup-bun@deadbeef")),
+      isSetupBunVersionOnlyChange(pinned, workflow('bun-version: "1.4.2"') + "extra: line\n"),
+    ).toBe(false);
+    expect(
+      isSetupBunVersionOnlyChange(
+        pinned,
+        pinned.replace("setup-bun@0c5077e5", "setup-bun@deadbeef"),
+      ),
     ).toBe(false);
   });
 
@@ -1667,13 +1664,17 @@ describe("setup-bun version-input admission", () => {
   }
 
   test("ordinary CI admits a workflow that only moves setup-bun to package.json", async () => {
-    const { root, base, head } = await plantWorkflowRange(workflow('bun-version-file: "package.json"'));
+    const { root, base, head } = await plantWorkflowRange(
+      workflow('bun-version-file: "package.json"'),
+    );
     const proof = await assertInstalledScope(root, base, head, "ordinary");
     expect(proof.changedPaths).toContain(".github/workflows/ci-web.yml");
   });
 
   test("any other workflow line change still needs an approved lane", async () => {
-    const { root, base, head } = await plantWorkflowRange(workflow('bun-version-file: "package.json"', " --fast"));
+    const { root, base, head } = await plantWorkflowRange(
+      workflow('bun-version-file: "package.json"', " --fast"),
+    );
     await expect(assertInstalledScope(root, base, head, "ordinary")).rejects.toThrow(
       /\.github\/workflows\/ci-web\.yml: workflow surfaces require an approved lane/,
     );

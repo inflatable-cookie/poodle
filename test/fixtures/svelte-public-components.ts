@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const repoRoot = join(import.meta.dirname, "../..");
 
 /** Package barrels that re-export public Svelte components. */
 export const SVELTE_PUBLIC_BARRELS = [
@@ -33,31 +33,41 @@ export function parseSveltePublicComponentExports(source: string): Map<string, s
 
   const exports = new Map<string, string>();
   const add = (name: string, file: string) => {
-    if (!exports.has(name)) exports.set(name, file);
+    if (!exports.has(name)) {
+      exports.set(name, file);
+    }
   };
 
-  for (const match of source.matchAll(
-    /export\s*\{([^}]*)\}\s*from\s*"\.\/([^"\n]+\.svelte)"/g,
-  )) {
+  for (const match of source.matchAll(/export\s*\{([^}]*)\}\s*from\s*"\.\/([^"\n]+\.svelte)"/g)) {
     const file = match[2].replace(/\.svelte$/, "");
     for (const raw of match[1].split(",")) {
       const specifier = raw.trim();
-      if (!specifier || specifier.startsWith("type ")) continue;
+      if (!specifier || specifier.startsWith("type ")) {
+        continue;
+      }
       const alias = specifier.match(/^(?:default|[A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
-      if (alias) add(alias[1], file);
-      else if (specifier === "default") add(file, file);
-      else add(specifier, file);
+      if (alias) {
+        add(alias[1], file);
+      } else if (specifier === "default") {
+        add(file, file);
+      } else {
+        add(specifier, file);
+      }
     }
   }
 
   for (const match of source.matchAll(/export\s*\{([^}]*)\}\s*;/g)) {
     for (const raw of match[1].split(",")) {
       const specifier = raw.trim();
-      if (!specifier || specifier.startsWith("type ")) continue;
+      if (!specifier || specifier.startsWith("type ")) {
+        continue;
+      }
       const alias = specifier.match(/^[A-Za-z_$][\w$]*\s+as\s+([A-Za-z_$][\w$]*)$/);
       const local = alias ? specifier.slice(0, specifier.indexOf(" as")) : specifier;
       const file = imported.get(local);
-      if (file !== undefined) add(alias ? alias[1] : local, file);
+      if (file !== undefined) {
+        add(alias ? alias[1] : local, file);
+      }
     }
   }
 
@@ -72,7 +82,9 @@ export function parseSveltePublicComponentExports(source: string): Map<string, s
 export function sveltePublicComponentSources(root = repoRoot): Set<string> {
   const sources = new Set<string>();
   for (const barrel of SVELTE_PUBLIC_BARRELS) {
-    for (const file of parseSveltePublicComponentExports(readFileSync(join(root, barrel), "utf8")).values()) {
+    for (const file of parseSveltePublicComponentExports(
+      readFileSync(join(root, barrel), "utf8"),
+    ).values()) {
       sources.add(file);
     }
   }
@@ -88,6 +100,15 @@ export function selectPublicSvelteEntries<T>(
   publicSources: Set<string>,
 ): Array<[string, T]> {
   return Object.entries(modules)
-    .map(([file, mod]) => [file.split("/").pop()!.replace(/\.svelte$/, ""), mod] as [string, T])
+    .map(
+      ([file, mod]) =>
+        [
+          file
+            .split("/")
+            .pop()!
+            .replace(/\.svelte$/, ""),
+          mod,
+        ] as [string, T],
+    )
     .filter(([name]) => publicSources.has(name));
 }

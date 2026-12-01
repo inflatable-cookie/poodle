@@ -1,4 +1,5 @@
-import { chromium, type BrowserContext } from "playwright";
+import { chromium } from "playwright";
+import type { BrowserContext } from "playwright";
 
 import { pinPage, specimenUrl } from "./capture";
 import { SMOKE_AXES } from "./config";
@@ -30,13 +31,29 @@ type Case = {
   surface: string;
 };
 
-const CASES: Case[] = [
-  { slug: "model-picker", trigger: ".poodle-model-picker__trigger", surface: ".poodle-model-picker__surface" },
-  { slug: "ref-select", trigger: ".poodle-ref-select__trigger", surface: ".poodle-ref-select__surface" },
-  { slug: "select", trigger: ".poodle-select--custom .poodle-select__trigger-area", surface: ".poodle-select__listbox" },
+const CASES: Array<Case> = [
+  {
+    slug: "model-picker",
+    trigger: ".poodle-model-picker__trigger",
+    surface: ".poodle-model-picker__surface",
+  },
+  {
+    slug: "ref-select",
+    trigger: ".poodle-ref-select__trigger",
+    surface: ".poodle-ref-select__surface",
+  },
+  {
+    slug: "select",
+    trigger: ".poodle-select--custom .poodle-select__trigger-area",
+    surface: ".poodle-select__listbox",
+  },
   { slug: "popover", trigger: ".poodle-popover__trigger", surface: ".poodle-popover__surface" },
   { slug: "order-by", trigger: ".poodle-order-by__trigger", surface: ".poodle-order-by__surface" },
-  { slug: "date-picker", trigger: ".poodle-date-picker__trigger", surface: ".poodle-date-picker__surface" },
+  {
+    slug: "date-picker",
+    trigger: ".poodle-date-picker__trigger",
+    surface: ".poodle-date-picker__surface",
+  },
 ];
 
 /** Wrap the specimen in a clipping, transformed, low-z-index ancestor. */
@@ -75,11 +92,16 @@ const HOSTILE_ANCESTOR = `
 let failures = 0;
 
 function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) failures += 1;
+  if (!ok) {
+    failures += 1;
+  }
   console.log(`${ok ? "  ok  " : "  FAIL"}  ${label}${detail ? `  — ${detail}` : ""}`);
 }
 
-async function run(context: BrowserContext, urls: Awaited<ReturnType<typeof startPreviews>>["urls"]): Promise<void> {
+async function run(
+  context: BrowserContext,
+  urls: Awaited<ReturnType<typeof startPreviews>>["urls"],
+): Promise<void> {
   for (const framework of ["svelte", "react"] as const) {
     console.log(`\n=== ${framework} ===`);
 
@@ -107,7 +129,9 @@ async function run(context: BrowserContext, urls: Awaited<ReturnType<typeof star
       const report = await page.evaluate(
         ([surfaceSel]) => {
           const el = document.querySelector(surfaceSel as string) as HTMLElement | null;
-          if (!el) return { found: false } as const;
+          if (!el) {
+            return { found: false } as const;
+          }
 
           const rect = el.getBoundingClientRect();
           const cx = rect.left + rect.width / 2;
@@ -121,7 +145,9 @@ async function run(context: BrowserContext, urls: Awaited<ReturnType<typeof star
             // The topmost painted element at the surface's centre must be the
             // surface itself (or something inside it).
             topmostIsSurface: Boolean(hit && (hit === el || el.contains(hit))),
-            hitTag: hit ? `${hit.tagName.toLowerCase()}.${(hit.className || "").toString().split(" ")[0]}` : null,
+            hitTag: hit
+              ? `${hit.tagName.toLowerCase()}.${(hit.className || "").toString().split(" ")[0]}`
+              : null,
             withinViewport:
               rect.top >= 0 &&
               rect.left >= 0 &&
@@ -153,7 +179,9 @@ async function run(context: BrowserContext, urls: Awaited<ReturnType<typeof star
         ([surfaceSel, triggerSel]) => {
           const pane = document.getElementById("hostile-pane");
           const anchor = document.querySelector(triggerSel as string);
-          if (!pane || !anchor) return "no pane";
+          if (!pane || !anchor) {
+            return "no pane";
+          }
 
           // Scroll by exactly enough to lift the anchor clear of the pane's top
           // edge. Scrolling to the end is not enough on a short specimen, where
@@ -171,13 +199,21 @@ async function run(context: BrowserContext, urls: Awaited<ReturnType<typeof star
                 return;
               }
               const style = getComputedStyle(el);
-              resolve(style.visibility !== "visible" || Number(style.opacity) === 0 ? "hidden" : "visible");
+              resolve(
+                style.visibility !== "visible" || Number(style.opacity) === 0
+                  ? "hidden"
+                  : "visible",
+              );
             });
           });
         },
         [testCase.surface, testCase.trigger],
       );
-      check(`${label}: hides when its anchor scrolls out`, hidden === "hidden" || hidden === "gone", String(hidden));
+      check(
+        `${label}: hides when its anchor scrolls out`,
+        hidden === "hidden" || hidden === "gone",
+        String(hidden),
+      );
 
       await page.close();
     }

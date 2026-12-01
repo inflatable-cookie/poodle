@@ -10,14 +10,7 @@
 
 import type { Page } from "playwright";
 
-import {
-  check,
-  finish,
-  selectedEngines,
-  settle,
-  withBrowser,
-  withFixture,
-} from "../browser-probe";
+import { check, finish, selectedEngines, settle, withBrowser, withFixture } from "../browser-probe";
 
 const engines = selectedEngines();
 
@@ -59,11 +52,17 @@ async function readRing(page: Page, framework: "svelte" | "react"): Promise<Ring
 }
 
 /** Dispatch a Mod-chord keydown on the editing surface (platform-correct Mod). */
-async function pressModChord(page: Page, framework: "svelte" | "react", key: string): Promise<void> {
+async function pressModChord(
+  page: Page,
+  framework: "svelte" | "react",
+  key: string,
+): Promise<void> {
   await page.evaluate(
     ([fw, chordKey]) => {
       const surface = document.querySelector(`[data-framework="${fw}"] .cm-content`);
-      if (!(surface instanceof HTMLElement)) throw new Error("missing editing surface");
+      if (!(surface instanceof HTMLElement)) {
+        throw new Error("missing editing surface");
+      }
       surface.dispatchEvent(
         new KeyboardEvent("keydown", {
           bubbles: true,
@@ -78,7 +77,11 @@ async function pressModChord(page: Page, framework: "svelte" | "react", key: str
   );
 }
 
-async function runFramework(page: Page, framework: "svelte" | "react", browserName: string): Promise<void> {
+async function runFramework(
+  page: Page,
+  framework: "svelte" | "react",
+  browserName: string,
+): Promise<void> {
   const section = `[data-framework="${framework}"]`;
   const before = page.locator(`${section} [data-before]`);
   const content = page.locator(`${section} .cm-content`);
@@ -177,11 +180,17 @@ async function runFramework(page: Page, framework: "svelte" | "react", browserNa
   console.log(`  evidence  ${browserName} ${framework} copyLineDown  ${formatRing(lineCopy)}`);
   const copiedDoc = await page.evaluate((fw) => {
     const surface = document.querySelector(`[data-framework="${fw}"] .cm-content`);
-    if (!(surface instanceof HTMLElement)) return null;
-    return [...surface.querySelectorAll(".cm-line")].map((line) => line.textContent ?? "").join("\n");
+    if (!(surface instanceof HTMLElement)) {
+      return null;
+    }
+    return [...surface.querySelectorAll(".cm-line")]
+      .map((line) => line.textContent ?? "")
+      .join("\n");
   }, framework);
   const lineCopied = copiedDoc === "const answer = 42;xy\nconst answer = 42;xy";
-  console.log(`  evidence  ${browserName} ${framework} copyLineDown doc  ${JSON.stringify(copiedDoc)}`);
+  console.log(
+    `  evidence  ${browserName} ${framework} copyLineDown doc  ${JSON.stringify(copiedDoc)}`,
+  );
   check(`${browserName} ${framework} copyLineDown duplicates the document line`, lineCopied);
   check(
     `${browserName} ${framework} a committed line command dismisses the treatment`,
@@ -193,7 +202,11 @@ async function runFramework(page: Page, framework: "svelte" | "react", browserNa
   await before.click();
   await settle(page, 200);
   const exited = await readRing(page, framework);
-  check(`${browserName} ${framework} exit resets the local state`, disarmed(exited), formatRing(exited));
+  check(
+    `${browserName} ${framework} exit resets the local state`,
+    disarmed(exited),
+    formatRing(exited),
+  );
   await page.keyboard.press("Tab");
   await settle(page, 200);
   const reentry = await readRing(page, framework);
@@ -222,11 +235,19 @@ async function runFramework(page: Page, framework: "svelte" | "react", browserNa
   await page.keyboard.press("Tab");
   await settle(page, 200);
   const rearmed = await readRing(page, framework);
-  check(`${browserName} ${framework} keyboard re-entry re-arms after pointer press`, armed(rearmed), formatRing(rearmed));
+  check(
+    `${browserName} ${framework} keyboard re-entry re-arms after pointer press`,
+    armed(rearmed),
+    formatRing(rearmed),
+  );
   await page.keyboard.press("q");
   await settle(page, 200);
   const dismissedAgain = await readRing(page, framework);
-  check(`${browserName} ${framework} typing after re-entry dismisses again`, disarmed(dismissedAgain), formatRing(dismissedAgain));
+  check(
+    `${browserName} ${framework} typing after re-entry dismisses again`,
+    disarmed(dismissedAgain),
+    formatRing(dismissedAgain),
+  );
 }
 
 await withFixture(import.meta.url, async (origin) => {

@@ -69,7 +69,10 @@ describe("svelte public component sources", () => {
     for (const barrel of ["markdown.ts", "rich-text.ts", "editor.ts", "drag-drop.ts"]) {
       writeFileSync(join(root, "packages/svelte/components/src", barrel), "");
     }
-    writeFileSync(join(root, "packages/svelte/components/src/PlantedInternal.svelte"), "<div></div>\n");
+    writeFileSync(
+      join(root, "packages/svelte/components/src/PlantedInternal.svelte"),
+      "<div></div>\n",
+    );
     const sources = sveltePublicComponentSources(root);
     expect(sources.has("Button")).toBe(true);
     expect(sources.has("PlantedInternal")).toBe(false);

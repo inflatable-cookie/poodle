@@ -30,9 +30,8 @@ import {
   snapshotPath,
   SVELTE_RUN_RECORD,
   A1_SVELTE_RUNTIME,
-  type A1Scenario,
-  type SnapshotFile,
 } from "./contract";
+import type { A1Scenario, SnapshotFile } from "./contract";
 import { extractSnapshotNodes, replayActions, settle } from "./extract";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -42,7 +41,7 @@ const write = process.env.POODLE_NUCLEUS_A11Y_WRITE === "1";
 /// which renders the same text as a node.
 function fixtureProps(scenario: A1Scenario): Record<string, unknown> {
   if (scenario.component === "ToastHost") {
-    const toasts = writable((scenario.props.toasts ?? []) as never[]);
+    const toasts = writable((scenario.props.toasts ?? []) as Array<never>);
     return { ...scenario.props, store: { toasts, dismiss: () => {} } };
   }
   const panelText = scenario.fixtures?.panel_text;
@@ -54,14 +53,16 @@ function fixtureProps(scenario: A1Scenario): Record<string, unknown> {
     const probeLabel = typeof probe?.label === "string" ? probe.label : undefined;
     props.children = panelText.includes("{value}")
       ? createRawSnippet((value?: () => string) => ({
-          render: () => probeRole
-            ? `<span role="${probeRole}" aria-label="${probeLabel ?? ""}">${panelText.replace("{value}", value?.() ?? "")}</span>`
-            : `<p>${panelText.replace("{value}", value?.() ?? "")}</p>`,
+          render: () =>
+            probeRole
+              ? `<span role="${probeRole}" aria-label="${probeLabel ?? ""}">${panelText.replace("{value}", value?.() ?? "")}</span>`
+              : `<p>${panelText.replace("{value}", value?.() ?? "")}</p>`,
         }))
       : createRawSnippet(() => ({
-          render: () => probeRole
-            ? `<span role="${probeRole}" aria-label="${probeLabel ?? ""}">${panelText}</span>`
-            : `<p>${panelText}</p>`,
+          render: () =>
+            probeRole
+              ? `<span role="${probeRole}" aria-label="${probeLabel ?? ""}">${panelText}</span>`
+              : `<p>${panelText}</p>`,
         }));
   }
   if (typeof triggerText === "string") {
@@ -81,26 +82,37 @@ describe("g16.111 Nucleus A1 Svelte accessibility snapshots", () => {
   it("pairs every scenario with both Svelte and GPUI snapshots", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
-      expect(existsSync(path.join(root, snapshotPath(row, "svelte"))), `${snapshotPath(row, "svelte")} is missing`).toBe(true);
-      expect(existsSync(path.join(root, snapshotPath(row, "gpui"))), `${snapshotPath(row, "gpui")} is missing`).toBe(true);
+      expect(
+        existsSync(path.join(root, snapshotPath(row, "svelte"))),
+        `${snapshotPath(row, "svelte")} is missing`,
+      ).toBe(true);
+      expect(
+        existsSync(path.join(root, snapshotPath(row, "gpui"))),
+        `${snapshotPath(row, "gpui")} is missing`,
+      ).toBe(true);
     }
   });
 
   for (const row of rows) {
     it(`${row}: the executed Svelte projection is the committed snapshot`, async () => {
       const loaded = readScenario(root, row);
-      const Component = ({ AgentPlan, AgentTranscript, ...components } as Record<string, unknown>)[loaded.scenario.component];
+      const Component = ({ AgentPlan, AgentTranscript, ...components } as Record<string, unknown>)[
+        loaded.scenario.component
+      ];
       expect(Component, `${loaded.scenario.component} is a public Svelte export`).toBeDefined();
 
-      const props = loaded.scenario.component === "ToastHost"
-        ? fixtureProps(loaded.scenario)
-        : { ...loaded.scenario.props, ...fixtureProps(loaded.scenario) };
+      const props =
+        loaded.scenario.component === "ToastHost"
+          ? fixtureProps(loaded.scenario)
+          : { ...loaded.scenario.props, ...fixtureProps(loaded.scenario) };
       const view = render(Component as never, { props });
       await settle();
       let currentProps = props;
       await replayActions(loaded.scenario.actions, async ({ item }) => {
         if (loaded.scenario.component !== "AgentTranscript" || !Array.isArray(currentProps.items)) {
-          throw new Error("programmatic_append is only supported by the AgentTranscript host fixture");
+          throw new Error(
+            "programmatic_append is only supported by the AgentTranscript host fixture",
+          );
         }
         currentProps = { ...currentProps, items: [...currentProps.items, item] };
         await view.rerender(currentProps);
@@ -124,15 +136,23 @@ describe("g16.111 Nucleus A1 Svelte accessibility snapshots", () => {
       if (write) {
         writeFileSync(committedPath, serializeSnapshot(file));
       } else {
-        expect(existsSync(committedPath), `${snapshotPath(row, "svelte")} is missing; run with POODLE_NUCLEUS_A11Y_WRITE=1`).toBe(true);
+        expect(
+          existsSync(committedPath),
+          `${snapshotPath(row, "svelte")} is missing; run with POODLE_NUCLEUS_A11Y_WRITE=1`,
+        ).toBe(true);
         expect(JSON.parse(readFileSync(committedPath, "utf8"))).toEqual(file);
       }
 
       const gpuiPath = path.join(root, snapshotPath(row, "gpui"));
       if (existsSync(gpuiPath)) {
         const gpui = JSON.parse(readFileSync(gpuiPath, "utf8")) as SnapshotFile;
-        expect(gpui.scenario_sha256, `${snapshotPath(row, "gpui")} ran against a different scenario file`).toBe(loaded.sha256);
-        expect(diffSnapshotNodes(gpui.nodes, file.nodes, loaded.scenario.roleRemaps ?? [])).toEqual([]);
+        expect(
+          gpui.scenario_sha256,
+          `${snapshotPath(row, "gpui")} ran against a different scenario file`,
+        ).toBe(loaded.sha256);
+        expect(diffSnapshotNodes(gpui.nodes, file.nodes, loaded.scenario.roleRemaps ?? [])).toEqual(
+          [],
+        );
       }
     });
   }

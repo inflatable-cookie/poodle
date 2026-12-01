@@ -16,10 +16,7 @@
 // A violation names the specific rule. Historical `g16.054`/`g18.006` modes in
 // `scope.ts` are retained as evidence and are not consulted here.
 
-import {
-  SVELTE_SMOKE_LOCK_PATH,
-  updateSmokeLockText,
-} from "../../scripts/release-versioning";
+import { SVELTE_SMOKE_LOCK_PATH, updateSmokeLockText } from "../../scripts/release-versioning";
 import {
   assertInstalledScope,
   assertCandidateCargoLockHonesty,
@@ -38,9 +35,8 @@ import {
   requireExactCommit,
   runCapture,
   sortedUnique,
-  type InstalledScopeMode,
-  type InstalledScopeProof,
 } from "./scope";
+import type { InstalledScopeMode, InstalledScopeProof } from "./scope";
 
 export const WEB_CANDIDATE_MODE = "web-candidate" as const;
 export const WEB_CANDIDATE_MODE_ENV = "POODLE_WEB_CANDIDATE_MODE";
@@ -88,9 +84,9 @@ export type WebCandidateProof = {
   targetVersion: string;
   releaseNotePath: string;
   frozenReleaseInputCommit: string;
-  changedPaths: readonly string[];
-  releaseInputPaths: readonly string[];
-  evidencePaths: readonly string[];
+  changedPaths: ReadonlyArray<string>;
+  releaseInputPaths: ReadonlyArray<string>;
+  evidencePaths: ReadonlyArray<string>;
 };
 
 function isWebSemver(value: string): boolean {
@@ -101,7 +97,9 @@ function compareWebVersions(left: string, right: string): number {
   const leftMatch = WEB_SEMVER.exec(left)!;
   const rightMatch = WEB_SEMVER.exec(right)!;
   const minor = Number(leftMatch[1]) - Number(rightMatch[1]);
-  if (minor !== 0) return minor;
+  if (minor !== 0) {
+    return minor;
+  }
   return Number(leftMatch[2]) - Number(rightMatch[2]);
 }
 
@@ -111,7 +109,9 @@ async function readManifestVersion(
   path: string,
 ): Promise<string> {
   const text = await gitShowFile(checkoutRoot, commit, path);
-  if (text === null) throw new Error(`web candidate requires ${path} at ${commit}`);
+  if (text === null) {
+    throw new Error(`web candidate requires ${path} at ${commit}`);
+  }
   const manifest = JSON.parse(text) as Record<string, unknown>;
   if (typeof manifest.version !== "string") {
     throw new Error(`web candidate requires a version field in ${path}`);
@@ -123,7 +123,7 @@ async function readManifestVersion(
 export function webCandidateReleaseInputPaths(
   _checkoutRoot: string,
   targetVersion: string,
-): string[] {
+): Array<string> {
   return sortedUnique([
     CHANGELOG_PATH,
     BUN_LOCK_PATH,
@@ -177,12 +177,12 @@ export function isWebCandidateEvidencePath(path: string): boolean {
 
 export function isWebCandidateReleaseInputPath(
   path: string,
-  releaseInputPaths: readonly string[],
+  releaseInputPaths: ReadonlyArray<string>,
 ): boolean {
   return releaseInputPaths.includes(path);
 }
 
-const MANIFEST_LEAF_ALLOWLIST: Record<string, readonly string[]> = {
+const MANIFEST_LEAF_ALLOWLIST: Record<string, ReadonlyArray<string>> = {
   "package.json": ["version"],
   "packages/core/package.json": ["version"],
   "packages/svelte/components/package.json": [
@@ -204,7 +204,7 @@ async function assertJsLockstep(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  changedPaths: string[],
+  changedPaths: Array<string>,
   { sourceVersion, targetVersion }: WebCandidateVersions,
 ): Promise<void> {
   for (const path of WEB_CANDIDATE_JS_MANIFEST_PATHS) {
@@ -279,10 +279,9 @@ async function assertBunLock(
   }
   for (const path of RELEASED_JS_MANIFEST_PATHS) {
     const workspace = path.replace(/\/package\.json$/, "");
-    const name = JSON.parse((await gitShowFile(checkoutRoot, sourceCommit, path))!)
-      .name as string;
+    const name = JSON.parse((await gitShowFile(checkoutRoot, sourceCommit, path))!).name as string;
     const block = new RegExp(
-      `"${workspace.replaceAll(".", "\\.")}":\\s*\\{[^}]*"name":\\s*"${name.replaceAll(".", "\\.")}"[^}]*"version":\\s*"${targetVersion.replaceAll(".", "\\.")}"`,
+      `"${workspace.replaceAll(".", String.raw`\.`)}":\\s*\\{[^}]*"name":\\s*"${name.replaceAll(".", String.raw`\.`)}"[^}]*"version":\\s*"${targetVersion.replaceAll(".", String.raw`\.`)}"`,
     );
     if (!block.test(after)) {
       throw new Error(
@@ -304,7 +303,10 @@ async function assertBunLock(
         `web candidate rejected exact ${name} dependency specifier ${targetVersion} in ${BUN_LOCK_PATH}`,
       );
     }
-    if (name === "@inflatable-cookie/poodle-core" && !after.includes(`"${name}": "${targetRange}"`)) {
+    if (
+      name === "@inflatable-cookie/poodle-core" &&
+      !after.includes(`"${name}": "${targetRange}"`)
+    ) {
       throw new Error(
         `web candidate requires ${BUN_LOCK_PATH} to declare ${name} as ${targetRange}`,
       );
@@ -346,12 +348,16 @@ async function assertReleaseNotes(
   { targetVersion }: WebCandidateVersions,
 ): Promise<void> {
   const changelog = await gitShowFile(checkoutRoot, sourceCommit, CHANGELOG_PATH);
-  if (changelog === null) throw new Error(`web candidate requires ${CHANGELOG_PATH}`);
+  if (changelog === null) {
+    throw new Error(`web candidate requires ${CHANGELOG_PATH}`);
+  }
   let inventory;
   try {
     inventory = changelogInventory(changelog);
   } catch (error) {
-    throw new Error(`web candidate rejected unparsable ${CHANGELOG_PATH}: ${String(error)}`);
+    throw new Error(`web candidate rejected unparsable ${CHANGELOG_PATH}: ${String(error)}`, {
+      cause: error,
+    });
   }
   const releaseNotePath = `docs/release-notes/${targetVersion}.md`;
   if (!inventory.releases.some(({ version }) => version === targetVersion)) {
@@ -371,8 +377,14 @@ async function assertReleaseNotes(
 
 const CHANGELOG_FRAGMENT_PATH = /^changelog\.d\/[^/]+\.md$/;
 
-async function isFragmentDeletion(checkoutRoot: string, commit: string, path: string): Promise<boolean> {
-  if (!CHANGELOG_FRAGMENT_PATH.test(path)) return false;
+async function isFragmentDeletion(
+  checkoutRoot: string,
+  commit: string,
+  path: string,
+): Promise<boolean> {
+  if (!CHANGELOG_FRAGMENT_PATH.test(path)) {
+    return false;
+  }
   const before = await gitShowFile(checkoutRoot, `${commit}^1`, path);
   const after = await gitShowFile(checkoutRoot, commit, path);
   return before !== null && after === null;
@@ -387,7 +399,7 @@ async function assertFrozenReleaseInputRange(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  releaseInputPaths: readonly string[],
+  releaseInputPaths: ReadonlyArray<string>,
 ): Promise<string> {
   const commits = (
     await runCapture(
@@ -398,16 +410,20 @@ async function assertFrozenReleaseInputRange(
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
-  const frozen: string[] = [];
+  const frozen: Array<string> = [];
   const rangePaths = new Set<string>();
-  const fragmentChanges: { commit: string; path: string }[] = [];
+  const fragmentChanges: Array<{ commit: string; path: string }> = [];
   for (const commit of commits) {
     const paths = await commitChangedPaths(checkoutRoot, commit);
     for (const path of paths) {
       rangePaths.add(path);
-      if (CHANGELOG_FRAGMENT_PATH.test(path)) fragmentChanges.push({ commit, path });
+      if (CHANGELOG_FRAGMENT_PATH.test(path)) {
+        fragmentChanges.push({ commit, path });
+      }
     }
-    if (paths.some((path) => releaseInputPaths.includes(path))) frozen.push(commit);
+    if (paths.some((path) => releaseInputPaths.includes(path))) {
+      frozen.push(commit);
+    }
   }
   if (frozen.length !== 1) {
     throw new Error(
@@ -417,13 +433,17 @@ async function assertFrozenReleaseInputRange(
   const frozenCommit = frozen[0];
   for (const { commit, path } of fragmentChanges) {
     if (commit !== frozenCommit || !(await isFragmentDeletion(checkoutRoot, commit, path))) {
-      throw new Error(`web candidate only admits fragment deletions in the frozen release-input commit: ${path}`);
+      throw new Error(
+        `web candidate only admits fragment deletions in the frozen release-input commit: ${path}`,
+      );
     }
   }
   let bound = false;
   for (const path of sortedUnique([...rangePaths].filter(isWebCandidateEvidencePath))) {
     const text = await gitShowFile(checkoutRoot, sourceCommit, path);
-    if (text === null) throw new Error(`web candidate rejected removed evidence ${path}`);
+    if (text === null) {
+      throw new Error(`web candidate rejected removed evidence ${path}`);
+    }
     for (const recorded of recordedSourceCommits(text)) {
       if (recorded !== frozenCommit) {
         throw new Error(
@@ -460,7 +480,9 @@ export async function deriveWebCandidateBase(
   const mergeBase = (
     await runCapture(["git", "merge-base", sourceCommit, integrationRef], checkoutRoot)
   ).trim();
-  if (mergeBase !== sourceCommit) return requireExactCommit(mergeBase, "required base commit");
+  if (mergeBase !== sourceCommit) {
+    return requireExactCommit(mergeBase, "required base commit");
+  }
   const targetVersion = await readManifestVersion(checkoutRoot, sourceCommit, "package.json");
   const releaseInputPaths = webCandidateReleaseInputPaths(checkoutRoot, targetVersion);
   let current = sourceCommit;
@@ -469,14 +491,20 @@ export async function deriveWebCandidateBase(
     const paths = await commitChangedPaths(checkoutRoot, current);
     const candidateOwned =
       paths.length > 0 &&
-      (await Promise.all(paths.map(async (path) =>
-        releaseInputPaths.includes(path) || isWebCandidateEvidencePath(path) ||
-        await isFragmentDeletion(checkoutRoot, current, path),
-      ))).every(Boolean);
-    if (!candidateOwned) break;
-    const parent = (
-      await runCapture(["git", "rev-parse", `${current}^1`], checkoutRoot)
-    ).trim();
+      (
+        await Promise.all(
+          paths.map(
+            async (path) =>
+              releaseInputPaths.includes(path) ||
+              isWebCandidateEvidencePath(path) ||
+              (await isFragmentDeletion(checkoutRoot, current, path)),
+          ),
+        )
+      ).every(Boolean);
+    if (!candidateOwned) {
+      break;
+    }
+    const parent = (await runCapture(["git", "rev-parse", `${current}^1`], checkoutRoot)).trim();
     current = requireExactCommit(parent, "candidate parent commit");
     walked += 1;
   }
@@ -498,11 +526,7 @@ export async function assertWebCandidateScope(
   requiredBaseCommit: string,
   sourceCommit: string,
 ): Promise<WebCandidateProof> {
-  const versions = await deriveWebCandidateVersions(
-    checkoutRoot,
-    requiredBaseCommit,
-    sourceCommit,
-  );
+  const versions = await deriveWebCandidateVersions(checkoutRoot, requiredBaseCommit, sourceCommit);
   const releaseInputPaths = webCandidateReleaseInputPaths(checkoutRoot, versions.targetVersion);
   const changedPaths = await changedPathsForCommitRange(
     checkoutRoot,
@@ -513,7 +537,10 @@ export async function assertWebCandidateScope(
     throw new Error("web candidate found no changed paths");
   }
   const outside = changedPaths.filter(
-    (path) => !releaseInputPaths.includes(path) && !isWebCandidateEvidencePath(path) && !CHANGELOG_FRAGMENT_PATH.test(path),
+    (path) =>
+      !releaseInputPaths.includes(path) &&
+      !isWebCandidateEvidencePath(path) &&
+      !CHANGELOG_FRAGMENT_PATH.test(path),
   );
   if (outside.length > 0) {
     throw new Error(
@@ -579,14 +606,11 @@ export async function assertWebPreviewScope(
   mode: InstalledScopeMode,
 ): Promise<InstalledScopeProof | WebCandidateProof> {
   try {
-    return await assertInstalledScope(
-      checkoutRoot,
-      requiredBaseCommit,
-      sourceCommit,
-      mode,
-    );
+    return await assertInstalledScope(checkoutRoot, requiredBaseCommit, sourceCommit, mode);
   } catch (ordinaryError) {
-    if (mode !== "ordinary") throw ordinaryError;
+    if (mode !== "ordinary") {
+      throw ordinaryError;
+    }
     try {
       await deriveWebCandidateVersions(checkoutRoot, requiredBaseCommit, sourceCommit);
     } catch {

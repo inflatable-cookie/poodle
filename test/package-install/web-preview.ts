@@ -26,8 +26,8 @@ import {
   FROZEN_ROSTER_NAMES_SHA256,
   buildWebPackageRoster,
   readWebPackageRoster,
-  type WebPackageRoster,
 } from "./roster";
+import type { WebPackageRoster } from "./roster";
 import {
   G16_054_CANDIDATE_SCOPE_MODE,
   G18_006_CANDIDATE_SCOPE_MODE,
@@ -44,11 +44,12 @@ import {
   readInstalledScopeMode,
   requireExactCommit,
   resolveCertificationHead,
-  type InstalledScopeMode,
 } from "./scope";
+import type { InstalledScopeMode } from "./scope";
 import { assertWebPreviewScope } from "./web-candidate";
 import { materializeCertificationCheckout } from "./clean-checkout";
-import { runTypeProof, type TypeProofCase } from "./type-proof";
+import { runTypeProof } from "./type-proof";
+import type { TypeProofCase } from "./type-proof";
 
 const repoRoot = resolve(import.meta.dir, "../..");
 // macOS tmpdir is `/var/folders/...` → `/private/var/folders/...`. tsc
@@ -66,9 +67,9 @@ const archiveOutputDir = globalThis.process.env.POODLE_WEB_PACK_INSTALL_ARCHIVE_
 type PackageManifest = {
   name: string;
   version: string;
-  files?: string[];
+  files?: Array<string>;
   exports?: unknown;
-  sideEffects?: string[];
+  sideEffects?: Array<string>;
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
   peerDependenciesMeta?: Record<string, { optional?: boolean }>;
@@ -105,13 +106,13 @@ type PackedPackage = PackageEntry & {
 
 type PackedBoundaryEvidence = {
   archiveFileCount: number;
-  requiredFiles: string[];
-  declaredExportTargets: string[];
+  requiredFiles: Array<string>;
+  declaredExportTargets: Array<string>;
   wildcardExportMatches: Record<string, number>;
 };
 
 async function run(
-  command: string[],
+  command: Array<string>,
   cwd: string,
   env?: Record<string, string>,
 ): Promise<void> {
@@ -128,7 +129,7 @@ async function run(
 }
 
 async function runCapture(
-  command: string[],
+  command: Array<string>,
   cwd: string,
   env?: Record<string, string>,
 ): Promise<string> {
@@ -144,15 +145,13 @@ async function runCapture(
     process.exited,
   ]);
   if (exitCode !== 0) {
-    throw new Error(
-      `Command failed (${exitCode}): ${command.join(" ")}\n${stderr.trim()}`,
-    );
+    throw new Error(`Command failed (${exitCode}): ${command.join(" ")}\n${stderr.trim()}`);
   }
   return stdout;
 }
 
 async function runResult(
-  command: string[],
+  command: Array<string>,
   cwd: string,
   env?: Record<string, string>,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
@@ -175,9 +174,7 @@ function portable(value: string): string {
 }
 
 async function runFromCleanCheckout(): Promise<void> {
-  const scopeMode = readInstalledScopeMode(
-    globalThis.process.env[CERTIFICATION_SCOPE_MODE_ENV],
-  );
+  const scopeMode = readInstalledScopeMode(globalThis.process.env[CERTIFICATION_SCOPE_MODE_ENV]);
   const checkedOutCommit = (await runCapture(["git", "rev-parse", "HEAD"], repoRoot)).trim();
   // g18.006 review repair: a `pull_request` checkout is GitHub's synthetic
   // merge commit, so trusting `HEAD` named a commit the branch never had and
@@ -189,9 +186,7 @@ async function runFromCleanCheckout(): Promise<void> {
   // one-commit child of that base (assertDirectCandidateSource), so evidence
   // heads and hidden prior candidate commits are rejected as candidate sources.
   const requiredBaseCommit = requireExactCommit(
-    (
-      await runCapture(["git", "merge-base", proofCommit, "origin/main"], repoRoot)
-    ).trim(),
+    (await runCapture(["git", "merge-base", proofCommit, "origin/main"], repoRoot)).trim(),
     "required base commit",
   );
   const commonGitDir = resolve(
@@ -215,23 +210,19 @@ async function runFromCleanCheckout(): Promise<void> {
       throw new Error(`clean certification checkout moved from ${proofCommit} to ${clonedCommit}`);
     }
     await run(["bun", "install", "--frozen-lockfile", "--ignore-scripts"], checkoutRoot);
-    const output = await runCapture(
-      ["bun", "test/package-install/web-preview.ts"],
-      checkoutRoot,
-      {
-        POODLE_WEB_PACK_INSTALL_INNER: "1",
-        POODLE_WEB_PACK_INSTALL_BASE_COMMIT: requiredBaseCommit,
-        [CERTIFICATION_SCOPE_MODE_ENV]: scopeMode,
-        ...(archiveCertificate
-          ? {
-              POODLE_WEB_PACK_INSTALL_ARCHIVE_CERTIFICATE: "1",
-              ...(archiveOutputDir
-                ? { POODLE_WEB_PACK_INSTALL_ARCHIVE_OUT: resolve(archiveOutputDir) }
-                : {}),
-            }
-          : {}),
-      },
-    );
+    const output = await runCapture(["bun", "test/package-install/web-preview.ts"], checkoutRoot, {
+      POODLE_WEB_PACK_INSTALL_INNER: "1",
+      POODLE_WEB_PACK_INSTALL_BASE_COMMIT: requiredBaseCommit,
+      [CERTIFICATION_SCOPE_MODE_ENV]: scopeMode,
+      ...(archiveCertificate
+        ? {
+            POODLE_WEB_PACK_INSTALL_ARCHIVE_CERTIFICATE: "1",
+            ...(archiveOutputDir
+              ? { POODLE_WEB_PACK_INSTALL_ARCHIVE_OUT: resolve(archiveOutputDir) }
+              : {}),
+          }
+        : {}),
+    });
     process.stdout.write(output);
   } finally {
     rmSync(checkoutRoot, { recursive: true, force: true });
@@ -283,25 +274,21 @@ function normalizePackagePath(path: string): string {
 }
 
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
-function archiveMatches(
-  archiveEntries: string[],
-  packagePath: string,
-): string[] {
-  const pattern = new RegExp(
-    `^package/${packagePath
-      .split("*")
-      .map(escapeRegExp)
-      .join("[^/]+")}$`,
-  );
+function archiveMatches(archiveEntries: Array<string>, packagePath: string): Array<string> {
+  const pattern = new RegExp(`^package/${packagePath.split("*").map(escapeRegExp).join("[^/]+")}$`);
   return archiveEntries.filter((entry) => pattern.test(entry));
 }
 
-function collectExportTargets(value: unknown): string[] {
-  if (typeof value === "string") return [normalizePackagePath(value)];
-  if (Array.isArray(value)) return value.flatMap(collectExportTargets);
+function collectExportTargets(value: unknown): Array<string> {
+  if (typeof value === "string") {
+    return [normalizePackagePath(value)];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap(collectExportTargets);
+  }
   if (value && typeof value === "object") {
     return Object.values(value).flatMap(collectExportTargets);
   }
@@ -314,8 +301,8 @@ function sha256File(path: string): string {
 
 type FileInventoryEntry = { path: string; bytes: number; sha256: string };
 
-function fileInventory(root: string): FileInventoryEntry[] {
-  const entries: FileInventoryEntry[] = [];
+function fileInventory(root: string): Array<FileInventoryEntry> {
+  const entries: Array<FileInventoryEntry> = [];
   const visit = (directory: string, prefix: string) => {
     for (const name of readdirSync(directory).sort()) {
       const fullPath = join(directory, name);
@@ -339,15 +326,21 @@ function fileInventory(root: string): FileInventoryEntry[] {
 function assertExportConditionShape(packageEntry: PackageEntry, exports: unknown): void {
   const visit = (value: unknown) => {
     if (Array.isArray(value)) {
-      for (const item of value) visit(item);
+      for (const item of value) {
+        visit(item);
+      }
       return;
     }
-    if (!value || typeof value !== "object") return;
+    if (!value || typeof value !== "object") {
+      return;
+    }
     const keys = Object.keys(value);
     if (keys.some((key) => ["types", "browser", "import", "default"].includes(key))) {
       const typeIndex = keys.indexOf("types");
       if (typeIndex >= 0 && keys.some((key, index) => index < typeIndex && key !== "types")) {
-        throw new Error(`${packageEntry.name} places the types condition after a runtime condition`);
+        throw new Error(
+          `${packageEntry.name} places the types condition after a runtime condition`,
+        );
       }
       if (packageEntry.name.endsWith("poodle-svelte")) {
         if (keys.includes("import")) {
@@ -364,7 +357,9 @@ function assertExportConditionShape(packageEntry: PackageEntry, exports: unknown
         throw new Error("React archive exports must not include a browser condition");
       }
     }
-    for (const child of Object.values(value)) visit(child);
+    for (const child of Object.values(value)) {
+      visit(child);
+    }
   };
   visit(exports);
 }
@@ -372,7 +367,7 @@ function assertExportConditionShape(packageEntry: PackageEntry, exports: unknown
 function inspectPackedBoundary(
   packageEntry: PackageEntry,
   manifest: PackageManifest,
-  archiveEntries: string[],
+  archiveEntries: Array<string>,
 ): PackedBoundaryEvidence {
   if (manifest.main || manifest.module || manifest.svelte) {
     throw new Error(`${packageEntry.name} archive retains a source/runtime fallback field`);
@@ -393,10 +388,7 @@ function inspectPackedBoundary(
     throw new Error(`${packageEntry.name} archive changed its sideEffects contract`);
   }
 
-  const requiredFiles = [
-    ...packageEntry.requiredFiles,
-    ...(manifest.files ?? []),
-  ];
+  const requiredFiles = [...packageEntry.requiredFiles, ...(manifest.files ?? [])];
   const missingRequiredFiles = requiredFiles.filter((file) => {
     const normalized = normalizePackagePath(file);
     if (normalized.includes("*")) {
@@ -410,9 +402,7 @@ function inspectPackedBoundary(
     );
   }
 
-  const declaredExportTargets = sortedUnique(
-    collectExportTargets(manifest.exports),
-  );
+  const declaredExportTargets = sortedUnique(collectExportTargets(manifest.exports));
   const missingExportTargets = declaredExportTargets.filter((target) => {
     if (target.includes("*")) {
       return archiveMatches(archiveEntries, target).length === 0;
@@ -461,10 +451,7 @@ function inspectPackedBoundary(
   };
 }
 
-function importProofTest(
-  roster: WebPackageRoster,
-  coreSubpaths: string[],
-): string {
+function importProofTest(roster: WebPackageRoster, coreSubpaths: Array<string>): string {
   const frameworkProof = (
     framework: "svelte" | "react",
     rootIdentifier: "svelteRoot" | "reactRoot",
@@ -496,9 +483,7 @@ function importProofTest(
 
   const publicImportSpecifiers = [
     ...coreSubpaths.map((subpath) =>
-      subpath
-        ? `@inflatable-cookie/poodle-core/${subpath}`
-        : "@inflatable-cookie/poodle-core",
+      subpath ? `@inflatable-cookie/poodle-core/${subpath}` : "@inflatable-cookie/poodle-core",
     ),
     "@inflatable-cookie/poodle-svelte/types",
   ];
@@ -544,12 +529,26 @@ ${coreImportChecks}
 const PACKED_TYPE_PROOF_DIR = "packed-types";
 const PACKED_TYPE_PROOF_DIAGNOSTIC =
   "error TS2339: Property 'branchCount' does not exist on type 'HistoryEntry'.";
-async function provePackedHistoryEntryTypes(consumerRoot: string): Promise<Record<string, unknown>> {
+async function provePackedHistoryEntryTypes(
+  consumerRoot: string,
+): Promise<Record<string, unknown>> {
   const cases = [
     { outcome: "pass", file: "history-entry-positive.ts", config: "tsconfig.positive.json" },
-    { outcome: "fail", importPath: "@inflatable-cookie/poodle-svelte", file: "history-entry-root-negative.ts", config: "tsconfig.root-negative.json", diagnostic: PACKED_TYPE_PROOF_DIAGNOSTIC },
-    { outcome: "fail", importPath: "@inflatable-cookie/poodle-svelte/types", file: "history-entry-types-negative.ts", config: "tsconfig.types-negative.json", diagnostic: PACKED_TYPE_PROOF_DIAGNOSTIC },
-  ] satisfies TypeProofCase[];
+    {
+      outcome: "fail",
+      importPath: "@inflatable-cookie/poodle-svelte",
+      file: "history-entry-root-negative.ts",
+      config: "tsconfig.root-negative.json",
+      diagnostic: PACKED_TYPE_PROOF_DIAGNOSTIC,
+    },
+    {
+      outcome: "fail",
+      importPath: "@inflatable-cookie/poodle-svelte/types",
+      file: "history-entry-types-negative.ts",
+      config: "tsconfig.types-negative.json",
+      diagnostic: PACKED_TYPE_PROOF_DIAGNOSTIC,
+    },
+  ] satisfies Array<TypeProofCase>;
   const result = await runTypeProof(consumerRoot, cases);
   return {
     compiler: "consumer/node_modules/.bin/tsc",
@@ -562,7 +561,7 @@ async function provePackedHistoryEntryTypes(consumerRoot: string): Promise<Recor
   };
 }
 
-const PACKED_SLIDER_VARIANT_DIAGNOSTIC = 'Type \'"standard"\' is not assignable';
+const PACKED_SLIDER_VARIANT_DIAGNOSTIC = "Type '\"standard\"' is not assignable";
 
 async function provePackedSliderVariantTypes(
   consumerRoot: string,
@@ -618,10 +617,20 @@ async function provePackedSliderVariantTypes(
     },
   ] as const;
   const result = await runTypeProof(consumerRoot, [
-    ...[...publicPositives, ...mappedReactPositives].map((item) => ({ ...item, outcome: "pass" as const })),
-    ...[...publicNegatives, ...mappedReactNegatives].map((item) => ({ ...item, outcome: "fail" as const, diagnostic: PACKED_SLIDER_VARIANT_DIAGNOSTIC })),
+    ...[...publicPositives, ...mappedReactPositives].map((item) => ({
+      ...item,
+      outcome: "pass" as const,
+    })),
+    ...[...publicNegatives, ...mappedReactNegatives].map((item) => ({
+      ...item,
+      outcome: "fail" as const,
+      diagnostic: PACKED_SLIDER_VARIANT_DIAGNOSTIC,
+    })),
   ]);
-  const negativeEvidence = result.negatives.map((item) => ({ ...item, compilerPathsMapped: false }));
+  const negativeEvidence = result.negatives.map((item) => ({
+    ...item,
+    compilerPathsMapped: false,
+  }));
   return {
     compiler: "consumer/node_modules/.bin/tsc",
     importPaths: [...publicNegatives, ...mappedReactNegatives].map(
@@ -731,9 +740,7 @@ async function proveInstalledReactPublicRoot(
   };
 }
 
-async function provePackedTreeReorderTypes(
-  consumerRoot: string,
-): Promise<Record<string, unknown>> {
+async function provePackedTreeReorderTypes(consumerRoot: string): Promise<Record<string, unknown>> {
   const installedReactTypes = join(
     consumerRoot,
     "node_modules",
@@ -780,13 +787,25 @@ async function provePackedTreeReorderTypes(
   ] as const;
 
   const result = await runTypeProof(consumerRoot, [
-    ...[...publicPositives, ...mappedReactPositives].map((item) => ({ ...item, outcome: "pass" as const })),
-    ...[...publicNegatives, ...mappedReactNegatives].map((item) => ({ ...item, outcome: "fail" as const, diagnostic: PACKED_TREE_REORDER_DIAGNOSTIC })),
+    ...[...publicPositives, ...mappedReactPositives].map((item) => ({
+      ...item,
+      outcome: "pass" as const,
+    })),
+    ...[...publicNegatives, ...mappedReactNegatives].map((item) => ({
+      ...item,
+      outcome: "fail" as const,
+      diagnostic: PACKED_TREE_REORDER_DIAGNOSTIC,
+    })),
   ]);
-  const negativeEvidence = result.negatives.map((item) => ({ ...item, compilerPathsMapped: false }));
+  const negativeEvidence = result.negatives.map((item) => ({
+    ...item,
+    compilerPathsMapped: false,
+  }));
   return {
     compiler: "consumer/node_modules/.bin/tsc",
-    importPaths: [...publicNegatives, ...mappedReactNegatives].map((negative) => negative.importPath),
+    importPaths: [...publicNegatives, ...mappedReactNegatives].map(
+      (negative) => negative.importPath,
+    ),
     publicSpecifierCompile: {
       files: publicPositives.map((item) => item.file),
       sourceImports: false,
@@ -814,7 +833,7 @@ async function provePackedTreeReorderTypes(
   };
 }
 
-function sortedUnique(values: Iterable<string>): string[] {
+function sortedUnique(values: Iterable<string>): Array<string> {
   return [...new Set(values)].sort();
 }
 
@@ -841,25 +860,20 @@ function assertReactExtraExportRegression(
   } catch (error) {
     const message = String(error);
     if (!message.includes(`\"extra\":[\"${extraExportName}\"]`)) {
-      throw new Error(
-        `React extra-export regression failed with the wrong error: ${message}`,
-      );
+      throw new Error(`React extra-export regression failed with the wrong error: ${message}`, {
+        cause: error,
+      });
     }
     return { exportName: extraExportName, rejected: true };
   }
 
-  throw new Error(
-    `React extra-export regression accepted ${extraExportName}`,
-  );
+  throw new Error(`React extra-export regression accepted ${extraExportName}`);
 }
 
 const packageManifests = new Map<string, PackageManifest>();
 for (const packageEntry of packages) {
   const manifest = JSON.parse(
-    readFileSync(
-      join(repoRoot, packageEntry.directory, "package.json"),
-      "utf8",
-    ),
+    readFileSync(join(repoRoot, packageEntry.directory, "package.json"), "utf8"),
   ) as PackageManifest;
   if (
     manifest.name !== packageEntry.name ||
@@ -873,11 +887,13 @@ for (const packageEntry of packages) {
   packageManifests.set(packageEntry.name, manifest);
 }
 
-async function packPackages(destination: string): Promise<PackedPackage[]> {
-  const packed: PackedPackage[] = [];
+async function packPackages(destination: string): Promise<Array<PackedPackage>> {
+  const packed: Array<PackedPackage> = [];
   for (const packageEntry of packages) {
     const manifest = packageManifests.get(packageEntry.name);
-    if (!manifest) throw new Error(`Missing manifest for ${packageEntry.name}`);
+    if (!manifest) {
+      throw new Error(`Missing manifest for ${packageEntry.name}`);
+    }
     const packOutput = await runCapture(
       ["bun", "pm", "pack", "--destination", destination, "--quiet"],
       join(repoRoot, packageEntry.directory),
@@ -902,9 +918,7 @@ const requiredBaseCommit = requireExactCommit(
 );
 const scopeMode = archiveCertificate
   ? ("ordinary" as const)
-  : readInstalledScopeMode(
-      globalThis.process.env[CERTIFICATION_SCOPE_MODE_ENV],
-    );
+  : readInstalledScopeMode(globalThis.process.env[CERTIFICATION_SCOPE_MODE_ENV]);
 // Admission is a separate selector. The archive certificate only proves the
 // packed bytes, so it never runs the changed-range scope law here.
 const scopeProof = archiveCertificate
@@ -912,16 +926,10 @@ const scopeProof = archiveCertificate
       mode: "ordinary" as const,
       requiredBaseCommit,
       sourceCommit: exactSourceCommit,
-      changedPaths: [] as string[],
+      changedPaths: [] as Array<string>,
     }
-  : await assertWebPreviewScope(
-      repoRoot,
-      requiredBaseCommit,
-      exactSourceCommit,
-      scopeMode,
-    );
-const certificationRun =
-  emitsCertificationReceipt(scopeMode) || archiveCertificate;
+  : await assertWebPreviewScope(repoRoot, requiredBaseCommit, exactSourceCommit, scopeMode);
+const certificationRun = emitsCertificationReceipt(scopeMode) || archiveCertificate;
 const roster = readWebPackageRoster(repoRoot);
 const rosterRegression = assertReactExtraExportRegression(repoRoot, roster);
 
@@ -972,9 +980,11 @@ function assertCssAndParserGraphs(): Record<string, unknown> {
   // at a time instead of assuming each public file is self-contained.
   function readDistGraph(entryPath: string): string {
     const seen = new Set<string>();
-    const parts: string[] = [];
+    const parts: Array<string> = [];
     const visit = (file: string): void => {
-      if (seen.has(file) || !existsSync(file)) return;
+      if (seen.has(file) || !existsSync(file)) {
+        return;
+      }
       seen.add(file);
       const source = readFileSync(file, "utf8");
       parts.push(source);
@@ -988,38 +998,73 @@ function assertCssAndParserGraphs(): Record<string, unknown> {
 
   const graphs = {
     svelte: {
-      button: readFileSync(join(repoRoot, "packages/svelte/components/dist/Button.client.js"), "utf8"),
-      select: readFileSync(join(repoRoot, "packages/svelte/components/dist/Select.client.js"), "utf8"),
-      markdownMessage: readDistGraph(join(repoRoot, "packages/svelte/components/dist/AgentMessage.client.js")),
-      markdownEditor: readDistGraph(join(repoRoot, "packages/svelte/components/dist/MarkdownEditor.client.js")),
+      button: readFileSync(
+        join(repoRoot, "packages/svelte/components/dist/Button.client.js"),
+        "utf8",
+      ),
+      select: readFileSync(
+        join(repoRoot, "packages/svelte/components/dist/Select.client.js"),
+        "utf8",
+      ),
+      markdownMessage: readDistGraph(
+        join(repoRoot, "packages/svelte/components/dist/AgentMessage.client.js"),
+      ),
+      markdownEditor: readDistGraph(
+        join(repoRoot, "packages/svelte/components/dist/MarkdownEditor.client.js"),
+      ),
       root: readFileSync(join(repoRoot, "packages/svelte/components/dist/index.client.js"), "utf8"),
     },
     react: {
       button: readFileSync(join(repoRoot, "packages/react/components/dist/Button.js"), "utf8"),
       select: readFileSync(join(repoRoot, "packages/react/components/dist/Select.js"), "utf8"),
-      markdownMessage: readDistGraph(join(repoRoot, "packages/react/components/dist/AgentMessage.js")),
-      markdownEditor: readDistGraph(join(repoRoot, "packages/react/components/dist/MarkdownEditor.js")),
+      markdownMessage: readDistGraph(
+        join(repoRoot, "packages/react/components/dist/AgentMessage.js"),
+      ),
+      markdownEditor: readDistGraph(
+        join(repoRoot, "packages/react/components/dist/MarkdownEditor.js"),
+      ),
       root: readFileSync(join(repoRoot, "packages/react/components/dist/index.js"), "utf8"),
     },
   };
   for (const [framework, graph] of Object.entries(graphs)) {
     const styleStem = framework === "svelte" ? "poodle-core/styles/" : "poodle-core/styles/";
-    if (!graph.button.includes(`${styleStem}button.css`) || !graph.select.includes(`${styleStem}select.css`)) {
+    if (
+      !graph.button.includes(`${styleStem}button.css`) ||
+      !graph.select.includes(`${styleStem}select.css`)
+    ) {
       throw new Error(`${framework} direct control graph omitted its core-owned stylesheet`);
     }
-    if (!graph.markdownMessage.includes(`${styleStem}agent-message.css`) || !graph.markdownEditor.includes(`${styleStem}markdown-editor.css`)) {
+    if (
+      !graph.markdownMessage.includes(`${styleStem}agent-message.css`) ||
+      !graph.markdownEditor.includes(`${styleStem}markdown-editor.css`)
+    ) {
       throw new Error(`${framework} markdown graph omitted its core-owned stylesheet`);
     }
-    if (graph.button.includes("marked") || graph.select.includes("marked") || graph.root.includes("marked")) {
+    if (
+      graph.button.includes("marked") ||
+      graph.select.includes("marked") ||
+      graph.root.includes("marked")
+    ) {
       throw new Error(`${framework} ordinary control/root graph reached the markdown parser`);
     }
-    if (!graph.markdownMessage.includes('from "marked"') || !graph.markdownEditor.includes('from "marked"')) {
+    if (
+      !graph.markdownMessage.includes('from "marked"') ||
+      !graph.markdownEditor.includes('from "marked"')
+    ) {
       throw new Error(`${framework} markdown graph lost its explicit marked edge`);
     }
   }
   return {
-    svelte: { button: "button.css", select: "select.css", markdown: ["agent-message.css", "markdown-editor.css"] },
-    react: { button: "button.css", select: "select.css", markdown: ["agent-message.css", "markdown-editor.css"] },
+    svelte: {
+      button: "button.css",
+      select: "select.css",
+      markdown: ["agent-message.css", "markdown-editor.css"],
+    },
+    react: {
+      button: "button.css",
+      select: "select.css",
+      markdown: ["agent-message.css", "markdown-editor.css"],
+    },
     ordinaryParserImport: false,
     markdownParserImport: true,
   };
@@ -1031,14 +1076,14 @@ const packedBoundaries = new Map<string, PackedBoundaryEvidence>();
 const packedBuildReceiptHashes = new Map<string, string>();
 const packedNoticeHashes = new Map<string, string>();
 for (const packedPackage of packedPackages) {
-  const archiveEntries = (
-    await runCapture(["tar", "-tzf", packedPackage.archivePath], repoRoot)
-  )
+  const archiveEntries = (await runCapture(["tar", "-tzf", packedPackage.archivePath], repoRoot))
     .split("\n")
     .filter(Boolean)
     .map(normalizeArchiveEntry);
   const manifest = packageManifests.get(packedPackage.name);
-  if (!manifest) throw new Error(`Missing manifest for ${packedPackage.name}`);
+  if (!manifest) {
+    throw new Error(`Missing manifest for ${packedPackage.name}`);
+  }
   packedBoundaries.set(
     packedPackage.name,
     inspectPackedBoundary(packedPackage, manifest, archiveEntries),
@@ -1053,24 +1098,31 @@ for (const packedPackage of packedPackages) {
       `${packedPackage.name} build receipt points at ${receipt.sourceCommit ?? "missing"}, not ${exactSourceCommit}`,
     );
   }
-  if (receiptText.includes(repoRoot) || receiptText.includes("timestamp") || /\d{4}-\d{2}-\d{2}T/.test(receiptText)) {
+  if (
+    receiptText.includes(repoRoot) ||
+    receiptText.includes("timestamp") ||
+    /\d{4}-\d{2}-\d{2}T/.test(receiptText)
+  ) {
     throw new Error(`${packedPackage.name} build receipt contains a path or timestamp`);
   }
-  packedBuildReceiptHashes.set(packedPackage.name, createHash("sha256").update(receiptText).digest("hex"));
+  packedBuildReceiptHashes.set(
+    packedPackage.name,
+    createHash("sha256").update(receiptText).digest("hex"),
+  );
   if (packedPackage.name === "@inflatable-cookie/poodle-core") {
     const noticeText = await runCapture(
       ["tar", "-xOf", packedPackage.archivePath, "package/THIRD_PARTY_NOTICES.md"],
       repoRoot,
     );
-    packedNoticeHashes.set(packedPackage.name, createHash("sha256").update(noticeText).digest("hex"));
+    packedNoticeHashes.set(
+      packedPackage.name,
+      createHash("sha256").update(noticeText).digest("hex"),
+    );
   }
 }
 
 const tarballDependencies = Object.fromEntries(
-  packedPackages.map((packedPackage) => [
-    packedPackage.name,
-    `file:${packedPackage.archivePath}`,
-  ]),
+  packedPackages.map((packedPackage) => [packedPackage.name, `file:${packedPackage.archivePath}`]),
 );
 const consumerDependencies = {
   ...tarballDependencies,
@@ -1150,15 +1202,11 @@ for (const packageEntry of packages) {
   assertInstalledRootOutsideSource(installedRoot, sourceRoot, packageEntry.name);
   const installedManifest = readFileSync(installedManifestPath, "utf8");
   if (installedManifest.includes("workspace:")) {
-    throw new Error(
-      `${packageEntry.name} retained a workspace dependency in its tarball`,
-    );
+    throw new Error(`${packageEntry.name} retained a workspace dependency in its tarball`);
   }
   for (const requiredFile of packageEntry.requiredFiles) {
     if (!existsSync(join(installedRoot, requiredFile))) {
-      throw new Error(
-        `${packageEntry.name} omitted required package file ${requiredFile}`,
-      );
+      throw new Error(`${packageEntry.name} omitted required package file ${requiredFile}`);
     }
   }
 }
@@ -1261,7 +1309,10 @@ const clientSsrResult = await runResult(
   consumerRoot,
   { NODE_OPTIONS: `--import ${cssRegister}` },
 );
-if (clientSsrResult.exitCode !== 0 || !clientSsrResult.stdout.includes("expected client/server rejection")) {
+if (
+  clientSsrResult.exitCode !== 0 ||
+  !clientSsrResult.stdout.includes("expected client/server rejection")
+) {
   throw new Error(
     `direct client SSR rejection was not observed:\n${clientSsrResult.stdout}${clientSsrResult.stderr}`,
   );
@@ -1273,19 +1324,25 @@ const belowFloorRoot = join(runRoot, "below-floor");
 mkdirSync(belowFloorRoot);
 await Bun.write(
   join(belowFloorRoot, "package.json"),
-  `${JSON.stringify({
-    name: "poodle-below-floor-negative",
-    private: true,
-    type: "module",
-    dependencies: {
-      "@inflatable-cookie/poodle-core": tarballDependencies["@inflatable-cookie/poodle-core"],
-      "@inflatable-cookie/poodle-svelte": tarballDependencies["@inflatable-cookie/poodle-svelte"],
-      marked: "^18.0.9",
-      svelte: "5.38.6",
-      "happy-dom": "20.11.1",
+  `${JSON.stringify(
+    {
+      name: "poodle-below-floor-negative",
+      private: true,
+      type: "module",
+      dependencies: {
+        "@inflatable-cookie/poodle-core": tarballDependencies["@inflatable-cookie/poodle-core"],
+        "@inflatable-cookie/poodle-svelte": tarballDependencies["@inflatable-cookie/poodle-svelte"],
+        marked: "^18.0.9",
+        svelte: "5.38.6",
+        "happy-dom": "20.11.1",
+      },
+      overrides: {
+        "@inflatable-cookie/poodle-core": tarballDependencies["@inflatable-cookie/poodle-core"],
+      },
     },
-    overrides: { "@inflatable-cookie/poodle-core": tarballDependencies["@inflatable-cookie/poodle-core"] },
-  }, null, 2)}\n`,
+    null,
+    2,
+  )}\n`,
 );
 const belowFloorInstall = await runResult(["bun", "install", "--ignore-scripts"], belowFloorRoot);
 if (belowFloorInstall.exitCode !== 0) {
@@ -1333,9 +1390,13 @@ try {
 }
 `,
 );
-const belowFloorProbeResult = await runResult(["node", "--conditions=browser", belowFloorProbe], belowFloorRoot, {
-  NODE_OPTIONS: `--import ${cssRegister}`,
-});
+const belowFloorProbeResult = await runResult(
+  ["node", "--conditions=browser", belowFloorProbe],
+  belowFloorRoot,
+  {
+    NODE_OPTIONS: `--import ${cssRegister}`,
+  },
+);
 const belowFloorOutput = portable(`${belowFloorProbeResult.stdout}${belowFloorProbeResult.stderr}`);
 if (belowFloorProbeResult.exitCode === 0) {
   throw new Error(
@@ -1343,7 +1404,9 @@ if (belowFloorProbeResult.exitCode === 0) {
   );
 }
 if (!belowFloorOutput.includes(BELOW_FLOOR_RUNTIME_SIGNATURE)) {
-  throw new Error(`Svelte below-floor negative failed for an unexpected reason:\n${belowFloorOutput}`);
+  throw new Error(
+    `Svelte below-floor negative failed for an unexpected reason:\n${belowFloorOutput}`,
+  );
 }
 const belowFloorFailure = belowFloorOutput;
 
@@ -1351,21 +1414,32 @@ const missingMarkedRoot = join(runRoot, "missing-marked");
 mkdirSync(missingMarkedRoot);
 await Bun.write(
   join(missingMarkedRoot, "package.json"),
-  `${JSON.stringify({
-    name: "poodle-missing-marked-negative",
-    private: true,
-    type: "module",
-    dependencies: {
-      "@inflatable-cookie/poodle-core": tarballDependencies["@inflatable-cookie/poodle-core"],
-      "@inflatable-cookie/poodle-svelte": tarballDependencies["@inflatable-cookie/poodle-svelte"],
-      svelte: "5.56.8",
+  `${JSON.stringify(
+    {
+      name: "poodle-missing-marked-negative",
+      private: true,
+      type: "module",
+      dependencies: {
+        "@inflatable-cookie/poodle-core": tarballDependencies["@inflatable-cookie/poodle-core"],
+        "@inflatable-cookie/poodle-svelte": tarballDependencies["@inflatable-cookie/poodle-svelte"],
+        svelte: "5.56.8",
+      },
+      overrides: {
+        "@inflatable-cookie/poodle-core": tarballDependencies["@inflatable-cookie/poodle-core"],
+      },
     },
-    overrides: { "@inflatable-cookie/poodle-core": tarballDependencies["@inflatable-cookie/poodle-core"] },
-  }, null, 2)}\n`,
+    null,
+    2,
+  )}\n`,
 );
 await run(["bun", "install", "--ignore-scripts"], missingMarkedRoot);
 const missingMarkedProbe = await runResult(
-  ["node", "--input-type=module", "-e", 'await import("@inflatable-cookie/poodle-svelte/markdown")'],
+  [
+    "node",
+    "--input-type=module",
+    "-e",
+    'await import("@inflatable-cookie/poodle-svelte/markdown")',
+  ],
   missingMarkedRoot,
 );
 const missingMarkedFailure = portable(`${missingMarkedProbe.stdout}${missingMarkedProbe.stderr}`);
@@ -1405,7 +1479,7 @@ void reactButton; void reactSelect; void reactMessage; void svelteMessage;
 void reactMarkdownRenderer; void svelteMarkdownRenderer;
 `,
 );
-const declarationSurfaceProof: Record<string, unknown>[] = [];
+const declarationSurfaceProof: Array<Record<string, unknown>> = [];
 for (const resolution of ["bundler", "nodenext"] as const) {
   const compilerOptions =
     resolution === "bundler"
@@ -1414,19 +1488,26 @@ for (const resolution of ["bundler", "nodenext"] as const) {
   const configPath = join(installedDeclarationSurface, `tsconfig.${resolution}.json`);
   await Bun.write(
     configPath,
-    `${JSON.stringify({
-      compilerOptions: {
-        ...compilerOptions,
-        strict: true,
-        noEmit: true,
-        skipLibCheck: true,
-        types: [],
+    `${JSON.stringify(
+      {
+        compilerOptions: {
+          ...compilerOptions,
+          strict: true,
+          noEmit: true,
+          skipLibCheck: true,
+          types: [],
+        },
+        files: ["probe.ts"],
       },
-      files: ["probe.ts"],
-    }, null, 2)}\n`,
+      null,
+      2,
+    )}\n`,
   );
   const compiler = join(consumerRoot, "node_modules", ".bin", "tsc");
-  const compile = await runResult([compiler, "--project", configPath, "--pretty", "false"], consumerRoot);
+  const compile = await runResult(
+    [compiler, "--project", configPath, "--pretty", "false"],
+    consumerRoot,
+  );
   if (compile.exitCode !== 0 || compile.stdout.trim() || compile.stderr.trim()) {
     throw new Error(
       `installed declarations failed under ${resolution}:\n${compile.stdout}${compile.stderr}`,
@@ -1473,9 +1554,7 @@ if (
   roster.frozenNames.length !== FROZEN_ROSTER_COUNT ||
   rosterNamesSha256 !== FROZEN_ROSTER_NAMES_SHA256
 ) {
-  throw new Error(
-    `canonical ${FROZEN_ROSTER_COUNT}-name roster denominator or digest changed`,
-  );
+  throw new Error(`canonical ${FROZEN_ROSTER_COUNT}-name roster denominator or digest changed`);
 }
 
 // A negative passes only when its plant is rejected with the named diagnostic.
@@ -1513,10 +1592,7 @@ async function scopeFalsificationPlant(
       ["git", "-C", plantRoot, "config", "user.email", "poodle-certification@example.invalid"],
       repoRoot,
     );
-    await run(
-      ["git", "-C", plantRoot, "config", "user.name", "Poodle Certification"],
-      repoRoot,
-    );
+    await run(["git", "-C", plantRoot, "config", "user.name", "Poodle Certification"], repoRoot);
     await Bun.write(join(plantRoot, "README.md"), "scope base\n");
     await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
     await run(["git", "-C", plantRoot, "commit", "--quiet", "-m", "scope base"], repoRoot);
@@ -1524,10 +1600,7 @@ async function scopeFalsificationPlant(
       (await runCapture(["git", "-C", plantRoot, "rev-parse", "HEAD"], repoRoot)).trim(),
       "scope falsification base commit",
     );
-    mkdirSync(
-      join(plantRoot, ...forbiddenPath.split("/").slice(0, -1)),
-      { recursive: true },
-    );
+    mkdirSync(join(plantRoot, ...forbiddenPath.split("/").slice(0, -1)), { recursive: true });
     await Bun.write(join(plantRoot, forbiddenPath), "name: planted\n");
     await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
     await run(
@@ -1577,30 +1650,18 @@ async function candidateCargoScopeFalsificationPlant(
       ["git", "-C", plantRoot, "config", "user.email", "poodle-certification@example.invalid"],
       repoRoot,
     );
-    await run(
-      ["git", "-C", plantRoot, "config", "user.name", "Poodle Certification"],
-      repoRoot,
-    );
-    const manifestPath = join(
-      plantRoot,
-      ...CANDIDATE_CARGO_PLANT_MANIFEST.split("/"),
-    );
+    await run(["git", "-C", plantRoot, "config", "user.name", "Poodle Certification"], repoRoot);
+    const manifestPath = join(plantRoot, ...CANDIDATE_CARGO_PLANT_MANIFEST.split("/"));
     mkdirSync(join(manifestPath, ".."), { recursive: true });
     await Bun.write(manifestPath, `${candidateCargoPlantBase}\n`);
     await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
-    await run(
-      ["git", "-C", plantRoot, "commit", "--quiet", "-m", "cargo scope base"],
-      repoRoot,
-    );
+    await run(["git", "-C", plantRoot, "commit", "--quiet", "-m", "cargo scope base"], repoRoot);
     const plantBaseCommit = requireExactCommit(
       (await runCapture(["git", "-C", plantRoot, "rev-parse", "HEAD"], repoRoot)).trim(),
       "cargo falsification base commit",
     );
     const plantedManifest = {
-      publish: candidateCargoPlantBase.replace(
-        "publish = false",
-        "publish = true",
-      ),
+      publish: candidateCargoPlantBase.replace("publish = false", "publish = true"),
       registry: candidateCargoPlantBase.replace(
         'license = "MIT"',
         'registry = "https://registry.example.invalid"',
@@ -1642,10 +1703,7 @@ async function candidateEvidenceHeadFalsificationPlant(): Promise<void> {
       ["git", "-C", plantRoot, "config", "user.email", "poodle-certification@example.invalid"],
       repoRoot,
     );
-    await run(
-      ["git", "-C", plantRoot, "config", "user.name", "Poodle Certification"],
-      repoRoot,
-    );
+    await run(["git", "-C", plantRoot, "config", "user.name", "Poodle Certification"], repoRoot);
     const notePath = join(plantRoot, "docs", "release-notes", "README.md");
     mkdirSync(join(notePath, ".."), { recursive: true });
     await Bun.write(notePath, "release-note index\n");
@@ -1683,8 +1741,7 @@ async function candidateEvidenceHeadFalsificationPlant(): Promise<void> {
   }
 }
 
-const CLOSED_CANDIDATE_EVIDENCE_PATH =
-  "docs/evidence/nucleus/nucleus-parity-manifest.json";
+const CLOSED_CANDIDATE_EVIDENCE_PATH = "docs/evidence/nucleus/nucleus-parity-manifest.json";
 const CLOSED_CANDIDATE_STAMP_PATH = "packages/codegen/generated/json/index.json";
 
 function closedCandidateChangelog(version: string): string {
@@ -1751,7 +1808,10 @@ function closedCandidateFiles(version: string): Record<string, string> {
     "docs/release-notes/README.md": `# Release notes\n\n- [${version}]\n`,
     [CLOSED_CANDIDATE_STAMP_PATH]: `{"generated":{"generator":"poodle-codegen ${version}"}}\n`,
     [CLOSED_CANDIDATE_EVIDENCE_PATH]: `${JSON.stringify(
-      { schema: "poodle.g16.062-nucleus-parity-manifest.v1", resolution: { source_commit: "0".repeat(40) } },
+      {
+        schema: "poodle.g16.062-nucleus-parity-manifest.v1",
+        resolution: { source_commit: "0".repeat(40) },
+      },
       null,
       2,
     )}\n`,
@@ -1809,10 +1869,7 @@ async function closedCandidateScopePlant(
       ["git", "-C", plantRoot, "config", "user.email", "poodle-certification@example.invalid"],
       repoRoot,
     );
-    await run(
-      ["git", "-C", plantRoot, "config", "user.name", "Poodle Certification"],
-      repoRoot,
-    );
+    await run(["git", "-C", plantRoot, "config", "user.name", "Poodle Certification"], repoRoot);
     const baseFiles = closedCandidateFiles("0.3.0");
     if (kind === "shadowed-cargo-requirement") {
       appendTokensDevRequirement(baseFiles, "0.3.0");
@@ -1894,17 +1951,15 @@ async function closedCandidateScopePlant(
       )}\n`,
     });
     await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
-    await run(
-      ["git", "-C", plantRoot, "commit", "--quiet", "-m", "candidate evidence"],
-      repoRoot,
-    );
+    await run(["git", "-C", plantRoot, "commit", "--quiet", "-m", "candidate evidence"], repoRoot);
     if (kind === "later-input-drift") {
       const drifted = closedCandidateFiles("0.4.0");
-      drifted["packages/render/Cargo.toml"] = (drifted["packages/render/Cargo.toml"] as string).replace(
-        'version = "0.4.0"',
-        'version = "0.4.1"',
-      );
-      await writePlantFiles(plantRoot, { "packages/render/Cargo.toml": drifted["packages/render/Cargo.toml"] as string });
+      drifted["packages/render/Cargo.toml"] = (
+        drifted["packages/render/Cargo.toml"] as string
+      ).replace('version = "0.4.0"', 'version = "0.4.1"');
+      await writePlantFiles(plantRoot, {
+        "packages/render/Cargo.toml": drifted["packages/render/Cargo.toml"],
+      });
       await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
       await run(
         ["git", "-C", plantRoot, "commit", "--quiet", "-m", "later release-input drift"],
@@ -1929,10 +1984,7 @@ async function closedCandidateScopePlant(
   }
 }
 
-async function writePlantFiles(
-  plantRoot: string,
-  files: Record<string, string>,
-): Promise<void> {
+async function writePlantFiles(plantRoot: string, files: Record<string, string>): Promise<void> {
   for (const [path, contents] of Object.entries(files)) {
     const absolute = join(plantRoot, ...path.split("/"));
     mkdirSync(join(absolute, ".."), { recursive: true });
@@ -1974,16 +2026,16 @@ if (receiptText) {
 // Publish mode consumes these by run ID and never rebuilds.
 if (archiveCertificate) {
   if (!archiveOutputDir) {
-    throw new Error(
-      "archive certificate requires POODLE_WEB_PACK_INSTALL_ARCHIVE_OUT",
-    );
+    throw new Error("archive certificate requires POODLE_WEB_PACK_INSTALL_ARCHIVE_OUT");
   }
   const outputDir = resolve(archiveOutputDir);
   mkdirSync(outputDir, { recursive: true });
   const authority = readNpmPublicationAuthority(repoRoot);
   const published = authority.packages.map(({ name, path }) => {
     const packed = packedPackages.find((candidate) => candidate.name === name);
-    if (!packed) throw new Error(`archive certificate did not pack ${name}`);
+    if (!packed) {
+      throw new Error(`archive certificate did not pack ${name}`);
+    }
     const tarball = basename(packed.archivePath);
     cpSync(packed.archivePath, join(outputDir, tarball));
     return {
@@ -1995,7 +2047,9 @@ if (archiveCertificate) {
     };
   });
   const coreManifest = packageManifests.get("@inflatable-cookie/poodle-core");
-  if (!coreManifest) throw new Error("archive certificate requires the core manifest");
+  if (!coreManifest) {
+    throw new Error("archive certificate requires the core manifest");
+  }
   const candidateManifest = {
     schema: "poodle.npm-candidate.v1",
     sourceCommit: exactSourceCommit,
@@ -2035,8 +2089,14 @@ const falsificationReceipts = [
     "canonical roster denominator rejects a 176-name plant",
     "Frozen roster denominator changed: expected 177, found 176",
     () => {
-      const svelteSource = readFileSync(join(repoRoot, "packages/svelte/components/src/index.ts"), "utf8");
-      const reactSource = readFileSync(join(repoRoot, "packages/react/components/src/index.ts"), "utf8");
+      const svelteSource = readFileSync(
+        join(repoRoot, "packages/svelte/components/src/index.ts"),
+        "utf8",
+      );
+      const reactSource = readFileSync(
+        join(repoRoot, "packages/react/components/src/index.ts"),
+        "utf8",
+      );
       buildWebPackageRoster(roster.frozenNames.slice(1), svelteSource, reactSource);
     },
   ),
@@ -2048,7 +2108,8 @@ const falsificationReceipts = [
   await expectedFailure(
     "candidate scope rejects an unauthorized source path",
     "paths outside writable allowlist: packages/core/src/unauthorized.ts",
-    () => scopeFalsificationPlant(G16_054_CANDIDATE_SCOPE_MODE, "packages/core/src/unauthorized.ts"),
+    () =>
+      scopeFalsificationPlant(G16_054_CANDIDATE_SCOPE_MODE, "packages/core/src/unauthorized.ts"),
   ),
   await expectedFailure(
     "candidate scope rejects a workflow transport mutation",
@@ -2128,8 +2189,7 @@ const falsificationReceipts = [
   await expectedFailure(
     "closed 0.4.0 candidate scope rejects a stale runtime requirement shadowed by a dev-dependency",
     "requires intra-repository Cargo requirement poodle-ir in [dependencies] of packages/contracts/tokens/Cargo.toml to move 0.3.0 -> 0.4.0",
-    () =>
-      closedCandidateScopePlant("shadowed-cargo-requirement", G18_006_CANDIDATE_SCOPE_MODE),
+    () => closedCandidateScopePlant("shadowed-cargo-requirement", G18_006_CANDIDATE_SCOPE_MODE),
   ),
 ];
 
@@ -2167,8 +2227,12 @@ const evidence = {
     packPasses: archiveCertificate ? 1 : 2,
     distInventoriesEqual: true,
     archiveBytesEqual: true,
-    firstDistInventorySha256: createHash("sha256").update(JSON.stringify(firstDistInventories)).digest("hex"),
-    secondDistInventorySha256: createHash("sha256").update(JSON.stringify(secondDistInventories)).digest("hex"),
+    firstDistInventorySha256: createHash("sha256")
+      .update(JSON.stringify(firstDistInventories))
+      .digest("hex"),
+    secondDistInventorySha256: createHash("sha256")
+      .update(JSON.stringify(secondDistInventories))
+      .digest("hex"),
   },
   rosterProof: {
     denominator: roster.frozenNames.length,
@@ -2192,14 +2256,28 @@ const evidence = {
   packedTreeReorderProof,
   installedRuntimeProof: {
     svelteRootAndDirectButtonSelect: true,
-    svelteMarkdownEntries: ["AgentMessage", "AgentPlan", "AgentPlanRecord", "AgentTranscript", "MarkdownEditor", "MarkdownRenderer"],
+    svelteMarkdownEntries: [
+      "AgentMessage",
+      "AgentPlan",
+      "AgentPlanRecord",
+      "AgentTranscript",
+      "MarkdownEditor",
+      "MarkdownRenderer",
+    ],
     reactRootAndDirectButtonSelect: true,
-    reactMarkdownEntries: ["AgentMessage", "AgentPlan", "AgentPlanRecord", "AgentTranscript", "MarkdownEditor", "MarkdownRenderer"],
+    reactMarkdownEntries: [
+      "AgentMessage",
+      "AgentPlan",
+      "AgentPlanRecord",
+      "AgentTranscript",
+      "MarkdownEditor",
+      "MarkdownRenderer",
+    ],
     browser: true,
     ssr: true,
     workerLikeDefaultResolution: true,
     directClientSsrRejected: true,
-    missingMarkedFailure: missingMarkedFailure,
+    missingMarkedFailure,
     belowFloorFailure,
   },
   falsificationReceipts,

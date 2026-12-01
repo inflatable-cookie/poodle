@@ -1,6 +1,7 @@
 import type { Page } from "playwright";
 
-import { FIXED_TIME, SPECIMEN_SELECTOR, VIEWPORT, type Axis } from "./config";
+import { FIXED_TIME, SPECIMEN_SELECTOR, VIEWPORT } from "./config";
+import type { Axis } from "./config";
 
 /**
  * Determinism pinning + specimen capture.
@@ -42,10 +43,10 @@ export async function pinPage(page: Page): Promise<void> {
   await page.addInitScript(() => {
     // Deterministic content: specimens that seed data from Math.random would
     // otherwise differ between the two apps and between runs.
-    let seed = 0x2f6e2b1;
+    let seed = 0x2_f6_e2_b1;
     Math.random = () => {
-      seed = (seed * 1664525 + 1013904223) % 0xffffffff;
-      return seed / 0xffffffff;
+      seed = (seed * 1_664_525 + 1_013_904_223) % 0xff_ff_ff_ff;
+      return seed / 0xff_ff_ff_ff;
     };
   });
 }
@@ -69,14 +70,14 @@ async function waitForStableHeight(page: Page, samples = 3, gapMs = 80): Promise
   for (let attempt = 0; attempt < 25 && stable < samples; attempt += 1) {
     const height = await page.evaluate(
       (selector) =>
-        Math.round(
-          document.querySelector(selector)?.getBoundingClientRect().height ?? -1,
-        ),
+        Math.round(document.querySelector(selector)?.getBoundingClientRect().height ?? -1),
       SPECIMEN_SELECTOR,
     );
     stable = height === last ? stable + 1 : 0;
     last = height;
-    if (stable < samples) await page.waitForTimeout(gapMs);
+    if (stable < samples) {
+      await page.waitForTimeout(gapMs);
+    }
   }
 }
 
@@ -86,7 +87,7 @@ export async function captureSpecimen(
   slug: string,
   axis: Axis,
 ): Promise<CaptureResult> {
-  const errors: string[] = [];
+  const errors: Array<string> = [];
   const onPageError = (error: Error) => errors.push(error.message);
   page.on("pageerror", onPageError);
 
@@ -106,17 +107,17 @@ export async function captureSpecimen(
     await specimen.waitFor({ state: "visible", timeout: 60_000 });
 
     await page.addStyleTag({ content: FREEZE_CSS });
-    await page.evaluate(
-      (contrast) => {
-        const shell = document.querySelector<HTMLElement>(".poodle-app-shell");
-        if (shell) {
-          if (contrast === 0.75) shell.style.removeProperty("--poodle-contrast");
-          else shell.style.setProperty("--poodle-contrast", String(contrast));
+    await page.evaluate((contrast) => {
+      const shell = document.querySelector<HTMLElement>(".poodle-app-shell");
+      if (shell) {
+        if (contrast === 0.75) {
+          shell.style.removeProperty("--poodle-contrast");
+        } else {
+          shell.style.setProperty("--poodle-contrast", String(contrast));
         }
-        (document.activeElement as HTMLElement | null)?.blur?.();
-      },
-      axis.contrast,
-    );
+      }
+      (document.activeElement as HTMLElement | null)?.blur?.();
+    }, axis.contrast);
 
     // Both previews scroll their content inside the app shell, not the
     // document. An element screenshot of a specimen taller than the viewport
@@ -124,7 +125,9 @@ export async function captureSpecimen(
     // every scrolling ancestor and grow the viewport to fit.
     const specimenHeight = await page.evaluate((selector) => {
       const el = document.querySelector<HTMLElement>(selector);
-      if (!el) return 0;
+      if (!el) {
+        return 0;
+      }
 
       for (let node = el.parentElement; node; node = node.parentElement) {
         const styles = getComputedStyle(node);
@@ -150,9 +153,13 @@ export async function captureSpecimen(
     await page.evaluate((selector) => {
       window.scrollTo(0, 0);
       const el = document.querySelector<HTMLElement>(selector);
-      if (!el) return;
+      if (!el) {
+        return;
+      }
       const fraction = el.getBoundingClientRect().top % 1;
-      if (fraction !== 0) el.style.marginTop = `${-fraction}px`;
+      if (fraction !== 0) {
+        el.style.marginTop = `${-fraction}px`;
+      }
     }, SPECIMEN_SELECTOR);
 
     await page.evaluate(() => document.fonts.ready);

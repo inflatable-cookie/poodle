@@ -9,10 +9,12 @@ import {
   render as renderSvelte,
 } from "@testing-library/svelte";
 import iconNodes from "lucide-static/icon-nodes.json";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 
-import { IconProvider, type IconSet } from "../../packages/react/components/src";
+import { IconProvider } from "../../packages/react/components/src";
+import type { IconSet } from "../../packages/react/components/src";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
@@ -27,10 +29,10 @@ import { readNativeSpecimenSource } from "./native-specimen-source";
 interface Page {
   slug: string;
   gpui: string;
-  expected: string[];
+  expected: Array<string>;
 }
 
-const PAGES: Page[] = [
+const PAGES: Array<Page> = [
   {
     slug: "agent-chat-input",
     gpui: "agent_chat_input_specimen",
@@ -89,11 +91,11 @@ const PAGES: Page[] = [
   },
 ];
 
-function collect(source: string, pattern: RegExp): string[] {
+function collect(source: string, pattern: RegExp): Array<string> {
   return [...source.matchAll(pattern)].map((match) => match[1]!);
 }
 
-function gpuiCaptions(page: Page): string[] {
+function gpuiCaptions(page: Page): Array<string> {
   const source = readNativeSpecimenSource(page);
   const examplesMatch = source.match(/\n\s*specimen_layout\(/);
   const examples = examplesMatch ? source.slice(0, examplesMatch.index) : source;
@@ -102,10 +104,14 @@ function gpuiCaptions(page: Page): string[] {
     examples,
     /\bgroup(?:_block)?\(\s*(?:(?:&?theme|state)[^,]*,\s*)?"([^"]+)"/g,
   );
-  if (grouped.length > 0) return grouped;
+  if (grouped.length > 0) {
+    return grouped;
+  }
 
   const sections = collect(examples, /\bsection\(\s*"([^"]+)"/g);
-  if (sections.length > 0) return sections;
+  if (sections.length > 0) {
+    return sections;
+  }
 
   return collect(examples, /EyebrowSpec::new\(\)\s*\.with_content\("([^"]+)"\)/g);
 }
@@ -157,7 +163,9 @@ describe("g15.024 agent and tools specimens", () => {
     expect(formatting.querySelector("code, a, em, strong, del, s")).toBeTruthy();
 
     expect(groupByCaption("Code blocks").querySelectorAll("pre").length).toBeGreaterThanOrEqual(2);
-    expect(groupByCaption("List structures").querySelectorAll("ul, ol").length).toBeGreaterThanOrEqual(4);
+    expect(
+      groupByCaption("List structures").querySelectorAll("ul, ol").length,
+    ).toBeGreaterThanOrEqual(4);
 
     const fallback = groupByCaption("Quotes, rules and fallback");
     expect(fallback.querySelector("blockquote")).toBeTruthy();
@@ -193,7 +201,9 @@ describe("g15.024 agent and tools specimens", () => {
     const choices = groupByCaption("Choice modes");
     expect(choices.querySelectorAll(".poodle-agent-question").length).toBe(3);
     expect(choices.querySelectorAll(".poodle-checkbox").length).toBeGreaterThan(0);
-    expect(choices.querySelector('.poodle-agent-question__option[data-selected="true"]')).toBeTruthy();
+    expect(
+      choices.querySelector('.poodle-agent-question__option[data-selected="true"]'),
+    ).toBeTruthy();
     expect(choices.textContent).toMatch(/A block in the conversation/);
 
     const batch = groupByCaption("Batch progress");
@@ -208,9 +218,13 @@ describe("g15.024 agent and tools specimens", () => {
     const shortcuts = groupByCaption("Shortcut limits");
     const questions = [...shortcuts.querySelectorAll(".poodle-agent-question")];
     expect(questions.length).toBe(2);
-    expect(questions[0]!.querySelectorAll(".poodle-agent-question__option-shortcut").length).toBe(9);
+    expect(questions[0]!.querySelectorAll(".poodle-agent-question__option-shortcut").length).toBe(
+      9,
+    );
     expect(questions[0]!.querySelectorAll(".poodle-agent-question__option").length).toBe(12);
-    expect(questions[1]!.querySelectorAll(".poodle-agent-question__option-shortcut").length).toBe(0);
+    expect(questions[1]!.querySelectorAll(".poodle-agent-question__option-shortcut").length).toBe(
+      0,
+    );
     cleanupSvelte();
 
     renderReactSpecimen(reactMap["agent-question"] as ComponentType);
@@ -220,7 +234,9 @@ describe("g15.024 agent and tools specimens", () => {
     ) as HTMLButtonElement;
     fireEventReact.click(reactOption);
     expect(reactHosted.textContent).toMatch(/answered: selected/);
-    expect(reactHosted.querySelector('.poodle-agent-question__option[data-selected="true"]')).toBeNull();
+    expect(
+      reactHosted.querySelector('.poodle-agent-question__option[data-selected="true"]'),
+    ).toBeNull();
     const reactEditor = reactHosted.querySelector("textarea, input") as HTMLTextAreaElement;
     expect(reactEditor.value).toBe("");
     cleanupReact();
@@ -258,11 +274,13 @@ describe("g15.024 agent and tools specimens", () => {
     expect(send, "default send").toBeTruthy();
     expect(send.disabled).toBe(false);
     fireEventSvelte.click(send);
-    expect(composer.textContent).toContain("Last submitted: Summarise the release notes and open a PR");
+    expect(composer.textContent).toContain(
+      "Last submitted: Summarise the release notes and open a PR",
+    );
 
     const busy = groupByCaption("Busy and unavailable");
-    const stop = [...busy.querySelectorAll("button")].find(
-      (button) => /stop/i.test(button.getAttribute("aria-label") ?? ""),
+    const stop = [...busy.querySelectorAll("button")].find((button) =>
+      /stop/i.test(button.getAttribute("aria-label") ?? ""),
     ) as HTMLButtonElement;
     expect(stop, "busy stop").toBeTruthy();
     fireEventSvelte.click(stop);
@@ -280,7 +298,7 @@ describe("g15.024 agent and tools specimens", () => {
     const rules = groupByCaption("Submission rules");
     const sends = [...rules.querySelectorAll("button")].filter(
       (button) => button.getAttribute("aria-label") === "Send",
-    ) as HTMLButtonElement[];
+    );
     expect(sends.length).toBeGreaterThanOrEqual(2);
     expect(sends[0]!.disabled).toBe(true);
     expect(sends[1]!.disabled).toBe(false);

@@ -33,8 +33,7 @@ const PAGE_LEVEL_RULES = [
 // the consumer have no accessible name when rendered bare — that is correct
 // behaviour, not a defect, so give them content and assert the real thing
 // instead of excluding them. (Verified: all four are axe-clean with content.)
-const text = (value: string) =>
-  createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
+const text = (value: string) => createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 
 const SNIPPET_PROPS: Record<string, Record<string, unknown>> = {
   Menu: { trigger: text("Open menu") },
@@ -58,7 +57,9 @@ describe("component accessibility (axe)", () => {
     expect(publicSources.has("MenuSurface")).toBe(false);
     expect(entries.some(([name]) => name === "Button")).toBe(true);
     expect(entries.some(([name]) => name === "MenuSurface")).toBe(false);
-    for (const [name] of entries) expect(publicSources.has(name)).toBe(true);
+    for (const [name] of entries) {
+      expect(publicSources.has(name)).toBe(true);
+    }
     expect(entries.length).toBeGreaterThan(120);
   });
 
@@ -78,7 +79,9 @@ describe("component accessibility (axe)", () => {
       // A11Y_REPORT=1 lists findings instead of failing — used to triage the
       // sweep without fighting the assertion output.
       if (process.env.A11Y_REPORT === "1") {
-        if (violations.length > 0) process.stdout.write(`AXE|${name}|${violations.join(" ;; ")}\n`);
+        if (violations.length > 0) {
+          process.stdout.write(`AXE|${name}|${violations.join(" ;; ")}\n`);
+        }
         return;
       }
       expect(violations, `${name} axe violations`).toEqual([]);

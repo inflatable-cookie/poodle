@@ -1,16 +1,12 @@
-import {
-  cleanup as cleanupReact,
-  render as renderReact,
-} from "@testing-library/react";
-import {
-  cleanup as cleanupSvelte,
-  render as renderSvelte,
-} from "@testing-library/svelte";
+import { cleanup as cleanupReact, render as renderReact } from "@testing-library/react";
+import { cleanup as cleanupSvelte, render as renderSvelte } from "@testing-library/svelte";
 import iconNodes from "lucide-static/icon-nodes.json";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 
-import { IconProvider, type IconSet } from "../../packages/react/components/src";
+import { IconProvider } from "../../packages/react/components/src";
+import type { IconSet } from "../../packages/react/components/src";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
@@ -27,7 +23,7 @@ import { readNativeSpecimenSource } from "./native-specimen-source";
  */
 
 /** Captions a reader can actually see on the Examples tab, in DOM order. */
-function captions(): string[] {
+function captions(): Array<string> {
   return [...document.querySelectorAll(".poodle-specimen-group")].map((group) =>
     (group.querySelector("[class*=eyebrow]")?.textContent ?? "").trim(),
   );
@@ -36,10 +32,10 @@ function captions(): string[] {
 interface Page {
   slug: string;
   gpui: string;
-  expected: string[];
+  expected: Array<string>;
 }
 
-const PAGES: Page[] = [
+const PAGES: Array<Page> = [
   {
     slug: "licence-activation",
     gpui: "licence_activation",
@@ -66,13 +62,7 @@ const PAGES: Page[] = [
   {
     slug: "licence-status",
     gpui: "licence_status",
-    expected: [
-      "Active",
-      "In grace",
-      "Use window expired",
-      "Lease lapsed",
-      "Clock refused",
-    ],
+    expected: ["Active", "In grace", "Use window expired", "Lease lapsed", "Clock refused"],
   },
   {
     slug: "model-catalogue-editor",
@@ -141,9 +131,9 @@ const PAGES: Page[] = [
  * specimen declares through its local `group`/`section` helper — the same
  * helpers that feed the native `Eyebrow`.
  */
-function gpuiCaptions(page: Page): string[] {
+function gpuiCaptions(page: Page): Array<string> {
   const source = readNativeSpecimenSource(page);
-  const labels: string[] = [];
+  const labels: Array<string> = [];
   for (const match of source.matchAll(/\bgroup\(\s*(?:&?theme|state)[^,]*,\s*"([^"]+)"/g)) {
     labels.push(match[1]!);
   }
@@ -153,7 +143,7 @@ function gpuiCaptions(page: Page): string[] {
   return labels;
 }
 
-function svelteCaptions(slug: string): string[] {
+function svelteCaptions(slug: string): Array<string> {
   const Specimen = svelteMap[slug];
   expect(Specimen, `${slug} missing from the Svelte registry`).toBeTruthy();
   renderSvelte(PilotSpecimenHarness, { props: { specimen: Specimen as never } });
@@ -227,21 +217,15 @@ describe("g15.020 model-connection and account-lifecycle specimens", () => {
       `${runtime}: detection outcome is visible on the option`,
     ).toEqual(["available", "unavailable"]);
     expect(
-      codexOptions.map((option) => option.textContent?.replace(/\s+/g, " ").trim()),
+      codexOptions.map((option) => option.textContent?.replaceAll(/\s+/g, " ").trim()),
       `${runtime}: visible availability copy stays honest`,
-    ).toEqual([
-      expect.stringContaining("Available"),
-      expect.stringContaining("Unavailable"),
-    ]);
+    ).toEqual([expect.stringContaining("Available"), expect.stringContaining("Unavailable")]);
     expect(
       codexOptions.map((option) =>
         option.querySelector(".poodle-status-indicator")?.getAttribute("aria-label"),
       ),
       `${runtime}: host detail remains available to assistive technology`,
-    ).toEqual([
-      "Available",
-      "Not detected",
-    ]);
+    ).toEqual(["Available", "Not detected"]);
     expect(
       codexOptions.map((option) => option.disabled),
       `${runtime}: the missing route is not selectable`,
@@ -312,8 +296,8 @@ describe("g15.020 model-connection and account-lifecycle specimens", () => {
     renderSvelte(PilotSpecimenHarness, {
       props: { specimen: svelteMap["licence-status"] as never },
     });
-    const rows = [...document.querySelectorAll(".poodle-licence-status")].map(
-      (status) => (status.textContent ?? "").replace(/\s+/g, " "),
+    const rows = [...document.querySelectorAll(".poodle-licence-status")].map((status) =>
+      (status.textContent ?? "").replaceAll(/\s+/g, " "),
     );
     expect(rows).toHaveLength(6);
     expect(rows.some((row) => row.includes("verified on this machine"))).toBe(true);

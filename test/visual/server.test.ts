@@ -22,10 +22,12 @@ import {
 const OCCUPANCY_CHECK_BOUND_MS = 15_000;
 const OCCUPANCY_TEST_TIMEOUT_MS = 30_000;
 
-const planted: { close: () => Promise<void> }[] = [];
+const planted: Array<{ close: () => Promise<void> }> = [];
 
 afterAll(async () => {
-  for (const item of planted) await item.close();
+  for (const item of planted) {
+    await item.close();
+  }
 });
 
 function listen404(port: number): Promise<{ port: number; close: () => Promise<void> }> {
@@ -96,8 +98,12 @@ async function spawnForeignHttpServer(): Promise<{
   let text = "";
   while (!text.includes("\n")) {
     const { done, value } = await reader.read();
-    if (done) break;
-    if (value) text += decoder.decode(value, { stream: true });
+    if (done) {
+      break;
+    }
+    if (value) {
+      text += decoder.decode(value, { stream: true });
+    }
   }
   reader.releaseLock();
   const port = Number.parseInt(text.trim(), 10);
@@ -118,7 +124,7 @@ async function spawnForeignHttpServer(): Promise<{
 
 describe("visual preview port occupancy", () => {
   test("a null lsof status retries then fails closed with the port", () => {
-    const port = 59997;
+    const port = 59_997;
     let calls = 0;
     let thrown: Error | undefined;
     try {
@@ -136,7 +142,7 @@ describe("visual preview port occupancy", () => {
   });
 
   test("lsof exit 1 with no output means there are no listeners", () => {
-    const port = 59996;
+    const port = 59_996;
     let calls = 0;
     const pids = listeningPidsOnPort(port, () => {
       calls += 1;
@@ -167,53 +173,65 @@ describe("visual preview port occupancy", () => {
     expect(isPathInsideRoot("/tmp", REPO_ROOT)).toBe(false);
   });
 
-  test("a planted foreign preview on the port is refused and names the owner", async () => {
-    const foreign = await spawnForeignHttpServer();
-    planted.push(foreign);
-    let thrown: Error | undefined;
-    try {
-      await preparePreviewPort(foreign.port);
-    } catch (error) {
-      thrown = error instanceof Error ? error : new Error(String(error));
-    }
-    expect(thrown, "foreign preview must not be reused").toBeTruthy();
-    expect(thrown!.message).toContain(`port ${foreign.port}`);
-    expect(thrown!.message).toContain(`pid ${foreign.pid}`);
-    expect(thrown!.message).toContain("/tmp");
-    expect(thrown!.message).toContain("foreign preview");
-    expect(thrown!.message).toContain(REPO_ROOT);
-  }, OCCUPANCY_TEST_TIMEOUT_MS);
+  test(
+    "a planted foreign preview on the port is refused and names the owner",
+    async () => {
+      const foreign = await spawnForeignHttpServer();
+      planted.push(foreign);
+      let thrown: Error | undefined;
+      try {
+        await preparePreviewPort(foreign.port);
+      } catch (error) {
+        thrown = error instanceof Error ? error : new Error(String(error));
+      }
+      expect(thrown, "foreign preview must not be reused").toBeTruthy();
+      expect(thrown!.message).toContain(`port ${foreign.port}`);
+      expect(thrown!.message).toContain(`pid ${foreign.pid}`);
+      expect(thrown!.message).toContain("/tmp");
+      expect(thrown!.message).toContain("foreign preview");
+      expect(thrown!.message).toContain(REPO_ROOT);
+    },
+    OCCUPANCY_TEST_TIMEOUT_MS,
+  );
 
-  test("an owned preview inside this checkout is reused", async () => {
-    const ownedServer = await listen200(0);
-    planted.push(ownedServer);
-    const result = await preparePreviewPort(ownedServer.port);
-    expect(result.action).toBe("reuse");
-    if (result.action === "reuse") {
-      expect(result.occupant.pid).toBe(process.pid);
-      expect(result.occupant.cwd).toBeTruthy();
-      expect(isPathInsideRoot(result.occupant.cwd!, REPO_ROOT)).toBe(true);
-    }
-  }, OCCUPANCY_TEST_TIMEOUT_MS);
+  test(
+    "an owned preview inside this checkout is reused",
+    async () => {
+      const ownedServer = await listen200(0);
+      planted.push(ownedServer);
+      const result = await preparePreviewPort(ownedServer.port);
+      expect(result.action).toBe("reuse");
+      if (result.action === "reuse") {
+        expect(result.occupant.pid).toBe(process.pid);
+        expect(result.occupant.cwd).toBeTruthy();
+        expect(isPathInsideRoot(result.occupant.cwd!, REPO_ROOT)).toBe(true);
+      }
+    },
+    OCCUPANCY_TEST_TIMEOUT_MS,
+  );
 
-  test("a squatted port fails at once and names the port and process", async () => {
-    const squatter = await listen404(0);
-    planted.push(squatter);
-    const occupant = previewPortOccupant(squatter.port);
-    expect(occupant, `expected a listener on ${squatter.port}`).toBeTruthy();
-    let thrown: Error | undefined;
-    const started = Date.now();
-    try {
-      assertPreviewPortFree(squatter.port);
-    } catch (error) {
-      thrown = error instanceof Error ? error : new Error(String(error));
-    }
-    expect(Date.now() - started).toBeLessThan(OCCUPANCY_CHECK_BOUND_MS);
-    expect(thrown, "occupied port must fail closed").toBeTruthy();
-    expect(thrown!.message).toContain(`port ${squatter.port}`);
-    expect(thrown!.message).toContain(`pid ${occupant!.pid}`);
-    expect(thrown!.message).toContain(occupant!.command.split(" ")[0]!);
-  }, OCCUPANCY_TEST_TIMEOUT_MS);
+  test(
+    "a squatted port fails at once and names the port and process",
+    async () => {
+      const squatter = await listen404(0);
+      planted.push(squatter);
+      const occupant = previewPortOccupant(squatter.port);
+      expect(occupant, `expected a listener on ${squatter.port}`).toBeTruthy();
+      let thrown: Error | undefined;
+      const started = Date.now();
+      try {
+        assertPreviewPortFree(squatter.port);
+      } catch (error) {
+        thrown = error instanceof Error ? error : new Error(String(error));
+      }
+      expect(Date.now() - started).toBeLessThan(OCCUPANCY_CHECK_BOUND_MS);
+      expect(thrown, "occupied port must fail closed").toBeTruthy();
+      expect(thrown!.message).toContain(`port ${squatter.port}`);
+      expect(thrown!.message).toContain(`pid ${occupant!.pid}`);
+      expect(thrown!.message).toContain(occupant!.command.split(" ")[0]!);
+    },
+    OCCUPANCY_TEST_TIMEOUT_MS,
+  );
 
   test("the owned-preview waiter reads the spawn handle's exit promise", async () => {
     // The 042 refactor wrapped the spawn in `{ proc, output }`; passing that
@@ -222,7 +240,7 @@ describe("visual preview port occupancy", () => {
     const owner = { proc: { exited: Promise.resolve(7) }, output: () => "boom" };
     let thrown: Error | undefined;
     try {
-      await waitForOwnedPreview(owner, 59998, "svelte", 5_000);
+      await waitForOwnedPreview(owner, 59_998, "svelte", 5000);
     } catch (error) {
       thrown = error instanceof Error ? error : new Error(String(error));
     }
@@ -231,7 +249,7 @@ describe("visual preview port occupancy", () => {
   });
 
   test("spawn death names the port and prints the child output", async () => {
-    const port = 59999;
+    const port = 59_999;
     const output = `error when starting dev server:\nPort ${port} is already in use`;
     const proc = {
       exited: Promise.resolve(1),
@@ -240,11 +258,11 @@ describe("visual preview port occupancy", () => {
     const started = Date.now();
     let thrown: Error | undefined;
     try {
-      await waitForSpawnedPreview(proc, port, "svelte", 5_000);
+      await waitForSpawnedPreview(proc, port, "svelte", 5000);
     } catch (error) {
       thrown = error instanceof Error ? error : new Error(String(error));
     }
-    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(Date.now() - started).toBeLessThan(2000);
     expect(thrown?.message).toContain("exited 1");
     expect(thrown?.message).toContain(String(port));
     expect(thrown?.message).toContain(output);

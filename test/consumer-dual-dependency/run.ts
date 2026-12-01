@@ -62,10 +62,14 @@ function stage(dir: string, corrupt: boolean): void {
 }
 
 function compile(dir: string, targetDir: string): { status: number | null; stderr: string } {
-  const result = spawnSync("cargo", ["check", "--quiet", "--manifest-path", join(dir, "Cargo.toml")], {
-    encoding: "utf8",
-    env: { ...process.env, CARGO_TARGET_DIR: targetDir },
-  });
+  const result = spawnSync(
+    "cargo",
+    ["check", "--quiet", "--manifest-path", join(dir, "Cargo.toml")],
+    {
+      encoding: "utf8",
+      env: { ...process.env, CARGO_TARGET_DIR: targetDir },
+    },
+  );
   return { status: result.status, stderr: result.stderr ?? "" };
 }
 
@@ -103,7 +107,11 @@ try {
   // The lockfile Cargo just produced is the resolution evidence: one locked
   // GPUI package identity, with its package family from the registry.
   const lock = readFileSync(join(proof, "Cargo.lock"), "utf8");
-  const gpuiEntries = [...lock.matchAll(/\[\[package\]\]\nname = "(gpui[^"]*)"\nversion = "([^"]+)"(?:\nsource = "([^"]+)")?/g)];
+  const gpuiEntries = [
+    ...lock.matchAll(
+      /\[\[package\]\]\nname = "(gpui[^"]*)"\nversion = "([^"]+)"(?:\nsource = "([^"]+)")?/g,
+    ),
+  ];
   const gpuiCore = gpuiEntries.filter(([, name]) => name === "gpui-unofficial");
   check(
     "the resolved graph contains exactly one gpui-unofficial in ~1.30.2",
@@ -112,10 +120,15 @@ try {
   );
   check(
     "every gpui* crate resolves from the crates.io registry",
-    gpuiEntries.length > 0 && gpuiEntries.every(([, , , source]) => source === "registry+https://github.com/rust-lang/crates.io-index"),
+    gpuiEntries.length > 0 &&
+      gpuiEntries.every(
+        ([, , , source]) => source === "registry+https://github.com/rust-lang/crates.io-index",
+      ),
     gpuiEntries.map(([, name, , source]) => `${name}: ${source}`).join("\n"),
   );
-  if (gpuiCore.length === 1) console.log(`  resolved: gpui-unofficial ${gpuiCore[0][2]} from ${gpuiCore[0][3]}`);
+  if (gpuiCore.length === 1) {
+    console.log(`  resolved: gpui-unofficial ${gpuiCore[0][2]} from ${gpuiCore[0][3]}`);
+  }
 
   console.log("## transitive shape — the graph must compile tinyvec with std (g16.092)");
   // tinyvec 1.13.0 broke its alloc-only build: the new `with_initial_len` calls
@@ -128,12 +141,22 @@ try {
   // consumer enables tinyvec's `std` feature.
   const tinyvecShape = spawnSync(
     "cargo",
-    ["tree", "--manifest-path", join(proof, "Cargo.toml"), "--invert", "tinyvec", "--edges", "features"],
+    [
+      "tree",
+      "--manifest-path",
+      join(proof, "Cargo.toml"),
+      "--invert",
+      "tinyvec",
+      "--edges",
+      "features",
+    ],
     { encoding: "utf8", env: { ...process.env, CARGO_TARGET_DIR: target } },
   );
   const tinyvecTree = tinyvecShape.stdout ?? "";
   const tinyvecVersion = tinyvecTree.match(/^tinyvec v(\S+)/m);
-  if (tinyvecVersion) console.log(`  resolved: tinyvec ${tinyvecVersion[1]} from fresh resolution`);
+  if (tinyvecVersion) {
+    console.log(`  resolved: tinyvec ${tinyvecVersion[1]} from fresh resolution`);
+  }
   check(
     "the consumer graph enables tinyvec's std feature (alloc-only cannot compile)",
     tinyvecShape.status === 0 && /tinyvec feature "std"/.test(tinyvecTree),

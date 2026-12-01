@@ -44,7 +44,9 @@ export function Harness() {
             bump(`change:${next}`);
           }}
         />
-        <p data-testid="trace" data-hits={dispatches}>{trace}</p>
+        <p data-testid="trace" data-hits={dispatches}>
+          {trace}
+        </p>
       </div>
       <div data-case="slider-mid" style={{ width: 240, padding: 24 }}>
         <Slider
@@ -60,7 +62,9 @@ export function Harness() {
             bump(`change:${next}`);
           }}
         />
-        <p data-testid="trace" data-hits={dispatches}>{trace}</p>
+        <p data-testid="trace" data-hits={dispatches}>
+          {trace}
+        </p>
       </div>
       <div data-case="slider-high" style={{ width: 240, padding: 24 }}>
         <Slider
@@ -76,7 +80,9 @@ export function Harness() {
             bump(`change:${next}`);
           }}
         />
-        <p data-testid="trace" data-hits={dispatches}>{trace}</p>
+        <p data-testid="trace" data-hits={dispatches}>
+          {trace}
+        </p>
       </div>
       <div data-case="slider-collision" style={{ width: 64, padding: 24 }}>
         <Slider
@@ -91,7 +97,9 @@ export function Harness() {
             bump(`change:${next}`);
           }}
         />
-        <p data-testid="trace" data-hits={dispatches}>{trace}</p>
+        <p data-testid="trace" data-hits={dispatches}>
+          {trace}
+        </p>
       </div>
       {/* g18.022 vertical block: value paints at the capsule's physical top
           and the optional label at its center — anchored to the whole
@@ -135,12 +143,21 @@ export function Harness() {
             bump(`change:${next.join(",")}`);
           }}
         />
-        <p data-testid="trace" data-hits={dispatches}>{trace}</p>
+        <p data-testid="trace" data-hits={dispatches}>
+          {trace}
+        </p>
       </div>
       {/* g18.024: fractional steps render short decimals; a snapped 0.85
           never leaks a binary tail. */}
       <div data-case="slider-fraction" style={{ width: 240, padding: 24 }}>
-        <Slider min={0} max={1} step={0.01} value={fraction} visibleLabel="Drive" ariaLabel="Drive" />
+        <Slider
+          min={0}
+          max={1}
+          step={0.01}
+          value={fraction}
+          visibleLabel="Drive"
+          ariaLabel="Drive"
+        />
       </div>
       <div data-case="range-fraction" style={{ width: 240, padding: 24 }}>
         <RangeSlider

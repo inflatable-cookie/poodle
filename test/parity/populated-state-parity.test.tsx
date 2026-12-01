@@ -8,7 +8,9 @@ import { RelationPicker, MediaPreview } from "../../packages/react/components/sr
 
 const cls = (r: ParentNode) => {
   const s = new Set<string>();
-  for (const el of r.querySelectorAll("*")) for (const c of el.classList) if (c.startsWith("poodle-")) s.add(c);
+  for (const el of r.querySelectorAll("*")) {
+    for (const c of el.classList) if (c.startsWith("poodle-")) s.add(c);
+  }
   return s;
 };
 

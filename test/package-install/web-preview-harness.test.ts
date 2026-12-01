@@ -9,7 +9,7 @@ import { outputIncludes, stripAnsi } from "./strip-ansi";
 const PACKED_TYPE_PROOF_DIAGNOSTIC =
   "error TS2339: Property 'branchCount' does not exist on type 'HistoryEntry'.";
 
-const plantRoots: string[] = [];
+const plantRoots: Array<string> = [];
 
 afterAll(() => {
   for (const root of plantRoots) {
@@ -17,7 +17,7 @@ afterAll(() => {
   }
 });
 
-async function runGit(root: string, args: string[]): Promise<string> {
+async function runGit(root: string, args: Array<string>): Promise<string> {
   const child = Bun.spawn(["git", "-C", root, ...args], {
     stdout: "pipe",
     stderr: "pipe",
@@ -82,9 +82,7 @@ describe("certification checkout from origin/main-only commits", () => {
       requiredBaseCommit: base,
     });
 
-    const checkedOut = (
-      await runGit(checkoutRoot, ["rev-parse", "HEAD"])
-    ).trim();
+    const checkedOut = (await runGit(checkoutRoot, ["rev-parse", "HEAD"])).trim();
     expect(checkedOut).toBe(originMain);
     const planted = await Bun.file(join(checkoutRoot, "only-on-origin.txt")).text();
     expect(planted).toBe("origin-only\n");

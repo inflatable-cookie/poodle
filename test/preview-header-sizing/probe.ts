@@ -40,10 +40,14 @@ type HeaderMeasure = {
 async function measureHeader(page: Page): Promise<HeaderMeasure> {
   return page.evaluate(() => {
     const header = document.querySelector<HTMLElement>(".poodle-display-controls");
-    if (!header) throw new Error("header did not mount");
+    if (!header) {
+      throw new Error("header did not mount");
+    }
     const pick = (selector: string): { box: Box; rowTop: number; size: string | null } | null => {
       const el = header.querySelector<HTMLElement>(selector);
-      if (!el) return null;
+      if (!el) {
+        return null;
+      }
       const r = el.getBoundingClientRect();
       const group = el.closest<HTMLElement>(".poodle-display-controls__group");
       const gr = (group ?? el).getBoundingClientRect();
@@ -78,11 +82,20 @@ const SIZE_LADDER_PX: Record<string, number> = { xs: 24, sm: 28, md: 36, lg: 44,
 /** Assert the selected chrome geometry for one measured header. */
 function assertChromeGeometry(prefix: string, measure: HeaderMeasure, expectedSize: string): void {
   const expectedHeight = SIZE_LADDER_PX[expectedSize];
-  if (expectedHeight === undefined) throw new Error(`unknown expected header size ${expectedSize}`);
-  const names = measure.controls.map((control) => control.name).sort().join(",");
+  if (expectedHeight === undefined) {
+    throw new Error(`unknown expected header size ${expectedSize}`);
+  }
+  const names = measure.controls
+    .map((control) => control.name)
+    .sort()
+    .join(",");
   check(`${prefix} all five painted controls measured`, measure.controls.length === 5, names);
   for (const { name, box, size } of measure.controls) {
-    check(`${prefix} ${name} resolves the ${expectedSize} stop`, size === expectedSize, `data-size=${size}`);
+    check(
+      `${prefix} ${name} resolves the ${expectedSize} stop`,
+      size === expectedSize,
+      `data-size=${size}`,
+    );
     check(
       `${prefix} ${name} paints the ${expectedHeight}px ${expectedSize} ladder`,
       near(box.height, expectedHeight),
@@ -94,8 +107,11 @@ function assertChromeGeometry(prefix: string, measure: HeaderMeasure, expectedSi
   const rows: Array<{ rowTop: number; controls: HeaderMeasure["controls"] }> = [];
   for (const control of measure.controls) {
     const row = rows.find((candidate) => near(candidate.rowTop, control.rowTop, 2));
-    if (row) row.controls.push(control);
-    else rows.push({ rowTop: control.rowTop, controls: [control] });
+    if (row) {
+      row.controls.push(control);
+    } else {
+      rows.push({ rowTop: control.rowTop, controls: [control] });
+    }
   }
   for (const [index, row] of rows.entries()) {
     const tops = row.controls.map((control) => control.box.top);
@@ -114,11 +130,7 @@ function assertChromeGeometry(prefix: string, measure: HeaderMeasure, expectedSi
 }
 
 /** Cross-framework parity: every painted box matches the other framework. */
-function assertFrameworkParity(
-  svelte: HeaderMeasure,
-  react: HeaderMeasure,
-  label: string,
-): void {
+function assertFrameworkParity(svelte: HeaderMeasure, react: HeaderMeasure, label: string): void {
   for (const control of svelte.controls) {
     const twin = react.controls.find((candidate) => candidate.name === control.name);
     check(
@@ -139,16 +151,14 @@ async function selectSize(page: Page, framework: string, size: string): Promise<
   check(`${framework} size pill reflects ${size}`, true);
 }
 
-async function probe(
-  page: Page,
-  engine: string,
-  framework: string,
-  base: string,
-): Promise<void> {
+async function probe(page: Page, engine: string, framework: string, base: string): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(base, { waitUntil: "domcontentloaded", timeout: 120_000 });
   await page.locator(HEADER).waitFor({ timeout: 60_000 });
-  await page.locator(".poodle-app-top-bar__pills .poodle-pill").first().waitFor({ timeout: 30_000 });
+  await page
+    .locator(".poodle-app-top-bar__pills .poodle-pill")
+    .first()
+    .waitFor({ timeout: 30_000 });
 
   // Start from the shell default and prove all five controls resolve sm.
   await selectSize(page, framework, "sm");
@@ -165,7 +175,9 @@ async function probe(
   // changing the selected size geometry.
   await selectSize(page, framework, "sm");
   const beforeDensity = await measureHeader(page);
-  await page.locator('.poodle-toggle-group[aria-label="Density"] [data-toggle-value="comfortable"]').click();
+  await page
+    .locator('.poodle-toggle-group[aria-label="Density"] [data-toggle-value="comfortable"]')
+    .click();
   const densityPill = page.locator(".poodle-app-top-bar__pills .poodle-pill").nth(1);
   await densityPill.filter({ hasText: "comfortable" }).waitFor({ timeout: 5000 });
   const comfortable = await measureHeader(page);
@@ -175,7 +187,9 @@ async function probe(
     near(comfortable.header.height, beforeDensity.header.height, 1),
     `height ${comfortable.header.height} vs ${beforeDensity.header.height}`,
   );
-  await page.locator('.poodle-toggle-group[aria-label="Density"] [data-toggle-value="compact"]').click();
+  await page
+    .locator('.poodle-toggle-group[aria-label="Density"] [data-toggle-value="compact"]')
+    .click();
   await densityPill.filter({ hasText: "compact" }).waitFor({ timeout: 5000 });
 
   // Theme journey: the select opens, a swatch selection reaches app state,
@@ -183,10 +197,16 @@ async function probe(
   const trigger = page.locator(".poodle-theme-select__trigger");
   await trigger.click();
   await page.locator(".poodle-theme-select__surface").waitFor({ timeout: 5000 });
-  check(`${engine} ${framework} theme popover opens`, (await trigger.getAttribute("aria-expanded")) === "true");
+  check(
+    `${engine} ${framework} theme popover opens`,
+    (await trigger.getAttribute("aria-expanded")) === "true",
+  );
   await page.keyboard.press("Escape");
   await page.waitForFunction(
-    () => document.querySelector<HTMLElement>(".poodle-theme-select__trigger")?.getAttribute("aria-expanded") === "false",
+    () =>
+      document
+        .querySelector<HTMLElement>(".poodle-theme-select__trigger")
+        ?.getAttribute("aria-expanded") === "false",
     undefined,
     { timeout: 5000 },
   );
@@ -195,7 +215,11 @@ async function probe(
   await trigger.click();
   await page.locator(".poodle-theme-select__surface .poodle-theme-select__tile").first().click();
   const after = await page.locator(".poodle-app-top-bar__pills .poodle-pill").first().innerText();
-  check(`${engine} ${framework} theme selection reaches the shell`, before !== after, `${before} -> ${after}`);
+  check(
+    `${engine} ${framework} theme selection reaches the shell`,
+    before !== after,
+    `${before} -> ${after}`,
+  );
 
   // Contrast journey: keyboard moves the slider without disturbing alignment.
   const handle = page.locator(`${HEADER} [role="slider"]`);
@@ -203,7 +227,8 @@ async function probe(
   await handle.focus();
   await page.keyboard.press("ArrowRight");
   await page.waitForFunction(
-    (previous) => Number(document.querySelector('[role="slider"]')?.getAttribute("aria-valuenow")) > previous,
+    (previous) =>
+      Number(document.querySelector('[role="slider"]')?.getAttribute("aria-valuenow")) > previous,
     beforeValue,
     { timeout: 5000 },
   );
@@ -232,20 +257,29 @@ async function probe(
   await page.setViewportSize({ width: 560, height: 900 });
   const wrapped = await measureHeader(page);
   const rows = new Set(wrapped.controls.map((control) => Math.round(control.rowTop / 4)));
-  check(`${engine} ${framework} narrow viewport wraps the header`, rows.size > 1, `${rows.size} rows`);
+  check(
+    `${engine} ${framework} narrow viewport wraps the header`,
+    rows.size > 1,
+    `${rows.size} rows`,
+  );
   assertChromeGeometry(`${engine} ${framework} wrapped`, wrapped, "sm");
   await page.setViewportSize({ width: 1280, height: 900 });
-
 }
 
 /** ToggleGroup uses the same ladder in ordinary catalogue content too. */
-async function probeToggleGroupLadder(page: Page, engine: string, framework: string, base: string): Promise<void> {
+async function probeToggleGroupLadder(
+  page: Page,
+  engine: string,
+  framework: string,
+  base: string,
+): Promise<void> {
   const route = framework === "svelte" ? "#/components/toggle-group" : "#components/toggle-group";
   await page.goto(`${base}/${route}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
   await page.locator(".poodle-toggle-group__item").first().waitFor({ timeout: 60_000 });
   const samples = await page.evaluate(() => {
-    const items = [...document.querySelectorAll<HTMLElement>(".poodle-toggle-group__item")]
-      .filter((item) => !item.closest(".poodle-display-controls"));
+    const items = [...document.querySelectorAll<HTMLElement>(".poodle-toggle-group__item")].filter(
+      (item) => !item.closest(".poodle-display-controls"),
+    );
     return items.slice(0, 6).map((item) => {
       const group = item.closest<HTMLElement>(".poodle-toggle-group")!;
       return {
@@ -262,7 +296,11 @@ async function probeToggleGroupLadder(page: Page, engine: string, framework: str
   for (const [index, sample] of samples.entries()) {
     const ladder = SIZE_LADDER_PX[sample.size];
     if (ladder === undefined) {
-      check(`${engine} ${framework} catalogue item ${index} has a known size stop`, false, sample.size);
+      check(
+        `${engine} ${framework} catalogue item ${index} has a known size stop`,
+        false,
+        sample.size,
+      );
       continue;
     }
     check(

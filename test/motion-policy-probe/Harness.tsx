@@ -31,7 +31,9 @@ export function Harness() {
           activeEdge="underline"
           fullWidth
           onValueChange={(value) => {
-            if (value) setTab(value);
+            if (value) {
+              setTab(value);
+            }
           }}
         />
       </div>
@@ -40,7 +42,10 @@ export function Harness() {
         <button type="button" data-entered-from>
           react outside
         </button>
-        <ToastStack items={toastItems} onDismiss={(id) => setToastItems((current) => current.filter((item) => item.id !== id))} />
+        <ToastStack
+          items={toastItems}
+          onDismiss={(id) => setToastItems((current) => current.filter((item) => item.id !== id))}
+        />
       </div>
 
       <div data-case="icon-reduced">

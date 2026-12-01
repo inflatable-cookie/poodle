@@ -1,7 +1,5 @@
-import {
-  createDragDropController,
-  type DragDropCommitResult,
-} from "@inflatable-cookie/poodle-core";
+import { createDragDropController } from "@inflatable-cookie/poodle-core";
+import type { DragDropCommitResult } from "@inflatable-cookie/poodle-core";
 import "@inflatable-cookie/poodle-core/styles/drag-drop.css";
 
 const root = document.getElementById("root") as HTMLElement;
@@ -18,7 +16,7 @@ const nestedSource = document.getElementById("nested-source") as HTMLButtonEleme
 const nestedTarget = document.getElementById("nested-target") as HTMLElement;
 
 source.addEventListener("gotpointercapture", (event) => {
-  const pointer = event as PointerEvent;
+  const pointer = event;
   probe.dataset.captured = "true";
   probe.dataset.captureId = String(pointer.pointerId);
 });

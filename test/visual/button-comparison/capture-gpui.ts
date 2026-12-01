@@ -18,11 +18,7 @@ import { join } from "node:path";
 
 import type { ButtonFixture } from "../fixtures/button-visual-inventory.ts";
 import { CaptureIntegrityError } from "./capture-set.ts";
-import {
-  parseButtonCaptureReceipt,
-  sha256Hex,
-  verifyReceiptAgainstPng,
-} from "./receipt.ts";
+import { parseButtonCaptureReceipt, sha256Hex, verifyReceiptAgainstPng } from "./receipt.ts";
 
 const PREVIEW_MANIFEST = "packages/gpui/preview/Cargo.toml";
 const BIN = "packages/gpui/preview/target/debug/poodle-window-capture";
@@ -49,7 +45,7 @@ export function fixtureFileStem(name: string): string {
  * g16.005 recovery exists to remove, so the batch manifest is the only shape
  * this driver uses.
  */
-function runBatch(entries: BatchEntry[], workDir: string): void {
+function runBatch(entries: Array<BatchEntry>, workDir: string): void {
   const manifestPath = join(workDir, "batch.json");
   writeFileSync(manifestPath, JSON.stringify({ captures: entries }, null, 2));
 
@@ -64,10 +60,23 @@ function runBatch(entries: BatchEntry[], workDir: string): void {
 
 type BatchEntry = { fixture: string; out: string; receipt: string };
 
-export function captureGpuiBatch(fixtures: ButtonFixture[], outDir: string): GpuiCaptureRecord[] {
+export function captureGpuiBatch(
+  fixtures: Array<ButtonFixture>,
+  outDir: string,
+): Array<GpuiCaptureRecord> {
   const build = spawnSync(
     "sh",
-    ["scripts/rust-driver.sh", "build", "--quiet", "--manifest-path", PREVIEW_MANIFEST, "--bin", "poodle-window-capture", "--features", "window-capture"],
+    [
+      "scripts/rust-driver.sh",
+      "build",
+      "--quiet",
+      "--manifest-path",
+      PREVIEW_MANIFEST,
+      "--bin",
+      "poodle-window-capture",
+      "--features",
+      "window-capture",
+    ],
     { encoding: "utf8" },
   );
   if (build.status !== 0) {
@@ -93,7 +102,7 @@ export function captureGpuiBatch(fixtures: ButtonFixture[], outDir: string): Gpu
     };
   });
 
-  const entries: BatchEntry[] = [
+  const entries: Array<BatchEntry> = [
     ...paths.map(({ fixture, pngPath, receiptPath }) => ({
       fixture: fixture.name,
       out: pngPath,
@@ -107,7 +116,7 @@ export function captureGpuiBatch(fixtures: ButtonFixture[], outDir: string): Gpu
   ];
   runBatch(entries, dir);
 
-  const records: GpuiCaptureRecord[] = [];
+  const records: Array<GpuiCaptureRecord> = [];
   for (const { fixture, pngPath, receiptPath, repeatPngPath, repeatReceiptPath } of paths) {
     const png = readFileSync(pngPath);
     const repeat = readFileSync(repeatPngPath);
@@ -119,13 +128,15 @@ export function captureGpuiBatch(fixtures: ButtonFixture[], outDir: string): Gpu
       );
     }
 
-    const receipt = parseButtonCaptureReceipt(
-      JSON.parse(readFileSync(receiptPath, "utf8")),
-      { fixture, runtime: "gpui" },
-    );
+    const receipt = parseButtonCaptureReceipt(JSON.parse(readFileSync(receiptPath, "utf8")), {
+      fixture,
+      runtime: "gpui",
+    });
     const problems = verifyReceiptAgainstPng(receipt, png);
     if (problems.length > 0) {
-      throw new CaptureIntegrityError(`gpui receipt does not verify for ${fixture.name}:\n  - ${problems.join("\n  - ")}`);
+      throw new CaptureIntegrityError(
+        `gpui receipt does not verify for ${fixture.name}:\n  - ${problems.join("\n  - ")}`,
+      );
     }
     // The receipt is written by the binary itself; assert the repeat receipt
     // agrees, then discard the repeat pair — one retained capture per runtime.
@@ -139,7 +150,14 @@ export function captureGpuiBatch(fixtures: ButtonFixture[], outDir: string): Gpu
     rmSync(repeatPngPath);
     rmSync(repeatReceiptPath);
 
-    records.push({ fixture: fixture.name, runtime: "gpui", pngPath, receiptPath, sha256, repeatSha256 });
+    records.push({
+      fixture: fixture.name,
+      runtime: "gpui",
+      pngPath,
+      receiptPath,
+      sha256,
+      repeatSha256,
+    });
   }
   return records;
 }

@@ -24,7 +24,8 @@ describe("A1 Svelte extractor focus law", () => {
       actions: [],
       declared_states: [],
       web_only_exclusions: [],
-    } as A1Scenario;
+      capture: { width: 320, height: 240 },
+    } satisfies A1Scenario;
 
     expect(extractSnapshotNodes(scenario).map((node) => node.focus_order)).toEqual([null, null, 0]);
   });

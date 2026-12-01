@@ -15,14 +15,16 @@
 import {
   createDragDropController,
   CROSS_WINDOW_DRAG_MIME_TYPE,
-  type CrossWindowDragCapabilities,
-  type CrossWindowDragProjection,
-  type CrossWindowDragReceipt,
-  type CrossWindowDragSourceBridge,
-  type CrossWindowDragTargetBridge,
-  type CrossWindowDragTargetEvent,
-  type DragCancelReason,
-  type DragDropCommitResult,
+} from "@inflatable-cookie/poodle-core";
+import type {
+  CrossWindowDragCapabilities,
+  CrossWindowDragProjection,
+  CrossWindowDragReceipt,
+  CrossWindowDragSourceBridge,
+  CrossWindowDragTargetBridge,
+  CrossWindowDragTargetEvent,
+  DragCancelReason,
+  DragDropCommitResult,
 } from "@inflatable-cookie/poodle-core";
 import "@inflatable-cookie/poodle-core/styles/drag-drop.css";
 
@@ -42,13 +44,13 @@ const capabilities: CrossWindowDragCapabilities = {
 };
 
 interface HostLog {
-  prepares: string[];
-  starts: string[];
-  stops: string[];
-  cancels: string[];
-  outcomes: string[];
-  commits: string[];
-  written: string[];
+  prepares: Array<string>;
+  starts: Array<string>;
+  stops: Array<string>;
+  cancels: Array<string>;
+  outcomes: Array<string>;
+  commits: Array<string>;
+  written: Array<string>;
 }
 
 const log: HostLog = {
@@ -123,7 +125,7 @@ if (role === "source") {
       log.outcomes.push(
         outcome.status === "committed"
           ? `committed:${outcome.intent.targetId}`
-          : `${outcome.status}:${"reason" in outcome ? outcome.reason ?? "" : ""}`,
+          : `${outcome.status}:${"reason" in outcome ? (outcome.reason ?? "") : ""}`,
       );
       paint();
     },
@@ -208,7 +210,7 @@ const host = {
    * Start the browser's own drag on the source. Returns the envelope the
    * controller wrote, so the probe can assert the wire carries nothing else.
    */
-  startNativeDrag(): { prevented: boolean; types: string[]; body: string } {
+  startNativeDrag(): { prevented: boolean; types: Array<string>; body: string } {
     const dataTransfer = new DataTransfer();
     const proceeded = dispatchDrag(sourceEl, "dragstart", dataTransfer);
     return {
@@ -258,7 +260,9 @@ const host = {
     const rect = element.getBoundingClientRect();
     const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     const dataTransfer = new DataTransfer();
-    if (body !== null) dataTransfer.setData(CROSS_WINDOW_DRAG_MIME_TYPE, body);
+    if (body !== null) {
+      dataTransfer.setData(CROSS_WINDOW_DRAG_MIME_TYPE, body);
+    }
     dispatchDrag(element, "dragover", dataTransfer, point);
     dispatchDrag(element, "drop", dataTransfer, point);
   },
@@ -269,7 +273,9 @@ const host = {
     const rect = element.getBoundingClientRect();
     const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     const dataTransfer = new DataTransfer();
-    if (body !== null) dataTransfer.setData(CROSS_WINDOW_DRAG_MIME_TYPE, body);
+    if (body !== null) {
+      dataTransfer.setData(CROSS_WINDOW_DRAG_MIME_TYPE, body);
+    }
     return !dispatchDrag(element, "dragover", dataTransfer, point);
   },
 };

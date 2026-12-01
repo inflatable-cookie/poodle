@@ -1,4 +1,6 @@
-import { Component, useState, type ReactNode } from "react";
+import type { CodeEditorPerformanceMode } from "@inflatable-cookie/poodle-core";
+import { Component, useState } from "react";
+import type { ReactNode } from "react";
 import { CodeEditor } from "../../packages/react/components/src/CodeEditor";
 import { createCodeEditorLanguageRegistry } from "../../packages/react/components/src/editor-codemirror";
 
@@ -57,18 +59,20 @@ class MountRefusalBoundary extends Component<
   { children: ReactNode; onError: (message: string) => void },
   { message: string | null }
 > {
-  state = { message: null as string | null };
+  override state: { message: string | null } = { message: null };
 
   static getDerivedStateFromError(error: unknown) {
     return { message: error instanceof Error ? error.message : String(error) };
   }
 
-  componentDidCatch(error: unknown) {
+  override componentDidCatch(error: unknown) {
     this.props.onError(error instanceof Error ? error.message : String(error));
   }
 
-  render() {
-    if (this.state.message !== null) return null;
+  override render() {
+    if (this.state.message !== null) {
+      return null;
+    }
     return this.props.children;
   }
 }
@@ -78,7 +82,7 @@ export function Harness() {
   // Controlled value tracking: the host owns the exact text, so edits must
   // flow back through onChange or every prop sync would revert the document.
   const [value, setValue] = useState(TYPESCRIPT_VALUE);
-  const [performanceMode, setPerformanceMode] = useState("full");
+  const [performanceMode, setPerformanceMode] = useState<CodeEditorPerformanceMode>("full");
   const [refusalAttempt, setRefusalAttempt] = useState(false);
   const [refusalMessage, setRefusalMessage] = useState("");
 
@@ -88,13 +92,21 @@ export function Harness() {
         before react
       </button>
       <div className="controls">
-        <button type="button" data-part="language-typescript" onClick={() => setLanguage("typescript")}>
+        <button
+          type="button"
+          data-part="language-typescript"
+          onClick={() => setLanguage("typescript")}
+        >
           TypeScript
         </button>
         <button type="button" data-part="language-json" onClick={() => setLanguage("json")}>
           JSON
         </button>
-        <button type="button" data-part="language-plain-text" onClick={() => setLanguage("plain-text")}>
+        <button
+          type="button"
+          data-part="language-plain-text"
+          onClick={() => setLanguage("plain-text")}
+        >
           Plain text
         </button>
         <button type="button" data-part="language-broken" onClick={() => setLanguage("broken")}>

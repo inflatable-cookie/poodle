@@ -8,7 +8,8 @@
  */
 
 import type { ButtonFixture } from "../fixtures/button-visual-inventory.ts";
-import { RUNTIMES, type RuntimeName } from "./receipt.ts";
+import { RUNTIMES } from "./receipt.ts";
+import type { RuntimeName } from "./receipt.ts";
 
 /**
  * A pre-capture preview transport failure: the navigation or marker wait
@@ -17,7 +18,10 @@ import { RUNTIMES, type RuntimeName } from "./receipt.ts";
  * page — infrastructure recovery, never evidence selection.
  */
 export class PreviewTransportError extends Error {
-  constructor(message: string, readonly cause?: unknown) {
+  constructor(
+    message: string,
+    override readonly cause?: unknown,
+  ) {
     super(message);
     this.name = "PreviewTransportError";
   }
@@ -52,15 +56,20 @@ export type CaptureId = { fixture: string; runtime: RuntimeName };
  * runtime set: nothing missing, nothing extra, nothing duplicated. Returns
  * problem strings; an empty list means the set is complete and closed.
  */
-export function captureSetProblems(fixtures: ButtonFixture[], present: CaptureId[]): string[] {
-  const problems: string[] = [];
+export function captureSetProblems(
+  fixtures: Array<ButtonFixture>,
+  present: Array<CaptureId>,
+): Array<string> {
+  const problems: Array<string> = [];
   const seen = new Map<string, number>();
   for (const entry of present) {
     const key = `${entry.fixture} [${entry.runtime}]`;
     seen.set(key, (seen.get(key) ?? 0) + 1);
   }
   for (const [key, count] of seen) {
-    if (count > 1) problems.push(`duplicated capture: ${key} appears ${count} times`);
+    if (count > 1) {
+      problems.push(`duplicated capture: ${key} appears ${count} times`);
+    }
   }
   const expected = new Set<string>();
   for (const fixture of fixtures) {
@@ -69,10 +78,14 @@ export function captureSetProblems(fixtures: ButtonFixture[], present: CaptureId
     }
   }
   for (const key of expected) {
-    if (!seen.has(key)) problems.push(`missing capture: ${key}`);
+    if (!seen.has(key)) {
+      problems.push(`missing capture: ${key}`);
+    }
   }
   for (const key of seen.keys()) {
-    if (!expected.has(key)) problems.push(`extra capture outside the accepted batch: ${key}`);
+    if (!expected.has(key)) {
+      problems.push(`extra capture outside the accepted batch: ${key}`);
+    }
   }
   return problems;
 }
@@ -82,8 +95,14 @@ export function captureSetProblems(fixtures: ButtonFixture[], present: CaptureId
  * byte-identical. Returns a problem string, or null when they match. The
  * caller never averages, retries away, or picks the nicer frame.
  */
-export function repeatMismatchProblem(id: CaptureId, firstHash: string, repeatHash: string): string | null {
-  if (firstHash === repeatHash) return null;
+export function repeatMismatchProblem(
+  id: CaptureId,
+  firstHash: string,
+  repeatHash: string,
+): string | null {
+  if (firstHash === repeatHash) {
+    return null;
+  }
   return (
     `repeat captures differ for ${id.fixture} [${id.runtime}]: ${firstHash} vs ${repeatHash} — ` +
     "fixed input must render byte-identically; the batch stops rather than choosing a frame"

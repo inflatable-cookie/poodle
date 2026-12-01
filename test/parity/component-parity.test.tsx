@@ -34,7 +34,9 @@ function basename(file: string, ext: string): string {
 // forwardRef component out of this sweep — TextInput among them, a g13 pilot
 // component — and the suite still exited 0 because fewer tests ran.
 function isReactComponent(comp: unknown): boolean {
-  if (typeof comp === "function") return true;
+  if (typeof comp === "function") {
+    return true;
+  }
   return typeof comp === "object" && comp !== null && "$$typeof" in comp;
 }
 
@@ -64,13 +66,15 @@ const IGNORE = new Set(["poodle-ui-presentation-provider"]);
 // green while the debt stays visible. Closing one means deleting its entry.
 // Currently EMPTY — every shared component matches. Keep it that way: a new
 // entry is debt, not a fix.
-const KNOWN_DIVERGENCE: Record<string, string[]> = {};
+const KNOWN_DIVERGENCE: Record<string, Array<string>> = {};
 
-function anatomy(root: ParentNode): string[] {
+function anatomy(root: ParentNode): Array<string> {
   const set = new Set<string>();
   for (const el of root.querySelectorAll("*")) {
     for (const c of el.classList) {
-      if (c.startsWith("poodle-") && !IGNORE.has(c)) set.add(c);
+      if (c.startsWith("poodle-") && !IGNORE.has(c)) {
+        set.add(c);
+      }
     }
   }
   return [...set].sort();
@@ -85,7 +89,9 @@ describe("svelte <-> react anatomy parity", () => {
     expect(svelteByName.has("MenuSurface")).toBe(false);
     expect(shared).toContain("Button");
     expect(shared).not.toContain("MenuSurface");
-    for (const name of svelteByName.keys()) expect(sveltePublicSources.has(name)).toBe(true);
+    for (const name of svelteByName.keys()) {
+      expect(sveltePublicSources.has(name)).toBe(true);
+    }
     expect(shared.length).toBeGreaterThan(100);
   });
 
@@ -97,7 +103,9 @@ describe("svelte <-> react anatomy parity", () => {
       const svClasses = anatomy(svContainer.parentNode ?? svContainer);
       cleanupSvelte();
 
-      const reContainer = renderReact(createElement(reactByName.get(name) as never, props)).container;
+      const reContainer = renderReact(
+        createElement(reactByName.get(name) as never, props),
+      ).container;
       const reClasses = anatomy(reContainer.parentNode ?? reContainer);
       cleanupReact();
 

@@ -28,18 +28,20 @@ import {
   createInboundFileDataTransferBridge,
   INBOUND_FILE_PROTOCOL_VERSION,
   INBOUND_FILE_SUBJECT_KIND,
-  type DragCancelReason,
-  type DragExportBridge,
-  type DragExportCapabilities,
-  type DragExportTerminal,
-  type DragSourceRegistration,
-  type DragTerminalOutcome,
-  type DropTargetRegistration,
-  type InboundFileBatch,
-  type InboundFileEvent,
-  type InboundFileHostBridge,
-  type InboundFileOutcome,
-  type PreparedFileExport,
+} from "../../packages/core/src";
+import type {
+  DragCancelReason,
+  DragExportBridge,
+  DragExportCapabilities,
+  DragExportTerminal,
+  DragSourceRegistration,
+  DragTerminalOutcome,
+  DropTargetRegistration,
+  InboundFileBatch,
+  InboundFileEvent,
+  InboundFileHostBridge,
+  InboundFileOutcome,
+  PreparedFileExport,
 } from "../../packages/core/src";
 
 const SOURCE_BOX = { x: 10, y: 10, width: 80, height: 20 };
@@ -58,7 +60,7 @@ function asRect(box: { x: number; y: number; width: number; height: number }): D
     toJSON() {
       return this;
     },
-  } as DOMRect;
+  };
 }
 
 function layout<T extends Element>(
@@ -139,9 +141,9 @@ interface ExportHostOptions {
  */
 function createExportHost(options: ExportHostOptions = {}) {
   const capabilities = options.capabilities ?? FILE_HOST;
-  const prepares: string[] = [];
-  const starts: string[] = [];
-  const stops: string[] = [];
+  const prepares: Array<string> = [];
+  const starts: Array<string> = [];
+  const stops: Array<string> = [];
   const cancels: Array<{ receiptId: string; reason: string }> = [];
   const artifacts = new Set<string>();
   const pending: Array<(prepared: PreparedFileExport | null) => void> = [];
@@ -164,8 +166,12 @@ function createExportHost(options: ExportHostOptions = {}) {
       // The host writes its temporary file here, exactly as a shell would.
       artifacts.add(prepared.receiptId);
 
-      if (options.decline) return Promise.resolve(null);
-      if (options.failPrepare) return Promise.reject(new Error("render failed"));
+      if (options.decline) {
+        return Promise.resolve(null);
+      }
+      if (options.failPrepare) {
+        return Promise.reject(new Error("render failed"));
+      }
       if (options.deferPrepare) {
         return new Promise<PreparedFileExport | null>((resolve, reject) => {
           pending.push(resolve);
@@ -176,7 +182,9 @@ function createExportHost(options: ExportHostOptions = {}) {
     },
     start(prepared, onTerminal) {
       starts.push(prepared.receiptId);
-      if (options.failStart) throw new Error("native drag refused");
+      if (options.failStart) {
+        throw new Error("native drag refused");
+      }
       terminal = onTerminal;
       const stop = () => {
         stops.push(prepared.receiptId);
@@ -184,7 +192,9 @@ function createExportHost(options: ExportHostOptions = {}) {
       };
       // A host is allowed to answer whenever its work resolves, and
       // "immediately" is a legal whenever.
-      if (options.terminalInsideStart) onTerminal(options.terminalInsideStart);
+      if (options.terminalInsideStart) {
+        onTerminal(options.terminalInsideStart);
+      }
       return stop;
     },
     cancel(prepared, reason) {
@@ -240,7 +250,9 @@ function createInboundHost(multipleFiles = true) {
     subscribe(next) {
       listener = next;
       return () => {
-        if (listener === next) listener = null;
+        if (listener === next) {
+          listener = null;
+        }
       };
     },
     release(batchId, outcome) {
@@ -273,7 +285,7 @@ function hostBatch(overrides: Partial<InboundFileBatch> = {}): InboundFileBatch 
     protocolVersion: INBOUND_FILE_PROTOCOL_VERSION,
     batchId: "batch-1",
     transport: "host",
-    files: [{ receiptId: "batch-1:0", name: "take-01.wav", mediaType: "audio/wav", size: 1_024 }],
+    files: [{ receiptId: "batch-1:0", name: "take-01.wav", mediaType: "audio/wav", size: 1024 }],
     ...overrides,
   };
 }
@@ -402,7 +414,7 @@ describe("native file drag-out", () => {
    */
   it("ends without deleting, cancelling, or claiming a destination consumed anything", async () => {
     const host = createExportHost();
-    const outcomes: DragTerminalOutcome[] = [];
+    const outcomes: Array<DragTerminalOutcome> = [];
     const controller = createDragDropController();
     const disconnect = controller.connect(root);
     controller.registerSource(
@@ -476,9 +488,7 @@ describe("native file drag-out", () => {
     expect(host.stops).toEqual([]);
     expect(controller.getSnapshot().fileExport?.state).toBe("failed");
     expect(controller.getSnapshot().fileExport?.reason).toBe("native drag refused");
-    expect(host.cancels).toEqual([
-      { receiptId: "export-1", reason: "transport-lost" },
-    ]);
+    expect(host.cancels).toEqual([{ receiptId: "export-1", reason: "transport-lost" }]);
     expect(host.artifacts.has("export-1")).toBe(true);
     expect(controller.getSnapshot().phase).toBe("idle");
 
@@ -492,7 +502,10 @@ describe("native file drag-out", () => {
    * what the person doing it experienced is not.
    */
   it("announces each export terminal in its own words", async () => {
-    async function announcementFor(host: ReturnType<typeof createExportHost>, drive: (controller: ReturnType<typeof createDragDropController>) => void | Promise<void>): Promise<string | null> {
+    async function announcementFor(
+      host: ReturnType<typeof createExportHost>,
+      drive: (controller: ReturnType<typeof createDragDropController>) => void | Promise<void>,
+    ): Promise<string | null> {
       const controller = createDragDropController();
       const disconnect = controller.connect(root);
       controller.registerSource(sourceEl, sourceReg({ fileExportBridge: host.bridge }));
@@ -621,8 +634,8 @@ describe("native file drag-out", () => {
 
   it("says the export was refused, then picks the same session up locally", async () => {
     const host = createExportHost({ deferPrepare: true });
-    const outcomes: DragTerminalOutcome[] = [];
-    const heard: string[] = [];
+    const outcomes: Array<DragTerminalOutcome> = [];
+    const heard: Array<string> = [];
     const controller = createDragDropController({
       describeAnnouncement: (event) => {
         heard.push(`${event.kind}:${event.exportState ?? "-"}`);
@@ -781,7 +794,12 @@ describe("native file drag-out", () => {
    */
   it("never prepares when the adapter can export nothing", async () => {
     const host = createExportHost({
-      capabilities: { files: false, multipleFiles: false, promisedFiles: false, customDataTypes: [] },
+      capabilities: {
+        files: false,
+        multipleFiles: false,
+        promisedFiles: false,
+        customDataTypes: [],
+      },
     });
     const controller = createDragDropController();
     const disconnect = controller.connect(root);
@@ -980,10 +998,7 @@ describe("inbound files", () => {
     const onDrop = vi.fn(() => ({ status: "committed" }) as const);
     const controller = createDragDropController({ inboundFileBridge: host.bridge });
     const disconnect = controller.connect(root);
-    controller.registerTarget(
-      targetEl,
-      fileTargetReg({ onDrop, inboundFiles: { maxSize: 1_000 } }),
-    );
+    controller.registerTarget(targetEl, fileTargetReg({ onDrop, inboundFiles: { maxSize: 1000 } }));
 
     host.send({
       type: "entered",
@@ -998,7 +1013,7 @@ describe("inbound files", () => {
     host.send({
       type: "dropped",
       batch: hostBatch({
-        files: [{ receiptId: "batch-1:0", name: "take.wav", mediaType: "audio/wav", size: 9_999 }],
+        files: [{ receiptId: "batch-1:0", name: "take.wav", mediaType: "audio/wav", size: 9999 }],
       }),
       x: 40,
       y: 90,
@@ -1088,7 +1103,10 @@ describe("inbound files", () => {
     const controller = createDragDropController({ inboundFileBridge: host.bridge });
     const disconnect = controller.connect(root);
     controller.registerSource(sourceEl, sourceReg());
-    controller.registerTarget(targetEl, fileTargetReg({ acceptedKinds: ["item", INBOUND_FILE_SUBJECT_KIND] }));
+    controller.registerTarget(
+      targetEl,
+      fileTargetReg({ acceptedKinds: ["item", INBOUND_FILE_SUBJECT_KIND] }),
+    );
 
     sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
     document.dispatchEvent(pointer("pointermove", { clientX: 40, clientY: 90 }));
@@ -1177,7 +1195,7 @@ describe("inbound files", () => {
     host.send({ type: "entered", batch: hostBatch({ batchId: "answered-0" }), x: 40, y: 90 });
 
     // Comfortably past the 4096 a bounded tail used to keep.
-    const later = 5_000;
+    const later = 5000;
     for (let index = 1; index < later; index += 1) {
       host.send({
         type: "entered",
@@ -1206,7 +1224,7 @@ describe("inbound files", () => {
     host.send({ type: "entered", batch: hostBatch({ batchId: "fresh" }), x: 40, y: 90 });
     expect(controller.getSnapshot().phase).toBe("dragging");
     host.send({ type: "dropped", batch: hostBatch({ batchId: "fresh" }), x: 40, y: 90 });
-    expect(host.released[host.released.length - 1]).toEqual({
+    expect(host.released.at(-1)).toEqual({
       batchId: "fresh",
       outcome: "committed",
     });
@@ -1309,7 +1327,12 @@ describe("inbound files", () => {
     controller.destroy();
 
     const domWithoutConnect: InboundFileHostBridge = {
-      capabilities: { files: true, multipleFiles: true, transport: "data-transfer", customDataTypes: [] },
+      capabilities: {
+        files: true,
+        multipleFiles: true,
+        transport: "data-transfer",
+        customDataTypes: [],
+      },
       subscribe: () => () => {},
       release: () => {},
     };
@@ -1323,7 +1346,7 @@ describe("the browser's own file drag", () => {
   let root: HTMLElement;
   let targetEl: HTMLElement;
 
-  function fileDataTransfer(files: File[]): DataTransfer {
+  function fileDataTransfer(files: Array<File>): DataTransfer {
     return {
       types: files.length > 0 ? ["Files"] : [],
       items: files.map((file) => ({ kind: "file", type: file.type })),
@@ -1364,7 +1387,7 @@ describe("the browser's own file drag", () => {
    */
   it("hovers on declared types, commits on disclosed files, and never exposes one by default", () => {
     const bridge = createInboundFileDataTransferBridge();
-    const seen: unknown[] = [];
+    const seen: Array<unknown> = [];
     let resolvedDuringDrop: unknown = null;
     const controller = createDragDropController({ inboundFileBridge: bridge });
     const disconnect = controller.connect(root);
@@ -1397,7 +1420,7 @@ describe("the browser's own file drag", () => {
       size: null,
     });
 
-    const dropTransfer = fileDataTransfer([makeFile("take-01.wav", "audio/wav", 2_048)]);
+    const dropTransfer = fileDataTransfer([makeFile("take-01.wav", "audio/wav", 2048)]);
     targetEl.dispatchEvent(drag("drop", dropTransfer, { clientX: 40, clientY: 90 }));
 
     expect(seen).toEqual([
@@ -1406,14 +1429,14 @@ describe("the browser's own file drag", () => {
         batchId: "inbound-1",
         transport: "data-transfer",
         files: [
-          { receiptId: "inbound-1:0", name: "take-01.wav", mediaType: "audio/wav", size: 2_048 },
+          { receiptId: "inbound-1:0", name: "take-01.wav", mediaType: "audio/wav", size: 2048 },
         ],
       },
     ]);
     // Default projection is the receipt itself: no `File` leaves this adapter
     // unless a consumer explicitly asked for one.
     expect(resolvedDuringDrop).toEqual([
-      { receiptId: "inbound-1:0", name: "take-01.wav", mediaType: "audio/wav", size: 2_048 },
+      { receiptId: "inbound-1:0", name: "take-01.wav", mediaType: "audio/wav", size: 2048 },
     ]);
     expect(controller.getSnapshot().phase).toBe("idle");
     // Released with the terminal: the adapter holds nothing after the drop.
@@ -1441,11 +1464,11 @@ describe("the browser's own file drag", () => {
       }),
     );
 
-    const transfer = fileDataTransfer([makeFile("take-01.wav", "audio/wav", 2_048)]);
+    const transfer = fileDataTransfer([makeFile("take-01.wav", "audio/wav", 2048)]);
     targetEl.dispatchEvent(drag("dragenter", transfer, { clientX: 40, clientY: 90 }));
     targetEl.dispatchEvent(drag("drop", transfer, { clientX: 40, clientY: 90 }));
 
-    expect(projected).toEqual([{ upload: "take-01.wav", bytes: 2_048 }]);
+    expect(projected).toEqual([{ upload: "take-01.wav", bytes: 2048 }]);
 
     disconnect();
     controller.destroy();
@@ -1493,7 +1516,7 @@ describe("the browser's own file drag", () => {
     const disconnect = controller.connect(root);
     controller.registerTarget(targetEl, fileTargetReg({ onDrop }));
 
-    const transfer = fileDataTransfer([makeFile("take-01.wav", "audio/wav", 2_048)]);
+    const transfer = fileDataTransfer([makeFile("take-01.wav", "audio/wav", 2048)]);
     targetEl.dispatchEvent(drag("dragenter", transfer, { clientX: 40, clientY: 90 }));
     expect(controller.getSnapshot().phase).toBe("dragging");
 

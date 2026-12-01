@@ -69,15 +69,14 @@ export class CaptureSession {
   #page: Page | null = null;
   #usesOnPage = 0;
   #fileChoosers = 0;
-  #dialogs: string[] = [];
+  #dialogs: Array<string> = [];
 
   constructor(options: CaptureSessionOptions) {
     this.#context = options.context;
     this.#recycleAfter = options.recycleAfter ?? RECYCLE_AFTER;
     this.#deadlineMs = options.deadlineMs ?? PAGE_DEADLINE_MS;
     this.#onFileChooser =
-      options.onFileChooser ??
-      ((chooser) => chooser.setFiles([]).catch(() => {}));
+      options.onFileChooser ?? ((chooser) => chooser.setFiles([]).catch(() => {}));
     this.#onDialog = options.onDialog ?? ((dialog) => dialog.dismiss().catch(() => {}));
   }
 
@@ -87,12 +86,14 @@ export class CaptureSession {
   }
 
   /** Dialog types absorbed since the session opened (evidence). */
-  get dialogs(): readonly string[] {
+  get dialogs(): ReadonlyArray<string> {
     return this.#dialogs;
   }
 
   get page(): Page {
-    if (!this.#page) throw new Error("capture session has no page yet; open one with `run`");
+    if (!this.#page) {
+      throw new Error("capture session has no page yet; open one with `run`");
+    }
     return this.#page;
   }
 
@@ -102,7 +103,7 @@ export class CaptureSession {
     this.#page = null;
     // A deadline-poisoned page can also resist `close`; never await it forever.
     if (previous && !previous.isClosed()) {
-      await Promise.race([previous.close().catch(() => {}), sleep(5_000)]);
+      await Promise.race([previous.close().catch(() => {}), sleep(5000)]);
     }
     const page = await this.#context.newPage();
     page.on("filechooser", (chooser) => {
@@ -136,7 +137,9 @@ export class CaptureSession {
    * whether to recover and retry.
    */
   async run<T>(label: string, work: (page: Page) => Promise<T>): Promise<T> {
-    if (!this.#page || this.#usesOnPage >= this.#recycleAfter) await this.recycle();
+    if (!this.#page || this.#usesOnPage >= this.#recycleAfter) {
+      await this.recycle();
+    }
     const page = this.page;
     this.#usesOnPage += 1;
 
@@ -157,7 +160,9 @@ export class CaptureSession {
     try {
       return await Promise.race([attempt, expired]);
     } catch (error) {
-      if (error instanceof PageDeadlineError) await this.recycle();
+      if (error instanceof PageDeadlineError) {
+        await this.recycle();
+      }
       throw error;
     } finally {
       clearTimeout(timer);
@@ -167,7 +172,9 @@ export class CaptureSession {
   async close(): Promise<void> {
     const page = this.#page;
     this.#page = null;
-    if (page && !page.isClosed()) await page.close().catch(() => {});
+    if (page && !page.isClosed()) {
+      await page.close().catch(() => {});
+    }
   }
 }
 

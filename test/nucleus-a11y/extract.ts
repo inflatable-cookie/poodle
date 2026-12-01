@@ -6,37 +6,70 @@
 // through DOM events; the browser default of focusing a control on pointer
 // down is applied explicitly because happy-dom does not run it.
 
+import { createRequire } from "node:module";
+import { setTimeout } from "node:timers/promises";
 import { fireEvent } from "@testing-library/svelte";
-import { computeAccessibleName, getRole, isInaccessible } from "dom-accessibility-api";
 import { tick } from "svelte";
 
 import type { A1Action, A1Scenario, A1Target, SnapshotNode } from "./contract";
 
+interface AccessibilityApi {
+  computeAccessibleName(this: void, element: Element): string;
+  getRole(this: void, element: Element): string | null;
+  isInaccessible(this: void, element: Element): boolean;
+}
+
+function isAccessibilityApi(value: unknown): value is AccessibilityApi {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "computeAccessibleName" in value &&
+    typeof value.computeAccessibleName === "function" &&
+    "getRole" in value &&
+    typeof value.getRole === "function" &&
+    "isInaccessible" in value &&
+    typeof value.isInaccessible === "function"
+  );
+}
+
+// Use the algorithm already installed by Testing Library, including with
+// Bun's isolated linker where its dependencies are private to the package.
+const testingLibrary = createRequire(import.meta.url).resolve("@testing-library/dom/package.json");
+const accessibilityApi: unknown = createRequire(testingLibrary)("dom-accessibility-api");
+if (!isAccessibilityApi(accessibilityApi)) {
+  throw new Error("Testing Library's dom-accessibility-api is missing the snapshot helpers");
+}
+const { computeAccessibleName, getRole, isInaccessible } = accessibilityApi;
+
 const SKIPPED_ROLES = new Set(["generic", "presentation", "none"]);
 const NATIVELY_FOCUSABLE = new Set(["BUTTON", "INPUT", "SELECT", "TEXTAREA", "SUMMARY"]);
 
-const DOM_KEYS: Record<string, string> = {
-  right: "ArrowRight",
-  left: "ArrowLeft",
-  up: "ArrowUp",
-  down: "ArrowDown",
-  enter: "Enter",
-  space: " ",
-  escape: "Escape",
-  home: "Home",
-  end: "End",
-  tab: "Tab",
-};
+const DOM_KEYS = new Map([
+  ["right", "ArrowRight"],
+  ["left", "ArrowLeft"],
+  ["up", "ArrowUp"],
+  ["down", "ArrowDown"],
+  ["enter", "Enter"],
+  ["space", " "],
+  ["escape", "Escape"],
+  ["home", "Home"],
+  ["end", "End"],
+  ["tab", "Tab"],
+]);
 
-function accessibleElements(): HTMLElement[] {
-  const out: HTMLElement[] = [];
-  for (const element of Array.from(document.body.querySelectorAll<HTMLElement>("*"))) {
-    if (isInaccessible(element)) continue;
+function accessibleElements(): Map<HTMLElement, string> {
+  const roles = new Map<HTMLElement, string>();
+  for (const element of document.body.querySelectorAll<HTMLElement>("*")) {
+    if (isInaccessible(element)) {
+      continue;
+    }
     const role = getRole(element);
-    if (role === null || SKIPPED_ROLES.has(role)) continue;
-    out.push(element);
+    if (role === null || SKIPPED_ROLES.has(role)) {
+      continue;
+    }
+    roles.set(element, role);
   }
-  return out;
+  return roles;
 }
 
 function trimmedName(element: HTMLElement): string | null {
@@ -46,15 +79,28 @@ function trimmedName(element: HTMLElement): string | null {
 
 function isDisabled(element: HTMLElement): boolean {
   return (
-    (element as HTMLButtonElement).disabled === true ||
+    ("disabled" in element && element.disabled === true) ||
     element.getAttribute("aria-disabled") === "true"
   );
 }
 
+function isHtmlElement<Tag extends keyof HTMLElementTagNameMap>(
+  element: Element,
+  tag: Tag,
+): element is HTMLElementTagNameMap[Tag] {
+  return element.namespaceURI === "http://www.w3.org/1999/xhtml" && element.localName === tag;
+}
+
 function tristate(value: string | null): boolean | "mixed" | null {
-  if (value === "true") return true;
-  if (value === "false") return false;
-  if (value === "mixed") return "mixed";
+  if (value === "true") {
+    return true;
+  }
+  if (value === "false") {
+    return false;
+  }
+  if (value === "mixed") {
+    return "mixed";
+  }
   return null;
 }
 
@@ -62,10 +108,14 @@ function declaredState(element: HTMLElement, state: string): boolean | "mixed" |
   switch (state) {
     case "checked": {
       const aria = element.getAttribute("aria-checked");
-      if (aria !== null) return tristate(aria);
-      if (element.tagName === "INPUT" && ((element as HTMLInputElement).type === "checkbox" || (element as HTMLInputElement).type === "radio")) {
-        const input = element as HTMLInputElement;
-        return input.indeterminate ? "mixed" : input.checked;
+      if (aria !== null) {
+        return tristate(aria);
+      }
+      if (
+        isHtmlElement(element, "input") &&
+        (element.type === "checkbox" || element.type === "radio")
+      ) {
+        return element.indeterminate ? "mixed" : element.checked;
       }
       return null;
     }
@@ -73,10 +123,16 @@ function declaredState(element: HTMLElement, state: string): boolean | "mixed" |
       return tristate(element.getAttribute("aria-expanded"));
     case "selected": {
       const aria = element.getAttribute("aria-selected");
-      if (aria !== null) return tristate(aria);
+      if (aria !== null) {
+        return tristate(aria);
+      }
       const checked = element.getAttribute("aria-checked");
-      if (checked !== null) return tristate(checked);
-      if (element instanceof HTMLOptionElement) return element.selected;
+      if (checked !== null) {
+        return tristate(checked);
+      }
+      if (isHtmlElement(element, "option")) {
+        return element.selected;
+      }
       return null;
     }
     case "disabled":
@@ -91,14 +147,16 @@ function declaredState(element: HTMLElement, state: string): boolean | "mixed" |
 }
 
 function isSequentialTabStop(element: HTMLElement): boolean {
-  if (isDisabled(element)) return false;
+  if (isDisabled(element)) {
+    return false;
+  }
 
   // Browsers expose a named native radio group as one sequential stop: Tab
   // enters on the checked radio, or the first enabled radio when none is
   // checked. happy-dom reports each radio's native focusability instead, so
   // the extractor must apply the browser's group law rather than over-count
   // the implementation detail.
-  if (element instanceof HTMLInputElement && element.type === "radio") {
+  if (isHtmlElement(element, "input") && element.type === "radio") {
     const name = element.getAttribute("name");
     if (name !== null) {
       const radios = Array.from(
@@ -117,9 +175,15 @@ function isSequentialTabStop(element: HTMLElement): boolean {
   }
 
   const tabindex = element.getAttribute("tabindex");
-  if (tabindex !== null) return Number(tabindex) >= 0;
-  if (element instanceof HTMLInputElement && element.type === "hidden") return false;
-  if (element instanceof HTMLAnchorElement) return element.hasAttribute("href");
+  if (tabindex !== null) {
+    return Number(tabindex) >= 0;
+  }
+  if (isHtmlElement(element, "input") && element.type === "hidden") {
+    return false;
+  }
+  if (isHtmlElement(element, "a")) {
+    return element.hasAttribute("href");
+  }
   return NATIVELY_FOCUSABLE.has(element.tagName);
 }
 
@@ -130,10 +194,14 @@ function collapsedText(text: string): string | null {
 
 function valueText(element: HTMLElement, role: string): string | null {
   const declared = element.getAttribute("aria-valuetext");
-  if (declared !== null) return collapsedText(declared);
+  if (declared !== null) {
+    return collapsedText(declared);
+  }
   if (role === "combobox" || role === "textbox") {
-    if (element instanceof HTMLSelectElement) return collapsedText(element.selectedOptions[0]?.label ?? "");
-    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+    if (isHtmlElement(element, "select")) {
+      return collapsedText(element.selectedOptions[0]?.label ?? "");
+    }
+    if (isHtmlElement(element, "input") || isHtmlElement(element, "textarea")) {
       return collapsedText(element.value);
     }
     return collapsedText(element.textContent ?? "");
@@ -141,31 +209,41 @@ function valueText(element: HTMLElement, role: string): string | null {
   return null;
 }
 
-function resolveTargets(element: HTMLElement, attribute: string, elements: HTMLElement[]): number[] {
+function resolveTargets(
+  element: HTMLElement,
+  attribute: string,
+  elements: Array<HTMLElement>,
+): Array<number> {
   const reference = element.getAttribute(attribute);
-  if (reference === null) return [];
+  if (reference === null) {
+    return [];
+  }
   return reference
     .split(/\s+/)
     .filter(Boolean)
     .map((id) => {
       const target = document.getElementById(id);
-      return target === null ? -1 : elements.indexOf(target as HTMLElement);
+      return target === null ? -1 : elements.indexOf(target);
     });
 }
 
 function numberOrNull(value: string | null): number | null {
-  if (value === null) return null;
+  if (value === null) {
+    return null;
+  }
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function extractSnapshotNodes(scenario: A1Scenario): SnapshotNode[] {
-  const elements = accessibleElements();
+export function extractSnapshotNodes(scenario: A1Scenario): Array<SnapshotNode> {
+  const roles = accessibleElements();
+  const elements = [...roles.keys()];
   let focusOrder = 0;
-  return elements.map((element) => {
-    const role = getRole(element) as string;
+  return [...roles].map(([element, role]) => {
     const states: SnapshotNode["states"] = {};
-    for (const state of scenario.declared_states) states[state] = declaredState(element, state);
+    for (const state of scenario.declared_states) {
+      states[state] = declaredState(element, state);
+    }
     const tabStop = isSequentialTabStop(element);
     const order = tabStop ? focusOrder++ : null;
     return {
@@ -188,27 +266,31 @@ export function extractSnapshotNodes(scenario: A1Scenario): SnapshotNode[] {
 }
 
 function resolveTarget(target: A1Target): HTMLElement {
-  const match = accessibleElements().find(
-    (element) =>
-      (target.role === undefined || getRole(element) === target.role) &&
-      (target.name === undefined || trimmedName(element) === target.name),
-  );
-  if (match === undefined) throw new Error(`no mounted element matches A1 target ${JSON.stringify(target)}`);
-  return match;
+  for (const [element, role] of accessibleElements()) {
+    if (
+      (target.role === undefined || role === target.role) &&
+      (target.name === undefined || trimmedName(element) === target.name)
+    ) {
+      return element;
+    }
+  }
+  throw new Error(`no mounted element matches A1 target ${JSON.stringify(target)}`);
 }
 
 /// Let Svelte flush and the requestAnimationFrame shim (a macrotask in the
 /// shared vitest setup) run twice.
 export async function settle(): Promise<void> {
   await tick();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await setTimeout(0);
   await tick();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await setTimeout(0);
 }
 
 export async function replayActions(
-  actions: A1Action[],
-  onProgrammaticAppend?: (action: Extract<A1Action, { type: "programmatic_append" }>) => void | Promise<void>,
+  actions: Array<A1Action>,
+  onProgrammaticAppend?: (
+    action: Extract<A1Action, { type: "programmatic_append" }>,
+  ) => void | Promise<void>,
 ): Promise<void> {
   for (const action of actions) {
     if (action.type === "programmatic_append") {
@@ -221,13 +303,17 @@ export async function replayActions(
       if (action.type === "pointer_activate") {
         await fireEvent.pointerDown(element, { button: 0, pointerId: 1 });
         await fireEvent.mouseDown(element, { button: 0 });
-        if (!isDisabled(element)) element.focus();
+        if (!isDisabled(element)) {
+          element.focus();
+        }
         await fireEvent.pointerUp(element, { button: 0, pointerId: 1 });
         await fireEvent.mouseUp(element, { button: 0 });
         element.click();
       } else {
-        const key = DOM_KEYS[action.key];
-        if (key === undefined) throw new Error(`A1 scenario uses an unmapped key ${action.key}`);
+        const key = DOM_KEYS.get(action.key);
+        if (key === undefined) {
+          throw new Error(`A1 scenario uses an unmapped key ${action.key}`);
+        }
         element.focus();
         await fireEvent.keyDown(element, { key });
         await fireEvent.keyUp(element, { key });

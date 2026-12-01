@@ -1,10 +1,12 @@
 import { cleanup as cleanupReact, render as renderReact, waitFor } from "@testing-library/react";
 import { cleanup as cleanupSvelte, render as renderSvelte } from "@testing-library/svelte";
 import iconNodes from "lucide-static/icon-nodes.json";
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
+import type { ComponentType } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { IconProvider, type IconSet } from "../../packages/react/components/src";
+import { IconProvider } from "../../packages/react/components/src";
+import type { IconSet } from "../../packages/react/components/src";
 import { SceneSpecimen as ReactSceneSpecimen } from "../../packages/react/preview/src/gallery/SceneSpecimen";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
@@ -24,7 +26,7 @@ const ALLOWED_SIZE_CAPTIONS: Partial<Record<string, ReadonlySet<string>>> = {
 };
 
 /** Captions visible on the Examples tab, in DOM order. */
-function captions(root: ParentNode = document): string[] {
+function captions(root: ParentNode = document): Array<string> {
   return [...root.querySelectorAll(".poodle-specimen-group")].map((group) =>
     (group.querySelector("[class*=eyebrow]")?.textContent ?? "").trim(),
   );
@@ -85,7 +87,9 @@ describe("specimen caption parity", () => {
       expect(reactCaptions).toEqual(svelteCaptions);
       const allowedSizeCaptions = ALLOWED_SIZE_CAPTIONS[slug];
       for (const caption of svelteCaptions) {
-        if (allowedSizeCaptions?.has(caption)) continue;
+        if (allowedSizeCaptions?.has(caption)) {
+          continue;
+        }
         expect(caption, `${slug}: axis matrix caption in Examples`).not.toMatch(
           /\bsizes?\b|\bdensit/i,
         );

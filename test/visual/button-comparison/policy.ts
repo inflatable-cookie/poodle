@@ -53,7 +53,7 @@ export type Finding = {
 
 export type ChannelVerdict = {
   status: "pass" | "fail";
-  findings: Finding[];
+  findings: Array<Finding>;
   /** Always-on channel measurements (e.g. pixel diff counts), pass or fail. */
   metrics?: Record<string, number>;
 };
@@ -79,7 +79,8 @@ export type PairVerdict = {
 export const KNOWN_RENDERER_DELTAS = [
   {
     id: "gpui-omits-box-shadow",
-    citation: "button.md §12: box-shadow omitted in GPUI — GPUI lacks CSS box-shadow support (allowed)",
+    citation:
+      "button.md §12: box-shadow omitted in GPUI — GPUI lacks CSS box-shadow support (allowed)",
   },
   {
     id: "gpui-omits-letter-spacing",
@@ -148,13 +149,20 @@ export function classifyKnownDelta(
 const SUBPIXEL_EDGE_DELTA = 1;
 
 function isLeadingSubpixelEdgeSnap(finding: Finding, fixture: string | undefined): boolean {
-  if (finding.channel !== "geometry" || finding.subject !== "root") return false;
-  if (fixture === undefined || !(SUBPIXEL_EDGE_FIXTURES as readonly string[]).includes(fixture)) {
+  if (finding.channel !== "geometry" || finding.subject !== "root") {
+    return false;
+  }
+  if (
+    fixture === undefined ||
+    !(SUBPIXEL_EDGE_FIXTURES as ReadonlyArray<string>).includes(fixture)
+  ) {
     return false;
   }
   const match = finding.detail.match(
     /^root\.left: web \S+ vs gpui \S+ \(delta (\S+) > (\S+) logical px\)$/,
   );
-  if (!match) return false;
+  if (!match) {
+    return false;
+  }
   return Number(match[1]) === SUBPIXEL_EDGE_DELTA && Number(match[2]) === GEOMETRY.rootEdge;
 }

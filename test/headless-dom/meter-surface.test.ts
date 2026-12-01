@@ -4,34 +4,51 @@ import {
   createManualMeterFrameScheduler,
   createMeterBus,
   createMeterSurfaceRegistry,
-  type MeterDrawPass,
-  type MeterSurfaceElements,
-  type MeterSurfacePainter,
-  type MeterSurfacePalette,
+} from "../../packages/core/src";
+import type {
+  MeterDrawPass,
+  MeterSurfaceElements,
+  MeterSurfacePainter,
+  MeterSurfacePalette,
 } from "../../packages/core/src";
 
 interface PainterLog {
   setup: number;
   resize: Array<[number, number, number]>;
-  palettes: MeterSurfacePalette[];
-  paints: number[];
+  palettes: Array<MeterSurfacePalette>;
+  paints: Array<number>;
   lastPass: MeterDrawPass | null;
   destroyed: number;
 }
 
 function createFakePainter(): { painter: MeterSurfacePainter; log: PainterLog } {
-  const log: PainterLog = { setup: 0, resize: [], palettes: [], paints: [], lastPass: null, destroyed: 0 };
+  const log: PainterLog = {
+    setup: 0,
+    resize: [],
+    palettes: [],
+    paints: [],
+    lastPass: null,
+    destroyed: 0,
+  };
   return {
     log,
     painter: {
-      setup: () => { log.setup += 1; },
-      resize: (width, height, dpr) => { log.resize.push([width, height, dpr]); },
-      setPalette: (palette) => { log.palettes.push(palette); },
+      setup: () => {
+        log.setup += 1;
+      },
+      resize: (width, height, dpr) => {
+        log.resize.push([width, height, dpr]);
+      },
+      setPalette: (palette) => {
+        log.palettes.push(palette);
+      },
       paint: (pass: MeterDrawPass) => {
         log.paints.push(pass.count);
         log.lastPass = pass;
       },
-      destroy: () => { log.destroyed += 1; },
+      destroy: () => {
+        log.destroyed += 1;
+      },
     },
   };
 }
@@ -43,17 +60,17 @@ function mountSurfaceElements(): MeterSurfaceElements {
   const canvas = document.createElement("canvas");
   Object.defineProperty(viewport, "clientWidth", { value: 400, configurable: true });
   Object.defineProperty(viewport, "clientHeight", { value: 240, configurable: true });
-  viewport.appendChild(content);
-  root.appendChild(viewport);
-  root.appendChild(canvas);
-  document.body.appendChild(root);
+  viewport.append(content);
+  root.append(viewport);
+  root.append(canvas);
+  document.body.append(root);
   return { root, viewport, content, canvas };
 }
 
 function mountMeterElement(content: HTMLElement): HTMLElement {
   const element = document.createElement("div");
   element.className = "poodle-audio-meter";
-  content.appendChild(element);
+  content.append(element);
   return element;
 }
 
@@ -79,10 +96,18 @@ describe("meter surface controller", () => {
     const right = bus.register("right", { mode: "vu" });
 
     registry.registerMeter(mountMeterElement(elements.content), {
-      slot: mono.slot, rightSlot: null, style: "segments", orientation: "vertical", segments: 12,
+      slot: mono.slot,
+      rightSlot: null,
+      style: "segments",
+      orientation: "vertical",
+      segments: 12,
     });
     registry.registerMeter(mountMeterElement(elements.content), {
-      slot: left.slot, rightSlot: right.slot, style: "bar", orientation: "horizontal", segments: 12,
+      slot: left.slot,
+      rightSlot: right.slot,
+      style: "bar",
+      orientation: "horizontal",
+      segments: 12,
     });
     registry.connect(elements, { painter });
 
@@ -108,7 +133,11 @@ describe("meter surface controller", () => {
     const { scheduler, bus, registry, elements, painter, log } = setup();
     const mono = bus.register("mono", { mode: "sample-peak" });
     registry.registerMeter(mountMeterElement(elements.content), {
-      slot: mono.slot, rightSlot: null, style: "segments", orientation: "vertical", segments: 12,
+      slot: mono.slot,
+      rightSlot: null,
+      style: "segments",
+      orientation: "vertical",
+      segments: 12,
     });
     registry.connect(elements, { painter });
     scheduler.fire(16);
@@ -127,10 +156,16 @@ describe("meter surface controller", () => {
   it("samples aria through one shared cadence at most 2 Hz", () => {
     const { scheduler, bus, registry, elements, painter } = setup();
     const mono = bus.register("mono", { mode: "sample-peak" });
-    const samples: number[] = [];
+    const samples: Array<number> = [];
     registry.registerMeter(
       mountMeterElement(elements.content),
-      { slot: mono.slot, rightSlot: null, style: "segments", orientation: "vertical", segments: 12 },
+      {
+        slot: mono.slot,
+        rightSlot: null,
+        style: "segments",
+        orientation: "vertical",
+        segments: 12,
+      },
       (timeMs) => samples.push(timeMs),
     );
     registry.connect(elements, { painter });
@@ -159,13 +194,23 @@ describe("meter surface controller", () => {
     const a = bus.register("a", { mode: "sample-peak" });
     const b = bus.register("b", { mode: "sample-peak" });
     const handle = registry.registerMeter(mountMeterElement(elements.content), {
-      slot: a.slot, rightSlot: null, style: "segments", orientation: "vertical", segments: 12,
+      slot: a.slot,
+      rightSlot: null,
+      style: "segments",
+      orientation: "vertical",
+      segments: 12,
     });
     registry.connect(elements, { painter });
     scheduler.fire(16);
     expect(log.paints.at(-1)).toBe(1);
 
-    handle.update({ slot: b.slot, rightSlot: null, style: "bar", orientation: "vertical", segments: 12 });
+    handle.update({
+      slot: b.slot,
+      rightSlot: null,
+      style: "bar",
+      orientation: "vertical",
+      segments: 12,
+    });
     scheduler.fire(32);
     expect(log.paints.at(-1)).toBe(1);
 
@@ -178,7 +223,11 @@ describe("meter surface controller", () => {
     const { scheduler, bus, registry, elements, painter, log } = setup();
     const mono = bus.register("mono", { mode: "sample-peak" });
     registry.registerMeter(mountMeterElement(elements.content), {
-      slot: mono.slot, rightSlot: null, style: "segments", orientation: "vertical", segments: 12,
+      slot: mono.slot,
+      rightSlot: null,
+      style: "segments",
+      orientation: "vertical",
+      segments: 12,
     });
     registry.connect(elements, { painter });
     scheduler.fire(16);

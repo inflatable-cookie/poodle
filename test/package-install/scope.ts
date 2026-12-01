@@ -34,10 +34,7 @@ export const LOCKSTEP_JS_MANIFEST_PATHS = [
  * and unpublished, but its repository version moves with the lockstep release,
  * so the closed candidate admits exactly its version-only transition.
  */
-export const G18_006_JS_MANIFEST_PATHS = [
-  ...LOCKSTEP_JS_MANIFEST_PATHS,
-  "package.json",
-] as const;
+export const G18_006_JS_MANIFEST_PATHS = [...LOCKSTEP_JS_MANIFEST_PATHS, "package.json"] as const;
 
 export const CANDIDATE_VERSION_PATHS = [
   ...LOCKSTEP_CARGO_MANIFEST_PATHS,
@@ -46,10 +43,7 @@ export const CANDIDATE_VERSION_PATHS = [
 ] as const;
 
 /** The g18.006 version-file surface: the lockstep set plus the root manifest. */
-export const G18_006_VERSION_PATHS = [
-  ...CANDIDATE_VERSION_PATHS,
-  "package.json",
-] as const;
+export const G18_006_VERSION_PATHS = [...CANDIDATE_VERSION_PATHS, "package.json"] as const;
 
 export const CANDIDATE_GENERATED_STAMP_PATHS = [
   "packages/codegen/generated/conformance/vectors.json",
@@ -178,11 +172,9 @@ const G18_006_TEST_REPAIR_GUARD_ADDED_LINE_LIMIT = 500;
  * so the patch can only resolve the head rather than rewrite the harness
  * around the resolution.
  */
-export const G18_006_TEST_REPAIR_HARNESS_PATHS = [
-  "test/package-install/web-preview.ts",
-] as const;
+export const G18_006_TEST_REPAIR_HARNESS_PATHS = ["test/package-install/web-preview.ts"] as const;
 const G18_006_TEST_REPAIR_HARNESS_CHANGED_LINE_LIMIT = 40;
-const G18_006_TEST_REPAIR_HARNESS_ANCHORS: Record<string, readonly string[]> = {
+const G18_006_TEST_REPAIR_HARNESS_ANCHORS: Record<string, ReadonlyArray<string>> = {
   "test/package-install/web-preview.ts": [
     "resolveCertificationHead",
     "POODLE_WEB_PACK_INSTALL_INNER",
@@ -192,8 +184,7 @@ const G18_006_TEST_REPAIR_HARNESS_ANCHORS: Record<string, readonly string[]> = {
 };
 
 /** The one admitted test-repair source path and its module marker. */
-export const G18_006_TEST_REPAIR_SOURCE_PATH =
-  "packages/gpui/preview/src/nucleus_receipts.rs";
+export const G18_006_TEST_REPAIR_SOURCE_PATH = "packages/gpui/preview/src/nucleus_receipts.rs";
 export const G18_006_TEST_MODULE_MARKER = "#[cfg(test)]";
 const G18_006_TEST_MODULE_NAME = "mod receipt_lock_tests";
 
@@ -213,13 +204,13 @@ export type CandidatePolicy = {
   mode: CandidateScopeMode;
   sourceVersion: string;
   targetVersion: string;
-  cargoManifestPaths: readonly string[];
-  jsManifestPaths: readonly string[];
-  versionPaths: readonly string[];
-  writablePaths: readonly string[];
-  writablePathPatterns: readonly RegExp[];
-  evidencePaths: readonly string[];
-  releaseInputPaths: readonly string[];
+  cargoManifestPaths: ReadonlyArray<string>;
+  jsManifestPaths: ReadonlyArray<string>;
+  versionPaths: ReadonlyArray<string>;
+  writablePaths: ReadonlyArray<string>;
+  writablePathPatterns: ReadonlyArray<RegExp>;
+  evidencePaths: ReadonlyArray<string>;
+  releaseInputPaths: ReadonlyArray<string>;
   releaseNotePath: string;
   /** g16.054 certifies a single candidate-tree child of the branch base. */
   requiresDirectSource: boolean;
@@ -317,7 +308,7 @@ export type InstalledScopeProof = {
   mode: InstalledScopeMode;
   requiredBaseCommit: string;
   sourceCommit: string;
-  changedPaths: string[];
+  changedPaths: Array<string>;
 };
 
 export type CertificationScopeProof = InstalledScopeProof & {
@@ -325,7 +316,7 @@ export type CertificationScopeProof = InstalledScopeProof & {
 };
 
 function isCandidateScopeMode(mode: string): mode is CandidateScopeMode {
-  return (CANDIDATE_SCOPE_MODES as readonly string[]).includes(mode);
+  return (CANDIDATE_SCOPE_MODES as ReadonlyArray<string>).includes(mode);
 }
 
 function isCertificationScopeMode(mode: InstalledScopeMode): mode is CertificationScopeMode {
@@ -337,15 +328,23 @@ export function emitsCertificationReceipt(mode: InstalledScopeMode): boolean {
 }
 
 /** The policy allowlist for a certification mode, or null for ordinary. */
-export function candidateWritablePaths(mode: InstalledScopeMode): readonly string[] | null {
-  if (!isCertificationScopeMode(mode)) return null;
+export function candidateWritablePaths(mode: InstalledScopeMode): ReadonlyArray<string> | null {
+  if (!isCertificationScopeMode(mode)) {
+    return null;
+  }
   return mode === "strict" ? CERTIFICATION_WRITABLE_PATHS : candidatePolicy(mode).writablePaths;
 }
 
 export function readInstalledScopeMode(value: string | undefined): InstalledScopeMode {
-  if (!value || value === "ordinary") return "ordinary";
-  if (value === "strict") return "strict";
-  if (isCandidateScopeMode(value)) return value;
+  if (!value || value === "ordinary") {
+    return "ordinary";
+  }
+  if (value === "strict") {
+    return "strict";
+  }
+  if (isCandidateScopeMode(value)) {
+    return value;
+  }
   throw new Error(
     `${CERTIFICATION_SCOPE_MODE_ENV} must be ordinary, strict, or ${CANDIDATE_SCOPE_MODES.join(
       ", ",
@@ -406,8 +405,7 @@ function isCargoTomlPath(path: string): boolean {
 
 function isJsManifestPath(path: string): boolean {
   return (
-    path === "package.json" ||
-    /^(?:packages|scripts)\/[^/]+(?:\/[^/]+)*\/package\.json$/.test(path)
+    path === "package.json" || /^(?:packages|scripts)\/[^/]+(?:\/[^/]+)*\/package\.json$/.test(path)
   );
 }
 
@@ -416,16 +414,16 @@ const RELEASE_NOTE_PATH = /^docs\/release-notes\/[^/]+\.md$/;
 
 export type ChangelogInventory = {
   preamble: string;
-  releases: { version: string; date: string; entries: string[] }[];
-  links: { label: string; target: string }[];
+  releases: Array<{ version: string; date: string; entries: string[] }>;
+  links: Array<{ label: string; target: string }>;
 };
 
-function normalizedChangelogEntry(lines: string[]): string {
+function normalizedChangelogEntry(lines: Array<string>): string {
   return lines
     .join(" ")
     .replace(/^\s*-\s+/, "")
     .replace(/^\*\*(?:Release status|Release posture|Downstream checks)\.\*\*\s+/, "")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
 }
 
@@ -437,13 +435,15 @@ function normalizedChangelogEntry(lines: string[]): string {
  */
 export function changelogInventory(text: string): ChangelogInventory {
   const lines = text.replaceAll("\r\n", "\n").split("\n");
-  if (lines[0] !== "# Changelog") throw new Error("missing changelog title");
+  if (lines[0] !== "# Changelog") {
+    throw new Error("missing changelog title");
+  }
 
-  const preambleLines: string[] = [];
-  const links: { label: string; target: string }[] = [];
-  const releases: { version: string; date: string; entries: string[] }[] = [];
-  let release: { version: string; date: string; entries: string[] } | null = null;
-  let entryLines: string[] = [];
+  const preambleLines: Array<string> = [];
+  const links: Array<{ label: string; target: string }> = [];
+  const releases: Array<{ version: string; date: string; entries: string[] }> = [];
+  let release: { version: string; date: string; entries: Array<string> } | null = null;
+  let entryLines: Array<string> = [];
   let sawUnreleased = false;
   let sawReferenceLinks = false;
   const preparedUnpublishedVersions = new Set<string>();
@@ -462,16 +462,24 @@ export function changelogInventory(text: string): ChangelogInventory {
   const flushEntry = () => {
     const entry = normalizedChangelogEntry(entryLines);
     entryLines = [];
-    if (!entry) return;
-    if (!release) throw new Error("changelog entry outside a release");
-    if (release.version === "Unreleased" && entry === "Nothing yet.") return;
+    if (!entry) {
+      return;
+    }
+    if (!release) {
+      throw new Error("changelog entry outside a release");
+    }
+    if (release.version === "Unreleased" && entry === "Nothing yet.") {
+      return;
+    }
     release.entries.push(entry);
   };
 
   for (const line of lines.slice(1)) {
     const releaseHeading = /^## \[([^\]]+)\](?: - (\d{4}-\d{2}-\d{2})(?: \((.+)\))?)?$/.exec(line);
     if (releaseHeading) {
-      if (sawReferenceLinks) throw new Error("release found after changelog links");
+      if (sawReferenceLinks) {
+        throw new Error("release found after changelog links");
+      }
       flushEntry();
       const version = releaseHeading[1];
       const date = releaseHeading[2] ?? "";
@@ -490,7 +498,9 @@ export function changelogInventory(text: string): ChangelogInventory {
       }
       release = { version, date, entries: [] };
       releases.push(release);
-      if (version === "Unreleased") sawUnreleased = true;
+      if (version === "Unreleased") {
+        sawUnreleased = true;
+      }
       continue;
     }
     const link = /^\[([^\]]+)\]:\s+(\S+)\s*$/.exec(line);
@@ -506,10 +516,14 @@ export function changelogInventory(text: string): ChangelogInventory {
         throw new Error("unsupported changelog section");
       }
       flushEntry();
-      if (!release) throw new Error("changelog section outside a release");
+      if (!release) {
+        throw new Error("changelog section outside a release");
+      }
       continue;
     }
-    if (/^#{1,6}\s/.test(line)) throw new Error("unsupported changelog heading");
+    if (/^#{1,6}\s/.test(line)) {
+      throw new Error("unsupported changelog heading");
+    }
     if (!release) {
       preambleLines.push(line);
       continue;
@@ -521,7 +535,9 @@ export function changelogInventory(text: string): ChangelogInventory {
       flushEntry();
       continue;
     }
-    if (/^-\s+/.test(line)) flushEntry();
+    if (/^-\s+/.test(line)) {
+      flushEntry();
+    }
     entryLines.push(line);
   }
   flushEntry();
@@ -530,7 +546,9 @@ export function changelogInventory(text: string): ChangelogInventory {
     throw new Error("missing leading Unreleased section");
   }
   const unreleased = releases[0];
-  if (unreleased.entries.length > 0) throw new Error("Unreleased is not empty");
+  if (unreleased.entries.length > 0) {
+    throw new Error("Unreleased is not empty");
+  }
   for (const version of preparedUnpublishedVersions) {
     const annotatedRelease = releases.find((candidate) => candidate.version === version);
     if (
@@ -543,14 +561,19 @@ export function changelogInventory(text: string): ChangelogInventory {
       throw new Error("release annotation lacks matching entry payload");
     }
   }
-  if (links.length !== releases.length) throw new Error("release links are incomplete");
+  if (links.length !== releases.length) {
+    throw new Error("release links are incomplete");
+  }
   const linkLabels = new Set(links.map(({ label }) => label));
-  if (linkLabels.size !== links.length || releases.some(({ version }) => !linkLabels.has(version))) {
+  if (
+    linkLabels.size !== links.length ||
+    releases.some(({ version }) => !linkLabels.has(version))
+  ) {
     throw new Error("release links do not match releases");
   }
 
   return {
-    preamble: preambleLines.join(" ").replace(/\s+/g, " ").trim(),
+    preamble: preambleLines.join(" ").replaceAll(/\s+/g, " ").trim(),
     releases: releases.map(({ version, date, entries }) => ({
       version,
       date,
@@ -560,7 +583,7 @@ export function changelogInventory(text: string): ChangelogInventory {
   };
 }
 
-function isChangelogMaintenanceRange(changedPaths: string[]): boolean {
+function isChangelogMaintenanceRange(changedPaths: Array<string>): boolean {
   return changedPaths.length === 1 && changedPaths[0] === CHANGELOG_PATH;
 }
 
@@ -577,10 +600,14 @@ const SETUP_BUN_VERSION_INPUT = /^\s*bun-version(?:-file)?:\s*\S.*$/;
 export function isSetupBunVersionOnlyChange(before: string, after: string): boolean {
   const left = before.split("\n");
   const right = after.split("\n");
-  if (left.length !== right.length) return false;
+  if (left.length !== right.length) {
+    return false;
+  }
   let changed = 0;
   for (let index = 0; index < left.length; index += 1) {
-    if (left[index] === right[index]) continue;
+    if (left[index] === right[index]) {
+      continue;
+    }
     if (!SETUP_BUN_VERSION_INPUT.test(left[index]) || !SETUP_BUN_VERSION_INPUT.test(right[index])) {
       return false;
     }
@@ -593,14 +620,16 @@ async function withoutSetupBunVersionChanges(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  forbidden: { path: string; surface: string }[],
-): Promise<{ path: string; surface: string }[]> {
-  const kept: { path: string; surface: string }[] = [];
+  forbidden: Array<{ path: string; surface: string }>,
+): Promise<Array<{ path: string; surface: string }>> {
+  const kept: Array<{ path: string; surface: string }> = [];
   for (const entry of forbidden) {
     if (entry.surface === "workflow" && entry.path.startsWith(".github/workflows/")) {
       const before = await gitShowFile(checkoutRoot, requiredBaseCommit, entry.path);
       const after = await gitShowFile(checkoutRoot, sourceCommit, entry.path);
-      if (before !== null && after !== null && isSetupBunVersionOnlyChange(before, after)) continue;
+      if (before !== null && after !== null && isSetupBunVersionOnlyChange(before, after)) {
+        continue;
+      }
     }
     kept.push(entry);
   }
@@ -611,12 +640,16 @@ async function ordinaryChangelogMaintenancePermitted(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  changedPaths: string[],
+  changedPaths: Array<string>,
 ): Promise<boolean> {
-  if (!isChangelogMaintenanceRange(changedPaths)) return false;
+  if (!isChangelogMaintenanceRange(changedPaths)) {
+    return false;
+  }
   const before = await gitShowFile(checkoutRoot, requiredBaseCommit, CHANGELOG_PATH);
   const after = await gitShowFile(checkoutRoot, sourceCommit, CHANGELOG_PATH);
-  if (before === null || after === null) return false;
+  if (before === null || after === null) {
+    return false;
+  }
   try {
     return JSON.stringify(changelogInventory(before)) === JSON.stringify(changelogInventory(after));
   } catch {
@@ -628,22 +661,25 @@ export function isWritableCertificationPath(
   path: string,
   mode: CertificationScopeMode = "strict",
 ): boolean {
-  const writablePaths = mode === "strict"
-    ? CERTIFICATION_WRITABLE_PATHS
-    : candidatePolicy(mode).writablePaths;
-  if (writablePaths.some((pattern) => matchesScopePattern(path, pattern))) return true;
-  if (mode === "strict") return false;
+  const writablePaths =
+    mode === "strict" ? CERTIFICATION_WRITABLE_PATHS : candidatePolicy(mode).writablePaths;
+  if (writablePaths.some((pattern) => matchesScopePattern(path, pattern))) {
+    return true;
+  }
+  if (mode === "strict") {
+    return false;
+  }
   return candidatePolicy(mode).writablePathPatterns.some((pattern) => pattern.test(path));
 }
 
-function isCandidatePath(path: string, paths: readonly string[]): boolean {
+function isCandidatePath(path: string, paths: ReadonlyArray<string>): boolean {
   return paths.some((candidatePath) => candidatePath === path);
 }
 
 export function forbiddenCertificationSurfaceLabels(
   path: string,
   mode: InstalledScopeMode = "strict",
-): string[] {
+): Array<string> {
   const labels = CERTIFICATION_FORBIDDEN_SURFACES.filter((surface) =>
     surface.patterns.some((pattern) => matchesScopePattern(path, pattern)),
   ).map((surface) => surface.label);
@@ -679,7 +715,7 @@ export function forbiddenCertificationSurfaceLabels(
  * version/release wording.
  */
 export function forbiddenSurfaceRejectionMessage(
-  forbidden: readonly { path: string; surface: string }[],
+  forbidden: ReadonlyArray<{ path: string; surface: string }>,
 ): string {
   const parts = forbidden.map(({ path, surface }) =>
     surface === "workflow"
@@ -700,7 +736,9 @@ function cargoTableName(line: string): string | null {
 
 function cargoBareKeyValue(line: string): { key: string; value: string } | null {
   const match = /^\s*([A-Za-z0-9_.-]+)\s*=\s*(.*?)\s*(?:#.*)?$/.exec(line);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   return { key: match[1], value: match[2].trim() };
 }
 
@@ -725,9 +763,13 @@ function cargoSectionKey(text: string, section: string, key: string): string | u
       current = name;
       continue;
     }
-    if (current !== section) continue;
+    if (current !== section) {
+      continue;
+    }
     const kv = cargoBareKeyValue(line);
-    if (kv?.key === key) return kv.value;
+    if (kv?.key === key) {
+      return kv.value;
+    }
   }
   return undefined;
 }
@@ -752,15 +794,19 @@ function hasInlineTransportKey(line: string): boolean {
 }
 
 function cargoTransportFingerprint(text: string): string {
-  const parts: string[] = [];
+  const parts: Array<string> = [];
   let section = "";
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
-    if (!line || line.startsWith("#")) continue;
+    if (!line || line.startsWith("#")) {
+      continue;
+    }
     const name = cargoTableName(line);
     if (name !== null) {
       section = name;
-      if (isPatchOrReplaceSection(section)) parts.push(`[${section}]`);
+      if (isPatchOrReplaceSection(section)) {
+        parts.push(`[${section}]`);
+      }
       continue;
     }
     if (isPatchOrReplaceSection(section)) {
@@ -793,17 +839,16 @@ function isEffectivelyPublishable(text: string): boolean {
 function newManifestHasDisallowedTransport(text: string): boolean {
   const allowed = new Set(["package|publish=false", "workspace.package|publish=false"]);
   const fingerprint = cargoTransportFingerprint(text);
-  if (fingerprint.length === 0) return false;
+  if (fingerprint.length === 0) {
+    return false;
+  }
   return fingerprint.split("\n").some((part) => !allowed.has(part));
 }
 
-function ordinaryCargoForbiddenLabels(
-  before: string | null,
-  after: string | null,
-): string[] {
+function ordinaryCargoForbiddenLabels(before: string | null, after: string | null): Array<string> {
   // Dependency changes may remove local paths from a crate's graph. Compare
   // package identity and transport separately so that cleanup stays ordinary.
-  const labels: string[] = [];
+  const labels: Array<string> = [];
   if (before !== null && after !== null) {
     if (cargoPackageVersionSignal(before) !== cargoPackageVersionSignal(after)) {
       labels.push("version");
@@ -813,7 +858,10 @@ function ordinaryCargoForbiddenLabels(
     }
     return [...new Set(labels)];
   }
-  if (after !== null && (isEffectivelyPublishable(after) || newManifestHasDisallowedTransport(after))) {
+  if (
+    after !== null &&
+    (isEffectivelyPublishable(after) || newManifestHasDisallowedTransport(after))
+  ) {
     labels.push("registry");
   }
   return labels;
@@ -827,11 +875,10 @@ function ordinaryCargoForbiddenLabels(
  * top-level `registry`). Anything else about the manifest may move.
  * Unparsable, added, or deleted manifests fail closed as version surfaces.
  */
-function ordinaryJsForbiddenLabels(
-  before: string | null,
-  after: string | null,
-): string[] {
-  if (before === null || after === null) return ["version"];
+function ordinaryJsForbiddenLabels(before: string | null, after: string | null): Array<string> {
+  if (before === null || after === null) {
+    return ["version"];
+  }
   let beforeJson: unknown;
   let afterJson: unknown;
   try {
@@ -844,8 +891,10 @@ function ordinaryJsForbiddenLabels(
   } catch {
     return ["version"];
   }
-  if (!isJsonRecord(beforeJson) || !isJsonRecord(afterJson)) return ["version"];
-  const labels: string[] = [];
+  if (!isJsonRecord(beforeJson) || !isJsonRecord(afterJson)) {
+    return ["version"];
+  }
+  const labels: Array<string> = [];
   for (const key of ["version", "name"]) {
     if (JSON.stringify(beforeJson[key]) !== JSON.stringify(afterJson[key])) {
       labels.push("version");
@@ -866,7 +915,9 @@ function ordinaryJsForbiddenLabels(
       "registry",
     ),
   ];
-  if (transportLeaves.length > 0) labels.push("registry");
+  if (transportLeaves.length > 0) {
+    labels.push("registry");
+  }
   return [...new Set(labels)];
 }
 
@@ -874,11 +925,7 @@ export function isJsonRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-export function changedJsonLeafPaths(
-  before: unknown,
-  after: unknown,
-  prefix = "",
-): string[] {
+export function changedJsonLeafPaths(before: unknown, after: unknown, prefix = ""): Array<string> {
   if (isJsonRecord(before) && isJsonRecord(after)) {
     const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
     return [...keys].flatMap((key) =>
@@ -910,8 +957,10 @@ function isExactBunPin(value: unknown): boolean {
 function ordinaryRootManifestForbiddenLabels(
   before: string | null,
   after: string | null,
-): string[] {
-  if (before === null || after === null) return ["version"];
+): Array<string> {
+  if (before === null || after === null) {
+    return ["version"];
+  }
   let beforeJson: unknown;
   let afterJson: unknown;
   try {
@@ -924,7 +973,9 @@ function ordinaryRootManifestForbiddenLabels(
   } catch {
     return ["version"];
   }
-  if (!isJsonRecord(beforeJson) || !isJsonRecord(afterJson)) return ["version"];
+  if (!isJsonRecord(beforeJson) || !isJsonRecord(afterJson)) {
+    return ["version"];
+  }
   const changedFields = sortedUnique(
     changedJsonLeafPaths(beforeJson, afterJson).map((leaf) => leaf.split(".")[0]),
   );
@@ -936,7 +987,9 @@ function ordinaryRootManifestForbiddenLabels(
       .filter((field) => field !== ROOT_MANIFEST_DEV_DEPENDENCIES)
       .filter((field) => !(field === ROOT_MANIFEST_PACKAGE_MANAGER && bunPinMove))
       .map((field) => {
-        if (field === "version" || field === "name") return "version";
+        if (field === "version" || field === "name") {
+          return "version";
+        }
         if (field === "private" || field === "publishConfig" || field === "registry") {
           return "registry";
         }
@@ -945,10 +998,7 @@ function ordinaryRootManifestForbiddenLabels(
   );
 }
 
-export async function runCapture(
-  command: string[],
-  cwd: string,
-): Promise<string> {
+export async function runCapture(command: Array<string>, cwd: string): Promise<string> {
   const child = Bun.spawn(command, {
     cwd,
     stdout: "pipe",
@@ -960,15 +1010,13 @@ export async function runCapture(
     child.exited,
   ]);
   if (exitCode !== 0) {
-    throw new Error(
-      `Command failed (${exitCode}): ${command.join(" ")}\n${stderr.trim()}`,
-    );
+    throw new Error(`Command failed (${exitCode}): ${command.join(" ")}\n${stderr.trim()}`);
   }
   return stdout;
 }
 
 export async function runResult(
-  command: string[],
+  command: Array<string>,
   cwd: string,
 ): Promise<{ exitCode: number }> {
   const child = Bun.spawn(command, {
@@ -985,11 +1033,10 @@ export async function gitShowFile(
   commit: string,
   path: string,
 ): Promise<string | null> {
-  const exists = await runResult(
-    ["git", "cat-file", "-e", `${commit}:${path}`],
-    checkoutRoot,
-  );
-  if (exists.exitCode !== 0) return null;
+  const exists = await runResult(["git", "cat-file", "-e", `${commit}:${path}`], checkoutRoot);
+  if (exists.exitCode !== 0) {
+    return null;
+  }
   return runCapture(["git", "show", `${commit}:${path}`], checkoutRoot);
 }
 
@@ -997,11 +1044,13 @@ async function ordinaryJsForbiddenSurfaces(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  changedPaths: string[],
-): Promise<{ path: string; surface: string }[]> {
-  const forbidden: { path: string; surface: string }[] = [];
+  changedPaths: Array<string>,
+): Promise<Array<{ path: string; surface: string }>> {
+  const forbidden: Array<{ path: string; surface: string }> = [];
   for (const path of changedPaths) {
-    if (!isJsManifestPath(path) || path === PRIVATE_DECLARATION_TOOLS_MANIFEST) continue;
+    if (!isJsManifestPath(path) || path === PRIVATE_DECLARATION_TOOLS_MANIFEST) {
+      continue;
+    }
     const before = await gitShowFile(checkoutRoot, requiredBaseCommit, path);
     const after = await gitShowFile(checkoutRoot, sourceCommit, path);
     const labels =
@@ -1019,11 +1068,13 @@ async function ordinaryCargoForbiddenSurfaces(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  changedPaths: string[],
-): Promise<{ path: string; surface: string }[]> {
-  const forbidden: { path: string; surface: string }[] = [];
+  changedPaths: Array<string>,
+): Promise<Array<{ path: string; surface: string }>> {
+  const forbidden: Array<{ path: string; surface: string }> = [];
   for (const path of changedPaths) {
-    if (!isCargoTomlPath(path)) continue;
+    if (!isCargoTomlPath(path)) {
+      continue;
+    }
     const before = await gitShowFile(checkoutRoot, requiredBaseCommit, path);
     const after = await gitShowFile(checkoutRoot, sourceCommit, path);
     if (
@@ -1039,7 +1090,7 @@ async function ordinaryCargoForbiddenSurfaces(
   return forbidden;
 }
 
-export function sortedUnique(values: Iterable<string>): string[] {
+export function sortedUnique(values: Iterable<string>): Array<string> {
   return [...new Set(values)].sort();
 }
 
@@ -1074,21 +1125,20 @@ export async function resolveCertificationHead(
 ): Promise<string> {
   requireExactCommit(checkedOutCommit, "checked-out commit");
   const base = requireExactCommit(
-    (
-      await runCapture(["git", "merge-base", checkedOutCommit, "origin/main"], checkoutRoot)
-    ).trim(),
+    (await runCapture(["git", "merge-base", checkedOutCommit, "origin/main"], checkoutRoot)).trim(),
     "required base commit",
   );
-  if (base === checkedOutCommit) return checkedOutCommit;
+  if (base === checkedOutCommit) {
+    return checkedOutCommit;
+  }
   const parents = (
-    await runCapture(
-      ["git", "rev-list", "--parents", "-n", "1", checkedOutCommit],
-      checkoutRoot,
-    )
+    await runCapture(["git", "rev-list", "--parents", "-n", "1", checkedOutCommit], checkoutRoot)
   )
     .trim()
     .split(/\s+/);
-  if (parents.length === 2) return checkedOutCommit;
+  if (parents.length === 2) {
+    return checkedOutCommit;
+  }
   const [, firstParent, secondParent] = parents;
   if (
     parents.length === 3 &&
@@ -1104,7 +1154,7 @@ export async function resolveCertificationHead(
   );
 }
 
-const CANDIDATE_MANIFEST_LEAF_ALLOWLIST: Record<string, readonly string[]> = {
+const CANDIDATE_MANIFEST_LEAF_ALLOWLIST: Record<string, ReadonlyArray<string>> = {
   "package.json": ["version"],
   "packages/core/package.json": ["version"],
   "packages/svelte/components/package.json": [
@@ -1152,12 +1202,16 @@ export function internalJsDependencies(manifest: Record<string, unknown>): Map<s
   const dependencies = new Map<string, string>();
   for (const section of INTERNAL_JS_DEPENDENCY_SECTIONS) {
     const entries = manifest[section];
-    if (entries === undefined) continue;
+    if (entries === undefined) {
+      continue;
+    }
     if (!isJsonRecord(entries)) {
       throw new Error(`candidate scope rejected non-record JS dependency section ${section}`);
     }
     for (const [name, specifier] of Object.entries(entries)) {
-      if (!name.startsWith(INTERNAL_JS_DEPENDENCY_PREFIX)) continue;
+      if (!name.startsWith(INTERNAL_JS_DEPENDENCY_PREFIX)) {
+        continue;
+      }
       if (typeof specifier !== "string") {
         throw new Error(`candidate scope rejected non-string internal JS dependency ${name}`);
       }
@@ -1171,11 +1225,13 @@ async function assertCandidateManifestHonesty(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  changedPaths: string[],
+  changedPaths: Array<string>,
   policy: CandidatePolicy,
 ): Promise<void> {
   for (const path of policy.jsManifestPaths) {
-    if (!changedPaths.includes(path)) continue;
+    if (!changedPaths.includes(path)) {
+      continue;
+    }
     const allowedChanges = CANDIDATE_MANIFEST_LEAF_ALLOWLIST[path];
     if (!allowedChanges) {
       throw new Error(`candidate scope has no manifest honesty rule for ${path}`);
@@ -1205,16 +1261,11 @@ async function assertCandidateManifestHonesty(
       (path === "package.json" || path === "packages/react/components/package.json") &&
       after.private !== true
     ) {
-      throw new Error(
-        `candidate scope rejected ${path} admission: package must remain private`,
-      );
+      throw new Error(`candidate scope rejected ${path} admission: package must remain private`);
     }
     const beforeInternal = internalJsDependencies(before);
     const afterInternal = internalJsDependencies(after);
-    for (const dependency of sortedUnique([
-      ...beforeInternal.keys(),
-      ...afterInternal.keys(),
-    ])) {
+    for (const dependency of sortedUnique([...beforeInternal.keys(), ...afterInternal.keys()])) {
       const beforeSpecifier = beforeInternal.get(dependency);
       const afterSpecifier = afterInternal.get(dependency);
       if (beforeSpecifier === undefined || afterSpecifier === undefined) {
@@ -1222,10 +1273,7 @@ async function assertCandidateManifestHonesty(
           `candidate scope rejected added or removed internal JS dependency ${dependency} in ${path}`,
         );
       }
-      if (
-        beforeSpecifier !== policy.sourceVersion ||
-        afterSpecifier !== policy.targetVersion
-      ) {
+      if (beforeSpecifier !== policy.sourceVersion || afterSpecifier !== policy.targetVersion) {
         throw new Error(
           `candidate scope requires internal JS dependency ${dependency} in ${path} to move ${policy.sourceVersion} -> ${policy.targetVersion}, found ${beforeSpecifier} -> ${afterSpecifier}`,
         );
@@ -1238,8 +1286,12 @@ export function cargoSectionForLine(text: string, lineNumber: number): string {
   let section = "";
   for (const [index, line] of text.split(/\r?\n/).entries()) {
     const match = /^\s*\[([^\]]+)\]\s*$/.exec(line);
-    if (match) section = match[1];
-    if (index + 1 === lineNumber) return section;
+    if (match) {
+      section = match[1];
+    }
+    if (index + 1 === lineNumber) {
+      return section;
+    }
   }
   return section;
 }
@@ -1247,19 +1299,21 @@ export function cargoSectionForLine(text: string, lineNumber: number): string {
 type CargoDiffLine = { line: string; lineNumber: number };
 
 export function parseCargoDiffLines(diff: string): {
-  added: CargoDiffLine[];
-  removed: string[];
+  added: Array<CargoDiffLine>;
+  removed: Array<string>;
 } {
   let nextLineNumber = 0;
-  const added: CargoDiffLine[] = [];
-  const removed: string[] = [];
+  const added: Array<CargoDiffLine> = [];
+  const removed: Array<string> = [];
   for (const line of diff.split("\n")) {
     const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(line);
     if (hunk) {
       nextLineNumber = Number(hunk[1]);
       continue;
     }
-    if (line.startsWith("+++") || line.startsWith("---")) continue;
+    if (line.startsWith("+++") || line.startsWith("---")) {
+      continue;
+    }
     if (line.startsWith("+")) {
       added.push({ line: line.slice(1), lineNumber: nextLineNumber });
       nextLineNumber += 1;
@@ -1269,7 +1323,9 @@ export function parseCargoDiffLines(diff: string): {
       removed.push(line.slice(1));
       continue;
     }
-    if (line.startsWith(" ")) nextLineNumber += 1;
+    if (line.startsWith(" ")) {
+      nextLineNumber += 1;
+    }
   }
   return { added, removed };
 }
@@ -1281,9 +1337,11 @@ function parseCandidateCargoRequirement(
   version: string,
 ): CandidateCargoRequirement | null {
   const match = new RegExp(
-    `^(poodle-[A-Za-z0-9_-]+)\\s*=\\s*\\{\\s*version\\s*=\\s*"${version.replaceAll(".", "\\.")}",\\s*path\\s*=\\s*"([^"]+)"\\s*\\}$`,
+    `^(poodle-[A-Za-z0-9_-]+)\\s*=\\s*\\{\\s*version\\s*=\\s*"${version.replaceAll(".", String.raw`\.`)}",\\s*path\\s*=\\s*"([^"]+)"\\s*\\}$`,
   ).exec(line);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   return { name: match[1], path: match[2] };
 }
 
@@ -1302,11 +1360,15 @@ type InlineCargoRequirement = {
 
 function parseInlineCargoRequirement(line: string): Omit<InlineCargoRequirement, "section"> | null {
   const match = /^\s*(poodle-[A-Za-z0-9_-]+)\s*=\s*\{(.*)\}\s*(?:#.*)?$/.exec(line);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   const entries = new Map<string, string>();
   for (const part of match[2].split(",")) {
     const keyValue = /^\s*([A-Za-z0-9_.-]+)\s*=\s*"([^"]*)"\s*$/.exec(part);
-    if (keyValue) entries.set(keyValue[1], keyValue[2]);
+    if (keyValue) {
+      entries.set(keyValue[1], keyValue[2]);
+    }
   }
   return {
     name: match[1],
@@ -1333,9 +1395,13 @@ export function cargoIntraRepoRequirements(text: string): Map<string, InlineCarg
       section = table;
       continue;
     }
-    if (!INLINE_CARGO_REQUIREMENT_SECTIONS.has(section)) continue;
+    if (!INLINE_CARGO_REQUIREMENT_SECTIONS.has(section)) {
+      continue;
+    }
     const requirement = parseInlineCargoRequirement(raw);
-    if (!requirement) continue;
+    if (!requirement) {
+      continue;
+    }
     const key = `${section}:${requirement.name}`;
     if (requirements.has(key)) {
       throw new Error(
@@ -1351,46 +1417,34 @@ export async function assertCandidateCargoManifestHonesty(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  changedPaths: string[],
+  changedPaths: Array<string>,
   policy: Pick<CandidatePolicy, "sourceVersion" | "targetVersion" | "cargoManifestPaths">,
 ): Promise<void> {
   const cargoPaths = policy.cargoManifestPaths;
   for (const path of cargoPaths) {
-    if (!changedPaths.includes(path)) continue;
+    if (!changedPaths.includes(path)) {
+      continue;
+    }
     const baseText = await runCapture(
       ["git", "show", `${requiredBaseCommit}:${path}`],
       checkoutRoot,
     );
-    const sourceText = await runCapture(
-      ["git", "show", `${sourceCommit}:${path}`],
-      checkoutRoot,
-    );
+    const sourceText = await runCapture(["git", "show", `${sourceCommit}:${path}`], checkoutRoot);
     const beforePackage = cargoPackageIdentity(baseText, path);
     const afterPackage = cargoPackageIdentity(sourceText, path);
     if (beforePackage.name !== afterPackage.name) {
       throw new Error(`candidate scope rejected renamed Cargo package in ${path}`);
     }
     const diff = await runCapture(
-      [
-        "git",
-        "diff",
-        "--no-ext-diff",
-        "--unified=0",
-        requiredBaseCommit,
-        sourceCommit,
-        "--",
-        path,
-      ],
+      ["git", "diff", "--no-ext-diff", "--unified=0", requiredBaseCommit, sourceCommit, "--", path],
       checkoutRoot,
     );
     const { added, removed } = parseCargoDiffLines(diff);
-    const changedLineText = [
-      ...removed,
-      ...added.map(({ line }) => line),
-    ];
-    const transportLines = changedLineText.filter((line) =>
-      /^\s*(?:publish|registry|source)\s*=/.test(line) ||
-      /^\s*\[(?:patch|replace)(?:\.|\])/.test(line),
+    const changedLineText = [...removed, ...added.map(({ line }) => line)];
+    const transportLines = changedLineText.filter(
+      (line) =>
+        /^\s*(?:publish|registry|source)\s*=/.test(line) ||
+        /^\s*\[(?:patch|replace)(?:\.|\])/.test(line),
     );
     if (transportLines.length > 0) {
       throw new Error(
@@ -1430,16 +1484,11 @@ export async function assertCandidateCargoManifestHonesty(
       );
     }
     if (afterPackage.version !== policy.targetVersion) {
-      throw new Error(
-        `candidate scope requires ${path} package version ${policy.targetVersion}`,
-      );
+      throw new Error(`candidate scope requires ${path} package version ${policy.targetVersion}`);
     }
     const beforeRequirements = cargoIntraRepoRequirements(baseText);
     const afterRequirements = cargoIntraRepoRequirements(sourceText);
-    for (const key of sortedUnique([
-      ...beforeRequirements.keys(),
-      ...afterRequirements.keys(),
-    ])) {
+    for (const key of sortedUnique([...beforeRequirements.keys(), ...afterRequirements.keys()])) {
       const beforeRequirement = beforeRequirements.get(key);
       const afterRequirement = afterRequirements.get(key);
       const { section, name } = beforeRequirement ?? afterRequirement!;
@@ -1478,7 +1527,7 @@ export async function assertCandidateCargoLockHonesty(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  changedPaths: string[],
+  changedPaths: Array<string>,
   sourceVersion: string,
   targetVersion: string,
 ): Promise<void> {
@@ -1511,14 +1560,7 @@ export async function assertCandidateCargoLockHonesty(
     if (before === null || after === null) {
       throw new Error(`candidate scope requires ${path} at both commits`);
     }
-    assertCargoLockVersionTransition(
-      before,
-      after,
-      crateNames,
-      sourceVersion,
-      targetVersion,
-      path,
-    );
+    assertCargoLockVersionTransition(before, after, crateNames, sourceVersion, targetVersion, path);
   }
 }
 
@@ -1528,9 +1570,7 @@ async function assertDirectCandidateSource(
   sourceCommit: string,
 ): Promise<void> {
   const firstParent = requireExactCommit(
-    (
-      await runCapture(["git", "rev-parse", `${sourceCommit}^`], checkoutRoot)
-    ).trim(),
+    (await runCapture(["git", "rev-parse", `${sourceCommit}^`], checkoutRoot)).trim(),
     "candidate source parent",
   );
   const commitDistance = Number(
@@ -1552,7 +1592,7 @@ export async function changedPathsForCommitRange(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-): Promise<string[]> {
+): Promise<Array<string>> {
   const ancestor = await runResult(
     ["git", "merge-base", "--is-ancestor", requiredBaseCommit, sourceCommit],
     checkoutRoot,
@@ -1578,7 +1618,10 @@ export async function changedPathsForCommitRange(
   return sortedUnique(changedPaths.split("\0").filter(Boolean));
 }
 
-export async function commitChangedPaths(checkoutRoot: string, commit: string): Promise<string[]> {
+export async function commitChangedPaths(
+  checkoutRoot: string,
+  commit: string,
+): Promise<Array<string>> {
   const output = await runCapture(
     [
       "git",
@@ -1597,10 +1640,8 @@ export async function commitChangedPaths(checkoutRoot: string, commit: string): 
   return sortedUnique(output.split("\0").filter(Boolean));
 }
 
-export function recordedSourceCommits(text: string): string[] {
-  return [...text.matchAll(/"source_commit"\s*:\s*"([0-9a-f]{40})"/g)].map(
-    (match) => match[1],
-  );
+export function recordedSourceCommits(text: string): Array<string> {
+  return [...text.matchAll(/"source_commit"\s*:\s*"([0-9a-f]{40})"/g)].map((match) => match[1]);
 }
 
 function isClosedCandidateEvidencePath(path: string, policy: CandidatePolicy): boolean {
@@ -1622,15 +1663,12 @@ async function assertCandidateReleaseHonesty(
   } catch (error) {
     throw new Error(
       `closed candidate scope rejected unparsable ${CHANGELOG_PATH}: ${String(error)}`,
+      { cause: error },
     );
   }
-  const release = inventory.releases.find(
-    ({ version }) => version === policy.targetVersion,
-  );
+  const release = inventory.releases.find(({ version }) => version === policy.targetVersion);
   if (!release) {
-    throw new Error(
-      `closed candidate scope requires a ${policy.targetVersion} changelog release`,
-    );
+    throw new Error(`closed candidate scope requires a ${policy.targetVersion} changelog release`);
   }
   const link = inventory.links.find(({ label }) => label === policy.targetVersion);
   if (!link || link.target !== policy.releaseNotePath) {
@@ -1657,12 +1695,10 @@ async function assertFrozenCandidateRange(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  changedPaths: string[],
+  changedPaths: Array<string>,
   policy: CandidatePolicy,
 ): Promise<void> {
-  const missingInputs = policy.releaseInputPaths.filter(
-    (path) => !changedPaths.includes(path),
-  );
+  const missingInputs = policy.releaseInputPaths.filter((path) => !changedPaths.includes(path));
   if (missingInputs.length > 0) {
     throw new Error(
       `closed candidate scope requires the complete ${policy.targetVersion} release-input set; missing: ${missingInputs.join(", ")}`,
@@ -1677,11 +1713,13 @@ async function assertFrozenCandidateRange(
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
-  const frozenCommits: string[] = [];
+  const frozenCommits: Array<string> = [];
   const rangePaths = new Set<string>();
   for (const commit of commits) {
     const paths = await commitChangedPaths(checkoutRoot, commit);
-    for (const path of paths) rangePaths.add(path);
+    for (const path of paths) {
+      rangePaths.add(path);
+    }
     if (paths.some((path) => policy.releaseInputPaths.includes(path))) {
       frozenCommits.push(commit);
     }
@@ -1698,9 +1736,7 @@ async function assertFrozenCandidateRange(
   )) {
     const text = await gitShowFile(checkoutRoot, sourceCommit, path);
     if (text === null) {
-      throw new Error(
-        `closed candidate scope rejected removed candidate evidence: ${path}`,
-      );
+      throw new Error(`closed candidate scope rejected removed candidate evidence: ${path}`);
     }
     for (const recorded of recordedSourceCommits(text)) {
       if (recorded !== frozenCommit) {
@@ -1726,8 +1762,12 @@ export function lineSubsequenceHolds(before: string, after: string): boolean {
   const head = after.split("\n");
   let index = 0;
   for (const line of before.split("\n")) {
-    while (index < head.length && head[index] !== line) index += 1;
-    if (index === head.length) return false;
+    while (index < head.length && head[index] !== line) {
+      index += 1;
+    }
+    if (index === head.length) {
+      return false;
+    }
     index += 1;
   }
   return true;
@@ -1745,14 +1785,18 @@ async function assertCandidateTestRepairHonesty(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  changedPaths: string[],
+  changedPaths: Array<string>,
 ): Promise<void> {
   for (const path of G18_006_TEST_REPAIR_GUARD_PATHS) {
-    if (!changedPaths.includes(path)) continue;
+    if (!changedPaths.includes(path)) {
+      continue;
+    }
     const before = await gitShowFile(checkoutRoot, requiredBaseCommit, path);
     const after = await gitShowFile(checkoutRoot, sourceCommit, path);
     if (before === null || after === null) {
-      throw new Error(`certification scope rejected added or removed candidate test-repair path ${path}`);
+      throw new Error(
+        `certification scope rejected added or removed candidate test-repair path ${path}`,
+      );
     }
     if (!lineSubsequenceHolds(before, after)) {
       throw new Error(
@@ -1767,7 +1811,9 @@ async function assertCandidateTestRepairHonesty(
     }
   }
   for (const path of G18_006_TEST_REPAIR_HARNESS_PATHS) {
-    if (!changedPaths.includes(path)) continue;
+    if (!changedPaths.includes(path)) {
+      continue;
+    }
     const before = await gitShowFile(checkoutRoot, requiredBaseCommit, path);
     const after = await gitShowFile(checkoutRoot, sourceCommit, path);
     if (before === null || after === null) {
@@ -1783,7 +1829,10 @@ async function assertCandidateTestRepairHonesty(
     ).trim();
     const [addedField, removedField] = numstat.split(/\s+/);
     const changed = Number(addedField) + Number(removedField);
-    if (!Number.isSafeInteger(changed) || changed > G18_006_TEST_REPAIR_HARNESS_CHANGED_LINE_LIMIT) {
+    if (
+      !Number.isSafeInteger(changed) ||
+      changed > G18_006_TEST_REPAIR_HARNESS_CHANGED_LINE_LIMIT
+    ) {
       throw new Error(
         `certification scope rejected ${path} with ${addedField}+${removedField} changed lines; the harness repair budget is ${G18_006_TEST_REPAIR_HARNESS_CHANGED_LINE_LIMIT}`,
       );
@@ -1796,17 +1845,15 @@ async function assertCandidateTestRepairHonesty(
       }
     }
   }
-  if (!changedPaths.includes(G18_006_TEST_REPAIR_SOURCE_PATH)) return;
+  if (!changedPaths.includes(G18_006_TEST_REPAIR_SOURCE_PATH)) {
+    return;
+  }
   const before = await gitShowFile(
     checkoutRoot,
     requiredBaseCommit,
     G18_006_TEST_REPAIR_SOURCE_PATH,
   );
-  const after = await gitShowFile(
-    checkoutRoot,
-    sourceCommit,
-    G18_006_TEST_REPAIR_SOURCE_PATH,
-  );
+  const after = await gitShowFile(checkoutRoot, sourceCommit, G18_006_TEST_REPAIR_SOURCE_PATH);
   if (before === null || after === null) {
     throw new Error(
       `certification scope rejected added or removed candidate test-repair path ${G18_006_TEST_REPAIR_SOURCE_PATH}`,
@@ -1840,7 +1887,7 @@ async function assertClosedCandidateRange(
   checkoutRoot: string,
   requiredBaseCommit: string,
   sourceCommit: string,
-  changedPaths: string[],
+  changedPaths: Array<string>,
   policy: CandidatePolicy,
 ): Promise<void> {
   const outsideAllowlist = changedPaths.filter(
@@ -1939,8 +1986,6 @@ export async function assertInstalledScope(
         sourceCommit,
         changedPaths,
       )),
-    );
-    forbidden.push(
       ...(await ordinaryJsForbiddenSurfaces(
         checkoutRoot,
         requiredBaseCommit,
@@ -2000,12 +2045,7 @@ export async function assertCertificationScope(
   sourceCommit: string,
   mode: CertificationScopeMode = "strict",
 ): Promise<CertificationScopeProof> {
-  const proof = await assertInstalledScope(
-    checkoutRoot,
-    requiredBaseCommit,
-    sourceCommit,
-    mode,
-  );
+  const proof = await assertInstalledScope(checkoutRoot, requiredBaseCommit, sourceCommit, mode);
   if (!isCertificationScopeMode(proof.mode)) {
     throw new Error(`expected certification scope mode, found ${proof.mode}`);
   }

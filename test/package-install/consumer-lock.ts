@@ -18,18 +18,27 @@ function isWorkspaceResolution(value: unknown): boolean {
 
 function specNameAndVersion(spec: string): { name: string; version: string } | undefined {
   const at = spec.lastIndexOf("@");
-  if (at <= 0) return undefined;
+  if (at <= 0) {
+    return undefined;
+  }
   const name = spec.slice(0, at);
   const version = spec.slice(at + 1);
-  if (!name || !version || version.startsWith("workspace:")) return undefined;
+  if (!name || !version || version.startsWith("workspace:")) {
+    return undefined;
+  }
   return { name, version };
 }
 
 function skipToolFamily(name: string, declared: Set<string>): boolean {
-  if (declared.has("vitest") && (name === "vitest" || name.startsWith("@vitest/"))) return true;
+  if (declared.has("vitest") && (name === "vitest" || name.startsWith("@vitest/"))) {
+    return true;
+  }
   if (
     declared.has("vite") &&
-    (name === "vite" || name === "rolldown" || name.startsWith("@vitejs/") || name.startsWith("@rolldown/"))
+    (name === "vite" ||
+      name === "rolldown" ||
+      name.startsWith("@vitejs/") ||
+      name.startsWith("@rolldown/"))
   ) {
     return true;
   }
@@ -38,7 +47,9 @@ function skipToolFamily(name: string, declared: Set<string>): boolean {
 
 function parentOfContextKey(key: string, name: string): string | undefined {
   const suffix = `/${name}`;
-  if (key.endsWith(suffix) && key.length > suffix.length) return key.slice(0, -suffix.length);
+  if (key.endsWith(suffix) && key.length > suffix.length) {
+    return key.slice(0, -suffix.length);
+  }
   return undefined;
 }
 
@@ -48,10 +59,17 @@ function setTopLevel(overrides: LockOverrideMap, name: string, version: string):
     overrides[name] = version;
     return;
   }
-  if (typeof current === "object" && current["."] === undefined) current["."] = version;
+  if (typeof current === "object" && current["."] === undefined) {
+    current["."] = version;
+  }
 }
 
-function setNested(overrides: LockOverrideMap, parent: string, name: string, version: string): void {
+function setNested(
+  overrides: LockOverrideMap,
+  parent: string,
+  name: string,
+  version: string,
+): void {
   const current = overrides[parent];
   if (current === undefined) {
     overrides[parent] = { [name]: version };
@@ -83,16 +101,24 @@ export function lockedTransitiveOverrides(input: ConsumerLockInput): LockOverrid
   const declared = new Set(input.declaredNames);
   const overrides: LockOverrideMap = {};
   for (const [key, value] of Object.entries(packages)) {
-    if (isWorkspaceResolution(value) || !Array.isArray(value) || typeof value[0] !== "string") continue;
+    if (isWorkspaceResolution(value) || !Array.isArray(value) || typeof value[0] !== "string") {
+      continue;
+    }
     const spec = specNameAndVersion(value[0]);
-    if (spec === undefined) continue;
-    if (declared.has(spec.name) || skipToolFamily(spec.name, declared)) continue;
+    if (spec === undefined) {
+      continue;
+    }
+    if (declared.has(spec.name) || skipToolFamily(spec.name, declared)) {
+      continue;
+    }
     if (spec.name === key) {
       setTopLevel(overrides, key, spec.version);
       continue;
     }
     const parent = parentOfContextKey(key, spec.name);
-    if (parent === undefined || skipToolFamily(parent, declared)) continue;
+    if (parent === undefined || skipToolFamily(parent, declared)) {
+      continue;
+    }
     setNested(overrides, parent, spec.name, spec.version);
   }
   return overrides;
@@ -101,6 +127,6 @@ export function lockedTransitiveOverrides(input: ConsumerLockInput): LockOverrid
 export function declaredPackageNames(
   dependencies: Record<string, string> = {},
   devDependencies: Record<string, string> = {},
-): string[] {
+): Array<string> {
   return [...Object.keys(dependencies), ...Object.keys(devDependencies)];
 }

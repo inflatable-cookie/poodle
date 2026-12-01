@@ -14,11 +14,13 @@ import { collectClipAncestors, resolveClipRect } from "../../packages/core/src/d
 function build(html: string): HTMLElement {
   document.body.innerHTML = html;
   const anchor = document.querySelector<HTMLElement>("[data-anchor]");
-  if (!anchor) throw new Error("fixture has no [data-anchor]");
+  if (!anchor) {
+    throw new Error("fixture has no [data-anchor]");
+  }
   return anchor;
 }
 
-const ids = (elements: HTMLElement[]): string[] => elements.map((el) => el.id);
+const ids = (elements: Array<HTMLElement>): Array<string> => elements.map((el) => el.id);
 
 beforeEach(() => {
   document.body.innerHTML = "";
@@ -136,8 +138,7 @@ describe("resolveClipRect", () => {
     `);
 
     const app = document.getElementById("app") as HTMLElement;
-    app.getBoundingClientRect = () =>
-      ({ top: 0, right: 200, bottom: 100, left: 0 }) as DOMRect;
+    app.getBoundingClientRect = () => ({ top: 0, right: 200, bottom: 100, left: 0 }) as DOMRect;
 
     expect(resolveClipRect(anchor, viewport)).toEqual({
       top: 0,
@@ -155,8 +156,7 @@ describe("resolveClipRect", () => {
     `);
 
     const app = document.getElementById("app") as HTMLElement;
-    app.getBoundingClientRect = () =>
-      ({ top: 0, right: 200, bottom: 100, left: 0 }) as DOMRect;
+    app.getBoundingClientRect = () => ({ top: 0, right: 200, bottom: 100, left: 0 }) as DOMRect;
 
     expect(resolveClipRect(anchor, viewport)).toEqual({
       top: 0,

@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { RichTextEditor } from "../../packages/react/components/src/RichTextEditor";
-import type {
-  ProseMirrorDocumentJSON,
-  RichTextCommand,
-} from "../../packages/core/src/index.ts";
+import type { ProseMirrorDocumentJSON, RichTextCommand } from "../../packages/core/src/index.ts";
 
 const INITIAL: ProseMirrorDocumentJSON = {
   type: "doc",
@@ -13,7 +10,7 @@ const INITIAL: ProseMirrorDocumentJSON = {
     { type: "heading", attrs: { level: 4 }, content: [{ type: "text", text: "Deep heading" }] },
   ],
 };
-const SPARSE: readonly RichTextCommand[] = ["heading-2", "heading-4"];
+const SPARSE: ReadonlyArray<RichTextCommand> = ["heading-2", "heading-4"];
 
 export function Harness() {
   // The host echoes every change straight back, exactly as the public
@@ -47,7 +44,9 @@ export function Harness() {
       <p data-part="change-count" data-count={changes}>
         {changes}
       </p>
-      <pre className="readout" data-part="host-document">{JSON.stringify(document)}</pre>
+      <pre className="readout" data-part="host-document">
+        {JSON.stringify(document)}
+      </pre>
     </section>
   );
 }

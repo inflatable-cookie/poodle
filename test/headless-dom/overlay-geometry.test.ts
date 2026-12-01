@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  observeOverlaySurfaceGeometry,
-  type OverlaySurfaceGeometryChange,
-} from "../../packages/core/src";
+import { observeOverlaySurfaceGeometry } from "../../packages/core/src";
+import type { OverlaySurfaceGeometryChange } from "../../packages/core/src";
 
 describe("observeOverlaySurfaceGeometry", () => {
-  let frames: FrameRequestCallback[];
+  let frames: Array<FrameRequestCallback>;
   let rect: DOMRect;
   let resize: ResizeObserverCallback | null;
 
@@ -46,12 +44,12 @@ describe("observeOverlaySurfaceGeometry", () => {
   function mountSurface(): HTMLElement {
     const node = document.createElement("div");
     vi.spyOn(node, "getBoundingClientRect").mockImplementation(() => rect);
-    document.body.appendChild(node);
+    document.body.append(node);
     return node;
   }
 
   it("reports copied viewport geometry, movement, visibility, and one teardown", () => {
-    const changes: OverlaySurfaceGeometryChange[] = [];
+    const changes: Array<OverlaySurfaceGeometryChange> = [];
     const node = mountSurface();
     const observer = observeOverlaySurfaceGeometry(node, "surface-1", {
       onChange: (change) => changes.push(change),
@@ -127,7 +125,7 @@ describe("observeOverlaySurfaceGeometry", () => {
   });
 
   it("does no reporting work until a callback is supplied", () => {
-    const changes: OverlaySurfaceGeometryChange[] = [];
+    const changes: Array<OverlaySurfaceGeometryChange> = [];
     const observer = observeOverlaySurfaceGeometry(mountSurface(), "surface-2", {
       onChange: null,
       placement: null,

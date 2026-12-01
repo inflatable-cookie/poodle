@@ -13,7 +13,7 @@
       { type: "heading", attrs: { level: 4 }, content: [{ type: "text", text: "Deep heading" }] },
     ],
   };
-  const SPARSE: readonly RichTextCommand[] = ["heading-2", "heading-4"];
+  const SPARSE: ReadonlyArray<RichTextCommand> = ["heading-2", "heading-4"];
 
   // The host echoes every change straight back, exactly as the public
   // specimen does: the accepted echo must never move the caret or re-emit.

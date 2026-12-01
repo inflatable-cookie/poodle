@@ -5,7 +5,7 @@ import { afterEach, beforeEach, vi } from "vitest";
 // test state cannot accumulate across roster sweeps.
 const pendingFrames = new Map<number, ReturnType<typeof setTimeout>>();
 let nextFrameId = 1;
-globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+globalThis.requestAnimationFrame = (cb: FrameRequestCallback) => {
   const id = nextFrameId++;
   pendingFrames.set(
     id,
@@ -15,14 +15,14 @@ globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
     }, 0),
   );
   return id;
-}) as typeof requestAnimationFrame;
-globalThis.cancelAnimationFrame = ((id: number) => {
+};
+globalThis.cancelAnimationFrame = (id: number) => {
   const timer = pendingFrames.get(id);
   if (timer !== undefined) {
     clearTimeout(timer);
     pendingFrames.delete(id);
   }
-}) as typeof cancelAnimationFrame;
+};
 
 // Give disclosure motion (Collapsible/Accordion panels) and Svelte transitions
 // (Drawer) a deterministic `element.animate` clock. Component suites share
@@ -49,7 +49,7 @@ if (typeof Element !== "undefined") {
 // Smoke-test guard: any console.error during a render fails the test. Catches
 // React key warnings, invalid DOM nesting, Svelte binding errors, etc. — the
 // silent breakage a plain "did it mount" assertion would miss.
-let captured: unknown[][] = [];
+let captured: Array<unknown>[] = [];
 
 beforeEach(() => {
   captured = [];

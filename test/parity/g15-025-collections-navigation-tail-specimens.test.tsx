@@ -17,10 +17,10 @@ import { readNativeSpecimenSource } from "./native-specimen-source";
 interface Page {
   slug: string;
   gpui: string;
-  expected: string[];
+  expected: Array<string>;
 }
 
-const PAGES: Page[] = [
+const PAGES: Array<Page> = [
   {
     slug: "accordion",
     gpui: "accordion",
@@ -118,11 +118,11 @@ const PAGES: Page[] = [
   },
 ];
 
-function collect(source: string, pattern: RegExp): string[] {
+function collect(source: string, pattern: RegExp): Array<string> {
   return [...source.matchAll(pattern)].map((match) => match[1]!);
 }
 
-function gpuiCaptions(page: Page): string[] {
+function gpuiCaptions(page: Page): Array<string> {
   const source = readNativeSpecimenSource(page);
   const examplesMatch = source.match(/\n\s*specimen_layout\(/);
   const examples = examplesMatch ? source.slice(0, examplesMatch.index) : source;
@@ -131,13 +131,19 @@ function gpuiCaptions(page: Page): string[] {
     examples,
     /\bgroup(?:_block)?\(\s*(?:(?:&?theme|state)[^,]*,\s*)?"([^"]+)"/g,
   );
-  if (grouped.length > 0) return grouped;
+  if (grouped.length > 0) {
+    return grouped;
+  }
 
   const sections = collect(examples, /\bsection\(\s*"([^"]+)"/g);
-  if (sections.length > 0) return sections;
+  if (sections.length > 0) {
+    return sections;
+  }
 
   const labelled = collect(examples, /\blabelled\(\s*(?:theme,\s*)?"([^"]+)"/g);
-  if (labelled.length > 0) return labelled;
+  if (labelled.length > 0) {
+    return labelled;
+  }
 
   return collect(examples, /EyebrowSpec::new\(\)\s*\.with_content\("([^"]+)"\)/g);
 }
@@ -168,10 +174,10 @@ describe("g15.025 collections, navigation, and long-tail specimens", () => {
     const basic = groupByCaption("Basic and alert dialogs");
     const viewDetails = [...basic.querySelectorAll("button")].find(
       (button) => button.textContent?.trim() === "View details",
-    ) as HTMLButtonElement | undefined;
+    );
     const deleteItem = [...basic.querySelectorAll("button")].find(
       (button) => button.textContent?.trim() === "Delete item",
-    ) as HTMLButtonElement | undefined;
+    );
     expect(viewDetails, "informational trigger").toBeTruthy();
     expect(deleteItem, "alert trigger").toBeTruthy();
 
@@ -181,7 +187,9 @@ describe("g15.025 collections, navigation, and long-tail specimens", () => {
     const close = [...document.querySelectorAll("button")].find((button) =>
       /close/i.test(button.getAttribute("aria-label") ?? button.textContent ?? ""),
     );
-    if (close) await fireEventSvelte.click(close);
+    if (close) {
+      await fireEventSvelte.click(close);
+    }
 
     await fireEventSvelte.click(deleteItem!);
     const alert = document.querySelector('[role="alertdialog"]') as HTMLElement | null;
@@ -203,11 +211,15 @@ describe("g15.025 collections, navigation, and long-tail specimens", () => {
     expect(combinators.querySelectorAll(".poodle-filter-builder").length).toBeGreaterThanOrEqual(2);
 
     const emptyAndCapped = groupByCaption("Empty and limited builders");
-    expect(emptyAndCapped.querySelectorAll(".poodle-filter-builder").length).toBeGreaterThanOrEqual(2);
+    expect(emptyAndCapped.querySelectorAll(".poodle-filter-builder").length).toBeGreaterThanOrEqual(
+      2,
+    );
 
     const types = groupByCaption("Field types and overflow");
     expect(types.textContent).toMatch(/CLAP|Hidden|Rating|Tag/);
-    expect(groupByCaption("Disabled").querySelector("[data-disabled='true'], [aria-disabled='true']")).toBeTruthy();
+    expect(
+      groupByCaption("Disabled").querySelector("[data-disabled='true'], [aria-disabled='true']"),
+    ).toBeTruthy();
     cleanupSvelte();
   });
 
@@ -253,9 +265,7 @@ describe("g15.025 collections, navigation, and long-tail specimens", () => {
     expect(dialog).toMatch(/Select::from_spec/);
     expect(dialog).toMatch(/Checkbox::from_spec/);
     expect(dialog).toMatch(/dialog-overlay-open/);
-    expect(dialog).toMatch(
-      /with_placeholder\("Choose a model"\)\s*\.with_open\(true\)/,
-    );
+    expect(dialog).toMatch(/with_placeholder\("Choose a model"\)\s*\.with_open\(true\)/);
 
     const tree = readNativeSpecimenSource({ slug: "tree" });
     expect(tree).toMatch(/fn large_nodes/);

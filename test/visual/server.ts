@@ -3,7 +3,8 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 
 import { listeningPidsOnPort } from "../../scripts/port-listeners";
-import { REPO_ROOT, SERVERS, type Framework } from "./config";
+import { REPO_ROOT, SERVERS } from "./config";
+import type { Framework } from "./config";
 
 /**
  * Boots (or reuses) the two vite previews the gate diffs against each other.
@@ -39,10 +40,7 @@ export function isPathInsideRoot(candidate: string, root: string = REPO_ROOT): b
   const resolvedCandidate = safeRealpath(candidate);
   const resolvedRoot = safeRealpath(root);
   const rel = path.relative(resolvedRoot, resolvedCandidate);
-  return (
-    rel === "" ||
-    (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel))
-  );
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 }
 
 function sleep(ms: number): Promise<void> {
@@ -60,10 +58,7 @@ export async function isUp(port: number, timeoutMs = 5000): Promise<boolean> {
   }
 }
 
-export function processCwd(
-  pid: number,
-  spawn: typeof spawnSync = spawnSync,
-): string | null {
+export function processCwd(pid: number, spawn: typeof spawnSync = spawnSync): string | null {
   const result = spawn("lsof", ["-p", String(pid), "-a", "-d", "cwd", "-Fn"], {
     encoding: "utf8",
   });
@@ -90,7 +85,9 @@ function occupantForPid(pid: number): PortOccupant {
 export function previewPortOccupant(port: number): PortOccupant | null {
   const pids = listeningPidsOnPort(port);
   const pid = pids[0];
-  if (pid === undefined) return null;
+  if (pid === undefined) {
+    return null;
+  }
   return occupantForPid(pid);
 }
 
@@ -117,7 +114,9 @@ export function formatForeignPreviewPort(
 
 export function assertPreviewPortFree(port: number): void {
   const occupant = previewPortOccupant(port);
-  if (occupant) throw new Error(formatOccupiedPreviewPort(port, occupant));
+  if (occupant) {
+    throw new Error(formatOccupiedPreviewPort(port, occupant));
+  }
 }
 
 export async function preparePreviewPort(
@@ -166,7 +165,9 @@ export async function waitForSpawnedPreview(
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (await isUp(port)) return;
+    if (await isUp(port)) {
+      return;
+    }
     const remaining = Math.max(0, Math.min(250, deadline - Date.now()));
     const result = await Promise.race([
       proc.exited.then((exitCode) => ({ kind: "exit" as const, exitCode })),
@@ -187,15 +188,21 @@ export async function waitForSpawnedPreview(
 }
 
 function collectSpawnOutput(proc: ReturnType<typeof Bun.spawn>): () => string {
-  const chunks: string[] = [];
+  const chunks: Array<string> = [];
   const decoder = new TextDecoder();
   const read = async (stream: ReadableStream<Uint8Array> | undefined) => {
-    if (!stream) return;
+    if (!stream) {
+      return;
+    }
     const reader = stream.getReader();
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
-      if (value) chunks.push(decoder.decode(value, { stream: true }));
+      if (done) {
+        break;
+      }
+      if (value) {
+        chunks.push(decoder.decode(value, { stream: true }));
+      }
     }
   };
   void read(proc.stdout as ReadableStream<Uint8Array> | undefined);
@@ -288,7 +295,7 @@ export type PreviewServers = {
 export async function startPreviews(): Promise<PreviewServers> {
   const urls = {} as Record<Framework, string>;
 
-  for (const framework of Object.keys(SERVERS) as Framework[]) {
+  for (const framework of Object.keys(SERVERS) as Array<Framework>) {
     const { port } = SERVERS[framework];
     urls[framework] = `http://127.0.0.1:${port}`;
 
@@ -303,9 +310,11 @@ export async function startPreviews(): Promise<PreviewServers> {
   }
 
   await Promise.all(
-    (Object.keys(SERVERS) as Framework[]).map((framework) => {
+    (Object.keys(SERVERS) as Array<Framework>).map((framework) => {
       const preview = owned.get(framework);
-      if (!preview) return Promise.resolve();
+      if (!preview) {
+        return Promise.resolve();
+      }
       return waitForOwnedPreview(preview, SERVERS[framework].port, framework);
     }),
   );
@@ -313,7 +322,9 @@ export async function startPreviews(): Promise<PreviewServers> {
   return {
     urls,
     stop: async () => {
-      for (const item of owned.values()) killPreviewProcess(item.proc);
+      for (const item of owned.values()) {
+        killPreviewProcess(item.proc);
+      }
       await Promise.all([...owned.values()].map((item) => item.proc.exited));
       owned.clear();
     },

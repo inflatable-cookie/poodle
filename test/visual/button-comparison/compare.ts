@@ -20,7 +20,8 @@ import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
 import type { ButtonFixture, Landmark } from "../fixtures/button-visual-inventory.ts";
-import { GEOMETRY, PIXELS, ROLES, type ChannelVerdict, type Finding, type PairVerdict } from "./policy.ts";
+import { GEOMETRY, PIXELS, ROLES } from "./policy.ts";
+import type { ChannelVerdict, Finding, PairVerdict } from "./policy.ts";
 import type { ButtonCaptureReceipt, LandmarkBounds, ShadowLayer, Srgb } from "./receipt.ts";
 
 export type CaptureEvidence = {
@@ -43,12 +44,21 @@ function fail(verdict: ChannelVerdict, finding: Finding): void {
   verdict.findings.push(finding);
 }
 
-function assemble(fixture: string, pair: PairVerdict["pair"], channels: PairVerdict["channels"]): PairVerdict {
+function assemble(
+  fixture: string,
+  pair: PairVerdict["pair"],
+  channels: PairVerdict["channels"],
+): PairVerdict {
   const ok = Object.values(channels).every((entry) => entry.status === "pass");
   return { fixture, pair, channels, ok };
 }
 
-function edges(bounds: LandmarkBounds): { left: number; top: number; right: number; bottom: number } {
+function edges(bounds: LandmarkBounds): {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+} {
   return {
     left: bounds.x,
     top: bounds.y,
@@ -79,8 +89,8 @@ function compareDimensions(a: ButtonCaptureReceipt, b: ButtonCaptureReceipt): Ch
   return verdict;
 }
 
-function landmarkNames(receipt: ButtonCaptureReceipt): Landmark[] {
-  return Object.keys(receipt.landmarks) as Landmark[];
+function landmarkNames(receipt: ButtonCaptureReceipt): Array<Landmark> {
+  return Object.keys(receipt.landmarks) as Array<Landmark>;
 }
 
 function compareGeometryExact(a: ButtonCaptureReceipt, b: ButtonCaptureReceipt): ChannelVerdict {
@@ -192,12 +202,7 @@ function compareRolesExact(a: ButtonCaptureReceipt, b: ButtonCaptureReceipt): Ch
   return verdict;
 }
 
-function checkColor(
-  verdict: ChannelVerdict,
-  subject: string,
-  web: Srgb,
-  gpui: Srgb,
-): void {
+function checkColor(verdict: ChannelVerdict, subject: string, web: Srgb, gpui: Srgb): void {
   for (let index = 0; index < 4; index += 1) {
     const delta8 = Math.abs(web[index] - gpui[index]) * 255;
     if (delta8 > ROLES.colorChannel8Bit + 1e-9) {
@@ -211,12 +216,7 @@ function checkColor(
   }
 }
 
-function checkWidth(
-  verdict: ChannelVerdict,
-  subject: string,
-  web: number,
-  gpui: number,
-): void {
+function checkWidth(verdict: ChannelVerdict, subject: string, web: number, gpui: number): void {
   const delta = Math.abs(web - gpui);
   if (delta > ROLES.lineWidth) {
     fail(verdict, {
@@ -229,8 +229,8 @@ function checkWidth(
 
 function compareShadowLayers(
   verdict: ChannelVerdict,
-  web: ShadowLayer[],
-  gpui: ShadowLayer[],
+  web: Array<ShadowLayer>,
+  gpui: Array<ShadowLayer>,
 ): void {
   if (web.length !== gpui.length) {
     fail(verdict, {
@@ -306,11 +306,14 @@ function decode(png: Buffer, label: string): PNG {
   try {
     return PNG.sync.read(png);
   } catch (error) {
-    throw new Error(`${label} PNG does not decode: ${(error as Error).message}`);
+    throw new Error(`${label} PNG does not decode: ${(error as Error).message}`, { cause: error });
   }
 }
 
-function comparePixelsExact(a: CaptureEvidence, b: CaptureEvidence): { verdict: ChannelVerdict; diffPng?: Buffer } {
+function comparePixelsExact(
+  a: CaptureEvidence,
+  b: CaptureEvidence,
+): { verdict: ChannelVerdict; diffPng?: Buffer } {
   const verdict = channel();
   const pa = decode(a.png, a.receipt.runtime);
   const pb = decode(b.png, b.receipt.runtime);
@@ -358,7 +361,10 @@ function comparePixelsExact(a: CaptureEvidence, b: CaptureEvidence): { verdict: 
   return { verdict, diffPng: PNG.sync.write(diff) };
 }
 
-function comparePixelsRendererAware(web: CaptureEvidence, gpui: CaptureEvidence): { verdict: ChannelVerdict; diffPng?: Buffer } {
+function comparePixelsRendererAware(
+  web: CaptureEvidence,
+  gpui: CaptureEvidence,
+): { verdict: ChannelVerdict; diffPng?: Buffer } {
   const verdict = channel();
   const pw = decode(web.png, "web");
   const pg = decode(gpui.png, "gpui");
