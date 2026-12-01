@@ -3,10 +3,11 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Pinned TypeScript 6.0.3 toolchain for Svelte distribution declaration emit. Not a published package.",
+  "description": "Pinned TypeScript 6.0.3 and Svelte 5.58.0 toolchain for Svelte declaration emit and svelte-check. Not a published package.",
   "dependencies": {
     "@sveltejs/package": "3.0.3",
-    "svelte": "5.56.8",
+    "svelte": "5.58.0",
+    "svelte-check": "4.7.5",
     "typescript": "6.0.3"
   }
 }

@@ -686,30 +686,26 @@
 
 # Type-checks the Svelte preview workspace — specimens, scripts, and generated
 # catalogue artifacts that install-smoke and components never reach.
-# Pinned to the last-known-good 4.7.5 for the reason on `check:svelte-components`.
-"check:svelte-preview" = "bunx svelte-check@4.7.5 --workspace packages/svelte/preview --tsconfig ./tsconfig.json --threshold error"
+# Uses the pinned svelte-check/svelte/typescript toolchain in declaration-tools
+# (Option B1, papercut i-fbbd17858ba6b30b128eb339688a1f31).
+"check:svelte-preview" = [
+  { run = "bun install --frozen-lockfile --cwd scripts/web-distribution/declaration-tools" },
+  { run = "./scripts/web-distribution/declaration-tools/node_modules/.bin/svelte-check --workspace packages/svelte/preview --tsconfig ./tsconfig.json --threshold error" },
+]
 
 # Type-checks the 165 shipped components. Until this existed, `check:svelte`
 # only covered `install-smoke` -- 4 files, reported as "COMPLETED 1 FILES" --
 # so nothing in `packages/svelte/components/src` was ever type-checked, and a
 # consumer's own type-check found a Poodle error before Poodle did.
 #
-# svelte-check is pinned here because bare `bunx svelte-check` resolves the
-# newest release, so the gate's verdict depends on publish-day state. 4.7.7
-# (published 2026-10-16) reports "Expected 0 type arguments, but got 1" for
-# every generic `$props<T>()` in the component test harnesses -- a diagnostic
-# 4.7.5 does not emit, against the same tree and the same pinned `svelte` and
-# `typescript`. That turned the required web lane red on main's own sources.
-# Move the pin only on evidence that the release type-checks generics again.
-#
-# The pin covers the checker only. bunx resolves its Svelte and TypeScript
-# peers fresh on every run, outside any lockfile. Svelte 5.59 (2026-11) added
-# a renderer type parameter to `mount`, which dropped contextual types for
-# callback props passed through Testing Library's `render`; tests annotate
-# those callbacks. A second private manifest to freeze the peers is rejected
-# by the release scope gate (`test/package-install/scope.ts`), so freezing
-# them needs an operator decision on that gate.
-"check:svelte-components" = "bunx svelte-check@4.7.5 --workspace packages/svelte/components --tsconfig ./tsconfig.json --threshold error"
+# Runs from `scripts/web-distribution/declaration-tools` (already exempted in
+# `test/package-install/scope.ts`) with `svelte-check@4.7.5`, `svelte@5.58.0`,
+# and `typescript@6.0.3` locked in its `bun.lock`, so neither the checker nor
+# its Svelte/TypeScript peers float on publish-day state.
+"check:svelte-components" = [
+  { run = "bun install --frozen-lockfile --cwd scripts/web-distribution/declaration-tools" },
+  { run = "./scripts/web-distribution/declaration-tools/node_modules/.bin/svelte-check --workspace packages/svelte/components --tsconfig ./tsconfig.json --threshold error" },
+]
 
 # Core strict type gate. `packages/core/tsconfig.json` includes `src` and
 # `test`, so new modules and test fixtures are checked. Self-contained: core's
@@ -1000,6 +996,29 @@
   { run = "sh scripts/check-rustfmt.sh" },
   { run = "sh scripts/check-rustfmt.sh --self-test" },
 ]
+
+# TypeScript toolchain selectors (level-up TS toolchain T1; wired into ci:web in T6
+# once batches T2-T5 clean the in-scope trees). Configs live in .oxfmtrc.json,
+# oxlint.config.ts, and knip.json.
+"check:tsfmt".visibility = "public"
+"check:tsfmt".group = "Validation"
+"check:tsfmt".description = "Check TypeScript formatting over in-scope files"
+"check:tsfmt".run = "bunx oxfmt --check scripts test packages/core/src"
+
+"fmt:ts".visibility = "public"
+"fmt:ts".group = "Development"
+"fmt:ts".description = "Format TypeScript files in place"
+"fmt:ts".run = "sh -c 'if [ $# -gt 0 ]; then exec bunx oxfmt \"$@\"; else exec bunx oxfmt scripts test packages/core/src; fi' _ {args}"
+
+"check:tslint".visibility = "public"
+"check:tslint".group = "Validation"
+"check:tslint".description = "Run type-aware oxlint over in-scope TypeScript files"
+"check:tslint".run = "bunx oxlint --type-aware scripts test packages/core/src"
+
+"check:knip".visibility = "public"
+"check:knip".group = "Validation"
+"check:knip".description = "Check for unused files, exports, types, and dependencies with knip"
+"check:knip".run = "bunx knip"
 # ir:check / catalogue:check need cargo; they stay off ci:web. A GENERATOR_VERSION
 # restamp that is not regenerated used to pass every board Queue runs.
 "ci:rust".visibility = "public"

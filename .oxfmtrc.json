@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "target/**",
+    "**/generated/**",
+    "**/*.generated.ts",
+    "packages/core/src/icons/generated.ts",
+    "packages/core/src/icons/icons/**",
+    "packages/core/src/tokens/**",
+    "packages/core/src/styles/**",
+    "packages/tokens/artifacts/**",
+    "docs/**",
+    ".agents/**",
+    ".claude/**",
+    "test/package-install/fixture/**",
+    "scripts/web-distribution/declaration-tools/**",
+    "**/*.html",
+    "**/*.json",
+    "**/*.css",
+    "**/*.md",
+    "**/*.toml",
+    "**/*.yaml",
+    "**/*.yml",
+    "**/*.js",
+    "**/*.jsx",
+    "**/*.mjs",
+    "**/*.cjs"
+  ]
+}
