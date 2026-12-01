@@ -465,10 +465,17 @@ describe("declared arrays must match element by element", () => {
 
 describe("authority boundary", () => {
   test("no published package source imports the inventory", () => {
-    const hits = Array.from(new Bun.Glob("packages/**/*.{ts,tsx,svelte,rs}").scanSync(ROOT))
-      .filter((path) => !path.includes("node_modules") && !path.includes("/tests/"))
-      .filter((path) => !SANCTIONED_CONSUMERS.has(path))
-      .filter((path) => readFileSync(resolve(ROOT, path), "utf8").includes("button-visual-inventory"));
+    // Search source in the working tree without traversing ignored build output.
+    const sources = ["ts", "tsx", "svelte", "rs"].map((ext) => `:(glob)packages/**/*.${ext}`);
+    const result = Bun.spawnSync([
+      "git", "grep", "--untracked", "--exclude-standard", "-l", "-z", "-F", "-e", "button-visual-inventory", "--",
+      ...sources, ":(exclude,glob)packages/**/tests/**", ":(exclude,glob)packages/**/node_modules/**",
+    ], { cwd: ROOT });
+    if (result.exitCode !== 0 && result.exitCode !== 1) {
+      throw new Error(`could not scan package source: ${result.stderr.toString()}`);
+    }
+    const hits = result.stdout.toString().split("\0")
+      .filter((path) => path && !SANCTIONED_CONSUMERS.has(path));
     expect(hits).toEqual([]);
   });
 });
