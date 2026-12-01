@@ -3,7 +3,15 @@
 //! The values are transcribed from the Svelte CSS tables; this is the
 //! shared Rust transcription.
 
-use poodle_specs::{ControlDensity, ControlSize, SemanticControlSizeRole};
+use poodle_node::NodeOrientation;
+use poodle_specs::{ControlDensity, ControlSize, Orientation, SemanticControlSizeRole};
+
+pub(crate) fn node_orientation(orientation: Orientation) -> NodeOrientation {
+    match orientation {
+        Orientation::Horizontal => NodeOrientation::Horizontal,
+        Orientation::Vertical => NodeOrientation::Vertical,
+    }
+}
 
 /// Convert rem to pixels at the standard 16px base.
 pub fn rem_to_px(rem: f32) -> f32 {

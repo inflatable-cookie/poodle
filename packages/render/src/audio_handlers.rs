@@ -32,7 +32,7 @@ use poodle_specs::{
 use crate::audio::keyboard_dimensions;
 use crate::color::with_alpha;
 use crate::context::RenderContext;
-use crate::presentation::rem_to_px;
+use crate::presentation::{node_orientation, rem_to_px};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PendingFocus {
@@ -102,13 +102,6 @@ fn fader_orientation(orientation: Orientation) -> FaderOrientation {
     }
 }
 
-fn orientation_name(orientation: Orientation) -> &'static str {
-    match orientation {
-        Orientation::Vertical => "vertical",
-        Orientation::Horizontal => "horizontal",
-    }
-}
-
 /// Root Node id for a handler-backed audio control.
 pub fn audio_root_id(instance_id: &str) -> String {
     instance_id.to_owned()
@@ -136,7 +129,7 @@ fn bind_slider_a11y(
     min: f64,
     max: f64,
     value_text: &str,
-    orientation: Option<&str>,
+    orientation: Option<poodle_node::NodeOrientation>,
     enabled: bool,
     ring: Option<FocusRing>,
 ) {
@@ -146,7 +139,7 @@ fn bind_slider_a11y(
     node.a11y.value_min = Some(min);
     node.a11y.value_max = Some(max);
     node.a11y.value_text = Some(value_text.to_owned());
-    node.a11y.orientation = orientation.map(str::to_owned);
+    node.a11y.orientation = orientation;
     node.interaction.disabled = !enabled;
     if enabled {
         node.interaction.focusable = true;
@@ -625,7 +618,7 @@ pub fn bind_fader(
         min,
         max,
         &value_text,
-        Some(orientation_name(orientation)),
+        Some(node_orientation(orientation)),
         enabled,
         enabled.then(|| audio_focus_ring(ctx)),
     );
@@ -1291,7 +1284,7 @@ pub fn bind_xy_pad(
         spec.min_x,
         spec.max_x,
         &x_text,
-        Some("horizontal"),
+        Some(poodle_node::NodeOrientation::Horizontal),
         enabled,
         ring,
     );
@@ -1307,7 +1300,7 @@ pub fn bind_xy_pad(
         spec.min_y,
         spec.max_y,
         &y_text,
-        Some("vertical"),
+        Some(poodle_node::NodeOrientation::Vertical),
         enabled,
         ring,
     );

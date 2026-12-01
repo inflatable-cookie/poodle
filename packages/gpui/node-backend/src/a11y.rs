@@ -4,7 +4,7 @@ use gpui::{
     accesskit::{self, Role},
     StatefulInteractiveElement,
 };
-use poodle_node::{HasPopup, Node, NodeRole, NodeToggled};
+use poodle_node::{HasPopup, Node, NodeOrientation, NodeRole, NodeToggled};
 
 use super::record_probe_channel;
 
@@ -80,6 +80,12 @@ pub(super) fn apply<E: StatefulInteractiveElement>(mut element: E, node: &Node) 
         return element;
     };
     record_probe_channel("accessibility.projection.received");
+    let masked = node.masked;
+    let role = if masked && role == Role::TextInput {
+        Role::PasswordInput
+    } else {
+        role
+    };
     element = element.role(role);
 
     let a11y = node.a11y.clone();
@@ -122,15 +128,16 @@ pub(super) fn apply<E: StatefulInteractiveElement>(mut element: E, node: &Node) 
         if let Some(value_max) = a11y.value_max {
             node.set_max_numeric_value(value_max);
         }
-        if let Some(value_text) = a11y.value_text {
+        if masked {
+            node.clear_value();
+        } else if let Some(value_text) = a11y.value_text {
             node.set_value(value_text);
         }
-        if let Some(orientation) = a11y.orientation.as_deref() {
-            match orientation {
-                "horizontal" => node.set_orientation(accesskit::Orientation::Horizontal),
-                "vertical" => node.set_orientation(accesskit::Orientation::Vertical),
-                _ => {}
-            }
+        if let Some(orientation) = a11y.orientation {
+            node.set_orientation(match orientation {
+                NodeOrientation::Horizontal => accesskit::Orientation::Horizontal,
+                NodeOrientation::Vertical => accesskit::Orientation::Vertical,
+            });
         }
         if a11y.has_popup == Some(HasPopup::Menu) {
             node.set_has_popup(accesskit::HasPopup::Menu);

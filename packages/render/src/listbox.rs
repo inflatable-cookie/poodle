@@ -303,7 +303,10 @@ pub fn listbox_with_rows(
     root.a11y.role = Some(NodeRole::ListBox);
     root.a11y.label = spec.aria_label.clone();
     root.a11y.labelled_by = spec.aria_labelledby.clone();
-    root.a11y.orientation = Some(spec.orientation.as_str().to_string());
+    root.a11y.orientation = Some(match spec.orientation {
+        poodle_specs::ListboxOrientation::Horizontal => poodle_node::NodeOrientation::Horizontal,
+        poodle_specs::ListboxOrientation::Vertical => poodle_node::NodeOrientation::Vertical,
+    });
     root.a11y.multiselectable =
         (spec.selection_mode == ListboxSelectionMode::Multiple).then_some(true);
     root.a11y.tab_index = if spec.disabled {
@@ -362,7 +365,10 @@ mod tests {
         let root = listbox(&spec, &ctx, &ListboxHandlers::new("test"));
         assert_eq!(root.a11y.role, Some(NodeRole::ListBox));
         assert_eq!(root.a11y.label.as_deref(), Some("Packages"));
-        assert_eq!(root.a11y.orientation.as_deref(), Some("horizontal"));
+        assert_eq!(
+            root.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Horizontal)
+        );
         assert_eq!(root.a11y.multiselectable, Some(true));
         assert_eq!(root.children.len(), 3);
         assert_eq!(root.children[0].a11y.role, Some(NodeRole::ListBoxOption));

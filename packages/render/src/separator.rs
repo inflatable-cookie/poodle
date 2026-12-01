@@ -42,8 +42,8 @@ pub fn separator(spec: &SeparatorSpec, ctx: &RenderContext<'_>) -> Node {
         // the orientation is what tells horizontal from vertical, matching
         // Svelte's `aria-orientation` on the semantic variant.
         el.a11y.orientation = Some(match spec.orientation {
-            SeparatorOrientation::Horizontal => "horizontal".to_string(),
-            SeparatorOrientation::Vertical => "vertical".to_string(),
+            SeparatorOrientation::Horizontal => poodle_node::NodeOrientation::Horizontal,
+            SeparatorOrientation::Vertical => poodle_node::NodeOrientation::Vertical,
         });
     }
     el
@@ -68,9 +68,8 @@ mod tests {
         assert_eq!(
             separator(&SeparatorSpec::new().with_decorative(false), &ctx)
                 .a11y
-                .orientation
-                .as_deref(),
-            Some("horizontal")
+                .orientation,
+            Some(poodle_node::NodeOrientation::Horizontal)
         );
         assert_eq!(
             separator(
@@ -80,9 +79,8 @@ mod tests {
                 &ctx
             )
             .a11y
-            .orientation
-            .as_deref(),
-            Some("vertical")
+            .orientation,
+            Some(poodle_node::NodeOrientation::Vertical)
         );
     }
 }

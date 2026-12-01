@@ -312,7 +312,12 @@ fn a11y_cases() -> impl Iterator<Item = Case> {
         relation!(controls, Button, Region),
         a11y!(has_popup, Button, Some(HasPopup::Menu), "Menu"),
         relation!(labelled_by, TextInput, Label),
-        a11y!(orientation, Slider, Some("vertical".into()), "Vertical"),
+        a11y!(
+            orientation,
+            Slider,
+            Some(poodle_node::NodeOrientation::Vertical),
+            "Vertical"
+        ),
         a11y!(toggled, CheckBox, Some(NodeToggled::Mixed), "Mixed"),
         a11y!(level, Heading, Some(3), 3),
         a11y!(value, Slider, Some(0.25), 0.25),

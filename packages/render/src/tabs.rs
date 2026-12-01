@@ -24,7 +24,9 @@ use poodle_specs::{
 
 use crate::color::{mix_srgb, with_alpha, TRANSPARENT};
 use crate::context::RenderContext;
-use crate::presentation::{control_height_rem, control_space_x_rem, rem_to_px, size_font_rem};
+use crate::presentation::{
+    control_height_rem, control_space_x_rem, node_orientation, rem_to_px, size_font_rem,
+};
 
 pub type TabHandler = Arc<dyn Fn(&str) + Send + Sync>;
 /// Complete next tab-value order. The host retains this owned result and
@@ -743,7 +745,7 @@ fn render_card(spec: &TabsSpec, ctx: &RenderContext<'_>, handlers: &TabsHandlers
     tab_bar.runtime_id = tab_list_runtime_id(handlers);
     tab_bar.a11y.role = Some(NodeRole::TabList);
     tab_bar.a11y.label = spec.aria_label.clone();
-    tab_bar.a11y.orientation = Some(format!("{:?}", spec.orientation).to_ascii_lowercase());
+    tab_bar.a11y.orientation = Some(node_orientation(spec.orientation));
     {
         let s = &mut tab_bar.style;
         if vertical {
@@ -876,7 +878,7 @@ fn render_pill(spec: &TabsSpec, ctx: &RenderContext<'_>, handlers: &TabsHandlers
     container.runtime_id = tab_list_runtime_id(handlers);
     container.a11y.role = Some(NodeRole::TabList);
     container.a11y.label = spec.aria_label.clone();
-    container.a11y.orientation = Some(format!("{:?}", spec.orientation).to_ascii_lowercase());
+    container.a11y.orientation = Some(node_orientation(spec.orientation));
     {
         let s = &mut container.style;
         s.descriptor.layout.direction = LayoutDirection::Row;
@@ -967,7 +969,7 @@ fn render_block(spec: &TabsSpec, ctx: &RenderContext<'_>, handlers: &TabsHandler
     tab_bar.runtime_id = tab_list_runtime_id(handlers);
     tab_bar.a11y.role = Some(NodeRole::TabList);
     tab_bar.a11y.label = spec.aria_label.clone();
-    tab_bar.a11y.orientation = Some(format!("{:?}", spec.orientation).to_ascii_lowercase());
+    tab_bar.a11y.orientation = Some(node_orientation(spec.orientation));
     {
         let s = &mut tab_bar.style;
         s.descriptor.background = Some(list_bg);

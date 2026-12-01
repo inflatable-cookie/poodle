@@ -22,7 +22,7 @@ use poodle_node::{
 use poodle_specs::{Orientation, ResizeHandleSpec};
 
 use crate::context::RenderContext;
-use crate::presentation::rem_to_px;
+use crate::presentation::{node_orientation, rem_to_px};
 
 /// Where in the gesture a resize event sits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -264,7 +264,7 @@ pub fn resize_handle(
     // declared either way, because a current value without one says nothing.
     el.a11y.role = Some(NodeRole::Splitter);
     el.a11y.label = Some(spec.effective_aria_label().to_string());
-    el.a11y.orientation = Some(spec.aria_orientation().to_owned());
+    el.a11y.orientation = Some(node_orientation(spec.orientation));
     el.a11y.value = spec.aria_value_now.map(|value| value as f64);
     el.a11y.value_min = Some(spec.aria_value_min as f64);
     el.a11y.value_max = Some(spec.aria_value_max as f64);
@@ -421,7 +421,10 @@ mod tests {
         let (node, _) = armed(&spec);
         assert_eq!(node.a11y.role, Some(NodeRole::Splitter));
         assert_eq!(node.a11y.label.as_deref(), Some("Resize vertical"));
-        assert_eq!(node.a11y.orientation.as_deref(), Some("vertical"));
+        assert_eq!(
+            node.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Vertical)
+        );
         assert_eq!(node.a11y.value, Some(80.0));
         assert_eq!(node.a11y.value_min, Some(40.0));
         assert_eq!(node.a11y.value_max, Some(120.0));
@@ -433,7 +436,10 @@ mod tests {
     fn an_unnamed_handle_still_announces_itself() {
         let (node, _) = armed(&ResizeHandleSpec::new("split"));
         assert_eq!(node.a11y.label.as_deref(), Some("Resize"));
-        assert_eq!(node.a11y.orientation.as_deref(), Some("horizontal"));
+        assert_eq!(
+            node.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Horizontal)
+        );
         assert_eq!(node.a11y.value, None);
         assert_eq!(node.a11y.value_min, Some(0.0));
         assert_eq!(node.a11y.value_max, Some(100.0));

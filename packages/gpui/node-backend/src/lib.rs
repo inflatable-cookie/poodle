@@ -333,7 +333,7 @@ fn to_gpui_impl(node: &Node) -> AnyElement {
             // draws it as text so it stays a single node in the accessibility
             // tree (an input nested inside an input is one control announced
             // twice), and the caret channel is what asks for measurement.
-            if node.caret.is_some() && !content.contains('\n') {
+            if let Some(caret) = node.caret.filter(|_| input_text::paints_value(node)) {
                 let text_color = node
                     .style
                     .descriptor
@@ -342,7 +342,6 @@ fn to_gpui_impl(node: &Node) -> AnyElement {
                     .unwrap_or_else(gpui::white);
                 let id = element_id_string(node);
                 let focused = is_focused(&id) || FOCUS_SCOPE.with(|f| f.get());
-                let caret = node.caret.expect("checked above");
                 let value_for_ime = if caret.showing_placeholder {
                     String::new()
                 } else {
@@ -350,7 +349,8 @@ fn to_gpui_impl(node: &Node) -> AnyElement {
                 };
                 let ime = crate::ime::NodeInputHandler {
                     id: id.clone(),
-                    value: value_for_ime,
+                    value: value_for_ime.clone(),
+                    masked: node.masked,
                     selection: caret.selection,
                     insert: node.interaction.on_edit_insert.clone(),
                     select: node.interaction.on_select_range.clone().map(|handler| {
@@ -365,11 +365,8 @@ fn to_gpui_impl(node: &Node) -> AnyElement {
                     // The value is empty whenever the placeholder is what is on
                     // screen; the caret and the history both count into the
                     // value, never the prompt.
-                    if caret.showing_placeholder {
-                        String::new()
-                    } else {
-                        content.clone()
-                    },
+                    value_for_ime,
+                    node.masked,
                     text_color,
                     Some(caret.selection),
                     color(caret.caret_color),
@@ -379,11 +376,14 @@ fn to_gpui_impl(node: &Node) -> AnyElement {
                 element.ime = Some(ime);
                 return build_box(node, div().child(element));
             }
-            let display_content = if node.style.collapse_text_whitespace {
-                collapse_text_whitespace(content)
-            } else {
-                content.clone()
-            };
+            let display_content =
+                if node.masked && !node.caret.is_some_and(|c| c.showing_placeholder) {
+                    input_text::mask_text(content)
+                } else if node.style.collapse_text_whitespace {
+                    collapse_text_whitespace(content)
+                } else {
+                    content.clone()
+                };
             build_box(node, div().child(display_content))
         }
         // GPUI has no native button element; the old tier's buttons are styled
@@ -431,7 +431,7 @@ fn to_gpui_impl(node: &Node) -> AnyElement {
                 // markdown body wants wrapping anyway. Fall back to the plain
                 // wrapped text child, which is what these fields rendered
                 // before the caret existed — no caret, but no lost content.
-                if display.contains('\n') {
+                if !input_text::paints_value(node) {
                     return build_box(node, div().child(display));
                 }
                 let text_color = node
@@ -446,6 +446,7 @@ fn to_gpui_impl(node: &Node) -> AnyElement {
                     id,
                     display,
                     value.clone(),
+                    node.masked,
                     text_color,
                     node.caret.map(|c| c.selection),
                     node.caret

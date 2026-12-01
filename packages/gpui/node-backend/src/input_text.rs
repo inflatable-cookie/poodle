@@ -137,11 +137,13 @@ pub(crate) struct History {
 /// Whether this node is the one the backend paints a value for — the shapes
 /// [`crate::to_gpui`] turns into an [`InputText`], and so the only nodes that
 /// measure, scroll, blink, compose or record history.
-fn paints_value(node: &Node) -> bool {
+pub(crate) fn paints_value(node: &Node) -> bool {
     match &node.kind {
         // A field's value drawn as text: one control in the accessibility
         // tree, with the caret channel asking for measurement.
-        NodeKind::Text { content } => node.caret.is_some() && !content.contains('\n'),
+        NodeKind::Text { content } => node.caret.is_some_and(|caret| {
+            (node.masked && !caret.showing_placeholder) || !content.contains('\n')
+        }),
         // A childless input draws its own value; a composite one delegates to
         // a styled subtree and the backend must not duplicate it underneath.
         NodeKind::Input { value, placeholder } => {
@@ -149,7 +151,7 @@ fn paints_value(node: &Node) -> bool {
                 return false;
             }
             let display = if value.is_empty() { placeholder } else { value };
-            !display.contains('\n')
+            (node.masked && !value.is_empty()) || !display.contains('\n')
         }
         _ => false,
     }
@@ -353,12 +355,11 @@ pub(crate) struct InputText {
     /// Platform text services (dead keys, IME) for this field, registered while
     /// it holds focus. `None` for a field with no edit channels.
     pub ime: Option<crate::ime::NodeInputHandler>,
-    /// The text to draw: the value, or the placeholder when the value is empty.
+    /// The value or placeholder before any display masking.
     pub display: String,
-    /// The value itself, which is what selection indices count into. Differs
-    /// from `display` only when the placeholder is showing, and then the
-    /// selection is necessarily empty.
+    /// The value itself, retained for edits and undo.
     pub value: String,
+    pub masked: bool,
     pub color: Hsla,
     /// `None` when unfocused: no caret, no selection, no blink.
     pub selection: Option<(usize, usize)>,
@@ -415,6 +416,13 @@ impl Element for InputText {
         let style = window.text_style();
         let font_size = style.font_size.to_pixels(window.rem_size());
         let display = display_with_composition(self);
+        // Shaped bullets and the underlying value use different byte offsets.
+        // With a placeholder, the only valid caret position is zero.
+        let caret_text = if self.masked && !self.value.is_empty() {
+            &display
+        } else {
+            &self.value
+        };
         let run = TextRun {
             len: display.len(),
             font: style.font(),
@@ -437,7 +445,7 @@ impl Element for InputText {
         // continues somewhere you cannot see.
         let width = bounds.size.width;
         let scroll = if let Some((_, head)) = self.selection.filter(|_| self.focused) {
-            let caret_x = line.x_for_index(byte_for_char(&self.value, head));
+            let caret_x = line.x_for_index(byte_for_char(caret_text, head));
             let previous = SCROLL.with(|s| s.borrow().get(&self.id).copied().unwrap_or(px(0.0)));
             // Keep a character of context either side, so the caret never sits
             // flush against the edge it just reached.
@@ -477,7 +485,7 @@ impl Element for InputText {
                 // Measured against the value, which is empty when the
                 // placeholder is showing — so the caret sits at the start of
                 // the prompt rather than somewhere inside it.
-                let x = line.x_for_index(byte_for_char(&self.value, start));
+                let x = line.x_for_index(byte_for_char(caret_text, start));
                 // Restart the blink whenever the value or the caret moved, so
                 // typing never hides the caret mid-keystroke.
                 let signature = format!("{}\u{0}{start}", self.value);
@@ -501,8 +509,8 @@ impl Element for InputText {
                     ));
                 }
             } else {
-                let x0 = line.x_for_index(byte_for_char(&self.value, start));
-                let x1 = line.x_for_index(byte_for_char(&self.value, end));
+                let x0 = line.x_for_index(byte_for_char(caret_text, start));
+                let x1 = line.x_for_index(byte_for_char(caret_text, end));
                 selection = Some(fill(
                     Bounds::from_corners(
                         // Clamped to the field: a selection running past the
@@ -584,13 +592,22 @@ impl Element for InputText {
     }
 }
 
+/// Use one bullet per character to preserve the index used by caret and hit tests.
+pub(crate) fn mask_text(value: &str) -> String {
+    "•".repeat(value.chars().count())
+}
+
 /// Paint shows composing text over the committed value without mutating it.
 fn display_with_composition(element: &InputText) -> String {
-    let Some(composing) = composing_text(&element.id) else {
-        return element.display.clone();
+    let Some(composing) = composing_text(&element.id).filter(|text| !text.is_empty()) else {
+        return if element.masked && !element.value.is_empty() {
+            mask_text(&element.value)
+        } else {
+            element.display.clone()
+        };
     };
-    if composing.is_empty() {
-        return element.display.clone();
+    if element.masked {
+        return "•".repeat(element.value.chars().count() + composing.chars().count());
     }
     let start = marked_range(&element.id)
         .map(|(s, _)| s)
@@ -614,6 +631,7 @@ pub(crate) fn input_text(
     id: String,
     display: String,
     value: String,
+    masked: bool,
     color: Hsla,
     selection: Option<(usize, usize)>,
     caret_color: Hsla,
@@ -625,6 +643,7 @@ pub(crate) fn input_text(
         ime: None,
         display,
         value,
+        masked,
         color,
         selection,
         caret_color,
@@ -659,6 +678,27 @@ pub(crate) fn end_select() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_masked_empty_field_shows_its_hint_and_obscures_ime_composition() {
+        let id = "empty-password";
+        let field = input_text(
+            id.to_owned(),
+            "Enter password".to_owned(),
+            String::new(),
+            true,
+            gpui::white(),
+            Some((0, 0)),
+            gpui::white(),
+            gpui::white(),
+            true,
+        );
+        assert_eq!(display_with_composition(&field), "Enter password");
+        crate::mark_composing(id, (0, 0), "é🔑");
+        assert_eq!(display_with_composition(&field), "••");
+        assert_eq!(crate::take_composing(id).as_deref(), Some("é🔑"));
+        assert_eq!(display_with_composition(&field), "Enter password");
+    }
 
     /// The vocabulary counts characters; `ShapedLine` counts bytes. Every
     /// caret position crosses that boundary, so a multibyte value is where a

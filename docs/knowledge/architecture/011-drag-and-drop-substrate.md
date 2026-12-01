@@ -83,6 +83,10 @@ This transport covers reorder, nested placement, application-local movement,
 previews, auto-scroll, and cancellation. It does not pretend to follow a
 pointer outside its process or window.
 
+A target considers only the subject kinds it lists. An empty list rejects all
+subjects. GPUI rejects a source registration that declares both cross-window
+transfer and native file export bridges.
+
 ### Host cross-window bridge
 
 Cross-window transfer is a host capability. Poodle exposes preparation,

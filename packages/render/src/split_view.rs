@@ -320,7 +320,10 @@ mod tests {
         let divider = &node.children[1];
         let handle = &divider.children[0];
         assert_eq!(handle.a11y.value, Some(0.0));
-        assert_eq!(handle.a11y.orientation.as_deref(), Some("horizontal"));
+        assert_eq!(
+            handle.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Horizontal)
+        );
 
         let primary_toggle = &cluster(&node).children[0];
         assert_eq!(
