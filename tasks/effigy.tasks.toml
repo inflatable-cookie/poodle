@@ -894,6 +894,8 @@
   { task = "check:release-automation" },
   { task = "test:web-candidate" },
   { task = "test:validation-runner" },
+  { task = "check:tsfmt" },
+  { task = "check:knip" },
   { task = "core:build" },
   { task = "audit:icons" },
   { task = "audit:tokens" },
@@ -925,6 +927,10 @@
   # test:components so a cold checkout cannot resolve through missing exports.
   { task = "svelte:package" },
   { task = "react:package" },
+  # The type-aware gates resolve declarations from the built packages.
+  { task = "check:scripts" },
+  { task = "check:test-types" },
+  { task = "check:tslint" },
   { task = "test:components" },
   # The packaged counterpart of test:components. Cheap (~4s against ci:web's
   # ~21s) and it catches a class nothing else here can see: g13-b041 had a
@@ -997,8 +1003,7 @@
   { run = "sh scripts/check-rustfmt.sh --self-test" },
 ]
 
-# TypeScript toolchain selectors (level-up TS toolchain T1; wired into ci:web in T6
-# once batches T2-T5 clean the in-scope trees). Configs live in .oxfmtrc.json,
+# TypeScript toolchain selectors. Configs live in .oxfmtrc.json,
 # oxlint.config.ts, and knip.jsonc.
 "check:tsfmt".visibility = "public"
 "check:tsfmt".group = "Validation"
@@ -1010,6 +1015,16 @@
 "fmt:ts".description = "Format TypeScript files in place"
 "fmt:ts".run = "sh -c 'if [ $# -gt 0 ]; then exec bunx oxfmt \"$@\"; else exec bunx oxfmt scripts test packages/core/src; fi' _ {args}"
 
+"check:scripts".visibility = "public"
+"check:scripts".group = "Validation"
+"check:scripts".description = "Type-check repository scripts"
+"check:scripts".run = "bunx tsc -p scripts/tsconfig.json --noEmit"
+
+"check:test-types".visibility = "public"
+"check:test-types".group = "Validation"
+"check:test-types".description = "Type-check test utilities"
+"check:test-types".run = "bunx tsc -p test/tsconfig.json --noEmit"
+
 "check:tslint".visibility = "public"
 "check:tslint".group = "Validation"
 "check:tslint".description = "Run type-aware oxlint over in-scope TypeScript files"
@@ -1019,6 +1034,22 @@
 "check:knip".group = "Validation"
 "check:knip".description = "Check for unused files, exports, types, and dependencies with knip"
 "check:knip".run = "bunx knip"
+# Contract crates are independent manifests; optional dependency tools stay off CI.
+"check:contracts-clippy".visibility = "public"
+"check:contracts-clippy".group = "Validation"
+"check:contracts-clippy".description = "Run Clippy on the contract crates"
+"check:contracts-clippy".run = "sh scripts/contracts-gate.sh clippy"
+
+"check:contracts-unused-deps".visibility = "public"
+"check:contracts-unused-deps".group = "Validation"
+"check:contracts-unused-deps".description = "Check contract crates for unused dependencies"
+"check:contracts-unused-deps".run = "sh scripts/contracts-gate.sh unused-deps"
+
+"audit:contracts-dependencies".visibility = "public"
+"audit:contracts-dependencies".group = "Validation"
+"audit:contracts-dependencies".description = "Audit contract crate dependencies"
+"audit:contracts-dependencies".run = "sh scripts/contracts-gate.sh dependencies"
+
 # ir:check / catalogue:check need cargo; they stay off ci:web. A GENERATOR_VERSION
 # restamp that is not regenerated used to pass every board Queue runs.
 "ci:rust".visibility = "public"
@@ -1032,6 +1063,7 @@
   { task = "ir:check" },
   { task = "catalogue:check" },
   { task = "check:rustfmt" },
+  { task = "check:contracts-clippy" },
 ]
 "ci".visibility = "public"
 "ci".group = "Validation"
