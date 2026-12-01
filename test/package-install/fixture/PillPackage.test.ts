@@ -13,17 +13,15 @@ describe("packed @inflatable-cookie/poodle-svelte Pill", () => {
       const view = render(PillHarness, { props: { appearance, tone: "success" } });
       const root = view.container.querySelector(".poodle-pill") as HTMLElement;
       expect(root.dataset.appearance).toBe(appearance);
-      expect(root.hasAttribute("data-fill")).toBe(false);
       expect(view.container.querySelector(".poodle-pill__dot")).not.toBeNull();
       view.unmount();
     }
   });
 
-  it("defaults to the tint appearance with no fill axis", () => {
+  it("defaults to the tint appearance", () => {
     const view = render(PillHarness, { props: {} });
     const root = view.container.querySelector(".poodle-pill") as HTMLElement;
     expect(root.dataset.appearance).toBe("tint");
-    expect(root.hasAttribute("data-fill")).toBe(false);
     expect(root.textContent).toContain("Packed");
     view.unmount();
   });

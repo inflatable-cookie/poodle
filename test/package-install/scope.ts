@@ -1,6 +1,3 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import {
   LOCKSTEP_CARGO_LOCK_PATHS as RELEASE_CARGO_LOCK_PATHS,
   LOCKSTEP_CARGO_MANIFEST_PATHS as RELEASE_CARGO_MANIFEST_PATHS,
@@ -2013,15 +2010,4 @@ export async function assertCertificationScope(
     throw new Error(`expected certification scope mode, found ${proof.mode}`);
   }
   return proof;
-}
-
-export async function withDisposableGitPlant<T>(
-  work: (root: string) => Promise<T>,
-): Promise<T> {
-  const plantRoot = mkdtempSync(join(tmpdir(), "poodle-installed-scope-plant-"));
-  try {
-    return await work(plantRoot);
-  } finally {
-    rmSync(plantRoot, { recursive: true, force: true });
-  }
 }

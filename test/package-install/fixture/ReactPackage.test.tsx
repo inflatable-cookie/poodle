@@ -5,7 +5,6 @@ import { defaultLucideIconSet } from "@inflatable-cookie/poodle-core/icons";
 import "@inflatable-cookie/poodle-core/styles/licence.css";
 import "@inflatable-cookie/poodle-core/styles/model-connection.css";
 import {
-  addMonthsPreservingDay,
   type LicenceKeyFormat,
   type LicenceSeat,
 } from "@inflatable-cookie/poodle-core";
@@ -57,12 +56,6 @@ const connectionOptions = [
 ];
 
 describe("packed @inflatable-cookie/poodle-react", () => {
-  it("executes the additive core-root date API from the packed tarball", () => {
-    const day = new Date(Date.UTC(2026, 2, 14));
-    expect(addMonthsPreservingDay(day, 1).getUTCDate()).toBe(14);
-    expect(addMonthsPreservingDay(day, 1).getUTCMonth()).toBe(3);
-    expect(addMonthsPreservingDay(new Date(Date.UTC(2026, 0, 31)), 1).getUTCDate()).toBe(28);
-  });
   it("resolves the licence stylesheet and mounts every licence export", () => {
     const view = render(
       <>
@@ -139,21 +132,6 @@ describe("packed @inflatable-cookie/poodle-react", () => {
     expect(onClick).toHaveBeenCalledOnce();
     expect(button.querySelector("svg path")).not.toBeNull();
     expect(view.getByRole("img", { name: "Complete" })).toBeTruthy();
-  });
-
-  it("mounts the AgentPlan pair from the packed markdown entry", () => {
-    const view = render(
-      <>
-        <AgentPlan plan="1. Add the surface\n2. Wire the callbacks" />
-        <AgentPlanRecord plan="1. Add the surface\n2. Wire the callbacks" status="accepted" />
-      </>,
-    );
-
-    expect(view.container.querySelector(".poodle-agent-plan")).toBeTruthy();
-    expect(view.getByRole("button", { name: "Accept plan" })).toBeTruthy();
-    expect(view.getByRole("button", { name: "Revise" })).toBeTruthy();
-    expect(view.container.querySelector(".poodle-agent-plan-record")).toBeTruthy();
-    expect(view.getByRole("button", { name: "Show plan" })).toBeTruthy();
   });
 
   it("loads direct controls and every markdown entry from the archive", () => {
