@@ -59,6 +59,8 @@ guardrails below stay local.
 ## Guardrails
 
 - Never run `*-windowed` selectors locally without explicit operator approval.
+  Use `effigy regressions:native` for headless mounted regressions; it uses
+  GPUI’s in-memory platform without a window, focus or activation.
 - Do not edit `.github/workflows/` or run release mutations without explicit
   operator approval. Release follows
   [release](docs/knowledge/contracts/release.md).

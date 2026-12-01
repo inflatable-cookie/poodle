@@ -17,5 +17,5 @@
 # poodle.gpui-target).
 "demo:gpui".visibility = "public"
 "demo:gpui".group = "Demos"
-"demo:gpui".description = "Start the GPUI native preview"
+"demo:gpui".description = "Launch the native macOS design system demo"
 "demo:gpui".run = [{ task = "gpui:preview" }]
