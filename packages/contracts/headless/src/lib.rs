@@ -23,6 +23,7 @@ pub mod duration;
 pub mod edit;
 pub mod external_file_drag;
 pub mod file_upload;
+mod fixed_decimal;
 pub mod history_center;
 pub mod hover;
 pub mod licence;

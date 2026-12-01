@@ -370,14 +370,20 @@ pub fn range_slider(
                                 // commit already landed on Release.
                                 return;
                             }
-                            RangeSliderControlEvent::PointerBegin { value_norm }
+                            RangeSliderControlEvent::PointerBegin {
+                                value_norm,
+                                thumb: None,
+                            }
                         }
                         ScrubPhase::Drag => {
                             dragged.store(true, Ordering::SeqCst);
                             if active_thumb.is_some() {
                                 RangeSliderControlEvent::PointerMove { value_norm }
                             } else {
-                                RangeSliderControlEvent::PointerBegin { value_norm }
+                                RangeSliderControlEvent::PointerBegin {
+                                    value_norm,
+                                    thumb: None,
+                                }
                             }
                         }
                         ScrubPhase::Release => RangeSliderControlEvent::PointerEnd,
@@ -797,14 +803,20 @@ fn range_slider_block(
                     if dragged.swap(false, Ordering::SeqCst) {
                         return;
                     }
-                    RangeSliderControlEvent::PointerBegin { value_norm }
+                    RangeSliderControlEvent::PointerBegin {
+                        value_norm,
+                        thumb: None,
+                    }
                 }
                 ScrubPhase::Drag => {
                     dragged.store(true, Ordering::SeqCst);
                     if active_thumb.is_some() {
                         RangeSliderControlEvent::PointerMove { value_norm }
                     } else {
-                        RangeSliderControlEvent::PointerBegin { value_norm }
+                        RangeSliderControlEvent::PointerBegin {
+                            value_norm,
+                            thumb: None,
+                        }
                     }
                 }
                 ScrubPhase::Release => RangeSliderControlEvent::PointerEnd,
@@ -1574,7 +1586,7 @@ mod tests {
     }
 
     #[test]
-    fn block_pointer_tie_chooses_lower_and_does_not_swap() {
+    fn block_pointer_tie_chooses_upper_and_does_not_swap() {
         let theme = theme();
         let root = RenderContext::new(&theme);
         let ctx = {
@@ -1593,9 +1605,12 @@ mod tests {
         );
         let scrub = scrub(&node);
         scrub(0.5, ScrubPhase::Press);
+        scrub(0.8, ScrubPhase::Drag);
         scrub(0.2, ScrubPhase::Drag);
-        let last = seen.lock().unwrap().last().copied().unwrap();
-        assert_eq!(last, (20.0, 50.0));
+        assert_eq!(
+            seen.lock().unwrap().as_slice(),
+            &[(50.0, 80.0), (50.0, 50.0)]
+        );
         let upper = node
             .find(&|n| n.id.as_deref() == Some("range-slider-upper"))
             .expect("upper");

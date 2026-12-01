@@ -372,10 +372,17 @@ impl Default for RangeSliderControlContext {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum RangeSliderControlEvent {
-    PointerBegin { value_norm: f64 },
-    PointerMove { value_norm: f64 },
+    PointerBegin {
+        value_norm: f64,
+        thumb: Option<RangeThumb>,
+    },
+    PointerMove {
+        value_norm: f64,
+    },
     PointerEnd,
-    SetValue { value: (f64, f64) },
+    SetValue {
+        value: (f64, f64),
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -469,15 +476,21 @@ pub fn range_slider_control_transition(
     event: RangeSliderControlEvent,
 ) -> (RangeSliderControlContext, Vec<RangeSliderEffect>) {
     match event {
-        RangeSliderControlEvent::PointerBegin { value_norm } if !context.disabled => {
+        RangeSliderControlEvent::PointerBegin { value_norm, thumb } if !context.disabled => {
             let visual = range_slider_visual_state(context);
-            let thumb = if (value_norm - visual.lower_norm).abs()
-                <= (visual.upper_norm - value_norm).abs()
-            {
-                RangeThumb::Lower
-            } else {
-                RangeThumb::Upper
-            };
+            let thumb = thumb.unwrap_or_else(|| {
+                let coincident = (visual.upper_norm - visual.lower_norm).abs() <= f64::EPSILON;
+                let lower = if coincident {
+                    value_norm < visual.lower_norm
+                } else {
+                    (value_norm - visual.lower_norm).abs() <= (visual.upper_norm - value_norm).abs()
+                };
+                if lower {
+                    RangeThumb::Lower
+                } else {
+                    RangeThumb::Upper
+                }
+            });
             let raw = range_control_value_at(context, value_norm);
             let (next, effects) = range_slider_transition(
                 RangeSliderContext {
@@ -624,7 +637,7 @@ pub fn default_visible_value_text(value: f64, min: f64, step: f64) -> String {
         return format!("{value}");
     }
     let precision = slider_display_precision(min, step);
-    let rounded = format!("{value:.precision$}");
+    let rounded = crate::fixed_decimal::format_fixed_half_up(value, precision);
     if rounded.parse::<f64>().unwrap_or(value) == 0.0 {
         return format!("{:.precision$}", 0.0);
     }
@@ -708,9 +721,8 @@ pub fn layout_range_slider_block(
     let lower_advance = lower_text.map_or(0.0, |text| measure(text).ceil());
     let upper_advance = upper_text.map_or(0.0, |text| measure(text).ceil());
     let label_advance = label.map_or(0.0, |text| measure(text).ceil());
-    // One content inset between each of the three fixed anchors.
-    let coexist = block_region_available(capsule_span, SLIDER_BLOCK_CONTENT_INSET_PX)
-        >= lower_advance + upper_advance + label_advance + 2.0 * SLIDER_BLOCK_CONTENT_INSET_PX;
+    let endpoint_lane = (capsule_span - label_advance) / 2.0 - SLIDER_BLOCK_CONTENT_INSET_PX;
+    let coexist = endpoint_lane >= lower_advance && endpoint_lane >= upper_advance;
     RangeSliderBlockLayout {
         label_inline: label.is_some() && coexist,
         lower_inline: lower_text.is_some(),
@@ -721,6 +733,65 @@ pub fn layout_range_slider_block(
 #[cfg(test)]
 mod control_tests {
     use super::*;
+
+    #[test]
+    fn coincident_thumbs_split_in_the_pointer_direction() {
+        let context = RangeSliderControlContext {
+            value: (50.0, 50.0),
+            ..RangeSliderControlContext::default()
+        };
+        for (value_norm, thumb, expected) in [
+            (0.25, RangeThumb::Lower, (25.0, 50.0)),
+            (0.75, RangeThumb::Upper, (50.0, 75.0)),
+        ] {
+            let (next, _) = range_slider_control_transition(
+                context,
+                RangeSliderControlEvent::PointerBegin {
+                    value_norm,
+                    thumb: None,
+                },
+            );
+            assert_eq!(next.active_thumb, Some(thumb));
+            assert_eq!(next.value, expected);
+        }
+    }
+
+    #[test]
+    fn grabbed_thumb_takes_precedence_at_coincidence() {
+        let context = RangeSliderControlContext {
+            value: (50.0, 50.0),
+            ..RangeSliderControlContext::default()
+        };
+        let (next, _) = range_slider_control_transition(
+            context,
+            RangeSliderControlEvent::PointerBegin {
+                value_norm: 0.5,
+                thumb: Some(RangeThumb::Lower),
+            },
+        );
+        let (next, _) = range_slider_control_transition(
+            next,
+            RangeSliderControlEvent::PointerMove { value_norm: 0.25 },
+        );
+        assert_eq!(next.active_thumb, Some(RangeThumb::Lower));
+        assert_eq!(next.value, (25.0, 50.0));
+    }
+
+    #[test]
+    fn centered_range_label_requires_each_endpoint_to_fit_its_half() {
+        let measure = |text: &str| match text {
+            "Gain" => 20.0,
+            "0" => 10.0,
+            "100" => 35.0,
+            _ => panic!("unexpected label {text}"),
+        };
+        let limit = layout_range_slider_block(106.0, Some("Gain"), Some("0"), Some("100"), measure);
+        let overlap =
+            layout_range_slider_block(105.0, Some("Gain"), Some("0"), Some("100"), measure);
+        assert!(limit.label_inline);
+        assert!(!overlap.label_inline);
+        assert!(overlap.lower_inline && overlap.upper_inline);
+    }
 
     #[test]
     fn uneven_steps_keep_slider_and_range_bounds_reachable() {
@@ -861,7 +932,10 @@ mod control_tests {
         };
         let (context, _) = range_slider_control_transition(
             context,
-            RangeSliderControlEvent::PointerBegin { value_norm: 0.75 },
+            RangeSliderControlEvent::PointerBegin {
+                value_norm: 0.75,
+                thumb: None,
+            },
         );
         assert_eq!(context.active_thumb, Some(RangeThumb::Upper));
         let (context, _) = range_slider_control_transition(

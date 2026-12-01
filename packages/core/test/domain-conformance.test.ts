@@ -93,6 +93,14 @@ import {
   type NumberInputEvent,
 } from "../src/number-input.ts";
 import { formatFileSize } from "../src/file-upload.ts";
+import { trimRatingFraction } from "../src/rating.ts";
+import { defaultVisibleValueText } from "../src/slider.ts";
+
+interface DisplayCase {
+  name: string;
+  value: number;
+  expect: string;
+}
 
 interface DomainVectors {
   date: DateCase[];
@@ -104,6 +112,8 @@ interface DomainVectors {
   nav: NavCase[];
   timeInput: TimeInputCase[];
   numberInput: NumberInputCase[];
+  sliderDisplay: (DisplayCase & { min: number; step: number })[];
+  ratingDisplay: DisplayCase[];
   fileSize: FileSizeCase[];
 }
 
@@ -740,6 +750,22 @@ describe("domain conformance: numberInput", () => {
         default:
           throw new Error(`unknown numberInput op: ${case_.op}`);
       }
+    });
+  }
+});
+
+describe("domain conformance: sliderDisplay", () => {
+  for (const { name, value, min, step, expect: expected } of vectors.sliderDisplay) {
+    test(name, () => {
+      expect(defaultVisibleValueText(value, min, step)).toBe(expected);
+    });
+  }
+});
+
+describe("domain conformance: ratingDisplay", () => {
+  for (const { name, value, expect: expected } of vectors.ratingDisplay) {
+    test(name, () => {
+      expect(trimRatingFraction(value)).toBe(expected);
     });
   }
 });

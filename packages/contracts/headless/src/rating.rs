@@ -33,7 +33,7 @@ pub fn trim_rating_fraction(value: f64) -> String {
     if value.fract() == 0.0 {
         format!("{}", value as i64)
     } else {
-        let text = format!("{value:.2}");
+        let text = crate::fixed_decimal::format_fixed_half_up(value, 2);
         text.trim_end_matches('0').trim_end_matches('.').to_string()
     }
 }

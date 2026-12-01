@@ -170,10 +170,13 @@ interaction.
 ### Embedded Control Variant
 
 `variant="embedded"` uses `rangeSliderControlTransition`. The adapter reports
-normalized pointer coordinates; the core selects the nearer thumb on begin,
-holds that thumb for the gesture, maps through the declared law, prevents
-crossing, and emits the change/commit split. `RangeSliderVisualState` publishes
-both normalized thumb positions, the center reference, and separate negative
+normalized pointer coordinates and can identify the grabbed thumb. Otherwise
+the core picks the nearer thumb. When the thumbs coincide, a pointer below
+them picks the lower thumb and a pointer at or above them picks the upper
+thumb. The core holds that thumb for the gesture, maps through the declared
+law, prevents crossing, and emits the change/commit split.
+`RangeSliderVisualState` publishes both normalized thumb positions, the center
+reference, and separate negative
 and positive selected-fill segments. It also marks when both segments meet at
 the center so renderers square only the touching corners and keep the outer
 tips rounded.
@@ -216,9 +219,10 @@ Horizontal endpoint positions mirror with the existing RTL scale and pointer
 normalization: lower stays at logical start and upper at logical end.
 
 In-capsule text shares one layout across the remainder and selected-window
-clipping layers. Fill crossover changes only its foreground role. Label fit
-uses the whole capsule and suppresses only the optional label when space is
-tight. Endpoint values retain their assigned positions in either orientation.
+clipping layers. Fill crossover changes only its foreground role. With
+horizontal text, each endpoint must fit between the content inset and its
+side of the centered label. If either endpoint needs more room, the label is
+suppressed. Endpoint values keep their assigned positions in either orientation.
 
 The block capsule corner radius resolves the rounded-square control radius
 (`--poodle-radius-control` / `radius.control`), matching the Slider block

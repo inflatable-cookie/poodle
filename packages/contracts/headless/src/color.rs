@@ -34,15 +34,21 @@ pub fn is_valid_hex(hex: &str) -> bool {
         None => return false,
     };
 
-    matches!(raw.len(), 3 | 6 | 8) && raw.chars().all(|c| c.is_ascii_hexdigit())
+    matches!(raw.len(), 3 | 6 | 8) && raw.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 pub fn normalize_hex(hex: &str) -> String {
-    let raw = hex.trim_start_matches('#').to_lowercase();
+    let raw = hex.trim_start_matches('#').to_ascii_lowercase();
 
-    if raw.len() == 3 {
-        let chars: Vec<char> = raw.chars().collect();
-        return format!("#{0}{0}{1}{1}{2}{2}", chars[0], chars[1], chars[2]);
+    if let [r, g, b] = raw.as_bytes() {
+        if raw.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return format!(
+                "#{0}{0}{1}{1}{2}{2}",
+                char::from(*r),
+                char::from(*g),
+                char::from(*b)
+            );
+        }
     }
 
     format!("#{raw}")
@@ -53,7 +59,7 @@ pub fn hex_to_rgb(hex: &str) -> Option<(Rgb, Option<f64>)> {
     let normalized = normalize_hex(hex);
     let raw = &normalized[1..];
 
-    if raw.len() != 6 && raw.len() != 8 {
+    if !matches!(raw.len(), 6 | 8) || !raw.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return None;
     }
 
@@ -73,9 +79,13 @@ pub fn rgb_to_hex(rgb: Rgb, alpha: Option<f64>) -> String {
     let base = format!("#{:02x}{:02x}{:02x}", rgb.r, rgb.g, rgb.b);
 
     match alpha {
-        Some(a) if a < 1.0 => format!("{base}{:02x}", js_round(a.clamp(0.0, 1.0) * 255.0) as u8),
+        Some(a) if a < 1.0 => format!("{base}{:02x}", rgb_channel(a)),
         _ => base,
     }
+}
+
+fn rgb_channel(value: f64) -> u8 {
+    js_round((value * 255.0).clamp(0.0, 255.0)) as u8
 }
 
 pub fn rgb_to_hsv(rgb: Rgb) -> Hsv {
@@ -133,9 +143,9 @@ pub fn hsv_to_rgb(h: f64, s: f64, v: f64) -> Rgb {
     };
 
     Rgb {
-        r: js_round((rn + m) * 255.0) as u8,
-        g: js_round((gn + m) * 255.0) as u8,
-        b: js_round((bn + m) * 255.0) as u8,
+        r: rgb_channel(rn + m),
+        g: rgb_channel(gn + m),
+        b: rgb_channel(bn + m),
     }
 }
 
@@ -181,7 +191,7 @@ pub fn hsl_to_rgb(h: f64, s: f64, l: f64) -> Rgb {
     let ln = l / 100.0;
 
     if sn == 0.0 {
-        let v = js_round(ln * 255.0) as u8;
+        let v = rgb_channel(ln);
         return Rgb { r: v, g: v, b: v };
     }
 
@@ -214,9 +224,9 @@ pub fn hsl_to_rgb(h: f64, s: f64, l: f64) -> Rgb {
     let hn = h / 360.0;
 
     Rgb {
-        r: js_round(hue2rgb(p, q, hn + 1.0 / 3.0) * 255.0) as u8,
-        g: js_round(hue2rgb(p, q, hn) * 255.0) as u8,
-        b: js_round(hue2rgb(p, q, hn - 1.0 / 3.0) * 255.0) as u8,
+        r: rgb_channel(hue2rgb(p, q, hn + 1.0 / 3.0)),
+        g: rgb_channel(hue2rgb(p, q, hn)),
+        b: rgb_channel(hue2rgb(p, q, hn - 1.0 / 3.0)),
     }
 }
 
