@@ -1,663 +1,442 @@
-// g18.032 / spec 071: the release-automation guard proves structure, not
-// incidental workflow steps.
-//
-// It requires: one Effigy npm certificate entry in candidate mode; no
-// aggregate/Rust/native/GPUI selector or setup; a Linux runner and a
-// hard ten-minute timeout; candidate artifact and publish-time identity checks;
-// publication of archives rather than package directories; tag plus explicit
-// publish-mode mutation guards; and core/Svelte only in the publication set,
-// derived from `packages/release-manifest.json`.
-//
-// It is deliberately static: no dispatch, no registry, no workflow execution.
-
+// Spec 071. Read-only checks of the hosted release and validation authority.
 import fs from "node:fs";
 import path from "node:path";
 
 import { readNpmPublicationAuthority } from "./npm-publication";
+import { parseTaskGraph, readBounds, type TaskNode } from "./validation/run-board";
 
 const root = process.cwd();
-const retainedWorkflows = [
-  "ci-web.yml",
-  "ci-rust.yml",
-  "ci-native.yml",
-  "ci-visual.yml",
-  "release.yml",
-];
+const files = ["ci-web.yml", "ci-rust.yml", "ci-native.yml", "ci-visual.yml", "release.yml"];
+const certificate = "effigy release:web-certificate";
+const verifyCandidate = /\bbun\s+scripts\/verify-npm-candidate\.ts\b/;
+const artifact = "poodle-npm-candidate";
+const setupEffigy = "inflatable-cookie/setup-effigy";
+const setupBun = "oven-sh/setup-bun";
+const setupRust = "dtolnay/rust-toolchain";
 
-const failures: string[] = [];
+type Mapping = Record<string, unknown>;
+type NpmPublication = ReturnType<typeof readNpmPublicationAuthority>;
 
-function read(relativePath: string): string {
-  return fs.readFileSync(path.join(root, relativePath), "utf8");
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) failures.push(message);
-}
-
-function withoutComments(source: string): string {
-  return source
-    .split("\n")
-    .filter((line) => !line.trimStart().startsWith("#"))
-    .join("\n");
-}
-
-function isMapping(value: unknown): value is Record<string, unknown> {
+function isMapping(value: unknown): value is Mapping {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function runCommands(source: string): string[] {
-  const workflow: unknown = Bun.YAML.parse(source);
-  if (!isMapping(workflow) || !isMapping(workflow.jobs)) return [];
-  const commands: string[] = [];
-  for (const job of Object.values(workflow.jobs)) {
-    if (!isMapping(job) || !Array.isArray(job.steps)) continue;
-    for (const step of job.steps) {
-      if (isMapping(step) && typeof step.run === "string") {
-        commands.push(...withoutComments(step.run).split("\n").map((line) => line.trim()).filter(Boolean));
-      }
-    }
-  }
-  return commands;
+function table(value: unknown): Mapping {
+  return isMapping(value) ? value : {};
 }
 
-function requireRun(source: string, command: string, file: string): void {
-  assert(runCommands(source).includes(command), `${file} must run ${command}`);
+function steps(job: Mapping): Mapping[] {
+  return Array.isArray(job.steps) ? job.steps.map(table) : [];
 }
 
-function triggerKeys(source: string): string[] {
-  const active = withoutComments(source);
-  const on = /^on:\s*$/m.exec(active);
-  if (!on) return [];
-  const keys: string[] = [];
-  for (const line of active.slice(on.index).split("\n").slice(1)) {
-    if (/^\S/.test(line)) break;
-    const child = /^ {2}([a-z_]+):/.exec(line);
-    if (child) keys.push(child[1]);
-  }
-  return keys;
+function workflowSteps(workflow: Mapping): Mapping[] {
+  return Object.values(table(workflow.jobs)).flatMap((job) => steps(table(job)));
 }
 
-function eventBranchTargets(source: string, event: string): string[] {
-  const active = withoutComments(source);
-  const on = /^on:\s*$/m.exec(active);
-  if (!on) return [];
-  const targets: string[] = [];
-  let inEvent = false;
-  for (const line of active.slice(on.index).split("\n").slice(1)) {
-    if (/^\S/.test(line)) break;
-    if (/^ {2}[a-z_]+:/.test(line)) {
-      inEvent = line.startsWith(`  ${event}:`);
-      continue;
-    }
-    if (!inEvent) continue;
-    const inline = /branches:\s*\[([^\]]*)\]/.exec(line);
-    if (inline) {
-      targets.push(...inline[1].split(",").map((branch) => branch.trim()).filter(Boolean));
-      continue;
-    }
-    const item = /^\s*-\s*(.+)$/.exec(line);
-    if (item) targets.push(item[1].trim());
-  }
-  return targets;
+function action(step: Mapping): string {
+  return typeof step.uses === "string" ? step.uses.split("@")[0] : "";
 }
 
-export function collectTaskBoardFailures(taskManifest: string): string[] {
+function shell(step: Mapping): string {
+  if (typeof step.run !== "string") return "";
+  return step.run.split("\n").filter((line) => !line.trimStart().startsWith("#")).join("\n");
+}
+
+function commands(step: Mapping): string[] {
+  return shell(step).replace(/\\\n\s*/g, " ").split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+function condition(step: Mapping): string {
+  return typeof step.if === "string" ? step.if.replace(/^\s*\$\{\{|\}\}\s*$/g, "").trim() : "";
+}
+
+function mode(step: Mapping, name: "candidate" | "publish"): boolean {
+  return condition(step).replace(/\s+/g, "") === `inputs.mode=='${name}'`;
+}
+
+function dispatchInputs(workflow: Mapping): Mapping {
+  return table(table(table(workflow.on).workflow_dispatch).inputs);
+}
+
+function taskReferences(tasks: ReadonlyMap<string, TaskNode>, name: string): string[] {
+  const task = tasks.get(name);
+  return task?.kind === "composite"
+    ? task.steps.flatMap((step) => step.kind === "task" ? [step.task] : [])
+    : [];
+}
+
+function collectTaskBoardFailures(tasks: ReadonlyMap<string, TaskNode>): string[] {
   const found: string[] = [];
-  const ciRustBoard = /"ci:rust"\.run\s*=\s*\[([\s\S]*?)\]/.exec(taskManifest)?.[1] ?? "";
-  if (!ciRustBoard.includes('task = "ir:check"')) {
-    found.push("ci:rust must run ir:check so generator-stamp drift fails on the Queue board");
+  const rustChecks = taskReferences(tasks, "ci:rust");
+  for (const check of ["ir:check", "catalogue:check"]) {
+    if (!rustChecks.includes(check)) found.push(`ci:rust must run ${check}`);
   }
-  if (!ciRustBoard.includes('task = "catalogue:check"')) {
-    found.push("ci:rust must run catalogue:check so catalogue stamp drift fails on the Queue board");
-  }
-  if (!taskManifest.includes('qa.run = "bun scripts/validation/run-board.ts qa:board"')) {
+  const qa = tasks.get("qa");
+  if (qa?.kind !== "command" || !/^bun\s+scripts\/validation\/run-board\.ts\s+qa:board$/.test(qa.command)) {
     found.push("qa must execute the bounded, observable validation runner");
   }
-  if (!taskManifest.includes('"qa:board".run = [')) {
+  if (tasks.get("qa:board")?.kind !== "composite") {
     found.push("the complete aggregate inventory must stay declared as qa:board");
   }
   return found;
 }
 
-export type NpmPublication = ReturnType<typeof readNpmPublicationAuthority>;
-
-const RELEASE_CERTIFICATE_SELECTOR = "effigy release:web-certificate";
-
-const RELEASE_VERIFY = "scripts/verify-npm-candidate.ts";
-const RELEASE_ARTIFACT_NAME = "poodle-npm-candidate";
-const RELEASE_FORBIDDEN = [
-  { label: "aggregate qa", pattern: /\beffigy\s+qa\b/ },
-  { label: "aggregate ci", pattern: /\beffigy\s+ci(?::|\s|$)/ },
-  { label: "docs or validation board", pattern: /\beffigy\s+(?:docs|test:|check:|audit:)/ },
-  { label: "Rust toolchain setup", pattern: /rust-toolchain|cargo\s|Cargo\.toml/ },
-  { label: "native/GPUI selector", pattern: /\bgpui\b|check:gpui|ci:native/ },
-  { label: "macOS runner", pattern: /macos-/ },
-];
-
-export function releaseCertificateRunBlocks(release: string): { single: string; duplicate: string } {
-  const certificate = RELEASE_CERTIFICATE_SELECTOR;
-  return {
-    single: release.replace(
-      `run: ${certificate}`,
-      `run: |- # certify the candidate\n          # shell comment\n          ${certificate}`,
-    ),
-    duplicate: release.replace(
-      `run: ${certificate}`,
-      `run: |\n          ${certificate}\n          ${certificate}`,
-    ),
-  };
-}
-
-/**
- * The npm lane is a short packaging operation over an already reviewed web
- * candidate. This collector is the law that keeps it that way.
- */
-export function collectReleaseWorkflowFailures(
-  source: string,
+function collectReleaseWorkflowFailures(
+  workflow: Mapping,
   publication: NpmPublication,
+  effigyVersion: string,
 ): string[] {
   const found: string[] = [];
-  const active = withoutComments(source);
-  const commands = runCommands(source);
-
-  const effigyInvocations = commands.flatMap((command) =>
+  const require = (ok: boolean, message: string) => {
+    if (!ok) found.push(message);
+  };
+  const jobs = Object.values(table(workflow.jobs)).map(table);
+  require(jobs.length === 1, "release.yml must have one bounded npm job");
+  const job = jobs[0] ?? {};
+  const ordered = steps(job);
+  const allCommands = ordered.flatMap(commands);
+  const effigyInvocations = allCommands.flatMap((command) =>
     [...command.matchAll(/\beffigy[ \t]+([A-Za-z0-9:_-]+)/g)].map((match) => `effigy ${match[1]}`),
   );
-  if (effigyInvocations.length !== 1 || effigyInvocations[0] !== RELEASE_CERTIFICATE_SELECTOR) {
-    found.push(
-      `release.yml must invoke exactly one Effigy certificate entry (${RELEASE_CERTIFICATE_SELECTOR}); found ${effigyInvocations.join(", ") || "none"}`,
-    );
-  }
-  for (const { label, pattern } of RELEASE_FORBIDDEN) {
-    if (pattern.test(active)) found.push(`release.yml must not carry ${label}`);
-  }
-  if (!/runs-on:\s*ubuntu-latest/.test(active)) {
-    found.push("release.yml must run on ubuntu-latest");
-  }
-  if (!/timeout-minutes:\s*10\b/.test(active)) {
-    found.push("release.yml must declare a ten-minute hard job timeout");
-  }
-  if (!active.includes("id-token: write")) {
-    found.push("release.yml must retain job-local OIDC permission for trusted publishing");
-  }
-  const effigySetup = "uses: inflatable-cookie/setup-effigy@987fd556617ea2c3e0ab5cef6b47b250817f50c8";
-  if (!active.includes(effigySetup)) {
-    found.push("release.yml must install the reviewed Effigy action before its certificate");
-  }
-  if (!active.includes('version: "0.16.0"')) {
-    found.push("release.yml must pin the reviewed Effigy version");
-  }
-  if (
-    active.includes(effigySetup) &&
-    !(active.indexOf(effigySetup) < active.indexOf("effigy release:web-certificate"))
-  ) {
-    found.push("release.yml must install Effigy before it runs the certificate");
-  }
-  if (!active.includes("actions: read")) {
-    found.push("release.yml must retain actions:read to download the candidate run artifact");
-  }
-  if (!active.includes("--access public")) {
-    found.push("release.yml must publish with the public-package guard");
-  }
-  if (/dry-run/.test(active)) {
-    found.push("release.yml must not retain a tag dry-run phase");
+  const certificateIndex = ordered.findIndex((step) => commands(step).includes(certificate));
+  require(
+    effigyInvocations.length === 1 && effigyInvocations[0] === certificate &&
+      certificateIndex >= 0 && mode(ordered[certificateIndex], "candidate"),
+    "release.yml must invoke exactly one Effigy certificate entry in candidate mode",
+  );
+  const effigySetup = ordered.findIndex((step) =>
+    action(step) === setupEffigy && table(step.with).version === effigyVersion && condition(step) === "",
+  );
+  require(effigySetup >= 0 && effigySetup < certificateIndex,
+    "release.yml must install the pinned Effigy action before the certificate");
+
+  require(job["runs-on"] === "ubuntu-latest", "release.yml must run on ubuntu-latest");
+  require(job["timeout-minutes"] === 10, "release.yml must declare a ten-minute hard job timeout");
+  require(table(job.permissions)["id-token"] === "write",
+    "release.yml must grant job-local OIDC permission for trusted publishing");
+  require(table(job.permissions).actions === "read",
+    "release.yml must grant actions:read to download the candidate run artifact");
+  require(!ordered.some((step) => /rust-toolchain|cargo|gpui/i.test(action(step))) &&
+    !allCommands.some((line) => /\b(?:cargo|rustup)\s|Cargo\.toml|\bgpui\b/.test(line)),
+    "release.yml must not carry Rust toolchain setup or native/GPUI commands");
+
+  const inputs = dispatchInputs(workflow);
+  const modeInput = table(inputs.mode);
+  require(modeInput.type === "choice" && modeInput.default === "candidate" &&
+    Array.isArray(modeInput.options) && modeInput.options.length === 2 &&
+    modeInput.options.includes("candidate") && modeInput.options.includes("publish"),
+    "release.yml must declare exactly the candidate and publish modes");
+  require(!Object.hasOwn(inputs, "dry-run") && !allCommands.some((line) => /--dry-run\b/.test(line)),
+    "release.yml must have no tag dry run");
+  require(table(inputs["candidate-run-id"]).type === "string",
+    "publish mode must declare the candidate run ID input");
+  require(table(inputs["release-tag"]).type === "string" && ordered.some((step) =>
+    action(step) === "actions/checkout" && typeof table(step.with).ref === "string" &&
+    /inputs\.mode\s*==\s*'publish'\s*&&\s*inputs\.release-tag\s*\|\|\s*github\.ref/.test(String(table(step.with).ref))),
+    "publish mode must retain the explicit certified-tag recovery checkout");
+
+  const verifyAt = (name: "candidate" | "publish") => ordered.findIndex((step) =>
+    mode(step, name) && commands(step).some((line) => verifyCandidate.test(line)));
+  const candidateVerify = verifyAt("candidate");
+  const upload = ordered.findIndex((step) =>
+    action(step) === "actions/upload-artifact" && mode(step, "candidate") &&
+    table(step.with).name === artifact && table(step.with).path === "release-artifacts/**" &&
+    table(step.with)["if-no-files-found"] === "error");
+  require(certificateIndex >= 0 && candidateVerify > certificateIndex && upload > candidateVerify,
+    "candidate mode must verify and upload the archive set and its identity manifest after certification");
+
+  const download = ordered.findIndex((step) => mode(step, "publish") && commands(step).some((line) =>
+    /\bgh\s+run\s+download\s+"\$\{\{\s*inputs\.candidate-run-id\s*\}\}"/.test(line) &&
+    new RegExp(`--name\\s+${artifact}\\b`).test(line) && /--dir\s+release-artifacts\b/.test(line)));
+  require(download >= 0, "publish mode must download the named candidate run artifact");
+
+  const publishVerify = verifyAt("publish");
+  require(download >= 0 && publishVerify > download,
+    "publish mode must verify the candidate identity after downloading the artifact");
+  const verifyCommand = publishVerify < 0 ? "" : commands(ordered[publishVerify]).find((line) => verifyCandidate.test(line)) ?? "";
+  require(/--manifest\s+release-artifacts\/poodle-npm-candidate\.json\b/.test(verifyCommand) &&
+    /--dir\s+release-artifacts\b/.test(verifyCommand),
+    "publish mode must verify the manifest and archives in the downloaded artifact");
+  require(/--source-commit\s+"\$\(git\s+rev-parse\s+HEAD\)"/.test(verifyCommand),
+    "publish mode must bind the candidate source commit to the checkout");
+  require(/--tag-version\s+"\$\{RELEASE_TAG#v\}"/.test(verifyCommand) &&
+    /^\s*\$\{\{\s*inputs\.release-tag\s*!=\s*''\s*&&\s*inputs\.release-tag\s*\|\|\s*github\.ref_name\s*\}\}\s*$/
+      .test(String(table(ordered[publishVerify]?.env).RELEASE_TAG)),
+    "publish mode must bind the candidate version to the tag");
+
+  const mutations = ordered.flatMap((step, index) => commands(step)
+    .filter((line) => /\bnpm\s+publish\b/.test(line)).map((line) => ({ index, line })));
+  const publish = mutations[0]?.index ?? -1;
+  require(mutations.length === 1 && publishVerify >= 0 && publish > publishVerify && mode(ordered[publish], "publish"),
+    "only explicit publish mode may publish, after candidate verification");
+  require(mutations.length === 1 &&
+    /^npm\s+publish\s+"\.\/\$(?:tarball|\{tarball\})"\s+--access\s+public$/.test(mutations[0].line) &&
+    /\btarballs=\(release-artifacts\/\*\.tgz\)/.test(shell(ordered[publish] ?? {})),
+    "publish mode must publish public archives through an explicit local path");
+
+  const requiredGuards = [
+    { condition: "inputs.release-tag==''&&!startsWith(github.ref,'refs/tags/v')", reason: "a versioned dispatch tag" },
+    { condition: "inputs.release-tag!=''&&!startsWith(inputs.release-tag,'v')", reason: "a versioned recovery tag" },
+    { condition: "inputs.candidate-run-id==''", reason: "a candidate run ID" },
+  ];
+  for (const guard of requiredGuards) {
+    require(download >= 0 && ordered.slice(0, download).some((step) =>
+      condition(step).replace(/\s+/g, "") === `inputs.mode=='publish'&&${guard.condition}` &&
+      commands(step).some((line) => /^exit\s+[1-9]\d*$/.test(line))),
+    `publish mode must require ${guard.reason} before downloading`);
   }
 
-  const modes = [...active.matchAll(/^\s{6}([a-z-]+):$/gm)].map((match) => match[1]);
-  if (!active.includes("options: [candidate, publish]") || !active.includes("default: candidate")) {
-    found.push("release.yml must declare exactly the candidate and publish modes");
-  }
-  if (modes.includes("dry-run")) {
-    found.push("release.yml must not declare a dry-run mode");
+  // The retry belongs to the read-only verification step, after publication.
+  const registry = ordered.findIndex((step) => /\bnpm\s+view\b/.test(shell(step)));
+  const retry = shell(ordered[registry] ?? {});
+  const attempts = Number(/\bfor\s+\w+\s+in\s+\{1\.\.([1-9]\d*)\}/.exec(retry)?.[1]);
+  const delay = Number(/^\s*sleep\s+([1-9]\d*)\s*$/m.exec(retry)?.[1]);
+  require(publish >= 0 && registry > publish && mode(ordered[registry], "publish") &&
+    /\bnpm\s+view\s+--prefer-online\b/.test(retry) && attempts > 1 && attempts * delay < 600,
+    "registry verification must retain its bounded, cache-revalidating processing-delay retry");
+
+  const names = publication.packages.map((entry) => entry.name).sort();
+  require(names.join(",") === "@inflatable-cookie/poodle-core,@inflatable-cookie/poodle-svelte",
+    `release manifest npm publication set must be exactly core and Svelte; found ${names.join(", ") || "none"}`);
+  const activeWorkflow = { ...workflow, jobs: [{ ...job, steps: ordered.map((step) => ({ ...step, run: shell(step) })) }] };
+  require(!/packages\/(?:core|svelte|react)|@inflatable-cookie\/poodle-react/.test(JSON.stringify(activeWorkflow)),
+    "release.yml must derive package paths and names from the release manifest");
+
+  return found;
+}
+
+function collectGenericCandidateFailures(surfaces: Record<string, unknown>): string[] {
+  const frozen = /\bg\d+\.\d{3}\b|\bpoodle#\d+\b|(?<![\w.])(?:v\d+|0)\.\d+\.\d+\b/;
+  return Object.entries(surfaces).flatMap(([name, policy]) =>
+    frozen.test(JSON.stringify(policy) ?? "") ? [`${name} must not freeze a generation, task, or version in active release policy`] : [],
+  );
+}
+
+function checkRetainedWorkflows(workflows: ReadonlyMap<string, Mapping>, toolchain: unknown): string[] {
+  const failures: string[] = [];
+  for (const [file, workflow] of workflows) {
+    const ordered = workflowSteps(workflow);
+    const triggers = table(workflow.on);
+    const selector = { "ci-web.yml": "ci:web", "ci-rust.yml": "ci:rust", "ci-native.yml": "ci:native" }[file];
+    const expectedEvents = (file === "ci-web.yml" || file === "ci-rust.yml")
+      ? ["pull_request", "push", "workflow_dispatch"]
+      : ["workflow_dispatch"];
+    if (Object.keys(triggers).sort().join(",") !== expectedEvents.join(",")) {
+      failures.push(`${file} must trigger only on ${expectedEvents.join(", ")}`);
+    }
+    for (const event of expectedEvents.filter((key) => key !== "workflow_dispatch")) {
+      const branches = table(triggers[event]).branches;
+      if (!Array.isArray(branches) || branches.length !== 1 || branches[0] !== "main") {
+        failures.push(`${file} ${event} trigger must target main only`);
+      }
+    }
+    for (const step of ordered) {
+      if (step.uses !== undefined && !(typeof step.uses === "string" && /^[^@\s]+\/[^@\s]+@[0-9a-f]{40}$/.test(step.uses))) {
+        failures.push(`${file} has a non-immutable action reference: ${String(step.uses)}`);
+      }
+    }
+    const run = ordered.findIndex((step) => selector !== undefined && commands(step).includes(`effigy ${selector}`));
+    if (selector !== undefined && run < 0) failures.push(`${file} must run effigy ${selector}`);
+    if (file === "ci-rust.yml" || file === "ci-native.yml") {
+      const rust = ordered.findIndex((step) => action(step) === setupRust && table(step.with).toolchain === toolchain);
+      if (typeof toolchain !== "string" || rust < 0 || rust >= run) {
+        failures.push(`${file} must install the channel pinned by rust-toolchain.toml before validation`);
+      }
+    }
+    if (file !== "ci-rust.yml") {
+      const bun = ordered.findIndex((step) =>
+        action(step) === setupBun && table(step.with)["bun-version-file"] === "package.json" &&
+        table(step.with)["bun-version"] === undefined,
+      );
+      if (bun < 0 || (file === "ci-native.yml" && bun >= run)) {
+        failures.push(`${file} must install the Bun pinned by package.json packageManager`);
+      }
+    }
+    if (ordered.flatMap(commands).some((line) => /\bnpm@latest\b/.test(line)) || JSON.stringify(workflow).includes("NPM_TOKEN")) {
+      failures.push(`${file} must not use a registry token or mutable npm version`);
+    }
   }
 
-  if (!commands.includes("effigy release:web-certificate")) {
-    found.push("release.yml must run the one Effigy npm certificate entry in candidate mode");
+  const visual = workflows.get("ci-visual.yml") ?? {};
+  const dispatch = workflowSteps(visual).find((step) => /\binputs\.tier\b/.test(JSON.stringify(step.env) ?? ""));
+  const branches = shell(dispatch ?? {});
+  for (const [tier, selector] of [
+    ["smoke", "test:visual-smoke"], ["axis", "ci:visual"], ["sweep", "test:visual-sweep"],
+  ]) {
+    if (!new RegExp(`^\\s*${tier}\\)\\s*effigy\\s+${selector}\\s*;;`, "m").test(branches)) {
+      failures.push(`ci-visual.yml must map ${tier} to effigy ${selector}`);
+    }
   }
-  if (!active.includes(RELEASE_VERIFY)) {
-    found.push("release.yml must verify the candidate identity before publish");
+  if (!/^\s*\*\)[^]*?\bexit\s+[1-9]\d*[^]*?;;/m.test(branches)) {
+    failures.push("ci-visual.yml must reject unknown tiers");
   }
-  if (!/gh run download "\$\{\{\s*inputs\.candidate-run-id\s*\}\}"/.test(active)) {
-    found.push("publish mode must download the named candidate run artifact");
-  }
-  if (!active.includes(`--name ${RELEASE_ARTIFACT_NAME}`)) {
-    found.push("publish mode must download the certified candidate artifact by name");
-  }
-  if (!active.includes("--source-commit")) {
-    found.push("publish mode must bind the candidate source commit to the tag commit");
-  }
-  if (!active.includes("--tag-version")) {
-    found.push("publish mode must bind the candidate version to the tag");
-  }
-  if (!/npm publish "\.\/\$tarball"/.test(active)) {
-    found.push("publish mode must publish archives through an explicit local path (npm publish ./<tarball>)");
-  }
-  if (/cd\s+packages\//.test(active) && /npm publish/.test(active)) {
-    found.push("publish mode must publish archives rather than package directories");
-  }
-  if (!/upload-artifact/.test(active) || !/release-artifacts\/\*\*/.test(active)) {
-    found.push("candidate mode must upload the archive set and its identity manifest");
-  }
-  if (!/inputs\.mode\s*==\s*'publish'/.test(active)) {
-    found.push("publish steps must be guarded on the explicit publish mode");
-  }
-  if (!/inputs\.mode\s*==\s*'candidate'/.test(active)) {
-    found.push("candidate steps must be guarded on the explicit candidate mode");
-  }
-  if (!/refs\/tags\/v/.test(active)) {
-    found.push("publish mode must require a versioned release tag");
-  }
-  if (!active.includes("candidate-run-id")) {
-    found.push("publish mode must require the candidate run ID input");
-  }
-  if (
-    !active.includes("for attempt in {1..36}") ||
-    !active.includes("sleep 10") ||
-    !active.includes("npm view --prefer-online")
-  ) {
-    found.push("registry verification must retain its bounded, cache-revalidating processing-delay retry");
-  }
-  if (
-    !active.includes("release-tag") ||
-    !/ref:\s*\$\{\{[^\n]*inputs\.release-tag[^\n]*\|\|\s*github\.ref\s*\}\}/.test(active)
-  ) {
-    found.push("publish mode must retain the explicit certified-tag recovery checkout");
+  return failures;
+}
+
+function checkReleaseAutomation(): string[] {
+  const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
+  const manifest = table(Bun.TOML.parse(read("effigy.toml")));
+  const effigyVersion = table(manifest.manifest).minimum_effigy_version;
+  const releasePolicy = table(manifest.release);
+  const gate = table(table(releasePolicy.gates).headless);
+  const tasks = parseTaskGraph(read("tasks/effigy.tasks.toml"));
+  const toolchain = table(table(Bun.TOML.parse(read("rust-toolchain.toml"))).toolchain).channel;
+  const workflows = new Map(files.map((file) => [file, table(Bun.YAML.parse(read(`.github/workflows/${file}`)))]));
+  const release = workflows.get("release.yml") ?? {};
+  const publication = readNpmPublicationAuthority(root);
+  const failures = [
+    ...checkRetainedWorkflows(workflows, toolchain),
+    ...collectTaskBoardFailures(tasks),
+    ...checkTaskBoardPlants(tasks),
+  ];
+  if (typeof effigyVersion !== "string" || !/^\d+\.\d+\.\d+$/.test(effigyVersion)) {
+    failures.push("effigy.toml must pin the minimum Effigy version");
+  } else {
+    const workflowFailures = collectReleaseWorkflowFailures(release, publication, effigyVersion);
+    failures.push(...workflowFailures);
+    if (workflowFailures.length === 0) {
+      failures.push(...checkReleasePlants(release, publication, effigyVersion));
+    }
   }
 
-  const manifestNames = publication.packages.map((entry) => entry.name).sort();
-  const expectedNames = [
-    "@inflatable-cookie/poodle-core",
-    "@inflatable-cookie/poodle-svelte",
-  ].sort();
-  if (JSON.stringify(manifestNames) !== JSON.stringify(expectedNames)) {
-    found.push(
-      `release manifest npm publication set must be exactly core and Svelte; found ${manifestNames.join(", ") || "none"}`,
-    );
+  const certificateTask = tasks.get("release:web-certificate");
+  const expectedSteps = ["release:web-admission", "release:web-archive"];
+  if (gate.command !== certificate || certificateTask?.kind !== "composite" ||
+    certificateTask.steps.length !== expectedSteps.length ||
+    taskReferences(tasks, "release:web-certificate").join(",") !== expectedSteps.join(",") ||
+    !expectedSteps.every((name) => tasks.has(name))) {
+    failures.push("the headless release gate must use the npm certificate, with admission then archive certification");
   }
-  // Package paths derive from the manifest; the workflow must not repeat them.
-  if (/packages\/(?:core|svelte|react)/.test(active)) {
-    found.push("release.yml must derive package paths from the release manifest, not repeat them");
+
+  const bounds = readBounds(path.join(root, "quality/validation-bounds.json"));
+  const specimen = bounds.tasks["probe:gpui-specimens"];
+  if (!(bounds.boardTimeoutMs > 0 && bounds.boardTimeoutMs <= 15 * 60_000)) {
+    failures.push("the full board must hard-stop at fifteen minutes");
   }
-  if (active.includes("@inflatable-cookie/poodle-react")) {
-    found.push("release.yml must not publish the private React package");
+  if (!(bounds.childTimeoutMs > 0 && bounds.childTimeoutMs <= 5 * 60_000)) {
+    failures.push("no child may run silently for more than five minutes");
+  }
+  if (!(specimen > 0 && specimen <= 5 * 60_000)) {
+    failures.push("the named specimen probe must carry an explicit bound at or below five minutes");
+  }
+
+  // Tool versions are validated separately. Scan policy and commands rather
+  // than the action versions and comments surrounding them.
+  const policySteps = workflowSteps(release).filter((step) => ![setupEffigy, setupBun, "actions/setup-node"].includes(action(step)));
+  failures.push(...collectGenericCandidateFailures({
+    "release workflow inputs": dispatchInputs(release),
+    "release workflow steps": policySteps.map((step) => ({ ...step, run: shell(step) })),
+    "Effigy release policy": releasePolicy,
+    "Effigy certificate tasks": expectedSteps.map((name) => tasks.get(name)),
+  }));
+  const { version }: { version?: string } = JSON.parse(read("package.json"));
+  for (const literal of [version, "g42.123-candidate", "poodle#123"]) {
+    if (literal === undefined || collectGenericCandidateFailures({ planted: { target: literal } }).length !== 1) {
+      failures.push(`active policy must reject a frozen candidate identity: ${String(literal)}`);
+    }
   }
   for (const entry of publication.packages) {
     if (!fs.existsSync(path.join(root, entry.path, "package.json"))) {
-      found.push(`release manifest package path ${entry.path} has no package.json`);
+      failures.push(`release manifest package path ${entry.path} has no package.json`);
     }
   }
-  return found;
+
+  return failures;
 }
 
-/** Active release authority must not freeze one generation or one version. */
-export function collectGenericCandidateFailures(
-  surfaces: Record<string, string>,
-): string[] {
-  const found: string[] = [];
-  const frozen = /g1[0-9]\.0[0-9]{2}-candidate|(?:^|[^\d.])0\.(?:2\.3|3\.0|4\.0)(?:[^\d]|$)/;
-  for (const [name, source] of Object.entries(surfaces)) {
-    if (frozen.test(withoutComments(source))) {
-      found.push(`${name} must not freeze a generation or version in active release policy`);
+function checkTaskBoardPlants(tasks: ReadonlyMap<string, TaskNode>): string[] {
+  const failures: string[] = [];
+  const rust = tasks.get("ci:rust");
+  if (rust?.kind !== "composite") return failures; // The live-board check reports this.
+  for (const check of ["ir:check", "catalogue:check"]) {
+    const planted = new Map(tasks);
+    planted.set("ci:rust", {
+      ...rust, steps: rust.steps.filter((step) => step.kind !== "task" || step.task !== check),
+    });
+    if (!collectTaskBoardFailures(planted).includes(`ci:rust must run ${check}`)) {
+      failures.push(`the task-board checker must reject a missing ${check} in ci:rust`);
     }
   }
-  return found;
+  for (const [task, message] of [
+    ["qa", "qa must execute"],
+    ["qa:board", "inventory must stay declared"],
+  ]) {
+    const planted = new Map(tasks);
+    planted.delete(task);
+    if (!collectTaskBoardFailures(planted).some((failure) => failure.includes(message))) {
+      failures.push(`the task-board checker must reject a missing ${task}`);
+    }
+  }
+  return failures;
 }
 
-const actionRefPattern = /^\s*(?:-\s+)?uses:\s*([^\s#]+)(?:\s+#\s*(.*))?$/gm;
-
-function checkReleaseAutomation(): void {
-  for (const file of retainedWorkflows) {
-    const relativePath = `.github/workflows/${file}`;
-    const source = read(relativePath);
-
-    for (const match of source.matchAll(actionRefPattern)) {
-      const reference = match[1];
-      const comment = match[2]?.trim() ?? "";
-      const at = reference.lastIndexOf("@");
-      const action = at === -1 ? reference : reference.slice(0, at);
-      const revision = at === -1 ? "" : reference.slice(at + 1);
-      assert(
-        /^[0-9a-f]{40}$/.test(revision),
-        `${relativePath} has a non-immutable action reference: ${reference}`,
-      );
-      assert(comment.length > 0, `${relativePath} must record each action tag`);
-      assert(action.includes("/"), `${relativePath} has an invalid action: ${action}`);
-    }
-
-    assert(
-      !source.includes("NPM_TOKEN") && !source.includes("npm@latest"),
-      `${relativePath} must not use a registry token or mutable npm version`,
-    );
-    assert(
-      !source.includes("bun-version: latest") && !source.includes("0.9.1"),
-      `${relativePath} must pin Bun and Effigy versions`,
-    );
-  }
-
-  const web = read(".github/workflows/ci-web.yml");
-  const rust = read(".github/workflows/ci-rust.yml");
-  const native = read(".github/workflows/ci-native.yml");
-  const visual = read(".github/workflows/ci-visual.yml");
-  const release = read(".github/workflows/release.yml");
-
-  const manualOnlyWorkflows = [
-    [native, ".github/workflows/ci-native.yml"],
-    [visual, ".github/workflows/ci-visual.yml"],
-    [release, ".github/workflows/release.yml"],
-  ] as const;
-
-  for (const [source, relativePath] of manualOnlyWorkflows) {
-    const active = withoutComments(source);
-    assert(/^\s*workflow_dispatch:/m.test(active), `${relativePath} must remain manually dispatched`);
-    assert(
-      !/^\s*(?:push|pull_request|schedule):/m.test(active),
-      `${relativePath} must not add an automatic trigger`,
-    );
-  }
-
-  const automaticWorkflows = [
-    [web, ".github/workflows/ci-web.yml"],
-    [rust, ".github/workflows/ci-rust.yml"],
-  ] as const;
-
-  for (const [source, relativePath] of automaticWorkflows) {
-    const active = withoutComments(source);
-    const keys = triggerKeys(active);
-    const expected = ["pull_request", "push", "workflow_dispatch"];
-    assert(
-      keys.length === expected.length && expected.every((key) => keys.includes(key)),
-      `${relativePath} must trigger on pull_request and push to main plus workflow_dispatch and nothing else`,
-    );
-    for (const event of ["push", "pull_request"]) {
-      const targets = eventBranchTargets(active, event);
-      assert(
-        targets.length === 1 && targets[0] === "main",
-        `${relativePath} ${event} trigger must target main only`,
-      );
-    }
-  }
-
-  requireRun(web, "effigy ci:web", ".github/workflows/ci-web.yml");
-  requireRun(rust, "effigy ci:rust", ".github/workflows/ci-rust.yml");
-  requireRun(native, "effigy ci:native", ".github/workflows/ci-native.yml");
-
-  const rustSetup = "uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c";
-  // Both Rust lanes use the pinned toolchain from rust-toolchain.toml
-  // (operator approval 2026-11-28: Rust 1.100.0, MSRV 1.97.1, GPUI crates 1.98).
-  for (const [source, file, toolchain] of [
-    [rust, ".github/workflows/ci-rust.yml", "1.100.0"],
-    [native, ".github/workflows/ci-native.yml", "1.100.0"],
-  ] as const) {
-    assert(source.includes(rustSetup), `${file} must use the reviewed Rust action`);
-    assert(source.includes(`toolchain: "${toolchain}"`), `${file} must select Rust ${toolchain} explicitly`);
-  }
-  assert(
-    !release.includes(rustSetup) && !/toolchain: "1\.\d+"/.test(release),
-    "release.yml must not install a Rust toolchain",
-  );
-
-  assert(
-    native.includes("uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6") &&
-      native.includes('bun-version-file: "package.json"'),
-    "ci-native.yml must install the Bun pinned by package.json packageManager",
-  );
-  for (const [file, source] of [
-    ["ci-web.yml", web],
-    ["ci-native.yml", native],
-    ["ci-visual.yml", visual],
-    ["release.yml", release],
-  ] as const) {
-    assert(
-      source.includes('bun-version-file: "package.json"') && !/^\s*bun-version:/m.test(source),
-      `${file} must read the Bun version from package.json packageManager`,
-    );
-  }
-  const nativeActive = withoutComments(native);
-  assert(
-    nativeActive.indexOf("uses: oven-sh/setup-bun@") < nativeActive.indexOf("effigy ci:native"),
-    "ci-native.yml must install Bun before the native selector",
-  );
-
-  const visualActive = withoutComments(visual);
-  for (const selector of ["effigy test:visual-smoke", "effigy ci:visual", "effigy test:visual-sweep"]) {
-    assert(visualActive.includes(selector), `ci-visual.yml must map an input to ${selector}`);
-  }
-  assert(visualActive.includes('case "$TIER"'), "ci-visual.yml must select from the tier input");
-  assert(
-    visualActive.includes("*)") && visualActive.includes("exit 1"),
-    "ci-visual.yml must reject unknown tiers",
-  );
-
-  for (const source of [web, rust, native, visual]) {
-    assert(!source.includes("ci:conformance"), "retained workflows must not use ci:conformance");
-    assert(
-      !source.includes("packages/gpui/components/Cargo.toml"),
-      "retained workflows must not name the deleted GPUI components crate",
-    );
-  }
-
-  const publication = readNpmPublicationAuthority(root);
-
-  const manifest = read("effigy.toml");
-  assert(
-    manifest.includes('minimum_effigy_version = "0.16.0"'),
-    "effigy.toml must require Effigy 0.16.0",
-  );
-  assert(manifest.includes("[release.gates.headless]"), "headless release gate must be configured");
-  assert(
-    manifest.includes(`command = "${RELEASE_CERTIFICATE_SELECTOR}"`),
-    `headless release gate must run ${RELEASE_CERTIFICATE_SELECTOR}`,
-  );
-  assert(
-    !/command = "effigy qa"/.test(manifest),
-    "aggregate qa must not be release authority",
-  );
-
-  const taskManifest = read("tasks/effigy.tasks.toml");
-  assert(!taskManifest.includes("ci:conformance"), "the stale ci:conformance alias must be removed");
-  failures.push(...collectTaskBoardFailures(taskManifest));
-  assert(
-    fs.existsSync(path.join(root, ".github/workflows/ci-conformance.yml")) === false,
-    "stale conformance workflow must be deleted",
-  );
-
-  // The npm certificate is one selector that separates admission from archive
-  // certification, and `qa` stays the aggregate board through the bounded runner.
-  assert(
-    taskManifest.includes('"release:web-admission"') &&
-      taskManifest.includes('"release:web-archive"') &&
-      taskManifest.includes('"release:web-certificate"'),
-    "the npm certificate selectors must exist and stay separate from archive certification",
-  );
-  const bounds = JSON.parse(read("quality/validation-bounds.json")) as {
-    boardTimeoutMs: number;
-    childTimeoutMs: number;
-    tasks: Record<string, number>;
+function checkReleasePlants(workflow: Mapping, publication: NpmPublication, version: string): string[] {
+  const jobs = table(workflow.jobs);
+  const [jobName] = Object.keys(jobs);
+  const job = table(jobs[jobName]);
+  const original = steps(job);
+  const withJob = (changes: Mapping): Mapping => ({
+    ...workflow, jobs: { ...jobs, [jobName]: { ...job, ...changes } },
+  });
+  // Change parsed steps so action hash rotations and YAML formatting cannot
+  // decide whether a negative reaches the guard it exercises.
+  const editStep = (match: (step: Mapping) => boolean, changes: Mapping): Mapping => {
+    if (!original.some(match)) throw new Error("release plant could not locate its target step");
+    return withJob({ steps: original.map((step) => match(step) ? { ...step, ...changes } : step) });
   };
-  assert(
-    bounds.boardTimeoutMs <= 15 * 60 * 1000,
-    "the full board must hard-stop at fifteen minutes",
-  );
-  assert(
-    bounds.childTimeoutMs <= 5 * 60 * 1000,
-    "no child may run silently for more than five minutes",
-  );
-  assert(
-    typeof bounds.tasks["probe:gpui-specimens"] === "number" &&
-      bounds.tasks["probe:gpui-specimens"] <= 5 * 60 * 1000,
-    "the named specimen probe must carry an explicit bound at or below the five-minute ceiling",
-  );
-
-  for (const failure of collectReleaseWorkflowFailures(release, publication)) {
-    failures.push(failure);
-  }
-  for (const failure of collectGenericCandidateFailures({
-    ".github/workflows/release.yml": release,
-    "effigy.toml": manifest,
-  })) {
-    failures.push(failure);
-  }
-
-  const certificateBlocks = releaseCertificateRunBlocks(release);
-  const singleBlockFailures = collectReleaseWorkflowFailures(certificateBlocks.single, publication);
-  assert(
-    singleBlockFailures.length === 0,
-    `a single certificate in a run block must pass the checker; got: ${singleBlockFailures.join("; ")}`,
-  );
-
-  // ---------------------------------------------------------------------------
-  // Planted negatives: each mutation of the retained surfaces must fail the law.
-  // ---------------------------------------------------------------------------
-
-  type Plant = { name: string; source: string; expect: RegExp };
-
-  const releasePlants: Plant[] = [
-    {
-      name: "restore the aggregate qa board",
-      source: release.replace(
-        "run: effigy release:web-certificate",
-        "run: effigy qa",
-      ),
-      expect: /exactly one Effigy certificate entry|must not carry aggregate qa/,
-    },
-    {
-      name: "install the Rust toolchain",
-      source: release.replace(
-        "      - uses: oven-sh/setup-bun@",
-        "      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # Rust 1.95\n      - uses: oven-sh/setup-bun@",
-      ),
-      expect: /must not carry Rust toolchain setup/,
-    },
-    {
-      name: "move back to a macOS runner",
-      source: release.replace("runs-on: ubuntu-latest", "runs-on: macos-latest"),
-      expect: /must run on ubuntu-latest|must not carry macOS runner/,
-    },
-    {
-      name: "drop the hard timeout",
-      source: release.replace("    timeout-minutes: 10\n", ""),
-      expect: /ten-minute hard job timeout/,
-    },
-    {
-      name: "publish a package directory instead of archives",
-      source: release.replace(
-        '          for tarball in "${tarballs[@]}"; do\n            npm publish "./$tarball" --access public\n          done',
-        '          for dir in packages/core packages/svelte/components; do\n            (cd "$dir" && npm publish --access public)\n          done',
-      ),
-      expect: /publish archives|package directories/,
-    },
-    {
-      name: "drop the explicit local archive path",
-      source: release.replace('npm publish "./$tarball"', 'npm publish "$tarball"'),
-      expect: /explicit local path/,
-    },
-    {
-      name: "drop the certified-tag recovery checkout",
-      source: release.replace(
-        "          ref: ${{ inputs.mode == 'publish' && inputs.release-tag || github.ref }}\n",
-        "",
-      ),
-      expect: /certified-tag recovery checkout/,
-    },
-    {
-      name: "drop the bounded registry processing retry",
-      source: release.replace("            for attempt in {1..36}; do\n", ""),
-      expect: /cache-revalidating processing-delay retry/,
-    },
-    {
-      name: "read the registry through the local packument cache",
-      source: release.replace("npm view --prefer-online", "npm view"),
-      expect: /cache-revalidating processing-delay retry/,
-    },
-    {
-      name: "add a second Effigy entry",
-      source: release.replace(
-        "run: effigy release:web-certificate",
-        "run: effigy release:web-certificate\n      - run: effigy docs:lint",
-      ),
-      expect: /exactly one Effigy certificate entry/,
-    },
-    {
-      name: "repeat the certificate in one run block",
-      source: certificateBlocks.duplicate,
-      expect: /exactly one Effigy certificate entry/,
-    },
-    {
-      name: "reintroduce a tag dry run",
-      source: release.replace(
-        "      candidate-run-id:",
-        "      dry-run:\n        description: pack without publishing\n        type: boolean\n        default: true\n      candidate-run-id:",
-      ),
-      expect: /dry-run/,
-    },
-    {
-      name: "drop publish source-commit binding",
-      source: release.replace(/ --source-commit "\$\(git rev-parse HEAD\)"/, ""),
-      expect: /bind the candidate source commit/,
-    },
-    {
-      name: "drop the candidate artifact upload",
-      source: release.replace("          path: release-artifacts/**\n", ""),
-      expect: /upload the archive set|archive set and its identity manifest/,
-    },
-    {
-      name: "drop the Effigy setup action",
-      source: release.replace(
-        "      - uses: inflatable-cookie/setup-effigy@987fd556617ea2c3e0ab5cef6b47b250817f50c8 # v1.0.0\n        with:\n          version: \"0.16.0\"\n\n",
-        "",
-      ),
-      expect: /install the reviewed Effigy action/,
-    },
+  const certify = (step: Mapping) => commands(step).includes(certificate);
+  const publish = (step: Mapping) => /\bnpm\s+publish\b/.test(shell(step));
+  const verify = (step: Mapping) => mode(step, "publish") && verifyCandidate.test(shell(step));
+  const registry = (step: Mapping) => /\bnpm\s+view\b/.test(shell(step));
+  const single = editStep(certify, { run: `# certificate\n${certificate}\n` });
+  const failures = collectReleaseWorkflowFailures(single, publication, version)
+    .map((failure) => `one certificate in a multiline run block must pass: ${failure}`);
+  const plants = [
+    { scenario: editStep(certify, { run: "effigy qa" }), expect: /exactly one Effigy certificate/ },
+    { scenario: editStep(certify, { run: `${certificate}\neffigy docs:lint` }), expect: /exactly one Effigy certificate/ },
+    { scenario: editStep(certify, { run: `${certificate}\n${certificate}` }), expect: /exactly one Effigy certificate/ },
+    { scenario: editStep(certify, { if: "inputs.mode == 'publish'" }), expect: /certificate entry in candidate mode/ },
+    { scenario: withJob({ steps: [{ uses: `${setupRust}@${"0".repeat(40)}` }, ...original] }), expect: /Rust toolchain setup/ },
+    { scenario: withJob({ "runs-on": "macos-latest" }), expect: /must run on ubuntu-latest/ },
+    { scenario: withJob({ "timeout-minutes": undefined }), expect: /ten-minute hard job timeout/ },
+    { scenario: withJob({ steps: original.filter((step) => action(step) !== setupEffigy) }), expect: /install the pinned Effigy action/ },
+    { scenario: editStep(publish, { run: "cd packages/core\nnpm publish --access public" }), expect: /explicit local path/ },
+    { scenario: editStep(publish, { run: 'tarballs=(release-artifacts/*.tgz)\nnpm publish "$tarball" --access public' }), expect: /explicit local path/ },
+    { scenario: editStep(publish, { if: undefined }), expect: /only explicit publish mode/ },
+    { scenario: editStep((step) => action(step) === "actions/checkout", { with: {} }), expect: /certified-tag recovery checkout/ },
+    { scenario: editStep(registry, { run: 'npm view --prefer-online "$spec" version' }), expect: /bounded, cache-revalidating/ },
+    { scenario: editStep(registry, { run: 'for attempt in {1..5}; do\n npm view "$spec" version\n sleep 5\ndone' }), expect: /bounded, cache-revalidating/ },
+    { scenario: { ...workflow, on: { workflow_dispatch: { inputs: {
+      ...dispatchInputs(workflow), mode: { type: "choice", default: "candidate", options: ["candidate", "publish", "dry-run"] },
+    } } } }, expect: /exactly the candidate and publish modes/ },
+    { scenario: editStep(verify, { run: 'bun scripts/verify-npm-candidate.ts --tag-version "${RELEASE_TAG#v}"' }), expect: /bind the candidate source commit/ },
+    { scenario: editStep((step) => action(step) === "actions/upload-artifact", { with: { name: artifact } }), expect: /upload the archive set/ },
   ];
-
-  for (const plant of releasePlants) {
-    const planted = collectReleaseWorkflowFailures(plant.source, publication);
-    const caught = planted.some((failure) => plant.expect.test(failure));
-    assert(caught, `plant "${plant.name}" must fail the checker; got: ${planted.join("; ") || "no failures"}`);
-    console.log(caught ? `plant ${plant.name}: failed as required` : `plant ${plant.name}: did not fail`);
+  for (const { scenario, expect } of plants) {
+    const result = collectReleaseWorkflowFailures(scenario, publication, version);
+    if (!result.some((failure) => expect.test(failure))) {
+      failures.push(`release plant must report ${expect}, got ${result.join("; ") || "no failures"}`);
+    }
   }
 
   const reactPublication = {
     ...publication,
-    packages: [
-      ...publication.packages,
-      { name: "@inflatable-cookie/poodle-react", path: "packages/react/components" },
-    ],
+    packages: [...publication.packages, { name: "@inflatable-cookie/poodle-react", path: "packages/react/components" }],
   };
-  const reactFailure = collectReleaseWorkflowFailures(release, reactPublication).some((failure) =>
-    failure.includes("exactly core and Svelte"),
-  );
-  assert(
-    reactFailure,
-    "adding React to the release authority must fail the checker",
-  );
-  console.log(
-    reactFailure
-      ? "plant React publication authority: failed as required"
-      : "plant React publication authority: did not fail",
-  );
+  if (!collectReleaseWorkflowFailures(workflow, reactPublication, version).some((failure) => failure.includes("exactly core and Svelte"))) {
+    failures.push("adding React to the release authority must fail the checker");
+  }
 
-  const frozenFailure = collectGenericCandidateFailures({
-    "release.yml": `${release}\n# g18.006 frozen candidate\n`,
-    "tasks": 'x = "0.4.0"',
-  }).length;
-  assert(frozenFailure >= 1, "a frozen generation or version in active release policy must fail");
-  console.log(
-    frozenFailure >= 1
-      ? "plant frozen release policy: failed as required"
-      : "plant frozen release policy: did not fail",
-  );
+  return failures;
+}
 
+if (import.meta.main) {
+  const failures = checkReleaseAutomation();
   if (failures.length > 0) {
     console.error("release automation static check: FAIL");
     for (const failure of failures) console.error(`- ${failure}`);
     process.exitCode = 1;
   } else {
-    console.log("release automation static check: pass");
-    console.log(
-      `checked ${retainedWorkflows.length} retained workflows, the npm certificate authority, generic candidate admission, validation bounds, archive/identity protocol, publication set and planted failures`,
-    );
+    console.log("release automation static check: pass (workflow, task graph, and planted regressions)");
   }
 }
-
-if (import.meta.main) checkReleaseAutomation();

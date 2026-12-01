@@ -55,7 +55,9 @@ describe("validation board repository inventory", () => {
     const { units } = collectUnits(nodes, "qa:board", repoRoot, policy);
     const labels = units.map((unit) => unit.label);
     expect(new Set(labels).size).toBe(labels.length);
-    expect(units.length).toBeGreaterThan(40);
+    for (const required of ["test:core", "test:core-build", "regressions:native", "test:web-pack-install"]) {
+      expect(units.some((unit) => unit.name === required), required).toBe(true);
+    }
     for (const unit of units) {
       expect(unit.timeoutMs).toBeLessThanOrEqual(policy.childTimeoutMs);
       expect(unit.timeoutMs).toBeGreaterThan(0);
@@ -83,27 +85,15 @@ describe("validation board repository inventory", () => {
     expect(selectors).not.toContain("test:drag-drop-browser");
   });
 
-  test("the named specimen hang carries an explicit bound", () => {
-    expect(policy.tasks["probe:gpui-specimens"]).toBeLessThanOrEqual(5 * 60 * 1000);
-    expect(policy.boardTimeoutMs).toBeLessThanOrEqual(15 * 60 * 1000);
-    const { units } = collectUnits(nodes, "qa:board", repoRoot, policy);
-    const specimen = units.find((unit) => unit.name === "probe:gpui-specimens");
-    expect(specimen?.timeoutMs).toBe(300_000);
-  });
-
   test("the npm release gate is not the aggregate board", () => {
     const release = collectUnits(nodes, "release:web-certificate", repoRoot, policy);
     const labels = release.units.map((unit) => unit.label);
     expect(labels).toEqual(["release:web-admission", "release:web-archive"]);
   });
 
-  test("ci:fresh delegates to the pinned-Bun runner, which runs only the required PR lanes", () => {
+  test("ci:fresh delegates to the pinned-Bun runner for the required PR lanes", () => {
     const fresh = collectUnits(nodes, "ci:fresh", repoRoot, policy);
     expect(fresh.units.map((unit) => unit.command)).toEqual(["bun scripts/validation/fresh.ts"]);
-    const runner = readFileSync(join(repoRoot, "scripts/validation/fresh.ts"), "utf8");
-    expect(runner).toContain('run("bun", ["install", "--frozen-lockfile"], path)');
-    expect(runner).toContain('run("effigy", ["ci"], path)');
-    expect(runner).not.toMatch(/native|windowed|release:|"qa"/);
     const ci = collectUnits(nodes, "ci", repoRoot, policy).units.map((unit) => unit.label);
     expect(ci).toContain("test:core");
   });

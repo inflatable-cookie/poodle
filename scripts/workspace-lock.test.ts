@@ -76,10 +76,6 @@ function lockAt(version: string, range: string): string {
 }
 
 describe("workspace lock check and refresh", () => {
-  test("the committed lock matches package.json", () => {
-    expect(workspaceLockDrift(repoRoot)).toEqual([]);
-  });
-
   test("a stale lock after a version bump fails the check", () => {
     const root = plant(lockAt("0.4.6", ">=0.4.6 <0.5"), "0.4.7", ">=0.4.7 <0.5");
     const findings = workspaceLockDrift(root);

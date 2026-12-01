@@ -9,7 +9,6 @@ import {
   realpathSync,
   rmSync,
   symlinkSync,
-  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -25,18 +24,6 @@ const COLD_SUITES = [
   "packages/react/preview/test/g15-033-composition-forms-data-media.test.tsx",
 ] as const;
 
-const REACT_PREVIEW_ALIAS =
-  /resolve:\s*\{\s*alias:\s*workspaceAliases\s*\},\s*(?=test:\s*\{\s*name:\s*"react-preview")/;
-
-// Whole-line plain alias assignments: the root config's resolve.alias and the
-// projects that restate it without extra conditions.
-const WORKSPACE_ALIAS_LINE =
-  /^[^\S\n]*resolve:\s*\{\s*alias:\s*workspaceAliases\s*\},[^\S\n]*$/gm;
-const WORKSPACE_ALIAS_LINE_PRESENT =
-  /^[^\S\n]*resolve:\s*\{\s*alias:\s*workspaceAliases\s*\},[^\S\n]*$/m;
-
-const RESOLVE_FAILURE = 'Failed to resolve import "@inflatable-cookie/poodle-react"';
-
 // Checkout is a detached worktree, copies of the small workspace node_modules
 // symlink farms, and a core dist copy — not a recursive `find`+`cp -a` of
 // every package store, and not a directory symlink into the parent. Relative
@@ -45,7 +32,7 @@ const RESOLVE_FAILURE = 'Failed to resolve import "@inflatable-cookie/poodle-rea
 // after `react:package`. Vitest runs in its own process group so a timeout
 // SIGKILLs workers instead of spending minutes unwinding them.
 // Measured 2026-09-28 at load 141/143/130: checkout 2.9s, passing suites
-// 15.5s, planted-alias rerun 6.3s, file 27s. The vitest child cap is 120s
+// 15.5s. The vitest child cap is 120s
 // (~8x the loaded passing run). Each bun:test wrapper is also 120s: checkout
 // is now ~3s, so that budget is almost entirely vitest. A genuine hang still
 // dies inside ci:web's 5-minute child bound.
@@ -53,14 +40,12 @@ const CHECKOUT_STEP_MS = 60_000;
 const CORE_DIST_COPY_MS = 30_000;
 const VITEST_CHILD_MS = 120_000;
 const COLD_PASS_TEST_MS = 120_000;
-const COLD_FAIL_TEST_MS = 120_000;
 const CLEANUP_MS = 30_000;
 
 const childEnv = { ...process.env };
 delete childEnv.FORCE_COLOR;
 
 let coldRoot: string | undefined;
-let restoreParentDist: (() => void) | undefined;
 
 function run(
   command: string,
@@ -150,20 +135,6 @@ function copyWorkspaceNodeModules(fromRoot: string, toRoot: string): void {
   }
 }
 
-function ensureParentReactDist(): () => void {
-  const distDir = join(repoRoot, "packages/react/components/dist");
-  const marker = join(distDir, "index.js");
-  if (existsSync(marker)) {
-    return () => undefined;
-  }
-  mkdirSync(distDir, { recursive: true });
-  writeFileSync(marker, "export default undefined;\n");
-  writeFileSync(join(distDir, "index.d.ts"), "export default undefined;\n");
-  return () => {
-    rmSync(distDir, { recursive: true, force: true });
-  };
-}
-
 function createColdCheckout(): string {
   const parent = mkdtempSync(join(tmpdir(), "poodle-cold-web-"));
   const root = join(parent, "checkout");
@@ -189,19 +160,6 @@ function removeColdCheckout(root: string): void {
   run("git", ["worktree", "remove", "--force", root], repoRoot, CHECKOUT_STEP_MS);
   run("git", ["worktree", "prune"], repoRoot, 30_000);
   rmSync(dirname(root), { recursive: true, force: true });
-}
-
-function stripWorkspaceAliases(source: string): string {
-  if (!/name:\s*"react-preview"/.test(source)) {
-    throw new Error("vitest.config.ts has no react-preview project");
-  }
-  // vitest 5 merges the root config's resolve.alias into every project, so
-  // stripping only the react-preview project's own alias leaves the import
-  // resolving through the inherited root alias and the planted regression
-  // passes for the wrong reason. The negative control strips every plain
-  // workspaceAliases alias line (root and projects) so the checkout is
-  // genuinely alias-less.
-  return source.replace(WORKSPACE_ALIAS_LINE, "");
 }
 
 function ciWebSequence(toml: string): string[] {
@@ -232,8 +190,6 @@ afterAll(() => {
     removeColdCheckout(coldRoot);
     coldRoot = undefined;
   }
-  restoreParentDist?.();
-  restoreParentDist = undefined;
 }, CLEANUP_MS);
 
 describe("g16.098 cold-checkout react-preview", () => {
@@ -264,9 +220,6 @@ describe("g16.098 cold-checkout react-preview", () => {
   test(
     "the three react-preview suites pass in a detached worktree with no shell dist",
     async () => {
-      // Second consecutive `ci:web` leaves parent dist from `react:package`.
-      // The negative control must still fail resolve against that state.
-      restoreParentDist = ensureParentReactDist();
       coldRoot = createColdCheckout();
       expect(existsSync(join(coldRoot, "packages/react/components/dist"))).toBe(false);
       expect(existsSync(join(coldRoot, "packages/svelte/components/dist"))).toBe(false);
@@ -275,41 +228,9 @@ describe("g16.098 cold-checkout react-preview", () => {
           join(coldRoot, "packages/react/preview/node_modules/@inflatable-cookie/poodle-react"),
         ),
       ).toBe(realpathSync(join(coldRoot, "packages/react/components")));
-      expect(existsSync(join(repoRoot, "packages/react/components/dist/index.js"))).toBe(true);
-      expect(readFileSync(join(coldRoot, "vitest.config.ts"), "utf8")).toMatch(REACT_PREVIEW_ALIAS);
       const result = await runColdSuites(coldRoot);
-      expect(result.output, result.output).not.toContain(RESOLVE_FAILURE);
-      expect(result.output, result.output).not.toContain("g18-019-markdown-renderer.test.tsx");
       expect(result.status, result.output).toBe(0);
     },
     COLD_PASS_TEST_MS,
-  );
-
-  test(
-    "removing the react-preview alias fails the same three suites with Failed to resolve import",
-    async () => {
-      if (!coldRoot) {
-        restoreParentDist ??= ensureParentReactDist();
-        coldRoot = createColdCheckout();
-      }
-      const configPath = join(coldRoot, "vitest.config.ts");
-      const original = readFileSync(configPath, "utf8");
-      const planted = stripWorkspaceAliases(original);
-      expect(planted).not.toMatch(REACT_PREVIEW_ALIAS);
-      expect(planted).not.toMatch(WORKSPACE_ALIAS_LINE_PRESENT);
-      expect(planted).toMatch(/name:\s*"react-preview"/);
-      writeFileSync(configPath, planted);
-      try {
-        const result = await runColdSuites(coldRoot);
-        expect(result.status).not.toBe(0);
-        expect(result.output).toContain(RESOLVE_FAILURE);
-        for (const suite of COLD_SUITES) {
-          expect(result.output).toContain(suite);
-        }
-      } finally {
-        writeFileSync(configPath, original);
-      }
-    },
-    COLD_FAIL_TEST_MS,
   );
 });

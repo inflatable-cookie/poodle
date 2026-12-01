@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "bun:test";
@@ -9,12 +9,10 @@ import {
   loadValidatedNucleusReceipts,
   loadValidatedV1Bundle,
   NUCLEUS_V1_BUNDLE_DIR,
-  NUCLEUS_V1_DIRECTORY_SHA256,
   NUCLEUS_V1_SUMMARY_SHA256,
   NUCLEUS_SCHEMA_PATH,
   nucleusV1ScenarioMap,
   receiptFileStem,
-  v1DirectoryHash,
   validateNucleusManifest,
   validateNucleusReceipt,
   validateV1BundleDocument,
@@ -278,15 +276,20 @@ describe("g17.001 Nucleus V1 visual receipts", () => {
 
   it("refuses a tampered bundle by its bytes before any receipt is derived", () => {
     const scratch = mkdtempSync(path.join(tmpdir(), "nucleus-v1-tamper-"));
-    for (const file of ["summary.json", "report.md"]) {
-      writeFileSync(path.join(scratch, file), readFileSync(path.join(root, NUCLEUS_V1_BUNDLE_DIR, file)));
+    const dir = path.join(scratch, NUCLEUS_V1_BUNDLE_DIR);
+    try {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(path.join(dir, "report.md"), readFileSync(path.join(root, NUCLEUS_V1_BUNDLE_DIR, "report.md")));
+      const summary = readFileSync(path.join(root, NUCLEUS_V1_BUNDLE_DIR, "summary.json"), "utf8");
+      // Whitespace changes the certified bytes while preserving the JSON document.
+      writeFileSync(path.join(dir, "summary.json"), `${summary}\n`);
+      const manifest = loadNucleusManifest(root);
+      expect(() => loadValidatedV1Bundle(scratch, manifest)).toThrow(
+        `does not match the Lab bytes: ${NUCLEUS_V1_BUNDLE_DIR}/summary.json`,
+      );
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
     }
-    expect(v1DirectoryHash(scratch, ".").sha256).toBe(NUCLEUS_V1_DIRECTORY_SHA256);
-    const tamperedPath = path.join(scratch, "summary.json");
-    writeFileSync(tamperedPath, readFileSync(tamperedPath, "utf8").replace("2026-09-08T14-06-48", "2026-09-08T14-06-49"));
-    expect(v1DirectoryHash(scratch, ".").sha256).not.toBe(NUCLEUS_V1_DIRECTORY_SHA256);
-    const manifest = loadNucleusManifest(root);
-    expect(() => validateV1BundleDocument(JSON.parse(readFileSync(tamperedPath, "utf8")) as unknown, nucleusV1ScenarioMap(root), manifest)).toThrow(/run id/);
   });
 
   it("refuses unknown, duplicate, and mismatched fixture identities", () => {

@@ -1,16 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, renameSync, rmSync, mkdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 
 export function distDir(packageRoot: string): string {
   return join(packageRoot, "dist");
-}
-
-export function cleanStaging(packageRoot: string): string {
-  const outDir = distDir(packageRoot);
-  if (existsSync(outDir)) rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
-  return outDir;
 }
 
 const STAGING_PREFIX = ".dist-staging-";
