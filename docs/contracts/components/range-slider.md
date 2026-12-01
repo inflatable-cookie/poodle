@@ -53,8 +53,8 @@ Block variant (`variant="block"`, the default; horizontal form shown):
   │     └── [Upper hit .range-slider__hit--upper]  (44×44)
 ```
 
-Vertical block uses the same paint stack with upright text: upper value at the
-physical top, optional label centered, and lower value at the physical bottom.
+Vertical block keeps the label centered in the capsule's paint stack. Upright
+endpoint values sit in dedicated rows above and below the capsule.
 
 | Part | Required | Description | Token Targets |
 |------|----------|-------------|---------------|
@@ -190,7 +190,8 @@ values. Unipolar publishes an empty negative segment and one positive segment.
 math, polarity, paging, thumb identity, or callback ordering. Both horizontal
 and vertical orientations are required in Svelte, React, shared Rust
 composition, and GPUI. Vertical implementations use native axis geometry and
-keep text upright; rotating the entire capsule or its text is not conforming.
+keep the numeric endpoint values upright. The web label follows the axis of
+the capsule.
 
 Visible content never reads `ariaLabel`, `lowerValueText`, or `upperValueText`
 and never writes those fields. `visibleLabel` is not a thumb accessible name;
@@ -204,22 +205,20 @@ takes precedence. Native specs carry resolved `visible_label`,
 range formatter/string is removed because block always presents the two
 endpoint values at their scale anchors.
 
-Text uses one fixed whole-capsule layout:
+Block text anchors are fixed:
 
-- horizontal: lower value at logical start (left in LTR), optional label
-  centered, upper value at logical end (right in LTR);
-- vertical: upper value at physical top, optional label centered, lower value
-  at physical bottom.
+- horizontal: inside the capsule, lower value at logical start, optional label
+  centered, and upper value at logical end
+- vertical: upper value centered above the capsule, optional label centered
+  inside it, and lower value centered below it
 
 Horizontal endpoint positions mirror with the existing RTL scale and pointer
 normalization: lower stays at logical start and upper at logical end.
 
-The identical layout paints through remainder and selected-window clipping
-layers. Thumb or fill crossover changes only the foreground role; it never
-moves, hides, rotates, or reflows a string. Handles paint above text. Fit uses
-the whole capsule, not the three current value regions. Endpoint values are
-required. If all three items cannot coexist, suppress only the optional label;
-never suppress or move an endpoint and never render an external fallback.
+In-capsule text shares one layout across the remainder and selected-window
+clipping layers. Fill crossover changes only its foreground role. Label fit
+uses the whole capsule and suppresses only the optional label when space is
+tight. Endpoint values retain their assigned positions in either orientation.
 
 The block capsule corner radius resolves the rounded-square control radius
 (`--poodle-radius-control` / `radius.control`), matching the Slider block
@@ -349,8 +348,8 @@ under architecture 012.
 - `--poodle-recipe-range-slider-block-handle-border`
 - `--poodle-recipe-range-slider-block-focus-ring`
 
-No RangeSlider fallback-text recipe hook is public. Required endpoint text
-stays inside the block capsule and the optional label yields under narrow fit.
+There is no public fallback-text recipe hook. The vertical endpoint rows use
+the shared Slider-family block remainder text role.
 
 ### Root `.range-slider`
 
@@ -554,8 +553,11 @@ overflow without participating in layout.
   and the Slider contract aligns the same way), so there is no contract↔Svelte
   divergence on orientation reporting.
 - Block variant sets `dir` from `direction`; horizontal endpoint anchors mirror
-  with the scale in RTL. Vertical block uses axis-native capsule and fill
-  geometry while keeping endpoint values and label upright.
+  with the scale in RTL.
+- Vertical block lays out the capsule and fill along the vertical axis. The
+  label is centered inside the capsule and rotated 90° to follow its axis.
+  The upright upper value sits above the capsule and the upright lower value
+  sits below it.
 
 ## 10. GPUI Notes
 
@@ -661,9 +663,10 @@ embedded bipolar controls at every `xs`–`xl` size.
 Render the default horizontal block with `visibleLabel="Price"` and
 `value=[20, 80]`; lower value stays at logical start, label centered, and upper
 value at logical end.
-Render a vertical block where upper stays top, label centered, and lower stays
-bottom. Include narrow-fit, equal-thumb, extrema, RTL, unipolar, and bipolar
-cases. Text bounds remain identical while selected paint crosses them.
+Render a vertical block with the upper value above the capsule, the label
+centered inside it, and the lower value below it. Include narrow-fit,
+equal-thumb, extrema, RTL, unipolar, and bipolar cases. In-capsule text bounds
+remain identical while selected paint crosses them.
 
 ## 14. Approval And Adoption Notes
 

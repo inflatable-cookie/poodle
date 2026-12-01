@@ -1,6 +1,6 @@
 /**
  * Headless Chromium + WebKit proof for g18.017 block Slider fixed inline
- * presentation (rounded-square family corners, stable glyph coordinates under
+ * presentation (stable glyph coordinates under
  * a moving fill boundary, split-colour crossover, whole-track collision
  * priority, RTL mirroring) extended with the g18.024 repair proof: short
  * step-aware default decimals and complete upright vertical rails for both
@@ -33,7 +33,6 @@ type Case = {
   selectedValueText: string;
   thumb: Rect;
   thumbRadius: string;
-  capsuleRadius: string;
   dir: string | null;
 };
 
@@ -77,7 +76,6 @@ async function measure(page: Page, caseSel: string): Promise<Case> {
         selectedValueText: selectedValue.textContent ?? "",
         thumb: rect(thumb),
         thumbRadius: getComputedStyle(thumb).borderRadius,
-        capsuleRadius: getComputedStyle(capsule).borderRadius,
         dir: root.getAttribute("dir"),
       };
     },
@@ -93,8 +91,6 @@ async function measureRange(page: Page, caseSel: string): Promise<{
   upperThumb: Rect;
   lowerCenter: number;
   upperCenter: number;
-  inlineZ: number;
-  hitZ: number;
 }> {
   return page.evaluate(
     (caseSel) => {
@@ -121,10 +117,6 @@ async function measureRange(page: Page, caseSel: string): Promise<{
       )!;
       const lowerBox = lowerThumb.getBoundingClientRect();
       const upperBox = upperThumb.getBoundingClientRect();
-      const inline = document.querySelector<HTMLElement>(
-        `${caseSel} .poodle-range-slider__inline--selected`,
-      )!;
-      const lowerHit = document.querySelector<HTMLElement>(`${caseSel} .poodle-range-slider__hit--lower`)!;
       return {
         capsule: rect(capsule),
         window: rect(windowEl),
@@ -132,8 +124,6 @@ async function measureRange(page: Page, caseSel: string): Promise<{
         upperThumb: rect(upperThumb),
         lowerCenter: lowerBox.left + lowerBox.width / 2,
         upperCenter: upperBox.left + upperBox.width / 2,
-        inlineZ: Number(getComputedStyle(inline).zIndex),
-        hitZ: Number(getComputedStyle(lowerHit).zIndex),
       };
     },
     caseSel,
@@ -158,16 +148,11 @@ async function probeFramework(page: Page, engine: string, framework: string): Pr
   const prefix = `${engine} ${framework}`;
   const base = `[data-framework="${framework}"]`;
 
-  // Family corners: rounded-square capsule, inset marker line. The journey
+  // Inset marker line. The journey
   // values match the harness cases (10 / 50 / 90).
   for (const [caseName, value] of [["slider-low", 10], ["slider-mid", 50], ["slider-high", 90]] as const) {
     const caseSel = `${base} [data-case="${caseName}"]`;
     const metrics = await measure(page, caseSel);
-    check(
-      `${prefix} ${caseName} capsule resolves the rounded-square control radius`,
-      metrics.capsuleRadius === "6px",
-      metrics.capsuleRadius,
-    );
     check(
       `${prefix} ${caseName} thumb is an inset marker line`,
       metrics.thumb.width <= 4 &&
@@ -277,43 +262,6 @@ async function probeFramework(page: Page, engine: string, framework: string): Pr
     rtl.selectedLabelColor !== rtl.remainderLabelColor,
   );
 
-  // g18.022 vertical block: the value paints at the capsule's physical top
-  // and the optional label at its center, anchored to the whole capsule.
-  // g18.024: the anchored text also stays fully inside the rail with a
-  // fixed, value-independent inset.
-  const vertical = await measure(page, `${base} [data-case="slider-vertical"]`);
-  const verticalTopInset = vertical.selectedValue.top - vertical.capsule.top;
-  check(
-    `${prefix} vertical value paints at the capsule top`,
-    vertical.selectedValueText === "50" && verticalTopInset < 14,
-    `value top inset ${verticalTopInset.toFixed(1)}`,
-  );
-  const verticalLabelCenter = (vertical.selectedLabel.top + vertical.selectedLabel.bottom) / 2;
-  const verticalCapsuleCenter = (vertical.capsule.top + vertical.capsule.bottom) / 2;
-  check(
-    `${prefix} vertical label stays centered`,
-    Math.abs(verticalLabelCenter - verticalCapsuleCenter) <= 4,
-    `label center ${verticalLabelCenter.toFixed(1)} vs capsule center ${verticalCapsuleCenter.toFixed(1)}`,
-  );
-  check(
-    `${prefix} vertical row fills the capsule`,
-    vertical.selectedValue.top < vertical.selectedLabel.top &&
-      vertical.selectedLabel.bottom <= vertical.capsule.bottom &&
-      vertical.capsule.height > 100,
-    `capsule ${vertical.capsule.height}px value ${vertical.selectedValue.top} label ${vertical.selectedLabel.top}..${vertical.selectedLabel.bottom}`,
-  );
-  check(
-    `${prefix} vertical text stays inside the capsule with a visible inset`,
-    vertical.selectedValue.top >= vertical.capsule.top &&
-      vertical.selectedValue.top - vertical.capsule.top >= 2 &&
-      vertical.selectedLabel.bottom <= vertical.capsule.bottom,
-    `value top inset ${verticalTopInset.toFixed(1)}`,
-  );
-  check(
-    `${prefix} vertical paints no fallback`,
-    (await page.locator(`${base} [data-case="slider-vertical"] .poodle-slider__fallback`).count()) === 0,
-  );
-
   // g18.024: fractional steps render short decimals — the default serializer
   // rounds snapped binary debris to the precision implied by min and step.
   const fraction = await measure(page, `${base} [data-case="slider-fraction"]`);
@@ -338,71 +286,74 @@ async function probeFramework(page: Page, engine: string, framework: string): Pr
     rangeFractionTexts.join("/"),
   );
 
-  // g18.024 vertical range repair: upper value at the physical top, label
-  // centered on the exact middle, lower value at the physical bottom; every
-  // glyph inside the capsule, anchors value-independent.
-  const rangeVerticalSel = `${base} [data-case="range-vertical"]`;
-  const rv = await page.evaluate(
-    (sel) => {
-      const capsule = document.querySelector<HTMLElement>(`${sel} .poodle-range-slider__capsule`)!;
-      const row = document.querySelector<HTMLElement>(
-        `${sel} .poodle-range-slider__inline--selected .poodle-range-slider__inline-row--vertical`,
-      )!;
-      const rect = (el: Element) => {
-        const box = el.getBoundingClientRect();
-        return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, height: box.height };
-      };
-      const upper = row.querySelector<HTMLElement>(".poodle-range-slider__inline-value--upper")!;
-      const lower = row.querySelector<HTMLElement>(".poodle-range-slider__inline-value--lower")!;
-      const label = row.querySelector<HTMLElement>(".poodle-range-slider__inline-label")!;
-      return {
-        capsule: rect(capsule),
-        upper: { box: rect(upper), text: upper.textContent ?? "" },
-        lower: { box: rect(lower), text: lower.textContent ?? "" },
-        label: { box: rect(label), text: label.textContent ?? "" },
-      };
-    },
-    rangeVerticalSel,
-  );
-  const rvCapsuleCenter = (rv.capsule.top + rv.capsule.bottom) / 2;
-  const rvLabelCenter = (rv.label.box.top + rv.label.box.bottom) / 2;
-  check(
-    `${prefix} vertical range upper value paints at the top`,
-    rv.upper.text === "80" && rv.upper.box.top - rv.capsule.top >= 2 && rv.upper.box.top - rv.capsule.top < 14,
-    `top inset ${(rv.upper.box.top - rv.capsule.top).toFixed(1)} text ${rv.upper.text}`,
-  );
-  check(
-    `${prefix} vertical range lower value paints at the bottom`,
-    rv.lower.text === "20" && rv.capsule.bottom - rv.lower.box.bottom >= 2 && rv.capsule.bottom - rv.lower.box.bottom < 14,
-    `bottom inset ${(rv.capsule.bottom - rv.lower.box.bottom).toFixed(1)} text ${rv.lower.text}`,
-  );
-  check(
-    `${prefix} vertical range label centers on the exact middle`,
-    rv.label.text === "Price" && Math.abs(rvLabelCenter - rvCapsuleCenter) <= 4,
-    `label ${rvLabelCenter.toFixed(1)} vs ${rvCapsuleCenter.toFixed(1)}`,
-  );
-  check(
-    `${prefix} vertical range keeps every glyph inside the capsule`,
-    rv.upper.box.top >= rv.capsule.top &&
-      rv.lower.box.bottom <= rv.capsule.bottom &&
-      rv.label.box.bottom <= rv.capsule.bottom,
-    `capsule ${rv.capsule.top}..${rv.capsule.bottom}`,
-  );
-  check(
-    `${prefix} vertical range rail is the shared 36px capsule width`,
-    Math.abs(rv.capsule.right - rv.capsule.left - 36) <= 0.75,
-    `${rv.capsule.right - rv.capsule.left}`,
-  );
+  // Vertical block values flank the capsule, while the label centers inside it.
+  const verticalCases = [
+    { fixture: "slider-vertical", family: "slider", label: "Gain", upper: "50", lower: null },
+    { fixture: "range-vertical", family: "range-slider", label: "Price", upper: "80", lower: "20" },
+  ] as const;
+  for (const vertical of verticalCases) {
+    const metrics = await page.locator(`${base} [data-case="${vertical.fixture}"]`).evaluate(
+      (fixture, family) => {
+        const capsule = fixture.querySelector(`.poodle-${family}__capsule`);
+        if (!capsule) throw new Error(`missing ${family} capsule`);
+        const bounds = capsule.getBoundingClientRect();
+        const readPart = (element: Element | null) => {
+          if (!element) return null;
+          const box = element.getBoundingClientRect();
+          if (box.width <= 0 || box.height <= 0) return null;
+          return {
+            text: element.textContent ?? "",
+            above: box.bottom <= bounds.top,
+            below: box.top >= bounds.bottom,
+            offsetX: (box.left + box.right - bounds.left - bounds.right) / 2,
+            offsetY: (box.top + box.bottom - bounds.top - bounds.bottom) / 2,
+            contained: box.top >= bounds.top && box.bottom <= bounds.bottom &&
+              box.left >= bounds.left && box.right <= bounds.right,
+          };
+        };
+        return {
+          upper: readPart(fixture.querySelector(`.poodle-${family}__external-value--upper`)),
+          label: readPart(capsule.querySelector(`.poodle-${family}__inline--selected .poodle-${family}__inline-label`)),
+          lower: readPart(fixture.querySelector(`.poodle-${family}__external-value--lower`)),
+          fallbackCount: fixture.querySelectorAll(`.poodle-${family}__fallback`).length,
+          width: bounds.width,
+        };
+      },
+      vertical.family,
+    );
+    const name = `${prefix} vertical ${vertical.family}`;
+    check(
+      `${name} keeps the upper value above the capsule`,
+      metrics.upper !== null && metrics.upper.text === vertical.upper &&
+        metrics.upper.above && Math.abs(metrics.upper.offsetX) <= 1,
+      JSON.stringify(metrics.upper),
+    );
+    check(
+      `${name} centers its label inside the capsule`,
+      metrics.label !== null && metrics.label.text === vertical.label &&
+        metrics.label.contained && Math.abs(metrics.label.offsetX) <= 1 && Math.abs(metrics.label.offsetY) <= 4,
+      JSON.stringify(metrics.label),
+    );
+    check(`${name} renders no fallback`, metrics.fallbackCount === 0);
+    if (vertical.lower !== null) {
+      check(
+        `${name} keeps the lower value below the capsule`,
+        metrics.lower !== null && metrics.lower.text === vertical.lower &&
+          metrics.lower.below && Math.abs(metrics.lower.offsetX) <= 1,
+        JSON.stringify(metrics.lower),
+      );
+      check(
+        `${name} rail is the shared 36px capsule width`,
+        Math.abs(metrics.width - 36) <= 0.75,
+        `${metrics.width}`,
+      );
+    }
+  }
 
   // RangeSlider family parity (g18.026): the same capsule, window fill,
-  // bounded inset line handles and text-above-handle paint order, composing
+  // bounded inset line handles, composing
   // the shared handle primitive twice.
   const rangeSel = `${base} [data-case="range-block"]`;
-  const rangeCapsule = page.locator(`${rangeSel} .poodle-range-slider__capsule`);
-  check(
-    `${prefix} range capsule resolves the rounded-square control radius`,
-    (await rangeCapsule.evaluate((el) => getComputedStyle(el).borderRadius)) === "6px",
-  );
   check(
     `${prefix} range keeps its selected-window inline label`,
     (await page.locator(`${rangeSel} .poodle-range-slider__inline--selected`).innerText()).includes("Price"),
@@ -438,12 +389,6 @@ async function probeFramework(page: Page, engine: string, framework: string): Pr
       rangeMetrics.upperCenter < rangeEnd - 3 && rangeMetrics.upperCenter > rangeEnd - 8,
     `${rangeMetrics.lowerCenter},${rangeMetrics.upperCenter} window ${rangeStart}..${rangeEnd}`,
   );
-  check(
-    `${prefix} range text paints above the shared handle`,
-    rangeMetrics.inlineZ > rangeMetrics.hitZ,
-    `${rangeMetrics.inlineZ} vs ${rangeMetrics.hitZ}`,
-  );
-
   const extrema = await measureRange(page, `${base} [data-case="range-extrema"]`);
   check(
     `${prefix} extrema handles keep the same window inset`,

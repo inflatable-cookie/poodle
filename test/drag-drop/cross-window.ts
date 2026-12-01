@@ -23,7 +23,6 @@ import {
   type CrossWindowDragTargetEvent,
   type DragCancelReason,
   type DragDropCommitResult,
-  type DragTerminalOutcome,
 } from "@inflatable-cookie/poodle-core";
 import "@inflatable-cookie/poodle-core/styles/drag-drop.css";
 
@@ -63,11 +62,8 @@ const log: HostLog = {
 };
 
 let settlePrepare: ((receipt: CrossWindowDragReceipt | null) => void) | null = null;
-let terminalSink: ((outcome: DragTerminalOutcome) => void) | null = null;
 let projectionSink: ((event: CrossWindowDragTargetEvent) => void) | null = null;
 let commitAnswer: DragDropCommitResult = { status: "committed" };
-/** Which target the second registration refuses, so revalidation is testable. */
-let refuseTargetId: string | null = null;
 
 const sourceBridge: CrossWindowDragSourceBridge = {
   capabilities,
@@ -78,13 +74,11 @@ const sourceBridge: CrossWindowDragSourceBridge = {
       settlePrepare = resolve;
     });
   },
-  start(receipt, transport, onTerminal) {
+  start(receipt, transport) {
     log.starts.push(`${receipt.token}:${transport}`);
-    terminalSink = onTerminal;
     paint();
     return () => {
       log.stops.push(receipt.token);
-      terminalSink = null;
       paint();
     };
   },
@@ -144,10 +138,7 @@ if (role === "source") {
       acceptedKinds: ["item"],
       label: targetId,
       resolvePosition: () => "inside",
-      canDrop: (intent) =>
-        refuseTargetId === intent.targetId
-          ? { accepted: false, reason: "host target moved" }
-          : { accepted: true, intent },
+      canDrop: (intent) => ({ accepted: true, intent }),
       onDrop: (): DragDropCommitResult => {
         // A cross-window drop must never reach a local target callback: the
         // host bridge owns the commit, and this records the violation if it
@@ -179,7 +170,7 @@ paint();
 /** Attach a `DataTransfer` the way every engine will actually expose it. */
 function dispatchDrag(
   element: Element,
-  type: "dragstart" | "dragover" | "drop" | "dragend",
+  type: "dragstart" | "dragover" | "drop",
   dataTransfer: DataTransfer,
   point?: { x: number; y: number },
 ): boolean {
@@ -227,21 +218,6 @@ const host = {
     };
   },
 
-  endNativeDrag(dropEffect: string): void {
-    const dataTransfer = new DataTransfer();
-    try {
-      (dataTransfer as { dropEffect: string }).dropEffect = dropEffect;
-    } catch {
-      // Read-only outside a real drag on some engines; the point is only that
-      // whatever it says cannot become a commit.
-    }
-    dispatchDrag(sourceEl, "dragend", dataTransfer);
-  },
-
-  terminal(outcome: DragTerminalOutcome): void {
-    terminalSink?.(outcome);
-  },
-
   project(projection: Partial<CrossWindowDragProjection> & { token: string }): void {
     const { token, ...rest } = projection;
     projectionSink?.({
@@ -270,10 +246,6 @@ const host = {
       receipt: { protocolVersion: 1, token },
       reason,
     });
-  },
-
-  refuse(targetId: string | null): void {
-    refuseTargetId = targetId;
   },
 
   setCommit(answer: DragDropCommitResult): void {

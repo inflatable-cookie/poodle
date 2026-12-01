@@ -32,10 +32,6 @@ import {
 } from "./compare.ts";
 import {
   classifyKnownDelta,
-  GEOMETRY,
-  KNOWN_RENDERER_DELTAS,
-  PIXELS,
-  ROLES,
   SUBPIXEL_EDGE_FIXTURES,
   type Finding,
 } from "./policy.ts";
@@ -611,32 +607,52 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
     ).toBeNull();
   });
 
-  test("g15.047 policy numbers stay the g15.047 table", () => {
-    expect(GEOMETRY).toEqual({
-      rootEdge: 0.5,
-      contentCentre: 1,
-      contentSize: 1,
-      contentExtent: 2,
+  test("content centre accepts one logical pixel and rejects a larger shift", () => {
+    const png = solidPng(12, 34, 56);
+    const web = evidence(target, "svelte", png, hashOf(png));
+    const baseline = gpuiEvidence(png);
+    const content = baseline.receipt.landmarks.content;
+    if (!content) throw new Error("missing content landmark");
+
+    for (const [shift, expected] of [[1, "pass"], [1.25, "fail"]] as const) {
+      const gpui: CaptureEvidence = {
+        ...baseline,
+        receipt: {
+          ...baseline.receipt,
+          landmarks: { ...baseline.receipt.landmarks, content: { ...content, x: content.x + shift } },
+        },
+      };
+      const { geometry } = compareRendererAwarePair(target, web, gpui).verdict.channels;
+      expect(geometry.status).toBe(expected);
+      if (expected === "fail") expect(geometry.findings[0]?.detail).toContain("content centre.x");
+    }
+  });
+
+  test("border width and shadow geometry tolerate half a logical pixel before failing", () => {
+    const png = solidPng(12, 34, 56);
+    const hash = hashOf(png);
+    const shadow = { inset: true, offsetX: 0, offsetY: 1, blur: 0, spread: 0, color: BLACK };
+    const withShadow = (capture: CaptureEvidence, delta: number): CaptureEvidence => ({
+      ...capture,
+      receipt: {
+        ...capture.receipt,
+        roles: {
+          ...capture.receipt.roles,
+          border: { ...capture.receipt.roles.border, width: 1 + delta },
+          shadow: { layers: [{ ...shadow, blur: delta }] },
+        },
+      },
     });
-    expect(ROLES).toEqual({
-      colorChannel8Bit: 1,
-      lineWidth: 0.5,
-      shadowGeometry: 0.5,
-    });
-    expect(PIXELS).toEqual({
-      threshold: 0.1,
-      includeAA: false,
-      maxDiffRatio: 0.03,
-    });
-    expect(KNOWN_RENDERER_DELTAS.map((entry) => entry.id)).toEqual([
-      "gpui-omits-box-shadow",
-      "gpui-omits-letter-spacing",
-      "gpui-snaps-subpixel-edge",
-    ]);
-    expect([...SUBPIXEL_EDGE_FIXTURES]).toEqual([
-      "button/content-leading-icon",
-      "button/state-loading",
-    ]);
+
+    const web = withShadow(evidence(target, "svelte", png, hash), 0);
+    const gpui = gpuiEvidence(png);
+    const within = compareRendererAwarePair(target, web, withShadow(gpui, 0.5));
+    expect(within.verdict.channels.roles.status).toBe("pass");
+
+    const beyond = compareRendererAwarePair(target, web, withShadow(gpui, 0.75));
+    const roles = beyond.verdict.channels.roles;
+    expect(roles.status).toBe("fail");
+    expect(roles.findings.map((finding) => finding.subject).sort()).toEqual(["border", "shadow"]);
   });
 
   test("the CSS leading-inset artifact is derived from button.css, density tokens, and the fixtures", () => {

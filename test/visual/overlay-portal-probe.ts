@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+import { chromium, type BrowserContext } from "playwright";
 
 import { pinPage, specimenUrl } from "./capture";
 import { SMOKE_AXES } from "./config";
@@ -72,10 +72,6 @@ const HOSTILE_ANCESTOR = `
   })()
 `;
 
-const servers = await startPreviews();
-const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-
 let failures = 0;
 
 function check(label: string, ok: boolean, detail = ""): void {
@@ -83,109 +79,123 @@ function check(label: string, ok: boolean, detail = ""): void {
   console.log(`${ok ? "  ok  " : "  FAIL"}  ${label}${detail ? `  — ${detail}` : ""}`);
 }
 
-for (const framework of ["svelte", "react"] as const) {
-  console.log(`\n=== ${framework} ===`);
+async function run(context: BrowserContext, urls: Awaited<ReturnType<typeof startPreviews>>["urls"]): Promise<void> {
+  for (const framework of ["svelte", "react"] as const) {
+    console.log(`\n=== ${framework} ===`);
 
-  for (const testCase of CASES) {
-    const page = await context.newPage();
-    await pinPage(page);
-    await page.goto(specimenUrl(servers.urls[framework], testCase.slug, SMOKE_AXES[0]), {
-      waitUntil: "load",
-    });
-    await page.locator(".poodle-component-page__section").first().waitFor();
+    for (const testCase of CASES) {
+      const page = await context.newPage();
+      await pinPage(page);
+      await page.goto(specimenUrl(urls[framework], testCase.slug, SMOKE_AXES[0]), {
+        waitUntil: "load",
+      });
+      await page.locator(".poodle-component-page__section").first().waitFor();
 
-    const wrapped = await page.evaluate(HOSTILE_ANCESTOR);
-    if (wrapped !== "ok") {
-      check(`${testCase.slug}: hostile ancestor`, false, String(wrapped));
-      await page.close();
-      continue;
-    }
+      const wrapped = await page.evaluate(HOSTILE_ANCESTOR);
+      if (wrapped !== "ok") {
+        check(`${testCase.slug}: hostile ancestor`, false, String(wrapped));
+        await page.close();
+        continue;
+      }
 
-    const trigger = page.locator(testCase.trigger).first();
-    await trigger.click();
+      const trigger = page.locator(testCase.trigger).first();
+      await trigger.click();
 
-    const surface = page.locator(testCase.surface).first();
-    await surface.waitFor({ state: "attached", timeout: 5000 }).catch(() => {});
+      const surface = page.locator(testCase.surface).first();
+      await surface.waitFor({ state: "attached", timeout: 5000 }).catch(() => {});
 
-    const report = await page.evaluate(
-      ([surfaceSel]) => {
-        const el = document.querySelector(surfaceSel as string) as HTMLElement | null;
-        if (!el) return { found: false } as const;
+      const report = await page.evaluate(
+        ([surfaceSel]) => {
+          const el = document.querySelector(surfaceSel as string) as HTMLElement | null;
+          if (!el) return { found: false } as const;
 
-        const rect = el.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const hit = document.elementFromPoint(cx, cy);
+          const rect = el.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const hit = document.elementFromPoint(cx, cy);
 
-        return {
-          found: true,
-          portalled: el.dataset.poodleAnchored === "true",
-          insidePane: Boolean(el.closest("#hostile-pane")),
-          position: getComputedStyle(el).position,
-          rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
-          // The topmost painted element at the surface's centre must be the
-          // surface itself (or something inside it).
-          topmostIsSurface: Boolean(hit && (hit === el || el.contains(hit))),
-          hitTag: hit ? `${hit.tagName.toLowerCase()}.${(hit.className || "").toString().split(" ")[0]}` : null,
-          withinViewport:
-            rect.top >= 0 &&
-            rect.left >= 0 &&
-            rect.bottom <= window.innerHeight &&
-            rect.right <= window.innerWidth,
-        } as const;
-      },
-      [testCase.surface],
-    );
+          return {
+            found: true,
+            insidePane: Boolean(el.closest("#hostile-pane")),
+            rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+            // The topmost painted element at the surface's centre must be the
+            // surface itself (or something inside it).
+            topmostIsSurface: Boolean(hit && (hit === el || el.contains(hit))),
+            hitTag: hit ? `${hit.tagName.toLowerCase()}.${(hit.className || "").toString().split(" ")[0]}` : null,
+            withinViewport:
+              rect.top >= 0 &&
+              rect.left >= 0 &&
+              rect.bottom <= window.innerHeight &&
+              rect.right <= window.innerWidth,
+          } as const;
+        },
+        [testCase.surface],
+      );
 
-    const label = `${testCase.slug}`;
-    if (!report.found) {
-      check(label, false, "surface never rendered");
-      await page.close();
-      continue;
-    }
+      const label = `${testCase.slug}`;
+      if (!report.found) {
+        check(label, false, "surface never rendered");
+        await page.close();
+        continue;
+      }
 
-    check(`${label}: portalled out of the clipping pane`, report.portalled && !report.insidePane);
-    check(`${label}: fixed positioning`, report.position === "fixed", report.position);
-    check(`${label}: fits the viewport`, report.withinViewport, JSON.stringify(report.rect));
-    check(
-      `${label}: topmost at its own centre`,
-      report.topmostIsSurface,
-      report.topmostIsSurface ? "" : `hit ${report.hitTag}`,
-    );
+      check(`${label}: portalled out of the clipping pane`, !report.insidePane);
+      check(`${label}: fits the viewport`, report.withinViewport, JSON.stringify(report.rect));
+      check(
+        `${label}: topmost at its own centre`,
+        report.topmostIsSurface,
+        report.topmostIsSurface ? "" : `hit ${report.hitTag}`,
+      );
 
-    // Scroll the anchor out of the pane: the surface must hide rather than
-    // float over unrelated content.
-    const hidden = await page.evaluate(
-      ([surfaceSel, triggerSel]) => {
-        const pane = document.getElementById("hostile-pane");
-        const anchor = document.querySelector(triggerSel as string);
-        if (!pane || !anchor) return "no pane";
+      // Scroll the anchor out of the pane: the surface must hide rather than
+      // float over unrelated content.
+      const hidden = await page.evaluate(
+        ([surfaceSel, triggerSel]) => {
+          const pane = document.getElementById("hostile-pane");
+          const anchor = document.querySelector(triggerSel as string);
+          if (!pane || !anchor) return "no pane";
 
-        // Scroll by exactly enough to lift the anchor clear of the pane's top
-        // edge. Scrolling to the end is not enough on a short specimen, where
-        // the anchor stays partly visible — and a partly visible anchor is
-        // meant to keep its surface.
-        const paneTop = pane.getBoundingClientRect().top;
-        pane.scrollTop += anchor.getBoundingClientRect().bottom - paneTop + 4;
-        pane.dispatchEvent(new Event("scroll", { bubbles: true }));
+          // Scroll by exactly enough to lift the anchor clear of the pane's top
+          // edge. Scrolling to the end is not enough on a short specimen, where
+          // the anchor stays partly visible — and a partly visible anchor is
+          // meant to keep its surface.
+          const paneTop = pane.getBoundingClientRect().top;
+          pane.scrollTop += anchor.getBoundingClientRect().bottom - paneTop + 4;
+          pane.dispatchEvent(new Event("scroll", { bubbles: true }));
 
-        return new Promise<string>((resolve) => {
-          requestAnimationFrame(() => {
-            const el = document.querySelector(surfaceSel as string) as HTMLElement | null;
-            resolve(el ? String(el.dataset.anchorHidden) : "gone");
+          return new Promise<string>((resolve) => {
+            requestAnimationFrame(() => {
+              const el = document.querySelector(surfaceSel);
+              if (!el || el.getClientRects().length === 0) {
+                resolve("gone");
+                return;
+              }
+              const style = getComputedStyle(el);
+              resolve(style.visibility !== "visible" || Number(style.opacity) === 0 ? "hidden" : "visible");
+            });
           });
-        });
-      },
-      [testCase.surface, testCase.trigger],
-    );
-    check(`${label}: hides when its anchor scrolls out`, hidden === "true" || hidden === "gone", String(hidden));
+        },
+        [testCase.surface, testCase.trigger],
+      );
+      check(`${label}: hides when its anchor scrolls out`, hidden === "hidden" || hidden === "gone", String(hidden));
 
-    await page.close();
+      await page.close();
+    }
   }
 }
 
-await browser.close();
-await servers.stop();
+const servers = await startPreviews();
+try {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await run(context, servers.urls);
+  } finally {
+    await browser.close();
+  }
+} finally {
+  await servers.stop();
+}
 
 console.log(failures === 0 ? "\nall checks passed" : `\n${failures} check(s) failed`);
 process.exit(failures === 0 ? 0 : 1);

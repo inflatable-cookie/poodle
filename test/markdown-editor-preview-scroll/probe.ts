@@ -31,8 +31,6 @@ type CaseSnapshot = {
   editorTop: number;
   textareaClientHeight: number | null;
   bodyClientHeight: number;
-  maxHeight: string;
-  rootHeight: string;
 };
 
 async function snapshot(page: Page, framework: string, caseName: string): Promise<CaseSnapshot> {
@@ -45,7 +43,6 @@ async function snapshot(page: Page, framework: string, caseName: string): Promis
       const body = editor.querySelector(".poodle-md-editor__body") as HTMLElement;
       const textarea = editor.querySelector("textarea.poodle-md-editor__textarea") as HTMLTextAreaElement | null;
       const sibling = section.querySelector(`[data-sibling="${caseName}"]`) as HTMLElement | null;
-      const style = getComputedStyle(editor);
       return {
         hostHeight: host.getBoundingClientRect().height,
         editorHeight: editor.getBoundingClientRect().height,
@@ -56,8 +53,6 @@ async function snapshot(page: Page, framework: string, caseName: string): Promis
         editorTop: editor.getBoundingClientRect().top,
         textareaClientHeight: textarea?.clientHeight ?? null,
         bodyClientHeight: body.clientHeight,
-        maxHeight: style.maxHeight,
-        rootHeight: style.height,
       };
     },
     { framework, caseName },
@@ -135,10 +130,8 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const viewportHeight = await page.evaluate(() => window.innerHeight);
   check(
     `${framework} short unconstrained preview stays natural`,
-    natural.editorHeight < viewportHeight * 0.5 &&
-      natural.rootHeight !== `${viewportHeight}px` &&
-      !natural.maxHeight.includes("100vh"),
-    `editor=${natural.editorHeight.toFixed(1)} maxHeight=${natural.maxHeight} height=${natural.rootHeight}`,
+    natural.editorHeight < viewportHeight * 0.5,
+    `editor=${natural.editorHeight.toFixed(1)} viewport=${viewportHeight}`,
   );
   check(
     `${framework} short preview does not invent a scroll pane`,

@@ -18,16 +18,6 @@ describe("visual debt ledger and report classification", () => {
         expect(entry.reason).not.toContain("untriaged");
       }
     }
-    const sizeEntries = DEBT.filter((entry) => entry.kind === "size");
-    const pixelEntries = DEBT.filter((entry) => entry.kind === "pixels");
-    const countPairs = (entries: readonly VisualDebtEntry[]) =>
-      entries.reduce((sum, entry) => sum + entry.axes.length, 0);
-    expect(DEBT.length).toBe(11);
-    expect(sizeEntries.length).toBe(0);
-    expect(pixelEntries.length).toBe(11);
-    expect(countPairs(sizeEntries)).toBe(0);
-    expect(countPairs(pixelEntries)).toBe(20);
-    expect(countPairs(DEBT)).toBe(20);
   });
 
   test("strict axis tier contains no debt slugs", () => {

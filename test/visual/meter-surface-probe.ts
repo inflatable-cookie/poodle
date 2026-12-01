@@ -1,7 +1,7 @@
 import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright";
 
 import { specimenUrl } from "./capture";
-import { SERVERS, type Framework } from "./config";
+import type { Framework } from "./config";
 import { startPreviews } from "./server";
 
 /**
@@ -117,8 +117,6 @@ async function runMatrix(page: Page, base: string, framework: Framework, browser
 
   // Scroll alignment after repeated scroll: a pixel inside the first visible
   // meter's track paints, a pixel in the inter-meter gap stays transparent.
-  let aligned = true;
-  let gapClear = true;
   for (let step = 0; step < 6; step += 1) {
     await page.evaluate((offset) => {
       const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport")!;
@@ -147,12 +145,9 @@ async function runMatrix(page: Page, base: string, framework: Framework, browser
         gap: sample(rect.left - 5, rect.top + rect.height * 0.55),
       };
     });
-    if (probe === null) continue;
-    aligned = aligned && probe.track > 0;
-    gapClear = gapClear && probe.gap === 0;
+    check(`step ${step}: track pixel paints at the placeholder`, probe !== null && probe.track > 0);
+    check(`step ${step}: gap pixel stays unpainted`, probe !== null && probe.gap === 0);
   }
-  check("track pixels painted at placeholder positions across scrolls", aligned);
-  check("gap pixels stay unpainted across scrolls", gapClear);
 
   // Culled ballistics + aria continue: run the workload, scroll the first
   // meter offscreen, and require its aria value to keep moving.
@@ -194,7 +189,7 @@ async function runMatrix(page: Page, base: string, framework: Framework, browser
   await frames(page, 3);
   const lampReset = await samplePixel(page, 0, -6, 1);
   check("clip latch changes the painted lamp", pixelsDiffer(lampBefore, lampClipped), JSON.stringify({ lampBefore, lampClipped }));
-  check("clip reset restores the lamp", !pixelsDiffer(lampBefore, lampReset), JSON.stringify({ lampBefore, lampReset }));
+  check("clip reset restores the lamp", lampBefore !== null && lampReset !== null && !pixelsDiffer(lampBefore, lampReset), JSON.stringify({ lampBefore, lampReset }));
 
   // Registration add/remove while live.
   const countsBefore = await page.evaluate(() => document.querySelectorAll(".poodle-audio-meter[data-surface]").length);
@@ -281,27 +276,27 @@ async function runSection(browserType: BrowserType, browserName: string, framewo
 }
 
 async function main(): Promise<void> {
-  await startPreviews();
-  const bases: Record<Framework, string> = {
-    svelte: `http://127.0.0.1:${SERVERS.svelte.port}`,
-    react: `http://127.0.0.1:${SERVERS.react.port}`,
-  };
+  const servers = await startPreviews();
   // `--browser=chromium|webkit` runs one engine per invocation. Long
   // multi-engine sessions proved fragile locally (a wedged driver call can
   // stall the whole matrix), and per-engine runs keep each one bounded.
   const only = process.argv.find((arg) => arg.startsWith("--browser="))?.slice("--browser=".length);
   const engines = ([["chromium", chromium], ["webkit", webkit]] as Array<[string, BrowserType]>)
     .filter(([name]) => only === undefined || name === only);
-  for (const [browserName, browserType] of engines) {
-    for (const framework of ["svelte", "react"] as Framework[]) {
-      await runSection(browserType, browserName, framework, bases[framework]);
-      try {
-        await runDpr(browserType, bases[framework], framework, browserName);
-      } catch (error) {
-        console.log(`  retrying DPR ${browserName}/${framework} after: ${String(error).slice(0, 120)}`);
-        await runDpr(browserType, bases[framework], framework, browserName);
+  try {
+    for (const [browserName, browserType] of engines) {
+      for (const framework of ["svelte", "react"] as Framework[]) {
+        await runSection(browserType, browserName, framework, servers.urls[framework]);
+        try {
+          await runDpr(browserType, servers.urls[framework], framework, browserName);
+        } catch (error) {
+          console.log(`  retrying DPR ${browserName}/${framework} after: ${String(error).slice(0, 120)}`);
+          await runDpr(browserType, servers.urls[framework], framework, browserName);
+        }
       }
     }
+  } finally {
+    await servers.stop();
   }
   if (failures > 0) {
     console.error(`\nmeter-surface probe: ${failures} failing check(s)`);

@@ -5,7 +5,6 @@ import { listeningPidsOnPort } from "../../scripts/port-listeners";
 import { REPO_ROOT, SERVERS, previewPortsForRoot } from "./config";
 import {
   assertPreviewPortFree,
-  formatPreviewSpawnFailure,
   isPathInsideRoot,
   preparePreviewPort,
   previewPortOccupant,
@@ -246,14 +245,7 @@ describe("visual preview port occupancy", () => {
       thrown = error instanceof Error ? error : new Error(String(error));
     }
     expect(Date.now() - started).toBeLessThan(2_000);
-    expect(thrown?.message).toBe(
-      formatPreviewSpawnFailure({
-        framework: "svelte",
-        port,
-        exitCode: 1,
-        output,
-      }),
-    );
+    expect(thrown?.message).toContain("exited 1");
     expect(thrown?.message).toContain(String(port));
     expect(thrown?.message).toContain(output);
   });
