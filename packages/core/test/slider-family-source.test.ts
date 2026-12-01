@@ -61,6 +61,12 @@ describe("slider-family style foundation", () => {
     expect(family).toContain("overflow: visible;");
     expect(family).toContain("width: var(--poodle-slider-family-block-height);");
     expect(family).toContain("grid-template-rows: auto minmax(0, 1fr) auto;");
-    expect(family).toContain("rotate(-90deg)");
+    expect(family).toContain("transform: translate(-50%, -50%) rotate(-90deg);");
+    const blockTrackRule = family.match(
+      /\[data-variant="block"\] :is\(\.poodle-slider__track, \.poodle-range-slider__track\)\s*\{([^}]*)\}/,
+    )?.[1];
+    expect(blockTrackRule).toBeDefined();
+    expect(blockTrackRule).toContain("width: auto;");
+    expect(blockTrackRule).toContain("height: auto;");
   });
 });
