@@ -58,8 +58,7 @@ guardrails below stay local.
 
 ## Guardrails
 
-- Never run `*-windowed` conformance selectors locally without explicit
-  operator approval; use the headless `effigy ci:conformance` path.
+- Never run `*-windowed` selectors locally without explicit operator approval.
 - Do not edit `.github/workflows/` or run release mutations without explicit
   operator approval. Release follows
   [release](docs/knowledge/contracts/release.md).
