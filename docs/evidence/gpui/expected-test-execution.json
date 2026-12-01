@@ -45,18 +45,18 @@
     },
     "a_scrub_reports_change_while_dragging_and_commits_once_at_release": {
       "outcome": "passed",
-      "body_sha256": "2ed854f0a78bd967d04eba522ed7a328da76f9e3c8d13717ce66d37efaf2d1b3",
-      "run_id": "poodle-253-named-b42327e9b",
+      "body_sha256": "1e8e0af86eca796d23b698b110988cb475275a43731c4d3ccc028a13928b38c5",
+      "run_id": "task-t-698787a50d07548df21f86f9f7c694c2-run-5",
       "command": "effigy regressions:native a_scrub_reports_change_while_dragging_and_commits_once_at_release -- --exact",
-      "source_commit": "b42327e9b03ea82f2a0e8d213b67472c2b5ab47f",
-      "lockfile_sha256": "f0c5e3843b2a9d8e7844504dfb72ea745c91114a3d2f09f55eb63b84fdf76612"
+      "source_commit": "e28a44a378823de5d30de35df049060a5657d6b5",
+      "lockfile_sha256": "aca9301c6064f7d9a64ef82e179dcc12e3366bd828d2d3de60982e89b6070f80"
     },
     "slider_axis_keyboard_and_disabled_rebuild_the_host_spec": {
       "outcome": "passed",
-      "body_sha256": "185d1831156b5489a03ce24cea6d170c255ffd1b125854a7dce54c990dbeb98b",
-      "run_id": "task-t-e918ccfde535c3a41b139c1356664305-run-1",
+      "body_sha256": "7f235b95af3b8000ed349358ed1399bfe379977f889ed3293b05bb0ae7e8a3f6",
+      "run_id": "task-t-698787a50d07548df21f86f9f7c694c2-run-5",
       "command": "effigy regressions:native slider_axis_keyboard_and_disabled_rebuild_the_host_spec -- --exact",
-      "source_commit": "740db5b25e866e4e05b651c59a242f0a62c19540",
+      "source_commit": "e28a44a378823de5d30de35df049060a5657d6b5",
       "lockfile_sha256": "aca9301c6064f7d9a64ef82e179dcc12e3366bd828d2d3de60982e89b6070f80"
     },
     "fader_mounted_parity_through_production_dispatch": {
@@ -249,7 +249,11 @@
     },
     "licence_activation_key_entry_types_and_emits_through_the_real_tree": {
       "outcome": "passed",
-      "body_sha256": "de58ce56cf2c5b478f418e599c3ade8bb98f8891d3a4d77286376b116828b998"
+      "body_sha256": "159631e62bb1315c9fc58ec7aa2bb4e798b2ce08807a1c641a4275103e4f2925",
+      "run_id": "task-t-698787a50d07548df21f86f9f7c694c2-run-5",
+      "command": "effigy regressions:native licence_activation_key_entry_types_and_emits_through_the_real_tree -- --exact",
+      "source_commit": "e28a44a378823de5d30de35df049060a5657d6b5",
+      "lockfile_sha256": "aca9301c6064f7d9a64ef82e179dcc12e3366bd828d2d3de60982e89b6070f80"
     },
     "licence_activation_machine_name_enter_and_escape_restore_display_focus": {
       "outcome": "passed",
@@ -393,7 +397,11 @@
     },
     "gpui_mounted_pill_dismiss_actions_are_instance_scoped_and_retain_focus_after_rebuild": {
       "outcome": "passed",
-      "body_sha256": "cb801c997a2fd9dba602c35b0b7319f66ed91843dbedbc0b629f74398046c53f"
+      "body_sha256": "559fa9bb96faf1bae9f8425535fde6969262eb0eb3ab81f057db78063687b17c",
+      "run_id": "task-t-698787a50d07548df21f86f9f7c694c2-run-5",
+      "command": "effigy regressions:native gpui_mounted_pill_dismiss_actions_are_instance_scoped_and_retain_focus_after_rebuild -- --exact",
+      "source_commit": "e28a44a378823de5d30de35df049060a5657d6b5",
+      "lockfile_sha256": "aca9301c6064f7d9a64ef82e179dcc12e3366bd828d2d3de60982e89b6070f80"
     },
     "gpui_mounted_pagination_summary_range_live_name_and_geometry": {
       "outcome": "passed",
@@ -1029,7 +1037,11 @@
     },
     "first_mounted_parity_waveform_display": {
       "outcome": "passed",
-      "body_sha256": "149919e4fcdaca00c4ef504df87da488936d956464811ee96bed56b53dcb0242"
+      "body_sha256": "c0bdc60b67411b36d06e57bf0c771b8bb4a3e745faf69b48340b8072278a2385",
+      "run_id": "task-t-698787a50d07548df21f86f9f7c694c2-run-5",
+      "command": "effigy regressions:native first_mounted_parity_waveform_display -- --exact",
+      "source_commit": "e28a44a378823de5d30de35df049060a5657d6b5",
+      "lockfile_sha256": "aca9301c6064f7d9a64ef82e179dcc12e3366bd828d2d3de60982e89b6070f80"
     },
     "first_mounted_parity_mod_matrix_grid": {
       "outcome": "passed",
