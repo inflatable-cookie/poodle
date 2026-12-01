@@ -26,6 +26,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gpuiVersionFromCargoLock } from "./gpui-version";
 
 const PREVIEW = new URL("..", import.meta.url).pathname;
 const RUST_DRIVER = new URL("../../../../scripts/rust-driver.sh", import.meta.url).pathname;
@@ -35,7 +36,7 @@ const FEATURE = "window-capture";
 const RECEIPT_SCHEMA = "poodle.gpui-window-capture.v2";
 const TRANSPORT = "macos-window-server-nonactivating";
 const GPUI_SOURCE = "crates.io";
-const GPUI_VERSION = "0.2.2";
+const GPUI_VERSION = gpuiVersionFromCargoLock(readFileSync(join(PREVIEW, "Cargo.lock"), "utf8"));
 const WIDTH = 240;
 const HEIGHT = 80;
 const THEME = "default";

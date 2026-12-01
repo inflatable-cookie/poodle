@@ -206,6 +206,13 @@ export default defineConfig({
           setupFiles: ["./test/vitest.setup.ts"],
         },
       },
+      {
+        test: {
+          name: "gpui-preview-scripts",
+          environment: "node",
+          include: ["test/gpui-preview-scripts/**/*.test.ts"],
+        },
+      },
     ],
   },
 });
