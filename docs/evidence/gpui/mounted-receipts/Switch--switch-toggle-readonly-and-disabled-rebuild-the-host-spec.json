@@ -52,15 +52,15 @@
   },
   "package": "poodle-gpui-preview",
   "package_version": "0.5.3",
-  "source_commit": "aae72bafa6f81ac7b2926ec242f738147d7212cd",
+  "source_commit": "740db5b25e866e4e05b651c59a242f0a62c19540",
   "lockfile": "packages/gpui/preview/Cargo.lock",
-  "lockfile_sha256": "f0c5e3843b2a9d8e7844504dfb72ea745c91114a3d2f09f55eb63b84fdf76612",
+  "lockfile_sha256": "aca9301c6064f7d9a64ef82e179dcc12e3366bd828d2d3de60982e89b6070f80",
   "distribution": "workspace",
   "execution": {
-    "command": "effigy regressions:native",
-    "run_id": "aaaaaaaaabceajjsdjcgkfcram",
+    "command": "effigy regressions:native switch_toggle_readonly_and_disabled_rebuild_the_host_spec -- --exact",
+    "run_id": "task-t-e918ccfde535c3a41b139c1356664305-run-1",
     "outcome": "passed",
-    "body_sha256": "531b7539fa9ac6f4fdfcb098957a92a525b1c0a4d158e1467f0440df35537b0d"
+    "body_sha256": "7d73897516fc74ad9647d0af901535636f730fa22b526a35aee21d585da7ed87"
   },
   "observed": [
     "mounted the production renderer through HeadlessDriver and asserted spec/state meaning",
