@@ -333,15 +333,6 @@ export const CORE_ICON_MODULES = [
   "x-circle",
 ] as const;
 
-export const CORE_TOKEN_JS_ENTRIES = [
-  "tokens/index",
-  "tokens/runtime",
-  "tokens/css",
-  "tokens/themes",
-  "tokens/metadata",
-  "tokens/units",
-] as const;
-
 export const CORE_FILES = [
   "dist",
   "README.md",
@@ -349,8 +340,6 @@ export const CORE_FILES = [
   "LICENSE",
   "THIRD_PARTY_NOTICES.md",
 ] as const;
-
-export const CORE_SIDE_EFFECTS = ["**/*.css"] as const;
 
 export const CORE_FORBIDDEN_MODULES = ["marked", "svelte", "react", "react-dom"] as const;
 

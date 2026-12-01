@@ -40,10 +40,6 @@ function walkFiles(root: string): Array<string> {
   return files;
 }
 
-export function declarationToolsRoot(): string {
-  return toolsRoot;
-}
-
 export function ensureDeclarationTools(): string {
   const typescriptPkg = join(toolsRoot, "node_modules/typescript/package.json");
   const lockWaiter = new Int32Array(new SharedArrayBuffer(4));
@@ -210,8 +206,4 @@ export function generateSvelteComponentDeclarations(
   if (!/disabled|onClick|variant/.test(publicButton)) {
     throw new Error("Button.svelte.d.ts is missing public prop types");
   }
-}
-
-export function copySveltePackageDeclarations(packageRoot: string): void {
-  generateSvelteComponentDeclarations(packageRoot);
 }

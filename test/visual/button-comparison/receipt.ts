@@ -90,8 +90,6 @@ export type ForegroundSample = {
  * reader does not take the writer's word for it and re-derives the verdict
  * from these fields.
  */
-export type ForegroundVerdict = "proved" | "selffrontmost" | "unprovable";
-
 export type ForegroundEvidence = {
   capturer_pid: number;
   baseline: ForegroundSample;

@@ -277,14 +277,6 @@ export const FORBIDDEN_GRAMMAR_MODULES = [
   "@codemirror/legacy-modes",
 ] as const;
 
-export const SHELL_EXTERNAL_MODULES = [
-  "svelte",
-  "react",
-  "react-dom",
-  "@inflatable-cookie/poodle-core",
-  "marked",
-] as const;
-
 export const SVELTE_EXTERNAL_MODULES = [
   "svelte",
   "@inflatable-cookie/poodle-core",
