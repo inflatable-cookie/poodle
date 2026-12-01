@@ -937,8 +937,8 @@ fn backend_element_id(node: &Node) -> String {
 }
 
 fn collect_text_content(node: &Node, out: &mut Vec<String>) {
-    if let poodle_node::NodeKind::Text { content } = &node.kind {
-        out.push(content.clone());
+    if matches!(node.kind, poodle_node::NodeKind::Text { .. }) {
+        out.extend(node.intrinsic_text().map(str::to_owned));
     }
     for child in &node.children {
         collect_text_content(child, out);
@@ -958,7 +958,11 @@ fn collect_accessibility_nodes(node: &Node, out: &mut Vec<MountedAccessibilityNo
             role,
             label: node.a11y.label.clone(),
             value: node.a11y.value,
-            value_text: node.a11y.value_text.clone(),
+            value_text: if node.masked {
+                None
+            } else {
+                node.a11y.value_text.clone()
+            },
             text_content,
             toggled: node.a11y.toggled,
             expanded: node.a11y.expanded,
@@ -970,7 +974,7 @@ fn collect_accessibility_nodes(node: &Node, out: &mut Vec<MountedAccessibilityNo
             labelled_by: node.a11y.labelled_by.clone(),
             described_by: node.a11y.described_by.clone(),
             level: node.a11y.level,
-            orientation: node.a11y.orientation.clone(),
+            orientation: node.a11y.orientation.map(|axis| axis.as_str().to_owned()),
             focusable: node.interaction.focusable,
             tab_index: node.a11y.tab_index,
             focused: None,

@@ -19,7 +19,7 @@
 //! the target's own bounds, never a window point, rectangle, event, entity, or
 //! backend handle.
 
-use std::sync::Arc;
+use std::{fmt, sync::Arc};
 
 pub use poodle_headless::cross_window_drag::{
     CrossWindowAbort, CrossWindowCleanup, CrossWindowCommitComplete, CrossWindowDragCapabilities,
@@ -218,10 +218,31 @@ pub struct NodeDragSource {
     /// Optional and per source, because what gets exported belongs to the
     /// subject being dragged. Mutually exclusive with
     /// [`Self::cross_window_source_bridge`]: one gesture can only leave one
-    /// way, and a source declaring both would need a silent precedence rule.
+    /// way. Backends reject registration when both bridges are present.
     pub file_export_bridge: Option<Arc<dyn DragExportBridge>>,
     pub on_drag_start: Option<NodeDragStartHandler>,
     pub on_drag_end: Option<NodeDragEndHandler>,
+}
+
+impl fmt::Debug for NodeDragSource {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("NodeDragSource")
+            .field("source_id", &self.source_id)
+            .field("subject", &self.subject)
+            .field("allowed_operations", &self.allowed_operations)
+            .field("operation", &self.operation)
+            .field("disabled", &self.disabled)
+            .field("label", &self.label)
+            .field("instructions", &self.instructions)
+            .field("keyboard_order", &self.keyboard_order)
+            .field("owns_announcements", &self.owns_announcements)
+            .field(
+                "has_cross_window_bridge",
+                &self.cross_window_source_bridge.is_some(),
+            )
+            .field("has_file_export_bridge", &self.file_export_bridge.is_some())
+            .finish_non_exhaustive()
+    }
 }
 
 impl NodeDragSource {
@@ -258,7 +279,7 @@ impl NodeDragSource {
 pub struct NodeDropTarget {
     /// Stable within one controller. A duplicate live id is an error.
     pub target_id: String,
-    /// Subject kinds this target will consider. Empty accepts every kind.
+    /// Subject kinds this target will consider. Empty accepts no kind.
     pub accepted_kinds: Vec<String>,
     pub disabled: bool,
     /// Applied only among equal-depth candidates; deeper always wins first.
@@ -317,12 +338,9 @@ impl NodeDropTarget {
         }
     }
 
-    /// Whether this target will consider the subject at all. An empty
-    /// `accepted_kinds` accepts every kind; `disabled` accepts none.
+    /// Whether the enabled target explicitly accepts the subject's kind.
     pub fn accepts(&self, subject: &DragSubject) -> bool {
-        !self.disabled
-            && (self.accepted_kinds.is_empty()
-                || self.accepted_kinds.iter().any(|kind| *kind == subject.kind))
+        !self.disabled && self.accepted_kinds.contains(&subject.kind)
     }
 }
 
@@ -337,19 +355,20 @@ mod tests {
         }
     }
 
-    /// The kind filter is the target's own gate, not the controller's: a
-    /// disabled target accepts nothing even when its kind list matches, and an
-    /// empty list is "any kind" rather than "no kind".
     #[test]
     fn a_target_gates_on_kind_and_disabled_posture() {
         let mut target = NodeDropTarget::new("row", "track", "Row");
         assert!(target.accepts(&subject("track")));
         assert!(!target.accepts(&subject("clip")));
 
-        target.accepted_kinds.clear();
-        assert!(target.accepts(&subject("clip")));
-
         target.disabled = true;
+        assert!(!target.accepts(&subject("track")));
+    }
+
+    #[test]
+    fn a_target_without_accepted_kinds_rejects_the_subject() {
+        let mut target = NodeDropTarget::new("row", "track", "Row");
+        target.accepted_kinds.clear();
         assert!(!target.accepts(&subject("track")));
     }
 

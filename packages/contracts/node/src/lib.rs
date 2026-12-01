@@ -93,6 +93,10 @@ pub struct Node {
     /// An input's caret and selection, when the host owns one. Ignored by
     /// every other kind, and by any backend that does not draw carets.
     pub caret: Option<NodeCaret>,
+    /// Secure text entry. Backends draw one bullet per value character and
+    /// withhold the value from accessibility. Composite fields also mark the
+    /// text child that carries the value. Placeholder text stays visible.
+    pub masked: bool,
     pub children: Vec<Node>,
 }
 
@@ -245,7 +249,7 @@ pub struct ShadowLayer {
 
 /// Visual style: the shared descriptor plus the tree-level properties a flat
 /// descriptor could not express.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct NodeStyle {
     /// Colors, border, radii, shadow, typography, opacity, cursor, layout —
     /// all resolved. See `poodle_style::StyleDescriptor`.
@@ -858,6 +862,16 @@ pub struct Interaction {
     pub drop_target: Option<NodeDropTarget>,
 }
 
+impl fmt::Debug for Interaction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Interaction")
+            .field("focusable", &self.focusable)
+            .field("disabled", &self.disabled)
+            .field("drag_source", &self.drag_source)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Accessibility roles the ported components have needed so far. Grows with
 /// the migration; backends map to their platform vocabulary (accesskit, the
 /// DOM) at the edge.
@@ -1083,7 +1097,7 @@ pub enum HasPopup {
 }
 
 /// What the node declares about itself to assistive technology.
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct NodeA11y {
     pub role: Option<NodeRole>,
     pub label: Option<String>,
@@ -1108,7 +1122,7 @@ pub struct NodeA11y {
     /// The popup this control owns, when any (menu triggers, dropdowns).
     pub has_popup: Option<HasPopup>,
     pub labelled_by: Option<String>,
-    pub orientation: Option<String>,
+    pub orientation: Option<NodeOrientation>,
     pub toggled: Option<NodeToggled>,
     /// Hierarchy level (1-based) — a treeitem's depth, announced as
     /// "level N" rather than inferred from indentation nobody can see.
@@ -1131,6 +1145,23 @@ pub struct NodeA11y {
     pub busy: Option<bool>,
     /// Id list projected as `aria-describedby`.
     pub described_by: Option<String>,
+}
+
+/// The direction of an oriented control as reported to assistive technology.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NodeOrientation {
+    Horizontal,
+    Vertical,
+}
+
+impl NodeOrientation {
+    /// The matching ARIA orientation keyword.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Horizontal => "horizontal",
+            Self::Vertical => "vertical",
+        }
+    }
 }
 
 impl Node {
@@ -1221,8 +1252,8 @@ impl Node {
         self
     }
 
-    /// Every text content in the subtree, in tree order. The assertion surface
-    /// for component tests: pure, no backend, no layout.
+    /// Text content in tree order, with masked values omitted. The assertion
+    /// surface for component tests: pure, no backend, no layout.
     pub fn texts(&self) -> Vec<&str> {
         let mut out = Vec::new();
         self.collect_texts(&mut out);
@@ -1231,10 +1262,14 @@ impl Node {
 
     fn collect_texts<'a>(&'a self, out: &mut Vec<&'a str>) {
         match &self.kind {
-            NodeKind::Text { content } => out.push(content.as_str()),
+            NodeKind::Text { .. } => out.extend(self.intrinsic_text()),
             NodeKind::Icon { name, .. } => out.push(name.as_str()),
             NodeKind::Input { value, placeholder } => {
-                out.push(if value.is_empty() { placeholder } else { value });
+                if value.is_empty() {
+                    out.push(placeholder);
+                } else {
+                    out.extend(self.intrinsic_text());
+                }
             }
             NodeKind::Button { label } => {
                 if !label.is_empty() {
@@ -1269,6 +1304,7 @@ impl fmt::Debug for Node {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let kind = match &self.kind {
             NodeKind::Container => "Container".to_string(),
+            NodeKind::Text { .. } if self.masked => "Text(<redacted>)".to_string(),
             NodeKind::Text { content } => format!("Text({content:?})"),
             NodeKind::Icon { name, .. } => format!("Icon({name:?})"),
             NodeKind::ResolvedIconGeometry { frame, .. } => {
@@ -1278,6 +1314,7 @@ impl fmt::Debug for Node {
             NodeKind::Image { source } => format!("Image({source:?})"),
             NodeKind::Progress { fraction } => format!("Progress({fraction})"),
             NodeKind::ProgressRing { fraction } => format!("ProgressRing({fraction})"),
+            NodeKind::Input { .. } if self.masked => "Input(<redacted>)".to_string(),
             NodeKind::Input { value, .. } => format!("Input({value:?})"),
         };
         f.debug_struct("Node")
@@ -1443,11 +1480,17 @@ impl Node {
         self
     }
 
-    /// The text this node intrinsically carries, whatever its kind: a
-    /// `Text` run's content, a `Button`'s label, an `Input`'s value.
+    /// The text this node intrinsically carries, with masked values withheld:
+    /// a `Text` run's content, a `Button`'s label, an `Input`'s value.
     /// Observers read the label this way instead of branching on kinds.
     pub fn intrinsic_text(&self) -> Option<&str> {
         match &self.kind {
+            NodeKind::Text { .. }
+                if self.masked && !self.caret.is_some_and(|c| c.showing_placeholder) =>
+            {
+                None
+            }
+            NodeKind::Input { .. } if self.masked => None,
             NodeKind::Text { content } => Some(content.as_str()),
             NodeKind::Button { label } => Some(label.as_str()),
             NodeKind::Input { value, .. } => Some(value.as_str()),

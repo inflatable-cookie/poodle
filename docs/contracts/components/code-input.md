@@ -135,7 +135,8 @@ two targets.
 - Focus ring appears on the active slot to indicate which digit is next
 - Disabled state applies `aria-disabled` and prevents keyboard entry
 - When `mask` is true, the real input uses `type="password"` for platform-
-  native obscuring
+  native obscuring. GPUI exposes the slot row as a password field and
+  withholds the code from accessibility.
 
 ## 7. Token Usage -- Exact Values
 

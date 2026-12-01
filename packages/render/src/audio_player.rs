@@ -437,7 +437,7 @@ fn bind_range(
     node.a11y.value = Some(value);
     node.a11y.value_min = Some(0.0);
     node.a11y.value_max = Some(max);
-    node.a11y.orientation = Some("horizontal".to_owned());
+    node.a11y.orientation = Some(poodle_node::NodeOrientation::Horizontal);
     node.a11y.tab_index = Some(0);
     node.interaction.focusable = true;
     node.style.focus_ring = Some(FocusRing {

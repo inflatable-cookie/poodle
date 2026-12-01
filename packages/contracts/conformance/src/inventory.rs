@@ -41,7 +41,7 @@ pub(crate) fn fields_inventory() -> impl Iterator<Item = (&'static str, &'static
         tooltip_bubble => "tooltip dispatch, deferred", tooltip_open_change => "tooltip dispatch, deferred",
         style => "representative layout only", position => "representative layout only",
         datetime => "semantic metadata, deferred", roles => "diagnostics",
-        caret => "editing, deferred", children => "fixture tree",
+        caret => "editing, deferred", masked => "editing, deferred", children => "fixture tree",
     });
     let a11y = fields!(NodeA11y {
         role => "a11y.role", label => "a11y.label", expanded => "a11y.expanded",

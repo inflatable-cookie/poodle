@@ -2409,6 +2409,15 @@ impl DragDropController {
 
     fn register_source(&self, registration: &NodeDragSource, element_id: &str) -> bool {
         let mut state = self.state.borrow_mut();
+        if registration.cross_window_source_bridge.is_some()
+            && registration.file_export_bridge.is_some()
+        {
+            let id = &registration.source_id;
+            state.conflicts.push(format!(
+                "drag source `{id}` declares both cross-window and file-export bridges"
+            ));
+            return false;
+        }
         let generation = state.generation;
         if state
             .sources

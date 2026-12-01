@@ -26,7 +26,7 @@ use poodle_conformance::{
     cases, digest, Backend, Identity, Probe, Reading, Receipt, Sprite, Status,
 };
 use poodle_gpui_node_backend::{bounds_for, painted_text_for, reset_focus_registry};
-use poodle_node::Node;
+use poodle_node::{ColorValue, LayoutSizing, Node, NodeRole};
 use serde_json::{json, Value};
 
 use headless_driver::HeadlessRoot;
@@ -351,6 +351,53 @@ fn missing_accesskit_label_is_observed_as_null() {
         backend.read("target", Probe::A11y("label")),
         Reading::Observed(Value::Null)
     ));
+}
+
+#[test]
+fn masked_input_paint_and_accesskit_withhold_the_value() {
+    let _deadline = headless_driver::arm_test_deadline();
+    let mut backend = Gpui::new();
+    let value = "s🔑٣";
+    let caret_color = ColorValue(1.0, 1.0, 1.0, 1.0);
+
+    for composite in [false, true] {
+        let mut field = Node::input(value, "Enter password");
+        field.id = Some("target".into());
+        field.style.descriptor.layout.width = LayoutSizing::Fixed(80.0);
+        field.style.descriptor.layout.height = LayoutSizing::Fixed(24.0);
+        field.a11y.role = Some(NodeRole::TextInput);
+        field.a11y.label = Some("Password".into());
+        // The backend must defend this boundary even when a caller sets a value.
+        field.a11y.value_text = Some(value.into());
+        field.masked = true;
+        if composite {
+            let mut child = Node::text(value).with_caret((0, 3), caret_color, caret_color);
+            child.id = Some("painted-value".into());
+            child.masked = true;
+            child.style.descriptor.layout.width = LayoutSizing::Fixed(64.0);
+            child.style.descriptor.layout.height = LayoutSizing::Fixed(16.0);
+            field.children.push(child);
+        }
+        let painted_id = if composite { "painted-value" } else { "target" };
+        let root = Node::container().child(field);
+        backend.mount(&root, [96.0, 72.0]);
+
+        assert_eq!(painted_text_for(painted_id).as_deref(), Some("•••"));
+        let id = backend.a11y_node("target").expect("password in AccessKit");
+        let tree = backend.tree();
+        let (_, node) = tree
+            .nodes
+            .iter()
+            .find(|(node_id, _)| *node_id == id)
+            .unwrap();
+        assert_eq!(node.role(), accesskit::Role::PasswordInput);
+        assert_eq!(node.label(), Some("Password"));
+        assert_eq!(node.value(), None);
+        assert!(tree.nodes.iter().all(|(_, node)| {
+            !node.label().is_some_and(|label| label.contains(value))
+                && !node.value().is_some_and(|text| text.contains(value))
+        }));
+    }
 }
 
 #[test]

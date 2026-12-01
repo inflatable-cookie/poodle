@@ -832,9 +832,9 @@ pub fn keyboard(spec: &KeyboardSpec, ctx: &RenderContext<'_>) -> Node {
     root.a11y.role = Some(NodeRole::Toolbar);
     root.a11y.label = Some(spec.aria_label.clone());
     root.a11y.orientation = Some(if horizontal {
-        "horizontal".into()
+        poodle_node::NodeOrientation::Horizontal
     } else {
-        "vertical".into()
+        poodle_node::NodeOrientation::Vertical
     });
     root.interaction.disabled = !state.enabled;
     root.interaction.focusable = state.enabled;

@@ -24,7 +24,7 @@ use poodle_specs::{ControlSize, Orientation, SliderSpec, SliderVariant};
 
 use crate::color::{edge_hairline, with_alpha};
 use crate::context::RenderContext;
-use crate::presentation::rem_to_px;
+use crate::presentation::{node_orientation, rem_to_px};
 use crate::slider_block::{
     block_hit, block_surface, capsule_height_rem, font_size_rem, fraction_anchor,
     stamp_disabled_roles, stamp_forced_color, visible_thumb,
@@ -60,13 +60,6 @@ fn control_min_height_rem(size: ControlSize) -> f32 {
         ControlSize::Md => 1.5,
         ControlSize::Lg => 1.625,
         ControlSize::Xl => 1.75,
-    }
-}
-
-fn orientation_name(orientation: Orientation) -> &'static str {
-    match orientation {
-        Orientation::Horizontal => "horizontal",
-        Orientation::Vertical => "vertical",
     }
 }
 
@@ -120,7 +113,7 @@ fn bind_slider_control(
     node.a11y.value_min = Some(spec.min);
     node.a11y.value_max = Some(safe_max);
     node.a11y.value_text = spec.value_text.clone();
-    node.a11y.orientation = Some(orientation_name(spec.orientation).to_owned());
+    node.a11y.orientation = Some(node_orientation(spec.orientation));
     if spec.is_disabled {
         node.interaction.disabled = true;
     } else {
@@ -770,7 +763,7 @@ fn paint_slider_block(
     let mut thumb = thumb;
     thumb.id = Some("block-slider-thumb".to_owned());
     let mut hit = block_hit(hit_px, thumb, "value");
-    hit.a11y.orientation = Some(orientation_name(spec.orientation).to_owned());
+    hit.a11y.orientation = Some(node_orientation(spec.orientation));
     // Focus intent (g18.024 round-2 review note): the ring lives on the hit —
     // the focusable 44×44 element — because the node vocabulary resolves ring
     // painting through the ringed node's own focus handle, and the thumb is
@@ -853,7 +846,7 @@ fn paint_slider_block(
         .insert("appearance".to_owned(), "block".to_owned());
     root.roles.insert(
         "orientation".to_owned(),
-        orientation_name(spec.orientation).to_owned(),
+        node_orientation(spec.orientation).as_str().to_owned(),
     );
     root.roles.insert(
         "direction".to_owned(),
@@ -1147,7 +1140,10 @@ mod tests {
         assert_eq!(control.a11y.value_min, Some(0.0));
         assert_eq!(control.a11y.value_max, Some(100.0));
         assert_eq!(control.a11y.value_text.as_deref(), Some("quiet"));
-        assert_eq!(control.a11y.orientation.as_deref(), Some("horizontal"));
+        assert_eq!(
+            control.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Horizontal)
+        );
         assert!(control.interaction.focusable);
         assert_eq!(control.a11y.tab_index, Some(0));
         assert!(!control.interaction.disabled);
@@ -1452,8 +1448,8 @@ mod tests {
             .find(&|n| n.roles.get("part").map(String::as_str) == Some("fallback"))
             .is_none());
         assert_eq!(
-            slider_control(&node).a11y.orientation.as_deref(),
-            Some("vertical")
+            slider_control(&node).a11y.orientation,
+            Some(poodle_node::NodeOrientation::Vertical)
         );
     }
 

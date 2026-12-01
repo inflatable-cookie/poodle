@@ -783,7 +783,8 @@ pub(super) fn apply_listeners(el: Stateful<Div>, node: &Node, id: &str) -> State
         let value_id = input_text::painted_key(node, id);
         let text_change = node.interaction.on_text_change.clone();
         let select_range = node.interaction.on_select_range.clone();
-        let selection_text = node.caret.map(|c| c.selection).and_then(|(a, b)| {
+        let selection_text = node.caret.filter(|_| !node.masked).and_then(|caret| {
+            let (a, b) = caret.selection;
             let NodeKind::Input { value, .. } = &node.kind else {
                 return None;
             };

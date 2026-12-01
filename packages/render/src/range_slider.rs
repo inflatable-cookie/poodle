@@ -19,7 +19,7 @@ use poodle_specs::{ControlSize, Orientation, RangeSliderSpec, SliderVariant};
 
 use crate::color::{edge_hairline, with_alpha};
 use crate::context::RenderContext;
-use crate::presentation::rem_to_px;
+use crate::presentation::{node_orientation, rem_to_px};
 use crate::slider_block::{
     block_grab_with_axis, block_hit, block_hit_inset, block_surface, block_surface_vertical,
     capsule_height_rem, font_size_rem, fraction_anchor, fraction_anchor_vertical,
@@ -181,7 +181,7 @@ pub fn range_slider(
         thumb.a11y.role = Some(NodeRole::Slider);
         thumb.a11y.label = Some(label);
         thumb.a11y.value = Some(value);
-        thumb.a11y.orientation = Some(format!("{:?}", spec.orientation).to_ascii_lowercase());
+        thumb.a11y.orientation = Some(node_orientation(spec.orientation));
         if spec.is_disabled {
             thumb.interaction.disabled = true;
         } else {
@@ -636,7 +636,7 @@ fn range_slider_block(
         hit.a11y.role = Some(NodeRole::Slider);
         hit.a11y.label = Some(name);
         hit.a11y.value = Some(value);
-        hit.a11y.orientation = Some(orientation_name(spec.orientation).to_owned());
+        hit.a11y.orientation = Some(node_orientation(spec.orientation));
         if spec.is_disabled {
             hit.interaction.disabled = true;
             stamp_disabled_roles(&mut hit);
@@ -1227,7 +1227,7 @@ fn range_slider_block(
     el.roles.insert("appearance".to_owned(), "block".to_owned());
     el.roles.insert(
         "orientation".to_owned(),
-        orientation_name(spec.orientation).to_owned(),
+        node_orientation(spec.orientation).as_str().to_owned(),
     );
     el.roles.insert(
         "direction".to_owned(),
@@ -1260,13 +1260,6 @@ fn range_slider_block(
         stamp_disabled_roles(&mut el);
     }
     el
-}
-
-fn orientation_name(orientation: Orientation) -> &'static str {
-    match orientation {
-        Orientation::Horizontal => "horizontal",
-        Orientation::Vertical => "vertical",
-    }
 }
 
 #[cfg(test)]
@@ -1473,12 +1466,15 @@ mod tests {
                 .with_embedded_control(poodle_specs::SliderPolarity::Unipolar)
                 .with_orientation(orientation);
             let node = range_slider(&embedded, &ctx, RangeSliderHandlers::default());
-            let expected = format!("{orientation:?}").to_ascii_lowercase();
+            let expected = match orientation {
+                Orientation::Horizontal => poodle_node::NodeOrientation::Horizontal,
+                Orientation::Vertical => poodle_node::NodeOrientation::Vertical,
+            };
             for id in ["range-slider-lower", "range-slider-upper"] {
                 let thumb = node
                     .find(&|n| n.id.as_deref() == Some(id))
                     .unwrap_or_else(|| panic!("{id} exists"));
-                assert_eq!(thumb.a11y.orientation.as_deref(), Some(expected.as_str()));
+                assert_eq!(thumb.a11y.orientation, Some(expected));
             }
         }
     }
@@ -1642,6 +1638,9 @@ mod tests {
         let lower = node
             .find(&|n| n.id.as_deref() == Some("range-slider-lower"))
             .expect("lower thumb");
-        assert_eq!(lower.a11y.orientation.as_deref(), Some("vertical"));
+        assert_eq!(
+            lower.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Vertical)
+        );
     }
 }

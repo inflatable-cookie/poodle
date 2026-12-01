@@ -26,6 +26,7 @@ use gpui::{App, Bounds, InputHandler, Pixels, Point, UTF16Selection, Window};
 pub(crate) struct NodeInputHandler {
     pub id: String,
     pub value: String,
+    pub masked: bool,
     /// Character indices, as the vocabulary expresses them.
     pub selection: (usize, usize),
     pub insert: Option<Arc<dyn Fn(&str) + Send + Sync>>,
@@ -81,6 +82,9 @@ impl InputHandler for NodeInputHandler {
         _window: &mut Window,
         _cx: &mut App,
     ) -> Option<String> {
+        if self.masked {
+            return None;
+        }
         let len = utf16_len(&self.value);
         let start = range_utf16.start.min(len);
         let end = range_utf16.end.min(len).max(start);

@@ -322,6 +322,8 @@ because the text comes from outside the tree; the shared edit model owns where
 a paste lands. A multi-line paste collapses to one line, as `<input>` does, and
 copying an empty selection leaves the clipboard alone.
 
+Password fields accept paste and suppress clipboard writes from copy and cut.
+
 A focused field registers a platform text input handler, so macOS text services
 (dead keys, IME composition, the character palette, the candidate window) have
 something to talk to.
@@ -336,7 +338,8 @@ makes three encodings in play — characters in the vocabulary, bytes in the tex
 system, UTF-16 at this boundary — and every conversion is confined to one file.
 
 Composition state (the marked range) is backend-owned per field, like the caret
-blink and the undo history.
+blink and the undo history. Password fields accept IME commits and withhold
+the current value from platform text queries.
 
 ### Undo (Rust targets)
 
@@ -623,6 +626,9 @@ The input control reserves inline padding for leading/trailing adornments so tex
 
 ## 10. GPUI Notes
 
+- Password fields show one bullet per character, including while composing.
+  GPUI exposes a password field to assistive technology and withholds its
+  value from accessibility and node diagnostics.
 - expected crate/module surface: `poodle_gpui::primitives::text_input`
 - GPUI implementation must intentionally handle caret movement, selection,
   clipboard shortcuts, IME composition, and text-focused keybinding suppression

@@ -150,12 +150,13 @@ pub fn code_input_with_handlers(
 
     // ── Root container ──
     let mut row = Node::container();
+    row.masked = spec.mask;
     row.style.descriptor.layout.direction = LayoutDirection::Row;
     row.style.descriptor.layout.spacing.gap = gap;
     row.style.descriptor.layout.alignment.cross = CrossAxisAlignment::Center;
     row.a11y.role = Some(NodeRole::TextInput);
     row.a11y.label = Some(accessible_name.clone());
-    if !spec.current_value().is_empty() {
+    if !spec.mask && !spec.current_value().is_empty() {
         row.a11y.value_text = Some(spec.current_value().to_owned());
     }
     row.interaction.disabled = spec.is_disabled;
@@ -405,6 +406,26 @@ mod tests {
     use super::*;
 
     use crate::test_support::test_theme as theme;
+
+    #[test]
+    fn masked_code_paints_bullets_and_withholds_its_accessible_value() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = CodeInputSpec::new().with_length(4).with_value("7294");
+        fn input_row(node: &Node) -> &Node {
+            node.find(&|n| n.a11y.role == Some(NodeRole::TextInput))
+                .expect("accessible input row")
+        }
+        let plain = code_input(&spec, &ctx);
+        assert_eq!(input_row(&plain).a11y.value_text.as_deref(), Some("7294"));
+
+        let node = code_input(&spec.with_mask(true), &ctx);
+        let masked = input_row(&node);
+        assert!(masked.masked);
+        assert_eq!(masked.a11y.value_text, None);
+        assert_eq!(masked.texts(), ["•", "•", "•", "•"]);
+        assert!(!format!("{masked:?} {:?}", masked.a11y).contains("7294"));
+    }
 
     fn typed(spec: &CodeInputSpec, key: &str) -> (Vec<String>, Vec<String>) {
         let changes = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));

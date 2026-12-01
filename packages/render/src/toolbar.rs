@@ -13,8 +13,8 @@ use poodle_specs::{Alignment, Orientation, ToolbarSpec};
 use crate::color::with_alpha;
 use crate::context::RenderContext;
 use crate::presentation::{
-    rem_to_px, toolbar_density_gap_rem, toolbar_density_pad_inline_rem, toolbar_gap_rem,
-    toolbar_pad_block_rem, toolbar_pad_inline_rem,
+    node_orientation, rem_to_px, toolbar_density_gap_rem, toolbar_density_pad_inline_rem,
+    toolbar_gap_rem, toolbar_pad_block_rem, toolbar_pad_inline_rem,
 };
 
 fn collect_focus_targets(
@@ -136,11 +136,7 @@ pub fn toolbar(spec: &ToolbarSpec, ctx: &RenderContext<'_>, children: Vec<Node>)
         el.a11y.label = Some(label.to_string());
     }
     el.a11y.role = Some(NodeRole::Toolbar);
-    el.a11y.orientation = Some(if is_vertical {
-        "vertical".to_owned()
-    } else {
-        "horizontal".to_owned()
-    });
+    el.a11y.orientation = Some(node_orientation(spec.orientation));
     el.a11y.tab_index = Some(0);
     el.interaction.focusable = true;
     let focus_state_on_entry = Arc::clone(&focus_state);

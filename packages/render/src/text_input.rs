@@ -252,6 +252,7 @@ pub fn text_input_with_handlers(
     let icon_color = ctx.theme().resolve_color(spec.icon_color_token());
 
     let current_value = spec.current_value();
+    let masked = spec.input_type == poodle_specs::TextInputType::Password;
     let display_color = if current_value.is_empty() {
         text_secondary
     } else {
@@ -336,6 +337,8 @@ pub fn text_input_with_handlers(
         current_value.to_string()
     };
     let mut value = Node::text(display);
+    // An empty enabled field still needs to mask provisional IME text.
+    value.masked = masked && (!showing_placeholder || !spec.is_disabled);
     // Derived from the field's id, because the backend caches this node's
     // *measured* line under it to answer "which character did I click?".
     value.id = Some(format!("{field_id}-value"));
@@ -545,6 +548,7 @@ pub fn text_input_with_handlers(
     }
 
     let mut root = Node::input(current_value, spec.placeholder.as_deref().unwrap_or(""));
+    root.masked = masked;
     root.id = Some(field_id.clone());
     {
         let s = &mut root.style;
@@ -727,7 +731,7 @@ pub fn text_input_with_handlers(
     } else {
         NodeRole::TextInput
     });
-    if !current_value.is_empty() {
+    if !masked && !current_value.is_empty() {
         root.a11y.value_text = Some(current_value.to_owned());
     }
     root.roles.insert(
@@ -781,6 +785,27 @@ fn affix(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn password_value_is_withheld_from_accessibility_and_node_diagnostics() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let secret = "pāss🔑";
+        let node = text_input(
+            &TextInputSpec::new()
+                .with_id("password")
+                .with_type(poodle_specs::TextInputType::Password)
+                .with_default_value(secret),
+            &ctx,
+            None,
+        );
+        let value = node
+            .find(&|n| n.id.as_deref() == Some("poodle-input-password-value"))
+            .expect("password paint node");
+        assert!(node.masked && value.masked);
+        assert_eq!(node.a11y.value_text, None);
+        assert!(!node.has_text(secret));
+        assert!(!format!("{node:?} {value:?}").contains(secret));
+    }
 
     /// The value is a single text node carrying its caret, not a stack of
     /// text runs and not a nested input. Runs positioned the caret without

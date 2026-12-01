@@ -2691,7 +2691,10 @@ fn a_scrub_reports_change_while_dragging_and_commits_once_at_release() {
             assert_eq!(lower.a11y.role, Some(NodeRole::Slider));
             assert_eq!(lower.a11y.label.as_deref(), Some("Price minimum"));
             assert_eq!(lower.a11y.value, Some(20.0));
-            assert_eq!(lower.a11y.orientation.as_deref(), Some("horizontal"));
+            assert_eq!(
+                lower.a11y.orientation,
+                Some(poodle_node::NodeOrientation::Horizontal)
+            );
             assert_eq!(upper.a11y.role, Some(NodeRole::Slider));
             assert_eq!(upper.a11y.label.as_deref(), Some("Price maximum"));
             assert_eq!(upper.a11y.value, Some(80.0));
@@ -3045,7 +3048,10 @@ fn fader_mounted_parity_through_production_dispatch() {
             LayoutSizing::Fixed(rem_to_px(10.0))
         );
         assert_eq!(disabled_node.a11y.role, Some(NodeRole::Slider));
-        assert_eq!(disabled_node.a11y.orientation.as_deref(), Some("vertical"));
+        assert_eq!(
+            disabled_node.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Vertical)
+        );
         assert_eq!(disabled_node.a11y.value_min, Some(0.0));
         assert_eq!(disabled_node.a11y.value_max, Some(1.0));
     }
@@ -3118,7 +3124,10 @@ fn fader_mounted_parity_through_production_dispatch() {
         driver.draw_frame();
         let control = mounted.lock().unwrap();
         assert_eq!(control.a11y.role, Some(NodeRole::Slider));
-        assert_eq!(control.a11y.orientation.as_deref(), Some("horizontal"));
+        assert_eq!(
+            control.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Horizontal)
+        );
         drop(control);
 
         driver.wait_for_focus_handle(id);
@@ -6400,7 +6409,10 @@ fn tabs_drag_keyboard_and_identity_rebuild_the_host_spec() {
             let list = root
                 .find(&|node| node.a11y.role == Some(NodeRole::TabList))
                 .expect("tablist");
-            assert_eq!(list.a11y.orientation.as_deref(), Some("horizontal"));
+            assert_eq!(
+                list.a11y.orientation,
+                Some(poodle_node::NodeOrientation::Horizontal)
+            );
             assert_eq!(list.a11y.label.as_deref(), Some("Files"));
             assert_eq!(list.id.as_deref(), Some("tabs-list"));
             assert_eq!(list.runtime_id.as_deref(), Some("tabs:mounted:list"));
@@ -6906,7 +6918,10 @@ fn tabs_drag_keyboard_and_identity_rebuild_the_host_spec() {
             let list = root
                 .find(&|n| n.a11y.role == Some(NodeRole::TabList))
                 .expect("vertical tablist");
-            assert_eq!(list.a11y.orientation.as_deref(), Some("vertical"));
+            assert_eq!(
+                list.a11y.orientation,
+                Some(poodle_node::NodeOrientation::Vertical)
+            );
             assert_eq!(
                 list.style.descriptor.layout.direction,
                 LayoutDirection::Column
@@ -7742,7 +7757,10 @@ fn slider_axis_keyboard_and_disabled_rebuild_the_host_spec() {
         assert_eq!(control.a11y.value_min, Some(0.0));
         assert_eq!(control.a11y.value_max, Some(100.0));
         assert_eq!(control.a11y.value_text.as_deref(), Some("95%"));
-        assert_eq!(control.a11y.orientation.as_deref(), Some("horizontal"));
+        assert_eq!(
+            control.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Horizontal)
+        );
         assert!(control.interaction.focusable);
         let ring = control.style.focus_ring.expect("embedded root ring");
         assert!((ring.width - poodle_render::presentation::rem_to_px(0.125)).abs() < 1e-6);
@@ -9585,7 +9603,10 @@ fn first_mounted_parity_toolbar() {
         assert_eq!(node.a11y.label.as_deref(), Some("Formatting"));
         assert!(node.interaction.focusable);
         assert_eq!(node.a11y.tab_index, Some(0));
-        assert_eq!(node.a11y.orientation.as_deref(), Some("horizontal"));
+        assert_eq!(
+            node.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Horizontal)
+        );
         let bold_id = node.children[0]
             .runtime_id
             .as_deref()
@@ -16336,7 +16357,10 @@ fn two_composed_split_views_do_not_share_a_divider_focus_handle() {
         let v_divider = &vertical_node.children[1];
         let v_handle = &v_divider.children[0];
         assert_eq!(v_handle.a11y.role, Some(NodeRole::Splitter));
-        assert_eq!(v_handle.a11y.orientation.as_deref(), Some("vertical"));
+        assert_eq!(
+            v_handle.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Vertical)
+        );
         assert_eq!(v_handle.style.descriptor.cursor, CursorHint::RowResize);
 
         let v_cluster = &v_divider.children[1];
@@ -16498,7 +16522,10 @@ fn two_composed_split_views_do_not_share_a_divider_focus_handle() {
             Some("resize-handle:workspace:left:divider")
         );
         assert_eq!(handle_node.a11y.role, Some(NodeRole::Splitter));
-        assert_eq!(handle_node.a11y.orientation.as_deref(), Some("horizontal"));
+        assert_eq!(
+            handle_node.a11y.orientation,
+            Some(poodle_node::NodeOrientation::Horizontal)
+        );
         assert_eq!(handle_node.a11y.label.as_deref(), Some("Resize"));
         assert!(handle_node.interaction.focusable);
         assert_eq!(handle_node.style.descriptor.cursor, CursorHint::ColResize);
@@ -53413,7 +53440,10 @@ fn first_mounted_parity_separator() {
     // Witness: semantic versus decorative, matching Svelte's split.
     let semantic = poodle_render::separator(&SeparatorSpec::new().with_decorative(false), &ctx);
     assert_eq!(semantic.a11y.role, Some(NodeRole::Splitter));
-    assert_eq!(semantic.a11y.orientation.as_deref(), Some("horizontal"));
+    assert_eq!(
+        semantic.a11y.orientation,
+        Some(poodle_node::NodeOrientation::Horizontal)
+    );
     assert!(
         !semantic.interaction.focusable,
         "a separator is never a focus stop"
@@ -53424,7 +53454,10 @@ fn first_mounted_parity_separator() {
             .with_orientation(SeparatorOrientation::Vertical),
         &ctx,
     );
-    assert_eq!(vertical.a11y.orientation.as_deref(), Some("vertical"));
+    assert_eq!(
+        vertical.a11y.orientation,
+        Some(poodle_node::NodeOrientation::Vertical)
+    );
     let decorative = poodle_render::separator(&SeparatorSpec::new(), &ctx);
     assert_eq!(decorative.a11y.role, None);
     assert_eq!(decorative.a11y.orientation, None);
@@ -56380,7 +56413,10 @@ fn keyboard_pointer_computer_key_and_held_notes_rebuild_the_host_spec() {
     );
     assert_eq!(node.a11y.role, Some(NodeRole::Toolbar));
     assert_eq!(node.a11y.label.as_deref(), Some("Keyboard"));
-    assert_eq!(node.a11y.orientation.as_deref(), Some("horizontal"));
+    assert_eq!(
+        node.a11y.orientation,
+        Some(poodle_node::NodeOrientation::Horizontal)
+    );
     assert_eq!(
         node.style.descriptor.layout.width,
         LayoutSizing::Fixed(rem_to_px(22.0))

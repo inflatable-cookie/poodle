@@ -392,7 +392,7 @@ pub fn rating(spec: &RatingSpec, ctx: &RenderContext<'_>, handlers: RatingHandle
         el.a11y.value_max = Some(item_count as f64);
         el.a11y.value = Some(current.unwrap_or(0.0));
         el.a11y.value_text = Some(rating_value_text(current, item_count));
-        el.a11y.orientation = Some("horizontal".to_owned());
+        el.a11y.orientation = Some(poodle_node::NodeOrientation::Horizontal);
         if spec.is_disabled {
             el.interaction.disabled = true;
             el.interaction.focusable = false;
