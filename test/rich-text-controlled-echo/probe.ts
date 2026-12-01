@@ -177,6 +177,33 @@ async function runFramework(page: Page, framework: string, browserName: string):
       replaced.host.includes("alphaBbeta"),
     `focused=${replaced.focused} offset=${replaced.caretOffset} paragraph=${JSON.stringify(replaced.paragraph)}`,
   );
+
+  // Tab navigates cells; Escape then Tab releases the editor's focus.
+  const surface = page.locator(`${section} .ProseMirror`);
+  const firstCell = surface.getByRole("columnheader", { name: "Name", exact: true });
+  const nextCell = surface.getByRole("columnheader", { name: "Status", exact: true });
+  const containsCaret = (cell: Element) => cell.contains(window.getSelection()?.anchorNode ?? null);
+  await firstCell.click();
+  await settle(page);
+  check(
+    `${browserName} ${framework} starts with the caret in the first table cell`,
+    await firstCell.evaluate(containsCaret),
+  );
+  await page.keyboard.press("Tab");
+  await settle(page);
+  check(
+    `${browserName} ${framework} Tab moves the caret to the next table cell`,
+    (await nextCell.evaluate(containsCaret)) &&
+      (await surface.evaluate((element) => document.activeElement === element)),
+  );
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  check(
+    `${browserName} ${framework} Escape then Tab moves focus outside the editor`,
+    await page.locator(`${section} [data-part="controlled-editor"]`).evaluate(
+      (element) => document.activeElement !== document.body && !element.contains(document.activeElement),
+    ),
+  );
 }
 
 await withFixture(import.meta.url, async (origin) => {

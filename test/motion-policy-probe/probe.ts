@@ -54,31 +54,50 @@ async function runFramework(page: Page, framework: string, browserName: string):
     `h=${closing.clipHeight.toFixed(1)} hidden=${closing.hidden} inert=${closing.inert}`,
   );
 
-  const indicatorBefore = await page.evaluate((sel) => {
-    const host = document.querySelector(sel) as HTMLElement;
-    const indicator = host.querySelector(".poodle-tabs__indicator") as HTMLElement;
-    const box = indicator.getBoundingClientRect();
-    return { width: box.width, left: box.left };
-  }, `${section} [data-case="tabs"]`);
-  check(
-    `${framework} underline indicator paints`,
-    indicatorBefore.width > 8,
-    `w=${indicatorBefore.width.toFixed(1)}`,
-  );
-  await page.evaluate((sel) => {
-    const host = document.querySelector(sel) as HTMLElement;
-    host.style.width = "8rem";
-  }, `${section} [data-case="tabs"]`);
-  await frames(page, 4);
-  const indicatorAfter = await page.evaluate((sel) => {
-    const host = document.querySelector(sel) as HTMLElement;
-    const indicator = host.querySelector(".poodle-tabs__indicator") as HTMLElement;
-    return indicator.getBoundingClientRect().width;
-  }, `${section} [data-case="tabs"]`);
+  const resize = await page.locator(`${section} [data-case="tabs"]`).evaluate(async (host) => {
+    const indicator = host.querySelector(".poodle-tabs__indicator");
+    const selected = host.querySelector('[role="tab"][aria-selected="true"]');
+    if (!(host instanceof HTMLElement) || !indicator || !selected) {
+      throw new Error("missing indicator or selected tab");
+    }
+
+    const widthBefore = indicator.getBoundingClientRect().width;
+    const transitions: string[] = [];
+    const recordTransition = (event: Event) => {
+      if (event instanceof TransitionEvent) transitions.push(event.propertyName);
+    };
+    indicator.addEventListener("transitionrun", recordTransition);
+    try {
+      host.style.width = "8rem";
+      // Give ResizeObserver and the renderer time to commit the new geometry.
+      // transitionrun records even a transition that ends before we measure.
+      for (let frame = 0; frame < 4; frame += 1) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      const indicatorBox = indicator.getBoundingClientRect();
+      const tabBox = selected.getBoundingClientRect();
+      return {
+        widthBefore,
+        widthAfter: indicatorBox.width,
+        leftAfter: indicatorBox.left,
+        tabWidth: tabBox.width,
+        tabLeft: tabBox.left,
+        transitions,
+        activeAnimations: indicator.getAnimations().length,
+      };
+    } finally {
+      indicator.removeEventListener("transitionrun", recordTransition);
+    }
+  });
+  check(`${framework} underline indicator paints`, resize.widthBefore > 8);
   check(
     `${framework} tabs indicator snaps on resize`,
-    Math.abs(indicatorAfter - indicatorBefore.width) > 1,
-    `before=${indicatorBefore.width.toFixed(1)} after=${indicatorAfter.toFixed(1)}`,
+    Math.abs(resize.widthAfter - resize.widthBefore) > 1 &&
+      Math.abs(resize.widthAfter - resize.tabWidth) < 1 &&
+      Math.abs(resize.leftAfter - resize.tabLeft) < 1 &&
+      resize.transitions.length === 0 &&
+      resize.activeAnimations === 0,
+    JSON.stringify(resize),
   );
 
   const liveBefore = await page.evaluate((sel) => {

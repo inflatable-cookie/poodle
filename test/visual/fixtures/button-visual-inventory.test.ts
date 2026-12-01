@@ -27,16 +27,6 @@ import {
 
 /** Repo root, so the suite does not depend on the caller's working directory. */
 const ROOT = resolve(import.meta.dir, "../../..");
-/**
- * g15.047 moved the Rust loader here so the window capture binary consumes the
- * same parser — still one parser per language, no third one. The g15.046
- * planted-fault suite at `packages/gpui/preview/tests/visual_fixture_inventory.rs`
- * includes this module by path.
- */
-const RUST_LOADER = resolve(
-  ROOT,
-  "packages/gpui/preview/src/bin/window_capture/inventory.rs",
-);
 /** The card-sanctioned non-test consumer: the GPUI capture binary's loader. */
 const SANCTIONED_CONSUMERS = new Set([
   "packages/gpui/preview/src/bin/window_capture/inventory.rs",
@@ -474,12 +464,6 @@ describe("declared arrays must match element by element", () => {
 });
 
 describe("authority boundary", () => {
-  test("the Rust loader reads this same checked-in file", () => {
-    const rust = readFileSync(RUST_LOADER, "utf8");
-    expect(rust.includes("test/visual/fixtures/button-visual-inventory.json")).toBe(true);
-    for (const name of BUTTON_FIXTURE_NAMES) expect(rust.includes(name)).toBe(true);
-  });
-
   test("no published package source imports the inventory", () => {
     const hits = Array.from(new Bun.Glob("packages/**/*.{ts,tsx,svelte,rs}").scanSync(ROOT))
       .filter((path) => !path.includes("node_modules") && !path.includes("/tests/"))

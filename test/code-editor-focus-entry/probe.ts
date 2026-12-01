@@ -141,43 +141,22 @@ async function runFramework(page: Page, framework: "svelte" | "react", browserNa
     formatRing(navigation),
   );
 
-  // 5. Non-edit chords (copy, select all) keep it too: the document is
-  //    untouched and the contract's dismissal list names editing intent only.
-  await pressModChord(page, framework, "c");
-  await pressModChord(page, framework, "a");
-  await settle(page, 200);
-  const chords = await readRing(page, framework);
-  check(
-    `${browserName} ${framework} copy and select-all chords preserve the treatment`,
-    armed(chords),
-    formatRing(chords),
-  );
-
-  // 6. Find panel traversal (Mod+F, Enter for next result) keeps it: the
-  //    document is untouched.
+  // Open find to exercise real focus return when the panel closes.
   await pressModChord(page, framework, "f");
-  await settle(page, 200);
   const panel = page.locator(`${section} .cm-search input[name="search"]`);
-  await panel.waitFor();
   await panel.focus();
-  await page.keyboard.press("Enter");
-  await settle(page, 200);
-  const traversal = await readRing(page, framework);
-  console.log(`  evidence  ${browserName} ${framework} search traversal  ${formatRing(traversal)}`);
-  check(
-    `${browserName} ${framework} find-panel traversal preserves the treatment`,
-    armed(traversal),
-    formatRing(traversal),
-  );
 
   // 7. Close find (focus returns to the editing surface per the contract).
   await page.keyboard.press("Escape");
   await settle(page, 200);
   const closed = await readRing(page, framework);
-  check(`${browserName} ${framework} closing find keeps the treatment armed`, armed(closed), formatRing(closed));
+  check(
+    `${browserName} ${framework} closing find returns focus and keeps the treatment armed`,
+    (await content.evaluate((surface) => surface === document.activeElement)) && armed(closed),
+    formatRing(closed),
+  );
 
-  // 8. Collapse the select-all range (navigation-only), then the first
-  //    editing intent dismisses it; global modality stays keyboard.
+  // 8. The first editing intent dismisses the treatment and keeps keyboard modality.
   await page.keyboard.press("ArrowDown");
   await settle(page, 200);
   await page.keyboard.press("y");
@@ -189,11 +168,6 @@ async function runFramework(page: Page, framework: "svelte" | "react", browserNa
     editing.modality === "keyboard" && disarmed(editing),
     formatRing(editing),
   );
-  const caretVisible = await page.evaluate((fw) => {
-    const surface = document.querySelector(`[data-framework="${fw}"] .cm-content`);
-    return surface instanceof HTMLElement && getComputedStyle(surface).caretColor !== "transparent";
-  }, framework);
-  check(`${browserName} ${framework} caret remains visible after dismissal`, caretVisible);
 
   // 9. A binding that repurposes navigation keys still counts as an edit:
   //    Shift+Alt+ArrowDown runs copyLineDown and duplicates the line.

@@ -1,5 +1,4 @@
 /** Real rendered submenu acceptance. Run through test:menu-cascade-geometry.
- * --baseline records the original bottom-edge overflow without requiring the fix.
  * Captures and viewport-coordinate receipts go to a fresh run-scratch directory.
  */
 import type { Locator, Page } from "playwright";
@@ -12,7 +11,6 @@ import { check, failureCount, finish, selectedEngines, withBrowser, withFixture 
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const head = (await Bun.$`git rev-parse HEAD`.cwd(root).text()).trim();
-const baseline = process.argv.includes("--baseline");
 const engines = selectedEngines();
 type Evidence = { output: string; receipts: unknown[] };
 
@@ -44,11 +42,7 @@ async function open(page: Page, origin: string, fw: string, right = false, tall 
   return { menu, parent };
 }
 async function run(page: Page, origin: string, evidence: Evidence): Promise<void> {
-  if (baseline) {
-    const { menu } = await open(page, origin, "svelte");
-    const b = await capture(evidence, page, menu, "baseline-bottom-overflow");
-    check("original flyout exceeds viewport bottom", !!b && b.y + b.height > 420, JSON.stringify(b));
-  } else for (const fw of ["svelte", "react"]) {
+  for (const fw of ["svelte", "react"]) {
     for (const right of [false, true]) {
       const { menu, parent } = await open(page, origin, fw, right);
       const b = await capture(evidence, page, menu, `${fw}-${right ? "flipped-right-edge" : "bottom-edge"}`);
@@ -129,7 +123,7 @@ await withFixture(import.meta.url, async (origin) => {
       });
     } finally {
       const failures = failureCount() - failuresBefore;
-      await writeFile(join(evidence.output, "receipt.json"), JSON.stringify({ head, engine, baseline, receipts: evidence.receipts, failures }, null, 2));
+      await writeFile(join(evidence.output, "receipt.json"), JSON.stringify({ head, engine, receipts: evidence.receipts, failures }, null, 2));
       console.log(`Menu geometry evidence: ${evidence.output}`);
     }
   }

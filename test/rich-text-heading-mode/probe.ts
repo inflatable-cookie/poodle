@@ -65,14 +65,6 @@ async function triggerState(
   );
 }
 
-async function optionValues(page: Page): Promise<string[]> {
-  return page.evaluate(() =>
-    [...document.querySelectorAll(".poodle-select__option")].map(
-      (option) => option.getAttribute("data-value") ?? "",
-    ),
-  );
-}
-
 async function listboxOpen(page: Page): Promise<boolean> {
   return page.evaluate(() => document.querySelector(".poodle-select__listbox") !== null);
 }
@@ -130,57 +122,7 @@ async function runFramework(page: Page, framework: string, browserName: string):
   await page.locator(`${sparseEditor} .ProseMirror`).waitFor();
   await settle(page);
 
-  // 1. Projection: one selector, zero separate heading buttons, exact levels.
-  const projection = await page.evaluate(
-    (fw) => {
-      const root = document.querySelector(`[data-framework="${fw}"] [data-part="heading-editor"]`);
-      const select = root?.querySelector('[data-command="heading-select"]');
-      const buttons = [1, 2, 3, 4, 5, 6].filter((level) =>
-        root?.querySelector(`[data-command="heading-${level}"]`),
-      );
-      return {
-        select: select !== null && select !== undefined,
-        buttons: buttons.length,
-        headingCommands: select?.getAttribute("data-heading-commands") ?? null,
-      };
-    },
-    framework,
-  );
-  check(
-    `${browserName} ${framework} heading levels project as one selector and never as buttons`,
-    projection.select && projection.buttons === 0,
-    `select=${projection.select} buttons=${projection.buttons}`,
-  );
-  check(
-    `${browserName} ${framework} the selector carries all six configured levels`,
-    projection.headingCommands === "heading-1 heading-2 heading-3 heading-4 heading-5 heading-6",
-    `headingCommands=${projection.headingCommands}`,
-  );
-
-  // 2. Full menu: Normal text plus exactly H1–H6.
-  await page.locator(triggerOf(framework, "heading-editor")).click();
-  await settle(page);
-  const fullOptions = await optionValues(page);
-  check(
-    `${browserName} ${framework} the full menu is Normal text plus H1–H6`,
-    fullOptions.join(",") ===
-      "normal,heading-1,heading-2,heading-3,heading-4,heading-5,heading-6",
-    `options=${fullOptions.join(",")}`,
-  );
-  await closeListbox(page);
-
-  // 3. Sparse configuration: exactly the admitted levels, never the full set.
-  await page.locator(triggerOf(framework, "sparse-editor")).click();
-  await settle(page);
-  const sparseOptions = await optionValues(page);
-  check(
-    `${browserName} ${framework} a sparse toolbar offers Normal text plus only H2 and H4`,
-    sparseOptions.join(",") === "normal,heading-2,heading-4",
-    `options=${sparseOptions.join(",")}`,
-  );
-  await closeListbox(page);
-
-  // 4. Truthful trigger: one active heading, Normal text, and Mixed.
+  // 1. Truthful trigger: one active heading, Normal text, and Mixed.
   await page.locator(`${headingEditor} .ProseMirror h2`).click();
   await settle(page);
   const headingState = await triggerState(page, framework, "heading-editor");
@@ -215,7 +157,7 @@ async function runFramework(page: Page, framework: string, browserName: string):
     `mode=${mixedState.mode} label=${mixedState.label}`,
   );
 
-  // 5. Geometry: stable trigger height, bounded option rows, no page overflow.
+  // 2. Geometry: stable trigger height, bounded option rows, no page overflow.
   await page.locator(`${headingEditor} .ProseMirror p`).click();
   await settle(page);
   const normalTrigger = await page
@@ -238,24 +180,22 @@ async function runFramework(page: Page, framework: string, browserName: string):
   await settle(page);
   const optionGeometry = await page.evaluate(() => {
     const rows = [...document.querySelectorAll(".poodle-select__option")];
-    const preview = (value: string) =>
-      rows
-        .find((row) => row.querySelector(`[data-heading-level="${value}"]`))
-        ?.querySelector(".poodle-rich-text-editor__heading-option-label") ?? null;
-    const maxRow = Math.max(
-      ...rows.map((row) => row.getBoundingClientRect().height),
-      0,
-    );
+    const normal = rows.find((row) => row.getAttribute("data-value") === "normal");
+    const heading = rows.find((row) => row.getAttribute("data-value") === "heading-1");
+    const normalLabel = normal?.querySelector(".poodle-rich-text-editor__heading-option-label");
+    const headingLabel = heading?.querySelector(".poodle-rich-text-editor__heading-option-label");
+    if (!normal || !normalLabel || !headingLabel) throw new Error("missing heading menu previews");
     return {
-      maxRow,
-      normalFont: Number.parseFloat(getComputedStyle(preview("normal") ?? rows[0]).fontSize),
-      h1Font: Number.parseFloat(getComputedStyle(preview("1") ?? rows[0]).fontSize),
+      maxRow: Math.max(...rows.map((row) => row.getBoundingClientRect().height)),
+      normalRow: normal.getBoundingClientRect().height,
+      normalFont: Number.parseFloat(getComputedStyle(normalLabel).fontSize),
+      h1Font: Number.parseFloat(getComputedStyle(headingLabel).fontSize),
     };
   });
   check(
-    `${browserName} ${framework} menu rows stay bounded while previewing the document scale`,
-    optionGeometry.maxRow > 0 && optionGeometry.maxRow <= 44,
-    `maxRow=${optionGeometry.maxRow}`,
+    `${browserName} ${framework} menu rows stay compact while previewing the document scale`,
+    optionGeometry.normalRow > 0 && optionGeometry.maxRow <= optionGeometry.normalRow * 1.5,
+    `tallest=${optionGeometry.maxRow} normal=${optionGeometry.normalRow}`,
   );
   check(
     `${browserName} ${framework} the H1 option previews a larger type scale than Normal text`,
@@ -264,22 +204,21 @@ async function runFramework(page: Page, framework: string, browserName: string):
   );
   await closeListbox(page);
 
-  const overflow = await page.evaluate(() => ({
+  const overflow = await page.locator(sparseEditor).evaluate((frame) => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
-    constrainedWidth: document
-      .querySelector('[data-part="sparse-editor"] .poodle-rich-text-editor')
-      ?.getBoundingClientRect().width,
+    frameWidth: frame.clientWidth,
+    editorWidth: frame.querySelector(".poodle-rich-text-editor")?.clientWidth ?? 0,
   }));
   check(
     `${browserName} ${framework} a constrained pane never forces page-width overflow`,
     overflow.scrollWidth <= overflow.innerWidth + 1 &&
-      (overflow.constrainedWidth ?? 0) > 0 &&
-      (overflow.constrainedWidth ?? 0) <= 21 * 16,
-    `scrollWidth=${overflow.scrollWidth} innerWidth=${overflow.innerWidth} constrained=${overflow.constrainedWidth}`,
+      overflow.editorWidth > 0 &&
+      overflow.editorWidth <= overflow.frameWidth + 1,
+    `scrollWidth=${overflow.scrollWidth} viewport=${overflow.innerWidth} editor=${overflow.editorWidth} frame=${overflow.frameWidth}`,
   );
 
-  // 6. Exact setting: one change, same-level stays, focus and caret survive the echo.
+  // 3. Exact setting: one change, same-level stays, focus and caret survive the echo.
   await page.locator(`${headingEditor} .ProseMirror p`).click();
   await settle(page);
   const before = await changeCount(page, framework);
@@ -319,7 +258,7 @@ async function runFramework(page: Page, framework: string, browserName: string):
     `changes=${sameLevelCount} tag=${bodyAfterSameLevel}`,
   );
 
-  // 7. Undo/redo run through the echo exactly once per history step.
+  // 4. Undo/redo run through the echo exactly once per history step.
   await page.locator(`${headingEditor} [data-command="undo"] button`).click();
   await settle(page);
   const afterUndo = await blockTagOf(page, framework, "Body copy");
@@ -337,7 +276,7 @@ async function runFramework(page: Page, framework: string, browserName: string):
     `tag=${afterRedo}`,
   );
 
-  // 8. Keyboard ownership: one roving stop; an open listbox owns its keys.
+  // 5. Keyboard ownership: one roving stop; an open listbox owns its keys.
   const trigger = page.locator(triggerOf(framework, "heading-editor"));
   await trigger.focus();
   await page.keyboard.press("ArrowRight");

@@ -7,6 +7,18 @@
     content: [
       { type: "paragraph", content: [{ type: "text", text: "alpha beta" }] },
       { type: "paragraph", content: [{ type: "text", text: "second block" }] },
+    {
+      type: "table",
+      content: [
+        {
+          type: "tableRow",
+          content: ["Name", "Status"].map((text) => ({
+            type: "tableHeader",
+            content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+          })),
+        },
+      ],
+    },
     ],
   };
 
@@ -18,7 +30,7 @@
   <div class="editor-frame" data-part="controlled-editor">
     <RichTextEditor
       value={document}
-      features={["formatting"]}
+      features={["formatting", "tables"]}
       ariaLabel="Svelte controlled editor"
       onChange={(next) => (document = next)}
     />

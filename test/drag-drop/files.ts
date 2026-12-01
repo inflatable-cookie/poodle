@@ -149,7 +149,7 @@ controller.subscribe(paint);
 paint();
 
 function fileDrag(
-  type: "dragenter" | "dragover" | "dragleave" | "drop",
+  type: "dragenter" | "dragover" | "drop",
   dataTransfer: DataTransfer,
   point: { x: number; y: number },
   element: Element = zoneEl,
@@ -222,15 +222,6 @@ const host = {
     return { prevented: !proceeded, types: [...dataTransfer.types] };
   },
 
-  endNativeDrag(): void {
-    const event = new DragEvent("dragend", { bubbles: true, cancelable: true, composed: true });
-    Object.defineProperty(event, "dataTransfer", {
-      value: new DataTransfer(),
-      configurable: true,
-    });
-    clipEl.dispatchEvent(event);
-  },
-
   reportExport(terminal: DragExportTerminal): void {
     terminalSink?.(terminal);
   },
@@ -255,14 +246,6 @@ const host = {
   dropFiles(files: Array<{ name: string; type: string; bytes: number }>): void {
     const dataTransfer = transferWith(files);
     fileDrag("drop", dataTransfer, zonePoint());
-  },
-
-  /** Leave the element, then leave the window. */
-  leaveOnce(): void {
-    fileDrag("dragleave", transferWith([{ name: "a.wav", type: "audio/wav", bytes: 8 }]), {
-      x: 0,
-      y: 0,
-    });
   },
 
   heldBatches: () => inboundBridge.heldBatches(),

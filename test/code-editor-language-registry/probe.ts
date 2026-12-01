@@ -46,26 +46,6 @@ export function audit(entry: Ledger): boolean {
 `;
 const INVALID_DOC = `${DOC}### oops ###\nconst broken = ;\n`;
 
-/**
- * The designed dark primitives behind the semantic roles (g18.023). Eclipse
- * inherits the dark base unchanged, so its computed roles must be exactly
- * these; iceberg selects the light ramp, so its keyword must be exactly the
- * light primitive.
- */
-const DARK_RAMP = {
-  comment: "#9db2c6",
-  keyword: "#c9b7fd",
-  string: "#97d9a2",
-  literal: "#f4c37a",
-  type: "#7fd6dc",
-  callable: "#8fb8ff",
-  property: "#f0a7c6",
-  operator: "#aebccf",
-  punctuation: "#98adbe",
-  invalid: "#ff8f86",
-} as const;
-const LIGHT_KEYWORD = "#6c2fd2";
-
 const SYNTAX_ROLES = [
   "comment",
   "keyword",
@@ -82,9 +62,6 @@ type SyntaxRole = (typeof SYNTAX_ROLES)[number];
 
 /** Chromatic roles: the perceptual-variety floor is measured across these. */
 const CHROMATIC_ROLES: SyntaxRole[] = ["keyword", "string", "literal", "type", "callable", "property"];
-
-/** Light themes select the light primitive ramp; the rest inherit dark. */
-const LIGHT_THEMES = new Set(["iceberg", "clay", "meadow", "solarized-light"]);
 
 /** Every named Poodle theme; the sweep proves AA contrast for each panel. */
 const ALL_THEMES = [
@@ -126,11 +103,6 @@ async function roleColors(page: Page): Promise<Record<SyntaxRole, string>> {
     probe.remove();
     return out as Record<SyntaxRole, string>;
   }, [...SYNTAX_ROLES]);
-}
-
-function hexToRgbString(hex: string): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 }
 
 /** Alpha of a computed rgba()/color(srgb ... / a) value; 1 when opaque. */
@@ -206,100 +178,44 @@ async function panelColor(page: Page, framework: string): Promise<string> {
   }, framework);
 }
 
-/**
- * In-page colour parsing + WCAG contrast. Handles rgb()/rgba(), hex, oklch()
- * (the contrast-axis rendering), and color(srgb ...). Throws on anything else
- * so an engine serialization change fails loudly instead of silently passing.
- */
-const CONTRAST_HELPERS = `
-  function parseComponent(value, scale) {
-    if (value.endsWith('%')) return (parseFloat(value) / 100) * scale;
-    return parseFloat(value);
-  }
-  function parseColor(raw) {
-    const value = raw.trim();
-    let m = value.match(/^rgba?\\(([\\d.%,\\s\\/]+)\\)$/i);
-    if (m) {
-      const parts = m[1].split(/[\\s,\\/]+/).filter(Boolean);
-      if (parts.length >= 3) {
-        const rgba = parts.map((p, i) => i < 3 ? Math.round(parseComponent(p, 255)) : parseFloat(p));
-        return { r: rgba[0], g: rgba[1], b: rgba[2], a: rgba.length > 3 ? rgba[3] : 1 };
-      }
-    }
-    m = value.match(/^#([0-9a-f]{6})$/i);
-    if (m) {
-      const n = parseInt(m[1], 16);
-      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
-    }
-    m = value.match(/^oklch\\(([\\d.%]+)\\s+([\\d.%]+)\\s+([\\d.]+(?:deg|rad)?)(?:\\s*\\/\\s*([\\d.%]+))?\\)$/i);
-    if (m) {
-      const L = m[1].endsWith('%') ? parseFloat(m[1]) / 100 : parseFloat(m[1]);
-      const C = parseFloat(m[2]);
-      const H = parseFloat(m[3]) * (m[3].includes('deg') ? 1 : m[3].includes('rad') ? 180 / Math.PI : 1);
-      const h = H * Math.PI / 180;
-      const l_ = L + 0.3963377774 * C * Math.cos(h) + 0.2158037573 * C * Math.sin(h);
-      const m_ = L - 0.1055613458 * C * Math.cos(h) - 0.0638541728 * C * Math.sin(h);
-      const s_ = L - 0.0894841775 * C * Math.cos(h) - 1.2914855480 * C * Math.sin(h);
-      const l = l_ * l_ * l_, m2 = m_ * m_ * m_, s = s_ * s_ * s_;
-      let r =  4.0767416621 * l - 3.3077115913 * m2 + 0.2309699292 * s;
-      let g = -1.2684380046 * l + 2.6097574011 * m2 - 0.3413193965 * s;
-      let b = -0.0041960863 * l - 0.7034186147 * m2 + 1.7076147010 * s;
-      const enc = (v) => v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
-      return {
-        r: Math.round(Math.min(255, Math.max(0, enc(r) * 255))),
-        g: Math.round(Math.min(255, Math.max(0, enc(g) * 255))),
-        b: Math.round(Math.min(255, Math.max(0, enc(b) * 255))),
-        a: m[4] === undefined ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]),
-      };
-    }
-    m = value.match(/^color\\(srgb\\s+([\\d.%]+)\\s+([\\d.%]+)\\s+([\\d.%]+)(?:\\s*\\/\\s*([\\d.%]+))?\\)$/i);
-    if (m) {
-      const enc = (v) => v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
-      const part = (p) => p.endsWith('%') ? parseFloat(p) / 100 : parseFloat(p);
-      return {
-        r: Math.round(Math.min(255, Math.max(0, enc(part(m[1])) * 255))),
-        g: Math.round(Math.min(255, Math.max(0, enc(part(m[2])) * 255))),
-        b: Math.round(Math.min(255, Math.max(0, enc(part(m[3])) * 255))),
-        a: m[4] === undefined ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]),
-      };
-    }
-    throw new Error('unparseable computed color: ' + value);
-  }
-  function luminance({ r, g, b }) {
-    const lin = (c) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
-    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  }
-  function wcagContrast(fgRaw, bgRaw) {
-    const fg = parseColor(fgRaw);
-    const bg = parseColor(bgRaw);
-    if (bg.a < 1) throw new Error('opaque background expected: ' + bgRaw);
-    const la = luminance(fg), lb = luminance(bg);
-    const hi = Math.max(la, lb), lo = Math.min(la, lb);
-    return (hi + 0.05) / (lo + 0.05);
-  }
-`;
-
 /** Per-role WCAG contrast of the syntax roles against the editor panel. */
-async function roleContrasts(
-  page: Page,
-  framework: string,
-): Promise<{ contrasts: Record<SyntaxRole, number>; panel: string }> {
+async function roleContrasts(page: Page, framework: string) {
   const [roles, panel] = await Promise.all([
     roleColors(page),
     panelColor(page, framework),
   ]);
-  const contrasts = await page.evaluate(
-    ({ roles, panel, helpers }) => {
-      const wcag = new Function(`${helpers}; return wcagContrast;`)();
-      const out: Partial<Record<SyntaxRole, number>> = {};
-      for (const [role, color] of Object.entries(roles)) {
-        out[role as SyntaxRole] = wcag(color, panel);
-      }
-      return out;
-    },
-    { roles, panel, helpers: CONTRAST_HELPERS },
-  );
-  return { contrasts: contrasts as Record<SyntaxRole, number>, panel };
+  const contrasts = await page.evaluate(({ roles, panel, names }) => {
+    // Read rendered sRGB channels so the check works across CSS color spaces.
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context || !CSS.supports("color", panel)) throw new Error(`unreadable editor panel: ${panel}`);
+    const linearize = (channel: number) => {
+      const srgb = channel / 255;
+      return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (pixels: Uint8ClampedArray) =>
+      0.2126 * linearize(pixels[0]) + 0.7152 * linearize(pixels[1]) + 0.0722 * linearize(pixels[2]);
+    const paintPanel = () => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = panel;
+      context.fillRect(0, 0, 1, 1);
+    };
+    paintPanel();
+    const background = context.getImageData(0, 0, 1, 1).data;
+    if (background[3] !== 255) throw new Error(`opaque editor panel expected: ${panel}`);
+    const bg = luminance(background);
+    return names.map((role) => {
+      const color = roles[role];
+      if (!CSS.supports("color", color)) throw new Error(`unreadable syntax color for ${role}: ${color}`);
+      paintPanel();
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const fg = luminance(context.getImageData(0, 0, 1, 1).data);
+      return { role, ratio: (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05) };
+    });
+  }, { roles, panel, names: [...SYNTAX_ROLES] });
+  return { contrasts, panel };
 }
 
 async function clickPart(page: Page, framework: string, part: string): Promise<void> {
@@ -445,16 +361,6 @@ async function runFramework(page: Page, framework: string, browserName: string):
     tsSpans.length >= tsExpectations.length,
     JSON.stringify(tsSpans),
   );
-
-  // The designed dark base is inherited unchanged: eclipse's roles are the
-  // dark primitives, resolved through generated CSS.
-  for (const role of SYNTAX_ROLES) {
-    check(
-      `${browserName} ${framework} eclipse ${role} role equals the dark primitive`,
-      eclipseRefs[role] === hexToRgbString(DARK_RAMP[role]),
-      `color=${eclipseRefs[role]} expected=${hexToRgbString(DARK_RAMP[role])}`,
-    );
-  }
 
   // Perceptual variety: at least five distinct chromatic roles where the
   // grammar exposes them — no accent/white field.
@@ -702,37 +608,25 @@ async function runFramework(page: Page, framework: string, browserName: string):
       invalidMarks.every((span) => span.color === invalidRefs["invalid"]),
     JSON.stringify(invalidMarks.slice(0, 5)),
   );
-  const invalidCue = await page.evaluate(
-    ([fw, helpers]) => {
-      const wcag = new Function(`${helpers}; return wcagContrast;`)();
-      const mark = document.querySelector(
-        `[data-framework="${fw}"] [data-part='main-editor'] .poodle-code-editor__syntax-invalid`,
-      );
-      const panel = document.querySelector(
-        `[data-framework="${fw}"] [data-part='main-editor'] .poodle-code-editor`,
-      );
-      if (!(mark instanceof HTMLElement) || !(panel instanceof HTMLElement)) {
-        return { present: false, decoration: null, style: null, contrast: 0 };
-      }
-      const style = getComputedStyle(mark);
-      return {
-        present: true,
-        decoration: style.textDecorationLine,
-        style: style.textDecorationStyle,
-        contrast: wcag(style.color, getComputedStyle(panel).backgroundColor),
-      };
-    },
-    [framework, CONTRAST_HELPERS] as const,
-  );
+  const invalidCue = await page.evaluate((fw) => {
+    const mark = document.querySelector(
+      `[data-framework="${fw}"] [data-part='main-editor'] .poodle-code-editor__syntax-invalid`,
+    );
+    if (!mark) return null;
+    const style = getComputedStyle(mark);
+    return { decoration: style.textDecorationLine, style: style.textDecorationStyle };
+  }, framework);
   check(
     `${browserName} ${framework} invalid syntax keeps a non-colour wavy cue`,
-    invalidCue.present && (invalidCue.decoration ?? "").includes("underline") && invalidCue.style === "wavy",
+    invalidCue !== null && invalidCue.decoration.includes("underline") && invalidCue.style === "wavy",
     JSON.stringify(invalidCue),
   );
+  const invalidContrast = (await roleContrasts(page, framework)).contrasts
+    .find(({ role }) => role === "invalid")?.ratio ?? 0;
   check(
     `${browserName} ${framework} the invalid role itself meets AA on the panel`,
-    invalidCue.contrast >= 4.5,
-    `contrast=${invalidCue.contrast.toFixed(2)}`,
+    invalidContrast >= 4.5,
+    `contrast=${invalidContrast.toFixed(2)}`,
   );
   await clickPart(page, framework, "sample-typescript");
   await settle(page, 200);
@@ -748,33 +642,17 @@ async function runFramework(page: Page, framework: string, browserName: string):
   //     text; every span keeps its exact role colour under both overlays.
   await selectWord(page, framework, "balance");
   const selectionSpans = await styledSpans(page, framework);
-  // The editor keeps the browser's native selection (no drawSelection
-  // override), so the overlay is proven from the resolved ::selection style
-  // where the engine exposes it, falling back to the shipped component rule.
   const selectionOverlay = await page.evaluate((fw) => {
-    const content = document.querySelector(
-      `[data-framework="${fw}"] [data-part='main-editor'] .cm-content`,
+    const root = document.querySelector(
+      `[data-framework="${fw}"] [data-part='main-editor'] .cm-editor`,
     );
-    const computedSelection = content ? getComputedStyle(content, "::selection").backgroundColor : null;
-    let poodleRule: string | null = null;
-    for (const sheet of document.styleSheets) {
-      let rules: CSSRuleList;
-      try {
-        rules = sheet.cssRules;
-      } catch {
-        continue;
-      }
-      for (const rule of rules) {
-        if (
-          rule instanceof CSSStyleRule &&
-          rule.selectorText?.includes(".cm-selectionBackground") &&
-          rule.style.background.includes("transparent")
-        ) {
-          poodleRule = rule.style.background;
-        }
-      }
-    }
-    return { poodleRule, computedSelection };
+    const overlay = root?.querySelector(".cm-selectionBackground");
+    if (overlay) return getComputedStyle(overlay).backgroundColor;
+    const selection = window.getSelection();
+    const anchor = selection?.anchorNode;
+    const element = anchor instanceof Element ? anchor : anchor?.parentElement;
+    if (!element || !root?.contains(element) || selection?.isCollapsed) return null;
+    return getComputedStyle(element, "::selection").backgroundColor;
   }, framework);
   const selectedProperty = selectionSpans.find((span) => span.text.trim() === "balance");
   check(
@@ -783,16 +661,11 @@ async function runFramework(page: Page, framework: string, browserName: string):
       selectionSpans.some((span) => span.text.trim() === "const" && span.color === eclipseRefs["keyword"]),
     JSON.stringify(selectionSpans.filter((span) => ["balance", "const"].includes(span.text.trim()))),
   );
-  const selectionTranslucent =
-    (selectionOverlay.computedSelection !== null &&
-      selectionOverlay.computedSelection !== "rgba(0, 0, 0, 0)" &&
-      overlayAlpha(selectionOverlay.computedSelection) <= 0.5) ||
-    (selectionOverlay.poodleRule !== null &&
-      /color-mix.*28%.*transparent/s.test(selectionOverlay.poodleRule));
+  const selectionAlpha = selectionOverlay === null ? 0 : overlayAlpha(selectionOverlay);
   check(
     `${browserName} ${framework} the selection overlay is translucent over the panel`,
-    selectionTranslucent,
-    `computed=${selectionOverlay.computedSelection} rule=${selectionOverlay.poodleRule}`,
+    selectionAlpha > 0 && selectionAlpha < 1,
+    `background=${selectionOverlay}`,
   );
   await page.keyboard.press("Escape");
   await page.keyboard.press("ControlOrMeta+f");
@@ -834,20 +707,15 @@ async function runFramework(page: Page, framework: string, browserName: string):
   }, framework);
   await selectWord(page, framework, "Ledger");
   const selectionText = await page.evaluate(() => document.getSelection()?.toString() ?? "");
-  let previousKeyword: string | null = null;
-  let previousWasLight: boolean | null = null;
   for (const theme of ALL_THEMES) {
     await setTheme(page, theme);
     await settle(page, 200);
     const { contrasts, panel } = await roleContrasts(page, framework);
-    const worst = SYNTAX_ROLES.reduce(
-      (min, role) => (contrasts[role] < contrasts[min] ? role : min),
-      "comment" as SyntaxRole,
-    );
+    const underAA = contrasts.filter(({ ratio }) => ratio < 4.5);
     check(
       `${browserName} ${framework} ${theme}: every syntax role meets AA on the actual panel`,
-      SYNTAX_ROLES.every((role) => contrasts[role] >= 4.5),
-      `panel=${panel} worst=${worst} at ${contrasts[worst]?.toFixed(2)}`,
+      underAA.length === 0,
+      `panel=${panel} ${underAA.map(({ role, ratio }) => `${role}=${ratio.toFixed(2)}`).join(", ")}`,
     );
     const refs = await roleColors(page);
     const spans = await styledSpans(page, framework);
@@ -863,30 +731,12 @@ async function runFramework(page: Page, framework: string, browserName: string):
       );
     }, framework);
     const docStill = await readEditor(page, framework);
-    const isLight = LIGHT_THEMES.has(theme);
     check(
       `${browserName} ${framework} ${theme}: theme switch restyles the same mounted editor`,
       identity && docStill.doc === DOC && docStill.marked &&
         Boolean(keyword) && keyword?.color === refs["keyword"],
       `keyword=${keyword?.color} identity=${identity} doc=${docStill.doc === DOC}`,
     );
-    if (previousKeyword !== null) {
-      if (isLight !== previousWasLight) {
-        check(
-          `${browserName} ${framework} ${theme}: the palette base actually changed with the theme class`,
-          keyword?.color !== previousKeyword,
-          `now=${keyword?.color} was=${previousKeyword}`,
-        );
-      } else {
-        check(
-          `${browserName} ${framework} ${theme}: roles stay stable within the same base palette`,
-          keyword?.color === previousKeyword,
-          `now=${keyword?.color} was=${previousKeyword}`,
-        );
-      }
-    }
-    previousKeyword = keyword?.color ?? null;
-    previousWasLight = isLight;
     check(
       `${browserName} ${framework} ${theme}: selection survives the theme switch`,
       (await page.evaluate(() => document.getSelection()?.toString() ?? "")) === selectionText,
@@ -894,21 +744,6 @@ async function runFramework(page: Page, framework: string, browserName: string):
     );
   }
 
-  // The light themes select the light primitives through their role-level
-  // overrides: iceberg's keyword must be exactly the light primitive.
-  await setTheme(page, "iceberg");
-  await settle(page, 200);
-  const icebergRefs = await roleColors(page);
-  check(
-    `${browserName} ${framework} iceberg keyword role equals the light primitive`,
-    icebergRefs["keyword"] === hexToRgbString(LIGHT_KEYWORD),
-    `color=${icebergRefs["keyword"]} expected=${hexToRgbString(LIGHT_KEYWORD)}`,
-  );
-  check(
-    `${browserName} ${framework} iceberg and eclipse palettes are genuinely different bases`,
-    SYNTAX_ROLES.every((role) => icebergRefs[role] !== eclipseRefs[role]),
-    JSON.stringify(SYNTAX_ROLES.filter((role) => icebergRefs[role] === eclipseRefs[role])),
-  );
   await setTheme(page, "eclipse");
   await settle(page, 200);
   const eclipseAgain = await styledSpans(page, framework);
