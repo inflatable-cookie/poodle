@@ -15,7 +15,7 @@
         "axe-core": "^4.14.1",
         "happy-dom": "21.0.4",
         "knip": "^6.49.0",
-        "lucide-static": "1.57.0",
+        "lucide-static": "1.85.0",
         "marked": "^18.3.0",
         "oxfmt": "^0.81.0",
         "oxlint": "^1.96.0",
@@ -95,7 +95,7 @@
         "@codemirror/lang-json": "6.0.2",
         "@inflatable-cookie/poodle-core": "workspace:*",
         "@inflatable-cookie/poodle-react": "workspace:*",
-        "lucide-static": "1.57.0",
+        "lucide-static": "1.85.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
       },
@@ -156,7 +156,7 @@
         "@codemirror/lang-json": "6.0.2",
         "@inflatable-cookie/poodle-core": "workspace:*",
         "@inflatable-cookie/poodle-svelte": "workspace:*",
-        "lucide-static": "1.57.0",
+        "lucide-static": "1.85.0",
         "svelte": "5.56.8",
       },
       "devDependencies": {
@@ -677,7 +677,7 @@
 
     "locate-character": ["locate-character@3.0.0", "", {}, "sha512-SW13ws7BjaeJ6p7Q6CO2nchbYEc3X3J6WrmTTDto7yMPqVSZTUyY5Tjbid+Ab8gLnATtygYtiDIJGQRRn2ZOiA=="],
 
-    "lucide-static": ["lucide-static@1.57.0", "", {}, "sha512-nuf4YoaKt3Pq9scXVQ71SLr0Q1/UZiTcfBBivFsCVL6biAzPplTikVWXLetBmK3oFEJS6f2L1rzgEsoJN/Ce0Q=="],
+    "lucide-static": ["lucide-static@1.85.0", "", {}, "sha512-xDHdPDFEPWlgdMyA0molkUwcqZQMo5mTO0TTAMa1gymr3VeGs7LMZjwrsIDwP4yUAqYuImaOyN0t1Ek54+HusQ=="],
 
     "lz-string": ["lz-string@1.5.0", "", { "bin": { "lz-string": "bin/bin.js" } }, "sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ=="],
 

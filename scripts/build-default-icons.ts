@@ -221,7 +221,13 @@ const manifest = parseManifestJson(JSON.parse(readFileSync(manifestPath, "utf8")
 const lucidePackageVersion = parseLucideVersion(
   JSON.parse(readFileSync(lucidePackagePath, "utf8")),
 );
-const catalogue = parseCatalogueJson(JSON.parse(readFileSync(cataloguePath, "utf8")));
+const vendoredCatalogue = parseCatalogueJson(
+  JSON.parse(readFileSync(join(import.meta.dir, "lucide-1.57.0-vendored.json"), "utf8")),
+);
+const catalogue = {
+  ...parseCatalogueJson(JSON.parse(readFileSync(cataloguePath, "utf8"))),
+  ...vendoredCatalogue,
+};
 const morphPairManifest = parsePairManifestJson(
   JSON.parse(readFileSync(morphPairManifestPath, "utf8")),
 );
@@ -333,7 +339,7 @@ function renderSvg(name: string): string {
     })
     .join("");
   return [
-    `<!-- @license lucide-static v${manifest.lucideVersion} - ISC -->`,
+    `<!-- @license lucide-static v${vendoredCatalogue[manifest.aliases[name] ?? name] ? "1.57.0" : manifest.lucideVersion} - ISC -->`,
     `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${children}</svg>`,
     "",
   ].join("\n");
