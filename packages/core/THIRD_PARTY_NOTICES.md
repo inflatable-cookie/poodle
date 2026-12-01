@@ -1,8 +1,10 @@
 # Third-Party Notices
 
 The icon data shipped by this package is generated from
-[Lucide Icons 1.57.0](https://github.com/lucide-icons/lucide). It remains
-subject to the following upstream terms.
+[Lucide Icons 1.85.0](https://github.com/lucide-icons/lucide). It remains
+subject to the following upstream terms. The `bold`, `heading`, `music`,
+`circle-alert`, and `triangle-alert` glyphs are vendored from Lucide 1.57.0
+under the ISC License.
 
 ## Lucide Icons
 

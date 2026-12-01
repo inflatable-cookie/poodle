@@ -23,7 +23,7 @@
     "@codemirror/lang-json": "6.0.2",
     "@inflatable-cookie/poodle-react": "workspace:*",
     "@inflatable-cookie/poodle-core": "workspace:*",
-    "lucide-static": "1.57.0",
+    "lucide-static": "1.85.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
