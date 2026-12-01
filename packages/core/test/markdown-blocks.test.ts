@@ -1,17 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { marked } from "marked";
 
-import {
-  blocksFromMarked,
-  markdownPlainText,
-  type MarkedToken,
-  type MdBlock,
-} from "../src/markdown-blocks.ts";
+import { blocksFromMarked, inlineFromMarked, markdownPlainText } from "../src/markdown-blocks.ts";
+import type { MarkedToken, MdBlock, MdInline } from "../src/markdown-blocks.ts";
 
 import fixtures from "../../contracts/headless/vectors/markdown-blocks.json" with { type: "json" };
 
-const parse = (src: string): MdBlock[] =>
-  blocksFromMarked(marked.lexer(src) as unknown as MarkedToken[]);
+const parse = (src: string): Array<MdBlock> => blocksFromMarked([...marked.lexer(src)]);
 
 /**
  * The vector file is the contract between the two parsers. This side proves
@@ -22,9 +17,11 @@ const parse = (src: string): MdBlock[] =>
  * putting the web target out of step with the natives.
  */
 describe("markdown block fixtures", () => {
-  for (const fixture of fixtures as Array<{ name: string; markdown: string; blocks: MdBlock[] }>) {
+  for (const fixture of fixtures) {
     test(fixture.name, () => {
-      expect(parse(fixture.markdown)).toEqual(fixture.blocks);
+      const actual: unknown = parse(fixture.markdown);
+
+      expect(actual).toEqual(fixture.blocks);
     });
   }
 });
@@ -74,6 +71,78 @@ describe("blocksFromMarked", () => {
 
   test("empty input produces no blocks", () => {
     expect(parse("")).toEqual([]);
+  });
+});
+
+/** Containers nested around the deepest branch of a tree. */
+const nesting = (nodes: ReadonlyArray<MdBlock | MdInline>): number =>
+  Math.max(
+    0,
+    ...nodes.map((node) => {
+      switch (node.type) {
+        case "paragraph":
+        case "heading":
+          return nesting(node.children);
+        case "list":
+          return 1 + Math.max(0, ...node.items.map((item) => nesting(item)));
+        case "blockquote":
+        case "strong":
+        case "em":
+        case "del":
+        case "link":
+          return 1 + nesting(node.children);
+        default:
+          return 0;
+      }
+    }),
+  );
+
+/** Wrap `leaf` in `levels` tokens, built in a loop so the fixture cannot overflow. */
+const wrapped = (leaf: MarkedToken, wrap: (inner: MarkedToken) => MarkedToken): MarkedToken => {
+  let token = leaf;
+  for (let level = 0; level < 100_000; level += 1) {
+    token = wrap(token);
+  }
+  return token;
+};
+
+describe("nesting depth", () => {
+  const leaf: MarkedToken = { type: "text", text: "bottom" };
+  const shapes = {
+    blockquote: (inner) => ({ type: "blockquote", tokens: [inner] }),
+    list: (inner) => ({ type: "list", items: [{ type: "list_item", tokens: [inner] }] }),
+    strong: (inner) => ({ type: "strong", tokens: [inner] }),
+    link: (inner) => ({ type: "link", href: "u", tokens: [inner] }),
+    "unknown token": (inner) => ({ type: "mystery", tokens: [inner] }),
+  } satisfies Record<string, (inner: MarkedToken) => MarkedToken>;
+
+  for (const [name, wrap] of Object.entries(shapes)) {
+    test(`${name} nesting is capped without losing content`, () => {
+      const token = wrapped(leaf, wrap);
+      const isBlock = name === "blockquote" || name === "list";
+      const blocks = blocksFromMarked([isBlock ? token : { type: "paragraph", tokens: [token] }]);
+
+      expect(nesting(blocks)).toBe(name === "unknown token" ? 0 : 32);
+      expect(markdownPlainText(blocks)).toBe("bottom");
+    });
+  }
+
+  test("the inline entry point is capped too", () => {
+    const token = wrapped(leaf, (inner) => ({ type: "em", tokens: [inner] }));
+
+    expect(nesting(inlineFromMarked([token]))).toBe(32);
+  });
+});
+
+describe("character references", () => {
+  test("numeric references outside Unicode become the replacement character", () => {
+    expect(parse("[x](/&#0;&#xD800;&#x110000;)")[0]).toMatchObject({
+      children: [{ href: "/\u{fffd}\u{fffd}\u{fffd}" }],
+    });
+  });
+
+  test("a name outside the table stays as written", () => {
+    expect(markdownPlainText(parse("&bogus; &constructor;"))).toBe("&bogus; &constructor;");
   });
 });
 

@@ -113,6 +113,32 @@ Normalisations that exist purely to keep the two in step, and must not be
 - **Contiguous text merges into one node.** The parsers split text on different
   boundaries; unmerged splits are a structural difference even when the rendered
   result is identical.
+- **A fence drops the newline that ends its last line.** Trailing blank lines
+  stay.
+- **Raw HTML stays as written.** A block is one paragraph, trimmed. Inline HTML
+  is text inside its run.
+- **A table is its source text**, lines trimmed. Markup inside cells keeps its
+  structure, and prose directly above joins the same paragraph.
+- **A task marker stays as text** at the start of its item.
+- **Bare URLs and email addresses are text.** `<…>` autolinks are links; an
+  email one gets `mailto:`.
+- **Character references decode** in prose, link destinations and fence info
+  strings, not in code, raw HTML or `<…>` autolinks.
+- **Containers nest 32 deep** (lists, blockquotes, emphasis, strikethrough,
+  links). A deeper one is dropped and its content joins the deepest one kept.
+
+The cap bounds the model walk and every renderer. It does not bound `marked`'s
+own lexer, which recurses before the model sees a token.
+
+Known gaps between the parsers:
+
+- The web decodes numeric references and the HTML 4.01 names plus `&apos;`.
+  Rarer HTML5 names stay literal there and decode natively.
+- Emphasis inside a bare URL is text on the web and emphasis natively.
+- In a table, an unescaped pipe inside a code span, or two trailing spaces on a
+  line, reads differently.
+- An unclosed fence ending a list item keeps its trailing blank lines natively
+  and drops them on the web.
 
 ### Shared Types
 

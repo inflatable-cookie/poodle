@@ -592,5 +592,788 @@
         ]
       }
     ]
+  },
+  {
+    "name": "heading inside a tight list item",
+    "markdown": "- item\n  # heading\n- next",
+    "blocks": [
+      {
+        "type": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "item"
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 1,
+              "children": [
+                {
+                  "type": "text",
+                  "value": "heading"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "next"
+                }
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "raw HTML block inside a tight list item",
+    "markdown": "- item\n  <div>x</div>\n- next",
+    "blocks": [
+      {
+        "type": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "item"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "<div>x</div>"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "next"
+                }
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "raw HTML block stays one paragraph",
+    "markdown": "<div>\n  <p>x &amp; y</p>\n</div>\n\nafter",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "<div>\n  <p>x &amp; y</p>\n</div>"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "after"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "raw HTML block inside a blockquote",
+    "markdown": "> <div>\n> y\n> </div>",
+    "blocks": [
+      {
+        "type": "blockquote",
+        "children": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "value": "<div>\ny\n</div>"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "inline HTML stays inline",
+    "markdown": "a <b>bold</b> <!-- note --> c",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "a <b>bold</b> <!-- note --> c"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "inline HTML opening a tight list item",
+    "markdown": "- <b>x</b> y",
+    "blocks": [
+      {
+        "type": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "<b>x</b> y"
+                }
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "fence keeping one trailing blank line",
+    "markdown": "```\na\n\n```",
+    "blocks": [
+      {
+        "type": "code",
+        "lang": null,
+        "value": "a\n\n"
+      }
+    ]
+  },
+  {
+    "name": "fence holding only one blank line",
+    "markdown": "```\n\n```",
+    "blocks": [
+      {
+        "type": "code",
+        "lang": null,
+        "value": "\n"
+      }
+    ]
+  },
+  {
+    "name": "unclosed fence ending in one newline",
+    "markdown": "```\na\n",
+    "blocks": [
+      {
+        "type": "code",
+        "lang": null,
+        "value": "a"
+      }
+    ]
+  },
+  {
+    "name": "table degrades to its source",
+    "markdown": "| a | b |\n|:--|--:|\n| **x** | `y` &amp; |\n| - |\n\nafter",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "| a | b |\n|:--|--:|\n| "
+          },
+          {
+            "type": "strong",
+            "children": [
+              {
+                "type": "text",
+                "value": "x"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " | "
+          },
+          {
+            "type": "code",
+            "value": "y"
+          },
+          {
+            "type": "text",
+            "value": " & |\n| - |"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "after"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "table with an escaped pipe and no rows",
+    "markdown": "| a \\| b | c |\n|---|---|",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "| a | b | c |\n|---|---|"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "table directly under prose",
+    "markdown": "text\n| a |\n|---|\n| 1 |",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "text\n| a |\n|---|\n| 1 |"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "table inside a list item",
+    "markdown": "- | a |\n  |---|\n  | 1 |",
+    "blocks": [
+      {
+        "type": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "| a |\n|---|\n| 1 |"
+                }
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "task list markers stay as text",
+    "markdown": "- [ ] **open**\n- [x] done\n  - [X] nested",
+    "blocks": [
+      {
+        "type": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "[ ] "
+                },
+                {
+                  "type": "strong",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "open"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "[x] done"
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "start": 1,
+              "items": [
+                [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "[X] nested"
+                      }
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "loose task list markers stay as text",
+    "markdown": "- [ ] one\n\n- [x] two",
+    "blocks": [
+      {
+        "type": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "[ ] one"
+                }
+              ]
+            }
+          ],
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "[x] two"
+                }
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "task marker before block syntax",
+    "markdown": "- [ ] # not a heading",
+    "blocks": [
+      {
+        "type": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "[ ] # not a heading"
+                }
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "character references decode in prose",
+    "markdown": "# &copy; &Alpha;\n\n&amp; &lt;tag&gt; &quot;q&quot; &nbsp;&hellip;&mdash;&rarr; &#65; &#x41; &#38;amp; &bogus; & \\&amp;",
+    "blocks": [
+      {
+        "type": "heading",
+        "level": 1,
+        "children": [
+          {
+            "type": "text",
+            "value": "© Α"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "& <tag> \"q\"  …—→ A A &amp; &bogus; & &amp;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "character references decode in links and fence info",
+    "markdown": "[a &amp; b](https://example.com/?a=1&amp;b=&#50;)\n\n```a&amp;b\n&amp;\n```",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "link",
+            "href": "https://example.com/?a=1&b=2",
+            "children": [
+              {
+                "type": "text",
+                "value": "a & b"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "lang": "a&b",
+        "value": "&amp;"
+      }
+    ]
+  },
+  {
+    "name": "character references stay literal in code and raw HTML",
+    "markdown": "`&amp;` <i title=\"&amp;\">",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "code",
+            "value": "&amp;"
+          },
+          {
+            "type": "text",
+            "value": " <i title=\"&amp;\">"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bare URLs and addresses stay text",
+    "markdown": "see https://example.com/?a=1&amp;b=2, www.example.com and a@example.com",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "see https://example.com/?a=1&b=2, www.example.com and a@example.com"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "angle autolinks stay links",
+    "markdown": "<https://example.com/?a&amp;b> <a@example.com>",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "link",
+            "href": "https://example.com/?a&amp;b",
+            "children": [
+              {
+                "type": "text",
+                "value": "https://example.com/?a&amp;b"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "link",
+            "href": "mailto:a@example.com",
+            "children": [
+              {
+                "type": "text",
+                "value": "a@example.com"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "containers past the depth cap join the deepest one",
+    "markdown": ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> - **deep** and *deeper*\n>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> - [next](u)",
+    "blocks": [
+      {
+        "type": "blockquote",
+        "children": [
+          {
+            "type": "blockquote",
+            "children": [
+              {
+                "type": "blockquote",
+                "children": [
+                  {
+                    "type": "blockquote",
+                    "children": [
+                      {
+                        "type": "blockquote",
+                        "children": [
+                          {
+                            "type": "blockquote",
+                            "children": [
+                              {
+                                "type": "blockquote",
+                                "children": [
+                                  {
+                                    "type": "blockquote",
+                                    "children": [
+                                      {
+                                        "type": "blockquote",
+                                        "children": [
+                                          {
+                                            "type": "blockquote",
+                                            "children": [
+                                              {
+                                                "type": "blockquote",
+                                                "children": [
+                                                  {
+                                                    "type": "blockquote",
+                                                    "children": [
+                                                      {
+                                                        "type": "blockquote",
+                                                        "children": [
+                                                          {
+                                                            "type": "blockquote",
+                                                            "children": [
+                                                              {
+                                                                "type": "blockquote",
+                                                                "children": [
+                                                                  {
+                                                                    "type": "blockquote",
+                                                                    "children": [
+                                                                      {
+                                                                        "type": "blockquote",
+                                                                        "children": [
+                                                                          {
+                                                                            "type": "blockquote",
+                                                                            "children": [
+                                                                              {
+                                                                                "type": "blockquote",
+                                                                                "children": [
+                                                                                  {
+                                                                                    "type": "blockquote",
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "type": "blockquote",
+                                                                                        "children": [
+                                                                                          {
+                                                                                            "type": "blockquote",
+                                                                                            "children": [
+                                                                                              {
+                                                                                                "type": "blockquote",
+                                                                                                "children": [
+                                                                                                  {
+                                                                                                    "type": "blockquote",
+                                                                                                    "children": [
+                                                                                                      {
+                                                                                                        "type": "blockquote",
+                                                                                                        "children": [
+                                                                                                          {
+                                                                                                            "type": "blockquote",
+                                                                                                            "children": [
+                                                                                                              {
+                                                                                                                "type": "blockquote",
+                                                                                                                "children": [
+                                                                                                                  {
+                                                                                                                    "type": "blockquote",
+                                                                                                                    "children": [
+                                                                                                                      {
+                                                                                                                        "type": "blockquote",
+                                                                                                                        "children": [
+                                                                                                                          {
+                                                                                                                            "type": "blockquote",
+                                                                                                                            "children": [
+                                                                                                                              {
+                                                                                                                                "type": "blockquote",
+                                                                                                                                "children": [
+                                                                                                                                  {
+                                                                                                                                    "type": "list",
+                                                                                                                                    "ordered": false,
+                                                                                                                                    "start": 1,
+                                                                                                                                    "items": [
+                                                                                                                                      [
+                                                                                                                                        {
+                                                                                                                                          "type": "paragraph",
+                                                                                                                                          "children": [
+                                                                                                                                            {
+                                                                                                                                              "type": "text",
+                                                                                                                                              "value": "deep and deeper"
+                                                                                                                                            }
+                                                                                                                                          ]
+                                                                                                                                        }
+                                                                                                                                      ],
+                                                                                                                                      [
+                                                                                                                                        {
+                                                                                                                                          "type": "paragraph",
+                                                                                                                                          "children": [
+                                                                                                                                            {
+                                                                                                                                              "type": "text",
+                                                                                                                                              "value": "next"
+                                                                                                                                            }
+                                                                                                                                          ]
+                                                                                                                                        }
+                                                                                                                                      ]
+                                                                                                                                    ]
+                                                                                                                                  }
+                                                                                                                                ]
+                                                                                                                              }
+                                                                                                                            ]
+                                                                                                                          }
+                                                                                                                        ]
+                                                                                                                      }
+                                                                                                                    ]
+                                                                                                                  }
+                                                                                                                ]
+                                                                                                              }
+                                                                                                            ]
+                                                                                                          }
+                                                                                                        ]
+                                                                                                      }
+                                                                                                    ]
+                                                                                                  }
+                                                                                                ]
+                                                                                              }
+                                                                                            ]
+                                                                                          }
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "indented raw HTML block",
+    "markdown": "  <div>a\n  b\n\ntail",
+    "blocks": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "<div>a\n  b"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "type": "text",
+            "value": "tail"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "indented raw HTML block inside a list item",
+    "markdown": "-\n    <div>x</div>",
+    "blocks": [
+      {
+        "type": "list",
+        "ordered": false,
+        "start": 1,
+        "items": [
+          [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "<div>x</div>"
+                }
+              ]
+            }
+          ]
+        ]
+      }
+    ]
   }
 ]

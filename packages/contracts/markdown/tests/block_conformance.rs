@@ -110,3 +110,51 @@ fn unknown_html_degrades_to_text_rather_than_vanishing() {
     assert!(!blocks.is_empty(), "html block dropped entirely");
     assert!(markdown_plain_text(&blocks).contains("hello"));
 }
+
+/// Containers nested around the deepest branch of a tree.
+fn nesting(blocks: &[MdBlock]) -> usize {
+    fn inline(node: &MdInline) -> usize {
+        match node {
+            MdInline::Text(_) | MdInline::Code(_) | MdInline::Break => 0,
+            MdInline::Strong(children)
+            | MdInline::Em(children)
+            | MdInline::Del(children)
+            | MdInline::Link { children, .. } => 1 + children.iter().map(inline).max().unwrap_or(0),
+        }
+    }
+
+    blocks
+        .iter()
+        .map(|block| match block {
+            MdBlock::Paragraph(children) | MdBlock::Heading { children, .. } => {
+                children.iter().map(inline).max().unwrap_or(0)
+            }
+            MdBlock::Code { .. } | MdBlock::Rule => 0,
+            MdBlock::Blockquote(children) => 1 + nesting(children),
+            MdBlock::List { items, .. } => {
+                1 + items.iter().map(|item| nesting(item)).max().unwrap_or(0)
+            }
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+#[test]
+fn deeply_nested_input_is_capped_without_losing_content() {
+    const LEVELS: usize = 50_000;
+    let sources = [
+        format!("{} bottom", ">".repeat(LEVELS)),
+        format!("{}bottom", "- ".repeat(LEVELS)),
+        format!("{}bottom", "> - ".repeat(LEVELS)),
+        format!("{0}bottom{0}", "**".repeat(LEVELS)),
+        format!("{}bottom{}", "*a ".repeat(LEVELS), " a*".repeat(LEVELS)),
+    ];
+
+    for source in sources {
+        let blocks = parse_markdown(&source);
+        let shape = &source[..8];
+
+        assert_eq!(nesting(&blocks), 32, "{shape:?}");
+        assert!(markdown_plain_text(&blocks).contains("bottom"), "{shape:?}");
+    }
+}

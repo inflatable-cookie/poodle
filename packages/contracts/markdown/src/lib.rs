@@ -16,7 +16,7 @@
 //!
 //! Mirror of core `markdown-blocks.ts`.
 
-use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, LinkType, Options, Parser, Tag, TagEnd};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MdInline {
@@ -52,6 +52,12 @@ pub enum MdBlock {
     Rule,
 }
 
+/// How many containers (lists, blockquotes, emphasis, strikethrough, links) may
+/// nest in the model. A deeper container is not emitted; its content joins the
+/// deepest one that is. This bounds the recursion in [`markdown_plain_text`], in
+/// drop glue and in every renderer. Mirrors `MAX_NESTING_DEPTH` in the core.
+const MAX_NESTING_DEPTH: usize = 32;
+
 /// Where the walker is currently appending. Blocks and inlines are collected
 /// separately because a paragraph can close while a list is still open.
 #[derive(Debug)]
@@ -70,6 +76,10 @@ struct Walker {
     code_lang: Vec<Option<String>>,
     heading_level: Vec<u8>,
     link_href: Vec<String>,
+    /// The open HTML block's source, which arrives one line per event.
+    html_block: Option<String>,
+    /// Open containers, counting those past [`MAX_NESTING_DEPTH`].
+    depth: usize,
 }
 
 impl Walker {
@@ -81,6 +91,43 @@ impl Walker {
             code_lang: Vec::new(),
             heading_level: Vec::new(),
             link_href: Vec::new(),
+            html_block: None,
+            depth: 0,
+        }
+    }
+
+    /// Enter a container. `false` means it is too deep to emit.
+    fn descend(&mut self) -> bool {
+        self.depth += 1;
+        self.depth <= MAX_NESTING_DEPTH
+    }
+
+    /// Leave a container. `false` means it was too deep to emit.
+    fn ascend(&mut self) -> bool {
+        let emitted = self.depth <= MAX_NESTING_DEPTH;
+        self.depth = self.depth.saturating_sub(1);
+        emitted
+    }
+
+    fn open_link(&mut self, link_type: LinkType, dest_url: &str) {
+        if self.descend() {
+            // `pulldown-cmark` leaves the scheme off `<a@b.com>`.
+            let href = if link_type == LinkType::Email {
+                format!("mailto:{dest_url}")
+            } else {
+                dest_url.to_string()
+            };
+            self.link_href.push(href);
+            self.open_inlines();
+        }
+    }
+
+    /// Close an inline container, unless it was too deep to open.
+    fn close_span(&mut self, wrap: impl FnOnce(&mut Self, Vec<MdInline>) -> MdInline) {
+        if self.ascend() {
+            let children = self.close_inlines();
+            let span = wrap(self, children);
+            self.push_inline(span);
         }
     }
 
@@ -185,6 +232,7 @@ pub fn parse_markdown(source: &str) -> Vec<MdBlock> {
             Event::Start(tag) => match tag {
                 Tag::Paragraph => walker.open_inlines(),
                 Tag::Heading { level, .. } => {
+                    walker.flush_pending_inlines();
                     walker.heading_level.push(heading_level_number(level));
                     walker.open_inlines();
                 }
@@ -203,21 +251,40 @@ pub fn parse_markdown(source: &str) -> Vec<MdBlock> {
                     walker.code_lang.push(lang.filter(|s| !s.is_empty()));
                     walker.open_inlines();
                 }
+                Tag::HtmlBlock => {
+                    walker.flush_pending_inlines();
+                    walker.html_block = Some(String::new());
+                }
                 Tag::List(start) => {
                     walker.flush_pending_inlines();
-                    walker.lists.push((start.is_some(), start.unwrap_or(1)));
-                    walker.list_items.push(Vec::new());
+                    if walker.descend() {
+                        walker.lists.push((start.is_some(), start.unwrap_or(1)));
+                        walker.list_items.push(Vec::new());
+                    }
                 }
-                Tag::Item => walker.open_blocks(),
+                Tag::Item => {
+                    // An item of a flattened list still ends the run before it.
+                    walker.flush_pending_inlines();
+                    if walker.depth <= MAX_NESTING_DEPTH {
+                        walker.open_blocks();
+                    }
+                }
                 Tag::BlockQuote(_) => {
                     walker.flush_pending_inlines();
-                    walker.open_blocks();
+                    if walker.descend() {
+                        walker.open_blocks();
+                    }
                 }
-                Tag::Strong | Tag::Emphasis | Tag::Strikethrough => walker.open_inlines(),
-                Tag::Link { dest_url, .. } => {
-                    walker.link_href.push(dest_url.to_string());
-                    walker.open_inlines();
+                Tag::Strong | Tag::Emphasis | Tag::Strikethrough => {
+                    if walker.descend() {
+                        walker.open_inlines();
+                    }
                 }
+                Tag::Link {
+                    link_type,
+                    dest_url,
+                    ..
+                } => walker.open_link(link_type, &dest_url),
                 _ => {}
             },
             Event::End(tag) => match tag {
@@ -238,13 +305,23 @@ pub fn parse_markdown(source: &str) -> Vec<MdBlock> {
                             value.push_str(&text);
                         }
                     }
-                    // `marked` reports fence content without its trailing
-                    // newline; `pulldown-cmark` keeps it.
-                    while value.ends_with('\n') {
+                    // `marked` drops the newline that ends the last line, but
+                    // keeps trailing blank lines; `pulldown-cmark` keeps all.
+                    if value.len() > 1 && value.ends_with('\n') && !value.ends_with("\n\n") {
                         value.pop();
                     }
                     let lang = walker.code_lang.pop().flatten();
                     walker.push_block(MdBlock::Code { lang, value });
+                }
+                TagEnd::HtmlBlock => {
+                    // Raw HTML is shown as written, as one paragraph per block.
+                    let html = walker.html_block.take().unwrap_or_default();
+                    let trimmed = html.trim();
+                    if !trimmed.is_empty() {
+                        walker.push_block(MdBlock::Paragraph(vec![MdInline::Text(
+                            trimmed.to_string(),
+                        )]));
+                    }
                 }
                 TagEnd::Item => {
                     // A tight list emits no paragraph events, so item content
@@ -258,44 +335,45 @@ pub fn parse_markdown(source: &str) -> Vec<MdBlock> {
                     // on the stack, and the enclosing list then files itself
                     // into the orphan instead of the document.
                     walker.flush_pending_inlines();
-                    let blocks = walker.close_blocks();
-                    if let Some(items) = walker.list_items.last_mut() {
-                        items.push(blocks);
+                    if walker.depth <= MAX_NESTING_DEPTH {
+                        let blocks = walker.close_blocks();
+                        if let Some(items) = walker.list_items.last_mut() {
+                            items.push(blocks);
+                        }
                     }
                 }
                 TagEnd::List(_) => {
-                    let items = walker.list_items.pop().unwrap_or_default();
-                    let (ordered, start) = walker.lists.pop().unwrap_or((false, 1));
-                    walker.push_block(MdBlock::List {
-                        ordered,
-                        start,
-                        items,
-                    });
+                    if walker.ascend() {
+                        let items = walker.list_items.pop().unwrap_or_default();
+                        let (ordered, start) = walker.lists.pop().unwrap_or((false, 1));
+                        walker.push_block(MdBlock::List {
+                            ordered,
+                            start,
+                            items,
+                        });
+                    }
                 }
                 TagEnd::BlockQuote(_) => {
-                    let blocks = walker.close_blocks();
-                    walker.push_block(MdBlock::Blockquote(blocks));
+                    walker.flush_pending_inlines();
+                    if walker.ascend() {
+                        let blocks = walker.close_blocks();
+                        walker.push_block(MdBlock::Blockquote(blocks));
+                    }
                 }
-                TagEnd::Strong => {
-                    let children = walker.close_inlines();
-                    walker.push_inline(MdInline::Strong(children));
-                }
-                TagEnd::Emphasis => {
-                    let children = walker.close_inlines();
-                    walker.push_inline(MdInline::Em(children));
-                }
-                TagEnd::Strikethrough => {
-                    let children = walker.close_inlines();
-                    walker.push_inline(MdInline::Del(children));
-                }
-                TagEnd::Link => {
-                    let children = walker.close_inlines();
-                    let href = walker.link_href.pop().unwrap_or_default();
-                    walker.push_inline(MdInline::Link { href, children });
-                }
+                TagEnd::Strong => walker.close_span(|_, children| MdInline::Strong(children)),
+                TagEnd::Emphasis => walker.close_span(|_, children| MdInline::Em(children)),
+                TagEnd::Strikethrough => walker.close_span(|_, children| MdInline::Del(children)),
+                TagEnd::Link => walker.close_span(|walker, children| MdInline::Link {
+                    href: walker.link_href.pop().unwrap_or_default(),
+                    children,
+                }),
                 _ => {}
             },
-            Event::Text(text) => walker.push_inline(MdInline::Text(text.to_string())),
+            // An HTML block's indentation arrives as text inside the block.
+            Event::Text(text) => match walker.html_block.as_mut() {
+                Some(buffer) => buffer.push_str(&text),
+                None => walker.push_inline(MdInline::Text(text.to_string())),
+            },
             Event::Code(code) => walker.push_inline(MdInline::Code(code.to_string())),
             // A soft break is a source line wrap, which `marked` keeps as a
             // newline inside the text rather than as a node.
@@ -305,19 +383,16 @@ pub fn parse_markdown(source: &str) -> Vec<MdBlock> {
                 walker.flush_pending_inlines();
                 walker.push_block(MdBlock::Rule);
             }
-            Event::Html(html) | Event::InlineHtml(html) => {
-                // Degrade to text rather than dropping it. An agent explaining
-                // HTML must not have the explanation disappear because the
-                // parser classified part of it as raw HTML.
-                let trimmed = html.trim().to_string();
-                if !trimmed.is_empty() {
-                    if matches!(walker.stack.last(), Some(Frame::Inlines(_))) {
-                        walker.push_inline(MdInline::Text(trimmed));
-                    } else {
-                        walker.push_block(MdBlock::Paragraph(vec![MdInline::Text(trimmed)]));
-                    }
+            // Block HTML, which only arrives between the block's start and end.
+            Event::Html(html) => {
+                if let Some(buffer) = walker.html_block.as_mut() {
+                    buffer.push_str(&html);
                 }
             }
+            // Degrade to text rather than dropping it. An agent explaining
+            // HTML must not have the explanation disappear because the parser
+            // classified part of it as raw HTML.
+            Event::InlineHtml(html) => walker.push_inline(MdInline::Text(html.to_string())),
             _ => {}
         }
     }
