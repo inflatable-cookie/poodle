@@ -7,6 +7,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { expand } from "../../test/browser-probe/run-all";
+
 import {
   collectUnits,
   parseTaskGraph,
@@ -74,6 +76,13 @@ describe("validation board repository inventory", () => {
     expect(native?.command.trimEnd()).toEndWith("--test headless_regressions");
   });
 
+  test("browser probe inventory expands both engines", () => {
+    const selectors = expand(nodes, "probes:browser:members");
+    expect(selectors).toContain("test:drag-drop-browser-chromium");
+    expect(selectors).toContain("test:drag-drop-browser-webkit");
+    expect(selectors).not.toContain("test:drag-drop-browser");
+  });
+
   test("the named specimen hang carries an explicit bound", () => {
     expect(policy.tasks["probe:gpui-specimens"]).toBeLessThanOrEqual(5 * 60 * 1000);
     expect(policy.boardTimeoutMs).toBeLessThanOrEqual(15 * 60 * 1000);
@@ -135,6 +144,20 @@ leaf = "echo leaf"
 `);
     const { units } = collectUnits(nodes, "board", "/repo", bounds());
     expect(units.map((unit) => unit.command)).toEqual(["echo leaf", "echo inline"]);
+  });
+
+  test("expands browser probe lists with metadata into every leaf", () => {
+    const nodes = parseTaskGraph(`
+[tasks]
+first = "echo first"
+second = "echo second"
+"group".visibility = "internal"
+"group".run = [{ task = "first" }, { task = "second" }]
+board = [{ task = "group" }]
+`);
+    expect(expand(nodes, "board")).toEqual(["first", "second"]);
+    expect(() => expand(parseTaskGraph('[tasks]\nboard = [{ run = "true" }]'), "board"))
+      .toThrow("every member must be a task reference");
   });
 
   test("deduplicates transitive repeats and keeps first-occurrence order", () => {

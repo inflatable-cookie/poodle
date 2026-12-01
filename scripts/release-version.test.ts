@@ -15,6 +15,7 @@ import {
   updateSmokeLockText,
 } from "./release-versioning";
 import { bumpLockstepVersion } from "./release-version";
+import { parseTaskGraph } from "./validation/run-board";
 import { packagesSectionUnchanged, workspaceLockDrift } from "./workspace-lock";
 import releaseManifest from "../packages/release-manifest.json";
 
@@ -282,11 +283,18 @@ describe("lockstep release version bump", () => {
 
   test("release:bump restamps codegen outputs and census updates accept evidence arguments", () => {
     const tasks = readFileSync(new URL("../tasks/effigy.tasks.toml", import.meta.url), "utf8");
-    const bump = /"release:bump"\s*=\s*\[([\s\S]*?)\n\]/.exec(tasks)?.[1] ?? "";
-    expect(bump).toContain("bun scripts/release-version.ts {args}");
-    expect(bump).toContain('{ task = "ir:build" }');
-    expect(bump).toContain('{ task = "catalogue:build" }');
-    expect(tasks).toContain('"update:gpui-census" = "bun scripts/gpui-functionality-census.ts {args}"');
+    const nodes = parseTaskGraph(tasks);
+    const bump = nodes.get("release:bump");
+    expect(bump?.kind).toBe("composite");
+    if (bump?.kind !== "composite") throw new Error("release:bump must be composite");
+    expect(bump.steps).toEqual([
+      { kind: "run", command: "bun scripts/release-version.ts {args}", env: {} },
+      { kind: "task", task: "ir:build" },
+      { kind: "task", task: "catalogue:build" },
+    ]);
+    expect(nodes.get("update:gpui-census")).toMatchObject({
+      kind: "command", command: "bun scripts/gpui-functionality-census.ts {args}",
+    });
   });
 
   test("updates each JS and Rust version source and only the lockfile version slices", () => {
