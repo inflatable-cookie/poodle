@@ -63,11 +63,22 @@ pub struct LicenceSeat {
 
 /// The exact structural credential emitted on activation. Contents are never
 /// logged, rendered back, or placed in attributes.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Eq, PartialEq)]
 pub enum LicenceCredential {
     Key { key: String },
     AccountToken { token: String },
     LicenceFile { contents_base64: String },
+}
+
+impl std::fmt::Debug for LicenceCredential {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (variant, field) = match self {
+            Self::Key { .. } => ("Key", "key"),
+            Self::AccountToken { .. } => ("AccountToken", "token"),
+            Self::LicenceFile { .. } => ("LicenceFile", "contents_base64"),
+        };
+        f.debug_struct(variant).field(field, &"[REDACTED]").finish()
+    }
 }
 
 // ── Injected host behaviour ──────────────────────────────────────────────
@@ -79,10 +90,23 @@ pub enum LicenceKeyProblem {
     CheckFailed,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Eq, PartialEq)]
 pub enum LicenceKeyResult {
     Ok { key: String, grouped: String },
     Err(LicenceKeyProblem),
+}
+
+impl std::fmt::Debug for LicenceKeyResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Ok { .. } => f
+                .debug_struct("Ok")
+                .field("key", &"[REDACTED]")
+                .field("grouped", &"[REDACTED]")
+                .finish(),
+            Self::Err(problem) => f.debug_tuple("Err").field(problem).finish(),
+        }
+    }
 }
 
 /// The host's key parser. Poodle neither imports nor reimplements it.
@@ -173,7 +197,7 @@ pub struct LicenceStatusInput {
 
 /// Convert one authority timestamp at the shared view boundary.
 pub fn licence_timestamp_milliseconds(timestamp_seconds: i64) -> i64 {
-    timestamp_seconds * 1_000
+    timestamp_seconds.saturating_mul(1_000)
 }
 
 pub fn licence_status_view(input: LicenceStatusInput) -> LicenceStatusView {
@@ -612,11 +636,45 @@ mod tests {
     }
 
     #[test]
+    fn credential_debug_redacts_secrets_through_submit_resolution() {
+        let credentials = [
+            LicenceCredential::Key {
+                key: "secret-key".into(),
+            },
+            LicenceCredential::AccountToken {
+                token: "secret-token".into(),
+            },
+            LicenceCredential::LicenceFile {
+                contents_base64: "secret-file".into(),
+            },
+        ];
+        for credential in credentials {
+            let debug = format!("{credential:?}");
+            assert!(debug.contains("[REDACTED]"));
+            assert!(!debug.contains("secret-"));
+            let resolution = LicenceSubmitResolution::Emit {
+                credential,
+                label: None,
+            };
+            assert!(!format!("{resolution:?}").contains("secret-"));
+        }
+        let result = LicenceKeyResult::Ok {
+            key: "secret-key".into(),
+            grouped: "secret-grouped".into(),
+        };
+        let debug = format!("{result:?}");
+        assert!(debug.contains("[REDACTED]"));
+        assert!(!debug.contains("secret-"));
+    }
+
+    #[test]
     fn timestamp_conversion_is_authority_seconds_to_ms() {
         assert_eq!(
             licence_timestamp_milliseconds(1_800_000_000),
             1_800_000_000_000
         );
+        assert_eq!(licence_timestamp_milliseconds(i64::MAX), i64::MAX);
+        assert_eq!(licence_timestamp_milliseconds(i64::MIN), i64::MIN);
     }
 
     #[test]

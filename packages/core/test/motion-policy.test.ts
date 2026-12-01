@@ -15,11 +15,10 @@ import {
   sampleMotion,
   setMotionTracePolicy,
   unmountMotion,
-  type MotionIntent,
-  type MotionProperty,
 } from "../src/motion-policy.ts";
+import type { MotionIntent, MotionProperty } from "../src/motion-policy.ts";
 
-function oneShot(target: string, properties: MotionProperty[]): MotionIntent {
+function oneShot(target: string, properties: Array<MotionProperty>): MotionIntent {
   return {
     owner: "owner-a",
     role: MOTION_ROLE.disclosureHeight,
@@ -141,14 +140,35 @@ describe("motion policy laws", () => {
     expect(trace.clocks[0]?.target).toBe("c");
   });
 
+  test("a non-reversible intent retargets a reversible clock", () => {
+    const trace = createMotionTrace("full");
+    activateMotion(trace, oneShot("open", ["height"]));
+    const next = activateMotion(trace, { ...oneShot("closed", ["height"]), reversible: false });
+    expect(next.interruption).toBe("retarget");
+    expect(next.schedule).toBe(true);
+    expect(liveClockCount(trace)).toBe(1);
+    expect(trace.clocks[0]?.target).toBe("closed");
+    const later = activateMotion(trace, oneShot("open", ["height"]));
+    expect(later.interruption).toBe("retarget");
+    expect(liveClockCount(trace)).toBe(1);
+  });
+
   test("reduced keeps only allowed opacity and drops layout", () => {
-    expect(filterMotionProperties("reduced", ["height", "rotate"], { loop: false, reducedOpacity: false })).toEqual(
-      [],
-    );
     expect(
-      filterMotionProperties("reduced", ["opacity", "translateY"], { loop: false, reducedOpacity: true }),
+      filterMotionProperties("reduced", ["height", "rotate"], {
+        loop: false,
+        reducedOpacity: false,
+      }),
+    ).toEqual([]);
+    expect(
+      filterMotionProperties("reduced", ["opacity", "translateY"], {
+        loop: false,
+        reducedOpacity: true,
+      }),
     ).toEqual(["opacity"]);
-    expect(filterMotionProperties("reduced", ["opacity"], { loop: true, reducedOpacity: true })).toEqual([]);
+    expect(
+      filterMotionProperties("reduced", ["opacity"], { loop: true, reducedOpacity: true }),
+    ).toEqual([]);
   });
 
   test("tightening full to reduced to frozen is honest", () => {

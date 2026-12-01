@@ -270,10 +270,13 @@ export function activateMotion(trace: MotionTrace, intent: MotionIntent): Motion
     };
   }
 
-  if (existing && !existing.reversible) {
+  if (existing) {
     existing.target = intent.target;
     existing.progress = 0;
     existing.properties = properties;
+    existing.reversible = false;
+    existing.loop = intent.loop === true;
+    existing.reducedOpacity = reducedOpacity;
     const schedule = shouldSchedule(trace.policy, { ...intent, initial: false }, properties);
     if (!schedule) {
       removeClock(trace, key);
