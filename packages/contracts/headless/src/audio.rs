@@ -40,17 +40,38 @@ impl Default for AudioValueLaw {
 pub fn clamp_value(value: f64, min: f64, max: f64) -> f64 {
     if max <= min {
         min
+    } else if min.is_nan() || max.is_nan() {
+        f64::NAN
     } else {
         value.clamp(min, max)
     }
 }
 
+fn decimal_places(value: f64) -> usize {
+    value
+        .to_string()
+        .split_once('.')
+        .map_or(0, |(_, fraction)| fraction.len())
+}
+
+fn round_ties_up(value: f64) -> f64 {
+    if value.fract() == -0.5 {
+        value.ceil()
+    } else {
+        value.round()
+    }
+}
+
 pub fn snap_value(value: f64, min: f64, step: f64) -> f64 {
     if !step.is_finite() || step <= 0.0 {
-        value
-    } else {
-        min + ((value - min) / step).round() * step
+        return value;
     }
+    let snapped = min + round_ties_up((value - min) / step) * step;
+    if !snapped.is_finite() {
+        return snapped;
+    }
+    let precision = decimal_places(min).max(decimal_places(step));
+    format!("{snapped:.precision$}").parse().unwrap_or(snapped)
 }
 
 pub fn constrain_value(value: f64, min: f64, max: f64, law: AudioValueLaw) -> f64 {
@@ -85,6 +106,9 @@ fn valid_law(law: ContinuousAudioValueLaw, min: f64, max: f64) -> bool {
 }
 
 pub fn normalize_value(value: f64, min: f64, max: f64, law: AudioValueLaw) -> f64 {
+    if min.is_nan() || max.is_nan() {
+        return f64::NAN;
+    }
     if max <= min {
         return 0.0;
     }
@@ -107,6 +131,9 @@ pub fn normalize_value(value: f64, min: f64, max: f64, law: AudioValueLaw) -> f6
 }
 
 pub fn denormalize_value(norm: f64, min: f64, max: f64, law: AudioValueLaw) -> f64 {
+    if min.is_nan() || max.is_nan() {
+        return f64::NAN;
+    }
     if max <= min {
         return min;
     }
@@ -327,6 +354,8 @@ impl Default for DragNumberContext {
     fn default() -> Self {
         Self {
             base: AudioValueContext {
+                min: -9_007_199_254_740_991.0,
+                max: 9_007_199_254_740_991.0,
                 keyboard_step: 1.0,
                 ..AudioValueContext::default()
             },
@@ -798,19 +827,47 @@ impl Default for AudioValueFormat {
 }
 
 fn fixed(value: f64, decimals: usize) -> String {
-    let mut text = format!("{value:.digits$}", digits = decimals.min(12));
-    if text.contains('.') {
-        while text.ends_with('0') {
-            text.pop();
-        }
-        if text.ends_with('.') {
-            text.pop();
-        }
+    if value.is_nan() {
+        return "NaN".into();
     }
-    if text == "-0" {
-        "0".into()
+    if value.is_infinite() {
+        return if value.is_sign_negative() {
+            "-Infinity"
+        } else {
+            "Infinity"
+        }
+        .into();
+    }
+    if value.abs() >= 1e21 {
+        return format!("{value:e}").replace('e', "e+");
+    }
+
+    let decimals = decimals.min(12) as u32;
+    let bits = value.abs().to_bits();
+    let significand = (bits & ((1 << 52) - 1)) | (1 << 52);
+    // Scale the binary significand exactly so multiplication cannot turn a
+    // near tie (such as 2.55 at one decimal place) into a halfway value.
+    let scaled = u128::from(significand) * 5_u128.pow(decimals);
+    let exponent = (bits >> 52) as i32 - 1075 + decimals as i32;
+    let rounded = if exponent >= 0 {
+        scaled << exponent
     } else {
-        text
+        let shift = exponent.unsigned_abs();
+        if shift >= u128::BITS {
+            0
+        } else {
+            (scaled + (1_u128 << (shift - 1))) >> shift
+        }
+    };
+    let sign = if value < 0.0 { "-" } else { "" };
+    let scale = 10_u128.pow(decimals);
+    let whole = rounded / scale;
+    let fraction = rounded % scale;
+    if fraction == 0 {
+        format!("{sign}{whole}")
+    } else {
+        let fraction = format!("{fraction:0width$}", width = decimals as usize);
+        format!("{sign}{whole}.{}", fraction.trim_end_matches('0'))
     }
 }
 
@@ -833,12 +890,14 @@ pub fn format_value(value: f64, format: AudioValueFormat) -> String {
             const NAMES: [&str; 12] = [
                 "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B",
             ];
-            let midi = value.round() as i32;
-            format!(
-                "{}{}",
-                NAMES[midi.rem_euclid(12) as usize],
-                midi.div_euclid(12) - 1
-            )
+            let midi = round_ties_up(value);
+            let octave = fixed((midi / 12.0).floor() - 1.0, 0);
+            let name = if midi.is_finite() {
+                NAMES[midi.rem_euclid(12.0) as usize]
+            } else {
+                "undefined"
+            };
+            format!("{name}{octave}")
         }
         AudioValueFormat::Semitones { decimals } => format!(
             "{}{} st",
@@ -848,18 +907,34 @@ pub fn format_value(value: f64, format: AudioValueFormat) -> String {
     }
 }
 
-fn parse_number(text: &str) -> Option<f64> {
-    text.trim()
-        .replace(',', ".")
-        .split_whitespace()
-        .next()?
-        .trim_end_matches(|c: char| c == '%' || c == ':')
-        .parse()
-        .ok()
+fn parse_number(text: &str) -> Option<(f64, &str)> {
+    let text = text.trim_start();
+    let integer = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let mut rest = integer.trim_start_matches(|c: char| c.is_ascii_digit());
+    if let Some(fraction) = rest.strip_prefix(['.', ',']) {
+        rest = fraction.trim_start_matches(|c: char| c.is_ascii_digit());
+    }
+    if let Some(exponent) = rest.strip_prefix(['e', 'E']) {
+        let digits = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+        let suffix = digits.trim_start_matches(|c: char| c.is_ascii_digit());
+        if suffix.len() < digits.len() {
+            rest = suffix;
+        }
+    }
+    let prefix = &text[..text.len() - rest.len()];
+    let value = if prefix.contains(',') {
+        prefix.replace(',', ".").parse::<f64>().ok()?
+    } else {
+        prefix.parse::<f64>().ok()?
+    };
+    value.is_finite().then_some((value, rest.trim()))
 }
 
 pub fn parse_value(text: &str, format: AudioValueFormat) -> Option<f64> {
     if format == AudioValueFormat::Note {
+        if let Some((value, _)) = parse_number(text) {
+            return Some(value);
+        }
         let value = text.trim();
         let split = value
             .char_indices()
@@ -875,7 +950,7 @@ pub fn parse_value(text: &str, format: AudioValueFormat) -> Option<f64> {
             'G' => 7,
             'A' => 9,
             'B' => 11,
-            _ => return parse_number(text),
+            _ => return None,
         };
         let accidental = match chars.next() {
             Some('#' | '♯') => 1,
@@ -883,26 +958,28 @@ pub fn parse_value(text: &str, format: AudioValueFormat) -> Option<f64> {
             None => 0,
             _ => return None,
         };
-        if chars.next().is_some() {
+        let digits = octave.strip_prefix('-').unwrap_or(octave);
+        if chars.next().is_some()
+            || digits.is_empty()
+            || !digits.bytes().all(|c| c.is_ascii_digit())
+        {
             return None;
         }
-        return Some(((octave.parse::<i32>().ok()? + 1) * 12 + natural + accidental) as f64);
+        let note = (octave.parse::<f64>().ok()? + 1.0) * 12.0 + f64::from(natural + accidental);
+        return note.is_finite().then_some(note);
     }
-    let value = parse_number(text)?;
-    let lower = text.to_lowercase();
-    Some(match format {
+    let (value, suffix) = parse_number(text)?;
+    let lower = suffix.to_ascii_lowercase();
+    let value = match format {
         AudioValueFormat::Percent { .. } => value / 100.0,
         AudioValueFormat::Hz { .. } if lower.contains("khz") => value * 1000.0,
         AudioValueFormat::Khz { .. } if lower.contains("hz") && !lower.contains("khz") => {
             value / 1000.0
         }
-        AudioValueFormat::Milliseconds { .. }
-            if lower.trim_end().ends_with('s') && !lower.contains("ms") =>
-        {
-            value * 1000.0
-        }
+        AudioValueFormat::Milliseconds { .. } if lower == "s" => value * 1000.0,
         _ => value,
-    })
+    };
+    value.is_finite().then_some(value)
 }
 
 pub const VU_INTEGRATION_MS: f64 = 300.0;
@@ -1094,7 +1171,7 @@ pub fn push_meter_frame(context: &AudioMeterContext, frame: MeterFeedFrame) -> A
     AudioMeterContext {
         last_at_ms: Some(frame.at_ms),
         input_db,
-        ballistic_db: ballistic.clamp(context.min_db, context.max_db),
+        ballistic_db: clamp_value(ballistic, context.min_db, context.max_db),
         peak_hold_db,
         peak_hold_until_ms,
         clip: context.clip || peak >= 1.0,
@@ -1176,7 +1253,7 @@ pub fn push_gain_reduction_frame(
     let elapsed = context
         .last_at_ms
         .map_or(frame.duration_ms, |last| frame.at_ms - last);
-    let reduction = frame.reduction_db.clamp(0.0, context.max_reduction_db);
+    let reduction = clamp_value(frame.reduction_db, 0.0, context.max_reduction_db);
     let time = if reduction >= context.ballistic_db {
         GAIN_REDUCTION_ATTACK_MS
     } else {
@@ -1186,8 +1263,11 @@ pub fn push_gain_reduction_frame(
     GainReductionContext {
         last_at_ms: Some(frame.at_ms),
         reduction_db: reduction,
-        ballistic_db: (context.ballistic_db + (reduction - context.ballistic_db) * alpha)
-            .clamp(0.0, context.max_reduction_db),
+        ballistic_db: clamp_value(
+            context.ballistic_db + (reduction - context.ballistic_db) * alpha,
+            0.0,
+            context.max_reduction_db,
+        ),
         ..context.clone()
     }
 }
@@ -1301,11 +1381,8 @@ pub fn audio_switch_transition(
 ) -> (AudioSwitchContext, Vec<AudioSwitchEffect>) {
     context.state_count = context.state_count.max(2);
     context.state = context.state.min(context.state_count - 1);
-    if context.disabled {
-        return (context, vec![]);
-    }
     match (context.mode, event) {
-        (_, AudioSwitchEvent::Press) if context.pressed => (context, vec![]),
+        (_, AudioSwitchEvent::Press) if context.disabled || context.pressed => (context, vec![]),
         (AudioSwitchMode::Momentary, AudioSwitchEvent::Press) => {
             context.pressed = true;
             context.state = 1;
@@ -1327,6 +1404,10 @@ pub fn audio_switch_transition(
                     AudioSwitchEffect::StateCommit(0),
                 ],
             )
+        }
+        (_, AudioSwitchEvent::Release) if context.disabled => {
+            context.pressed = false;
+            (context, vec![])
         }
         (AudioSwitchMode::Latch, AudioSwitchEvent::Release) if context.pressed => {
             context.pressed = false;
@@ -1356,13 +1437,14 @@ pub fn audio_switch_transition(
             context.pressed = false;
             (context, vec![])
         }
-        (_, AudioSwitchEvent::Previous | AudioSwitchEvent::Next) => {
-            let direction = if event == AudioSwitchEvent::Next {
-                1
-            } else {
+        (_, AudioSwitchEvent::Previous | AudioSwitchEvent::Next) if !context.disabled => {
+            context.state = if event == AudioSwitchEvent::Next {
+                (context.state + 1) % context.state_count
+            } else if context.state == 0 {
                 context.state_count - 1
+            } else {
+                context.state - 1
             };
-            context.state = (context.state + direction) % context.state_count;
             let state = context.state;
             (
                 context,
@@ -1383,6 +1465,24 @@ pub struct EnvelopePoint {
     pub y: f64,
     pub curve: f64,
 }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EnvelopePointError {
+    EmptyId,
+    DuplicateId(String),
+}
+
+impl std::fmt::Display for EnvelopePointError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::EmptyId => f.write_str("envelope point ids must be non-empty"),
+            Self::DuplicateId(id) => write!(f, "duplicate envelope point id {id:?}"),
+        }
+    }
+}
+
+impl std::error::Error for EnvelopePointError {}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct EnvelopeVisualPoint {
     pub id: String,
@@ -1400,7 +1500,7 @@ pub struct EnvelopeVisualState {
     pub enabled: bool,
 }
 pub fn envelope_segment_value_at(from: &EnvelopePoint, to: &EnvelopePoint, t: f64) -> f64 {
-    let t = t.clamp(0.0, 1.0);
+    let t = finite_or_zero(t).clamp(0.0, 1.0);
     let shaped = if from.curve == 0.0 {
         t
     } else if from.curve > 0.0 {
@@ -1411,52 +1511,80 @@ pub fn envelope_segment_value_at(from: &EnvelopePoint, to: &EnvelopePoint, t: f6
     from.y + (to.y - from.y) * shaped
 }
 
-pub fn normalize_envelope_points(points: &[EnvelopePoint]) -> Vec<EnvelopePoint> {
-    let mut next = points
-        .iter()
-        .filter(|point| point.x.is_finite() && point.y.is_finite() && point.curve.is_finite())
-        .cloned()
-        .collect::<Vec<_>>();
-    for point in &mut next {
-        point.x = point.x.clamp(0.0, 1.0);
-        point.y = point.y.clamp(0.0, 1.0);
-        point.curve = point.curve.clamp(-1.0, 1.0);
+fn finite_or_zero(value: f64) -> f64 {
+    if value.is_finite() {
+        value
+    } else {
+        0.0
     }
-    next.sort_by(|a, b| a.x.total_cmp(&b.x));
-    let mut seen = std::collections::HashSet::new();
-    next.retain(|point| seen.insert(point.id.clone()));
-    next
 }
 
+fn normalize_envelope_points_in_place(
+    points: &mut [EnvelopePoint],
+) -> Result<(), EnvelopePointError> {
+    let mut seen = std::collections::HashSet::with_capacity(points.len());
+    for point in points.iter() {
+        if point.id.is_empty() {
+            return Err(EnvelopePointError::EmptyId);
+        }
+        if !seen.insert(point.id.as_str()) {
+            return Err(EnvelopePointError::DuplicateId(point.id.clone()));
+        }
+    }
+    for point in points.iter_mut() {
+        point.x = finite_or_zero(point.x).clamp(0.0, 1.0) + 0.0;
+        point.y = finite_or_zero(point.y).clamp(0.0, 1.0) + 0.0;
+        point.curve = finite_or_zero(point.curve).clamp(-1.0, 1.0);
+    }
+    points.sort_by(|a, b| a.x.total_cmp(&b.x));
+    Ok(())
+}
+
+/// Clamp point coordinates and curves, and sort by x. Non-finite values become zero.
+///
+/// # Errors
+///
+/// Returns an error if any id is empty or appears more than once.
+pub fn normalize_envelope_points(
+    points: &[EnvelopePoint],
+) -> Result<Vec<EnvelopePoint>, EnvelopePointError> {
+    let mut next = points.to_vec();
+    normalize_envelope_points_in_place(&mut next)?;
+    Ok(next)
+}
+
+/// Move a point and normalize the result.
+///
+/// # Errors
+///
+/// Returns an error if any id is empty or appears more than once.
 pub fn move_envelope_point(
     points: &[EnvelopePoint],
     id: &str,
     x: f64,
     y: f64,
-) -> Vec<EnvelopePoint> {
-    normalize_envelope_points(
-        &points
-            .iter()
-            .cloned()
-            .map(|mut point| {
-                if point.id == id {
-                    point.x = x;
-                    point.y = y;
-                }
-                point
-            })
-            .collect::<Vec<_>>(),
-    )
+) -> Result<Vec<EnvelopePoint>, EnvelopePointError> {
+    let mut next = points.to_vec();
+    if let Some(point) = next.iter_mut().find(|point| point.id == id) {
+        point.x = x;
+        point.y = y;
+    }
+    normalize_envelope_points_in_place(&mut next)?;
+    Ok(next)
 }
 
-pub fn remove_envelope_point(points: &[EnvelopePoint], id: &str) -> Vec<EnvelopePoint> {
-    normalize_envelope_points(
-        &points
-            .iter()
-            .filter(|point| point.id != id)
-            .cloned()
-            .collect::<Vec<_>>(),
-    )
+/// Remove a point from a normalized envelope.
+///
+/// # Errors
+///
+/// Returns an error if any id is empty or appears more than once.
+pub fn remove_envelope_point(
+    points: &[EnvelopePoint],
+    id: &str,
+) -> Result<Vec<EnvelopePoint>, EnvelopePointError> {
+    let mut next = normalize_envelope_points(points)?;
+    next.retain(|point| point.id != id);
+    Ok(next)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1991,10 +2119,11 @@ pub fn keyboard_press(
     note: u8,
     velocity: u8,
 ) -> (KeyboardContext, Vec<KeyboardEffect>) {
+    let (first, last) = keyboard_range(context.first_note, context.last_note);
     let input = input.into();
     if context.disabled
-        || note < context.first_note
-        || note > context.last_note
+        || note < first
+        || note > last
         || context.active_inputs.iter().any(|active| active.0 == input)
     {
         return (context, vec![]);
@@ -2066,6 +2195,10 @@ fn black_note(note: u8) -> bool {
     matches!(note % 12, 1 | 3 | 6 | 8 | 10)
 }
 
+fn keyboard_range(first: u8, last: u8) -> (u8, u8) {
+    (first.min(last).min(127), first.max(last).min(127))
+}
+
 pub fn keyboard_velocity(depth_norm: f64) -> u8 {
     (1.0 + depth_norm.clamp(0.0, 1.0) * 126.0).round() as u8
 }
@@ -2102,10 +2235,11 @@ pub fn keyboard_hit_test(
         return None;
     }
     if context.key_layout == KeyboardKeyLayout::EqualRows {
-        let count = usize::from(context.last_note - context.first_note) + 1;
+        let (first, last) = keyboard_range(context.first_note, context.last_note);
+        let count = usize::from(last - first) + 1;
         if context.orientation == KeyboardOrientation::Horizontal {
             let column = ((axis * count as f64).floor() as usize).min(count - 1);
-            return Some(context.first_note + column as u8);
+            return Some(first + column as u8);
         }
         if !major_axis_px.is_finite() || major_axis_px <= 0.0 {
             return None;
@@ -2119,12 +2253,12 @@ pub fn keyboard_hit_test(
         }) {
             return Some(key.note);
         }
-        let bottom_key = keys.iter().find(|key| key.note == context.first_note)?;
+        let bottom_key = keys.iter().find(|key| key.note == first)?;
         return bottom_key
             .start_px
             .zip(bottom_key.length_px)
             .filter(|(start, length)| y == start + length)
-            .map(|_| context.first_note);
+            .map(|_| first);
     }
     let keys = keyboard_visual_state(context).keys;
     keys.iter()
@@ -2150,13 +2284,13 @@ pub fn keyboard_focus_note(mut context: KeyboardContext, note: Option<u8>) -> Ke
 /// Arrow-key pitch step. Unfocused, a positive step lands on `first_note` and
 /// a negative step on `last_note` — Svelte `MOVE_FOCUS`.
 pub fn keyboard_move_focus(mut context: KeyboardContext, direction: i8) -> KeyboardContext {
+    let (first, last) = keyboard_range(context.first_note, context.last_note);
     let current = match context.focused_note {
         Some(note) => i16::from(note),
-        None if direction > 0 => i16::from(context.first_note) - 1,
-        None => i16::from(context.last_note) + 1,
+        None if direction > 0 => i16::from(first) - 1,
+        None => i16::from(last) + 1,
     };
-    let next = (current + i16::from(direction))
-        .clamp(i16::from(context.first_note), i16::from(context.last_note));
+    let next = (current + i16::from(direction)).clamp(i16::from(first), i16::from(last));
     context.focused_note = Some(next as u8);
     context
 }
@@ -2191,8 +2325,7 @@ pub fn keyboard_set_range(
     first_note: u8,
     last_note: u8,
 ) -> (KeyboardContext, Vec<KeyboardEffect>) {
-    let first = first_note.min(last_note);
-    let last = first_note.max(last_note);
+    let (first, last) = keyboard_range(first_note, last_note);
     let (mut next, effects) =
         keyboard_release_matching(context, |_, note| note < first || note > last);
     next.first_note = first;
@@ -2226,7 +2359,8 @@ pub fn keyboard_set_disabled(
 }
 
 pub fn keyboard_visual_state(context: &KeyboardContext) -> KeyboardVisualState {
-    let notes: Vec<u8> = (context.first_note..=context.last_note).collect();
+    let (first_note, last_note) = keyboard_range(context.first_note, context.last_note);
+    let notes: Vec<u8> = (first_note..=last_note).collect();
     let white: Vec<u8> = notes
         .iter()
         .copied()
@@ -2242,9 +2376,9 @@ pub fn keyboard_visual_state(context: &KeyboardContext) -> KeyboardVisualState {
             let preceding = white.iter().filter(|candidate| **candidate < *note).count();
             let logical_start = if equal_rows {
                 if context.orientation == KeyboardOrientation::Vertical {
-                    f64::from(context.last_note - *note) * row_length
+                    f64::from(last_note - *note) * row_length
                 } else {
-                    f64::from(*note - context.first_note) * row_length
+                    f64::from(*note - first_note) * row_length
                 }
             } else if black {
                 ((preceding as f64 - 0.32) * white_length).max(0.0)
@@ -2281,7 +2415,7 @@ pub fn keyboard_visual_state(context: &KeyboardContext) -> KeyboardVisualState {
                 length_norm,
                 start_px: if equal_rows && context.orientation == KeyboardOrientation::Vertical {
                     Some(
-                        f64::from(context.last_note - *note)
+                        f64::from(last_note - *note)
                             * normalize_keyboard_row_height_px(context.row_height_px)
                             - normalize_keyboard_scroll_offset_px(context.scroll_offset_px),
                     )
@@ -2316,8 +2450,8 @@ pub fn keyboard_visual_state(context: &KeyboardContext) -> KeyboardVisualState {
         key_layout: context.key_layout,
         row_height_px: normalize_keyboard_row_height_px(context.row_height_px),
         scroll_offset_px: normalize_keyboard_scroll_offset_px(context.scroll_offset_px),
-        first_note: context.first_note,
-        last_note: context.last_note,
+        first_note,
+        last_note,
         octave_shift: context.octave_shift,
         keys,
         held_notes,
@@ -2333,6 +2467,7 @@ pub fn keyboard_visual_state_with_layout(
     key_layout: KeyboardKeyLayout,
 ) -> KeyboardVisualState {
     state.key_layout = key_layout;
+    (state.first_note, state.last_note) = keyboard_range(state.first_note, state.last_note);
     let count = usize::from(state.last_note - state.first_note) + 1;
     let whites = (state.first_note..=state.last_note)
         .filter(|note| !black_note(*note))
@@ -2340,11 +2475,12 @@ pub fn keyboard_visual_state_with_layout(
     let white_length = 1.0 / whites.len().max(1) as f64;
     let row_length = 1.0 / count.max(1) as f64;
     for key in &mut state.keys {
+        let note = key.note.clamp(state.first_note, state.last_note);
         let logical_start = if key_layout == KeyboardKeyLayout::EqualRows {
             if state.orientation == KeyboardOrientation::Vertical {
-                f64::from(state.last_note - key.note) * row_length
+                f64::from(state.last_note - note) * row_length
             } else {
-                f64::from(key.note - state.first_note) * row_length
+                f64::from(note - state.first_note) * row_length
             }
         } else if key.black {
             let preceding = whites.iter().filter(|note| **note < key.note).count();
@@ -2375,8 +2511,7 @@ pub fn keyboard_visual_state_with_layout(
             && state.orientation == KeyboardOrientation::Vertical
         {
             key.start_px = Some(
-                f64::from(state.last_note - key.note) * state.row_height_px
-                    - state.scroll_offset_px,
+                f64::from(state.last_note - note) * state.row_height_px - state.scroll_offset_px,
             );
             key.length_px = Some(state.row_height_px);
         } else {
@@ -2552,6 +2687,17 @@ pub struct ModMatrixCellParameters {
     pub step: f64,
     pub law: AudioValueLaw,
 }
+
+impl ModMatrixCellParameters {
+    fn has_valid_range(&self) -> bool {
+        self.min.is_finite() && self.max.is_finite() && self.min < self.max
+    }
+
+    fn can_map_amount(&self) -> bool {
+        self.has_valid_range() && valid_law(continuous_law(self.law), self.min, self.max)
+    }
+}
+
 impl Default for ModMatrixCellParameters {
     fn default() -> Self {
         Self {
@@ -2570,6 +2716,31 @@ pub struct ModMatrixCell {
     pub enabled: bool,
     pub parameters: ModMatrixCellParameters,
 }
+
+impl ModMatrixCell {
+    fn slider_context(&self, disabled: bool) -> Option<crate::slider::SliderControlContext> {
+        let parameters = &self.parameters;
+        if !parameters.can_map_amount() {
+            return None;
+        }
+        Some(crate::slider::SliderControlContext {
+            value: self.amount,
+            min: parameters.min,
+            max: parameters.max,
+            step: parameters.step,
+            disabled,
+            law: parameters.law,
+            polarity: if parameters.min < 0.0 && parameters.max > 0.0 {
+                crate::slider::SliderPolarity::Bipolar
+            } else {
+                crate::slider::SliderPolarity::Unipolar
+            },
+            center_value: None,
+            pointer_active: false,
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct ModMatrixVisualCell {
     pub cell: ModMatrixCell,
@@ -2630,6 +2801,7 @@ impl ModMatrixContext {
                 destinations.iter().map(|destination| {
                     supplied
                         .iter()
+                        .rev()
                         .find(|cell| {
                             cell.source_id == source.id && cell.destination_id == destination.id
                         })
@@ -2645,9 +2817,7 @@ impl ModMatrixContext {
             })
             .map(|mut cell| {
                 assert!(
-                    cell.parameters.min.is_finite()
-                        && cell.parameters.max.is_finite()
-                        && cell.parameters.max > cell.parameters.min,
+                    cell.parameters.has_valid_range(),
                     "mod matrix cell parameters require finite min < max"
                 );
                 assert!(
@@ -2689,74 +2859,73 @@ impl ModMatrixContext {
     pub fn move_focus(mut self, rows: isize, columns: isize) -> Self {
         if !self.disabled && !self.sources.is_empty() && !self.destinations.is_empty() {
             self.focus_row = Some(
-                ((self.focus_row.unwrap_or(0) as isize + rows)
-                    .clamp(0, self.sources.len() as isize - 1)) as usize,
+                self.focus_row
+                    .unwrap_or(0)
+                    .saturating_add_signed(rows)
+                    .min(self.sources.len() - 1),
             );
             self.focus_column = Some(
-                ((self.focus_column.unwrap_or(0) as isize + columns)
-                    .clamp(0, self.destinations.len() as isize - 1)) as usize,
+                self.focus_column
+                    .unwrap_or(0)
+                    .saturating_add_signed(columns)
+                    .min(self.destinations.len() - 1),
             );
         }
         self
     }
+    fn focused_cell_index(&self) -> Option<usize> {
+        let row = self.focus_row?;
+        let column = self.focus_column?;
+        self.sources.get(row)?;
+        self.destinations.get(column)?;
+        row.checked_mul(self.destinations.len())?
+            .checked_add(column)
+    }
+
+    fn focused_cell_mut(&mut self) -> Option<&mut ModMatrixCell> {
+        if self.disabled {
+            return None;
+        }
+        let index = self.focused_cell_index()?;
+        self.cells.get_mut(index)
+    }
+
     pub fn toggle(mut self) -> Self {
-        if let (Some(row), Some(column)) = (self.focus_row, self.focus_column) {
-            if !self.disabled {
-                let index = row * self.destinations.len() + column;
-                self.cells[index].enabled = !self.cells[index].enabled;
-            }
+        if let Some(cell) = self.focused_cell_mut() {
+            cell.enabled = !cell.enabled;
         }
         self
     }
     pub fn nudge(mut self, direction: f64, fine: bool) -> Self {
-        if let (Some(row), Some(column)) = (self.focus_row, self.focus_column) {
-            if !self.disabled {
-                let index = row * self.destinations.len() + column;
-                let parameters = self.cells[index].parameters.clone();
-                self.cells[index].amount = constrain_value(
-                    self.cells[index].amount
-                        + direction * parameters.step * if fine { 0.1 } else { 1.0 },
-                    parameters.min,
-                    parameters.max,
-                    parameters.law,
-                );
+        if let Some(cell) = self.focused_cell_mut() {
+            let parameters = &cell.parameters;
+            if !parameters.can_map_amount() {
+                return self;
             }
+            cell.amount = constrain_value(
+                cell.amount + direction * parameters.step * if fine { 0.1 } else { 1.0 },
+                parameters.min,
+                parameters.max,
+                parameters.law,
+            );
         }
         self
     }
     pub fn set_normalized(mut self, norm: f64) -> Self {
-        if let (Some(row), Some(column)) = (self.focus_row, self.focus_column) {
-            if !self.disabled {
-                let index = row * self.destinations.len() + column;
-                let parameters = self.cells[index].parameters.clone();
-                let (next, _) = crate::slider::slider_control_transition(
-                    crate::slider::SliderControlContext {
-                        value: self.cells[index].amount,
-                        min: parameters.min,
-                        max: parameters.max,
-                        step: parameters.step,
-                        disabled: false,
-                        law: parameters.law,
-                        polarity: if parameters.min < 0.0 && parameters.max > 0.0 {
-                            crate::slider::SliderPolarity::Bipolar
-                        } else {
-                            crate::slider::SliderPolarity::Unipolar
-                        },
-                        center_value: None,
-                        pointer_active: false,
-                    },
-                    crate::slider::SliderControlEvent::PointerBegin { value_norm: norm },
-                );
-                self.cells[index].amount = next.value;
-            }
+        if let Some(cell) = self.focused_cell_mut() {
+            let Some(slider) = cell.slider_context(false) else {
+                return self;
+            };
+            let (next, _) = crate::slider::slider_control_transition(
+                slider,
+                crate::slider::SliderControlEvent::PointerBegin { value_norm: norm },
+            );
+            cell.amount = next.value;
         }
         self
     }
     pub fn visual_state(&self) -> ModMatrixVisualState {
-        let focused = self
-            .focus_row
-            .zip(self.focus_column)
-            .map(|(row, column)| row * self.destinations.len() + column);
+        let focused = self.focused_cell_index();
         ModMatrixVisualState {
             sources: self.sources.clone(),
             destinations: self.destinations.clone(),
@@ -2765,39 +2934,30 @@ impl ModMatrixContext {
                 .iter()
                 .enumerate()
                 .map(|(index, cell)| {
-                    let parameters = &cell.parameters;
-                    let slider =
-                        crate::slider::slider_visual_state(crate::slider::SliderControlContext {
-                            value: cell.amount,
-                            min: parameters.min,
-                            max: parameters.max,
-                            step: parameters.step,
-                            disabled: self.disabled,
-                            law: parameters.law,
-                            polarity: if parameters.min < 0.0 && parameters.max > 0.0 {
-                                crate::slider::SliderPolarity::Bipolar
-                            } else {
-                                crate::slider::SliderPolarity::Unipolar
-                            },
-                            center_value: None,
-                            pointer_active: false,
+                    let (amount_norm, zero_norm, fill_start_norm, fill_span_norm) = cell
+                        .slider_context(self.disabled)
+                        .map(crate::slider::slider_visual_state)
+                        .map_or((0.0, 0.0, 0.0, 0.0), |slider| {
+                            (
+                                slider.value_norm,
+                                slider.center_norm,
+                                slider.fill_start_norm,
+                                slider.fill_span_norm,
+                            )
                         });
                     ModMatrixVisualCell {
                         cell: cell.clone(),
-                        amount_norm: slider.value_norm,
-                        zero_norm: slider.center_norm,
-                        fill_start_norm: slider.fill_start_norm,
-                        fill_span_norm: slider.fill_span_norm,
+                        amount_norm,
+                        zero_norm,
+                        fill_start_norm,
+                        fill_span_norm,
                         focused: focused == Some(index),
                     }
                 })
                 .collect(),
-            focus: focused.map(|index| {
-                (
-                    self.cells[index].source_id.clone(),
-                    self.cells[index].destination_id.clone(),
-                )
-            }),
+            focus: focused
+                .and_then(|index| self.cells.get(index))
+                .map(|cell| (cell.source_id.clone(), cell.destination_id.clone())),
             enabled: !self.disabled,
         }
     }
@@ -2844,6 +3004,28 @@ mod tests {
             keyboard_release_all(keyboard_press(KeyboardContext::default(), "pointer", 60, 64).0);
         assert_eq!(effects, vec![KeyboardEffect::NoteOff { note: 60 }]);
         assert!(released.active_inputs.is_empty());
+    }
+
+    #[test]
+    fn inverted_keyboard_bounds_are_ordered_for_focus_and_geometry() {
+        let context = KeyboardContext {
+            first_note: 62,
+            last_note: 60,
+            key_layout: KeyboardKeyLayout::EqualRows,
+            ..Default::default()
+        };
+        assert_eq!(keyboard_hit_test(&context, 0.5, 0.5, 100.0), Some(61));
+        let context = keyboard_move_focus(context, 1);
+        assert_eq!(context.focused_note, Some(60));
+        let mut visual = keyboard_visual_state(&context);
+        assert_eq!((visual.first_note, visual.last_note), (60, 62));
+        (visual.first_note, visual.last_note) = (61, 60);
+        let visual = keyboard_visual_state_with_layout(visual, KeyboardKeyLayout::EqualRows);
+        assert_eq!((visual.first_note, visual.last_note), (60, 61));
+        assert!(visual
+            .keys
+            .iter()
+            .all(|key| (0.0..=1.0).contains(&key.start_norm)));
     }
 
     #[test]
@@ -3117,6 +3299,78 @@ mod tests {
     }
 
     #[test]
+    fn matrix_uses_the_last_supplied_cell_and_ignores_stale_focus() {
+        let header = ModMatrixHeader {
+            id: "a".into(),
+            label: "A".into(),
+        };
+        let first = ModMatrixCell {
+            source_id: "a".into(),
+            destination_id: "a".into(),
+            amount: -0.5,
+            enabled: false,
+            parameters: ModMatrixCellParameters::default(),
+        };
+        let last = ModMatrixCell {
+            amount: 0.5,
+            enabled: true,
+            ..first.clone()
+        };
+        let mut context = ModMatrixContext::new(
+            vec![header.clone()],
+            vec![header],
+            vec![first, last.clone()],
+        );
+        assert_eq!(context.cells, [last.clone()]);
+        context.focus_row = Some(usize::MAX);
+        context.focus_column = Some(0);
+        context = context.toggle().nudge(1.0, false).set_normalized(0.0);
+        assert_eq!(context.cells, [last]);
+        assert_eq!(context.visual_state().focus, None);
+        context = context.move_focus(isize::MAX, 0);
+        assert_eq!(context.visual_state().focus, Some(("a".into(), "a".into())));
+        context.cells.clear();
+        assert_eq!(context.toggle().visual_state().focus, None);
+    }
+
+    #[test]
+    fn matrix_guards_amount_mapping_after_public_bounds_change() {
+        let header = ModMatrixHeader {
+            id: "a".into(),
+            label: "A".into(),
+        };
+        let mut context =
+            ModMatrixContext::new(vec![header.clone()], vec![header], vec![]).move_focus(0, 0);
+        context.cells[0].amount = 0.25;
+        for (min, max) in [
+            (1.0, -1.0),
+            (1.0, 1.0),
+            (f64::NAN, 1.0),
+            (-1.0, f64::NAN),
+            (0.0, 1.0),
+        ] {
+            context.cells[0].parameters.min = min;
+            context.cells[0].parameters.max = max;
+            context = context.set_normalized(0.5).nudge(1.0, false);
+            assert_eq!(context.cells[0].amount, 0.25);
+            let visual = context.visual_state();
+            let cell = &visual.cells[0];
+            assert!(cell.focused);
+            assert_eq!(
+                (
+                    cell.amount_norm,
+                    cell.zero_norm,
+                    cell.fill_start_norm,
+                    cell.fill_span_norm
+                ),
+                (0.0, 0.0, 0.0, 0.0)
+            );
+        }
+        context.cells[0].parameters = ModMatrixCellParameters::default();
+        assert_eq!(context.set_normalized(0.5).cells[0].amount, 0.0);
+    }
+
+    #[test]
     fn phase_three_matrix_supports_per_cell_unipolar_parameters() {
         let headers = vec![ModMatrixHeader {
             id: "a".into(),
@@ -3182,6 +3436,15 @@ mod tests {
             0.5,
         );
     }
+
+    #[test]
+    fn stepped_snap_preserves_grid_precision_and_rounds_ties_up() {
+        assert_eq!(snap_value(0.34, 0.0, 0.1), 0.3);
+        assert_eq!(snap_value(0.34, 0.025, 0.1), 0.325);
+        assert_eq!(snap_value(3.4e-102, 0.0, 1e-102), 3e-102);
+        assert_eq!(snap_value(-0.375, 0.0, 0.25), -0.25);
+    }
+
     #[test]
     fn format_golden_values_match_web() {
         assert_eq!(
@@ -3198,6 +3461,57 @@ mod tests {
             Some(2500.0)
         );
         assert_eq!(parse_value("D♭4", AudioValueFormat::Note), Some(61.0));
+    }
+
+    #[test]
+    fn formatting_rounds_exact_ties_away_from_zero() {
+        let format = AudioValueFormat::Number { decimals: 1 };
+        for (value, expected) in [(2.25, "2.3"), (-2.25, "-2.3"), (2.55, "2.5"), (-0.01, "-0")] {
+            assert_eq!(format_value(value, format), expected);
+        }
+        assert_eq!(format_value(-0.0, format), "0");
+        assert_eq!(format_value(1e21, format), "1e+21");
+    }
+
+    #[test]
+    fn type_in_accepts_numeric_prefixes_and_finite_conversions() {
+        let hz = AudioValueFormat::Hz { decimals: 1 };
+        let ms = AudioValueFormat::Milliseconds { decimals: 1 };
+        let note = AudioValueFormat::Note;
+        for (text, format, expected) in [
+            ("440Hz", hz, Some(440.0)),
+            ("-6dB", AudioValueFormat::Db { decimals: 1 }, Some(-6.0)),
+            ("4:1", AudioValueFormat::Ratio { decimals: 1 }, Some(4.0)),
+            ("60", note, Some(60.0)),
+            ("C200000000", note, Some(2_400_000_012.0)),
+            ("1.5s", ms, Some(1500.0)),
+            ("5 secs", ms, Some(5.0)),
+            ("1,5e+2Hz", hz, Some(150.0)),
+            ("1e+Hz", hz, Some(1.0)),
+            ("1e308kHz", hz, None),
+        ] {
+            assert_eq!(parse_value(text, format), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn drag_number_default_accepts_values_beyond_the_normalized_range() {
+        let (context, effects) = drag_number_transition(
+            DragNumberContext::default(),
+            AudioValueEvent::EntryCommit {
+                text: "-440".into(),
+            },
+        );
+        assert_eq!(context.base.value, -440.0);
+        assert_eq!(effects.last(), Some(&AudioValueEffect::ValueCommit(-440.0)));
+        for text in ["nan", "inf", "1e309"] {
+            let (unchanged, effects) = drag_number_transition(
+                context.clone(),
+                AudioValueEvent::EntryCommit { text: text.into() },
+            );
+            assert_eq!(unchanged, context);
+            assert!(effects.is_empty());
+        }
     }
     #[test]
     fn meter_ballistics_match_constants() {
@@ -3227,6 +3541,48 @@ mod tests {
         );
         assert!(peak.clip);
         assert_eq!(peak.peak_hold_until_ms, Some(1516.0));
+    }
+
+    #[test]
+    fn invalid_public_meter_bounds_do_not_panic() {
+        let frame = MeterFeedFrame {
+            at_ms: 16.0,
+            peak: 1.0,
+            mean_square: 1.0,
+            duration_ms: 16.0,
+        };
+        let inverted = AudioMeterContext {
+            min_db: 0.0,
+            max_db: -60.0,
+            ..Default::default()
+        };
+        assert_eq!(push_meter_frame(&inverted, frame).ballistic_db, 0.0);
+        let invalid = AudioMeterContext {
+            min_db: f64::NAN,
+            ..Default::default()
+        };
+        assert!(push_meter_frame(&invalid, frame).ballistic_db.is_nan());
+        let frame = GainReductionFrame {
+            at_ms: 16.0,
+            reduction_db: 1.0,
+            duration_ms: 16.0,
+        };
+        let inverted = GainReductionContext {
+            max_reduction_db: -1.0,
+            ..Default::default()
+        };
+        assert_eq!(
+            push_gain_reduction_frame(&inverted, frame).ballistic_db,
+            0.0
+        );
+        let invalid = GainReductionContext {
+            max_reduction_db: f64::NAN,
+            ..Default::default()
+        };
+        assert!(push_gain_reduction_frame(&invalid, frame)
+            .ballistic_db
+            .is_nan());
+        assert!(clamp_value(1.0, 0.0, f64::NAN).is_nan());
     }
     #[test]
     fn envelope_curve_golden_values_match_web() {
@@ -3283,7 +3639,42 @@ mod tests {
     }
 
     #[test]
-    fn envelope_mutations_clamp_sort_and_preserve_flat_segments() {
+    fn disabling_switch_mid_press_allows_terminal_cleanup() {
+        for mode in [
+            AudioSwitchMode::Momentary,
+            AudioSwitchMode::Latch,
+            AudioSwitchMode::Multi,
+        ] {
+            for terminal in [AudioSwitchEvent::Release, AudioSwitchEvent::Cancel] {
+                let (mut pressed, _) = audio_switch_transition(
+                    AudioSwitchContext {
+                        mode,
+                        ..Default::default()
+                    },
+                    AudioSwitchEvent::Press,
+                );
+                pressed.disabled = true;
+                let (released, effects) = audio_switch_transition(pressed, terminal);
+                assert!(!released.pressed);
+                assert_eq!(released.state, 0);
+                if mode == AudioSwitchMode::Momentary {
+                    assert_eq!(
+                        effects,
+                        [
+                            AudioSwitchEffect::StateChange(0),
+                            AudioSwitchEffect::StateCommit(0)
+                        ]
+                    );
+                } else {
+                    assert!(effects.is_empty());
+                }
+                assert!(audio_switch_transition(released, terminal).1.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn envelope_mutations_normalize_non_finite_values_and_reject_invalid_ids() {
         let points = vec![
             EnvelopePoint {
                 id: "b".into(),
@@ -3293,15 +3684,40 @@ mod tests {
             },
             EnvelopePoint {
                 id: "a".into(),
-                x: 0.0,
-                y: 0.5,
-                curve: 0.0,
+                x: f64::NAN,
+                y: f64::INFINITY,
+                curve: f64::NEG_INFINITY,
             },
         ];
-        let normalized = normalize_envelope_points(&points);
-        assert_eq!(normalized[0].id, "a");
+        let normalized = normalize_envelope_points(&points).unwrap();
+        assert_eq!(
+            normalized[0],
+            EnvelopePoint {
+                id: "a".into(),
+                x: 0.0,
+                y: 0.0,
+                curve: 0.0
+            }
+        );
         assert_eq!(normalized[1].x, 1.0);
         assert_eq!(normalized[1].curve, 1.0);
-        assert_eq!(remove_envelope_point(&normalized, "a").len(), 1);
+        assert_eq!(remove_envelope_point(&normalized, "a").unwrap().len(), 1);
+        let duplicates = [points[1].clone(), points[1].clone()];
+        assert_eq!(
+            normalize_envelope_points(&duplicates),
+            Err(EnvelopePointError::DuplicateId("a".into()))
+        );
+        assert_eq!(
+            remove_envelope_point(&duplicates, "a"),
+            Err(EnvelopePointError::DuplicateId("a".into()))
+        );
+        let empty_id = EnvelopePoint {
+            id: String::new(),
+            ..points[0].clone()
+        };
+        assert_eq!(
+            normalize_envelope_points(&[empty_id]),
+            Err(EnvelopePointError::EmptyId)
+        );
     }
 }

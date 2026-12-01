@@ -59,9 +59,14 @@ export function formatAudioValue(
   }
 }
 
-function parseNumber(text: string): number | null {
-  const value = Number.parseFloat(text.trim().replace(",", "."));
-  return Number.isFinite(value) ? value : null;
+function parseNumber(text: string): { value: number; suffix: string } | null {
+  const input = text.trim().replace(",", ".");
+  const prefix = input.match(/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/iu)?.[0];
+  if (prefix === undefined) {
+    return null;
+  }
+  const value = Number(prefix);
+  return Number.isFinite(value) ? { value, suffix: input.slice(prefix.length).trim() } : null;
 }
 
 export function parseAudioValue(
@@ -71,7 +76,7 @@ export function parseAudioValue(
   if (format.type === "note") {
     const match = text.trim().match(/^([A-Ga-g])([#♯b♭]?)(-?\d+)$/u);
     if (!match) {
-      return parseNumber(text);
+      return parseNumber(text)?.value ?? null;
     }
     const letter = match[1]?.toUpperCase();
     if (!letter || !isNaturalNote(letter)) {
@@ -79,25 +84,33 @@ export function parseAudioValue(
     }
     const accidental =
       match[2] === "#" || match[2] === "♯" ? 1 : match[2] === "b" || match[2] === "♭" ? -1 : 0;
-    return (Number(match[3]) + 1) * 12 + NATURAL_NOTE_OFFSETS[letter] + accidental;
+    const note = (Number(match[3]) + 1) * 12 + NATURAL_NOTE_OFFSETS[letter] + accidental;
+    return Number.isFinite(note) ? note : null;
   }
 
-  const value = parseNumber(text);
-  if (value === null) {
+  const numeric = parseNumber(text);
+  if (numeric === null) {
     return null;
   }
-  const lower = text.toLowerCase();
+  let { value } = numeric;
+  const unit = numeric.suffix.toLowerCase();
 
   switch (format.type) {
     case "percent":
       return value / 100;
     case "hz":
-      return lower.includes("khz") ? value * 1000 : value;
+      value = unit.includes("khz") ? value * 1000 : value;
+      break;
     case "khz":
-      return lower.includes("hz") && !lower.includes("khz") ? value / 1000 : value;
+      return unit.includes("hz") && !unit.includes("khz") ? value / 1000 : value;
     case "milliseconds":
-      return /(^|\s)s\s*$/u.test(lower) && !lower.includes("ms") ? value * 1000 : value;
-    default:
+      value = unit === "s" ? value * 1000 : value;
+      break;
+    case "number":
+    case "db":
+    case "ratio":
+    case "semitones":
       return value;
   }
+  return Number.isFinite(value) ? value : null;
 }

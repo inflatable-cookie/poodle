@@ -36,8 +36,9 @@ Status: detailed contract
 | `onGestureEnd` | `() => void` | `undefined` | drag end callback |
 
 Each point has stable `id`, normalized `x` and `y`, and outgoing `curve` in
-`-1..1`. Duplicate ids are rejected; coordinates and curves are clamped and
-points are ordered by x. Curve interpolation follows Architecture 008 through
+`-1..1`. Ids must be non-empty and unique. Non-finite coordinates and curves
+become zero, finite values are clamped, and points are ordered by x.
+Curve interpolation follows Architecture 008 through
 the shared `envelopeSegmentValueAt` geometry helper.
 
 ## 4. States And Behavior Machine
