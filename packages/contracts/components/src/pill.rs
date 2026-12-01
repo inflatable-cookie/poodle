@@ -36,6 +36,30 @@ pub enum PillSize {
     Xl,
 }
 
+impl From<PillSize> for ControlSize {
+    fn from(size: PillSize) -> Self {
+        match size {
+            PillSize::Xs => Self::Xs,
+            PillSize::Sm => Self::Sm,
+            PillSize::Md => Self::Md,
+            PillSize::Lg => Self::Lg,
+            PillSize::Xl => Self::Xl,
+        }
+    }
+}
+
+impl From<ControlSize> for PillSize {
+    fn from(size: ControlSize) -> Self {
+        match size {
+            ControlSize::Xs => Self::Xs,
+            ControlSize::Sm => Self::Sm,
+            ControlSize::Md => Self::Md,
+            ControlSize::Lg => Self::Lg,
+            ControlSize::Xl => Self::Xl,
+        }
+    }
+}
+
 /// Font family of a pill.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PillFont {
@@ -49,7 +73,7 @@ pub struct PillSpec {
     pub label: String,
     pub tone: PillTone,
     pub appearance: PillAppearance,
-    pub size: PillSize,
+    pub size: Option<PillSize>,
     pub font: PillFont,
     pub typography: InlineTypographyMode,
     pub is_muted: bool,
@@ -81,7 +105,7 @@ impl Default for PillSpec {
             label: String::new(),
             tone: PillTone::default(),
             appearance: PillAppearance::default(),
-            size: PillSize::default(),
+            size: None,
             font: PillFont::default(),
             typography: InlineTypographyMode::default(),
             is_muted: false,
@@ -93,7 +117,7 @@ impl Default for PillSpec {
             density: None,
             accent_color: None,
             aria_label: None,
-            size_role: SemanticControlSizeRole::Control,
+            size_role: SemanticControlSizeRole::Chrome,
             has_adaptive_width: false,
             has_dot: false,
             title: None,
@@ -102,25 +126,6 @@ impl Default for PillSpec {
 }
 
 impl PillSpec {
-    /// Size after the semantic role is applied. Pill shares the five-stop
-    /// control scale, so it reuses the shared shift rather than its own copy.
-    pub fn resolved_size(&self) -> PillSize {
-        let control = match self.size {
-            PillSize::Xs => ControlSize::Xs,
-            PillSize::Sm => ControlSize::Sm,
-            PillSize::Md => ControlSize::Md,
-            PillSize::Lg => ControlSize::Lg,
-            PillSize::Xl => ControlSize::Xl,
-        };
-        match crate::types::resolve_semantic_control_size(control, self.size_role) {
-            ControlSize::Xs => PillSize::Xs,
-            ControlSize::Sm => PillSize::Sm,
-            ControlSize::Md => PillSize::Md,
-            ControlSize::Lg => PillSize::Lg,
-            ControlSize::Xl => PillSize::Xl,
-        }
-    }
-
     pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
         self.size_role = size_role;
         self
@@ -151,7 +156,7 @@ impl PillSpec {
     }
 
     pub fn with_size(mut self, size: PillSize) -> Self {
-        self.size = size;
+        self.size = Some(size);
         self
     }
 

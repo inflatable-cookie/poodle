@@ -125,39 +125,10 @@ impl CollapseToggleSpec {
         }
     }
 
-    // ── Size / density resolution ────────────────────────────
-    //
-    // Mirrors the Svelte `resolveSemanticControlSize` and the
-    // `.poodle-collapse-toggle[data-size]` / `[data-density]` padding ladders in
-    // `CollapseToggle.svelte` verbatim. The arithmetic is duplicated here (rather
-    // than referencing a per-target presentation module) so both Rust targets
-    // resolve identical geometry from a single spec source of truth.
-
-    /// Effective control size after applying `size_role` to the resolved
-    /// `size` (omission already inherited from the presentation context).
-    /// `Chrome` role (the default) shifts one stop smaller.
-    pub fn effective_size(&self, size: ControlSize) -> ControlSize {
-        match (size, self.size_role) {
-            (s, SemanticControlSizeRole::Control) => s,
-
-            (ControlSize::Xs, SemanticControlSizeRole::Chrome) => ControlSize::Xs,
-            (ControlSize::Sm, SemanticControlSizeRole::Chrome) => ControlSize::Sm,
-            (ControlSize::Md, SemanticControlSizeRole::Chrome) => ControlSize::Sm,
-            (ControlSize::Lg, SemanticControlSizeRole::Chrome) => ControlSize::Md,
-            (ControlSize::Xl, SemanticControlSizeRole::Chrome) => ControlSize::Lg,
-
-            (ControlSize::Xs, SemanticControlSizeRole::Prominent) => ControlSize::Sm,
-            (ControlSize::Sm, SemanticControlSizeRole::Prominent) => ControlSize::Md,
-            (ControlSize::Md, SemanticControlSizeRole::Prominent) => ControlSize::Lg,
-            (ControlSize::Lg, SemanticControlSizeRole::Prominent) => ControlSize::Xl,
-            (ControlSize::Xl, SemanticControlSizeRole::Prominent) => ControlSize::Xl,
-        }
-    }
-
     /// Full button padding in rem for the effective size (contract §8 size table:
     /// xs 0.0625, sm/md 0.125, lg 0.1875, xl 0.25).
     pub fn padding_rem(&self, size: ControlSize) -> f32 {
-        match self.effective_size(size) {
+        match size {
             ControlSize::Xs => 0.0625,
             ControlSize::Sm => 0.125,
             ControlSize::Md => 0.125,
@@ -179,7 +150,7 @@ impl CollapseToggleSpec {
     /// The chevron icon size, scaling with the effective control size to match
     /// Svelte's `<Icon size={resolvedSize} />`.
     pub fn effective_icon_size(&self, size: ControlSize) -> IconSize {
-        IconSize::from(self.effective_size(size))
+        IconSize::from(size)
     }
 
     // ── Token methods ────────────────────────────────────────

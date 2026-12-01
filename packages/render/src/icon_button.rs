@@ -128,9 +128,6 @@ pub fn icon_button_with_handlers(
             }
             ButtonTone::Default => (base_fill, base_border),
         },
-        // Danger (and any other solid variant): the raw tokens — the border
-        // is NOT darkened; that recipe belongs to primary alone.
-        _ => (base_fill, base_border),
     };
 
     // ── Pressed (contract §8 "Root — Pressed") ──
@@ -441,25 +438,6 @@ mod tests {
         assert_eq!(
             node.style.descriptor.border.color,
             mix_srgb(danger, BLACK, 0.84)
-        );
-    }
-
-    #[test]
-    fn danger_variant_uses_the_raw_status_tokens() {
-        // Unlike primary, the danger variant's border is the status token
-        // itself — the old GPUI tier darkens primary borders only.
-        let theme = theme();
-        let ctx = RenderContext::new(&theme);
-        let danger = resolve_color(&theme, "color.status.dangerSolid");
-        let spec = IconButtonSpec::new()
-            .with_icon("plus")
-            .with_variant(ButtonVariant::Danger);
-        let node = icon_button(&spec, &ctx, None);
-        assert_eq!(node.style.descriptor.background, Some(danger));
-        assert_eq!(node.style.descriptor.border.color, danger);
-        assert_eq!(
-            node.style.descriptor.text_color,
-            Some(resolve_color(&theme, "color.status.dangerOn"))
         );
     }
 

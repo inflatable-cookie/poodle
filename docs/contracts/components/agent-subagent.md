@@ -62,7 +62,7 @@ window on it, not its controller.
 | Root | yes | the group card: stacks header, body, detail and actions | `--poodle-color-background-surface`, `--poodle-color-border-subtle`, `--poodle-radius-control` |
 | Header | yes | identity and status at a glance | `--poodle-space-stack-sm` |
 | Label | yes | the child's short label, at full strength | `--poodle-color-text-primary` |
-| Badge | yes | the status in words — never colour alone | per status: `--poodle-color-accent-base` (running), `--poodle-color-status-danger` (failed), `--poodle-color-status-success` (completed), `--poodle-color-text-secondary` otherwise — `unknown` claims nothing, so it reads at meta strength |
+| Badge | yes | the status in words — never colour alone | per status: `--poodle-color-accent-text` (running), `--poodle-color-status-danger` (failed), `--poodle-color-status-success` (completed), `--poodle-color-text-secondary` otherwise — `unknown` claims nothing, so it reads at meta strength |
 | Activity | no | the host-supplied one-line activity while the child is non-terminal | `--poodle-color-text-secondary` |
 | Spinner | no | the running indicator; `dots` is the quietest variant, matching the transcript's activity footer | (Spinner contract) |
 | Activity Line | no | one line of what the child is doing right now | `--poodle-color-text-secondary` |
@@ -226,7 +226,7 @@ Size-stepped text reads the per-size `agentText` type roles
 | card shadow | `var(--poodle-style-surface-shadow)` |
 | card radius | `--poodle-radius-control` |
 | label | `--poodle-color-text-primary` |
-| badge, running | `--poodle-color-accent-base` |
+| badge, running | `--poodle-color-accent-text` |
 | badge, failed | `--poodle-color-status-danger` |
 | badge, completed | `--poodle-color-status-success` |
 | badge, other statuses | `--poodle-color-text-secondary` |

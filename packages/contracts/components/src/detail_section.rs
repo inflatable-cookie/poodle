@@ -1,20 +1,33 @@
-use crate::types::{ControlDensity, Dimension};
+use crate::types::{AbsoluteLength, ControlDensity};
 use poodle_tokens::semantic;
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+/// Body grid mode. Auto fits the available space up to the configured cap.
+/// Fixed modes use their column count as the discriminant.
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum DetailSectionColumns {
+    #[default]
+    Auto,
+    One = 1,
+    Two = 2,
+    Three = 3,
+    Four = 4,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct DetailSectionSpec {
     pub title: Option<String>,
     pub description: Option<String>,
     pub is_separated: bool,
     pub aria_label: Option<String>,
-    /// Number of columns for the detail rows (default 1).
-    pub columns: u8,
+    /// Layout of the detail rows.
+    pub columns: DetailSectionColumns,
     /// Density override for section spacing (gaps, separated top padding).
     /// Omitted (`None`) inherits from the presentation context; an explicit
     /// value always wins.
     pub density: Option<ControlDensity>,
     /// Minimum column width before the auto grid drops a column.
-    pub item_min_column_width: Option<Dimension>,
+    pub item_min_column_width: Option<AbsoluteLength>,
     /// Column ceiling for the auto grid.
     pub max_auto_columns: u8,
 }
@@ -26,17 +39,17 @@ impl Default for DetailSectionSpec {
             description: None,
             is_separated: true,
             aria_label: None,
-            columns: 1,
+            columns: DetailSectionColumns::Auto,
             density: None,
             item_min_column_width: None,
-            max_auto_columns: 3,
+            max_auto_columns: 4,
         }
     }
 }
 
 impl DetailSectionSpec {
-    pub fn with_item_min_column_width(mut self, width: impl Into<Dimension>) -> Self {
-        self.item_min_column_width = Some(width.into());
+    pub fn with_item_min_column_width(mut self, width: AbsoluteLength) -> Self {
+        self.item_min_column_width = Some(width);
         self
     }
 
@@ -69,7 +82,7 @@ impl DetailSectionSpec {
         self
     }
 
-    pub fn with_columns(mut self, columns: u8) -> Self {
+    pub fn with_columns(mut self, columns: DetailSectionColumns) -> Self {
         self.columns = columns;
         self
     }

@@ -499,6 +499,8 @@ controller. Rows use `useDragSource` / `useDropTarget`. The public
 
 `poodle_render::editable_list` takes `EditableListHandlers` and renders the rows, handle, remove, add row, and workflow chrome. Reordering runs on the renderer-neutral drag substrate (architecture 011, spec 069): the handle registers a `NodeDragSource` and every enabled row a `NodeDropTarget`, both scoped to `EditableListHandlers::instance_id`, with the shared vertical band rule and self-drop rejection. `on_reorder` fires with the **complete next item order** — the same public result the web `onReorder` / `onChange` carry — and the drop is revalidated against the spec's live items before it commits. The live region and `<ul>`/`role` semantics remain host-projected. Text input and add button compose from primitives.
 
+The native renderer takes the item count from its ordered rows. It renders the full list and delegates large-list pagination to the host. The web `windowSize` option owns a reorder session across pages.
+
 ## 11. Parity Checklist
 
 ### Tier 1: Strict Parity

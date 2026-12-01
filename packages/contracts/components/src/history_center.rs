@@ -54,6 +54,7 @@ pub struct HistoryCenterSpec {
     pub title: String,
     pub empty_message: String,
     pub aria_label: Option<String>,
+    /// Client-side rename limit applied by the native host that owns the draft.
     pub max_branch_name_bytes: usize,
     pub size: Option<crate::types::ControlSize>,
     pub size_role: crate::types::SemanticControlSizeRole,
@@ -160,6 +161,7 @@ impl HistoryCenterSpec {
         self.max_branch_name_bytes = value;
         self
     }
+
     pub fn with_size(mut self, value: crate::types::ControlSize) -> Self {
         self.size = Some(value);
         self

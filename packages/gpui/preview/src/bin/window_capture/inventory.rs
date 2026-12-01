@@ -56,9 +56,7 @@ pub const BUTTON_FIXTURE_NAMES: &[&str] = &[
     "button/theme-iceberg",
 ];
 
-/// Portable Button contract domain. `ButtonVariant::Danger` exists in
-/// `poodle_specs` as a backward-compatibility arm and is deliberately absent:
-/// the contract names three variants.
+/// Portable Button variants from the contract.
 const VARIANTS: &[&str] = &["primary", "secondary", "ghost"];
 const TONES: &[&str] = &["default", "danger", "success", "warning"];
 

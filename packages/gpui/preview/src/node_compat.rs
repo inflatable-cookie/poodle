@@ -7251,7 +7251,6 @@ pub(crate) struct AlertDialog {
     spec: AlertDialogSpec,
     theme: GpuiThemeProvider,
     working: bool,
-    working_label: String,
     handlers: poodle_render::AlertDialogHandlers,
 }
 
@@ -7261,7 +7260,6 @@ impl AlertDialog {
             spec,
             theme: theme.clone(),
             working: false,
-            working_label: poodle_render::alert_dialog::DEFAULT_WORKING_LABEL.to_string(),
             handlers: poodle_render::AlertDialogHandlers::default(),
         }
     }
@@ -7277,7 +7275,7 @@ impl AlertDialog {
     }
 
     pub(crate) fn working_label(mut self, label: impl Into<String>) -> Self {
-        self.working_label = label.into();
+        self.spec.working_label = label.into();
         self
     }
 
@@ -7306,7 +7304,6 @@ impl AlertDialog {
             &self.spec,
             &RenderContext::new(&self.theme),
             self.working,
-            &self.working_label,
             self.handlers,
         );
         native_alert_dialog_spacing(
@@ -8262,7 +8259,7 @@ impl IntoElement for DetailItem {
 pub(crate) struct DetailSection {
     spec: DetailSectionSpec,
     theme: GpuiThemeProvider,
-    body: Option<poodle_node::Node>,
+    body: Vec<poodle_node::Node>,
     actions: Option<poodle_node::Node>,
 }
 
@@ -8271,13 +8268,18 @@ impl DetailSection {
         Self {
             spec,
             theme: theme.clone(),
-            body: None,
+            body: Vec::new(),
             actions: None,
         }
     }
 
     pub(crate) fn with_body(mut self, body: impl IntoCompatNode) -> Self {
-        self.body = Some(body.into_compat_node());
+        self.body = vec![body.into_compat_node()];
+        self
+    }
+
+    pub(crate) fn with_body_rows(mut self, rows: Vec<poodle_node::Node>) -> Self {
+        self.body = rows;
         self
     }
 
@@ -8286,19 +8288,15 @@ impl DetailSection {
         self
     }
 
-    fn into_node(self) -> poodle_node::Node {
-        poodle_render::detail_section(
-            &self.spec,
-            &RenderContext::new(&self.theme),
-            self.body.into_iter().collect(),
-            self.actions,
-        )
+    fn into_node(self, scope: Option<&SharedRenderContext<'_>>) -> poodle_node::Node {
+        let ctx = RenderContext::new(&self.theme);
+        poodle_render::detail_section(&self.spec, scope.unwrap_or(&ctx), self.body, self.actions)
     }
 }
 
 impl IntoCompatNode for DetailSection {
     fn into_compat_node(self) -> poodle_node::Node {
-        self.into_node()
+        self.into_node(None)
     }
 }
 
@@ -8306,14 +8304,14 @@ impl IntoElement for DetailSection {
     type Element = AnyElement;
 
     fn into_element(self) -> Self::Element {
-        poodle_gpui_node_backend::to_gpui(&self.into_node())
+        poodle_gpui_node_backend::to_gpui(&self.into_node(None))
     }
 }
 
 pub(crate) struct DetailSectionGroup {
     spec: DetailSectionGroupSpec,
     theme: GpuiThemeProvider,
-    children: Vec<poodle_node::Node>,
+    children: Vec<DetailSection>,
 }
 
 impl DetailSectionGroup {
@@ -8325,17 +8323,18 @@ impl DetailSectionGroup {
         }
     }
 
-    pub(crate) fn child(mut self, child: impl IntoCompatNode) -> Self {
-        self.children.push(child.into_compat_node());
+    pub(crate) fn child(mut self, child: DetailSection) -> Self {
+        self.children.push(child);
         self
     }
 
     fn into_node(self) -> poodle_node::Node {
-        poodle_render::detail_section_group(
-            &self.spec,
-            &RenderContext::new(&self.theme),
-            self.children,
-        )
+        poodle_render::detail_section_group(&self.spec, &RenderContext::new(&self.theme), |scope| {
+            self.children
+                .into_iter()
+                .map(|child| child.into_node(Some(scope)))
+                .collect()
+        })
     }
 }
 

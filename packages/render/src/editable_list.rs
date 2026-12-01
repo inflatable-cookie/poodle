@@ -115,7 +115,8 @@ pub fn editable_list(
 ) -> Node {
     let handlers = Arc::new(handlers);
     let drag_scope = format!("editable-list:{}", handlers.instance_id);
-    let row_values: Vec<String> = spec.items.iter().map(|item| item.id.clone()).collect();
+    let row_count = spec.items.len();
+    let row_values: Arc<[String]> = spec.items.iter().map(|item| item.id.clone()).collect();
     let reorder = reorder_emitter(spec.items.clone(), Arc::clone(&handlers));
     let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let density = ctx.resolve_density(spec.density);
@@ -155,9 +156,8 @@ pub fn editable_list(
 
     // ── Workflow header (cancel / submit button primitives) ──
     //
-    // Svelte gates on `onSubmit || onCancel`; here we surface chrome when the
-    // list advertises pending work (dirty or submitting).
-    if spec.is_dirty || spec.is_submitting {
+    if spec.shows_workflow_chrome && (handlers.on_submit.is_some() || handlers.on_cancel.is_some())
+    {
         let cancel_btn = button(
             &ButtonSpec::new()
                 .with_variant(ButtonVariant::Secondary)
@@ -227,7 +227,11 @@ pub fn editable_list(
         msg.style.descriptor.text_color = Some(text_color);
         p.child(msg)
     };
-    if let Some(ref error) = spec.error_message {
+    if let Some(error) = spec
+        .error_message
+        .as_deref()
+        .filter(|message| !message.is_empty())
+    {
         let danger = ctx.theme().resolve_color(spec.error_color_token());
         // border color-mix(danger 40%, transparent); bg color-mix(danger 8%, surface).
         root = root.child(panel(
@@ -236,7 +240,12 @@ pub fn editable_list(
             error,
             danger,
         ));
-    } else if let Some(ref info) = spec.info_message {
+    }
+    if let Some(info) = spec
+        .info_message
+        .as_deref()
+        .filter(|message| !message.is_empty())
+    {
         let info_color = ctx.theme().resolve_color(spec.info_color_token());
         let accent = ctx.theme().resolve_color("color.accent.base");
         let accent_line = ctx.theme().resolve_color("color.accent.line");
@@ -249,15 +258,26 @@ pub fn editable_list(
         ));
     }
 
-    // ── Item rows ──
-    // Row count comes from the items when the host supplied them; `item_count`
-    // remains the fallback for a host that only tells us how many rows to draw.
-    let row_count = if spec.items.is_empty() {
-        spec.item_count
-    } else {
-        spec.items.len()
-    };
+    if spec
+        .long_list_threshold
+        .is_some_and(|threshold| threshold > 0 && row_count > threshold)
+    {
+        let warning = spec.long_list_warning_text.clone().unwrap_or_else(|| {
+            format!("This list has {row_count} items. Reordering large lists can be error-prone; consider chunked moves and save often.")
+        });
+        let accent = ctx.theme().resolve_color("color.accent.base");
+        let accent_line = ctx.theme().resolve_color("color.accent.line");
+        let mut banner = panel(
+            mix_srgb(accent_line, TRANSPARENT, 0.22),
+            mix_srgb(accent, surface, 0.06),
+            &warning,
+            ctx.theme().resolve_color(spec.info_color_token()),
+        );
+        banner.a11y.role = Some(NodeRole::Status);
+        root = root.child(banner);
+    }
 
+    // ── Item rows ──
     if row_count > 0 {
         // Contract: the rows are a `listbox` of `option`s, not anonymous
         // structure that happens to be vertical.
@@ -269,7 +289,7 @@ pub fn editable_list(
             s.descriptor.layout.spacing.gap = list_gap;
         }
 
-        for i in 0..row_count {
+        for (i, item) in spec.items.iter().enumerate() {
             let mut row = Node::container();
             // Each row is an `option` of the listbox above it.
             row.a11y.role = Some(NodeRole::ListBoxOption);
@@ -298,11 +318,7 @@ pub fn editable_list(
             // `embedded_handle` means the host draws its own grip inside the
             // row, so the component must not add a second one — and the row
             // itself becomes the drag source, exactly as the web pair does.
-            let item = spec.items.get(i);
-            // A count-only spec draws rows with no identity, and a subject
-            // with no id cannot name what moved. Such a list stays readable
-            // and inert rather than advertising a reorder it cannot report.
-            let can_reorder = spec.is_reorderable && !is_unavailable && item.is_some();
+            let can_reorder = spec.is_reorderable && !is_unavailable;
             if spec.is_reorderable && !spec.has_embedded_handle {
                 let mut handle = Node::container();
                 {
@@ -317,35 +333,33 @@ pub fn editable_list(
                 let mut grip = Node::icon("grip-vertical", handle_size);
                 grip.style.descriptor.text_color = Some(handle_color);
                 let mut handle = handle.child(grip);
-                if let Some(item) = item {
-                    // The handle is the pointer source *and* the keyboard
-                    // pickup, so it has to be a real focus destination: an
-                    // unfocusable grip is the dead affordance this card
-                    // removes.
-                    handle.interaction.focusable = can_reorder;
-                    // The backend only tracks a focusable node that declares a
-                    // focus ring, and a keyboard pickup needs a real focus
-                    // destination, so the two arrive together.
-                    handle.style.focus = Some(StylePatch {
-                        border_color: Some(ctx.theme().resolve_color("color.accent.focusRing")),
-                        ..StylePatch::default()
-                    });
-                    handle.a11y.role = Some(NodeRole::Button);
-                    handle.a11y.label = Some(reorder_label(item, i, row_count));
-                    handle.runtime_id = Some(format!(
-                        "editable-list:{}:{}:handle",
-                        handlers.instance_id, item.id
-                    ));
-                    let mut source = reorder_source(
-                        &drag_scope,
-                        &item.id,
-                        item.label.as_deref().unwrap_or(&item.id),
-                    );
-                    source.keyboard_order = Some(i as i32);
-                    source.instructions =
-                        Some("Press space to grab, then arrow keys to move.".to_string());
-                    attach_source(&mut handle, can_reorder, source);
-                }
+                // The handle is the pointer source *and* the keyboard
+                // pickup, so it has to be a real focus destination: an
+                // unfocusable grip is the dead affordance this card
+                // removes.
+                handle.interaction.focusable = can_reorder;
+                // The backend only tracks a focusable node that declares a
+                // focus ring, and a keyboard pickup needs a real focus
+                // destination, so the two arrive together.
+                handle.style.focus = Some(StylePatch {
+                    border_color: Some(ctx.theme().resolve_color("color.accent.focusRing")),
+                    ..StylePatch::default()
+                });
+                handle.a11y.role = Some(NodeRole::Button);
+                handle.a11y.label = Some(reorder_label(item, i, row_count));
+                handle.runtime_id = Some(format!(
+                    "editable-list:{}:{}:handle",
+                    handlers.instance_id, item.id
+                ));
+                let mut source = reorder_source(
+                    &drag_scope,
+                    &item.id,
+                    item.label.as_deref().unwrap_or(&item.id),
+                );
+                source.keyboard_order = Some(i as i32);
+                source.instructions =
+                    Some("Press space to grab, then arrow keys to move.".to_string());
+                attach_source(&mut handle, can_reorder, source);
                 row = row.child(handle);
             }
 
@@ -358,12 +372,11 @@ pub fn editable_list(
                 s.descriptor.layout.width = LayoutSizing::Grow;
                 s.min_width = Some(0.0);
             }
-            let mut label = Node::text(
-                spec.items
-                    .get(i)
-                    .and_then(|item| item.label.as_deref())
-                    .unwrap_or(&format!("Item {}", i + 1)),
-            );
+            let label_text = item
+                .label
+                .clone()
+                .unwrap_or_else(|| format!("Item {}", i + 1));
+            let mut label = Node::text(label_text);
             label.style.descriptor.text_color = Some(text_primary);
             label.style.text_size = Some(item_font);
             row = row.child(content.child(label));
@@ -397,55 +410,51 @@ pub fn editable_list(
                 row = row.child(slot.child(remove_btn));
             }
 
-            if let Some(item) = item {
-                // The row is a drop target, so it needs a backend identity of
-                // its own; `runtime_id` is what the backend keys elements by.
-                row.runtime_id = Some(format!(
-                    "editable-list:{}:{}:row",
-                    handlers.instance_id, item.id
-                ));
-                if spec.is_reorderable && spec.has_embedded_handle {
-                    let mut source = reorder_source(
-                        &drag_scope,
-                        &item.id,
-                        item.label.as_deref().unwrap_or(&item.id),
-                    );
-                    source.keyboard_order = Some(i as i32);
-                    row.interaction.focusable = can_reorder;
-                    row.a11y.label = Some(reorder_label(item, i, row_count));
-                    attach_source(&mut row, can_reorder, source);
-                }
-
-                let mut target = reorder_target(
+            // The row is a drop target, so it needs a backend identity of
+            // its own; `runtime_id` is what the backend keys elements by.
+            row.runtime_id = Some(format!(
+                "editable-list:{}:{}:row",
+                handlers.instance_id, item.id
+            ));
+            if spec.is_reorderable && spec.has_embedded_handle {
+                let mut source = reorder_source(
                     &drag_scope,
                     &item.id,
                     item.label.as_deref().unwrap_or(&item.id),
                 );
-                // Keyboard traversal follows list order, not paint order, so
-                // Down from a grabbed row reaches the row below it.
-                target.keyboard_order = Some(i as i32);
-                let reorder = reorder.clone();
-                let values = row_values.clone();
-                let index = i;
-                let count = row_count;
-                target.on_drop = Some(Arc::new(move |event| {
-                    let Some(from) = values.iter().position(|value| *value == event.subject.id)
-                    else {
-                        return NodeDropCommit::Rejected {
-                            reason: Some("That row is no longer in this list".to_string()),
-                        };
-                    };
-                    let Some(edge) = edge_from_position(&event.intent.position) else {
-                        return NodeDropCommit::Rejected {
-                            reason: Some("Unknown drop position".to_string()),
-                        };
-                    };
-                    reorder(from, reorder_destination(from, index, edge, count));
-                    NodeDropCommit::Committed
-                }));
-                attach_target(&mut row, can_reorder, target);
+                source.keyboard_order = Some(i as i32);
+                row.interaction.focusable = can_reorder;
+                row.a11y.label = Some(reorder_label(item, i, row_count));
+                attach_source(&mut row, can_reorder, source);
             }
 
+            let mut target = reorder_target(
+                &drag_scope,
+                &item.id,
+                item.label.as_deref().unwrap_or(&item.id),
+            );
+            // Keyboard traversal follows list order, not paint order, so
+            // Down from a grabbed row reaches the row below it.
+            target.keyboard_order = Some(i as i32);
+            let reorder = reorder.clone();
+            let values = Arc::clone(&row_values);
+            let index = i;
+            let count = row_count;
+            target.on_drop = Some(Arc::new(move |event| {
+                let Some(from) = values.iter().position(|value| *value == event.subject.id) else {
+                    return NodeDropCommit::Rejected {
+                        reason: Some("That row is no longer in this list".to_string()),
+                    };
+                };
+                let Some(edge) = edge_from_position(&event.intent.position) else {
+                    return NodeDropCommit::Rejected {
+                        reason: Some("Unknown drop position".to_string()),
+                    };
+                };
+                reorder(from, reorder_destination(from, index, edge, count));
+                NodeDropCommit::Committed
+            }));
+            attach_target(&mut row, can_reorder, target);
             item_list = item_list.child(row);
         }
         root = root.child(item_list);
@@ -453,10 +462,8 @@ pub fn editable_list(
 
     // ── Add row (real text_input + primary button primitives) ──
     // Svelte: canAdd = editable && !disabled && under max.
-    let can_add =
-        spec.is_editable && !is_unavailable && spec.max_items.is_none_or(|max| row_count < max);
 
-    if can_add {
+    if spec.can_add() {
         let input = text_input(
             &TextInputSpec::new()
                 .with_placeholder(spec.placeholder.clone())
@@ -513,15 +520,14 @@ pub fn editable_list(
     }
 
     // ── Counter (contract: shown only when maxItems is set) ──
-    if spec.shows_counter() {
-        let max = spec.max_items.unwrap_or(0);
+    if let Some(max) = spec.max_items {
         let mut counter_row = Node::container();
         {
             let s = &mut counter_row.style;
             s.descriptor.layout.direction = LayoutDirection::Row;
             s.descriptor.layout.alignment.main = MainAxisAlignment::End;
         }
-        let mut counter = Node::text(format!("{}/{}", spec.item_count, max));
+        let mut counter = Node::text(format!("{row_count}/{max}"));
         counter.style.descriptor.text_color = Some(counter_color);
         counter.style.text_size = Some(label_px);
         root = root.child(counter_row.child(counter));
@@ -536,4 +542,61 @@ pub fn editable_list(
         root.a11y.label = Some(spec.aria_label.clone());
     }
     root
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rows_drive_the_counter_and_large_list_warning() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let render = |spec: &EditableListSpec| {
+            editable_list(spec, &ctx, EditableListHandlers::new("settings"))
+        };
+        let mut spec = EditableListSpec::new()
+            .with_editable(true)
+            .with_max_items(2)
+            .with_long_list_threshold(1)
+            .with_long_list_warning_text("Review the order before saving");
+        spec.items = vec![
+            EditableListItem::new("first"),
+            EditableListItem::new("second"),
+        ];
+
+        let node = render(&spec);
+        assert!(node.has_text("2/2"));
+        assert!(!node.has_text("Add item"));
+        let warning = node
+            .find(&|node| node.a11y.role == Some(NodeRole::Status))
+            .expect("long-list warning");
+        assert!(warning.has_text("Review the order before saving"));
+
+        spec.items.pop();
+        let node = render(&spec);
+        assert!(node.has_text("1/2"));
+        assert!(node.has_text("Add item"));
+        assert!(!node.has_text("Review the order before saving"));
+    }
+
+    #[test]
+    fn workflow_chrome_requires_a_handler_and_respects_the_explicit_gate() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let handlers = || EditableListHandlers {
+            on_submit: Some(Arc::new(|| {})),
+            ..EditableListHandlers::new("settings")
+        };
+        let spec = EditableListSpec::new();
+        assert!(editable_list(&spec, &ctx, handlers()).has_text("Save Order"));
+
+        let dirty = spec.with_dirty(true);
+        assert!(
+            !editable_list(&dirty, &ctx, EditableListHandlers::new("settings"))
+                .has_text("Save Order")
+        );
+        let hidden = dirty.with_workflow_chrome(false);
+        assert!(!editable_list(&hidden, &ctx, handlers()).has_text("Save Order"));
+    }
 }

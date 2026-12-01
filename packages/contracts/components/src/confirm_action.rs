@@ -1,5 +1,4 @@
 use crate::{ControlDensity, ControlSize, SemanticControlSizeRole, StatusTone};
-use poodle_tokens::semantic;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ConfirmActionSpec {
@@ -57,18 +56,6 @@ impl ConfirmActionSpec {
 
     pub fn is_destructive(&self) -> bool {
         self.tone == StatusTone::Danger
-    }
-
-    pub fn backdrop_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_OVERLAY
-    }
-
-    pub fn confirm_fill_token(&self) -> &'static str {
-        match self.tone {
-            StatusTone::Danger => semantic::COLOR_STATUS_DANGER_SOLID,
-            StatusTone::Warning => semantic::COLOR_STATUS_WARNING,
-            _ => semantic::COLOR_ACCENT_BASE,
-        }
     }
 
     pub fn with_size(mut self, size: ControlSize) -> Self {

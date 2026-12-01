@@ -1,7 +1,7 @@
 use poodle_tokens::semantic;
 
 use crate::card::CardVariant;
-use crate::composite_types::{AspectRatio, MediaKind, MediaState, RemediationAction};
+use crate::composite_types::{AspectRatio, MediaKind, MediaState};
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -22,12 +22,6 @@ pub struct MediaPreviewSpec {
     pub size: Option<ControlSize>,
     pub size_role: SemanticControlSizeRole,
     pub density: Option<ControlDensity>,
-    /// NOTE: not in the contract or Svelte. Retained as an additive field —
-    /// removing it cascades into the GPUI preview (`demo_view.rs`) and the
-    /// contracts smoke test, which cannot be build-verified in this pass. The
-    /// component no longer renders a footer region; the parity follow-up is to
-    /// drop this field once the preview can be rebuilt.
-    pub footer_actions: Vec<RemediationAction>,
 }
 
 impl MediaPreviewSpec {
@@ -49,7 +43,6 @@ impl MediaPreviewSpec {
             size: None,
             size_role: SemanticControlSizeRole::Control,
             density: None,
-            footer_actions: Vec::new(),
         }
     }
 
@@ -123,17 +116,8 @@ impl MediaPreviewSpec {
         self
     }
 
-    pub fn with_footer_actions(mut self, footer_actions: Vec<RemediationAction>) -> Self {
-        self.footer_actions = footer_actions;
-        self
-    }
-
     pub fn metadata_count(&self) -> usize {
         self.metadata.len()
-    }
-
-    pub fn has_footer_actions(&self) -> bool {
-        !self.footer_actions.is_empty()
     }
 
     pub fn shows_fallback_copy(&self) -> bool {

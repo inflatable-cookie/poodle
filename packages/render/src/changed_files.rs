@@ -40,9 +40,7 @@ pub fn changed_files(
     handlers: ChangedFilesHandlers,
 ) -> Node {
     let theme = ctx.theme();
-    // The size helpers are pure ladders over the old raw-field dataflow, so
-    // they take the context-resolved base size.
-    let base_size = ctx.base_size(spec.size);
+    let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let density = ctx.resolve_density(spec.density);
     // An empty card renders nothing rather than an empty state. A turn that
     // changed no files should not have a box saying so.
@@ -63,8 +61,8 @@ pub fn changed_files(
     let radius = theme.resolve_radius(spec.radius_token());
     let chip_radius = theme.resolve_radius(spec.chip_radius_token());
 
-    let font_size = rem_to_px(spec.font_size_rem(base_size));
-    let icon_size = rem_to_px(spec.icon_size_rem(base_size));
+    let font_size = rem_to_px(spec.font_size_rem(effective_size));
+    let icon_size = rem_to_px(spec.icon_size_rem(effective_size));
     let inset = rem_to_px(spec.padding_inset_rem(density));
     let gap = rem_to_px(spec.gap_rem(density));
     // Contract §8: a hairline, stated as an absolute because no border-width

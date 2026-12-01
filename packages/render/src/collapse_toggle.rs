@@ -20,14 +20,12 @@ pub fn collapse_toggle(
     on_toggle: Option<Arc<dyn Fn(bool) + Send + Sync>>,
 ) -> Node {
     let theme = ctx.theme();
-    // The spec helpers apply `size_role` internally, so they take the base
-    // size — never a role-resolved value.
-    let base_size = ctx.base_size(spec.size);
+    let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let density = ctx.resolve_density(spec.density);
     let radius = theme.resolve_radius(spec.radius_token());
     let text_color = theme.resolve_color(spec.text_color_token());
 
-    let pad_y = rem_to_px(spec.padding_rem(base_size));
+    let pad_y = rem_to_px(spec.padding_rem(effective_size));
     let pad_x = rem_to_px(spec.padding_inline_rem(density));
 
     let mut el = Node::button("");
@@ -50,8 +48,8 @@ pub fn collapse_toggle(
         s.line_height = Some(1.0);
     }
 
-    let icon_spec =
-        IconSpec::new(spec.effective_icon_name()).with_size(spec.effective_icon_size(base_size));
+    let icon_spec = IconSpec::new(spec.effective_icon_name())
+        .with_size(spec.effective_icon_size(effective_size));
     let mut chevron = icon(&icon_spec, ctx);
     chevron.style.descriptor.text_color = Some(text_color);
     el = el.child(chevron);
@@ -107,6 +105,30 @@ mod tests {
 
     fn render(spec: &CollapseToggleSpec) -> Node {
         collapse_toggle(spec, &RenderContext::new(&theme()), None)
+    }
+
+    #[test]
+    fn role_maps_inherited_size_and_preserves_an_explicit_size() {
+        use poodle_specs::{ControlDensity, ControlSize, SemanticControlSizeRole};
+
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let scope = ctx.scoped(ControlSize::Xl, ControlDensity::Default);
+        let spec = CollapseToggleSpec::new();
+        let inherited = collapse_toggle(&spec, &scope, None);
+        assert_eq!(inherited.style.descriptor.layout.spacing.padding.top, 3.0);
+
+        let explicit = spec
+            .with_size(ControlSize::Md)
+            .with_size_role(SemanticControlSizeRole::Prominent);
+        let node = collapse_toggle(&explicit, &scope, None);
+        assert_eq!(node.style.descriptor.layout.spacing.padding.top, 2.0);
+        let icon = node
+            .find(&|child| matches!(child.kind, NodeKind::Icon { .. }))
+            .expect("toggle icon");
+        assert!(
+            matches!(icon.kind, NodeKind::Icon { size, .. } if size == theme.resolve_space("size.icon.md"))
+        );
     }
 
     #[test]

@@ -137,11 +137,11 @@ impl Default for FileUploadSpec {
     fn default() -> Self {
         Self {
             accept: None,
-            max_size: None,
+            max_size: Some(10 * 1024 * 1024),
             is_multiple: false,
             is_disabled: false,
             is_dragging: false,
-            max_files: None,
+            max_files: Some(10),
             show_preview: true,
             compress: false,
             validation_error: None,

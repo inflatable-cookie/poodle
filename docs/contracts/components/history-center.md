@@ -742,6 +742,8 @@ inset step, font sizes) are internal and not part of the recipe contract.
 
 ## 12. Known Deltas
 
+The native host owns the inline rename draft and applies the spec’s client-side length limit. Web hosts configure the built-in input with `maxBranchNameBytes`.
+
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
 | Checkpoint creation is deferred | Ruling 6: checkpoints render as pins in v1; creating one is not in v1 | maintainer ruling | revisit only through a contract revision |
