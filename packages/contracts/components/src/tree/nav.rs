@@ -77,18 +77,7 @@ impl TreeSpec {
 
     /// The parent value of `value` (search the full tree, not just visible).
     pub fn parent_of(&self, value: &str) -> Option<String> {
-        fn walk(nodes: &[TreeNode], target: &str, parent: Option<&str>) -> Option<String> {
-            for node in nodes {
-                if node.value == target {
-                    return parent.map(str::to_string);
-                }
-                if let Some(found) = walk(&node.children, target, Some(&node.value)) {
-                    return Some(found);
-                }
-            }
-            None
-        }
-        walk(&self.nodes, value, None)
+        poodle_headless::tree::tree_parent_of(&self.nodes, value).map(str::to_owned)
     }
 
     // ── Token targets ────────────────────────────────────────────

@@ -231,17 +231,9 @@ fn compute_next_range(
     current_end: Option<&str>,
     clicked: &str,
 ) -> DateRangeValue {
-    match (current_start, current_end) {
-        (None, _) => DateRangeValue::new(Some(clicked.to_string()), None),
-        (Some(start), None) => {
-            if clicked >= start {
-                DateRangeValue::new(Some(start.to_string()), Some(clicked.to_string()))
-            } else {
-                DateRangeValue::new(Some(clicked.to_string()), Some(start.to_string()))
-            }
-        }
-        (Some(_), Some(_)) => DateRangeValue::new(Some(clicked.to_string()), None),
-    }
+    let (start, end) =
+        poodle_headless::date::select_calendar_range(current_start, current_end, clicked);
+    DateRangeValue::new(start, end)
 }
 
 pub fn calendar(spec: &CalendarSpec, ctx: &RenderContext<'_>, handlers: CalendarHandlers) -> Node {
