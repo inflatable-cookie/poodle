@@ -40,27 +40,48 @@ pub(crate) fn overflow(value: &Overflow) -> LayoutOverflow {
     }
 }
 
-/// A flex track sized from the resolved parent width and the actual gutter.
-pub(crate) fn auto_fit_cell(child: Node, min_width: f32, columns: u8, gap: f32) -> Node {
-    let fraction = 1.0 / f32::from(columns);
-    // Include a trailing gap in each basis. The negative margin removes
-    // it from the cell's footprint, and the padding keeps it out of the
-    // content width. Flex grow shares the unused trailing gap across the
-    // row. Using the whole gap keeps both offsets on the same pixel grid.
+/// Equal-width tracks that wrap at the configured minimum, up to the column cap.
+pub(crate) fn auto_fit_grid(children: Vec<Node>, min_width: f32, cap: u8, gap: f32) -> Node {
+    let mut grid = Node::container();
+    if children.is_empty() {
+        return grid;
+    }
+
+    let columns = children.len().min(usize::from(cap));
+    let style = &mut grid.style;
+    style.descriptor.layout.direction = LayoutDirection::Row;
+    style.flex_wrap = true;
+    style.self_stretch = true;
+    // Cells include their right gutter in the track stride. Extend the row
+    // by one gutter so the last track's content still ends at the grid edge.
+    style.descriptor.layout.spacing.margin.right = -gap;
+    // Real cells provide the row gap. Remove the final one from the grid's
+    // footprint so empty tracks below the last row add no height.
+    style.descriptor.layout.spacing.margin.bottom = -gap;
+
+    // Round down so a fractional basis cannot force an extra wrap at the
+    // cap. Flex grow distributes the remainder across the full row.
+    let basis = (columns as f32).recip().next_down();
+    grid.children = children
+        .into_iter()
+        .map(|child| auto_fit_cell(Some(child), min_width, basis, gap))
+        // At any fitting column count, there are enough empty tracks to
+        // complete the last row. Any extra tracks occupy zero-height rows.
+        .chain((1..columns).map(|_| auto_fit_cell(None, min_width, basis, gap)))
+        .collect();
+    grid
+}
+
+fn auto_fit_cell(child: Option<Node>, min_width: f32, basis: f32, gap: f32) -> Node {
     let mut cell = Node::container();
     let style = &mut cell.style;
     style.descriptor.layout.direction = LayoutDirection::Row;
-    style.descriptor.layout.spacing.margin.right = -gap;
     style.descriptor.layout.spacing.padding.right = gap;
-    style.flex_basis_pct = Some(fraction);
+    style.flex_basis_pct = Some(basis);
     style.flex_grow = Some(1.0);
-
-    // Flexbox clamps the automatic minimum (min-content width) to the
-    // preferred width. The preferred width is the whole row, so a single
-    // track can shrink even below its configured minimum.
+    // Clamp the automatic min-content width to the row's available width.
     style.fill_width = true;
-    // The slot contributes the design minimum during intrinsic measurement.
-    // During layout it can grow or shrink to the track's content width.
+
     let mut slot = Node::container();
     slot.style.descriptor.layout.direction = LayoutDirection::Row;
     // CSS auto-fit counts zero-width tracks using a one-pixel floor.
@@ -68,5 +89,9 @@ pub(crate) fn auto_fit_cell(child: Node, min_width: f32, columns: u8, gap: f32) 
     slot.style.min_width = Some(0.0);
     slot.style.flex_grow = Some(1.0);
 
-    cell.child(slot.child(child))
+    if let Some(child) = child {
+        style.descriptor.layout.spacing.padding.bottom = gap;
+        slot = slot.child(child);
+    }
+    cell.child(slot)
 }

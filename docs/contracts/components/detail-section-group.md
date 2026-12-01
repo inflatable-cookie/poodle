@@ -86,8 +86,9 @@ beyond plain props. Classified in the long-tail sweep.
 
 Native group widths use [`AbsoluteLength`](debug-dialog.md#native-layout).
 The grid includes the resolved column gap when fitting tracks and clamps the
-minimum to the available width. Build child sections in the group render
-scope to inherit its item minimum. A section can override that minimum.
+minimum to the available width. Partial rows keep the same track widths and
+alignment as full rows. Build child sections in the group render scope to
+inherit its item minimum. A section can override that minimum.
 
 ## 8. Usage Notes
 

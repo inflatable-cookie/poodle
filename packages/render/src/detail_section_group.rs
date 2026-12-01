@@ -9,7 +9,7 @@ use poodle_node::{LayoutDirection, Node};
 use poodle_specs::{DetailSectionGroupLayout, DetailSectionGroupSpec};
 
 use crate::context::RenderContext;
-use crate::layout_utils::auto_fit_cell;
+use crate::layout_utils::auto_fit_grid;
 use crate::presentation::rem_to_px;
 
 /// Build a detail-section-group from its spec + child sections.
@@ -47,17 +47,8 @@ pub fn detail_section_group(
             let column_min = spec.min_column_width.as_px();
             let columns = spec.max_columns.clamp(2, 5);
 
-            {
-                let s = &mut root.style;
-                s.descriptor.layout.direction = LayoutDirection::Row;
-                s.flex_wrap = true;
-                s.descriptor.layout.spacing.gap = gap;
-            }
             root.style.fill_width = true;
-            root.children = children
-                .into_iter()
-                .map(|child| auto_fit_cell(child, column_min, columns, gap))
-                .collect();
+            root = root.child(auto_fit_grid(children, column_min, columns, gap));
         }
     }
     if let Some(label) = spec.aria_label.as_deref() {
@@ -97,11 +88,12 @@ mod tests {
             ]
         });
 
-        assert_eq!(node.children.len(), 3);
+        let tracks = &node.children[0].children;
+        assert_eq!(tracks.len(), 4);
         use poodle_node::LayoutSizing;
 
-        for cell in &node.children {
-            assert_eq!(cell.style.flex_basis_pct, Some(0.5));
+        for cell in tracks {
+            assert_eq!(cell.style.flex_basis_pct, Some(0.5_f32.next_down()));
             assert_eq!(
                 cell.children[0].style.descriptor.layout.width,
                 LayoutSizing::Fixed(240.0)
@@ -114,7 +106,7 @@ mod tests {
                 .layout
                 .width
         };
-        let section_in_cell = |index: usize| &node.children[index].children[0].children[0];
+        let section_in_cell = |index: usize| &tracks[index].children[0].children[0];
         assert_eq!(item_width(section_in_cell(0)), LayoutSizing::Fixed(128.0));
         assert_eq!(item_width(section_in_cell(1)), LayoutSizing::Fixed(100.0));
         assert_eq!(

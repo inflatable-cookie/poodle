@@ -3,8 +3,7 @@
 //! Contract: `docs/contracts/components/detail-section.md`
 //!
 //! Optional separator rule, header (title + description + actions), body slot,
-//! density-driven spacing, and a multi-column body (flex-wrap approximation of
-//! the Svelte grid).
+//! density-driven spacing, and fixed or auto-fit body tracks.
 
 use poodle_node::{
     CrossAxisAlignment, LayoutDirection, LayoutSizing, MainAxisAlignment, Node, NodeRole,
@@ -12,7 +11,7 @@ use poodle_node::{
 use poodle_specs::{AbsoluteLength, DetailSectionColumns, DetailSectionSpec};
 
 use crate::context::RenderContext;
-use crate::layout_utils::auto_fit_cell;
+use crate::layout_utils::auto_fit_grid;
 use crate::presentation::rem_to_px;
 
 /// Render a titled detail section.
@@ -139,9 +138,6 @@ fn section_body(
     content: Vec<Node>,
     gap: f32,
 ) -> Node {
-    let mut body = Node::container();
-    body.style.descriptor.layout.spacing.gap = gap;
-    body.style.self_stretch = true;
     let columns = match spec.columns {
         DetailSectionColumns::Auto => {
             let min_width = spec
@@ -150,13 +146,7 @@ fn section_body(
                 .or_else(|| ctx.detail_item_min_width())
                 .unwrap_or_else(|| rem_to_px(12.0));
             let max_columns = spec.max_auto_columns.clamp(2, 5);
-            body.style.descriptor.layout.direction = LayoutDirection::Row;
-            body.style.flex_wrap = true;
-            body.children = content
-                .into_iter()
-                .map(|child| auto_fit_cell(child, min_width, max_columns, gap))
-                .collect();
-            return body;
+            return auto_fit_grid(content, min_width, max_columns, gap);
         }
         DetailSectionColumns::One => 1,
         DetailSectionColumns::Two => 2,
@@ -164,6 +154,9 @@ fn section_body(
         DetailSectionColumns::Four => 4,
     };
 
+    let mut body = Node::container();
+    body.style.descriptor.layout.spacing.gap = gap;
+    body.style.self_stretch = true;
     body.style.descriptor.layout.direction = LayoutDirection::Column;
     if columns == 1 {
         body.children = content;
@@ -203,11 +196,11 @@ mod tests {
         let spec = DetailSectionSpec::new()
             .with_separated(false)
             .with_item_min_column_width(poodle_specs::AbsoluteLength::px(140));
-        let node = detail_section(&spec, &ctx, vec![Node::text("Cell")], None);
+        let node = detail_section(&spec, &ctx, vec![Node::text("Cell"); 5], None);
         let body = &node.children[0];
         assert!(body.style.flex_wrap);
         let track = &body.children[0];
-        assert_eq!(track.style.flex_basis_pct, Some(0.25));
+        assert_eq!(track.style.flex_basis_pct, Some(0.25_f32.next_down()));
         assert_eq!(
             track.children[0].style.descriptor.layout.width,
             LayoutSizing::Fixed(140.0)
@@ -216,12 +209,12 @@ mod tests {
         let narrower = detail_section(
             &spec.with_max_auto_columns(2),
             &ctx,
-            vec![Node::text("Cell")],
+            vec![Node::text("Cell"); 5],
             None,
         );
         assert_eq!(
             narrower.children[0].children[0].style.flex_basis_pct,
-            Some(0.5)
+            Some(0.5_f32.next_down())
         );
     }
 

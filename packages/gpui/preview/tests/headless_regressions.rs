@@ -57255,15 +57255,9 @@ fn first_mounted_parity_detail_section_group() {
         group.id = Some("detail-section-group-proof".into());
 
         assert_eq!(group.a11y.label.as_deref(), Some("Project metadata"));
-        assert_eq!(group.children.len(), 3);
-        assert_eq!(
-            group.style.descriptor.layout.spacing.gap,
-            rem_to_px(spec.gap_rem(ControlDensity::Compact))
-        );
-        assert!(group.style.flex_wrap);
-        assert!(group.children[0].has_text("Identity"));
-        assert!(group.children[1].has_text("Connections"));
-        assert!(group.children[2].has_text("Activity"));
+        for title in ["Identity", "Connections", "Activity"] {
+            assert!(group.has_text(title));
+        }
 
         let mounted = Arc::new(Mutex::new(group));
         let mut driver = HeadlessDriver::new_in_box(cx, Arc::clone(&mounted), 640.0, 260.0);
@@ -57272,6 +57266,14 @@ fn first_mounted_parity_detail_section_group() {
         let painted = poodle_gpui_node_backend::painted_node_for("detail-section-group-proof")
             .expect("DetailSectionGroup reaches the GPUI paint pass");
         assert_eq!(painted.a11y_label.as_deref(), Some("Project metadata"));
+        let child_bounds = |id| {
+            poodle_gpui_node_backend::bounds_for(id)
+                .expect("each section child has mounted geometry")
+        };
+        let identity = child_bounds("detail-group-identity");
+        let connections = child_bounds("detail-group-connections");
+        let gap = rem_to_px(spec.gap_rem(ControlDensity::Compact));
+        assert!((f32::from(connections.left() - identity.right()) - gap).abs() <= 1.0);
         let group_bounds = poodle_gpui_node_backend::bounds_for("detail-section-group-proof")
             .expect("group has mounted geometry");
         assert!(f32::from(group_bounds.size.width) > 0.0);
@@ -57292,32 +57294,41 @@ fn first_mounted_parity_detail_section_group() {
 
 #[test]
 fn detail_auto_fit_tracks_account_for_gaps_and_narrow_containers() {
-    use poodle_specs::{DetailSectionGroupSpec, DetailSectionSpec};
+    use poodle_specs::{AbsoluteLength, DetailSectionGroupSpec, DetailSectionSpec};
 
     run_headless(|cx| {
         let theme_provider = theme();
         let ctx = RenderContext::new(&theme_provider);
+        let min_width = AbsoluteLength::rem(12);
+        let gap = 16.0;
+        let item_height = 20.0;
         for group in [false, true] {
-            for (width, cap, columns) in [
-                (1000.0, 4, 4),
-                (720.0, 4, 3),
-                (760.0, 3, 3),
-                (1281.0, 5, 5),
-                (150.0, 4, 1),
-                (8.0, 4, 1),
+            for (width, cap, item_count, columns) in [
+                (1000.0, 4, 5_usize, 4),
+                (1000.0, 4, 6, 4),
+                (1000.0, 4, 3, 3),
+                (815.0, 4, 5, 3),
+                (816.0, 4, 5, 4),
+                (760.0, 3, 4, 3),
+                (1281.0, 5, 6, 5),
+                (150.0, 4, 2, 1),
+                (8.0, 4, 2, 1),
             ] {
-                let items = (0..columns + 1)
+                let items = (0..item_count)
                     .map(|i| {
                         let mut node = Node::container();
                         node.id = Some(format!("detail-track-{i}"));
                         node.style.fill_width = true;
-                        node.style.descriptor.layout.height = LayoutSizing::Fixed(20.0);
+                        node.style.descriptor.layout.height = LayoutSizing::Fixed(item_height);
                         node
                     })
                     .collect();
-                let node = if group {
+                let mut node = if group {
                     poodle_render::detail_section_group(
-                        &DetailSectionGroupSpec::new().with_max_columns(cap),
+                        &DetailSectionGroupSpec::new()
+                            .with_max_columns(cap)
+                            .with_min_column_width(min_width)
+                            .with_density(ControlDensity::Default),
                         &ctx,
                         |_| items,
                     )
@@ -57325,6 +57336,7 @@ fn detail_auto_fit_tracks_account_for_gaps_and_narrow_containers() {
                     poodle_render::detail_section(
                         &DetailSectionSpec::new()
                             .with_max_auto_columns(cap)
+                            .with_item_min_column_width(min_width)
                             .with_density(ControlDensity::Comfortable)
                             .with_separated(false),
                         &ctx,
@@ -57332,36 +57344,34 @@ fn detail_auto_fit_tracks_account_for_gaps_and_narrow_containers() {
                         None,
                     )
                 };
+                node.id = Some("detail-auto-fit".into());
 
                 let mounted = Arc::new(Mutex::new(node));
                 let mut driver = HeadlessDriver::new_in_box(cx, mounted, width, 200.0);
                 poodle_gpui_node_backend::begin_probe_capture();
                 driver.draw_frame();
-                let bounds: Vec<_> = (0..columns + 1)
-                    .map(|i| {
-                        poodle_gpui_node_backend::bounds_for(&format!("detail-track-{i}"))
-                            .expect("detail item must mount")
-                    })
-                    .collect();
 
-                let first = bounds[0];
-                let expected_track = (width - 16.0 * (columns - 1) as f32) / columns as f32;
-                for (index, item) in bounds.iter().take(columns).enumerate() {
-                    assert_eq!(
-                        item.origin.y, first.origin.y,
-                        "group={group}, width={width}, item={index}"
-                    );
+                let grid = poodle_gpui_node_backend::bounds_for("detail-auto-fit")
+                    .expect("detail grid must mount");
+                let track_width = (width - gap * (columns - 1) as f32) / columns as f32;
+                let rows = item_count.div_ceil(columns);
+                let expected_height = rows as f32 * (item_height + gap) - gap;
+                assert_eq!(f32::from(grid.size.width), width);
+                assert_eq!(f32::from(grid.size.height), expected_height);
+
+                for index in 0..item_count {
+                    let item =
+                        poodle_gpui_node_backend::bounds_for(&format!("detail-track-{index}"))
+                            .expect("detail item must mount");
+                    let expected_x = (track_width + gap) * (index % columns) as f32;
+                    let expected_y = (item_height + gap) * (index / columns) as f32;
                     assert!(
-                        (f32::from(item.size.width) - expected_track).abs() <= 1.0,
-                        "group={group}, width={width}, item={index}, bounds={item:?}"
+                        (f32::from(item.size.width) - track_width).abs() <= 1.0
+                            && (f32::from(item.origin.x - grid.origin.x) - expected_x).abs() <= 1.0
+                            && f32::from(item.origin.y - grid.origin.y) == expected_y,
+                        "group={group}, width={width}, item={index}, bounds={item:?}, grid={grid:?}"
                     );
-                    let expected_x = (expected_track + 16.0) * index as f32;
-                    assert!((f32::from(item.origin.x - first.origin.x) - expected_x).abs() <= 1.0);
                 }
-                assert!(
-                    bounds[columns].origin.y > first.origin.y,
-                    "group={group}, width={width}, cap={cap}"
-                );
                 let _ = poodle_gpui_node_backend::take_probe_capture();
             }
         }
@@ -60215,15 +60225,13 @@ fn first_mounted_parity_detail_section() {
     let compact = poodle_render::detail_section(&compact_spec, &ctx, body(), None);
     let comfortable = poodle_render::detail_section(&comfortable_spec, &ctx, body(), None);
     let body_gap = |section: &Node| {
-        section
-            .children
-            .last()
-            .expect("body")
+        section.children.last().expect("body").children[0]
             .style
             .descriptor
             .layout
             .spacing
-            .gap
+            .padding
+            .right
     };
     assert_eq!(
         body_gap(&compact),

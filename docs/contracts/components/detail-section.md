@@ -266,8 +266,9 @@ None.
 - Native auto columns fit the resolved gap and
   [`AbsoluteLength`](debug-dialog.md#native-layout) minimum into the available
   width, up to the configured column cap. Below the minimum they use a single
-  track that fits the container. Fixed modes build equal-width tracks. Web
-  container queries handle their own narrow-width breakpoints.
+  track that fits the container. A partial final row keeps the same track
+  widths and alignment as the previous rows. Fixed modes build equal-width
+  tracks. Web container queries handle their own narrow-width breakpoints.
 
 ## 11. Parity Checklist
 
