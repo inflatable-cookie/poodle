@@ -57247,7 +57247,7 @@ fn first_mounted_parity_detail_section_group() {
             .with_layout(DetailSectionGroupLayout::Grid)
             .with_density(ControlDensity::Compact)
             .with_max_columns(2)
-            .with_min_column_width("8rem")
+            .with_min_column_width(poodle_specs::AbsoluteLength::rem(8))
             .with_aria_label("Project metadata");
         let mut group = poodle_render::detail_section_group(&spec, &ctx, |_| {
             vec![identity, connections, activity]
@@ -57261,11 +57261,6 @@ fn first_mounted_parity_detail_section_group() {
             rem_to_px(spec.gap_rem(ControlDensity::Compact))
         );
         assert!(group.style.flex_wrap);
-        for cell in &group.children {
-            assert_eq!(cell.style.width_pct, Some(0.49));
-            assert_eq!(cell.style.min_width, Some(rem_to_px(8.0)));
-            assert!(cell.style.flex_shrink_zero);
-        }
         assert!(group.children[0].has_text("Identity"));
         assert!(group.children[1].has_text("Connections"));
         assert!(group.children[2].has_text("Activity"));
@@ -57292,6 +57287,84 @@ fn first_mounted_parity_detail_section_group() {
             assert!(f32::from(bounds.size.height) > 0.0);
         }
         let _ = poodle_gpui_node_backend::take_probe_capture();
+    });
+}
+
+#[test]
+fn detail_auto_fit_tracks_account_for_gaps_and_narrow_containers() {
+    use poodle_specs::{DetailSectionGroupSpec, DetailSectionSpec};
+
+    run_headless(|cx| {
+        let theme_provider = theme();
+        let ctx = RenderContext::new(&theme_provider);
+        for group in [false, true] {
+            for (width, cap, columns) in [
+                (1000.0, 4, 4),
+                (720.0, 4, 3),
+                (760.0, 3, 3),
+                (1281.0, 5, 5),
+                (150.0, 4, 1),
+                (8.0, 4, 1),
+            ] {
+                let items = (0..columns + 1)
+                    .map(|i| {
+                        let mut node = Node::container();
+                        node.id = Some(format!("detail-track-{i}"));
+                        node.style.fill_width = true;
+                        node.style.descriptor.layout.height = LayoutSizing::Fixed(20.0);
+                        node
+                    })
+                    .collect();
+                let node = if group {
+                    poodle_render::detail_section_group(
+                        &DetailSectionGroupSpec::new().with_max_columns(cap),
+                        &ctx,
+                        |_| items,
+                    )
+                } else {
+                    poodle_render::detail_section(
+                        &DetailSectionSpec::new()
+                            .with_max_auto_columns(cap)
+                            .with_density(ControlDensity::Comfortable)
+                            .with_separated(false),
+                        &ctx,
+                        items,
+                        None,
+                    )
+                };
+
+                let mounted = Arc::new(Mutex::new(node));
+                let mut driver = HeadlessDriver::new_in_box(cx, mounted, width, 200.0);
+                poodle_gpui_node_backend::begin_probe_capture();
+                driver.draw_frame();
+                let bounds: Vec<_> = (0..columns + 1)
+                    .map(|i| {
+                        poodle_gpui_node_backend::bounds_for(&format!("detail-track-{i}"))
+                            .expect("detail item must mount")
+                    })
+                    .collect();
+
+                let first = bounds[0];
+                let expected_track = (width - 16.0 * (columns - 1) as f32) / columns as f32;
+                for (index, item) in bounds.iter().take(columns).enumerate() {
+                    assert_eq!(
+                        item.origin.y, first.origin.y,
+                        "group={group}, width={width}, item={index}"
+                    );
+                    assert!(
+                        (f32::from(item.size.width) - expected_track).abs() <= 1.0,
+                        "group={group}, width={width}, item={index}, bounds={item:?}"
+                    );
+                    let expected_x = (expected_track + 16.0) * index as f32;
+                    assert!((f32::from(item.origin.x - first.origin.x) - expected_x).abs() <= 1.0);
+                }
+                assert!(
+                    bounds[columns].origin.y > first.origin.y,
+                    "group={group}, width={width}, cap={cap}"
+                );
+                let _ = poodle_gpui_node_backend::take_probe_capture();
+            }
+        }
     });
 }
 

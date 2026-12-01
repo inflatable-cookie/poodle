@@ -38,7 +38,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     .with_trigger_label("Debug")
                     .with_trigger_variant(ButtonVariant::Secondary)
                     .with_trigger_size(Some(ControlSize::Xs))
-                    .with_max_height("18rem")
+                    .with_max_height(poodle_specs::AbsoluteLength::rem(18))
                     .with_value(sample_value()),
                 theme,
             )

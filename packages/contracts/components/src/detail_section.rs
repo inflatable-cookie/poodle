@@ -1,4 +1,4 @@
-use crate::types::{ControlDensity, Dimension};
+use crate::types::{AbsoluteLength, ControlDensity};
 use poodle_tokens::semantic;
 
 /// Body grid mode. Auto fits the available space up to the configured cap.
@@ -12,7 +12,7 @@ pub enum DetailSectionColumns {
     Four,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct DetailSectionSpec {
     pub title: Option<String>,
     pub description: Option<String>,
@@ -25,7 +25,7 @@ pub struct DetailSectionSpec {
     /// value always wins.
     pub density: Option<ControlDensity>,
     /// Minimum column width before the auto grid drops a column.
-    pub item_min_column_width: Option<Dimension>,
+    pub item_min_column_width: Option<AbsoluteLength>,
     /// Column ceiling for the auto grid.
     pub max_auto_columns: u8,
 }
@@ -46,8 +46,8 @@ impl Default for DetailSectionSpec {
 }
 
 impl DetailSectionSpec {
-    pub fn with_item_min_column_width(mut self, width: impl Into<Dimension>) -> Self {
-        self.item_min_column_width = Some(width.into());
+    pub fn with_item_min_column_width(mut self, width: AbsoluteLength) -> Self {
+        self.item_min_column_width = Some(width);
         self
     }
 

@@ -1,11 +1,11 @@
-use crate::{ButtonVariant, ControlSize, Dimension};
+use crate::{AbsoluteLength, ButtonVariant, ControlSize};
 
 #[derive(Clone, Debug)]
 pub struct DebugDialogSpec {
     pub value: Option<String>,
     pub title: String,
     pub trigger_label: String,
-    pub max_height: Dimension,
+    pub max_height: AbsoluteLength,
     pub trigger_variant: ButtonVariant,
     pub trigger_size: Option<ControlSize>,
     pub show_close_button: bool,
@@ -18,7 +18,7 @@ impl Default for DebugDialogSpec {
             value: None,
             title: String::from("Debug data"),
             trigger_label: String::from("View debug data"),
-            max_height: Dimension::from("32rem"),
+            max_height: AbsoluteLength::rem(32),
             trigger_variant: ButtonVariant::Ghost,
             trigger_size: Some(ControlSize::Sm),
             show_close_button: true,
@@ -57,8 +57,8 @@ impl DebugDialogSpec {
         self
     }
 
-    pub fn with_max_height(mut self, max_height: impl Into<Dimension>) -> Self {
-        self.max_height = max_height.into();
+    pub fn with_max_height(mut self, max_height: AbsoluteLength) -> Self {
+        self.max_height = max_height;
         self
     }
 
@@ -78,7 +78,7 @@ impl DebugDialogSpec {
 
     /// Resolve the absolute native height cap in pixels.
     pub fn max_height_px(&self) -> f64 {
-        self.max_height.length_px().map_or(512.0, f64::from)
+        f64::from(self.max_height.as_px())
     }
 }
 
@@ -91,21 +91,15 @@ mod tests {
         assert_eq!(DebugDialogSpec::new().max_height_px(), 512.0);
         assert_eq!(
             DebugDialogSpec::new()
-                .with_max_height("24rem")
+                .with_max_height(AbsoluteLength::rem(24))
                 .max_height_px(),
             384.0
         );
         assert_eq!(
             DebugDialogSpec::new()
-                .with_max_height("400px")
+                .with_max_height(AbsoluteLength::px(400))
                 .max_height_px(),
             400.0
-        );
-        assert_eq!(
-            DebugDialogSpec::new()
-                .with_max_height("NaNpx")
-                .max_height_px(),
-            512.0
         );
     }
 }

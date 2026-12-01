@@ -322,16 +322,17 @@ pub use toolbar::ToolbarSpec;
 pub use tooltip::TooltipSpec;
 pub use tri_state_switch::TriStateSwitchSpec;
 pub use types::{
-    resolve_semantic_control_size, AccordionItemSpec, AccordionSelectionValue, Alignment,
-    BadgeVariant, ButtonTone, ButtonVariant, CalendarWeekStart, CheckState, ChoiceOption,
-    ControlDensity, ControlSize, DateRangeValue, DateTimeRangeValue, DateTimeValue, DialogKind,
-    DialogWidth, Dimension, Direction, DrawerEdge, FormActionAlign, FormActionDangerItem,
-    HistoryContinuation, HistoryEntry, HistoryEntryPosition, HistoryPathPage, InlineTypographyMode,
-    Inset, MenuEntry, MenuItemKind, MenubarEntry, NavigationMenuEntry, Orientation, Overflow,
-    OverlayPlacement, PaddingScale, PopoverInitialFocus, PopoverSurfaceWidth, RuleTone,
-    SemanticControlSizeRole, SeparatorOrientation, StatusTone, SurfaceBorder, SurfaceRole,
-    SurfaceTone, TabActivationMode, TabDefinition, TabPin, TabStripItem, TabVariant,
-    TimeZoneOption, ToneFill, TriStateValue, ValidationState, ZonedDateTimeValue,
+    resolve_semantic_control_size, AbsoluteLength, AccordionItemSpec, AccordionSelectionValue,
+    Alignment, BadgeVariant, ButtonTone, ButtonVariant, CalendarWeekStart, CheckState,
+    ChoiceOption, ControlDensity, ControlSize, DateRangeValue, DateTimeRangeValue, DateTimeValue,
+    DialogKind, DialogWidth, Dimension, Direction, DrawerEdge, FormActionAlign,
+    FormActionDangerItem, HistoryContinuation, HistoryEntry, HistoryEntryPosition, HistoryPathPage,
+    InlineTypographyMode, Inset, InvalidAbsoluteLength, MenuEntry, MenuItemKind, MenubarEntry,
+    NavigationMenuEntry, Orientation, Overflow, OverlayPlacement, PaddingScale,
+    PopoverInitialFocus, PopoverSurfaceWidth, RuleTone, SemanticControlSizeRole,
+    SeparatorOrientation, StatusTone, SurfaceBorder, SurfaceRole, SurfaceTone, TabActivationMode,
+    TabDefinition, TabPin, TabStripItem, TabVariant, TimeZoneOption, ToneFill, TriStateValue,
+    ValidationState, ZonedDateTimeValue,
 };
 pub use ui_presentation_provider::UiPresentationProviderSpec;
 

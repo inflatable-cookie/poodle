@@ -55,6 +55,101 @@ impl From<String> for Dimension {
     }
 }
 
+/// A finite, non-negative length in logical pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AbsoluteLength(f32);
+
+impl AbsoluteLength {
+    /// A whole number of pixels.
+    pub const fn px(value: u16) -> Self {
+        Self(value as f32)
+    }
+
+    /// A whole number of rems at the native 16px base.
+    pub const fn rem(value: u16) -> Self {
+        Self(value as f32 * 16.0)
+    }
+
+    pub const fn as_px(self) -> f32 {
+        self.0
+    }
+}
+
+/// The input could not be represented as an absolute native length.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct InvalidAbsoluteLength;
+
+impl std::fmt::Display for InvalidAbsoluteLength {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("expected a finite, non-negative length in px or rem")
+    }
+}
+
+impl std::error::Error for InvalidAbsoluteLength {}
+
+impl std::str::FromStr for AbsoluteLength {
+    type Err = InvalidAbsoluteLength;
+
+    /// Parse a pixel or rem length, including fractional values.
+    ///
+    /// # Errors
+    ///
+    /// Rejects unsupported units and values outside the finite,
+    /// non-negative pixel range.
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        let value = value.trim();
+        let (number, scale) = if let Some(rem) = value.strip_suffix("rem") {
+            (rem, 16.0)
+        } else if let Some(px) = value.strip_suffix("px") {
+            (px, 1.0)
+        } else {
+            return Err(InvalidAbsoluteLength);
+        };
+        let pixels = number.parse::<f32>().map_err(|_| InvalidAbsoluteLength)? * scale;
+        if pixels.is_finite() && pixels >= 0.0 {
+            Ok(Self(pixels))
+        } else {
+            Err(InvalidAbsoluteLength)
+        }
+    }
+}
+
+#[cfg(test)]
+mod absolute_length_tests {
+    use super::{AbsoluteLength, InvalidAbsoluteLength};
+
+    #[test]
+    fn absolute_lengths_accept_fractional_pixels_and_rems() {
+        for (input, expected) in [("400px", 400.0), ("0.5px", 0.5), ("12.5rem", 200.0)] {
+            assert_eq!(
+                input.parse::<AbsoluteLength>().map(AbsoluteLength::as_px),
+                Ok(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_and_relative_lengths() {
+        for input in [
+            "60vh",
+            "100%",
+            "12",
+            "calc(2rem)",
+            "foo",
+            "NaNpx",
+            "infrem",
+            "-4px",
+            "3e38rem",
+        ] {
+            assert_eq!(
+                input.parse::<AbsoluteLength>(),
+                Err(InvalidAbsoluteLength),
+                "{input}"
+            );
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PaddingScale {
     None,

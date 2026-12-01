@@ -95,7 +95,7 @@ mod tests {
         let ctx = RenderContext::new(&theme);
         let spec = DebugDialogSpec::new()
             .with_value("{}")
-            .with_max_height("400px");
+            .with_max_height(poodle_specs::AbsoluteLength::px(400));
         let node = debug_dialog(&spec, &ctx);
         assert!(node
             .find(&|child| child.style.max_height == Some(400.0) && child.has_text("{}"))

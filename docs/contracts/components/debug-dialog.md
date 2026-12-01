@@ -51,4 +51,7 @@ beyond plain props. Classified in the long-tail sweep.
 
 ## Native layout
 
-Native `max_height` accepts an absolute `Dimension` in pixels or rems and defaults to `32rem`. The web default also caps the height against the viewport.
+Native `max_height` takes an `AbsoluteLength` and defaults to `32rem`. Use
+`AbsoluteLength::px` or `AbsoluteLength::rem` for whole lengths. Parsing a
+string accepts finite, non-negative `px` or `rem` lengths and returns an error
+for unsupported inputs. The web default also caps height against the viewport.

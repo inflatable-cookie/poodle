@@ -263,8 +263,10 @@ None.
 - Expected crate/module surface: `poodle_gpui::composites::detail_section`
 - GPUI may use grouped layout views and named subtrees instead of HTML
   sections, but addressable-section semantics remain required
-- Native auto columns wrap at an absolute pixel or rem minimum up to the
-  configured column cap. Fixed modes build equal-width tracks. Web
+- Native auto columns fit the resolved gap and
+  [`AbsoluteLength`](debug-dialog.md#native-layout) minimum into the available
+  width, up to the configured column cap. Below the minimum they use a single
+  track that fits the container. Fixed modes build equal-width tracks. Web
   container queries handle their own narrow-width breakpoints.
 
 ## 11. Parity Checklist

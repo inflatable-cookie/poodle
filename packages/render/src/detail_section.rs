@@ -9,7 +9,7 @@
 use poodle_node::{
     CrossAxisAlignment, LayoutDirection, LayoutSizing, MainAxisAlignment, Node, NodeRole,
 };
-use poodle_specs::{DetailSectionColumns, DetailSectionSpec, Dimension};
+use poodle_specs::{AbsoluteLength, DetailSectionColumns, DetailSectionSpec};
 
 use crate::context::RenderContext;
 use crate::layout_utils::auto_fit_cell;
@@ -146,8 +146,7 @@ fn section_body(
         DetailSectionColumns::Auto => {
             let min_width = spec
                 .item_min_column_width
-                .as_ref()
-                .and_then(Dimension::length_px)
+                .map(AbsoluteLength::as_px)
                 .or_else(|| ctx.detail_item_min_width())
                 .unwrap_or_else(|| rem_to_px(12.0));
             let max_columns = spec.max_auto_columns.clamp(2, 5);
@@ -155,7 +154,7 @@ fn section_body(
             body.style.flex_wrap = true;
             body.children = content
                 .into_iter()
-                .map(|child| auto_fit_cell(child, min_width, max_columns))
+                .map(|child| auto_fit_cell(child, min_width, max_columns, gap))
                 .collect();
             return body;
         }
@@ -203,13 +202,16 @@ mod tests {
         let ctx = RenderContext::new(&theme);
         let spec = DetailSectionSpec::new()
             .with_separated(false)
-            .with_item_min_column_width("140px");
+            .with_item_min_column_width(poodle_specs::AbsoluteLength::px(140));
         let node = detail_section(&spec, &ctx, vec![Node::text("Cell")], None);
         let body = &node.children[0];
         assert!(body.style.flex_wrap);
-        assert_eq!(body.children[0].style.min_width, Some(140.0));
-        let basis = body.children[0].style.width_pct.expect("auto track width");
-        assert!(basis * 4.0 < 1.0 && basis * 5.0 > 1.0);
+        let track = &body.children[0];
+        assert_eq!(track.style.flex_basis_pct, Some(0.25));
+        assert_eq!(
+            track.children[0].style.descriptor.layout.width,
+            LayoutSizing::Fixed(140.0)
+        );
 
         let narrower = detail_section(
             &spec.with_max_auto_columns(2),
@@ -217,11 +219,10 @@ mod tests {
             vec![Node::text("Cell")],
             None,
         );
-        let basis = narrower.children[0].children[0]
-            .style
-            .width_pct
-            .expect("auto track width");
-        assert!(basis * 2.0 < 1.0 && basis * 3.0 > 1.0);
+        assert_eq!(
+            narrower.children[0].children[0].style.flex_basis_pct,
+            Some(0.5)
+        );
     }
 
     #[test]

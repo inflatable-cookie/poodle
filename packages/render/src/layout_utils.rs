@@ -1,6 +1,6 @@
 //! Shared lowering for layout-container dimensions and overflow.
 
-use poodle_node::{LayoutOverflow, LayoutSizing, Node};
+use poodle_node::{LayoutDirection, LayoutOverflow, LayoutSizing, Node};
 use poodle_specs::{Dimension, Overflow};
 
 pub(crate) fn apply_dimensions(
@@ -40,13 +40,33 @@ pub(crate) fn overflow(value: &Overflow) -> LayoutOverflow {
     }
 }
 
-/// Grow auto-fit cells across the row while reserving space for the column cap.
-pub(crate) fn auto_fit_cell(child: Node, min_width: f32, columns: u8) -> Node {
+/// A flex track sized from the resolved parent width and the actual gutter.
+pub(crate) fn auto_fit_cell(child: Node, min_width: f32, columns: u8, gap: f32) -> Node {
+    let fraction = 1.0 / f32::from(columns);
+    // Include a trailing gap in each basis. The negative margin removes
+    // it from the cell's footprint, and the padding keeps it out of the
+    // content width. Flex grow shares the unused trailing gap across the
+    // row. Using the whole gap keeps both offsets on the same pixel grid.
     let mut cell = Node::container();
-    cell.style.descriptor.layout.direction = poodle_node::LayoutDirection::Row;
-    cell.style.flex_grow = Some(1.0);
-    cell.style.flex_shrink_zero = true;
-    cell.style.width_pct = Some(1.0 / f32::from(columns) - 0.01);
-    cell.style.min_width = Some(min_width);
-    cell.child(child)
+    let style = &mut cell.style;
+    style.descriptor.layout.direction = LayoutDirection::Row;
+    style.descriptor.layout.spacing.margin.right = -gap;
+    style.descriptor.layout.spacing.padding.right = gap;
+    style.flex_basis_pct = Some(fraction);
+    style.flex_grow = Some(1.0);
+
+    // Flexbox clamps the automatic minimum (min-content width) to the
+    // preferred width. The preferred width is the whole row, so a single
+    // track can shrink even below its configured minimum.
+    style.fill_width = true;
+    // The slot contributes the design minimum during intrinsic measurement.
+    // During layout it can grow or shrink to the track's content width.
+    let mut slot = Node::container();
+    slot.style.descriptor.layout.direction = LayoutDirection::Row;
+    // CSS auto-fit counts zero-width tracks using a one-pixel floor.
+    slot.style.descriptor.layout.width = LayoutSizing::Fixed(min_width.max(1.0));
+    slot.style.min_width = Some(0.0);
+    slot.style.flex_grow = Some(1.0);
+
+    cell.child(slot.child(child))
 }

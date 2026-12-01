@@ -47,7 +47,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
             DetailSectionGroup::from_spec(
                 DetailSectionGroupSpec::new()
                     .with_layout(DetailSectionGroupLayout::Stack)
-                    .with_item_min_column_width("10rem"),
+                    .with_item_min_column_width(poodle_specs::AbsoluteLength::rem(10)),
                 theme,
             )
             .child(section("Access", "Editor", "Workspace", theme))
@@ -59,7 +59,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
             "Column cap",
             DetailSectionGroup::from_spec(
                 DetailSectionGroupSpec::new()
-                    .with_min_column_width("10rem")
+                    .with_min_column_width(poodle_specs::AbsoluteLength::rem(10))
                     .with_max_columns(2),
                 theme,
             )
@@ -86,7 +86,7 @@ fn density_group(density: ControlDensity, theme: &GpuiThemeProvider) -> DetailSe
     DetailSectionGroup::from_spec(
         DetailSectionGroupSpec::new()
             .with_density(density)
-            .with_min_column_width("12rem"),
+            .with_min_column_width(poodle_specs::AbsoluteLength::rem(12)),
         theme,
     )
     .child(section("Density", "Mode", "Set", theme))

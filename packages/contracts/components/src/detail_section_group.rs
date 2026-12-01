@@ -1,4 +1,4 @@
-use crate::{ControlDensity, Dimension};
+use crate::{AbsoluteLength, ControlDensity};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum DetailSectionGroupLayout {
@@ -7,14 +7,14 @@ pub enum DetailSectionGroupLayout {
     Stack,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct DetailSectionGroupSpec {
     /// Omitted (`None`) inherits from the presentation context; an explicit
     /// value always wins.
     pub density: Option<ControlDensity>,
     pub layout: DetailSectionGroupLayout,
-    pub min_column_width: Dimension,
-    pub item_min_column_width: Dimension,
+    pub min_column_width: AbsoluteLength,
+    pub item_min_column_width: AbsoluteLength,
     pub max_columns: u8,
     pub aria_label: Option<String>,
 }
@@ -24,8 +24,8 @@ impl Default for DetailSectionGroupSpec {
         Self {
             density: None,
             layout: DetailSectionGroupLayout::Grid,
-            min_column_width: Dimension::from("14rem"),
-            item_min_column_width: Dimension::from("12rem"),
+            min_column_width: AbsoluteLength::rem(14),
+            item_min_column_width: AbsoluteLength::rem(12),
             max_columns: 4,
             aria_label: None,
         }
@@ -52,16 +52,13 @@ impl DetailSectionGroupSpec {
         self
     }
 
-    pub fn with_min_column_width(mut self, min_column_width: impl Into<Dimension>) -> Self {
-        self.min_column_width = min_column_width.into();
+    pub fn with_min_column_width(mut self, min_column_width: AbsoluteLength) -> Self {
+        self.min_column_width = min_column_width;
         self
     }
 
-    pub fn with_item_min_column_width(
-        mut self,
-        item_min_column_width: impl Into<Dimension>,
-    ) -> Self {
-        self.item_min_column_width = item_min_column_width.into();
+    pub fn with_item_min_column_width(mut self, item_min_column_width: AbsoluteLength) -> Self {
+        self.item_min_column_width = item_min_column_width;
         self
     }
 

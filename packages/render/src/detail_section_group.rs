@@ -19,10 +19,7 @@ pub fn detail_section_group(
     build: impl FnOnce(&RenderContext<'_>) -> Vec<Node>,
 ) -> Node {
     let gap = rem_to_px(spec.gap_rem(ctx.resolve_density(spec.density)));
-    let item_min_width = spec
-        .item_min_column_width
-        .length_px()
-        .unwrap_or_else(|| rem_to_px(12.0));
+    let item_min_width = spec.item_min_column_width.as_px();
     let scope = ctx.with_detail_item_min_width(item_min_width);
     let children = build(&scope);
 
@@ -47,10 +44,7 @@ pub fn detail_section_group(
             }
         }
         DetailSectionGroupLayout::Grid => {
-            let column_min = spec
-                .min_column_width
-                .length_px()
-                .unwrap_or_else(|| rem_to_px(14.0));
+            let column_min = spec.min_column_width.as_px();
             let columns = spec.max_columns.clamp(2, 5);
 
             {
@@ -59,9 +53,10 @@ pub fn detail_section_group(
                 s.flex_wrap = true;
                 s.descriptor.layout.spacing.gap = gap;
             }
+            root.style.fill_width = true;
             root.children = children
                 .into_iter()
-                .map(|child| auto_fit_cell(child, column_min, columns))
+                .map(|child| auto_fit_cell(child, column_min, columns, gap))
                 .collect();
         }
     }
@@ -83,8 +78,8 @@ mod tests {
         let ctx = RenderContext::new(&theme);
         let spec = DetailSectionGroupSpec::new()
             .with_max_columns(2)
-            .with_min_column_width("240px")
-            .with_item_min_column_width("8rem");
+            .with_min_column_width(poodle_specs::AbsoluteLength::px(240))
+            .with_item_min_column_width(poodle_specs::AbsoluteLength::rem(8));
         let section = poodle_specs::DetailSectionSpec::new().with_separated(false);
         let build = |scope: &RenderContext<'_>, spec: &poodle_specs::DetailSectionSpec| {
             crate::detail_section::detail_section(spec, scope, vec![Node::text("Item")], None)
@@ -92,21 +87,39 @@ mod tests {
         let node = detail_section_group(&spec, &ctx, |scope| {
             vec![
                 build(scope, &section),
-                build(scope, &section.clone().with_item_min_column_width("100px")),
+                build(
+                    scope,
+                    &section
+                        .clone()
+                        .with_item_min_column_width(poodle_specs::AbsoluteLength::px(100)),
+                ),
                 build(scope, &section),
             ]
         });
 
         assert_eq!(node.children.len(), 3);
+        use poodle_node::LayoutSizing;
+
         for cell in &node.children {
-            assert_eq!(cell.style.width_pct, Some(0.49));
-            assert_eq!(cell.style.min_width, Some(240.0));
-            assert_eq!(cell.style.flex_grow, Some(1.0));
-            assert!(cell.style.flex_shrink_zero);
+            assert_eq!(cell.style.flex_basis_pct, Some(0.5));
+            assert_eq!(
+                cell.children[0].style.descriptor.layout.width,
+                LayoutSizing::Fixed(240.0)
+            );
         }
-        let item_width = |section: &Node| section.children[0].children[0].style.min_width;
-        assert_eq!(item_width(&node.children[0].children[0]), Some(128.0));
-        assert_eq!(item_width(&node.children[1].children[0]), Some(100.0));
-        assert_eq!(item_width(&build(&ctx, &section)), Some(192.0));
+        let item_width = |section: &Node| {
+            section.children[0].children[0].children[0]
+                .style
+                .descriptor
+                .layout
+                .width
+        };
+        let section_in_cell = |index: usize| &node.children[index].children[0].children[0];
+        assert_eq!(item_width(section_in_cell(0)), LayoutSizing::Fixed(128.0));
+        assert_eq!(item_width(section_in_cell(1)), LayoutSizing::Fixed(100.0));
+        assert_eq!(
+            item_width(&build(&ctx, &section)),
+            LayoutSizing::Fixed(192.0)
+        );
     }
 }

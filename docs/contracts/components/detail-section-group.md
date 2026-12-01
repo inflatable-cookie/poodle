@@ -84,7 +84,10 @@ beyond plain props. Classified in the long-tail sweep.
   `--poodle-detail-section-item-min: itemMinColumnWidth`
 - at `@container (max-width: 34rem)` the group collapses to a single column
 
-Native groups lower pixel and rem widths to absolute lengths. Build child sections in the group render scope to inherit its item minimum. A section can override that minimum.
+Native group widths use [`AbsoluteLength`](debug-dialog.md#native-layout).
+The grid includes the resolved column gap when fitting tracks and clamps the
+minimum to the available width. Build child sections in the group render
+scope to inherit its item minimum. A section can override that minimum.
 
 ## 8. Usage Notes
 
