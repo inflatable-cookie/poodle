@@ -197,6 +197,17 @@ mod tests {
     }
 
     #[test]
+    fn picker_conversions_preserve_alpha_and_wrap_hue() {
+        assert_eq!(hex_to_rgb255("#0f08"), None);
+        let rgb = hex_to_rgb255("#00ff0080").expect("valid hex");
+        let hsv = rgb_to_hsv(rgb);
+        assert_eq!((hsv.h, hsv.s, hsv.v), (120.0, 100.0, 100.0));
+        assert_eq!(hsv.a, rgb.a);
+        assert_eq!(hsv_to_rgb255(480.0, 100.0, 100.0, rgb.a), rgb);
+        assert_eq!(hsv_to_rgb255(-240.0, 100.0, 100.0, rgb.a), rgb);
+    }
+
+    #[test]
     fn picker_rgb_stays_in_byte_range() {
         let rgb = hsv_to_rgb255(0.0, 0.0, 101.0, 1.0);
         assert_eq!((rgb.r, rgb.g, rgb.b), (255, 255, 255));
@@ -423,85 +434,46 @@ pub struct Hsl {
 /// Parse a hex string (#rgb / #rrggbb / #rrggbbaa) into RGB + alpha.
 /// Returns `None` for malformed input.
 pub fn hex_to_rgb255(hex: &str) -> Option<Rgb255> {
-    let hex = hex.strip_prefix('#').unwrap_or(hex);
-    if !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+    // The renderer accepts an optional single `#`, but not repeated prefixes.
+    let raw = hex.strip_prefix('#').unwrap_or(hex);
+    if !raw.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return None;
     }
-    let (r, g, b, a) = match hex.len() {
-        3 => {
-            let r = u8::from_str_radix(&hex[0..1], 16).ok()?;
-            let g = u8::from_str_radix(&hex[1..2], 16).ok()?;
-            let b = u8::from_str_radix(&hex[2..3], 16).ok()?;
-            (r * 17, g * 17, b * 17, 1.0)
-        }
-        6 => (
-            u8::from_str_radix(&hex[0..2], 16).ok()?,
-            u8::from_str_radix(&hex[2..4], 16).ok()?,
-            u8::from_str_radix(&hex[4..6], 16).ok()?,
-            1.0,
-        ),
-        8 => (
-            u8::from_str_radix(&hex[0..2], 16).ok()?,
-            u8::from_str_radix(&hex[2..4], 16).ok()?,
-            u8::from_str_radix(&hex[4..6], 16).ok()?,
-            u8::from_str_radix(&hex[6..8], 16).ok()? as f32 / 255.0,
-        ),
-        _ => return None,
-    };
-    Some(Rgb255 { r, g, b, a })
+    let (rgb, alpha) = poodle_headless::color::hex_to_rgb(raw)?;
+    Some(Rgb255 {
+        r: rgb.r,
+        g: rgb.g,
+        b: rgb.b,
+        a: alpha.unwrap_or(1.0) as f32,
+    })
 }
 
 /// Convert RGB (0–255) to HSV.
 pub fn rgb_to_hsv(rgb: Rgb255) -> Hsv {
-    let r = rgb.r as f32 / 255.0;
-    let g = rgb.g as f32 / 255.0;
-    let b = rgb.b as f32 / 255.0;
-    let max = r.max(g).max(b);
-    let min = r.min(g).min(b);
-    let d = max - min;
-
-    let mut h = 0.0;
-    if d > 0.0 {
-        h = if max == r {
-            ((g - b) / d).rem_euclid(6.0)
-        } else if max == g {
-            (b - r) / d + 2.0
-        } else {
-            (r - g) / d + 4.0
-        } * 60.0;
-    }
-    if h < 0.0 {
-        h += 360.0;
-    }
-    let s = if max == 0.0 { 0.0 } else { d / max };
+    let hsv = poodle_headless::color::rgb_to_hsv(poodle_headless::color::Rgb {
+        r: rgb.r,
+        g: rgb.g,
+        b: rgb.b,
+    });
     Hsv {
-        h: h.round(),
-        s: (s * 100.0).round(),
-        v: (max * 100.0).round(),
+        h: hsv.h as f32,
+        s: hsv.s as f32,
+        v: hsv.v as f32,
         a: rgb.a,
     }
 }
 
 /// Convert HSV to RGB (0–255). `h` 0–360, `s`/`v` 0–100.
 pub fn hsv_to_rgb255(h: f32, s: f32, v: f32, a: f32) -> Rgb255 {
-    let s = s / 100.0;
-    let v = v / 100.0;
-    let c = v * s;
-    let hp = (h / 60.0).rem_euclid(6.0);
-    let x = c * (1.0 - (hp.rem_euclid(2.0) - 1.0).abs());
-    let (r1, g1, b1) = match hp as u32 {
-        0 => (c, x, 0.0),
-        1 => (x, c, 0.0),
-        2 => (0.0, c, x),
-        3 => (0.0, x, c),
-        4 => (x, 0.0, c),
-        _ => (c, 0.0, x),
-    };
-    let m = v - c;
+    let rgb = poodle_headless::color::hsv_to_rgb(
+        f64::from(h.rem_euclid(360.0)),
+        f64::from(s),
+        f64::from(v),
+    );
     Rgb255 {
-        r: (((r1 + m) * 255.0).round()).clamp(0.0, 255.0) as u8,
-        g: (((g1 + m) * 255.0).round()).clamp(0.0, 255.0) as u8,
-        b: (((b1 + m) * 255.0).round()).clamp(0.0, 255.0) as u8,
+        r: rgb.r,
+        g: rgb.g,
+        b: rgb.b,
         a,
     }
 }

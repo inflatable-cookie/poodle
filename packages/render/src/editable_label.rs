@@ -76,16 +76,6 @@ fn density_pad_x_offset_rem(density: ControlDensity) -> f32 {
     }
 }
 
-/// The whole-value channel's clamp. The edit transitions enforce the limit
-/// themselves; this is for `on_text_change`, where a backend hands down a
-/// complete replacement value rather than an edit.
-fn limit_edit_value(value: String, max_length: Option<usize>) -> String {
-    let Some(max_length) = max_length else {
-        return value;
-    };
-    value.chars().take(max_length).collect()
-}
-
 fn live_edit_state(spec: &EditableLabelSpec) -> poodle_headless::text_input::EditState {
     let (anchor, head) = spec.selection_range();
     poodle_headless::text_input::EditState { anchor, head }
@@ -210,7 +200,7 @@ pub fn editable_label_with_handlers(
             if let Some(change) = handlers.on_change.clone() {
                 let max_length = spec.max_length;
                 input.interaction.on_text_change = Some(Arc::new(move |next: &str| {
-                    let next = limit_edit_value(next.to_string(), max_length);
+                    let next = poodle_headless::edit::clamp_editable_label_draft(next, max_length);
                     if next != live_for_change {
                         change(&next);
                     }

@@ -58,31 +58,16 @@ impl TreeSpec {
     /// visible when every ancestor branch is expanded. Used by the Rust
     /// runtimes to drive keyboard navigation and reordering.
     pub fn visible_rows(&self) -> Vec<TreeVisibleRow> {
-        fn walk(
-            spec: &TreeSpec,
-            nodes: &[TreeNode],
-            depth: usize,
-            parent: Option<&str>,
-            out: &mut Vec<TreeVisibleRow>,
-        ) {
-            for node in nodes {
-                let is_branch = spec.is_branch(node);
-                let is_expanded = is_branch && spec.is_expanded(&node.value);
-                out.push(TreeVisibleRow {
-                    value: node.value.clone(),
-                    parent: parent.map(str::to_string),
-                    depth,
-                    is_branch,
-                    is_expanded,
-                });
-                if is_expanded {
-                    walk(spec, &node.children, depth + 1, Some(&node.value), out);
-                }
-            }
-        }
-        let mut out = Vec::new();
-        walk(self, &self.nodes, 0, None, &mut out);
-        out
+        poodle_headless::tree::flatten_visible_tree_rows(&self.nodes, self.current_expanded())
+            .into_iter()
+            .map(|row| TreeVisibleRow {
+                value: row.value,
+                parent: row.parent,
+                depth: row.depth,
+                is_branch: row.branch,
+                is_expanded: row.expanded,
+            })
+            .collect()
     }
 
     /// Values of all currently-visible nodes, in render order.
