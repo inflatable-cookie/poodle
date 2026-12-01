@@ -166,13 +166,67 @@ describe("icon geometry vectors", () => {
     });
   }
 
-  test("keeps the wire shape versioned and quantized", () => {
-    const firstVector = vectorDocument.vectors[0];
-    if (!firstVector) throw new Error("missing vector fixture");
-    const geometry = normalizeIconGeometry(firstVector.left);
-    const wire = geometryToWire(geometry) as { schemaVersion: number; canonical: { contours: unknown[] } };
-    expect(wire.schemaVersion).toBe(1);
-    expect(wire.canonical.contours).toHaveLength(1);
-    expect(JSON.stringify(wire)).not.toContain("0.0000");
+  test("keeps the wire shape versioned and quantized to integer 1/10,000 units", () => {
+    type WireShape = {
+      schemaVersion: number;
+      normalizerVersion: string;
+      canonical: {
+        contours: {
+          closed: boolean;
+          segments: [number, number, number, number, boolean][];
+        }[];
+      };
+      sampled: {
+        contours: {
+          closed: boolean;
+          points: [number, number][];
+        }[];
+      };
+    };
+
+    const assertIntegerCoordinates = (wire: WireShape) => {
+      expect(wire.schemaVersion).toBe(1);
+      expect(wire.normalizerVersion).toBe("1.0.0");
+      expect(wire.canonical.contours.length).toBeGreaterThan(0);
+      expect(wire.sampled.contours.length).toBe(wire.canonical.contours.length);
+
+      for (const contour of wire.canonical.contours) {
+        for (const [x1, y1, x2, y2] of contour.segments) {
+          for (const coord of [x1, y1, x2, y2]) {
+            expect(Number.isInteger(coord)).toBe(true);
+            expect(coord).toBeGreaterThanOrEqual(0);
+            expect(coord).toBeLessThanOrEqual(240_000);
+          }
+        }
+      }
+      for (const contour of wire.sampled.contours) {
+        for (const [x, y] of contour.points) {
+          for (const coord of [x, y]) {
+            expect(Number.isInteger(coord)).toBe(true);
+            expect(coord).toBeGreaterThanOrEqual(0);
+            expect(coord).toBeLessThanOrEqual(240_000);
+          }
+        }
+      }
+    };
+
+    const firstVector = vectorDocument.vectors.find((vector) => vector.expect.left.status === "accepted");
+    if (!firstVector) throw new Error("missing accepted vector fixture");
+    assertIntegerCoordinates(geometryToWire(normalizeIconGeometry(firstVector.left)) as WireShape);
+
+    const fractionalInput: IconGeometryInput = {
+      viewBox: [0, 0, 24, 24],
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 2,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      nodes: [["path", { d: "M 1.23456 2.34564 L 12.99996 18.00004" }]],
+    };
+    const quantizedWire = geometryToWire(normalizeIconGeometry(fractionalInput)) as WireShape;
+    assertIntegerCoordinates(quantizedWire);
+    expect(quantizedWire.canonical.contours[0]?.segments).toEqual([
+      [12_346, 23_456, 130_000, 180_000, false],
+    ]);
   });
 });

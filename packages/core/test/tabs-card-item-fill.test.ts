@@ -100,13 +100,46 @@ function parseRules(source: string): Rule[] {
 
 const rules = parseRules(css);
 
-const CARD_FILL =
-  "var(--poodle-recipe-tabs-card-item-fill, var(--poodle-style-control-fill))";
-const TINT_FILL =
-  "var(--poodle-recipe-tabs-card-selected-tab-fill, var(--poodle-style-selection-fill))";
-const SOLID_FILL =
-  "var(--poodle-recipe-tabs-active-solid-fill, var(--poodle-style-selection-fillSolid))";
-const TAB_FILL = "var(--poodle-recipe-tabs-tab-fill, transparent)";
+function resolveRecipeVars(value: string, overrides: Record<string, string> = {}): string {
+  let result = "";
+  let i = 0;
+  while (i < value.length) {
+    const start = value.indexOf("var(", i);
+    if (start === -1) return result + value.slice(i);
+    result += value.slice(i, start);
+    let depth = 1;
+    let j = start + 4;
+    while (j < value.length && depth > 0) {
+      if (value[j] === "(") depth++;
+      if (value[j] === ")") depth--;
+      j++;
+    }
+    const inner = value.slice(start + 4, j - 1);
+    let split = -1;
+    let innerDepth = 0;
+    for (let k = 0; k < inner.length; k++) {
+      if (inner[k] === "(") innerDepth++;
+      if (inner[k] === ")") innerDepth--;
+      if (inner[k] === "," && innerDepth === 0) {
+        split = k;
+        break;
+      }
+    }
+    const name = (split === -1 ? inner : inner.slice(0, split)).trim();
+    const fallback = split === -1 ? null : inner.slice(split + 1).trim();
+    if (name in overrides) {
+      result += overrides[name]!;
+    } else if (name.startsWith("--poodle-recipe-") && fallback !== null) {
+      result += resolveRecipeVars(fallback, overrides);
+    } else {
+      result += value.slice(start, j);
+    }
+    i = j;
+  }
+  return result;
+}
+
+const HOOK = "--poodle-recipe-tabs-card-item-fill";
 
 function matches(
   rule: Rule,
@@ -135,61 +168,92 @@ function cascade(
   return computed;
 }
 
+function resolveBackground(
+  target: Rule["target"],
+  query: { variant: string; selected: boolean; fill: string; hover?: boolean },
+  overrides: Record<string, string> = {},
+): string | undefined {
+  const bg = cascade(target, query).background;
+  return bg === undefined ? undefined : resolveRecipeVars(bg, overrides);
+}
+
 describe("tabs.css card item fill", () => {
-  test("the card-item recipe hook is scoped to card items only", () => {
+  test("the card-item recipe hook overrides card idle items only", () => {
     const hooked = rules.filter((rule) =>
-      Object.values(rule.declarations).some((value) => value.includes("--poodle-recipe-tabs-card-item-fill")),
+      Object.values(rule.declarations).some((value) => value.includes(HOOK)),
     );
     expect(hooked.length).toBeGreaterThan(0);
     for (const rule of hooked) {
       expect(rule.target).toBe("item");
       expect(rule.root["data-variant"]).toBe("card");
     }
+
+    const override = { [HOOK]: "rgb(10, 20, 30)" };
+    expect(resolveBackground("item", { variant: "card", selected: false, fill: "tint" }, override)).toBe(
+      "rgb(10, 20, 30)",
+    );
+    expect(resolveBackground("tab", { variant: "card", selected: false, fill: "tint" }, override)).toBe(
+      resolveBackground("tab", { variant: "card", selected: false, fill: "tint" }),
+    );
+    expect(resolveBackground("item", { variant: "pill", selected: false, fill: "tint" }, override)).toBeUndefined();
+    expect(resolveBackground("item", { variant: "block", selected: false, fill: "tint" }, override)).toBe(
+      resolveBackground("item", { variant: "block", selected: false, fill: "tint" }),
+    );
   });
 
   test("inactive and selected card items keep a card-shaped fill on the wrapper", () => {
     const inactive = cascade("item", { variant: "card", selected: false, fill: "tint" });
-    expect(inactive.background).toBe(CARD_FILL);
+    const inactiveBg = resolveBackground("item", { variant: "card", selected: false, fill: "tint" });
+    expect(inactiveBg).toBeDefined();
+    expect(inactiveBg).not.toBe("transparent");
     expect(inactive.border).toBeUndefined();
     expect(inactive["border-color"]).toBeUndefined();
 
+    // Tab buttons stay transparent so the item wrapper owns the card surface.
+    expect(resolveBackground("tab", { variant: "card", selected: false, fill: "tint" })).toBe("transparent");
+
     const selected = cascade("item", { variant: "card", selected: true, fill: "tint" });
-    expect(selected.background).toBe(TINT_FILL);
+    const selectedBg = resolveBackground("item", { variant: "card", selected: true, fill: "tint" });
+    expect(selectedBg).toBeDefined();
+    expect(selectedBg).not.toBe(inactiveBg);
+    expect(selectedBg).not.toBe("transparent");
     expect(selected.border).toBeUndefined();
   });
 
-  test("closable and disabled cards still take the item-wrapper fill", () => {
-    // Disabled and closable are item-wrapper states in markup, not extra CSS
-    // axes: the same card item rule paints every wrapper, including those
-    // that enclose a close button or a disabled tab.
-    const disabled = cascade("item", { variant: "card", selected: false, fill: "tint" });
-    expect(disabled.background).toBe(CARD_FILL);
-    const tab = cascade("tab", { variant: "card", selected: false, fill: "tint" });
-    expect(tab.background).toBe(TAB_FILL);
-  });
-
   test("tint and solid replace the base surface on the selected card", () => {
-    const tint = cascade("item", { variant: "card", selected: true, fill: "tint" });
-    const solid = cascade("item", { variant: "card", selected: true, fill: "solid" });
-    const inactive = cascade("item", { variant: "card", selected: false, fill: "solid" });
-    expect(tint.background).toBe(TINT_FILL);
-    expect(solid.background).toBe(SOLID_FILL);
-    expect(inactive.background).toBe(CARD_FILL);
+    const override = { [HOOK]: "rgb(10, 20, 30)" };
+    const inactive = resolveBackground("item", { variant: "card", selected: false, fill: "solid" });
+    const tint = resolveBackground("item", { variant: "card", selected: true, fill: "tint" });
+    const solid = resolveBackground("item", { variant: "card", selected: true, fill: "solid" });
+
+    expect(tint).not.toBe(inactive);
+    expect(solid).not.toBe(inactive);
+    expect(solid).not.toBe(tint);
+    expect(resolveBackground("item", { variant: "card", selected: false, fill: "solid" }, override)).toBe(
+      "rgb(10, 20, 30)",
+    );
+    expect(resolveBackground("item", { variant: "card", selected: true, fill: "tint" }, override)).toBe(tint);
+    expect(resolveBackground("item", { variant: "card", selected: true, fill: "solid" }, override)).toBe(solid);
   });
 
   test("activeFill none keeps the card surface and leaves pill/block unfilled", () => {
-    const card = cascade("item", { variant: "card", selected: true, fill: "none" });
-    const cardHover = cascade("item", { variant: "card", selected: true, fill: "none", hover: true });
-    const pill = cascade("item", { variant: "pill", selected: true, fill: "none" });
-    const block = cascade("item", { variant: "block", selected: true, fill: "none" });
-    const pillIdle = cascade("item", { variant: "pill", selected: false, fill: "none" });
-    const blockIdle = cascade("item", { variant: "block", selected: false, fill: "none" });
+    const override = { [HOOK]: "rgb(10, 20, 30)" };
+    const idleCard = resolveBackground("item", { variant: "card", selected: false, fill: "none" });
+    const card = resolveBackground("item", { variant: "card", selected: true, fill: "none" });
+    const cardHover = resolveBackground("item", { variant: "card", selected: true, fill: "none", hover: true });
 
-    expect(card.background).toBe(CARD_FILL);
-    expect(cardHover.background).toBe(CARD_FILL);
-    expect(pill.background).toBe("transparent");
-    expect(block.background).toBe("transparent");
-    expect(pillIdle.background).toBeUndefined();
-    expect(blockIdle.background).toBeUndefined();
+    expect(card).toBe(idleCard);
+    expect(cardHover).toBe(idleCard);
+    expect(resolveBackground("item", { variant: "card", selected: true, fill: "none" }, override)).toBe(
+      "rgb(10, 20, 30)",
+    );
+    expect(resolveBackground("item", { variant: "card", selected: true, fill: "none", hover: true }, override)).toBe(
+      "rgb(10, 20, 30)",
+    );
+
+    expect(resolveBackground("item", { variant: "pill", selected: true, fill: "none" })).toBe("transparent");
+    expect(resolveBackground("item", { variant: "block", selected: true, fill: "none" })).toBe("transparent");
+    expect(resolveBackground("item", { variant: "pill", selected: false, fill: "none" })).toBeUndefined();
+    expect(resolveBackground("item", { variant: "block", selected: false, fill: "none" })).toBeUndefined();
   });
 });

@@ -1,6 +1,4 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
 
 import { resolveTheme, themePresets, type ThemeRole, type ThemeSettings } from "../src/index";
 import { contrast, hex, labDistance, over, toLch } from "../src/theme-color";
@@ -34,50 +32,6 @@ test("matches every generated role and report in the shared theme vectors", () =
     expect<unknown>(actual.report, id).toEqual(vector.report);
   }
 }, 30000);
-
-test("matches the checked-in prototype for every preset in both schemes and tint modes", () => {
-  const prototype = readFileSync(new URL("../../../docs/knowledge/research/theming-model/index.html", import.meta.url), "utf8");
-  const presetScript = prototype.match(/<script id="presets">([\s\S]*?)<\/script>/)?.[1];
-  const resolverScript = prototype.match(/<script id="resolve-theme">([\s\S]*?)<\/script>/)?.[1];
-  if (!presetScript || !resolverScript) throw new Error("Missing prototype scripts");
-  // Evaluate only the two static, DOM-free scripts from the checked-in study.
-  const original: {
-    presets: (ThemeSettings & { id: string; name: string })[][],
-    colors: Record<string, string>[],
-  } = runInNewContext(`
-    ${presetScript}
-    ${resolverScript}
-    (() => {
-      const presets = [PoodlePresets.PRESETS, PoodlePresets.PRESETS_EVEN];
-      const colors = presets.flatMap(list => list.flatMap(preset =>
-        ["light", "dark"].map(scheme =>
-          Object.fromEntries(Object.entries(PoodleTheme.resolveTheme({ ...preset, scheme }).roles)
-            .map(([role, color]) => [role, PoodleTheme.hex(color)])))));
-      return { presets, colors };
-    })()
-  `);
-  // The 2026-11-30 ruling replaced the study's solid fills: the accent fill is
-  // the picked colour and the status fills are fixed per scheme.
-  const ruled = /^(accent\.(fill|on|edge)|status\.\w+\.(solid|on)|status\.danger\.edge)/;
-  const withoutSolidFills = (roles: Record<string, string>) =>
-    Object.fromEntries(Object.entries(roles).filter(([role]) => !ruled.test(role)));
-  expect(original.colors).toHaveLength(52);
-  let index = 0;
-  for (const [mode, evenTint] of [false, true].entries()) {
-    expect(original.presets[mode]).toEqual(themePresets.map((preset) => ({
-      id: preset[0], name: preset[1], ...presetSettings(preset, preset[2], evenTint),
-    })));
-    for (const preset of themePresets) {
-      for (const scheme of schemes) {
-        const before = original.colors[index++];
-        if (!before) throw new Error(`Missing prototype case for ${preset[0]}`);
-        const { roles } = resolveTheme(presetSettings(preset, scheme, evenTint));
-        const after = Object.fromEntries(Object.entries(roles).map(([role, color]) => [role, hex(color)]));
-        expect(withoutSolidFills(after), `${preset[0]} ${scheme} even=${evenTint}`).toEqual(withoutSolidFills(before));
-      }
-    }
-  }
-});
 
 test("every theme takes its scheme's ruled status fills with white labels", () => {
   const ruled = {

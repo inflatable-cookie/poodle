@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import {
   PEAK_DECAY_DB_PER_SECOND,
   PEAK_HOLD_MS,
-  PPM_ATTACK_MS,
-  PPM_RELEASE_MS,
   RMS_WINDOW_MS,
   VU_INTEGRATION_MS,
   audioMeterTransition,
@@ -250,10 +248,10 @@ describe("meter bus golden ballistics", () => {
     const { bus, channel } = busWithChannel("ppm");
     pushOne(bus, channel.slot, { atMs: 10, peak: 1, meanSquare: 1, durationMs: 10 });
     const start = Math.pow(10, -60 / 20);
-    const attacked = start + (1 - start) * (1 - Math.exp(-10 / PPM_ATTACK_MS));
+    const attacked = start + (1 - start) * (1 - Math.exp(-10 / 10));
     expect(bus.view.ballisticDb[channel.slot]).toBeCloseTo(20 * Math.log10(attacked), 12);
     pushOne(bus, channel.slot, { atMs: 1510, peak: 0, meanSquare: 0, durationMs: 1500 });
-    const released = attacked + (0 - attacked) * (1 - Math.exp(-1500 / PPM_RELEASE_MS));
+    const released = attacked + (0 - attacked) * (1 - Math.exp(-1500 / 1500));
     expect(bus.view.ballisticDb[channel.slot]).toBeCloseTo(20 * Math.log10(released), 12);
   });
 
@@ -446,8 +444,8 @@ describe("meter bus lifecycle and scheduling", () => {
   });
 });
 
-describe("meter bus hot-path allocation", () => {
-  test("warm pushes and idle advances do not grow the heap", () => {
+describe("meter bus hot-path memory retention", () => {
+  test("warm pushes and idle advances retain no heap growth after GC", () => {
     const scheduler = createManualMeterFrameScheduler();
     const bus = createMeterBus({ initialCapacity: 128, scheduler });
     const channels = [];

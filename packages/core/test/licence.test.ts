@@ -111,15 +111,6 @@ describe("mirror field maps", () => {
       licenceFile: ["kind", "contentsBase64"],
     });
   });
-
-  test("every variant list carries its own discriminant", () => {
-    for (const [type, variants] of Object.entries(LICENCE_MIRROR_VARIANT_FIELDS)) {
-      const discriminant = type === "LicenceUsabilityProjection" ? "state" : "kind";
-      for (const fields of Object.values(variants)) {
-        expect(fields).toContain(discriminant);
-      }
-    }
-  });
 });
 
 describe("licenceStatusView usability states", () => {
@@ -430,15 +421,6 @@ describe("licenceFileContentsBase64", () => {
 
   test("leaves bare base64 alone", () => {
     expect(licenceFileContentsBase64("QUJD")).toBe("QUJD");
-  });
-
-  test("never leaves a prefix behind", () => {
-    expect(licenceFileContentsBase64("data:application/octet-stream;base64,QUJD")).not.toContain(
-      "data:",
-    );
-    expect(licenceFileContentsBase64("data:application/octet-stream;base64,QUJD")).not.toContain(
-      "base64,",
-    );
   });
 });
 

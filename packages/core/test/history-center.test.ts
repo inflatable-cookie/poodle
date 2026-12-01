@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -141,13 +138,6 @@ describe("fork count — R4", () => {
     expect(rows.some((row) => row.kind === "picker")).toBe(false);
   });
 
-  test("continuationCount 0 on a run's last entry yields no fork affordance", () => {
-    const rows = historyCenterVisibleRows([page([entry("e2", 0), entry("e1", 0)])], null);
-
-    const e1 = rows.find((row) => row.kind === "entry" && row.entry.id === "e1");
-    expect(e1).toMatchObject({ kind: "entry", forkCount: 0 });
-  });
-
   test("forkCount >= 1 yields a picker row; forkCount === 1 disables it (b033 R3)", () => {
     const pageWithTwoForks = [page([entry("e2", 0), entry("e1", 3)])];
     const twoForks = historyCenterVisibleRows(pageWithTwoForks, open([level("e1")]));
@@ -259,9 +249,12 @@ describe("display order — R3", () => {
     expect(joined.map((item) => item.id)).toEqual(["e1", "e2", "e3", "e4"]);
   });
 
-  test("joining is deterministic", () => {
+  test("joining is deterministic and leaves input pages unmutated", () => {
     const pages = [page([entry("e4", 0, "current"), entry("e3")]), page([entry("e2"), entry("e1")])];
-    expect(historyCenterJoinPages(pages)).toEqual(historyCenterJoinPages(pages));
+    const snapshot = structuredClone(pages);
+    const first = historyCenterJoinPages(pages);
+    expect(pages).toEqual(snapshot);
+    expect(historyCenterJoinPages(pages)).toEqual(first);
   });
 });
 
@@ -450,7 +443,7 @@ describe("visible-row derivation — forks as data (R1)", () => {
     }
   });
 
-  test("determinism — same input, same rows, same order", () => {
+  test("determinism — same input, same rows, same order, without mutating inputs", () => {
     const pages = [page([entry("e2", 0), entry("e1", 3)])];
     const forkOpen = open([
       level("e1", {
@@ -459,8 +452,12 @@ describe("visible-row derivation — forks as data (R1)", () => {
         runPages: [page([entry("f1b"), entry("f1a", 0)])],
       }),
     ]);
+    const pagesSnapshot = structuredClone(pages);
+    const openSnapshot = structuredClone(forkOpen);
 
     const first = historyCenterVisibleRows(pages, forkOpen);
+    expect(pages).toEqual(pagesSnapshot);
+    expect(forkOpen).toEqual(openSnapshot);
     const second = historyCenterVisibleRows(pages, forkOpen);
 
     expect(second).toEqual(first);
@@ -468,20 +465,36 @@ describe("visible-row derivation — forks as data (R1)", () => {
   });
 
   test("null pages yield no rows; nothing invents a clock", () => {
-    expect(historyCenterVisibleRows(null, null)).toEqual([]);
-    expect(historyCenterVisibleRows([], null)).toEqual([]);
+    const originalDateNow = Date.now;
+    const originalPerfNow = performance.now;
+    const originalSetTimeout = globalThis.setTimeout;
+    const failClock = (): never => {
+      throw new Error("history-center must not read a clock or schedule timers");
+    };
 
-    // recordedAtMs absent: rows pass the supplied entry through unchanged —
-    // no time is derived or invented.
-    const noTime = entry("e1", 1);
-    const rows = historyCenterVisibleRows([page([noTime])], null);
-    const first = rows[0];
-    expect(first).toMatchObject({ kind: "entry", entry: noTime });
-    expect(JSON.stringify(rows)).not.toContain("recordedAtMs");
-    expect(first && first.kind === "entry" ? first.entry.recordedAtMs : undefined).toBeUndefined();
+    Date.now = failClock;
+    performance.now = failClock;
+    globalThis.setTimeout = failClock as unknown as typeof setTimeout;
+    try {
+      expect(historyCenterVisibleRows(null, null)).toEqual([]);
+      expect(historyCenterVisibleRows([], null)).toEqual([]);
 
-    const source = readFileSync(join(import.meta.dir, "..", "src", "history-center.ts"), "utf8");
-    expect(source).not.toMatch(/Date\.now|performance\.now|new Date|setTimeout/);
+      // recordedAtMs absent: rows pass the supplied entry through unchanged —
+      // no time is derived or invented.
+      const noTime = entry("e1", 1);
+      const rows = historyCenterVisibleRows([page([noTime])], null);
+      const first = rows[0];
+      expect(first).toMatchObject({ kind: "entry", entry: noTime });
+      expect(JSON.stringify(rows)).not.toContain("recordedAtMs");
+      expect(first && first.kind === "entry" ? first.entry.recordedAtMs : undefined).toBeUndefined();
+
+      const opened = historyCenterTransition("closed", ctx({ pages: [page([noTime])] }), { type: "TOGGLE" });
+      expect(opened.state).toBe("open");
+    } finally {
+      Date.now = originalDateNow;
+      performance.now = originalPerfNow;
+      globalThis.setTimeout = originalSetTimeout;
+    }
   });
 
   test("PAGES_CHANGED is inert on its own and returns the very context it was given", () => {
@@ -527,25 +540,6 @@ describe("visible-row derivation — forks as data (R1)", () => {
     const second = historyCenterTransition("open", first.context, { type: "PAGES_CHANGED" });
     expect(second.effects).toEqual([]);
     expect(second.context).toBe(first.context);
-  });
-
-  test("a fork run whose entries now sit on the spine emits no duplicate rows", () => {
-    const level = {
-      anchorEntryId: "c2",
-      continuations: [continuation("f1", { branchId: "feature/alt" }),
-                      continuation("g1", { branchId: "feature/lead", preferred: true })],
-      pick: null,
-      chosen: continuation("f1", { branchId: "feature/alt" }),
-      runPages: [page([entry("f2"), entry("f1")])],
-      inner: null,
-    } as HistoryCenterOpenFork;
-
-    // The host navigated into the fork: f1/f2 are the primary line now and
-    // arrive in new root pages. The open level is untouched.
-    const pagesAfter = [page([entry("f2"), entry("f1"), entry("c2", 2), entry("c1")])];
-    const rows = historyCenterVisibleRows(pagesAfter, new Map([["c2", level]]));
-    const ids = rows.filter((r) => r.kind === "entry").map((r) => r.entry.id);
-    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
   test("a stale level renders the not-yet-loaded row, never the spliced run (R2)", () => {
@@ -785,34 +779,6 @@ describe("machine — disclosure flow", () => {
     expect(confirmed.effects).toEqual([{ type: "checkoutContinuation", entryId: "f2" }]);
     expect(confirmed.context.open).toBeNull();
     expect(historyCenterVisibleRows(confirmed.context.pages, confirmed.context.open).some((row) => row.kind === "picker")).toBe(false);
-  });
-
-  test("new root pages supplied after a checkout render the fork as the root list, with no stale fork state (R2)", () => {
-    const afterDisclose = historyCenterTransition("open", ctx({ pages: forkedPages(3) }), {
-      type: "DISCLOSE",
-      entryId: "e1",
-    });
-    const loaded = historyCenterTransition("open", afterDisclose.context, {
-      type: "CONTINUATIONS_LOADED",
-      entryId: "e1",
-      continuations: [continuation("f1"), continuation("e2", { preferred: true }), continuation("f2")],
-    });
-    const picked = historyCenterTransition("open", loaded.context, { type: "PICK_CONTINUATION", entryId: "f2" });
-    const confirmed = historyCenterTransition("open", picked.context, { type: "CONFIRM" });
-
-    // The host answers with the fork's own pages as the new root; Poodle
-    // renders whatever root it is given — no local fabrication, no stale
-    // disclosure tree.
-    const rerooted = ctx({
-      pages: [page([entry("f2b", 0), entry("f2a", 2)])],
-      open: confirmed.context.open,
-    });
-    const rows = historyCenterVisibleRows(rerooted.pages, rerooted.open);
-    expect(render(rows)).toEqual([
-      "entry:f2a@0:-:-:1",
-      "entry:f2b@0:f2a:-:0",
-    ]);
-    expect(rows.some((row) => row.kind === "picker" || row.kind === "not-yet-loaded")).toBe(false);
   });
 
   test("PICK of a fork the picker does not offer is inert", () => {

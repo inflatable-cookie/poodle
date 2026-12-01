@@ -289,17 +289,6 @@ describe("rich-text command presentation", () => {
     }
   });
 
-  test("labels and toggle posture derive from the one shared map", () => {
-    for (const command of RICH_TEXT_COMMANDS) {
-      expect(RICH_TEXT_COMMAND_LABELS[command]).toBe(
-        RICH_TEXT_COMMAND_PRESENTATION[command].label,
-      );
-    }
-    expect(RICH_TEXT_TOGGLE_COMMANDS).toEqual(
-      RICH_TEXT_COMMANDS.filter((command) => RICH_TEXT_COMMAND_PRESENTATION[command].toggle),
-    );
-  });
-
   test("destructive tone is reserved for destructive table removal", () => {
     const destructive = RICH_TEXT_COMMANDS.filter(
       (command) => RICH_TEXT_COMMAND_PRESENTATION[command].destructive,

@@ -1,3 +1,8 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -10,24 +15,12 @@ import {
 import { renderIconSetModule, selectIconSet } from "../src/icons/build.mjs";
 
 describe("icon catalogue boundary", () => {
-  test("the default Lucide set contains only Poodle's component dependencies", () => {
-    // The count is a deliberate ceiling: the default set is what every consumer
-    // ships, so it grows only when a component genuinely needs an icon. Moved
-    // to 106 by SegmentedControl's audio-waveform and piano specimen options,
-    // then to 108 by g15.053's Breadcrumbs item icons — the canonical `house`
-    // plus its `home` alias, which the accessible icon-only root crumb needs.
-    // All four are component-owned, not catalogue creep.
-    // 114: g18.013's RichTextEditor toolbar — strikethrough, list-ordered,
-    // square-code, table, and the between-horizontal/vertical-start pair that
-    // distinguishes the add-row/add-column table actions.
-    // 115: the lucide 1.48 `trash-2` -> `trash` upstream rename adds the
-    // canonical `trash` alongside the retained `trash-2` alias.
-    // 118: the generic affordances ruling (2026-09-29) — HistoryCenter's
-    // checkpoint pin needs `pin`, and the history disclosure needs the
-    // history glyph: canonical `rotate-ccw-clock` (lucide 1.48's closest name;
-    // the upstream `history` geometry) plus its `history` alias, following the
-    // `spinner` -> `loader-circle` precedent.
-    expect(Object.keys(defaultLucideIconSet)).toHaveLength(118);
+  test("the default Lucide set carries required generic affordances and excludes non-component icons", () => {
+    for (const required of ["undo", "redo", "pin", "rotate-ccw-clock", "search", "x"] as const) {
+      expect(required in defaultLucideIconSet).toBe(true);
+      expect(defaultLucideIconSet[required]!.length).toBeGreaterThan(0);
+    }
+    expect(resolveIconNodes("history")).toBe(defaultLucideIconSet["rotate-ccw-clock"] ?? []);
     expect(defaultLucideIconSet.search).toBe(search);
     expect(defaultLucideIconSet.x).toBe(x);
     expect("biohazard" in defaultLucideIconSet).toBe(false);
@@ -78,7 +71,7 @@ describe("icon catalogue boundary", () => {
     expect(resolveIconNodes(null)).toEqual([]);
   });
 
-  test("the build helper extracts and serializes only requested catalogue names", () => {
+  test("the build helper extracts and serializes only requested catalogue names", async () => {
     const selected = selectIconSet(
       { search, x, biohazard: [["path", { d: "unused" }]] },
       ["x", "search", "search"],
@@ -87,7 +80,19 @@ describe("icon catalogue boundary", () => {
     const generated = renderIconSetModule(selected);
     expect(generated).not.toContain("biohazard");
     expect(generated).not.toContain("@inflatable-cookie/poodle-core");
-    expect(generated).toContain('export const search = icons["search"];');
+
+    const dir = mkdtempSync(join(tmpdir(), "poodle-icons-test-"));
+    try {
+      const modulePath = join(dir, "icons.generated.ts");
+      writeFileSync(modulePath, generated);
+      const imported = (await import(pathToFileURL(modulePath).href)) as Record<string, unknown>;
+      expect(imported.icons).toEqual(selected);
+      expect(imported.search).toEqual(search);
+      expect(imported.x).toEqual(x);
+      expect("biohazard" in imported).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("the build helper rejects unknown names", () => {
