@@ -66,7 +66,7 @@ pub fn agent_question(
         return empty;
     };
 
-    let base_size = ctx.base_size(spec.size);
+    let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let density = ctx.resolve_density(spec.density);
     let prompt_color = ctx.theme().resolve_color(spec.prompt_token());
     let label_color = ctx.theme().resolve_color(spec.option_label_token());
@@ -83,11 +83,11 @@ pub fn agent_question(
     let dismiss_color = ctx.theme().resolve_color(spec.dismiss_token());
     let radius = ctx.theme().resolve_radius(spec.radius_token());
 
-    let font_size = rem_to_px(spec.font_size_rem(base_size));
-    let prompt_size = rem_to_px(spec.prompt_size_rem(base_size));
+    let font_size = rem_to_px(spec.font_size_rem(effective_size));
+    let prompt_size = rem_to_px(spec.prompt_size_rem(effective_size));
     let gap = rem_to_px(spec.gap_rem(density));
     let option_gap = rem_to_px(spec.option_gap_rem(density));
-    let pad_block = rem_to_px(spec.option_padding_block_rem(base_size));
+    let pad_block = rem_to_px(spec.option_padding_block_rem(effective_size));
     let pad_inline = rem_to_px(spec.option_padding_inline_rem(density));
     let hairline = rem_to_px(0.0625);
 
@@ -109,7 +109,7 @@ pub fn agent_question(
     root.style.descriptor.layout.spacing.gap = gap;
     root.roles.insert(
         "size".to_owned(),
-        format!("{base_size:?}").to_ascii_lowercase(),
+        format!("{effective_size:?}").to_ascii_lowercase(),
     );
     root.roles.insert(
         "density".to_owned(),
@@ -274,7 +274,7 @@ pub fn agent_question(
             .with_label("")
             .with_aria_label(option.label.clone())
             .with_variant(ButtonVariant::Secondary)
-            .with_size(base_size)
+            .with_size(effective_size)
             .with_density(density)
             .with_pressed(selected);
         let mut row = crate::button::button(&button_spec, ctx, on_click);
@@ -358,7 +358,7 @@ pub fn agent_question(
             .with_label(spec.dismiss_label.clone())
             .with_aria_label(spec.dismiss_label.clone())
             .with_variant(ButtonVariant::Ghost)
-            .with_size(base_size)
+            .with_size(effective_size)
             .with_density(density);
         let mut dismiss = crate::button::button(&button_spec, ctx, on_click);
         dismiss.id = Some("agent-question-dismiss".to_owned());

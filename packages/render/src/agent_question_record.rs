@@ -26,7 +26,7 @@ pub fn agent_question_record_option_id(
 }
 
 pub fn agent_question_record(spec: &AgentQuestionRecordSpec, ctx: &RenderContext<'_>) -> Node {
-    let base_size = ctx.base_size(spec.size);
+    let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let density = ctx.resolve_density(spec.density);
     let surface = ctx.theme().resolve_color(spec.surface_token());
     let border = ctx.theme().resolve_color(spec.border_token());
@@ -36,7 +36,7 @@ pub fn agent_question_record(spec: &AgentQuestionRecordSpec, ctx: &RenderContext
     let mark_color = ctx.theme().resolve_color(spec.mark_token());
     let radius = ctx.theme().resolve_radius(spec.radius_token());
 
-    let font_size = rem_to_px(spec.font_size_rem(base_size));
+    let font_size = rem_to_px(spec.font_size_rem(effective_size));
     let gap = rem_to_px(spec.gap_rem(density));
     let inset = rem_to_px(spec.padding_inset_rem(density));
     let hairline = rem_to_px(0.0625);

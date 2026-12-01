@@ -263,8 +263,9 @@ None.
 - Expected crate/module surface: `poodle_gpui::composites::detail_section`
 - GPUI may use grouped layout views and named subtrees instead of HTML
   sections, but addressable-section semantics remain required
-- Multi-column body can be realized as a flex-wrap container with fixed-fraction
-  child widths
+- Native auto columns wrap at an absolute pixel or rem minimum up to the
+  configured column cap. Fixed modes build equal-width tracks. Web
+  container queries handle their own narrow-width breakpoints.
 
 ## 11. Parity Checklist
 
@@ -273,7 +274,7 @@ None.
 - [ ] all props have the same meaning and defaults
 - [ ] heading/group semantics match (`<section>` with `<h3>`)
 - [ ] header renders only when title, description, or actions are present
-- [ ] body grid supports 1/2/3 column modes
+- [ ] body grid supports auto and fixed 1–4 column modes
 - [ ] multi-column layouts collapse on narrow viewports
 
 ### Tier 2: Visual Parity

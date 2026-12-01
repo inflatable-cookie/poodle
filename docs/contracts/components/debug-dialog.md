@@ -48,3 +48,7 @@ beyond plain props. Classified in the long-tail sweep.
   `aria-modal`
 - close button label configurable via `closeLabel` prop
 - code block uses `Code` primitive which provides appropriate code semantics
+
+## Native layout
+
+Native `max_height` accepts an absolute `Dimension` in pixels or rems and defaults to `32rem`. The web default also caps the height against the viewport.

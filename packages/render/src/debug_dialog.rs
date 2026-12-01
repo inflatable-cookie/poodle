@@ -63,14 +63,10 @@ pub fn debug_dialog_with_state(
         return root;
     }
 
-    // Code block: JSON value, with the max-height clamp parsed from the spec's
-    // CSS string (the rem term — the vh term is viewport-relative).
-    let mut code_spec = CodeSpec::new()
+    let code_spec = CodeSpec::new()
         .with_content(spec.value.clone().unwrap_or_default())
-        .with_language("json");
-    if let Some(mh) = spec.max_height_px() {
-        code_spec = code_spec.with_max_height(mh);
-    }
+        .with_language("json")
+        .with_max_height(spec.max_height_px());
 
     let dialog_spec = DialogSpec::new()
         .with_title(spec.title.clone())
@@ -87,4 +83,22 @@ pub fn debug_dialog_with_state(
         None,
         on_close,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn code_surface_applies_a_pixel_cap() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = DebugDialogSpec::new()
+            .with_value("{}")
+            .with_max_height("400px");
+        let node = debug_dialog(&spec, &ctx);
+        assert!(node
+            .find(&|child| child.style.max_height == Some(400.0) && child.has_text("{}"))
+            .is_some());
+    }
 }

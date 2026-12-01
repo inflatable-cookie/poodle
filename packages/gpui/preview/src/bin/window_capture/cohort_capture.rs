@@ -426,7 +426,6 @@ fn button_variant(value: Option<&str>) -> ButtonVariant {
         "primary" => ButtonVariant::Primary,
         "secondary" => ButtonVariant::Secondary,
         "ghost" => ButtonVariant::Ghost,
-        "danger" => ButtonVariant::Danger,
         other => panic!("unknown button variant `{other}`"),
     }
 }

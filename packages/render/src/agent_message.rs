@@ -184,10 +184,10 @@ pub fn agent_message(spec: &AgentMessageSpec, ctx: &RenderContext<'_>) -> Node {
         return empty;
     }
 
-    let base_size = ctx.base_size(spec.size);
+    let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let density = ctx.resolve_density(spec.density);
     let style = Style {
-        font_size: rem_to_px(spec.font_size_rem(base_size)),
+        font_size: rem_to_px(spec.font_size_rem(effective_size)),
         block_gap: rem_to_px(spec.block_gap_rem(density)),
         indent: rem_to_px(spec.list_indent_rem(density)),
         text: ctx.theme().resolve_color(spec.text_token()),
@@ -204,7 +204,7 @@ pub fn agent_message(spec: &AgentMessageSpec, ctx: &RenderContext<'_>) -> Node {
         .insert("streaming".to_owned(), spec.is_streaming.to_string());
     root.roles.insert(
         "size".to_owned(),
-        format!("{base_size:?}").to_ascii_lowercase(),
+        format!("{effective_size:?}").to_ascii_lowercase(),
     );
     root.roles.insert(
         "density".to_owned(),
@@ -245,7 +245,7 @@ pub fn agent_message(spec: &AgentMessageSpec, ctx: &RenderContext<'_>) -> Node {
             .insert("streaming".to_owned(), spec.is_streaming.to_string());
         bubble.roles.insert(
             "size".to_owned(),
-            format!("{base_size:?}").to_ascii_lowercase(),
+            format!("{effective_size:?}").to_ascii_lowercase(),
         );
         bubble.roles.insert(
             "density".to_owned(),

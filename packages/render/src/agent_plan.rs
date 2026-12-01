@@ -55,7 +55,7 @@ pub fn agent_plan(
     ctx: &RenderContext<'_>,
     handlers: AgentPlanHandlers,
 ) -> Node {
-    let base_size = ctx.base_size(spec.size);
+    let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let density = ctx.resolve_density(spec.density);
     let accent = ctx.theme().resolve_color(spec.accent_token());
     let accent_hover = ctx.theme().resolve_color(semantic::COLOR_ACCENT_HOVER);
@@ -65,7 +65,7 @@ pub fn agent_plan(
     let primary_action_color = ctx.theme().resolve_color(spec.primary_action_token());
     let radius = ctx.theme().resolve_radius(spec.radius_token());
 
-    let font_size = rem_to_px(spec.font_size_rem(base_size));
+    let font_size = rem_to_px(spec.font_size_rem(effective_size));
     let gap = rem_to_px(spec.gap_rem(density));
     let action_gap = rem_to_px(spec.action_gap_rem(density));
 
@@ -81,7 +81,7 @@ pub fn agent_plan(
         .insert("status".to_owned(), spec.status.as_str().to_owned());
     root.roles.insert(
         "size".to_owned(),
-        format!("{base_size:?}").to_ascii_lowercase(),
+        format!("{effective_size:?}").to_ascii_lowercase(),
     );
     root.roles.insert(
         "density".to_owned(),
@@ -91,7 +91,7 @@ pub fn agent_plan(
     // The plan is markdown, rendered by the same path as the turn's prose.
     let mut body = crate::agent_message::agent_message(
         &AgentMessageSpec::new(spec.plan.clone())
-            .with_size(base_size)
+            .with_size(effective_size)
             .with_density(density),
         ctx,
     );
@@ -129,7 +129,7 @@ pub fn agent_plan(
         // activation, focus, typography, and variant roles.
         let action_recipe = |variant| {
             let (fill, border, text, hover) = match variant {
-                ButtonVariant::Primary | ButtonVariant::Danger => (
+                ButtonVariant::Primary => (
                     accent,
                     TRANSPARENT,
                     primary_action_color,
@@ -179,7 +179,7 @@ pub fn agent_plan(
                 .with_label(label.clone())
                 .with_aria_label(label)
                 .with_variant(variant)
-                .with_size(base_size)
+                .with_size(effective_size)
                 .with_density(density);
             let mut button = crate::button::button(&button_spec, ctx, handler);
             apply_visual_recipe(&mut button, action_recipe(variant));

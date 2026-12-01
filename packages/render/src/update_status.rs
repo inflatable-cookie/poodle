@@ -327,7 +327,6 @@ pub fn update_status(
             &confirm_spec,
             ctx,
             false,
-            spec.install_label.as_str(),
             AlertDialogHandlers {
                 confirm: Some(Arc::new(move || {
                     if let Some(handler) = &on_confirm {

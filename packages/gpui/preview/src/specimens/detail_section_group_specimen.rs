@@ -4,36 +4,23 @@ use crate::specimens::specimen_layout::{specimen_layout, SpecimenAxes};
 use crate::PreviewRoot;
 use gpui::*;
 use poodle_gpui::GpuiThemeProvider;
-use poodle_node::{LayoutDirection, Node};
 use poodle_specs::{
     ControlDensity, DetailItemLayout, DetailItemSpec, DetailSectionGroupLayout,
     DetailSectionGroupSpec, DetailSectionSpec, EyebrowSpec,
 };
 
 fn section(title: &str, a: &str, b: &str, theme: &GpuiThemeProvider) -> DetailSection {
-    let mut body = Node::container();
-    body.style.descriptor.layout.direction = LayoutDirection::Column;
-    body.style.descriptor.layout.spacing.gap = 6.0;
-    body = body
-        .child(
-            DetailItem::from_spec(
-                DetailItemSpec::new("First")
-                    .with_value(a)
-                    .with_layout(DetailItemLayout::Stacked),
-                theme,
-            )
-            .into_compat_node(),
+    let row = |label, value| {
+        DetailItem::from_spec(
+            DetailItemSpec::new(label)
+                .with_value(value)
+                .with_layout(DetailItemLayout::Stacked),
+            theme,
         )
-        .child(
-            DetailItem::from_spec(
-                DetailItemSpec::new("Second")
-                    .with_value(b)
-                    .with_layout(DetailItemLayout::Stacked),
-                theme,
-            )
-            .into_compat_node(),
-        );
-    DetailSection::from_spec(DetailSectionSpec::new().with_title(title), theme).with_body(body)
+        .into_compat_node()
+    };
+    DetailSection::from_spec(DetailSectionSpec::new().with_title(title), theme)
+        .with_body_rows(vec![row("First", a), row("Second", b)])
 }
 
 pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {

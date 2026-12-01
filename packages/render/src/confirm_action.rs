@@ -126,6 +126,7 @@ pub fn confirm_action_with_slots_state(
         .with_tone(alert_tone(spec))
         .with_confirm_label(spec.confirm_label.clone())
         .with_cancel_label(spec.cancel_label.clone())
+        .with_working_label(working_label)
         .with_open(true)
         .with_size(base_size)
         .with_size_role(spec.size_role)
@@ -135,7 +136,6 @@ pub fn confirm_action_with_slots_state(
         &alert_spec,
         ctx,
         working,
-        working_label,
         content.into_iter().collect(),
         AlertDialogHandlers {
             confirm: on_confirm,
@@ -156,6 +156,35 @@ mod tests {
     use std::sync::Mutex;
 
     use crate::test_support::test_theme as theme;
+
+    #[test]
+    fn confirm_tone_is_owned_by_the_composed_alert_dialog() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        for (tone, expected) in [
+            (StatusTone::Danger, "danger"),
+            (StatusTone::Warning, "default"),
+        ] {
+            let spec = ConfirmActionSpec::new("Archive?", "Review first.", "Archive", "Cancel")
+                .with_tone(tone)
+                .with_open(true);
+            let node = confirm_action(&spec, &ctx, ConfirmActionHandlers::default());
+            let confirm = node
+                .find(&|child| {
+                    child.a11y.role == Some(poodle_node::NodeRole::Button)
+                        && child.a11y.label.as_deref() == Some("Archive")
+                        && child
+                            .roles
+                            .get("variant")
+                            .is_some_and(|variant| variant == "primary")
+                })
+                .expect("primary confirm action");
+            assert_eq!(
+                confirm.roles.get("tone").map(String::as_str),
+                Some(expected)
+            );
+        }
+    }
 
     #[test]
     fn open_keeps_the_default_trigger_mounted_and_live() {

@@ -31,18 +31,6 @@ impl UiPresentationProviderSpec {
     }
 
     pub fn resolve_size(self, role: SemanticControlSizeRole) -> ControlSize {
-        match (self.size_scale, role) {
-            (_, SemanticControlSizeRole::Control) => self.size_scale,
-            (ControlSize::Xs, SemanticControlSizeRole::Chrome) => ControlSize::Xs,
-            (ControlSize::Sm, SemanticControlSizeRole::Chrome) => ControlSize::Sm,
-            (ControlSize::Md, SemanticControlSizeRole::Chrome) => ControlSize::Sm,
-            (ControlSize::Lg, SemanticControlSizeRole::Chrome) => ControlSize::Md,
-            (ControlSize::Xl, SemanticControlSizeRole::Chrome) => ControlSize::Lg,
-            (ControlSize::Xs, SemanticControlSizeRole::Prominent) => ControlSize::Sm,
-            (ControlSize::Sm, SemanticControlSizeRole::Prominent) => ControlSize::Md,
-            (ControlSize::Md, SemanticControlSizeRole::Prominent) => ControlSize::Lg,
-            (ControlSize::Lg, SemanticControlSizeRole::Prominent) => ControlSize::Xl,
-            (ControlSize::Xl, SemanticControlSizeRole::Prominent) => ControlSize::Xl,
-        }
+        crate::resolve_semantic_control_size(self.size_scale, role)
     }
 }

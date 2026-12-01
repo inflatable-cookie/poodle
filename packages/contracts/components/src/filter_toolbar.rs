@@ -21,13 +21,8 @@ pub struct FilterToolbarSpec {
     /// true the grid of filter children is hidden. Defaults to `false`
     /// (expanded) to match the Svelte default.
     pub collapsed: bool,
-    /// Target number of grid columns when there is sufficient width.
-    /// The actual column count is clamped by `min_item_width_rem`.
+    /// Target column count used by web layout.
     pub columns: u32,
-    /// Minimum width (in rem) of a single filter control before the
-    /// grid starts dropping columns. Matches Svelte `minItemWidth` prop
-    /// (which takes a CSS length — we store the rem value only).
-    pub min_item_width_rem: f32,
     /// When true the toolbar renders an elevation shadow and is expected
     /// to stick to the top of its scroll container (specimen-side CSS).
     pub sticky: bool,
@@ -35,7 +30,7 @@ pub struct FilterToolbarSpec {
     pub size_role: SemanticControlSizeRole,
     pub density: Option<ControlDensity>,
     /// Minimum width of a filter control before the row wraps.
-    pub min_item_width: Option<Dimension>,
+    pub min_item_width: Dimension,
 }
 
 impl Default for FilterToolbarSpec {
@@ -46,20 +41,19 @@ impl Default for FilterToolbarSpec {
             collapsible: true,
             collapsed: false,
             columns: 4,
-            min_item_width_rem: 10.0,
             sticky: false,
             size: None,
             // Svelte FilterToolbar defaults to "chrome" role.
             size_role: SemanticControlSizeRole::Chrome,
             density: None,
-            min_item_width: None,
+            min_item_width: Dimension::from("10rem"),
         }
     }
 }
 
 impl FilterToolbarSpec {
     pub fn with_min_item_width(mut self, width: impl Into<Dimension>) -> Self {
-        self.min_item_width = Some(width.into());
+        self.min_item_width = width.into();
         self
     }
 
@@ -89,11 +83,6 @@ impl FilterToolbarSpec {
 
     pub fn with_columns(mut self, columns: u32) -> Self {
         self.columns = columns;
-        self
-    }
-
-    pub fn with_min_item_width_rem(mut self, rem: f32) -> Self {
-        self.min_item_width_rem = rem;
         self
     }
 

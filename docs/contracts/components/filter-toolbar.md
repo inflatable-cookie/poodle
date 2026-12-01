@@ -285,7 +285,7 @@ Padding values are `padding-block padding-inline`. Density altering vertical pad
 ## 10. GPUI Notes
 
 - Expected crate/module surface: `poodle_gpui::composites::filter_toolbar`
-- GPUI may realize sticky behavior with native layout containers, but must preserve labeled-group semantics and control order
+- Native grid cells wrap at the configured absolute item width. Column count follows the available width, and the host owns sticky positioning and its shadow.
 
 ## 11. Parity Checklist
 

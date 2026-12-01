@@ -26,6 +26,21 @@ impl Dimension {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// Resolve a non-negative absolute length using the native 16px rem.
+    ///
+    /// Supports pixels, rems and unitless pixel values. Relative lengths and
+    /// CSS expressions require a layout context and return `None`.
+    pub fn length_px(&self) -> Option<f32> {
+        let value = self.0.trim();
+        let (number, scale) = if let Some(rem) = value.strip_suffix("rem") {
+            (rem, 16.0)
+        } else {
+            (value.strip_suffix("px").unwrap_or(value), 1.0)
+        };
+        let pixels = number.trim().parse::<f32>().ok()? * scale;
+        (pixels.is_finite() && pixels >= 0.0).then_some(pixels)
+    }
 }
 
 impl From<&str> for Dimension {
@@ -237,8 +252,6 @@ pub enum ButtonVariant {
     Primary,
     Secondary,
     Ghost,
-    /// Danger is kept for backward compatibility — equivalent to Primary + Danger tone.
-    Danger,
 }
 
 /// Button tone (default, danger, success, or warning). The tone modifies variant
@@ -260,9 +273,7 @@ impl ButtonVariant {
     pub fn fill_token(self, tone: ButtonTone) -> &'static str {
         match (self, tone) {
             (Self::Ghost, _) => semantic::COLOR_BACKGROUND_SURFACE, // transparent in component
-            (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
-                semantic::COLOR_STATUS_DANGER_SOLID
-            }
+            (Self::Primary, ButtonTone::Danger) => semantic::COLOR_STATUS_DANGER_SOLID,
             (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS_SOLID,
             (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING_SOLID,
             // Secondary success/danger/warning return surface here; the
@@ -280,9 +291,7 @@ impl ButtonVariant {
     pub fn border_token(self, tone: ButtonTone) -> &'static str {
         match (self, tone) {
             (Self::Ghost, _) => semantic::COLOR_BORDER_SUBTLE, // transparent in component
-            (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
-                semantic::COLOR_STATUS_DANGER_SOLID
-            }
+            (Self::Primary, ButtonTone::Danger) => semantic::COLOR_STATUS_DANGER_SOLID,
             (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS_SOLID,
             (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING_SOLID,
             (Self::Secondary, ButtonTone::Danger) => semantic::COLOR_STATUS_DANGER,
@@ -297,7 +306,7 @@ impl ButtonVariant {
     /// its states in the renderer.
     pub fn state_fill_tokens(self, tone: ButtonTone) -> Option<(&'static str, &'static str)> {
         match (self, tone) {
-            (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => Some((
+            (Self::Primary, ButtonTone::Danger) => Some((
                 semantic::COLOR_STATUS_DANGER_SOLID_HOVER,
                 semantic::COLOR_STATUS_DANGER_SOLID_ACTIVE,
             )),
@@ -326,9 +335,7 @@ impl ButtonVariant {
             (Self::Secondary, ButtonTone::Danger | ButtonTone::Success | ButtonTone::Warning) => {
                 semantic::COLOR_TEXT_PRIMARY
             }
-            (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
-                semantic::COLOR_STATUS_DANGER_ON
-            }
+            (Self::Primary, ButtonTone::Danger) => semantic::COLOR_STATUS_DANGER_ON,
             (Self::Primary, ButtonTone::Default) => semantic::COLOR_ACCENT_ON,
             (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS_ON,
             (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING_ON,

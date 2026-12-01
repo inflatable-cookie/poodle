@@ -1,14 +1,25 @@
 use crate::types::{ControlDensity, Dimension};
 use poodle_tokens::semantic;
 
+/// Body grid mode. Auto fits the available space up to the configured cap.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum DetailSectionColumns {
+    #[default]
+    Auto,
+    One,
+    Two,
+    Three,
+    Four,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DetailSectionSpec {
     pub title: Option<String>,
     pub description: Option<String>,
     pub is_separated: bool,
     pub aria_label: Option<String>,
-    /// Number of columns for the detail rows (default 1).
-    pub columns: u8,
+    /// Layout of the detail rows.
+    pub columns: DetailSectionColumns,
     /// Density override for section spacing (gaps, separated top padding).
     /// Omitted (`None`) inherits from the presentation context; an explicit
     /// value always wins.
@@ -26,10 +37,10 @@ impl Default for DetailSectionSpec {
             description: None,
             is_separated: true,
             aria_label: None,
-            columns: 1,
+            columns: DetailSectionColumns::Auto,
             density: None,
             item_min_column_width: None,
-            max_auto_columns: 3,
+            max_auto_columns: 4,
         }
     }
 }
@@ -69,7 +80,7 @@ impl DetailSectionSpec {
         self
     }
 
-    pub fn with_columns(mut self, columns: u8) -> Self {
+    pub fn with_columns(mut self, columns: DetailSectionColumns) -> Self {
         self.columns = columns;
         self
     }

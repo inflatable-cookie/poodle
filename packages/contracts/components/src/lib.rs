@@ -353,7 +353,7 @@ pub use composite_types::{
 pub use confirm_action::ConfirmActionSpec;
 pub use data_table::DataTableSpec;
 pub use debug_dialog::DebugDialogSpec;
-pub use detail_section::DetailSectionSpec;
+pub use detail_section::{DetailSectionColumns, DetailSectionSpec};
 pub use detail_section_group::{DetailSectionGroupLayout, DetailSectionGroupSpec};
 pub use detail_shell::{DetailShellSpec, DetailState};
 pub use dock_region::{
@@ -1265,8 +1265,7 @@ mod tests {
             .with_thumbnail_meta("Waveform")
             .with_state_title("No preview")
             .with_state_message("No audio render has been generated yet.")
-            .with_metadata(vec![String::from("01:42"), String::from("WAV")])
-            .with_footer_actions(vec![RemediationAction::new("open", "Open external")]);
+            .with_metadata(vec![String::from("01:42"), String::from("WAV")]);
         let embed = EmbedInputSpec::new()
             .with_value("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
             .with_detected_parse();
@@ -1285,7 +1284,6 @@ mod tests {
             semantic::COLOR_BACKGROUND_SURFACE
         );
         assert_eq!(preview.metadata_count(), 2);
-        assert!(preview.has_footer_actions());
         assert!(preview.shows_fallback_copy());
         assert_eq!(preview.badge.as_deref(), Some("WIP"));
         assert_eq!(

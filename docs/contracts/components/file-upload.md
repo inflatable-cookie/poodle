@@ -512,6 +512,8 @@ interface ImageCompressionOptions {
 - [ ] file reading and preview generation internals stay platform-owned
 - [ ] file size formatting internals stay implementation-owned
 
+The native upload spec defaults to 10 MiB per file and 10 files in multiple mode. The host applies these limits to picked or dropped files.
+
 ## 12. Known Deltas
 
 | Delta | Why Allowed | Approval Status | Follow-Up |

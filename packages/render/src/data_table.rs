@@ -44,6 +44,14 @@ fn actions_width_rem() -> f32 {
     3.5
 }
 
+fn column_width(column: &poodle_specs::TableColumnSpec) -> LayoutSizing {
+    column
+        .width_rem
+        .map(rem_to_px)
+        .filter(|width| width.is_finite() && *width >= 0.0)
+        .map_or(LayoutSizing::Grow, LayoutSizing::Fixed)
+}
+
 /// Host callbacks. `on_sort` fires with the column id; `on_row_click` /
 /// `on_row_select` with the row id.
 #[derive(Default)]
@@ -84,6 +92,7 @@ pub fn data_table(
     // padding. Keep the two rows on one metric ladder so size variants do
     // not drift vertically between backends.
     let cell_py = rem_to_px(match effective_size {
+        _ if spec.compact => 0.25,
         poodle_specs::ControlSize::Xs => 0.3125,
         poodle_specs::ControlSize::Sm => 0.375,
         poodle_specs::ControlSize::Md => 0.5,
@@ -230,7 +239,7 @@ pub fn data_table(
             let s = &mut col_cell.style;
             s.descriptor.layout.alignment.cross = CrossAxisAlignment::Center;
             s.descriptor.layout.spacing.gap = rem_to_px(0.25);
-            s.descriptor.layout.width = LayoutSizing::Grow;
+            s.descriptor.layout.width = column_width(col);
             s.descriptor.layout.spacing.padding.left = cell_px;
             s.descriptor.layout.spacing.padding.right = cell_px;
             if col.align_end {
@@ -447,7 +456,7 @@ pub fn data_table(
                     });
                     {
                         let s = &mut cell.style;
-                        s.descriptor.layout.width = LayoutSizing::Grow;
+                        s.descriptor.layout.width = column_width(col);
                         s.descriptor.layout.spacing.padding.left = cell_px;
                         s.descriptor.layout.spacing.padding.right = cell_px;
                         if col.align_end {
@@ -478,7 +487,7 @@ pub fn data_table(
                     });
                     cell.style.descriptor.text_color = Some(text_primary);
                     cell.style.text_size = Some(body_font);
-                    cell.style.descriptor.layout.width = LayoutSizing::Grow;
+                    cell.style.descriptor.layout.width = column_width(col);
                     cell.style.descriptor.layout.spacing.padding.left = cell_px;
                     cell.style.descriptor.layout.spacing.padding.right = cell_px;
                     if col.align_end {
@@ -658,9 +667,9 @@ pub fn data_table_loading(spec: &DataTableSpec, ctx: &RenderContext<'_>, row_cou
         if spec.selectable {
             row_el = row_el.child(skeleton(&skel_spec, ctx));
         }
-        for _ in spec.visible_columns() {
+        for col in spec.visible_columns() {
             let mut cell = skeleton(&skel_spec, ctx);
-            cell.style.descriptor.layout.width = LayoutSizing::Grow;
+            cell.style.descriptor.layout.width = column_width(col);
             row_el = row_el.child(cell);
         }
         el = el.child(row_el);
@@ -670,4 +679,48 @@ pub fn data_table_loading(spec: &DataTableSpec, ctx: &RenderContext<'_>, row_cou
         el.a11y.label = Some(spec.aria_label.clone());
     }
     el
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use poodle_specs::{TableColumnSpec, TableRowSpec};
+
+    #[test]
+    fn compact_spacing_and_column_width_reach_header_body_and_loading_rows() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = DataTableSpec::new(
+            vec![TableColumnSpec::new("name", "Name").with_width_rem(8.0)],
+            vec![TableRowSpec::new(
+                "one",
+                vec![("name".into(), "Aster".into())],
+            )],
+        )
+        .with_compact(true);
+        let table = data_table(&spec, &ctx, DataTableHandlers::default());
+        let header = table
+            .find(&|node| node.a11y.role == Some(NodeRole::ColumnHeader))
+            .expect("column header");
+        let cell = table
+            .find(&|node| node.a11y.role == Some(NodeRole::RowHeader))
+            .expect("body cell");
+        let loading = data_table_loading(&spec, &ctx, 1);
+        for node in [header, cell, &loading.children[0].children[0]] {
+            assert_eq!(
+                node.style.descriptor.layout.width,
+                LayoutSizing::Fixed(128.0)
+            );
+        }
+        assert_eq!(
+            table.children[0]
+                .style
+                .descriptor
+                .layout
+                .spacing
+                .padding
+                .top,
+            4.0
+        );
+    }
 }

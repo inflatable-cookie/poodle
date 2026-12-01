@@ -166,13 +166,17 @@ pub fn filter_toolbar(
         grid.style.descriptor.layout.direction = LayoutDirection::Row;
         grid.style.flex_wrap = true;
         grid.style.descriptor.layout.spacing.gap = controls_gap;
+        let min_width = spec
+            .min_item_width
+            .length_px()
+            .unwrap_or_else(|| rem_to_px(10.0));
         for child in children {
             let mut cell = Node::container();
             // Explicit Row (see switch.rs).
             cell.style.descriptor.layout.direction = LayoutDirection::Row;
             // flex-grow without cross stretch (old `.flex_grow()`).
             cell.style.flex_fill = true;
-            cell.style.min_width = Some(rem_to_px(spec.min_item_width_rem));
+            cell.style.min_width = Some(min_width);
             grid = grid.child(cell.child(child));
         }
         toolbar = toolbar.child(grid);
@@ -188,4 +192,29 @@ pub fn filter_toolbar(
     }
     toolbar.a11y.role = Some(NodeRole::Toolbar);
     toolbar
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn absolute_item_width_is_applied_to_the_wrapping_cells() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = FilterToolbarSpec::new()
+            .with_collapsible(false)
+            .with_min_item_width("120px");
+        let toolbar = filter_toolbar(
+            &spec,
+            &ctx,
+            vec![Box::new(|_| Node::text("Search"))],
+            None,
+            None,
+            None,
+        );
+        let grid = &toolbar.children[0];
+        assert!(grid.style.flex_wrap);
+        assert_eq!(grid.children[0].style.min_width, Some(120.0));
+    }
 }

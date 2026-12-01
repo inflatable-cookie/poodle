@@ -40037,11 +40037,9 @@ fn menu_items_semantics_activation_and_identity_rebuild_the_host_spec() {
             - rem_to_px(0.125))
         .max(0.0);
         let min_width = ctx.theme().resolve_space("size.menu.minWidth");
-        let expected_icon_size = ctx.theme().resolve_space(
-            poodle_specs::IconSpec::new("check")
-                .with_size(poodle_specs::IconSize::from(effective_size))
-                .size_token(),
-        );
+        let expected_icon_size = ctx
+            .theme()
+            .resolve_space(poodle_specs::IconSize::from(effective_size).size_token());
 
         // ── 1. Production Spec & Token Structure Proof ─────────────────────
         let mut menu_spec = MenuSpec::new(generic_menu_entries(true, false, false));
@@ -48581,7 +48579,6 @@ fn first_mounted_parity_alert_dialog() {
             &spec,
             &ctx,
             false,
-            poodle_render::DEFAULT_WORKING_LABEL,
             poodle_render::AlertDialogHandlers {
                 cancel: Some(Arc::new(|| {})),
                 confirm: None,
@@ -48635,7 +48632,6 @@ fn first_mounted_parity_alert_dialog() {
             &spec,
             &ctx,
             true,
-            poodle_render::DEFAULT_WORKING_LABEL,
             poodle_render::AlertDialogHandlers {
                 cancel: Some(Arc::new(|| {})),
                 confirm: None,
@@ -57253,8 +57249,9 @@ fn first_mounted_parity_detail_section_group() {
             .with_max_columns(2)
             .with_min_column_width("8rem")
             .with_aria_label("Project metadata");
-        let mut group =
-            poodle_render::detail_section_group(&spec, &ctx, vec![identity, connections, activity]);
+        let mut group = poodle_render::detail_section_group(&spec, &ctx, |_| {
+            vec![identity, connections, activity]
+        });
         group.id = Some("detail-section-group-proof".into());
 
         assert_eq!(group.a11y.label.as_deref(), Some("Project metadata"));

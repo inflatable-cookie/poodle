@@ -9,9 +9,10 @@
 use poodle_node::{
     CrossAxisAlignment, LayoutDirection, LayoutSizing, MainAxisAlignment, Node, NodeRole,
 };
-use poodle_specs::DetailSectionSpec;
+use poodle_specs::{DetailSectionColumns, DetailSectionSpec, Dimension};
 
 use crate::context::RenderContext;
+use crate::layout_utils::auto_fit_cell;
 use crate::presentation::rem_to_px;
 
 /// Render a titled detail section.
@@ -118,25 +119,8 @@ pub fn detail_section(
         el = el.child(header);
     }
 
-    // Body: content rows.
-    // columns > 1 → flex-wrap multi-column approximation of the Svelte grid.
     if !content.is_empty() {
-        let mut body = Node::container();
-        {
-            let s = &mut body.style;
-            if spec.columns > 1 {
-                s.descriptor.layout.direction = LayoutDirection::Row;
-                s.flex_wrap = true;
-            } else {
-                s.descriptor.layout.direction = LayoutDirection::Column;
-            }
-            s.descriptor.layout.spacing.gap = body_gap;
-            s.self_stretch = true;
-        }
-        for child in content {
-            body = body.child(child);
-        }
-        el = el.child(body);
+        el = el.child(section_body(spec, ctx, content, body_gap));
     }
 
     if let Some(label) = spec.aria_label.as_deref() {
@@ -147,4 +131,116 @@ pub fn detail_section(
         }
     }
     el
+}
+
+fn section_body(
+    spec: &DetailSectionSpec,
+    ctx: &RenderContext<'_>,
+    content: Vec<Node>,
+    gap: f32,
+) -> Node {
+    let mut body = Node::container();
+    body.style.descriptor.layout.spacing.gap = gap;
+    body.style.self_stretch = true;
+    let columns = match spec.columns {
+        DetailSectionColumns::Auto => {
+            let min_width = spec
+                .item_min_column_width
+                .as_ref()
+                .and_then(Dimension::length_px)
+                .or_else(|| ctx.detail_item_min_width())
+                .unwrap_or_else(|| rem_to_px(12.0));
+            let max_columns = spec.max_auto_columns.clamp(2, 5);
+            body.style.descriptor.layout.direction = LayoutDirection::Row;
+            body.style.flex_wrap = true;
+            body.children = content
+                .into_iter()
+                .map(|child| auto_fit_cell(child, min_width, max_columns))
+                .collect();
+            return body;
+        }
+        DetailSectionColumns::One => 1,
+        DetailSectionColumns::Two => 2,
+        DetailSectionColumns::Three => 3,
+        DetailSectionColumns::Four => 4,
+    };
+
+    body.style.descriptor.layout.direction = LayoutDirection::Column;
+    if columns == 1 {
+        body.children = content;
+        return body;
+    }
+
+    let mut content = content.into_iter().peekable();
+    while content.peek().is_some() {
+        let mut row = Node::container();
+        row.style.descriptor.layout.direction = LayoutDirection::Row;
+        row.style.descriptor.layout.spacing.gap = gap;
+        for _ in 0..columns {
+            let mut cell = Node::container();
+            cell.style.descriptor.layout.direction = LayoutDirection::Row;
+            cell.style.flex_basis = Some(0.0);
+            cell.style.flex_grow = Some(1.0);
+            cell.style.min_width = Some(0.0);
+            // Empty tracks keep a partial last row aligned with the rows above.
+            if let Some(child) = content.next() {
+                cell = cell.child(child);
+            }
+            row = row.child(cell);
+        }
+        body = body.child(row);
+    }
+    body
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn auto_fit_uses_the_default_cap_and_authored_item_width() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = DetailSectionSpec::new()
+            .with_separated(false)
+            .with_item_min_column_width("140px");
+        let node = detail_section(&spec, &ctx, vec![Node::text("Cell")], None);
+        let body = &node.children[0];
+        assert!(body.style.flex_wrap);
+        assert_eq!(body.children[0].style.min_width, Some(140.0));
+        let basis = body.children[0].style.width_pct.expect("auto track width");
+        assert!(basis * 4.0 < 1.0 && basis * 5.0 > 1.0);
+
+        let narrower = detail_section(
+            &spec.with_max_auto_columns(2),
+            &ctx,
+            vec![Node::text("Cell")],
+            None,
+        );
+        let basis = narrower.children[0].children[0]
+            .style
+            .width_pct
+            .expect("auto track width");
+        assert!(basis * 2.0 < 1.0 && basis * 3.0 > 1.0);
+    }
+
+    #[test]
+    fn four_fixed_tracks_keep_full_and_partial_rows_aligned() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = DetailSectionSpec::new()
+            .with_separated(false)
+            .with_columns(DetailSectionColumns::Four);
+        let content = (1..=5)
+            .map(|item| Node::text(format!("Item {item}")))
+            .collect();
+        let node = detail_section(&spec, &ctx, content, None);
+        let rows = &node.children[0].children;
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].children.len(), 4);
+        assert_eq!(rows[1].children.len(), 4);
+        assert!(rows[0].children[3].has_text("Item 4"));
+        assert!(rows[1].children[0].has_text("Item 5"));
+        assert!(rows[1].children[1].children.is_empty());
+    }
 }

@@ -1,11 +1,11 @@
-use crate::{ButtonVariant, ControlSize};
+use crate::{ButtonVariant, ControlSize, Dimension};
 
 #[derive(Clone, Debug)]
 pub struct DebugDialogSpec {
     pub value: Option<String>,
     pub title: String,
     pub trigger_label: String,
-    pub max_height: String,
+    pub max_height: Dimension,
     pub trigger_variant: ButtonVariant,
     pub trigger_size: Option<ControlSize>,
     pub show_close_button: bool,
@@ -18,7 +18,7 @@ impl Default for DebugDialogSpec {
             value: None,
             title: String::from("Debug data"),
             trigger_label: String::from("View debug data"),
-            max_height: String::from("min(60vh, 32rem)"),
+            max_height: Dimension::from("32rem"),
             trigger_variant: ButtonVariant::Ghost,
             trigger_size: Some(ControlSize::Sm),
             show_close_button: true,
@@ -57,7 +57,7 @@ impl DebugDialogSpec {
         self
     }
 
-    pub fn with_max_height(mut self, max_height: impl Into<String>) -> Self {
+    pub fn with_max_height(mut self, max_height: impl Into<Dimension>) -> Self {
         self.max_height = max_height.into();
         self
     }
@@ -76,28 +76,9 @@ impl DebugDialogSpec {
         self.value.is_some()
     }
 
-    /// Pixel value for the code block's max-height, parsed from `max_height`.
-    ///
-    /// Svelte's `maxHeight` is a CSS string (default `"min(60vh, 32rem)"`).
-    /// The Rust Code components take a numeric px max-height, so the rem term is
-    /// extracted (×16) and used as the clamp. The `vh` term is viewport-relative
-    /// and owned by the centering parent, so only the rem term carries here.
-    /// Returns `None` when no rem term is present (e.g. a pure `vh` value).
-    pub fn max_height_px(&self) -> Option<f64> {
-        let s = &self.max_height;
-        let idx = s.find("rem")?;
-        // Walk back from "rem" over the numeric literal (digits + dot).
-        let bytes = s.as_bytes();
-        let mut start = idx;
-        while start > 0 {
-            let c = bytes[start - 1];
-            if c.is_ascii_digit() || c == b'.' {
-                start -= 1;
-            } else {
-                break;
-            }
-        }
-        s[start..idx].parse::<f64>().ok().map(|rem| rem * 16.0)
+    /// Resolve the absolute native height cap in pixels.
+    pub fn max_height_px(&self) -> f64 {
+        self.max_height.length_px().map_or(512.0, f64::from)
     }
 }
 
@@ -106,20 +87,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_max_height_extracts_rem_term() {
-        // "min(60vh, 32rem)" → 32rem × 16 = 512px.
-        assert_eq!(DebugDialogSpec::new().max_height_px(), Some(512.0));
-    }
-
-    #[test]
-    fn plain_rem_max_height_parses() {
-        let spec = DebugDialogSpec::new().with_max_height("24rem");
-        assert_eq!(spec.max_height_px(), Some(384.0));
-    }
-
-    #[test]
-    fn vh_only_max_height_yields_none() {
-        let spec = DebugDialogSpec::new().with_max_height("60vh");
-        assert_eq!(spec.max_height_px(), None);
+    fn resolves_absolute_height_caps() {
+        assert_eq!(DebugDialogSpec::new().max_height_px(), 512.0);
+        assert_eq!(
+            DebugDialogSpec::new()
+                .with_max_height("24rem")
+                .max_height_px(),
+            384.0
+        );
+        assert_eq!(
+            DebugDialogSpec::new()
+                .with_max_height("400px")
+                .max_height_px(),
+            400.0
+        );
+        assert_eq!(
+            DebugDialogSpec::new()
+                .with_max_height("NaNpx")
+                .max_height_px(),
+            512.0
+        );
     }
 }

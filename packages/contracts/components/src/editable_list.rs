@@ -26,7 +26,6 @@ impl EditableListItem {
 /// EditableList -- an add/remove/reorder list with inline text entry.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EditableListSpec {
-    pub item_count: usize,
     pub add_label: String,
     pub placeholder: String,
     pub max_items: Option<usize>,
@@ -57,7 +56,7 @@ pub struct EditableListSpec {
     /// Custom large-list guidance copy; defaults to generated text
     /// when None.
     pub long_list_warning_text: Option<String>,
-    /// Optional page window size for very large reorder sessions.
+    /// Page size for host-managed windowing. The native renderer paints the rows it receives.
     pub window_size: Option<usize>,
     /// Submit button label when workflow chrome is shown.
     pub submit_label: String,
@@ -66,9 +65,7 @@ pub struct EditableListSpec {
     pub size: Option<ControlSize>,
     pub size_role: SemanticControlSizeRole,
     pub density: Option<ControlDensity>,
-    /// The rows themselves. The spec used to carry only `item_count`, which is
-    /// enough to size a list and not enough to draw one — a native target had
-    /// no way to reach the labels.
+    /// Ordered rows rendered by the component.
     pub items: Vec<EditableListItem>,
     /// The host renders the grip inside its own item slot, so the component
     /// drops its padding and omits the standalone handle.
@@ -86,7 +83,6 @@ impl Default for EditableListSpec {
 
 impl EditableListSpec {
     pub fn with_items(mut self, items: Vec<EditableListItem>) -> Self {
-        self.item_count = items.len();
         self.items = items;
         self
     }
@@ -103,7 +99,6 @@ impl EditableListSpec {
 
     pub fn new() -> Self {
         Self {
-            item_count: 0,
             add_label: String::from("Add item"),
             placeholder: String::from("New item"),
             max_items: None,
@@ -128,11 +123,6 @@ impl EditableListSpec {
             has_embedded_handle: false,
             shows_workflow_chrome: true,
         }
-    }
-
-    pub fn with_item_count(mut self, count: usize) -> Self {
-        self.item_count = count;
-        self
     }
 
     pub fn with_add_label(mut self, label: impl Into<String>) -> Self {
@@ -241,15 +231,12 @@ impl EditableListSpec {
         semantic::COLOR_STATUS_WARNING
     }
 
-    /// Whether the add action is available (not disabled and under the maximum).
+    /// The add action requires an editable, available list below its item cap.
     pub fn can_add(&self) -> bool {
-        if self.is_disabled {
-            return false;
-        }
-        match self.max_items {
-            Some(max) => self.item_count < max,
-            None => true,
-        }
+        self.is_editable
+            && !self.is_disabled
+            && !self.is_submitting
+            && self.max_items.is_none_or(|max| self.items.len() < max)
     }
 
     /// Whether a max-items cap is configured and should display a counter.
@@ -301,16 +288,16 @@ impl EditableListSpec {
 mod item_tests {
     use super::*;
 
-    /// `with_items` keeps `item_count` in step, so a host that only reads the
-    /// count still sees the right number of rows.
     #[test]
-    fn item_count_tracks_the_items() {
-        let spec = EditableListSpec::new().with_items(vec![
-            EditableListItem::new("a"),
-            EditableListItem::new("b"),
-            EditableListItem::new("c"),
-        ]);
-        assert_eq!(spec.items.len(), 3);
-        assert_eq!(spec.item_count, spec.items.len());
+    fn add_availability_follows_the_actual_rows_and_workflow_state() {
+        let spec = EditableListSpec::new()
+            .with_editable(true)
+            .with_max_items(1);
+        assert!(spec.can_add());
+        assert!(!spec.clone().with_submitting(true).can_add());
+        assert!(!spec
+            .clone()
+            .with_items(vec![EditableListItem::new("a")])
+            .can_add());
     }
 }

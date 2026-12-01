@@ -13,11 +13,11 @@
 use std::sync::Arc;
 
 use poodle_node::{
-    ColorValue, CrossAxisAlignment, CursorHint, FocusRing, LayoutDirection, LayoutSizing,
-    MainAxisAlignment, Node, NodeAnimation, StylePatch, TextAlign,
+    ColorValue, CrossAxisAlignment, CursorHint, FocusRing, LayoutDirection, LayoutOverflow,
+    LayoutSizing, MainAxisAlignment, Node, NodeAnimation, StylePatch, TextAlign,
 };
 use poodle_specs::{
-    ButtonSpec, ButtonTone, ButtonVariant, ControlDensity, SpinnerSize, SpinnerSpec,
+    ButtonSpec, ButtonTone, ButtonVariant, ControlDensity, Dimension, SpinnerSize, SpinnerSpec,
 };
 
 use crate::color::{edge_hairline, mix_srgb, with_alpha, TRANSPARENT};
@@ -206,7 +206,7 @@ pub fn button(
     let state_tokens = if pressed_accent {
         ButtonVariant::Primary.state_fill_tokens(ButtonTone::Default)
     } else {
-        spec.variant.state_fill_tokens(spec.effective_tone())
+        spec.variant.state_fill_tokens(spec.tone)
     };
     let state_fills = state_tokens
         .map(|(hover, active)| (theme.resolve_color(hover), theme.resolve_color(active)));
@@ -271,9 +271,9 @@ pub fn button(
     // min-width, no horizontal padding.
     let is_icon_only = label_text.is_empty() && !spec.chevron;
 
-    // With icons: button root with empty label, children carry the content.
-    // Without: the root carries the label directly.
-    let button_label = if has_icons {
+    // Icons and truncation require a separately laid out label node.
+    let has_label_child = has_icons || spec.truncate;
+    let button_label = if has_label_child {
         String::new()
     } else {
         label_text.clone()
@@ -286,10 +286,15 @@ pub fn button(
     {
         let s = &mut el.style;
         s.descriptor.layout.height = LayoutSizing::Fixed(height);
+        let max_width = spec.max_width.as_ref().and_then(Dimension::length_px);
+        s.max_width = max_width;
+        if spec.truncate {
+            s.descriptor.layout.overflow_x = LayoutOverflow::Hidden;
+        }
         if is_icon_only {
             s.descriptor.layout.width = LayoutSizing::Fixed(height);
         } else {
-            s.min_width = Some(min_width);
+            s.min_width = Some(max_width.map_or(min_width, |width| min_width.min(width)));
             s.descriptor.layout.spacing.padding.left = pad_left;
             s.descriptor.layout.spacing.padding.right = pad_right;
         }
@@ -360,7 +365,7 @@ pub fn button(
     }
 
     // ── Children (only when icons/spinner present) ──
-    if has_icons {
+    if has_label_child {
         // Contract §8 icon wrapper: icons and the spinner ride in a fixed
         // icon-md box that reserves layout space, glyph centred inside — the
         // native counterpart of the web `.poodle-button__icon` /
@@ -396,6 +401,10 @@ pub fn button(
             label.style.text_size = Some(label_size);
             label.style.descriptor.text_color = Some(text_color);
             label.style.letter_spacing_em = Some(0.01);
+            label.style.text_ellipsis = spec.truncate;
+            if spec.truncate {
+                label.style.descriptor.layout.overflow_x = LayoutOverflow::Hidden;
+            }
             label.style.no_wrap = true; // old tier: whitespace_nowrap on the label
             label.style.min_width = Some(0.0);
             el = el.child(label);
@@ -434,6 +443,7 @@ pub fn button(
         el.a11y.expanded = Some(expanded);
     }
     el.a11y.controls = spec.controls.clone();
+    el.a11y.described_by = spec.described_by.clone();
     if let Some(label) = spec.aria_label.as_deref() {
         el.a11y.label = Some(label.to_string());
     }
@@ -492,6 +502,26 @@ mod tests {
             poodle_node::NodeKind::Icon { size, .. } => size,
             _ => unreachable!(),
         }
+    }
+
+    #[test]
+    fn constrained_button_ellipsises_the_label_and_preserves_accessibility() {
+        let theme = theme();
+        let spec = ButtonSpec::new()
+            .with_label("Open advanced settings")
+            .with_truncate(true)
+            .with_max_width("40px")
+            .with_described_by("settings-hint");
+        let node = button(&spec, &RenderContext::new(&theme), None);
+        assert_eq!(node.style.max_width, Some(40.0));
+        assert!(node.style.min_width.is_some_and(|width| width <= 40.0));
+        assert_eq!(
+            node.style.descriptor.layout.overflow_x,
+            LayoutOverflow::Hidden
+        );
+        assert!(node.children[0].style.text_ellipsis);
+        assert_eq!(node.a11y.label.as_deref(), Some("Open advanced settings"));
+        assert_eq!(node.a11y.described_by.as_deref(), Some("settings-hint"));
     }
 
     #[test]

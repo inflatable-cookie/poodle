@@ -41,10 +41,9 @@ pub fn alert_dialog(
     spec: &AlertDialogSpec,
     ctx: &RenderContext<'_>,
     working: bool,
-    working_label: &str,
     handlers: AlertDialogHandlers,
 ) -> Node {
-    alert_dialog_with_content(spec, ctx, working, working_label, Vec::new(), handlers)
+    alert_dialog_with_content(spec, ctx, working, Vec::new(), handlers)
 }
 
 /// Render an alert dialog with caller-supplied body nodes between the optional
@@ -54,19 +53,19 @@ pub fn alert_dialog_with_content(
     spec: &AlertDialogSpec,
     ctx: &RenderContext<'_>,
     working: bool,
-    working_label: &str,
     content: Vec<Node>,
     handlers: AlertDialogHandlers,
 ) -> Node {
-    let base_size = ctx.base_size(spec.size);
-    let size_role = spec.size_role;
+    if spec.open == Some(false) {
+        return Node::container();
+    }
+    let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let density = ctx.resolve_density(spec.density);
 
     // Cancel (ghost).
     let cancel_spec = ButtonSpec::new()
         .with_variant(ButtonVariant::Ghost)
-        .with_size(base_size)
-        .with_size_role(size_role)
+        .with_size(effective_size)
         .with_density(density)
         .with_label(spec.cancel_label.clone())
         .with_disabled(working);
@@ -74,15 +73,14 @@ pub fn alert_dialog_with_content(
 
     // Confirm (primary, tone-driven; working swaps the label).
     let confirm_text = if working {
-        working_label.to_string()
+        spec.working_label.clone()
     } else {
         spec.confirm_label.clone()
     };
     let confirm_spec = ButtonSpec::new()
         .with_variant(ButtonVariant::Primary)
         .with_tone(confirm_button_tone(spec.tone))
-        .with_size(base_size)
-        .with_size_role(size_role)
+        .with_size(effective_size)
         .with_density(density)
         .with_label(confirm_text)
         .with_disabled(working);
@@ -104,7 +102,6 @@ pub fn alert_dialog_with_content(
     // Optional item-detail row.
     let mut children: Vec<Node> = Vec::new();
     if let (Some(label), Some(value)) = (spec.item_label.as_ref(), spec.item_value.as_ref()) {
-        let effective_size = ctx.resolve_size(spec.size, size_role);
         let body_font = rem_to_px(size_font_rem(effective_size));
         let text_secondary = ctx.theme().resolve_color(spec.description_color_token());
         let text_primary = ctx.theme().resolve_color(spec.title_color_token());
@@ -133,8 +130,7 @@ pub fn alert_dialog_with_content(
         .with_role(DialogKind::AlertDialog)
         .with_width(DialogWidth::Sm)
         .with_open(true)
-        .with_size(base_size)
-        .with_size_role(size_role)
+        .with_size(effective_size)
         .with_density(density)
         .with_dismiss_on_escape(!working)
         .with_dismiss_on_backdrop(!working)
@@ -151,4 +147,33 @@ pub fn alert_dialog_with_content(
     }
 
     dialog(&dialog_spec, ctx, children, Some(actions), handlers.cancel)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use poodle_node::NodeRole;
+
+    #[test]
+    fn working_label_and_closed_state_come_from_the_spec() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = AlertDialogSpec::new("Archive project").with_working_label("Archiving…");
+        let pending = alert_dialog(&spec, &ctx, true, AlertDialogHandlers::default());
+        let confirm = pending
+            .find(&|node| {
+                node.a11y.role == Some(NodeRole::Button)
+                    && node.a11y.label.as_deref() == Some("Archiving…")
+            })
+            .expect("working action");
+        assert!(confirm.interaction.disabled);
+
+        let closed = alert_dialog(
+            &spec.with_open(false),
+            &ctx,
+            false,
+            AlertDialogHandlers::default(),
+        );
+        assert!(closed.children.is_empty());
+    }
 }
