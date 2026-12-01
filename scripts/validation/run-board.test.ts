@@ -124,6 +124,19 @@ b = [
     expect(composite?.kind === "composite" && composite.steps.length).toBe(3);
   });
 
+  test("expands dotted composite tasks with discovery metadata", () => {
+    const nodes = parseTaskGraph(`
+[tasks]
+leaf = "echo leaf"
+"board".visibility = "public"
+"board".group = "Validation"
+"board".description = "Run the board"
+"board".run = [{ task = "leaf" }, { run = "echo inline" }]
+`);
+    const { units } = collectUnits(nodes, "board", "/repo", bounds());
+    expect(units.map((unit) => unit.command)).toEqual(["echo leaf", "echo inline"]);
+  });
+
   test("deduplicates transitive repeats and keeps first-occurrence order", () => {
     const nodes = parseTaskGraph(`
 [tasks]

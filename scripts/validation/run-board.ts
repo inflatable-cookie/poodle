@@ -93,8 +93,13 @@ export function parseTaskGraph(source: string): Map<string, TaskNode> {
   const nodes = new Map<string, TaskNode>();
   for (const [name, value] of Object.entries(manifest.tasks)) {
     const label = `validation board task ${name}`;
-    if (Array.isArray(value)) {
-      const steps = value.map((step, index) => parseStep(step, `${label} step ${index + 1}`));
+    const sequence = Array.isArray(value)
+      ? value
+      : isTable(value) && Array.isArray(value.run) && !("task" in value) && !("env" in value)
+        ? value.run
+        : null;
+    if (sequence !== null) {
+      const steps = sequence.map((step, index) => parseStep(step, `${label} step ${index + 1}`));
       nodes.set(name, { name, kind: "composite", steps });
       continue;
     }
