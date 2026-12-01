@@ -566,13 +566,13 @@ pub fn select(spec: &SelectSpec, ctx: &RenderContext<'_>, handlers: &SelectHandl
     // Placeholder styling keys on having no VALUE (Svelte:
     // `data-placeholder = !hasSelection`), not on the trigger text —
     // `trigger_text()` itself falls back to the placeholder string.
-    let display_color = if spec.current_value().is_some() {
+    let display_color = if spec.has_selection() {
         text_primary
     } else {
         text_placeholder
     };
 
-    let show_clear = spec.clearable && spec.current_value().is_some() && !spec.is_disabled;
+    let show_clear = spec.clearable && spec.has_selection() && !spec.is_disabled;
 
     let trigger = build_trigger(
         spec,
@@ -1401,6 +1401,47 @@ mod tests {
             "short menus stay content-sized"
         );
         assert!(matches!(node.position, NodePosition::Relative));
+    }
+
+    #[test]
+    fn a_committed_empty_option_shows_itself_not_the_default() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let mut options = fruit_options();
+        options.insert(0, ChoiceOption::new("", "No fruit"));
+        let spec = SelectSpec::new(options)
+            .with_default_value("apple")
+            .with_clearable(true)
+            .with_open(true);
+        let (context, _) = select_transition(
+            spec.select_context(),
+            SelectEvent::CommitOption {
+                value: String::new(),
+            },
+        );
+        let node = select(
+            &spec.applying_context(&context),
+            &ctx,
+            &SelectHandlers::new("empty"),
+        );
+        assert!(node.has_text("No fruit") && !node.has_text("Apple"));
+        assert!(
+            node.find(&|n| n.runtime_id.as_deref() == Some("select:empty:clear"))
+                .is_none(),
+            "there is nothing to clear"
+        );
+        let label = node
+            .find(
+                &|n| matches!(&n.kind, poodle_node::NodeKind::Text { content } if content == "No fruit"),
+            )
+            .expect("trigger label");
+        assert_eq!(
+            label.style.descriptor.text_color,
+            Some(poodle_adapter::ThemeProvider::resolve_color(
+                &theme,
+                "color.text.secondary"
+            ))
+        );
     }
 
     #[test]

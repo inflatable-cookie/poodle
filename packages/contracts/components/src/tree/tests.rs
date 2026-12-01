@@ -270,6 +270,35 @@ fn compute_selection_replace_toggle_range() {
 }
 
 #[test]
+fn a_hidden_range_anchor_is_replaced_so_the_next_range_spans() {
+    let values = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    // "hidden" was the anchor before its branch collapsed.
+    let order = values(&["a", "b", "c", "d"]);
+
+    let first = compute_selection(
+        &order,
+        &order,
+        &[],
+        Some("hidden"),
+        "b",
+        TreeSelectionMode::Range,
+    );
+    assert_eq!(first.values, values(&["b"]));
+    assert_eq!(first.anchor.as_deref(), Some("b"));
+
+    let second = compute_selection(
+        &order,
+        &order,
+        &first.values,
+        first.anchor.as_deref(),
+        "d",
+        TreeSelectionMode::Range,
+    );
+    assert_eq!(second.values, values(&["b", "c", "d"]));
+    assert_eq!(second.anchor.as_deref(), Some("b"));
+}
+
+#[test]
 fn reorder_state_and_siblings() {
     let spec = TreeSpec::new(reorder_tree());
     assert!(!spec.reorderable);

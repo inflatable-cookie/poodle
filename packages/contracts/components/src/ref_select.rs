@@ -126,6 +126,10 @@ pub struct RefSelectSpec {
     /// Controlled query. `Some` means the host is filtering and the passed list
     /// is already the answer.
     pub search_value: Option<String>,
+    /// The typed query when the component filters: the web target's internal
+    /// state, held by the host here because the spec is stateless. Ignored
+    /// while `search_value` is set.
+    pub local_query: String,
     pub search_placeholder: String,
     pub search_label: String,
     pub is_loading: bool,
@@ -160,6 +164,7 @@ impl RefSelectSpec {
             placeholder: "Select ref".to_string(),
             is_searchable: true,
             search_value: None,
+            local_query: String::new(),
             search_placeholder: "Search refs…".to_string(),
             search_label: "Search refs".to_string(),
             is_loading: false,
@@ -209,6 +214,11 @@ impl RefSelectSpec {
 
     pub fn with_search_value(mut self, query: impl Into<String>) -> Self {
         self.search_value = Some(query.into());
+        self
+    }
+
+    pub fn with_local_query(mut self, query: impl Into<String>) -> Self {
+        self.local_query = query.into();
         self
     }
 
@@ -272,17 +282,13 @@ impl RefSelectSpec {
         self
     }
 
-    /// The refs the panel shows. A host-supplied `search_value` means the list is
-    /// already filtered, so the spec passes it through untouched.
-    pub fn visible_refs(&self) -> Vec<&RefOption> {
-        match &self.search_value {
-            Some(_) => self.refs.iter().collect(),
-            None => self.refs.iter().collect(),
-        }
+    /// The text the search field shows: the host's query when it drives search,
+    /// else the local one.
+    pub fn query(&self) -> &str {
+        self.search_value.as_deref().unwrap_or(&self.local_query)
     }
 
-    /// The refs the panel shows for a locally-typed query (native previews hold
-    /// the query in `search_value`, so this is the shared filter entry point).
+    /// The refs matching `query` (contract §4 Filtering).
     pub fn filtered_refs(&self, query: &str) -> Vec<&RefOption> {
         self.refs
             .iter()
@@ -290,12 +296,12 @@ impl RefSelectSpec {
             .collect()
     }
 
-    /// Rows to render: the host's list when it drives search, else the local
-    /// filter over the current query.
+    /// Rows to render: the host's list untouched when it drives search, else
+    /// the refs matching `local_query`.
     pub fn rows(&self) -> Vec<&RefOption> {
-        match self.search_value.as_deref() {
-            Some(_) => self.visible_refs(),
-            None => self.filtered_refs(""),
+        match self.search_value {
+            Some(_) => self.refs.iter().collect(),
+            None => self.filtered_refs(&self.local_query),
         }
     }
 
@@ -437,10 +443,26 @@ mod tests {
     }
 
     #[test]
+    fn a_local_query_filters_the_rows() {
+        let spec = sample().with_local_query("tree");
+        let values: Vec<&str> = spec.rows().iter().map(|r| r.value.as_str()).collect();
+        assert_eq!(values, ["tree-component"]);
+        assert!(!spec.show_empty());
+        assert!(sample().with_local_query("zzz").show_empty());
+        // Filtering narrows the list only: the trigger still names the selection.
+        assert_eq!(
+            spec.with_local_query("v1").trigger_label(),
+            "tree-component"
+        );
+    }
+
+    #[test]
     fn a_host_supplied_query_disables_local_filtering() {
-        // The host already filtered: every passed ref renders, whatever the query.
-        let spec = sample().with_search_value("zzz");
+        // The host already filtered: every passed ref renders, whatever either
+        // query says, and the field shows the host's.
+        let spec = sample().with_local_query("tree").with_search_value("zzz");
         assert_eq!(spec.rows().len(), 3);
+        assert_eq!(spec.query(), "zzz");
     }
 
     #[test]

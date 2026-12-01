@@ -816,6 +816,8 @@ impl ModelPickerSpec {
                 let value = self.axis_value(&axis);
                 axis.summary_fragment(&value)
             })
+            // An empty toggle label silences that state; it leaves no separator.
+            .filter(|fragment| !fragment.is_empty())
             .collect::<Vec<_>>()
             .join(" · ")
     }
@@ -1126,6 +1128,18 @@ mod tests {
             .with_axes(vec![ModelCapabilityAxis::toggle("speed", "Speed")])
             .with_value(ModelSelection::new("m").with_axis("speed", ModelAxisValue::Flag(true)));
         assert_eq!(spec.summary_text(), "");
+    }
+
+    #[test]
+    fn an_empty_toggle_label_leaves_no_separator() {
+        let speed = ModelCapabilityAxis::toggle("speed", "Speed").with_labels("Fast", "");
+        let spec = sample().with_axes(vec![effort_axis(), speed]).with_value(
+            ModelSelection::new("big")
+                .with_axis("effort", ModelAxisValue::Text("high".into()))
+                .with_axis("speed", ModelAxisValue::Flag(false)),
+        );
+        assert_eq!(spec.summary_text(), "High");
+        assert_eq!(spec.trigger_aria_label(), "Model: Big Model, High");
     }
 
     #[test]

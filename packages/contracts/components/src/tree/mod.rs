@@ -150,6 +150,9 @@ fn selection_range(order: &[String], selectable: &[String], a: &str, b: &str) ->
 /// `Replace` → `[value]`; `Toggle` → add/remove `value`; `Range` → the
 /// contiguous selectable span from `anchor` (or `value`) to `value`. `order` is
 /// the visible values in render order, `selectable` the non-disabled subset.
+///
+/// A `Range` anchor that is no longer in `order` (its branch collapsed, or the
+/// node went away) is dropped and `value` becomes the new anchor.
 pub fn compute_selection(
     order: &[String],
     selectable: &[String],
@@ -176,7 +179,9 @@ pub fn compute_selection(
             }
         }
         TreeSelectionMode::Range => {
-            let a = anchor.unwrap_or(value);
+            let a = anchor
+                .filter(|anchor| order.iter().any(|v| v == anchor))
+                .unwrap_or(value);
             TreeSelectionResult {
                 values: selection_range(order, selectable, a, value),
                 anchor: Some(a.to_string()),

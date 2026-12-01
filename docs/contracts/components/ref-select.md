@@ -250,8 +250,12 @@ hidden), so a keyboard user can type immediately.
 
 - expected crate/module surface: `poodle_gpui::composites::ref_select`
 - the render is a faithful function of the full spec state: `RefSelectSpec`
-  carries `is_open` and `search_value`, so the native targets render the filtered
+  carries `is_open`, `search_value` and `local_query` (the web component's
+  internal query, held by the host), so the native targets render the filtered
   list, the current marker, and the empty or loading footer
+- `on_search_change` reports typing; the host stores it in `local_query` to have
+  the spec filter, or in `search_value` when it filters itself. The search caret
+  sits at the end of the query
 - no live platform-tree assertion (003), and the preview does not drive clicks — the shared render-only
   posture
 

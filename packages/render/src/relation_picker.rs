@@ -184,7 +184,7 @@ pub fn relation_picker(
                 let mut list = list;
                 for item in drill_items {
                     let mut row = drill_row(
-                        &item,
+                        item,
                         text_primary,
                         text_secondary,
                         radius,
@@ -217,13 +217,13 @@ pub fn relation_picker(
                 .map(|item| format!("{}:candidate:{}", handlers.instance_id, item.id))
                 .collect();
             let candidate_disabled = vec![false; candidates.len()];
-            for (index, item) in candidates.into_iter().enumerate() {
+            for (index, item) in candidates.iter().enumerate() {
                 let is_selected = spec
                     .selected_ids
                     .iter()
                     .any(|selected| selected == &item.id);
                 let mut row = candidate_row(
-                    &item,
+                    item,
                     is_selected,
                     spec.selection_mode,
                     ctx,

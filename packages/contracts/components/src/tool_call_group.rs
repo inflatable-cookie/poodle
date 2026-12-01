@@ -73,13 +73,6 @@ impl ToolCallGroupSpec {
         self
     }
 
-    fn run(&self) -> TranscriptToolRun {
-        TranscriptToolRun {
-            id: self.id.clone(),
-            calls: self.calls.clone(),
-        }
-    }
-
     pub fn hidden_count(&self) -> usize {
         self.calls.len().saturating_sub(1)
     }
@@ -91,7 +84,20 @@ impl ToolCallGroupSpec {
     }
 
     pub fn status(&self) -> ToolCallStatus {
-        self.run().status()
+        // The shared run owns the precedence rule and takes owned calls. Hand it
+        // the statuses alone, so no label, detail or tool output is copied.
+        TranscriptToolRun {
+            calls: self
+                .calls
+                .iter()
+                .map(|call| TranscriptToolCall {
+                    status: call.status,
+                    ..TranscriptToolCall::default()
+                })
+                .collect(),
+            ..TranscriptToolRun::default()
+        }
+        .status()
     }
 
     /// Collapsed shows the run's newest call; expanded lists every call in
