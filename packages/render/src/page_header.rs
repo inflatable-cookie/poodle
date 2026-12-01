@@ -313,3 +313,43 @@ pub fn page_header(
     }
     outer
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::test_theme;
+    use poodle_node::NodeKind;
+    use poodle_specs::PageHeaderPosture;
+
+    fn texts(node: &Node, out: &mut Vec<String>) {
+        if let NodeKind::Text { content } = &node.kind {
+            out.push(content.clone());
+        }
+        for child in &node.children {
+            texts(child, out);
+        }
+    }
+
+    fn render_texts(spec: &PageHeaderSpec) -> Vec<String> {
+        let node = page_header(spec, &RenderContext::new(&test_theme()), None, None, None);
+        let mut out = Vec::new();
+        texts(&node, &mut out);
+        out
+    }
+
+    #[test]
+    fn entity_detail_posture_promotes_the_section_to_the_heading() {
+        let split = PageHeaderSpec::new("Acme Ltd").with_section("Client");
+        assert_eq!(render_texts(&split), ["CLIENT", "Acme Ltd"]);
+        assert_eq!(
+            render_texts(&split.with_posture(PageHeaderPosture::EntityDetail)),
+            ["Client", "Acme Ltd"]
+        );
+    }
+
+    #[test]
+    fn back_link_renders_a_label_with_length_changing_case_folding() {
+        let spec = PageHeaderSpec::new("Title").with_back("/up", "Back to \u{130}\u{130}");
+        assert!(render_texts(&spec).contains(&"\u{130}\u{130}".to_string()));
+    }
+}

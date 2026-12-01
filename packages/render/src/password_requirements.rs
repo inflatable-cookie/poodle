@@ -202,3 +202,38 @@ pub fn password_requirements(spec: &PasswordRequirementsSpec, ctx: &RenderContex
     root.a11y.role = Some(NodeRole::Status);
     root
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::test_theme;
+    use poodle_node::NodeKind;
+    use poodle_specs::PasswordRequirementsPolicy;
+
+    /// Every string the tree shows or announces.
+    fn strings(node: &Node, out: &mut Vec<String>) {
+        if let NodeKind::Text { content } = &node.kind {
+            out.push(content.clone());
+        }
+        out.extend(node.a11y.label.clone());
+        out.extend(node.a11y.value_text.clone());
+        for child in &node.children {
+            strings(child, out);
+        }
+    }
+
+    #[test]
+    fn a_short_non_ascii_password_renders_unmet_and_is_never_carried() {
+        let spec = PasswordRequirementsSpec::new()
+            .with_password("ééééé")
+            .with_requirements(PasswordRequirementsPolicy::new(8));
+        let node = password_requirements(&spec, &RenderContext::new(&test_theme()));
+        let mut out = Vec::new();
+        strings(&node, &mut out);
+        assert!(
+            out.contains(&"At least 8 characters \u{2014} not met".to_string()),
+            "{out:?}"
+        );
+        assert!(!out.iter().any(|text| text.contains('é')), "{out:?}");
+    }
+}

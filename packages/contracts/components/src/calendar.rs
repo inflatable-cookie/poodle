@@ -94,8 +94,13 @@ impl CalendarSpec {
             .unwrap_or(&self.default_range_value)
     }
 
+    /// The explicit `visible_month`, else the date the mode's selection starts
+    /// at: the single value, or the range start. `None` leaves it to the clock.
     pub fn effective_visible_month(&self) -> Option<&str> {
-        self.visible_month.as_deref().or(self.current_value())
+        self.visible_month.as_deref().or_else(|| match self.mode {
+            CalendarMode::Single => self.current_value(),
+            CalendarMode::Range => self.current_range_value().start.as_deref(),
+        })
     }
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
@@ -127,5 +132,40 @@ impl CalendarSpec {
         let month = parts.next()?.parse().ok()?;
         let day = parts.next()?.parse().ok()?;
         (1..=12).contains(&month).then_some((year, month, day))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn range_mode_takes_the_visible_month_from_the_range_start() {
+        let range = DateRangeValue::new(Some("2026-04-07".into()), Some("2026-05-12".into()));
+        let spec = CalendarSpec::new()
+            .with_mode(CalendarMode::Range)
+            // A single value left on the spec does not steer a range calendar.
+            .with_value("2025-01-01")
+            .with_default_range_value(range);
+        assert_eq!(spec.effective_visible_month(), Some("2026-04-07"));
+
+        let controlled = CalendarSpec {
+            range_value: Some(DateRangeValue::new(Some("2026-09-01".into()), None)),
+            ..spec.clone()
+        };
+        assert_eq!(controlled.effective_visible_month(), Some("2026-09-01"));
+        assert_eq!(
+            controlled
+                .with_visible_month("2027-02")
+                .effective_visible_month(),
+            Some("2027-02")
+        );
+    }
+
+    #[test]
+    fn single_mode_ignores_the_range_start() {
+        let spec = CalendarSpec::new()
+            .with_default_range_value(DateRangeValue::new(Some("2026-04-07".into()), None));
+        assert_eq!(spec.effective_visible_month(), None);
     }
 }

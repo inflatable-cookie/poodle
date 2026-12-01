@@ -103,11 +103,14 @@ impl VideoPlayerSpec {
         self.shows_captions && self.captions_src.is_some()
     }
 
+    /// Played fraction of the duration, always `0.0..=1.0`. Zero while the
+    /// duration is not positive or the ratio is not a number.
     pub fn progress(&self) -> f64 {
-        if self.duration <= 0.0 {
-            0.0
+        let fraction = self.current_time / self.duration;
+        if self.duration > 0.0 && !fraction.is_nan() {
+            fraction.clamp(0.0, 1.0)
         } else {
-            self.current_time / self.duration
+            0.0
         }
     }
 
@@ -225,5 +228,33 @@ impl VideoPlayerSpec {
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn progress_stays_a_fraction() {
+        for (current_time, duration, expected) in [
+            (30.0, 120.0, 0.25),
+            (180.0, 120.0, 1.0),
+            (-5.0, 120.0, 0.0),
+            (30.0, 0.0, 0.0),
+            (30.0, f64::NAN, 0.0),
+            (f64::NAN, 120.0, 0.0),
+            (f64::INFINITY, f64::INFINITY, 0.0),
+            (30.0, f64::INFINITY, 0.0),
+        ] {
+            let spec = VideoPlayerSpec::new("clip.mp4")
+                .with_current_time(current_time)
+                .with_duration(duration);
+            assert_eq!(
+                spec.progress(),
+                expected,
+                "current {current_time}, duration {duration}"
+            );
+        }
     }
 }

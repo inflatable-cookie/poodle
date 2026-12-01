@@ -103,10 +103,9 @@ pub fn progress(spec: &ProgressSpec, ctx: &RenderContext<'_>) -> Node {
     }
     track.a11y.role = Some(NodeRole::ProgressIndicator);
     if !spec.is_indeterminate {
-        let safe_max = if spec.max <= 0.0 { 100.0 } else { spec.max };
         track.a11y.value_min = Some(0.0);
-        track.a11y.value_max = Some(safe_max);
-        track.a11y.value = spec.value.map(|value| value.clamp(0.0, safe_max));
+        track.a11y.value_max = Some(spec.safe_max());
+        track.a11y.value = spec.safe_value();
     }
     track.a11y.value_text = spec.value_text.clone().or_else(|| {
         if spec.is_indeterminate {
@@ -117,4 +116,30 @@ pub fn progress(spec: &ProgressSpec, ctx: &RenderContext<'_>) -> Node {
         }
     });
     track
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::test_theme;
+
+    #[test]
+    fn nan_input_renders_without_a_nan_value() {
+        let theme = test_theme();
+        let ctx = RenderContext::new(&theme);
+        let nan_max = ProgressSpec {
+            max: f64::NAN,
+            ..ProgressSpec::new().with_value(25.0)
+        };
+        let node = progress(&nan_max, &ctx);
+        assert_eq!(node.a11y.value, Some(25.0));
+        assert_eq!(node.a11y.value_max, Some(100.0));
+        assert_eq!(node.a11y.value_text.as_deref(), Some("25%"));
+        assert!(matches!(node.kind, NodeKind::Progress { fraction } if fraction == 0.25));
+
+        let node = progress(&ProgressSpec::new().with_value(f64::NAN), &ctx);
+        assert_eq!(node.a11y.value, None);
+        assert_eq!(node.a11y.value_text, None);
+        assert!(matches!(node.kind, NodeKind::Progress { fraction } if fraction == 0.0));
+    }
 }

@@ -1,3 +1,5 @@
+use std::fmt;
+
 use poodle_tokens::semantic;
 
 use crate::{ControlSize, SemanticControlSizeRole};
@@ -52,7 +54,9 @@ impl PasswordRequirementsPolicy {
 }
 
 /// PasswordRequirements -- a live-feedback checklist showing password policy satisfaction.
-#[derive(Clone, Debug, PartialEq)]
+///
+/// `Debug` redacts [`Self::password`].
+#[derive(Clone, PartialEq)]
 pub struct PasswordRequirementsSpec {
     pub password: String,
     pub requirements: Option<PasswordRequirementsPolicy>,
@@ -66,6 +70,34 @@ pub struct PasswordRequirementsSpec {
     /// list indent, and vertical rhythm (contract §7 ladder).
     pub size: Option<ControlSize>,
     pub size_role: SemanticControlSizeRole,
+}
+
+impl fmt::Debug for PasswordRequirementsSpec {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Exhaustive, so a new field has to be placed here to compile.
+        let Self {
+            password: _,
+            requirements,
+            is_loading,
+            error,
+            title,
+            hint,
+            loading_label,
+            size,
+            size_role,
+        } = self;
+        f.debug_struct("PasswordRequirementsSpec")
+            .field("password", &format_args!("<redacted>"))
+            .field("requirements", requirements)
+            .field("is_loading", is_loading)
+            .field("error", error)
+            .field("title", title)
+            .field("hint", hint)
+            .field("loading_label", loading_label)
+            .field("size", size)
+            .field("size_role", size_role)
+            .finish()
+    }
 }
 
 impl Default for PasswordRequirementsSpec {
@@ -136,10 +168,11 @@ impl PasswordRequirementsSpec {
         self
     }
 
-    /// Whether the minimum-length requirement is met.
+    /// Whether the minimum-length requirement is met, counted in UTF-16 code
+    /// units as the web's `password.length` is.
     pub fn length_met(&self) -> bool {
         match &self.requirements {
-            Some(policy) => self.password.len() >= policy.min_length,
+            Some(policy) => self.password.encode_utf16().count() >= policy.min_length,
             None => false,
         }
     }
@@ -316,6 +349,40 @@ impl PasswordRequirementsSpec {
             ControlSize::Md => 0.5,
             ControlSize::Lg => 0.5625,
             ControlSize::Xl => 0.625,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn length_met(password: &str, min_length: usize) -> bool {
+        PasswordRequirementsSpec::new()
+            .with_password(password)
+            .with_requirements(PasswordRequirementsPolicy::new(min_length))
+            .length_met()
+    }
+
+    #[test]
+    fn minimum_length_counts_utf16_code_units() {
+        // Five two-byte characters are five units, not ten.
+        assert!(!length_met("ééééé", 8));
+        assert!(length_met("ééééé", 5));
+        // An astral character is a surrogate pair, as on the web.
+        assert!(length_met("\u{1F511}\u{1F511}", 4));
+        assert!(!length_met("\u{1F511}\u{1F511}", 5));
+    }
+
+    #[test]
+    fn debug_output_redacts_the_password() {
+        let spec = PasswordRequirementsSpec::new()
+            .with_password("hunter2-Secret")
+            .with_requirements(PasswordRequirementsPolicy::new(8));
+        for output in [format!("{spec:?}"), format!("{spec:#?}")] {
+            assert!(!output.contains("hunter2"), "{output}");
+            assert!(output.contains("password: <redacted>"), "{output}");
+            assert!(output.contains("min_length: 8"), "{output}");
         }
     }
 }

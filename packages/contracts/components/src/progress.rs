@@ -43,14 +43,31 @@ impl ProgressSpec {
         self
     }
 
+    /// Contract §3 `safeMax`: `max`, or the default `100` when `max` is not a
+    /// positive finite number.
+    pub fn safe_max(&self) -> f64 {
+        if self.max.is_finite() && self.max > 0.0 {
+            self.max
+        } else {
+            100.0
+        }
+    }
+
+    /// Contract §3 `safeValue`: `value` inside `[0, safe_max]`. `None` without
+    /// a value, and for NaN, which states no position.
+    pub fn safe_value(&self) -> Option<f64> {
+        self.value
+            .filter(|value| !value.is_nan())
+            .map(|value| value.clamp(0.0, self.safe_max()))
+    }
+
+    /// [`Self::safe_value`] as a fraction of the range; `None` when
+    /// indeterminate or without a value.
     pub fn normalized_progress(&self) -> Option<f64> {
         if self.is_indeterminate {
             None
         } else {
-            self.value.map(|value| {
-                let safe_max = if self.max <= 0.0 { 100.0 } else { self.max };
-                (value.clamp(0.0, safe_max) / safe_max).clamp(0.0, 1.0)
-            })
+            self.safe_value().map(|value| value / self.safe_max())
         }
     }
 
@@ -111,5 +128,32 @@ impl ProgressSpec {
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn non_finite_input_keeps_a_finite_range() {
+        for (value, max, expected) in [
+            (50.0, f64::NAN, (100.0, Some(0.5))),
+            (50.0, f64::INFINITY, (100.0, Some(0.5))),
+            (50.0, -1.0, (100.0, Some(0.5))),
+            (f64::INFINITY, 80.0, (80.0, Some(1.0))),
+            (f64::NEG_INFINITY, 80.0, (80.0, Some(0.0))),
+            (f64::NAN, 80.0, (80.0, None)),
+        ] {
+            let spec = ProgressSpec {
+                max,
+                ..ProgressSpec::new().with_value(value)
+            };
+            assert_eq!(
+                (spec.safe_max(), spec.normalized_progress()),
+                expected,
+                "value {value}, max {max}"
+            );
+        }
     }
 }

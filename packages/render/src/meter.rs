@@ -95,19 +95,14 @@ pub fn meter(spec: &MeterSpec, ctx: &RenderContext<'_>) -> Node {
             root.a11y.label = Some(label.to_string());
         }
     }
-    let safe_max = if spec.max <= spec.min {
-        spec.min + 1.0
-    } else {
-        spec.max
-    };
     // Contract §6: bounded-value meter semantics, distinct from progress.
     // The value, bounds and value text are the same three the ARIA range
     // keeps together; the role is what makes them a meter rather than a
     // progress bar.
     root.a11y.role = Some(NodeRole::Meter);
     root.a11y.value = Some(spec.safe_value());
-    root.a11y.value_min = Some(spec.min);
-    root.a11y.value_max = Some(safe_max);
+    root.a11y.value_min = Some(spec.safe_min());
+    root.a11y.value_max = Some(spec.safe_max());
     root.a11y.value_text = Some(spec.value_display_text());
     root
 }
@@ -156,4 +151,29 @@ fn ring(
     }
 
     el
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::test_theme;
+
+    #[test]
+    fn nan_bounds_render_a_finite_range() {
+        for spec in [
+            MeterSpec::new().with_value(50.0).with_min(f64::NAN),
+            MeterSpec::new().with_value(50.0).with_max(f64::NAN),
+            MeterSpec::new().with_value(f64::NAN),
+        ] {
+            let node = meter(&spec, &RenderContext::new(&test_theme()));
+            for bound in [node.a11y.value, node.a11y.value_min, node.a11y.value_max] {
+                assert!(bound.is_some_and(f64::is_finite), "{spec:?}");
+            }
+            let fill = node.children[0].children[0].style.width_pct;
+            assert!(
+                fill.is_some_and(|f| (0.0..=1.0).contains(&f)),
+                "{spec:?}: {fill:?}"
+            );
+        }
+    }
 }

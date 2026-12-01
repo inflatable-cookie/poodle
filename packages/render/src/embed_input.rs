@@ -120,3 +120,25 @@ pub fn embed_input_with_handlers(
 
     wrapper
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::test_theme;
+    use poodle_node::NodeKind;
+
+    fn has_text(node: &Node, expected: &str) -> bool {
+        matches!(&node.kind, NodeKind::Text { content } if content == expected)
+            || node.children.iter().any(|child| has_text(child, expected))
+    }
+
+    #[test]
+    fn an_audioboom_url_is_accepted_when_only_audioboom_is_allowed() {
+        let spec = EmbedInputSpec::new()
+            .with_value("https://audioboom.com/posts/8571234")
+            .with_providers(vec!["audioboom".to_string()]);
+        let node = embed_input(&spec, &RenderContext::new(&test_theme()));
+        assert!(has_text(&node, "audioboom"));
+        assert!(has_text(&node, "Embed detected"));
+    }
+}

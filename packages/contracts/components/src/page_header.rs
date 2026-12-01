@@ -16,6 +16,14 @@ pub enum PageHeaderPosture {
     EntityDetail,
 }
 
+/// What follows `word` and the whitespace after it, when `text` opens with
+/// both. Compares the original bytes, so no case folding can shift an offset.
+fn strip_leading_word<'a>(text: &'a str, word: &str) -> Option<&'a str> {
+    let (head, tail) = text.split_at_checked(word.len())?;
+    let rest = tail.trim_start();
+    (head.eq_ignore_ascii_case(word) && rest.len() < tail.len()).then_some(rest)
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PageHeaderSpec {
     pub title: String,
@@ -40,11 +48,6 @@ pub struct PageHeaderSpec {
     pub banner_tone: StatusTone,
     pub align: PageHeaderAlign,
     pub aria_label: Option<String>,
-    /// When true and a section+title split exists, swaps the section/title
-    /// roles (section becomes the primary heading, title drops to subtitle)
-    /// and moves breadcrumbs into the subtitle region. Matches the Svelte
-    /// `posture="entity-detail"` behavior.
-    pub entity_detail_posture: bool,
     /// Heading level for the title element (1–6). Matches HTML
     /// `<h1>`–`<h6>` semantics. Renderers use this for both accessibility
     /// semantics and visual sizing hierarchy — higher levels render
@@ -53,7 +56,9 @@ pub struct PageHeaderSpec {
     pub size: Option<ControlSize>,
     pub size_role: SemanticControlSizeRole,
     pub density: Option<ControlDensity>,
-    /// Layout posture — an entity detail header sits tighter than a page one.
+    /// `EntityDetail` with a section+title split swaps the two roles: the
+    /// section becomes the primary heading and the title drops to the
+    /// subtitle. Matches the Svelte `posture` prop.
     pub posture: PageHeaderPosture,
     /// Whether the subtitle stays visible when breadcrumbs are present.
     pub shows_subtitle_with_breadcrumbs: bool,
@@ -74,7 +79,6 @@ impl PageHeaderSpec {
             banner_tone: StatusTone::Warning,
             align: PageHeaderAlign::default(),
             aria_label: None,
-            entity_detail_posture: false,
             level: 2,
             size: None,
             size_role: SemanticControlSizeRole::Control,
@@ -130,8 +134,8 @@ impl PageHeaderSpec {
         self
     }
 
-    pub fn with_entity_detail_posture(mut self, entity_detail: bool) -> Self {
-        self.entity_detail_posture = entity_detail;
+    pub fn with_posture(mut self, posture: PageHeaderPosture) -> Self {
+        self.posture = posture;
         self
     }
 
@@ -144,10 +148,10 @@ impl PageHeaderSpec {
         self.section.is_some() && !self.title.trim().is_empty()
     }
 
-    /// `entity_detail_posture && has_section_title_split` — when true the
+    /// `posture == EntityDetail && has_section_title_split` — when true the
     /// section/title roles swap.
     pub fn is_entity_detail_posture(&self) -> bool {
-        self.entity_detail_posture && self.has_section_title_split()
+        self.posture == PageHeaderPosture::EntityDetail && self.has_section_title_split()
     }
 
     /// The primary heading text. In entity-detail posture the section becomes
@@ -172,27 +176,18 @@ impl PageHeaderSpec {
         }
     }
 
-    /// Resolve the back-link display label: trims, strips a leading
-    /// `"Back"` / `"Back to "` prefix (case-insensitive), defaults to `"Back"`.
+    /// Resolve the back-link display label: trims, strips a leading `"Back "`
+    /// or `"Back to "` prefix (ASCII case-insensitive), defaults to `"Back"`.
     pub fn back_display_label(&self) -> String {
-        let raw = self.back_label.clone().unwrap_or_default();
-        let trimmed = raw.trim();
+        let trimmed = self.back_label.as_deref().unwrap_or_default().trim();
         if trimmed.is_empty() {
             return "Back".to_string();
         }
-        let lower = trimmed.to_lowercase();
-        let stripped = if let Some(rest) = lower.strip_prefix("back to ") {
-            trimmed[trimmed.len() - rest.len()..].trim()
-        } else if let Some(rest) = lower.strip_prefix("back ") {
-            trimmed[trimmed.len() - rest.len()..].trim()
-        } else {
-            trimmed
-        };
-        if stripped.is_empty() {
-            "Back".to_string()
-        } else {
-            stripped.to_string()
+        match strip_leading_word(trimmed, "back") {
+            Some(rest) => strip_leading_word(rest, "to").unwrap_or(rest),
+            None => trimmed,
         }
+        .to_string()
     }
 
     /// Resolve the back-link aria label: `"Back"` or `"Back to {label}"`.
@@ -313,5 +308,65 @@ impl PageHeaderSpec {
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn display(label: &str) -> String {
+        PageHeaderSpec::new("Title")
+            .with_back("/up", label)
+            .back_display_label()
+    }
+
+    #[test]
+    fn back_label_strips_the_prefix_like_svelte() {
+        for (label, expected) in [
+            ("Back to Projects", "Projects"),
+            ("  BACK TO  Projects ", "Projects"),
+            ("back\tto\tProjects", "Projects"),
+            ("Back Projects", "Projects"),
+            ("Back tomorrow", "tomorrow"),
+            ("Back to", "to"),
+            ("Backlog", "Backlog"),
+            ("backto Projects", "backto Projects"),
+            ("Back", "Back"),
+            ("   ", "Back"),
+        ] {
+            assert_eq!(display(label), expected, "input {label:?}");
+        }
+    }
+
+    #[test]
+    fn back_label_survives_text_whose_case_folding_changes_length() {
+        // Lowercasing `ẞ` shrinks it and lowercasing `İ` grows it, so an offset
+        // taken from a lowercased copy lands inside a character or in the
+        // wrong place.
+        for (label, expected) in [
+            ("Back \u{1E9E}", "\u{1E9E}"),
+            ("Back to \u{130}\u{130}", "\u{130}\u{130}"),
+            ("\u{130}ndex", "\u{130}ndex"),
+            ("Ba\u{E9}k to X", "Ba\u{E9}k to X"),
+        ] {
+            assert_eq!(display(label), expected, "input {label:?}");
+        }
+    }
+
+    #[test]
+    fn entity_detail_posture_swaps_roles_only_with_a_section_title_split() {
+        let split = PageHeaderSpec::new("Acme Ltd").with_section("Client");
+        assert_eq!(split.primary_title(), "Acme Ltd");
+        assert_eq!(split.resolved_subtitle(), None);
+
+        let detail = split.with_posture(PageHeaderPosture::EntityDetail);
+        assert!(detail.is_entity_detail_posture());
+        assert_eq!(detail.primary_title(), "Client");
+        assert_eq!(detail.resolved_subtitle().as_deref(), Some("Acme Ltd"));
+
+        let unsplit = PageHeaderSpec::new("Acme Ltd").with_posture(PageHeaderPosture::EntityDetail);
+        assert!(!unsplit.is_entity_detail_posture());
+        assert_eq!(unsplit.primary_title(), "Acme Ltd");
     }
 }
