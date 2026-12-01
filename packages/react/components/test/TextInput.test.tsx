@@ -3,8 +3,9 @@ import { fireEvent, render } from "@testing-library/react";
 import iconNodes from "lucide-static/icon-nodes.json";
 import { describe, expect, it } from "vitest";
 
-import { IconProvider, type IconSet } from "../src/IconProvider";
+import { IconProvider } from "../src/IconProvider";
 import { TextInput, type TextInputHandle } from "../src/TextInput";
+import type { IconSet } from "../src/types";
 
 // Focus parity with the Svelte implementation (see TextInput.test.ts): the
 // `autofocus` prop is a web-native attribute on both branches (falsy -> nothing
