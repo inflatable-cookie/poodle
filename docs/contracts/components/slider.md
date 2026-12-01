@@ -587,8 +587,9 @@ layout.
 - Block variant sets `dir` from `direction` and uses logical inline
   geometry. The stable text row paints through two layers clipped at the fill
   boundary (`clip-path` inset), mirrored under `[data-direction="rtl"]`.
-  Vertical block uses axis-native capsule and fill geometry while keeping its
-  value and label upright.
+- Vertical block lays out the capsule and fill along the vertical axis. The
+  label is centered inside the capsule and rotated 90° to follow its axis.
+  The numeric value stays upright in a row above the capsule.
 
 ## 10. GPUI Notes
 

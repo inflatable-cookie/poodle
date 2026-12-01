@@ -553,8 +553,11 @@ overflow without participating in layout.
   and the Slider contract aligns the same way), so there is no contract↔Svelte
   divergence on orientation reporting.
 - Block variant sets `dir` from `direction`; horizontal endpoint anchors mirror
-  with the scale in RTL. Vertical block uses axis-native capsule and fill
-  geometry while keeping endpoint values and label upright.
+  with the scale in RTL.
+- Vertical block lays out the capsule and fill along the vertical axis. The
+  label is centered inside the capsule and rotated 90° to follow its axis.
+  The upright upper value sits above the capsule and the upright lower value
+  sits below it.
 
 ## 10. GPUI Notes
 
