@@ -29,6 +29,8 @@
 //     `FirstRun` -> "first-run" vs "firstRun", `SpaceBetween` -> "space-between"
 //     vs "between") are reported as findings, not silently forgiven — the
 //     orchestrator decides whether a spelling is a convention.
+//   - Explicit decimal Rust discriminants project to numeric literals
+//     (`Three = 3` -> 3).
 //   - Array-wrapped unions (`("icon" | "count")[]`) compare their inner set.
 //   - Named types that cannot be resolved from `docs/` are findings of class
 //     `unresolved-type` — never guessed. A named type that resolves to a
@@ -529,8 +531,8 @@ function rustEnums(): Map<string, string[]> {
     while ((m = re.exec(src)) !== null) {
       const variants: string[] = [];
       for (const line of m[2].split("\n")) {
-        const v = line.match(/^\s*(\w+)\s*(?:\(|,|$)/);
-        if (v) variants.push(v[1]);
+        const v = line.match(/^\s*(\w+)\s*(?:=\s*(\d+)\s*,|\(|,|$)/);
+        if (v) variants.push(v[2] ?? v[1]);
       }
       // Drop payload variants (`Single(String)`), which are not enumerations.
       const pure = variants.filter((v) => !m[2].split("\n").some((l) => l.trim() === `${v}(`));

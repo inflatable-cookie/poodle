@@ -148,10 +148,7 @@ fn section_body(
             let max_columns = spec.max_auto_columns.clamp(2, 5);
             return auto_fit_grid(content, min_width, max_columns, gap);
         }
-        DetailSectionColumns::One => 1,
-        DetailSectionColumns::Two => 2,
-        DetailSectionColumns::Three => 3,
-        DetailSectionColumns::Four => 4,
+        fixed => fixed as u8,
     };
 
     let mut body = Node::container();

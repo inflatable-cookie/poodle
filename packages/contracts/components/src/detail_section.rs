@@ -2,14 +2,16 @@ use crate::types::{AbsoluteLength, ControlDensity};
 use poodle_tokens::semantic;
 
 /// Body grid mode. Auto fits the available space up to the configured cap.
+/// Fixed modes use their column count as the discriminant.
+#[repr(u8)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum DetailSectionColumns {
     #[default]
     Auto,
-    One,
-    Two,
-    Three,
-    Four,
+    One = 1,
+    Two = 2,
+    Three = 3,
+    Four = 4,
 }
 
 #[derive(Clone, Debug, PartialEq)]
