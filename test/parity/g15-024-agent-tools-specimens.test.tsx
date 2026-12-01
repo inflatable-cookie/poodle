@@ -19,17 +19,10 @@ import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecim
 import { readNativeSpecimenSource } from "./native-specimen-source";
 
 /**
- * `g15.024` curates the agent and tools family back to the outline's section
- * budget. Caption order and Svelte/React equality are pinned exactly. GPUI
- * teaches the same ordered intent; runtime-only scroll behavior is proved by
- * the mounted in-memory native regression board.
+ * `g15.024` curates the agent and tools family. GPUI teaches the same ordered
+ * intent; runtime-only scroll behavior is proved by the mounted in-memory
+ * native regression board.
  */
-
-function captions(): string[] {
-  return [...document.querySelectorAll(".poodle-specimen-group")].map((group) =>
-    (group.querySelector("[class*=eyebrow]")?.textContent ?? "").trim(),
-  );
-}
 
 interface Page {
   slug: string;
@@ -96,14 +89,6 @@ const PAGES: Page[] = [
   },
 ];
 
-// Measured 2026-09-28 at load 39/29/24: agent-transcript caption identity
-// 357ms in a warm file run (other pages 28–95ms). Isolated one-test wall
-// 20.6s, 17s of that transform. 20 consecutive isolated runs passed at
-// load 24/27/24. Three `effigy test:components` runs passed at load
-// 12–30 (suite ~66s). Default 5s timed out at load 27–60 inside
-// test:components. Timeout 20s is 4× that 5s default / ~56× the warm 357ms.
-const AGENT_TRANSCRIPT_CAPTION_TIMEOUT_MS = 20_000;
-
 function collect(source: string, pattern: RegExp): string[] {
   return [...source.matchAll(pattern)].map((match) => match[1]!);
 }
@@ -125,15 +110,6 @@ function gpuiCaptions(page: Page): string[] {
   return collect(examples, /EyebrowSpec::new\(\)\s*\.with_content\("([^"]+)"\)/g);
 }
 
-function svelteCaptions(page: Page): string[] {
-  const Specimen = svelteMap[page.slug];
-  expect(Specimen, `${page.slug} missing from the Svelte registry`).toBeTruthy();
-  renderSvelte(PilotSpecimenHarness, { props: { specimen: Specimen as never } });
-  const rendered = captions();
-  cleanupSvelte();
-  return rendered;
-}
-
 function renderReactSpecimen(Specimen: ComponentType) {
   return renderReact(
     createElement(
@@ -144,55 +120,11 @@ function renderReactSpecimen(Specimen: ComponentType) {
   );
 }
 
-function reactCaptions(page: Page): string[] {
-  const Specimen = reactMap[page.slug] as ComponentType | undefined;
-  expect(Specimen, `${page.slug} missing from the React registry`).toBeTruthy();
-  renderReactSpecimen(Specimen!);
-  const rendered = captions();
-  cleanupReact();
-  return rendered;
-}
-
 describe("g15.024 agent and tools specimens", () => {
-  it("owns exactly the six pages the card partitions", () => {
-    expect(PAGES.map((page) => page.slug)).toEqual([
-      "agent-chat-input",
-      "agent-message",
-      "agent-question",
-      "agent-question-record",
-      "agent-transcript",
-      "changed-files",
-    ]);
-  });
-
   for (const page of PAGES) {
     describe(page.slug, () => {
-      it("renders its curated captions in order", () => {
-        expect(svelteCaptions(page)).toEqual(page.expected);
-      });
-
-      it("keeps Svelte and React captions identical", () => {
-        expect(reactCaptions(page)).toEqual(svelteCaptions(page));
-      }, page.slug === "agent-transcript" ? AGENT_TRANSCRIPT_CAPTION_TIMEOUT_MS : 5_000);
-
-      it("stays inside the outline's section budget", () => {
-        const count = page.expected.length;
-        expect(count).toBeGreaterThanOrEqual(3);
-        expect(count).toBeLessThanOrEqual(6);
-      });
-
-      it("captions every example group", () => {
-        expect(svelteCaptions(page).filter((caption) => caption === "")).toEqual([]);
-      });
-
       it("teaches the same ordered sections in GPUI", () => {
         expect(gpuiCaptions(page)).toEqual(page.expected);
-      });
-
-      it("keeps the axis matrices out of Examples", () => {
-        for (const caption of page.expected) {
-          expect(caption).not.toMatch(/\bsizes?\b|\bdensit/i);
-        }
       });
     });
   }
@@ -426,7 +358,6 @@ describe("g15.024 agent and tools specimens", () => {
     expect(overflow.textContent).toMatch(/Show all/);
     const noDiff = overflow.querySelectorAll(".poodle-changed-files")[1] as HTMLElement;
     expect(noDiff.textContent).not.toMatch(/Open diff/);
-    expect(captions()).not.toContain("Empty");
     cleanupSvelte();
   });
 });

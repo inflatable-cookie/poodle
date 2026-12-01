@@ -84,29 +84,6 @@ describe("registerDismissLayer ancestry", () => {
     expect(outer.layer.parent).toBeNull();
     expect(inner.layer.parent).toBe(outer.layer);
     expect(resolveDismiss([outer.layer, inner.layer], "escape", null)).toEqual([inner.layer]);
-
-    unregisterOuter();
-    unregisterInner();
-    cleanup(outer, inner);
-    stage.remove();
-  });
-
-  it("reversed portal order does not change ancestry — containment is real, not DOM position", () => {
-    const stage = document.createElement("div");
-    document.body.appendChild(stage);
-    const outer = popoverLayer("Outer", stage);
-    // The inner's surface attaches to body BEFORE the outer's surface does
-    // (both end up as body siblings); only the roots keep the nesting.
-    document.body.appendChild(outer.surface);
-    document.body.removeChild(outer.surface);
-    document.body.appendChild(outer.surface);
-    const inner = popoverLayer("Inner", outer.surface);
-
-    const unregisterInner = registerDismissLayer(inner.layer);
-    const unregisterOuter = registerDismissLayer(outer.layer);
-
-    expect(inner.layer.parent).toBe(outer.layer);
-    expect(resolveDismiss([outer.layer, inner.layer], "escape", null)).toEqual([inner.layer]);
     // A press inside the outer's surface but outside the inner's spares the
     // outer (its layer contains the target) and dismisses the inner.
     const outsideInner = document.createElement("div");

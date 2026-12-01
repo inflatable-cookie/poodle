@@ -171,3 +171,35 @@ describe("TextInput (svelte) disabled and read-only", () => {
     expect(container.querySelector("input")!.getAttribute("maxlength")).toBe("4");
   });
 });
+
+describe("TextInput (svelte) leading and trailing icons", () => {
+  it("renders a leading icon affordance and data-has-leading attribute", () => {
+    const { container } = render(TextInput, {
+      props: {
+        id: "leading-field",
+        leadingIcon: "search",
+        placeholder: "Search components…",
+      },
+    });
+    const root = container.querySelector(".poodle-text-input") as HTMLElement;
+    expect(root.getAttribute("data-has-leading")).toBe("true");
+    expect(
+      root.querySelector(".poodle-text-input__affordance--leading")?.getAttribute("data-icon"),
+    ).toBe("search");
+  });
+
+  it("renders a trailing icon affordance and data-has-trailing attribute", () => {
+    const { container } = render(TextInput, {
+      props: {
+        id: "trailing-field",
+        trailingIcon: "x-circle",
+        value: "Some text",
+      },
+    });
+    const root = container.querySelector(".poodle-text-input") as HTMLElement;
+    expect(root.getAttribute("data-has-trailing")).toBe("true");
+    expect(
+      root.querySelector(".poodle-text-input__affordance--trailing")?.getAttribute("data-icon"),
+    ).toBe("x-circle");
+  });
+});

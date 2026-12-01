@@ -1,8 +1,11 @@
 import { createRef } from "react";
 import { fireEvent, render } from "@testing-library/react";
+import iconNodes from "lucide-static/icon-nodes.json";
 import { describe, expect, it } from "vitest";
 
+import { IconProvider } from "../src/IconProvider";
 import { TextInput, type TextInputHandle } from "../src/TextInput";
+import type { IconSet } from "../src/types";
 
 // Focus parity with the Svelte implementation (see TextInput.test.ts): the
 // `autofocus` prop is a web-native attribute on both branches (falsy -> nothing
@@ -198,5 +201,35 @@ describe("TextInput (react) disabled and read-only", () => {
   it("forwards maxLength to the native limit", () => {
     const { container } = render(<TextInput id="t1" maxLength={4} />);
     expect(container.querySelector("input")!.getAttribute("maxlength")).toBe("4");
+  });
+});
+
+describe("TextInput (react) leading and trailing icons", () => {
+  const icons = iconNodes as unknown as IconSet;
+
+  it("renders a leading icon affordance and data-has-leading attribute", () => {
+    const { container } = render(
+      <IconProvider icons={icons}>
+        <TextInput id="leading-field" leadingIcon="search" placeholder="Search components…" />
+      </IconProvider>,
+    );
+    const root = container.querySelector(".poodle-text-input") as HTMLElement;
+    expect(root.getAttribute("data-has-leading")).toBe("true");
+    expect(
+      root.querySelector(".poodle-text-input__affordance--leading")?.getAttribute("data-icon"),
+    ).toBe("search");
+  });
+
+  it("renders a trailing icon affordance and data-has-trailing attribute", () => {
+    const { container } = render(
+      <IconProvider icons={icons}>
+        <TextInput id="trailing-field" trailingIcon="x-circle" value="Some text" />
+      </IconProvider>,
+    );
+    const root = container.querySelector(".poodle-text-input") as HTMLElement;
+    expect(root.getAttribute("data-has-trailing")).toBe("true");
+    expect(
+      root.querySelector(".poodle-text-input__affordance--trailing")?.getAttribute("data-icon"),
+    ).toBe("x-circle");
   });
 });

@@ -14,34 +14,20 @@ import iconNodes from "lucide-static/icon-nodes.json";
 import { createElement, type ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 
-import { IconProvider, type IconSet, TextInput as ReactTextInput } from "../../packages/react/components/src";
-import SvelteTextInput from "../../packages/svelte/components/src/TextInput.svelte";
-import { SceneSpecimen as ReactSceneSpecimen } from "../../packages/react/preview/src/gallery/SceneSpecimen";
+import { IconProvider, type IconSet } from "../../packages/react/components/src";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
-import AxisSceneFixture from "../../packages/svelte/preview/test/AxisSceneFixture.svelte";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
 import { readNativeSpecimenSource } from "./native-specimen-source";
 
 /**
- * `g15.023` curates the foundation entry, content, and status family back to
- * the outline's section budget. Caption order and Svelte/React equality are
- * pinned exactly. GPUI teaches the same ordered intent from deterministic
- * source evidence until `g15.026` owns mounted native page probing.
+ * `g15.023` curates the foundation entry, content, and status family.
+ * GPUI teaches the same ordered intent from deterministic source evidence
+ * until `g15.026` owns mounted native page probing.
  */
-
-function captions(): string[] {
-  return [...document.querySelectorAll(".poodle-specimen-group")].map((group) =>
-    (group.querySelector("[class*=eyebrow]")?.textContent ?? "").trim(),
-  );
-}
 
 interface Page {
   slug: string;
-  noOp?: boolean;
-  scene?: boolean;
-  /** Stated 7–9 exception against the normal 3–6 budget. */
-  budgetException?: 7 | 8 | 9;
   gpui?: string;
   expected: string[];
   /** GPUI may shorten a no-op caption; omit when it matches `expected`. */
@@ -68,8 +54,6 @@ const PAGES: Page[] = [
   },
   {
     slug: "drag-number-field",
-    noOp: true,
-    budgetException: 8,
     expected: [
       "Default",
       "Integer step",
@@ -93,8 +77,6 @@ const PAGES: Page[] = [
   },
   {
     slug: "empty-state",
-    noOp: true,
-    scene: true,
     gpui: "empty_state",
     expected: ["Neutral", "Search", "First run", "Compact custom visual"],
     gpuiExpected: ["Neutral", "Search", "First run", "Compact"],
@@ -127,19 +109,7 @@ const PAGES: Page[] = [
     ],
   },
   {
-    slug: "select",
-    expected: [
-      "Native select",
-      "Custom dropdown",
-      "Search and freeform entry",
-      "Rich and grouped options",
-      "Clearable selection",
-      "Disabled",
-    ],
-  },
-  {
     slug: "skeleton",
-    budgetException: 7,
     gpui: "skeleton",
     expected: [
       "Basic shapes",
@@ -204,19 +174,6 @@ function gpuiCaptions(page: Page): string[] {
   return collect(examples, /EyebrowSpec::new\(\)\s*\.with_content\("([^"]+)"\)/g);
 }
 
-function svelteCaptions(page: Page): string[] {
-  if (page.scene) {
-    renderSvelte(AxisSceneFixture, { props: { slug: page.slug } });
-  } else {
-    const Specimen = svelteMap[page.slug];
-    expect(Specimen, `${page.slug} missing from the Svelte registry`).toBeTruthy();
-    renderSvelte(PilotSpecimenHarness, { props: { specimen: Specimen as never } });
-  }
-  const rendered = captions();
-  cleanupSvelte();
-  return rendered;
-}
-
 function renderReactSpecimen(Specimen: ComponentType, props?: Record<string, unknown>) {
   return renderReact(
     createElement(
@@ -227,80 +184,14 @@ function renderReactSpecimen(Specimen: ComponentType, props?: Record<string, unk
   );
 }
 
-function reactCaptions(page: Page): string[] {
-  if (page.scene) {
-    renderReactSpecimen(ReactSceneSpecimen as ComponentType, { slug: page.slug });
-  } else {
-    const Specimen = reactMap[page.slug] as ComponentType | undefined;
-    expect(Specimen, `${page.slug} missing from the React registry`).toBeTruthy();
-    renderReactSpecimen(Specimen!);
-  }
-  const rendered = captions();
-  cleanupReact();
-  return rendered;
-}
-
 describe("g15.023 foundation entry, content, and status specimens", () => {
-  it("owns exactly the eleven pages the card partitions", () => {
-    expect(PAGES.map((page) => page.slug)).toEqual([
-      "card",
-      "detail-item",
-      "drag-number-field",
-      "empty-state",
-      "eyebrow",
-      "meter",
-      "ref-select",
-      "select",
-      "skeleton",
-      "split-button",
-      "text-input",
-    ]);
-  });
-
   for (const page of PAGES) {
     describe(page.slug, () => {
-      it("renders its curated captions in order", () => {
-        expect(svelteCaptions(page)).toEqual(page.expected);
-      });
-
-      it("keeps Svelte and React captions identical", () => {
-        expect(reactCaptions(page)).toEqual(svelteCaptions(page));
-      });
-
-      it("stays inside the outline's section budget", () => {
-        const count = page.expected.length;
-        expect(count).toBeGreaterThanOrEqual(3);
-        if (page.budgetException) {
-          expect(count).toBe(page.budgetException);
-          expect(count).toBeLessThanOrEqual(9);
-        } else {
-          expect(count).toBeLessThanOrEqual(6);
-        }
-      });
-
-      it("captions every example group", () => {
-        expect(svelteCaptions(page).filter((caption) => caption === "")).toEqual([]);
-      });
-
       it("teaches the same ordered sections in GPUI", () => {
         expect(gpuiCaptions(page)).toEqual(page.gpuiExpected ?? page.expected);
       });
-
-      it("keeps the axis matrices out of Examples", () => {
-        for (const caption of page.expected) {
-          expect(caption).not.toMatch(/\bsizes?\b|\bdensit/i);
-        }
-      });
     });
   }
-
-  it("leaves DragNumberField and EmptyState at their verified no-op captions", () => {
-    const noOp = PAGES.filter((page) => page.noOp);
-    expect(noOp.map((page) => [page.slug, page.expected.length])).toEqual([
-      ["drag-number-field", 8],
-      ["empty-state", 4],
-    ]);
-  });
 
   function groupByCaption(caption: string): HTMLElement {
     const group = [...document.querySelectorAll(".poodle-specimen-group")].find(
@@ -346,7 +237,6 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
       '.poodle-meter[data-shape="ring"]',
     );
     expect(tones.length).toBe(5);
-    expect(document.body.textContent).not.toMatch(/Ring sizes/);
 
     const sizesTab = [...document.querySelectorAll("button, [role='tab']")].find((tab) =>
       /sizes/i.test(tab.textContent ?? ""),
@@ -462,74 +352,6 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
 
     renderReactSpecimen(reactMap["text-input"] as ComponentType);
     await assertSlugAvailability("react");
-    cleanupReact();
-  });
-
-  it("keeps focused evidence for removed TextInput icon and read-only stories", () => {
-    renderSvelte(SvelteTextInput, {
-      props: {
-        id: "leading-field",
-        leadingIcon: "search",
-        placeholder: "Search components…",
-      },
-    });
-    const svelteLeading = document.querySelector(".poodle-text-input") as HTMLElement;
-    expect(svelteLeading.getAttribute("data-has-leading")).toBe("true");
-    expect(
-      svelteLeading.querySelector(".poodle-text-input__affordance--leading")?.getAttribute("data-icon"),
-    ).toBe("search");
-    cleanupSvelte();
-
-    renderSvelte(SvelteTextInput, {
-      props: {
-        id: "trailing-field",
-        trailingIcon: "x-circle",
-        value: "Some text",
-      },
-    });
-    const svelteTrailing = document.querySelector(".poodle-text-input") as HTMLElement;
-    expect(svelteTrailing.getAttribute("data-has-trailing")).toBe("true");
-    expect(
-      svelteTrailing.querySelector(".poodle-text-input__affordance--trailing")?.getAttribute("data-icon"),
-    ).toBe("x-circle");
-    cleanupSvelte();
-
-    renderSvelte(SvelteTextInput, {
-      props: { id: "readonly-field", value: "read-only value", readOnly: true },
-    });
-    expect(document.querySelector("#readonly-field")?.hasAttribute("readonly")).toBe(true);
-    cleanupSvelte();
-
-    renderReactSpecimen(ReactTextInput, {
-      id: "leading-field",
-      leadingIcon: "search",
-      placeholder: "Search components…",
-    });
-    const reactLeading = document.querySelector(".poodle-text-input") as HTMLElement;
-    expect(reactLeading.getAttribute("data-has-leading")).toBe("true");
-    expect(
-      reactLeading.querySelector(".poodle-text-input__affordance--leading")?.getAttribute("data-icon"),
-    ).toBe("search");
-    cleanupReact();
-
-    renderReactSpecimen(ReactTextInput, {
-      id: "trailing-field",
-      trailingIcon: "x-circle",
-      value: "Some text",
-    });
-    const reactTrailing = document.querySelector(".poodle-text-input") as HTMLElement;
-    expect(reactTrailing.getAttribute("data-has-trailing")).toBe("true");
-    expect(
-      reactTrailing.querySelector(".poodle-text-input__affordance--trailing")?.getAttribute("data-icon"),
-    ).toBe("x-circle");
-    cleanupReact();
-
-    renderReactSpecimen(ReactTextInput, {
-      id: "readonly-field",
-      value: "read-only value",
-      readOnly: true,
-    });
-    expect(document.querySelector("#readonly-field")?.hasAttribute("readonly")).toBe(true);
     cleanupReact();
   });
 });

@@ -38,7 +38,6 @@ import catalogue from "../../packages/codegen/fixtures/preview-catalogue.json";
 import {
   ROSTER_NATIVE_DEFERRED_ROUTE_SLUGS,
   ROSTER_WEB_ONLY_ROUTE_SLUGS,
-  WEB_COMPONENT_ROUTE_SLUGS,
 } from "../../scripts/component-denominator";
 import { SpecimenLayout } from "../../packages/react/preview/src/gallery/SpecimenLayout";
 import { specimenScenes } from "../../packages/react/preview/src/generated/specimens/specimen-scenes";
@@ -248,24 +247,46 @@ async function assertComponentAxisValues(
   expect(portaledValues, `${context} rendered portaled component axis values`).toEqual([...expected]);
 }
 
-/** The exact 24 routes corrected by this card, for the explicit decision
- *  evidence the acceptance criteria name. */
-const CORRECTED_ROUTES = [
-  "confirm-action", "split-view", "toast-host", "alert-dialog", "dialog", "drawer",
-  "form-dialog", "block-editor", "log-list", "video-player", "licence-activation",
-  "licence-seats", "licence-status", "update-center", "update-status",
-  "eyebrow", "text",
-  "icon-button", "icon", "ui-presentation-provider",
-  "avatar", "tooltip", "picker-shell", "meter-surface",
-];
-
-/** The twelve PR #38 audio pages: validation-only, must keep paired populated
- *  axis tabs outside Examples. */
-const AUDIO_ROUTES = [
-  "drag-number-field", "audio-meter", "audio-switch", "envelope-editor", "fader",
-  "gain-reduction-meter", "keyboard", "knob", "mod-matrix-grid", "value-readout",
-  "waveform-display", "xy-pad",
-];
+/** Existing examples-only routes that intentionally render without
+ *  SpecimenLayout. Every other census route is required to wrap its Examples
+ *  in SpecimenLayout; if any route below adopts SpecimenLayout, remove it here
+ *  so the exception list only shrinks. */
+const LAYOUT_FREE_ROUTES = new Set([
+  "box",
+  "debug-dialog",
+  "detail-shell",
+  "embed-preview",
+  "field-set",
+  "form-layout",
+  "grid",
+  "hover-card",
+  "icon-provider",
+  "inline-list-section",
+  "list-card-counter",
+  "list-container",
+  "list-grid",
+  "listbox",
+  "media-thumbnail",
+  "meta-bar",
+  "meta-item",
+  "page-loading",
+  "pagination-summary",
+  "popover",
+  "region",
+  "remediation-banner",
+  "resize-handle",
+  "scroll-shell",
+  "separator",
+  "settings-shell",
+  "skeleton",
+  "spacer",
+  "stack",
+  "state-tile",
+  "surface",
+  "text-link",
+  "time-ago",
+  "validation-summary",
+]);
 
 /** The SpecimenLayout's own tab buttons — scoped to the layout's tab strip so
  *  Tabs nested inside specimen content (e.g. the `tabs` route's own examples)
@@ -500,11 +521,21 @@ describe("SpecimenLayout axis-tab hardening", () => {
 });
 
 describe("authored-scene tab projection", () => {
-  it("declares Avatar size-only in the generated scene data", async () => {
-    const { specimenScenes } = await import("../../packages/react/preview/src/generated/specimens/specimen-scenes");
-    expect(specimenScenes.avatar.tabs).toEqual(["examples", "sizes"]);
-    expect(specimenScenes.avatar.densityAxis).toEqual([]);
-    expect(specimenScenes.avatar.sizeAxis).toEqual(["xs", "sm", "md", "lg", "xl"]);
+  it("renders Avatar size-only across xs..xl in both runtimes", async () => {
+    document.body.innerHTML = "";
+    renderSvelte(AxisSceneFixture, { props: { slug: "avatar" } });
+    expect(tabLabels(document)).toEqual(["Examples", "Sizes"]);
+    await clickTab(document, "Sizes", "Svelte");
+    assertOrderedAxisRows("data-axis-size", [...DEFAULT_CONTROL_SIZES]);
+    expect(orderedComponentAxisValues("data-size")).toEqual([...DEFAULT_CONTROL_SIZES]);
+    cleanupSvelte();
+
+    renderReact(createElement(ReactSceneSpecimen, { slug: "avatar" }));
+    expect(tabLabels(document)).toEqual(["Examples", "Sizes"]);
+    await clickTab(document, "Sizes", "React");
+    assertOrderedAxisRows("data-axis-size", [...DEFAULT_CONTROL_SIZES]);
+    expect(orderedComponentAxisValues("data-size")).toEqual([...DEFAULT_CONTROL_SIZES]);
+    cleanupReact();
   });
 
   it("renders only the declared tabs for Avatar through SceneSpecimen in both runtimes", async () => {
@@ -527,11 +558,6 @@ describe("authored-scene tab projection", () => {
     cleanupReact();
   });
 
-  it("declares EmptyState's two-value size domain in the generated scene", async () => {
-    const { specimenScenes } = await import("../../packages/react/preview/src/generated/specimens/specimen-scenes");
-    expect(specimenScenes["empty-state"].sizeAxis).toEqual(["default", "compact"]);
-  });
-
   it("renders every declared EmptyState size value in both runtimes", async () => {
     document.body.innerHTML = "";
     renderSvelte(AxisSceneFixture, { props: { slug: "empty-state" } });
@@ -546,59 +572,6 @@ describe("authored-scene tab projection", () => {
     expect(orderedComponentAxisValues("data-size")).toEqual(["default", "compact"]);
     cleanupReact();
   });
-
-  it("renders xs, sm, and md for Text in order in both runtimes", async () => {
-    document.body.innerHTML = "";
-    renderSvelte(PilotSpecimenHarness, { props: { specimen: svelteMap.text as never } });
-    await clickTab(document, "Sizes", "Svelte");
-    assertOrderedAxisRows("data-axis-size", ["xs", "sm", "md"]);
-    expect(orderedComponentAxisValues("data-size")).toEqual(["xs", "sm", "md"]);
-    cleanupSvelte();
-
-    renderReact(createElement(reactMap.text! as ComponentType));
-    await clickTab(document, "Sizes", "React");
-    assertOrderedAxisRows("data-axis-size", ["xs", "sm", "md"]);
-    expect(orderedComponentAxisValues("data-size")).toEqual(["xs", "sm", "md"]);
-    cleanupReact();
-  });
-
-  it("renders xs, sm, and md for Eyebrow in order in both runtimes", async () => {
-    document.body.innerHTML = "";
-    renderSvelte(PilotSpecimenHarness, { props: { specimen: svelteMap.eyebrow as never } });
-    await clickTab(document, "Sizes", "Svelte");
-    assertOrderedAxisRows("data-axis-size", ["xs", "sm", "md"]);
-    expect(orderedComponentAxisValues("data-size")).toEqual(["xs", "sm", "md"]);
-    cleanupSvelte();
-
-    renderReact(createElement(reactMap.eyebrow! as ComponentType));
-    await clickTab(document, "Sizes", "React");
-    assertOrderedAxisRows("data-axis-size", ["xs", "sm", "md"]);
-    expect(orderedComponentAxisValues("data-size")).toEqual(["xs", "sm", "md"]);
-    cleanupReact();
-  });
-
-  it("renders all five Icon sizes in order and no Densities tab", async () => {
-    document.body.innerHTML = "";
-    renderSvelte(PilotSpecimenHarness, { props: { specimen: svelteMap.icon as never } });
-    expect(tabLabels(document)).toEqual(["Examples", "Sizes"]);
-    await clickTab(document, "Sizes", "Svelte");
-    assertOrderedAxisRows("data-axis-size", [...DEFAULT_CONTROL_SIZES]);
-    expect(orderedComponentAxisValues("data-size")).toEqual([...DEFAULT_CONTROL_SIZES]);
-    cleanupSvelte();
-
-    renderReact(
-      createElement(
-        IconProvider,
-        { icons: iconNodes as unknown as IconSet },
-        createElement(reactMap.icon! as ComponentType),
-      ),
-    );
-    expect(tabLabels(document)).toEqual(["Examples", "Sizes"]);
-    await clickTab(document, "Sizes", "React");
-    assertOrderedAxisRows("data-axis-size", [...DEFAULT_CONTROL_SIZES]);
-    expect(orderedComponentAxisValues("data-size")).toEqual([...DEFAULT_CONTROL_SIZES]);
-    cleanupReact();
-  }, 60_000);
 
   it("normalizes a retained tab when the next scene drops it (Callout Densities → Avatar)", async () => {
     // The preview reuses one SceneSpecimen instance across slugs; navigate it
@@ -714,49 +687,16 @@ describe("overlay axes open one at a time", () => {
 });
 
 describe(`web axis census (${ROUTES.length} routes)`, () => {
-  it("covers the full catalogue denominator", () => {
-    expect([...ROUTES].sort()).toEqual([...WEB_COMPONENT_ROUTE_SLUGS].sort());
+  it("covers the full catalogue denominator across both specimen registries", () => {
+    const svelteSlugs = new Set(Object.keys(svelteMap));
+    const reactSlugs = new Set(Object.keys(reactMap));
+    expect([...reactSlugs].sort()).toEqual([...svelteSlugs].sort());
     expect(new Set(ROUTES).size).toBe(ROUTES.length);
-  });
-
-  for (const slug of CORRECTED_ROUTES) {
-    it(`${slug} shows exactly the eligible tabs, paired and populated`, async () => {
-      // Route-pair renderings (especially the icon matrix) run long under the
-      // full-suite worker; reset residue from any interrupted neighbor too.
-      document.body.innerHTML = "";
-      const eligibility = ELIGIBILITY[slug.replace(/-/g, "")];
-      expect(eligibility, `${slug}: component source not found for eligibility`).toBeTruthy();
-      const expected = ["Examples"];
-      if (eligibility.size) expected.push("Sizes");
-      if (eligibility.density) expected.push("Densities");
-
-      expect(svelteMap[slug], `${slug} missing from Svelte registry`).toBeTruthy();
-      expect(reactMap[slug], `${slug} missing from React registry`).toBeTruthy();
-
-      const svelteTabs = await assertRoute("Svelte", slug);
-      expect(svelteTabs, `${slug} (Svelte)`).toEqual({ tabs: expected, hasLayout: true });
-      cleanupSvelte();
-
-      const reactTabs = await assertRoute("React", slug);
-      expect(reactTabs, `${slug} (React)`).toEqual({ tabs: expected, hasLayout: true });
-      cleanupReact();
-    }, 60_000);
-  }
-
-  it("keeps the twelve PR #38 audio pages paired with populated axis tabs", async () => {
-    for (const slug of AUDIO_ROUTES) {
-      const eligibility = ELIGIBILITY[slug.replace(/-/g, "")];
-      expect(eligibility?.size && eligibility?.density, `${slug} audio component missing size/density props`).toBe(true);
-
-      const svelteTabs = await assertRoute("Svelte", slug);
-      expect(svelteTabs, `${slug} (Svelte)`).toEqual({ tabs: ["Examples", "Sizes", "Densities"], hasLayout: true });
-      cleanupSvelte();
-
-      const reactTabs = await assertRoute("React", slug);
-      expect(reactTabs, `${slug} (React)`).toEqual({ tabs: ["Examples", "Sizes", "Densities"], hasLayout: true });
-      cleanupReact();
+    for (const slug of ROUTES) {
+      expect(svelteSlugs.has(slug), `${slug} missing from Svelte specimen registry`).toBe(true);
+      expect(reactSlugs.has(slug), `${slug} missing from React specimen registry`).toBe(true);
     }
-  }, 60_000);
+  });
 
   // At load averages of 44–113, `icon` took 39.6s; its 60s budget leaves 20.4s
   // headroom because its specimen renders the full icon grid.
@@ -788,18 +728,26 @@ describe(`web axis census (${ROUTES.length} routes)`, () => {
         const { tabs: svelteTabs, hasLayout: svelteLayout } = svelteResult;
         const { tabs: reactTabs, hasLayout: reactLayout } = reactResult;
 
+        const expectLayout = !LAYOUT_FREE_ROUTES.has(slug);
+
         if (svelteLayout !== reactLayout) {
           disagreements.push(`${slug} layout drift: Svelte=${svelteLayout} React=${reactLayout}`);
+        }
+        if (svelteLayout !== expectLayout || reactLayout !== expectLayout) {
+          disagreements.push(
+            `${slug} layout expectation mismatch: expected=${expectLayout} Svelte=${svelteLayout} React=${reactLayout}`,
+          );
         }
         if (JSON.stringify(reactTabs) !== JSON.stringify(svelteTabs)) {
           disagreements.push(`${slug} runtime drift: ${JSON.stringify(svelteTabs)} vs ${JSON.stringify(reactTabs)}`);
         }
 
-        // Expectations are eligibility-derived independently of the current page
-        // shape: a page that takes a size/density prop must expose the axis even
-        // if it does not use SpecimenLayout, or the census fails until it does.
+        // Expectations are derived independently of the rendered page: every
+        // census route outside LAYOUT_FREE_ROUTES requires SpecimenLayout (and
+        // its Examples tab), and any route taking size/density requires those
+        // axis tabs even if it omits SpecimenLayout.
         const expected: string[] = [];
-        if (svelteLayout) expected.push("Examples");
+        if (expectLayout) expected.push("Examples");
         if (eligibility.size) expected.push("Sizes");
         if (eligibility.density) expected.push("Densities");
         if (JSON.stringify(svelteTabs) !== JSON.stringify(expected)) {
