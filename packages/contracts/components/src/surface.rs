@@ -1,12 +1,12 @@
 use poodle_tokens::semantic;
 
-use crate::types::{Inset, PaddingScale, SurfaceBorder, SurfaceRole, SurfaceTone};
+use crate::types::{Inset, SpaceScale, SurfaceBorder, SurfaceRole, SurfaceTone};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SurfaceSpec {
     pub tone: SurfaceTone,
     pub border: SurfaceBorder,
-    pub padding: PaddingScale,
+    pub padding: SpaceScale,
     pub is_elevated: bool,
     pub role: Option<SurfaceRole>,
     pub label: Option<String>,
@@ -17,7 +17,7 @@ impl Default for SurfaceSpec {
         Self {
             tone: SurfaceTone::Panel,
             border: SurfaceBorder::Subtle,
-            padding: PaddingScale::Md,
+            padding: SpaceScale::Md,
             is_elevated: false,
             role: None,
             label: None,
@@ -40,7 +40,7 @@ impl SurfaceSpec {
         self
     }
 
-    pub fn with_padding(mut self, padding: PaddingScale) -> Self {
+    pub fn with_padding(mut self, padding: SpaceScale) -> Self {
         self.padding = padding;
         self
     }

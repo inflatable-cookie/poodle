@@ -7,7 +7,7 @@ use gpui::*;
 use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_node::Node;
-use poodle_specs::{ButtonSpec, ButtonVariant, DrawerEdge, DrawerSpec, EyebrowSpec};
+use poodle_specs::{ButtonSpec, ButtonVariant, DrawerSpec, Edge, EyebrowSpec};
 use std::sync::Arc;
 
 fn set_toggle_click(
@@ -174,7 +174,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
         root = root.child(
             Drawer::from_spec(
                 DrawerSpec::new()
-                    .with_edge(DrawerEdge::Left)
+                    .with_edge(Edge::Left)
                     .with_title("Navigation"),
                 theme,
             )
@@ -190,7 +190,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
         root = root.child(
             Drawer::from_spec(
                 DrawerSpec::new()
-                    .with_edge(DrawerEdge::Top)
+                    .with_edge(Edge::Top)
                     .with_title("Notifications")
                     .with_description("Recent activity slides down from the top edge."),
                 theme,
@@ -214,7 +214,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
         root = root.child(
             Drawer::from_spec(
                 DrawerSpec::new()
-                    .with_edge(DrawerEdge::Bottom)
+                    .with_edge(Edge::Bottom)
                     .with_title("Quick actions")
                     .with_description("A bottom sheet anchored to the lower edge."),
                 theme,

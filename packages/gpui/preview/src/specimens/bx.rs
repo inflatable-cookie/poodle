@@ -4,7 +4,7 @@ use gpui::*;
 use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_node::Node;
-use poodle_specs::{BoxSpec, Dimension, EyebrowSpec, Overflow, PaddingScale};
+use poodle_specs::{BoxSpec, Dimension, EyebrowSpec, Overflow, SpaceScale};
 
 pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
     let text_secondary = theme.resolve_color("color.text.secondary");
@@ -42,7 +42,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
             div().flex().flex_col().gap(px(8.0))
                 .child(Eyebrow::from_spec(EyebrowSpec::new().with_content("With padding"), theme))
                 .child(demo_outline(
-                    Box::from_spec(BoxSpec::new().with_padding(PaddingScale::Lg), theme)
+                    Box::from_spec(BoxSpec::new().with_padding(SpaceScale::Lg), theme)
                         .with_child(body("Content inside a Box with large padding."))
                         .into_any_element(),
                 ))
@@ -54,7 +54,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 .child(demo_outline(
                     Box::from_spec(
                         BoxSpec::new()
-                            .with_padding(PaddingScale::Md)
+                            .with_padding(SpaceScale::Md)
                             .with_width(Dimension::new("12rem"))
                             .with_height(Dimension::new("6rem")),
                         theme,
@@ -70,7 +70,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 .child(demo_outline(
                     Box::from_spec(
                         BoxSpec::new()
-                            .with_padding(PaddingScale::Sm)
+                            .with_padding(SpaceScale::Sm)
                             .with_width(Dimension::new("10rem"))
                             .with_height(Dimension::new("3rem"))
                             .with_overflow(Overflow::Hidden),

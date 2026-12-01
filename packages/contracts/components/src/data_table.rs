@@ -1,9 +1,7 @@
-use crate::{CheckState, ControlDensity, ControlSize, SemanticControlSizeRole};
 use poodle_tokens::semantic;
 
-use crate::composite_types::{
-    TableColumnSpec, TableFilter, TablePagination, TableRowSpec, TableSortDirection,
-};
+use crate::composite_types::{TableColumnSpec, TableFilter, TablePagination, TableRowSpec};
+use crate::{CheckState, ControlDensity, ControlSize, SemanticControlSizeRole, SortDirection};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct DataTableSpec {
@@ -14,7 +12,7 @@ pub struct DataTableSpec {
     pub selectable: bool,
     pub selected_row_ids: Vec<String>,
     pub sort_column_id: Option<String>,
-    pub sort_direction: TableSortDirection,
+    pub sort_direction: SortDirection,
     pub row_action_label: String,
     pub show_row_actions: bool,
     /// Hidden column ids — rendered rows skip these columns.
@@ -57,7 +55,7 @@ impl DataTableSpec {
             selectable: false,
             selected_row_ids: Vec::new(),
             sort_column_id: None,
-            sort_direction: TableSortDirection::Asc,
+            sort_direction: SortDirection::Asc,
             row_action_label: String::from("Open"),
             show_row_actions: true,
             hidden_column_ids: Vec::new(),
@@ -82,11 +80,7 @@ impl DataTableSpec {
         self
     }
 
-    pub fn with_sort(
-        mut self,
-        column_id: impl Into<String>,
-        direction: TableSortDirection,
-    ) -> Self {
+    pub fn with_sort(mut self, column_id: impl Into<String>, direction: SortDirection) -> Self {
         self.sort_column_id = Some(column_id.into());
         self.sort_direction = direction;
         self

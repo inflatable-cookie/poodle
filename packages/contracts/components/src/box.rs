@@ -1,8 +1,8 @@
-use crate::types::{Dimension, Inset, Overflow, PaddingScale};
+use crate::types::{Dimension, Inset, Overflow, SpaceScale};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BoxSpec {
-    pub padding: PaddingScale,
+    pub padding: SpaceScale,
     pub width: Option<Dimension>,
     pub height: Option<Dimension>,
     pub min_width: Option<Dimension>,
@@ -16,7 +16,7 @@ pub struct BoxSpec {
 impl Default for BoxSpec {
     fn default() -> Self {
         Self {
-            padding: PaddingScale::None,
+            padding: SpaceScale::None,
             width: None,
             height: None,
             min_width: None,
@@ -33,7 +33,7 @@ impl BoxSpec {
         Self::default()
     }
 
-    pub fn with_padding(mut self, padding: PaddingScale) -> Self {
+    pub fn with_padding(mut self, padding: SpaceScale) -> Self {
         self.padding = padding;
         self
     }

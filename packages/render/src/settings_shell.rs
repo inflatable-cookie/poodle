@@ -10,9 +10,9 @@ use std::sync::Arc;
 
 use poodle_node::{CrossAxisAlignment, LayoutDirection, LayoutSizing, Node, NodeRole};
 use poodle_specs::{
-    CallOutSpec, CalloutAnnounceMode, DialogSpec, DialogWidth, Direction, EmptyStateSize,
-    EmptyStateSpec, EmptyStateVariant, PaddingScale, ScrollShellSpec, SettingsShellSpec,
-    SidebarNavSpec, StatusTone, SurfaceBorder, SurfaceSpec, SurfaceTone, TextInputSpec,
+    AnnouncementMode, CallOutSpec, DialogSpec, DialogWidth, Direction, EmptyStateSize,
+    EmptyStateSpec, EmptyStateVariant, ScrollShellSpec, SettingsShellSpec, SidebarNavSpec,
+    SpaceScale, StatusTone, SurfaceBorder, SurfaceSpec, SurfaceTone, TextInputSpec,
 };
 
 use crate::callout::{callout, CalloutHandlers};
@@ -184,7 +184,7 @@ fn nav_rail(
         &SurfaceSpec::new()
             .with_tone(SurfaceTone::Panel)
             .with_border(SurfaceBorder::Subtle)
-            .with_padding(PaddingScale::None),
+            .with_padding(SpaceScale::None),
         ctx,
         vec![scroller],
     );
@@ -214,7 +214,7 @@ fn page_column(spec: &SettingsShellSpec, ctx: &RenderContext<'_>, page: Option<N
             &CallOutSpec::new()
                 .with_tone(StatusTone::Warning)
                 .with_content(reason)
-                .with_announce_mode(CalloutAnnounceMode::Polite),
+                .with_announce_mode(AnnouncementMode::Polite),
             ctx,
             CalloutHandlers::default(),
         );
@@ -236,7 +236,7 @@ fn page_column(spec: &SettingsShellSpec, ctx: &RenderContext<'_>, page: Option<N
     let scroller = scroll_shell(
         &ScrollShellSpec::new()
             .with_direction(Direction::Vertical)
-            .with_padding(PaddingScale::Md),
+            .with_padding(SpaceScale::Md),
         ctx,
         page.into_iter().collect(),
         None,

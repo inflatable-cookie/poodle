@@ -8,8 +8,7 @@ use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_node::Node;
 use poodle_specs::{
-    DockCollapsedPosture, DockEdge, DockEmphasis, DockRegionSpec, DockSizing, EyebrowSpec,
-    PanelTabItem,
+    DockCollapsedPosture, DockEmphasis, DockRegionSpec, DockSizing, Edge, EyebrowSpec, PanelTabItem,
 };
 use poodle_tokens::typed::ColorValue;
 use std::sync::Arc;
@@ -145,15 +144,14 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
     let interactive_collapse_events = state.node_events.clone();
     let bottom_collapse_events = state.node_events.clone();
 
-    let expanded_spec = DockRegionSpec::new(DockEdge::Left, flex_items()).with_value(&flex_active);
-    let iconless_spec =
-        DockRegionSpec::new(DockEdge::Left, iconless_items()).with_value("inspector");
-    let collapsed_spec = DockRegionSpec::new(DockEdge::Left, flex_items())
+    let expanded_spec = DockRegionSpec::new(Edge::Left, flex_items()).with_value(&flex_active);
+    let iconless_spec = DockRegionSpec::new(Edge::Left, iconless_items()).with_value("inspector");
+    let collapsed_spec = DockRegionSpec::new(Edge::Left, flex_items())
         .with_collapsed(true)
         .with_collapsed_posture(DockCollapsedPosture::IconStrip)
         .with_value(&flex_active);
     let interactive_spec = DockRegionSpec::new(
-        DockEdge::Left,
+        Edge::Left,
         vec![
             PanelTabItem::new("files", "Files")
                 .with_icon("folder")
@@ -171,7 +169,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
     .with_collapsed_posture(DockCollapsedPosture::IconStrip)
     .with_value(&interactive_active);
     let bottom_spec = DockRegionSpec::new(
-        DockEdge::Bottom,
+        Edge::Bottom,
         vec![
             PanelTabItem::new("terminal", "Terminal")
                 .with_icon("terminal")
@@ -189,7 +187,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
     .with_collapsed_posture(DockCollapsedPosture::IconStrip)
     .with_value(&bottom_active);
     let left_spec = DockRegionSpec::new(
-        DockEdge::Left,
+        Edge::Left,
         vec![
             PanelTabItem::new("explorer", "Explorer")
                 .with_icon("folder")
@@ -206,7 +204,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
     .with_aria_label("Left dock")
     .with_value(&left_active);
     let right_spec = DockRegionSpec::new(
-        DockEdge::Right,
+        Edge::Right,
         vec![PanelTabItem::new("outline", "Outline")
             .with_icon("list")
             .with_closable(true)],
@@ -215,7 +213,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
     .with_aria_label("Right dock")
     .with_value(&right_active);
     let static_top = DockRegionSpec::new(
-        DockEdge::Top,
+        Edge::Top,
         vec![
             PanelTabItem::new("meter", "Meter Strip"),
             PanelTabItem::new("transport", "Transport"),
@@ -224,7 +222,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
     )
     .with_sizing(DockSizing::Static);
     let static_left = DockRegionSpec::new(
-        DockEdge::Left,
+        Edge::Left,
         vec![
             PanelTabItem::new("toolbar", "Toolbar"),
             PanelTabItem::new("inspector", "Inspector"),
@@ -333,7 +331,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                     theme,
                     div().w(px(220.0)).h_full().child(
                         DockRegion::from_spec(
-                            DockRegionSpec::new(DockEdge::Left, flex_items())
+                            DockRegionSpec::new(Edge::Left, flex_items())
                                 .with_collapsible(true)
                                 .with_show_tabs(false)
                                 .with_value("explorer"),
@@ -399,7 +397,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                         .overflow_hidden()
                         .child(
                             DockRegion::from_spec(
-                                DockRegionSpec::new(DockEdge::Left, flex_items())
+                                DockRegionSpec::new(Edge::Left, flex_items())
                                     .with_value(&tab_variant_active)
                                     .with_emphasis(DockEmphasis::Standard),
                                 theme,
@@ -428,7 +426,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                         .overflow_hidden()
                         .child(
                             DockRegion::from_spec(
-                                DockRegionSpec::new(DockEdge::Left, flex_items())
+                                DockRegionSpec::new(Edge::Left, flex_items())
                                     .with_value(&tab_variant_active)
                                     .with_emphasis(DockEmphasis::Quiet),
                                 theme,
@@ -457,7 +455,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                         .overflow_hidden()
                         .child(
                             DockRegion::from_spec(
-                                DockRegionSpec::new(DockEdge::Left, flex_items())
+                                DockRegionSpec::new(Edge::Left, flex_items())
                                     .with_value(&tab_variant_active)
                                     .with_emphasis(DockEmphasis::Strong)
                                     .with_can_accept_panel(true),
@@ -574,7 +572,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                     div().w(px(220.0)).h_full().child(
                         DockRegion::from_spec(
                             DockRegionSpec::new(
-                                DockEdge::Left,
+                                Edge::Left,
                                 vec![PanelTabItem::new(format!("git-{label}"), "Source Control")
                                     .with_icon("git-branch")],
                             )
@@ -596,7 +594,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                     div().w(px(220.0)).h_full().child(
                         DockRegion::from_spec(
                             DockRegionSpec::new(
-                                DockEdge::Left,
+                                Edge::Left,
                                 vec![PanelTabItem::new(format!("git-{label}"), "Source Control")
                                     .with_icon("git-branch")],
                             )

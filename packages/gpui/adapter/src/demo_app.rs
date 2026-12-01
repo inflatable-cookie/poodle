@@ -15,9 +15,9 @@
 use poodle_adapter::{RenderComponent, ThemeProvider};
 use poodle_specs::{
     AccordionSpec, ActionDiscoveryPanelSpec, AppHeaderSpec, BadgeSpec, BoxSpec, BreadcrumbsSpec,
-    ButtonSpec, CheckboxSpec, CommandPaletteSpec, DockEdge, DockRegionSpec, FieldSpec, GridSpec,
-    MenuSpec, NavCardSpec, ProgressSpec, SelectSpec, SeparatorSpec, ShellStatusBarSpec,
-    SkeletonSpec, SplitOrientation, SplitViewSpec, StackSpec, StatusIndicatorSpec, SurfaceSpec,
+    ButtonSpec, CheckboxSpec, CommandPaletteSpec, DockRegionSpec, Edge, FieldSpec, GridSpec,
+    MenuSpec, NavCardSpec, Orientation, ProgressSpec, SelectSpec, SeparatorSpec,
+    ShellStatusBarSpec, SkeletonSpec, SplitViewSpec, StackSpec, StatusIndicatorSpec, SurfaceSpec,
     SwitchSpec, TabsSpec, TextInputSpec, ToolbarSpec,
 };
 use poodle_specs::{
@@ -209,10 +209,10 @@ fn render_command_and_workspace(a: &GpuiAdapter, t: &dyn ThemeProvider) -> DemoS
     screen.push(a.render(&AppHeaderSpec::new(), &s, t));
     screen.push(a.render(&CommandPaletteSpec::new(vec![]), &s, t));
     screen.push(a.render(&ActionDiscoveryPanelSpec::new(vec![]), &s, t));
-    screen.push(a.render(&DockRegionSpec::new(DockEdge::Left, vec![]), &s, t));
-    screen.push(a.render(&DockRegionSpec::new(DockEdge::Right, vec![]), &s, t));
+    screen.push(a.render(&DockRegionSpec::new(Edge::Left, vec![]), &s, t));
+    screen.push(a.render(&DockRegionSpec::new(Edge::Right, vec![]), &s, t));
     screen.push(a.render(
-        &SplitViewSpec::new("demo-app:split-view", SplitOrientation::Horizontal),
+        &SplitViewSpec::new("demo-app:split-view", Orientation::Horizontal),
         &s,
         t,
     ));

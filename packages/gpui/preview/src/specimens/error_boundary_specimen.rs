@@ -2,7 +2,7 @@ use crate::node_compat::{ErrorBoundary, Eyebrow, Surface, Text};
 use gpui::*;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_specs::{
-    ErrorBoundarySpec, EyebrowSpec, PaddingScale, SurfaceBorder, SurfaceSpec, TextSpec,
+    ErrorBoundarySpec, EyebrowSpec, SpaceScale, SurfaceBorder, SurfaceSpec, TextSpec,
 };
 
 pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
@@ -19,7 +19,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 Surface::from_spec(
                     SurfaceSpec::new()
                         .with_border(SurfaceBorder::Subtle)
-                        .with_padding(PaddingScale::Md),
+                        .with_padding(SpaceScale::Md),
                     theme,
                 )
                 .with_content(Text::node_from_spec(

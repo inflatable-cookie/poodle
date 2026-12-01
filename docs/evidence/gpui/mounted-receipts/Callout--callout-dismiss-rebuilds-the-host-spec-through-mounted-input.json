@@ -32,7 +32,7 @@
     "accessibility": [
       "NodeRole",
       "a11y.",
-      "assertive = crate::node_compat::Callout::from_spec(\n        CallOutSpec::new().with_announce_mode(CalloutAnnounce"
+      "assertive = crate::node_compat::Callout::from_spec(\n        CallOutSpec::new().with_announce_mode(Announce"
     ],
     "visual": [
       "resolve_radius",
@@ -50,15 +50,15 @@
   },
   "package": "poodle-gpui-preview",
   "package_version": "0.5.3",
-  "source_commit": "e1dae0fa3032dae964d9c1356d105083c7e22b8e",
+  "source_commit": "e16661cbb5c6c5bb0a2f766230e34c12326ede68",
   "lockfile": "packages/gpui/preview/Cargo.lock",
   "lockfile_sha256": "aca9301c6064f7d9a64ef82e179dcc12e3366bd828d2d3de60982e89b6070f80",
   "distribution": "workspace",
   "execution": {
     "command": "effigy regressions:native callout_dismiss_rebuilds_the_host_spec_through_mounted_input -- --exact",
-    "run_id": "task-t-6443adffcc1835d4ba1daec761129db8-run-3",
+    "run_id": "poodle-274-run-3",
     "outcome": "passed",
-    "body_sha256": "3a4e125a2d2dc88dab5a67a1703c4437d2128af9ba64117978bbc1433f61741a"
+    "body_sha256": "3597bb726a97f29eee0138896ae0fb3260f17be80f3187f3687da341b82c1a27"
   },
   "observed": [
     "mounted the production renderer through HeadlessDriver and asserted spec/state meaning",

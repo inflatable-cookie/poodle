@@ -9,8 +9,8 @@ use poodle_adapter::ThemeProvider;
 use poodle_node::{ColorValue, CrossAxisAlignment, LayoutDirection, MainAxisAlignment, Node};
 use poodle_specs::{
     ButtonSpec, ButtonVariant, EyebrowSpec, IconButtonSpec, IconSize, IconSpec, LeadingShape,
-    ListCardSpec, ListGridSpec, ListGridVariant, PaddingScale, SurfaceBorder, SurfaceSpec,
-    TextSpec, TextTone,
+    ListCardSpec, ListGridSpec, ListGridVariant, SpaceScale, SurfaceBorder, SurfaceSpec, TextSpec,
+    TextTone,
 };
 
 fn tile(
@@ -32,7 +32,7 @@ fn tile(
 
     Surface::from_spec(
         SurfaceSpec::new()
-            .with_padding(PaddingScale::Md)
+            .with_padding(SpaceScale::Md)
             .with_border(SurfaceBorder::Subtle),
         theme,
     )

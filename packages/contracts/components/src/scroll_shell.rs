@@ -1,11 +1,11 @@
 use poodle_tokens::semantic;
 
-use crate::types::{Direction, Inset, PaddingScale, SurfaceRole};
+use crate::types::{Direction, Inset, SpaceScale, SurfaceRole};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ScrollShellSpec {
     pub direction: Direction,
-    pub padding: PaddingScale,
+    pub padding: SpaceScale,
     pub role: Option<SurfaceRole>,
     pub label: Option<String>,
     pub is_focusable: bool,
@@ -15,7 +15,7 @@ impl Default for ScrollShellSpec {
     fn default() -> Self {
         Self {
             direction: Direction::Vertical,
-            padding: PaddingScale::None,
+            padding: SpaceScale::None,
             role: None,
             label: None,
             is_focusable: false,
@@ -33,7 +33,7 @@ impl ScrollShellSpec {
         self
     }
 
-    pub fn with_padding(mut self, padding: PaddingScale) -> Self {
+    pub fn with_padding(mut self, padding: SpaceScale) -> Self {
         self.padding = padding;
         self
     }

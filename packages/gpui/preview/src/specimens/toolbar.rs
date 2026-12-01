@@ -8,8 +8,8 @@ use gpui::*;
 use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_specs::{
-    ButtonSpec, ButtonVariant, ControlSize, EyebrowSpec, Orientation, RuleTone,
-    SeparatorOrientation, SeparatorSpec, ToolbarSpec,
+    ButtonSpec, ButtonVariant, ControlSize, EyebrowSpec, Orientation, RuleTone, SeparatorSpec,
+    ToolbarSpec,
 };
 use std::sync::Arc;
 
@@ -88,7 +88,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                     )
                     .child(Separator::from_spec(
                         SeparatorSpec::new()
-                            .with_orientation(SeparatorOrientation::Vertical)
+                            .with_orientation(Orientation::Vertical)
                             .with_tone(RuleTone::Subtle),
                         theme,
                     ))
@@ -163,7 +163,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                     )
                     .child(Separator::from_spec(
                         SeparatorSpec::new()
-                            .with_orientation(SeparatorOrientation::Vertical)
+                            .with_orientation(Orientation::Vertical)
                             .with_tone(RuleTone::Subtle),
                         theme,
                     ))

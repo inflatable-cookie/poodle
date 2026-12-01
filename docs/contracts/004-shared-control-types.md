@@ -15,7 +15,11 @@ union inline. The three unions disagreed, the CSS implemented a different subset
 again, and nothing detected it. A `tone="success"` Button type-checked, resolved
 correctly in the Rust renderer, and silently rendered as default on the web.
 
-One definition, referenced everywhere, is the fix.
+One definition, referenced everywhere, is the fix. Rust specs also share
+`AnnouncementMode` for live regions, `SortDirection` for ordering,
+`SpaceScale` for spacing, `Orientation` for horizontal and vertical axes, and
+`Edge` for the four physical edges. Component defaults and token mappings
+follow their individual contracts.
 
 ## Rules
 
@@ -75,9 +79,8 @@ treatments from **its own** danger tables, not from another component's.
 All four tones compose with all three variants. `variant × tone` is a 3 × 4
 matrix and every cell has a defined treatment.
 
-`ButtonVariant::Danger` is retained in Rust for backward compatibility only and
-is equivalent to `Primary` + `Danger` tone. It is not part of the authored
-vocabulary and must not be used in new specs, specimens, or IR definitions.
+For a primary destructive action, use the `Primary` variant with the `Danger`
+tone. Rust specs use the same variant and tone domains as the web.
 
 ## ActiveFill
 

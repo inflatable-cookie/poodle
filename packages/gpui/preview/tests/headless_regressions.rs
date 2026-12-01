@@ -1268,7 +1268,7 @@ fn video_player_canvas_and_play_button_rebuild_the_mounted_host() {
 #[test]
 fn text_and_surface_resolve_typography_container_styling_and_layout_through_mounted_backend() {
     use poodle_specs::{
-        PaddingScale, SurfaceBorder, SurfaceRole, SurfaceSpec, SurfaceTone, TextLeading, TextSize,
+        SpaceScale, SurfaceBorder, SurfaceRole, SurfaceSpec, SurfaceTone, TextLeading, TextSize,
         TextSpacing, TextSpec, TextTone, TextWeight,
     };
     use poodle_tokens::semantic;
@@ -1463,7 +1463,7 @@ fn text_and_surface_resolve_typography_container_styling_and_layout_through_moun
 
         // Padding scales (panel insets)
         let pad_none = poodle_render::surface(
-            &SurfaceSpec::new().with_padding(PaddingScale::None),
+            &SurfaceSpec::new().with_padding(SpaceScale::None),
             &ctx,
             vec![],
         );
@@ -1473,7 +1473,7 @@ fn text_and_surface_resolve_typography_container_styling_and_layout_through_moun
         assert_eq!(pad_none.style.descriptor.layout.spacing.padding.bottom, 0.0);
 
         let pad_sm = poodle_render::surface(
-            &SurfaceSpec::new().with_padding(PaddingScale::Sm),
+            &SurfaceSpec::new().with_padding(SpaceScale::Sm),
             &ctx,
             vec![],
         );
@@ -1497,7 +1497,7 @@ fn text_and_surface_resolve_typography_container_styling_and_layout_through_moun
         );
 
         let pad_md = poodle_render::surface(
-            &SurfaceSpec::new().with_padding(PaddingScale::Md),
+            &SurfaceSpec::new().with_padding(SpaceScale::Md),
             &ctx,
             vec![],
         );
@@ -1521,7 +1521,7 @@ fn text_and_surface_resolve_typography_container_styling_and_layout_through_moun
         );
 
         let pad_lg = poodle_render::surface(
-            &SurfaceSpec::new().with_padding(PaddingScale::Lg),
+            &SurfaceSpec::new().with_padding(SpaceScale::Lg),
             &ctx,
             vec![],
         );
@@ -1584,7 +1584,7 @@ fn text_and_surface_resolve_typography_container_styling_and_layout_through_moun
         let surface_spec = SurfaceSpec::new()
             .with_tone(SurfaceTone::Panel)
             .with_border(SurfaceBorder::Subtle)
-            .with_padding(PaddingScale::Md)
+            .with_padding(SpaceScale::Md)
             .with_role(SurfaceRole::Region)
             .with_label("Mounted surface region");
 
@@ -11664,7 +11664,7 @@ fn nucleus_popover_content(
     let body_spec = poodle_specs::SurfaceSpec::new()
         .with_tone(poodle_specs::SurfaceTone::Panel)
         .with_border(poodle_specs::SurfaceBorder::Subtle)
-        .with_padding(poodle_specs::PaddingScale::Md);
+        .with_padding(poodle_specs::SpaceScale::Md);
     let mut body = poodle_render::surface(&body_spec, &ctx, vec![Node::text("Same content")]);
     body.id = Some(format!("{scope}:body-surface"));
     let sink = Arc::clone(&clicks);
@@ -16345,7 +16345,7 @@ fn two_composed_split_views_do_not_share_a_divider_focus_handle() {
         MainAxisAlignment, NodeKind, NodeRole,
     };
     use poodle_render::{resize_handle_focus_id, split_view, ResizePhase, SplitViewHandlers};
-    use poodle_specs::{ResizeHandleSpec, SplitOrientation, SplitViewSpec};
+    use poodle_specs::{Orientation, ResizeHandleSpec, SplitViewSpec};
     use poodle_tokens::semantic;
 
     run_headless(|cx| {
@@ -16356,8 +16356,7 @@ fn two_composed_split_views_do_not_share_a_divider_focus_handle() {
         let vertical_spec = SplitViewSpec {
             min_primary_size: Some(80.0),
             min_secondary_size: Some(110.0),
-            ..SplitViewSpec::new("workspace:vertical-probe", SplitOrientation::Vertical)
-                .with_ratio(0.35)
+            ..SplitViewSpec::new("workspace:vertical-probe", Orientation::Vertical).with_ratio(0.35)
         }
         .with_show_collapse_primary(true)
         .with_show_collapse_secondary(true)
@@ -16433,7 +16432,7 @@ fn two_composed_split_views_do_not_share_a_divider_focus_handle() {
         let left_spec = SplitViewSpec {
             min_primary_size: Some(100.0),
             min_secondary_size: Some(120.0),
-            ..SplitViewSpec::new("workspace:left", SplitOrientation::Horizontal).with_ratio(0.4)
+            ..SplitViewSpec::new("workspace:left", Orientation::Horizontal).with_ratio(0.4)
         }
         .with_show_collapse_primary(true)
         .with_aria_label("Workspace split left");
@@ -16441,7 +16440,7 @@ fn two_composed_split_views_do_not_share_a_divider_focus_handle() {
         let right_spec = SplitViewSpec {
             min_primary_size: Some(100.0),
             min_secondary_size: Some(120.0),
-            ..SplitViewSpec::new("workspace:right", SplitOrientation::Horizontal).with_ratio(0.4)
+            ..SplitViewSpec::new("workspace:right", Orientation::Horizontal).with_ratio(0.4)
         }
         .with_aria_label("Workspace split right");
 
@@ -16915,7 +16914,7 @@ fn callout_dismiss_rebuilds_the_host_spec_through_mounted_input() {
     use node_compat::IntoCompatNode;
     use poodle_adapter::ThemeProvider;
     use poodle_specs::{
-        ButtonSpec, ButtonVariant, CallOutSpec, CalloutAnnounceMode, ControlDensity, ControlSize,
+        AnnouncementMode, ButtonSpec, ButtonVariant, CallOutSpec, ControlDensity, ControlSize,
         StatusTone, ToneFill,
     };
 
@@ -16930,7 +16929,7 @@ fn callout_dismiss_rebuilds_the_host_spec_through_mounted_input() {
                 .with_content("Save before the scheduled restart.")
                 .with_size(ControlSize::Sm)
                 .with_density(ControlDensity::Compact)
-                .with_announce_mode(CalloutAnnounceMode::Polite)
+                .with_announce_mode(AnnouncementMode::Polite)
         }
         .dismissible(dismissible)
     }
@@ -17167,7 +17166,7 @@ fn callout_dismiss_rebuilds_the_host_spec_through_mounted_input() {
         .find(&|node| node.a11y.role == Some(NodeRole::Button))
         .is_none());
     let assertive = crate::node_compat::Callout::from_spec(
-        CallOutSpec::new().with_announce_mode(CalloutAnnounceMode::Assertive),
+        CallOutSpec::new().with_announce_mode(AnnouncementMode::Assertive),
         &theme_provider,
     )
     .with_instance_id("assertive")
@@ -17804,12 +17803,12 @@ fn action_discovery_selection_rebuilds_the_host_spec_through_mounted_input() {
 #[test]
 fn dock_region_tab_and_collapse_rebuild_the_host_spec_through_mounted_input() {
     use poodle_adapter::ThemeProvider;
-    use poodle_specs::{DockEdge, DockRegionSpec, PanelTabItem};
+    use poodle_specs::{DockRegionSpec, Edge, PanelTabItem};
 
     run_headless(|cx| {
         fn build(tab: String, collapsed: bool, mounted: Arc<Mutex<Node>>) -> Node {
             let spec = DockRegionSpec::new(
-                DockEdge::Left,
+                Edge::Left,
                 vec![
                     PanelTabItem::new("explorer", "Explorer"),
                     PanelTabItem::new("search", "Search"),
@@ -17966,7 +17965,7 @@ fn dock_region_tab_and_collapse_rebuild_the_host_spec_through_mounted_input() {
 #[test]
 fn dock_region_hovered_tab_policy_and_static_insert_run_through_mounted_input() {
     use poodle_render::DockPanelDrop;
-    use poodle_specs::{DockEdge, DockRegionSpec, DockSizing, PanelTabItem};
+    use poodle_specs::{DockRegionSpec, DockSizing, Edge, PanelTabItem};
 
     fn sized(id: &str, width: f32, height: f32, child: Node) -> Node {
         let mut wrap = Node::container();
@@ -17980,20 +17979,14 @@ fn dock_region_hovered_tab_policy_and_static_insert_run_through_mounted_input() 
         let refused = Arc::new(Mutex::new(Vec::new()));
         let left = poodle_specs::DockRegionSpec {
             drag_zone_id: Some("zone-a".into()),
-            ..DockRegionSpec::new(
-                DockEdge::Left,
-                vec![PanelTabItem::new("explorer", "Explorer")],
-            )
-            .with_can_accept_panel(true)
+            ..DockRegionSpec::new(Edge::Left, vec![PanelTabItem::new("explorer", "Explorer")])
+                .with_can_accept_panel(true)
         }
         .with_value("explorer");
         let right = poodle_specs::DockRegionSpec {
             drag_zone_id: Some("zone-b".into()),
-            ..DockRegionSpec::new(
-                DockEdge::Left,
-                vec![PanelTabItem::new("outline", "Outline")],
-            )
-            .with_can_accept_panel(true)
+            ..DockRegionSpec::new(Edge::Left, vec![PanelTabItem::new("outline", "Outline")])
+                .with_can_accept_panel(true)
         }
         .with_value("outline");
 
@@ -18057,17 +18050,14 @@ fn dock_region_hovered_tab_policy_and_static_insert_run_through_mounted_input() 
         let moved = Arc::new(Mutex::new(Vec::new()));
         let source_spec = poodle_specs::DockRegionSpec {
             drag_zone_id: Some("stack-a".into()),
-            ..DockRegionSpec::new(
-                DockEdge::Top,
-                vec![PanelTabItem::new("explorer", "Explorer")],
-            )
-            .with_sizing(DockSizing::Static)
-            .with_can_accept_panel(true)
+            ..DockRegionSpec::new(Edge::Top, vec![PanelTabItem::new("explorer", "Explorer")])
+                .with_sizing(DockSizing::Static)
+                .with_can_accept_panel(true)
         };
         let target_spec = poodle_specs::DockRegionSpec {
             drag_zone_id: Some("stack-b".into()),
             ..DockRegionSpec::new(
-                DockEdge::Top,
+                Edge::Top,
                 vec![
                     PanelTabItem::new("outline", "Outline"),
                     PanelTabItem::new("inspector", "Inspector"),
@@ -18140,17 +18130,14 @@ fn dock_region_hovered_tab_policy_and_static_insert_run_through_mounted_input() 
         let moved = Arc::new(Mutex::new(Vec::new()));
         let source_spec = poodle_specs::DockRegionSpec {
             drag_zone_id: Some("side-a".into()),
-            ..DockRegionSpec::new(
-                DockEdge::Left,
-                vec![PanelTabItem::new("explorer", "Explorer")],
-            )
-            .with_sizing(DockSizing::Static)
-            .with_can_accept_panel(true)
+            ..DockRegionSpec::new(Edge::Left, vec![PanelTabItem::new("explorer", "Explorer")])
+                .with_sizing(DockSizing::Static)
+                .with_can_accept_panel(true)
         };
         let target_spec = poodle_specs::DockRegionSpec {
             drag_zone_id: Some("side-b".into()),
             ..DockRegionSpec::new(
-                DockEdge::Left,
+                Edge::Left,
                 vec![
                     PanelTabItem::new("outline", "Outline"),
                     PanelTabItem::new("inspector", "Inspector"),
@@ -21137,8 +21124,8 @@ fn composites_paint_focus_treatment_only_for_keyboard_origin() {
     use poodle_specs::{
         ActionDiscoveryPanelSpec, ActionDiscoverySection, AgentChatInputSpec, AgentPlanRecordSpec,
         AgentSubagentSpec, AudioPlayerSpec, BlockEditorSpec, BlockTypeDefinition, CallOutSpec,
-        ChangedFilesSpec, DockEdge, DockRegionSpec, EditableListItem, EditableListSpec,
-        EditorBlock, FileUploadSpec, HistoryCenterSpec, MarkdownEditorSpec, MessageCenterItem,
+        ChangedFilesSpec, DockRegionSpec, Edge, EditableListItem, EditableListSpec, EditorBlock,
+        FileUploadSpec, HistoryCenterSpec, MarkdownEditorSpec, MessageCenterItem,
         MessageCenterSpec, ModelConnectionSetupSpec, PanelTabItem, RemediationBannerSpec,
         ToolCallGroupSpec, ToolCallSpec,
     };
@@ -21302,7 +21289,7 @@ fn composites_paint_focus_treatment_only_for_keyboard_origin() {
             "DockRegion",
             poodle_render::dock_region(
                 &DockRegionSpec::new(
-                    DockEdge::Left,
+                    Edge::Left,
                     vec![PanelTabItem::new("focus-panel", "Focus panel")],
                 )
                 .with_collapsible(true)
@@ -40936,8 +40923,8 @@ fn dialog_dismissal_axes_and_controlled_rebuild_reach_the_mounted_backend() {
         size_font_rem,
     };
     use poodle_specs::{
-        ButtonSpec, ButtonVariant, ControlSize, DialogKind, DialogSpec, DialogWidth, PaddingScale,
-        SemanticControlSizeRole, SurfaceBorder, SurfaceSpec, SurfaceTone,
+        ButtonSpec, ButtonVariant, ControlSize, DialogKind, DialogSpec, DialogWidth,
+        SemanticControlSizeRole, SpaceScale, SurfaceBorder, SurfaceSpec, SurfaceTone,
     };
     use poodle_tokens::semantic;
 
@@ -40984,7 +40971,7 @@ fn dialog_dismissal_axes_and_controlled_rebuild_reach_the_mounted_backend() {
         let surface_spec = SurfaceSpec::new()
             .with_tone(SurfaceTone::Panel)
             .with_border(SurfaceBorder::Subtle)
-            .with_padding(PaddingScale::Md);
+            .with_padding(SpaceScale::Md);
         let mut body_surface = poodle_render::surface(
             &surface_spec,
             &ctx,
@@ -41414,7 +41401,7 @@ fn dialog_dismissal_axes_and_controlled_rebuild_reach_the_mounted_backend() {
             let surface_spec = SurfaceSpec::new()
                 .with_tone(SurfaceTone::Panel)
                 .with_border(SurfaceBorder::Subtle)
-                .with_padding(PaddingScale::Md);
+                .with_padding(SpaceScale::Md);
             let mut body_surface = poodle_render::surface(
                 &surface_spec,
                 &ctx,
@@ -49373,7 +49360,7 @@ fn first_mounted_parity_drawer() {
     use node_compat::{Drawer, IntoCompatNode};
     use poodle_adapter::ThemeProvider;
     use poodle_render::presentation::rem_to_px;
-    use poodle_specs::{DrawerEdge, DrawerSpec};
+    use poodle_specs::{DrawerSpec, Edge};
 
     run_headless(|cx| {
         let theme_provider = theme();
@@ -49384,7 +49371,7 @@ fn first_mounted_parity_drawer() {
             ..DrawerSpec::new()
                 .with_title("Inspector")
                 .with_description("Review the selected asset.")
-                .with_edge(DrawerEdge::Right)
+                .with_edge(Edge::Right)
         };
         let mut body = Node::text("Asset details");
         body.id = Some("drawer-body".to_string());
@@ -53669,7 +53656,7 @@ fn first_mounted_parity_separator() {
     // tokens.
     use poodle_adapter::ThemeProvider;
     use poodle_render::presentation::rem_to_px;
-    use poodle_specs::{RuleTone, SeparatorOrientation, SeparatorSpec};
+    use poodle_specs::{Orientation, RuleTone, SeparatorSpec};
 
     let theme_provider = theme();
     let ctx = RenderContext::new(&theme_provider);
@@ -53688,7 +53675,7 @@ fn first_mounted_parity_separator() {
     let vertical = poodle_render::separator(
         &SeparatorSpec::new()
             .with_decorative(false)
-            .with_orientation(SeparatorOrientation::Vertical),
+            .with_orientation(Orientation::Vertical),
         &ctx,
     );
     assert_eq!(
@@ -58344,7 +58331,7 @@ fn first_mounted_parity_gain_reduction_meter() {
 fn first_mounted_parity_box() {
     use poodle_adapter::ThemeProvider;
     use poodle_node::{LayoutOverflow, LayoutSizing};
-    use poodle_specs::{BoxSpec, Overflow, PaddingScale};
+    use poodle_specs::{BoxSpec, Overflow, SpaceScale};
 
     run_headless(|cx| {
         poodle_gpui_node_backend::begin_probe_capture();
@@ -58360,7 +58347,7 @@ fn first_mounted_parity_box() {
             min_width: Some("8rem".into()),
             min_height: Some("4rem".into()),
             ..BoxSpec::new()
-                .with_padding(PaddingScale::Lg)
+                .with_padding(SpaceScale::Lg)
                 .with_width("12rem")
                 .with_height("6rem")
                 .with_overflow(Overflow::Hidden)
@@ -58413,7 +58400,7 @@ fn first_mounted_parity_box() {
 fn first_mounted_parity_grid() {
     use poodle_adapter::ThemeProvider;
     use poodle_node::LayoutSizing;
-    use poodle_specs::{GridSpec, PaddingScale};
+    use poodle_specs::{GridSpec, SpaceScale};
 
     run_headless(|cx| {
         poodle_gpui_node_backend::begin_probe_capture();
@@ -58427,12 +58414,12 @@ fn first_mounted_parity_grid() {
         );
 
         let spec = GridSpec {
-            padding: PaddingScale::Sm,
+            padding: SpaceScale::Sm,
             role: Some("region".into()),
             aria_label: Some("Cards".into()),
             ..GridSpec::new()
                 .with_columns("1fr 2fr")
-                .with_gap(PaddingScale::Md)
+                .with_gap(SpaceScale::Md)
         };
         let mut node = poodle_render::grid(&spec, &ctx, vec![Node::text("one"), Node::text("two")]);
         node.id = Some("mounted-grid-region".to_owned());
@@ -58488,16 +58475,14 @@ fn first_mounted_parity_stack() {
     use poodle_node::{
         CrossAxisAlignment, LayoutDirection, LayoutOverflow, LayoutSizing, MainAxisAlignment,
     };
-    use poodle_specs::{
-        Alignment, LayoutJustify, Overflow, PaddingScale, StackDirection, StackSpec,
-    };
+    use poodle_specs::{Alignment, LayoutJustify, Overflow, SpaceScale, StackDirection, StackSpec};
 
     run_headless(|cx| {
         poodle_gpui_node_backend::begin_probe_capture();
         let theme_provider = theme();
         let ctx = RenderContext::new(&theme_provider);
         let spec = StackSpec {
-            padding: PaddingScale::Md,
+            padding: SpaceScale::Md,
             width: Some("220px".into()),
             height: Some("80px".into()),
             min_width: Some("200px".into()),
@@ -58507,7 +58492,7 @@ fn first_mounted_parity_stack() {
             aria_label: Some("Toolbar".into()),
             ..StackSpec::new()
                 .with_direction(StackDirection::Row)
-                .with_gap(PaddingScale::Sm)
+                .with_gap(SpaceScale::Sm)
                 .with_align(Alignment::Center)
                 .with_justify(LayoutJustify::Start)
                 .with_wrap(true)
@@ -59924,7 +59909,7 @@ fn first_mounted_parity_scroll_shell() {
     use poodle_adapter::ThemeProvider;
     use poodle_node::NodeScrollEvent;
     use poodle_render::presentation::rem_to_px;
-    use poodle_specs::{Direction, PaddingScale, ScrollShellSpec, SurfaceRole};
+    use poodle_specs::{Direction, ScrollShellSpec, SpaceScale, SurfaceRole};
 
     let theme_provider = theme();
     let ctx = RenderContext::new(&theme_provider);
@@ -59995,13 +59980,13 @@ fn first_mounted_parity_scroll_shell() {
         Some("Activity log")
     );
     let padded = poodle_render::scroll_shell(
-        &ScrollShellSpec::new().with_padding(PaddingScale::Md),
+        &ScrollShellSpec::new().with_padding(SpaceScale::Md),
         &ctx,
         vec![],
         None,
     );
     let inset = ScrollShellSpec::new()
-        .with_padding(PaddingScale::Md)
+        .with_padding(SpaceScale::Md)
         .resolved_padding();
     assert_eq!(
         padded.children[0]

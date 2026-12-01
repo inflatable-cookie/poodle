@@ -3,7 +3,7 @@ use gpui::*;
 use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_node::Node;
-use poodle_specs::{PaddingScale, SurfaceBorder, SurfaceRole, SurfaceSpec, SurfaceTone};
+use poodle_specs::{SpaceScale, SurfaceBorder, SurfaceRole, SurfaceSpec, SurfaceTone};
 
 fn node_surface(spec: SurfaceSpec, theme: &GpuiThemeProvider, content: Node) -> AnyElement {
     poodle_gpui_node_backend::to_gpui(&poodle_render::surface(
@@ -35,7 +35,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 SurfaceSpec::new()
                     .with_tone(SurfaceTone::Panel)
                     .with_border(SurfaceBorder::Subtle)
-                    .with_padding(PaddingScale::Md),
+                    .with_padding(SpaceScale::Md),
                 theme,
                 body("Panel surface with subtle border \u{2014} the standard container."),
             ),
@@ -48,7 +48,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 SurfaceSpec::new()
                     .with_tone(SurfaceTone::Canvas)
                     .with_border(SurfaceBorder::Subtle)
-                    .with_padding(PaddingScale::Md),
+                    .with_padding(SpaceScale::Md),
                 theme,
                 body("Canvas surface sits behind panels as a background layer."),
             ),
@@ -61,7 +61,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 SurfaceSpec::new()
                     .with_tone(SurfaceTone::Elevated)
                     .with_border(SurfaceBorder::Subtle)
-                    .with_padding(PaddingScale::Md)
+                    .with_padding(SpaceScale::Md)
                     .with_elevation(true),
                 theme,
                 body("Elevated surface with shadow for overlays and cards."),
@@ -78,21 +78,21 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 .child(node_surface(
                     SurfaceSpec::new()
                         .with_border(SurfaceBorder::Subtle)
-                        .with_padding(PaddingScale::Md),
+                        .with_padding(SpaceScale::Md),
                     theme,
                     body("Subtle border (default) \u{2014} mixed border color."),
                 ))
                 .child(node_surface(
                     SurfaceSpec::new()
                         .with_border(SurfaceBorder::Default)
-                        .with_padding(PaddingScale::Md),
+                        .with_padding(SpaceScale::Md),
                     theme,
                     body("Default border \u{2014} full border-default color."),
                 ))
                 .child(node_surface(
                     SurfaceSpec::new()
                         .with_border(SurfaceBorder::None)
-                        .with_padding(PaddingScale::Md),
+                        .with_padding(SpaceScale::Md),
                     theme,
                     body("No border \u{2014} just padding and background fill."),
                 )),
@@ -108,28 +108,28 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 .child(node_surface(
                     SurfaceSpec::new()
                         .with_border(SurfaceBorder::Subtle)
-                        .with_padding(PaddingScale::None),
+                        .with_padding(SpaceScale::None),
                     theme,
                     body("padding=none"),
                 ))
                 .child(node_surface(
                     SurfaceSpec::new()
                         .with_border(SurfaceBorder::Subtle)
-                        .with_padding(PaddingScale::Sm),
+                        .with_padding(SpaceScale::Sm),
                     theme,
                     body("padding=sm"),
                 ))
                 .child(node_surface(
                     SurfaceSpec::new()
                         .with_border(SurfaceBorder::Subtle)
-                        .with_padding(PaddingScale::Md),
+                        .with_padding(SpaceScale::Md),
                     theme,
                     body("padding=md (default)"),
                 ))
                 .child(node_surface(
                     SurfaceSpec::new()
                         .with_border(SurfaceBorder::Subtle)
-                        .with_padding(PaddingScale::Lg),
+                        .with_padding(SpaceScale::Lg),
                     theme,
                     body("padding=lg"),
                 )),
@@ -142,7 +142,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 SurfaceSpec::new()
                     .with_role(SurfaceRole::Region)
                     .with_label("Account settings")
-                    .with_padding(PaddingScale::Md),
+                    .with_padding(SpaceScale::Md),
                 theme,
                 body("Surface as a semantic region with an accessible label."),
             ),

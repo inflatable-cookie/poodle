@@ -4,11 +4,10 @@
 //! frame. The emitted node carries only a compact validated frame — backends
 //! cannot recover pair meaning.
 //!
-//! Default visibility is crate-private. The `icon-geometry-internal` feature is
-//! a sealed host/test route; it is not a public consumer API.
+//! The module is crate-private in unit tests. Internal hosts opt in through
+//! the `icon-geometry-internal` feature.
 
-#[allow(dead_code)]
-#[path = "../../contracts/components/src/icon_geometry.rs"]
+#[allow(dead_code)] // Some host entry points are unused by renderer unit tests.
 mod runtime;
 
 #[allow(unused_imports)]

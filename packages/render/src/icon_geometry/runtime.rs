@@ -1,3 +1,9 @@
+use poodle_headless::motion_policy::{motion_key, MotionInterruption, MotionPolicy, MotionRemnant};
+use poodle_specs::icon_geometry_data::{
+    candidate_geometry_pairs, GeneratedContourCorrespondence, GeneratedGeometryContour,
+    GeneratedIconGeometry, GeneratedIconGeometryPlan,
+};
+
 pub const ICON_GEOMETRY_ROLE: &str = "icon-geometry";
 pub const ICON_GEOMETRY_CHANNEL: &str = "glyph";
 pub const ICON_GEOMETRY_DURATION_MS: u32 =
@@ -97,24 +103,16 @@ pub fn icon_geometry_clock_timing(runtime: &IconGeometryRuntime, key: &str) -> O
 }
 
 pub fn candidate_fixture_ids() -> Vec<&'static str> {
-    ICON_GEOMETRY_REGISTRY
-        .iter()
-        .filter(|pair| pair.status == GeneratedPairStatus::Candidate)
-        .map(|pair| pair.id)
-        .collect()
+    candidate_geometry_pairs().map(|pair| pair.id).collect()
 }
 
 pub fn planned_candidate_fixture(pair_id: &str) -> Option<IconGeometryPlan> {
-    ICON_GEOMETRY_REGISTRY.iter().find_map(|pair| {
-        if pair.id != pair_id || pair.status != GeneratedPairStatus::Candidate {
-            return None;
-        }
-        Some(IconGeometryPlan {
-            pair_id: pair.id,
-            left: pair.geometry_left?,
-            right: pair.geometry_right?,
-            plan: pair.plan?,
-        })
+    let pair = candidate_geometry_pairs().find(|pair| pair.id == pair_id)?;
+    Some(IconGeometryPlan {
+        pair_id: pair.id,
+        left: pair.geometry_left?,
+        right: pair.geometry_right?,
+        plan: pair.plan?,
     })
 }
 
@@ -261,43 +259,21 @@ pub fn complete_icon_geometry(
     runtime: &mut IconGeometryRuntime,
     key: &str,
 ) -> GeometryRuntimeDecision {
-    let Some(clock) = runtime.clock.as_ref() else {
-        return GeometryRuntimeDecision {
-            key: key.to_string(),
-            schedule: false,
-            interruption: MotionInterruption::None,
-            remnant: MotionRemnant::Endpoint,
-            live_clock: false,
-            paint_endpoint: true,
-            accepted: runtime.plan.is_some(),
-            pair_id: runtime.pair_id,
-        };
-    };
-    if clock.key != key {
-        return GeometryRuntimeDecision {
-            key: key.to_string(),
-            schedule: false,
-            interruption: MotionInterruption::None,
-            remnant: MotionRemnant::Endpoint,
-            live_clock: true,
-            paint_endpoint: false,
-            accepted: runtime.plan.is_some(),
-            pair_id: runtime.pair_id,
-        };
+    if let Some(clock) = runtime.clock.as_ref().filter(|clock| clock.key == key) {
+        if let Some(plan) = runtime.plan {
+            write_current_frame(&mut runtime.frame, plan, clock.axis_to);
+        }
+        runtime.clock = None;
     }
-    let axis_to = clock.axis_to;
-    if let Some(plan) = runtime.plan {
-        write_current_frame(&mut runtime.frame, plan, axis_to);
-    }
-    runtime.clock = None;
+    let live_clock = runtime.clock.is_some();
     GeometryRuntimeDecision {
         key: key.to_string(),
         schedule: false,
         interruption: MotionInterruption::None,
         remnant: MotionRemnant::Endpoint,
-        live_clock: false,
-        paint_endpoint: true,
-        accepted: true,
+        live_clock,
+        paint_endpoint: !live_clock,
+        accepted: runtime.plan.is_some(),
         pair_id: runtime.pair_id,
     }
 }
@@ -477,15 +453,10 @@ fn write_generated_frame(plan: IconGeometryPlan, progress: f64, out: &mut Compac
         dest.points.truncate(left_contour.samples.len());
         for (index, left_point) in left_contour.samples.iter().enumerate() {
             let source = if mapping.reversed {
-                modulo(
-                    mapping.offset as isize - index as isize,
-                    right_contour.samples.len(),
-                )
+                (mapping.offset as isize - index as isize)
+                    .rem_euclid(right_contour.samples.len() as isize) as usize
             } else {
-                modulo(
-                    mapping.offset as isize + index as isize,
-                    right_contour.samples.len(),
-                )
+                (mapping.offset + index) % right_contour.samples.len()
             };
             let right_point = right_contour.samples[source];
             dest.points[index] = (
@@ -542,5 +513,178 @@ fn ensure_points(contour: &mut CompactGeometryContour, count: usize) {
     }
     while contour.points.len() < count {
         contour.points.push((0, 0));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn runtime_paints_exact_endpoints_and_rebases_reversals() {
+        use poodle_headless::motion_policy::MotionPolicy;
+
+        let mut runtime = create_icon_geometry_runtime(MotionPolicy::Full);
+        let intent = GeometryRuntimeIntent {
+            owner: String::from("fixture-owner"),
+            pair_id: String::from("chevron-left-to-chevron-right"),
+            target: GeometryEndpoint::To,
+            initial: true,
+        };
+        let initial = activate_icon_geometry(&mut runtime, intent.clone());
+        assert!(!initial.schedule);
+        assert!(initial.paint_endpoint);
+        assert_eq!(live_geometry_clock_count(&runtime), 0);
+
+        let mut live = intent;
+        live.initial = false;
+        let forward = activate_icon_geometry(&mut runtime, live.clone());
+        assert!(forward.schedule);
+        sample_icon_geometry(&mut runtime, &forward.key, 0.4);
+        live.target = GeometryEndpoint::From;
+        let reverse = activate_icon_geometry(&mut runtime, live);
+        assert_eq!(
+            reverse.interruption,
+            poodle_headless::motion_policy::MotionInterruption::Reverse
+        );
+        assert!(reverse.schedule);
+        assert_eq!(live_geometry_clock_count(&runtime), 1);
+
+        let mut other = GeometryRuntimeIntent {
+            owner: String::from("fixture-owner"),
+            pair_id: String::from("circle-to-dot"),
+            target: GeometryEndpoint::To,
+            initial: false,
+        };
+        let replaced = activate_icon_geometry(&mut runtime, other.clone());
+        assert_eq!(
+            replaced.interruption,
+            poodle_headless::motion_policy::MotionInterruption::Retarget
+        );
+        assert_eq!(replaced.pair_id, Some("circle-to-dot"));
+
+        other.pair_id = String::from("menu-to-ellipsis");
+        let rejected = activate_icon_geometry(&mut runtime, other);
+        assert!(!rejected.accepted);
+        assert_eq!(live_geometry_clock_count(&runtime), 0);
+        assert!(current_icon_geometry_frame(&runtime).is_none());
+
+        let mut frozen = create_icon_geometry_runtime(MotionPolicy::Full);
+        let start = activate_icon_geometry(
+            &mut frozen,
+            GeometryRuntimeIntent {
+                owner: String::from("fixture-owner"),
+                pair_id: String::from("chevron-left-to-chevron-right"),
+                target: GeometryEndpoint::To,
+                initial: false,
+            },
+        );
+        sample_icon_geometry(&mut frozen, &start.key, 0.5);
+        set_icon_geometry_policy(&mut frozen, MotionPolicy::Frozen);
+        assert_eq!(live_geometry_clock_count(&frozen), 0);
+        teardown_icon_geometry(&mut frozen, None);
+        assert!(current_icon_geometry_frame(&frozen).is_none());
+    }
+
+    #[test]
+    fn hot_path_samples_reuse_buffer_capacity() {
+        use poodle_headless::motion_policy::MotionPolicy;
+
+        let mut runtime = create_icon_geometry_runtime(MotionPolicy::Full);
+        let start = activate_icon_geometry(
+            &mut runtime,
+            GeometryRuntimeIntent {
+                owner: String::from("fixture-owner"),
+                pair_id: String::from("chevron-left-to-chevron-right"),
+                target: GeometryEndpoint::To,
+                initial: false,
+            },
+        );
+        sample_icon_geometry(&mut runtime, &start.key, 0.2);
+        let first_capacity = runtime.frame.contours[0].points.capacity();
+        let first_ptr = runtime.frame.contours[0].points.as_ptr();
+        sample_icon_geometry(&mut runtime, &start.key, 0.8);
+        assert_eq!(runtime.frame.contours[0].points.capacity(), first_capacity);
+        assert_eq!(runtime.frame.contours[0].points.as_ptr(), first_ptr);
+    }
+
+    #[test]
+    fn second_owner_retargets_and_separate_runtimes_stay_independent() {
+        use poodle_headless::motion_policy::MotionPolicy;
+
+        let mut shared = create_icon_geometry_runtime(MotionPolicy::Full);
+        let first = activate_icon_geometry(
+            &mut shared,
+            GeometryRuntimeIntent {
+                owner: String::from("owner-a"),
+                pair_id: String::from("chevron-left-to-chevron-right"),
+                target: GeometryEndpoint::To,
+                initial: false,
+            },
+        );
+        let second = activate_icon_geometry(
+            &mut shared,
+            GeometryRuntimeIntent {
+                owner: String::from("owner-b"),
+                pair_id: String::from("circle-to-dot"),
+                target: GeometryEndpoint::To,
+                initial: false,
+            },
+        );
+        assert_eq!(live_geometry_clock_count(&shared), 1);
+        assert_eq!(shared.pair_id, Some("circle-to-dot"));
+        assert!(sample_icon_geometry(&mut shared, &first.key, 0.5).is_none());
+        let midpoint = sample_icon_geometry(&mut shared, &second.key, 0.5)
+            .expect("the active owner's sample")
+            .clone();
+        let stale = complete_icon_geometry(&mut shared, &first.key);
+        assert_eq!(stale.key, first.key);
+        assert_eq!(stale.pair_id, Some("circle-to-dot"));
+        assert!(stale.accepted && stale.live_clock);
+        assert!(!stale.schedule && !stale.paint_endpoint);
+        assert_eq!(current_icon_geometry_frame(&shared), Some(&midpoint));
+        assert_eq!(
+            icon_geometry_clock_timing(&shared, &second.key),
+            Some((0.5, ICON_GEOMETRY_DURATION_MS))
+        );
+        let completed = complete_icon_geometry(&mut shared, &second.key);
+        assert!(!completed.live_clock && completed.paint_endpoint);
+        assert_eq!(live_geometry_clock_count(&shared), 0);
+
+        let mut runtime_a = create_icon_geometry_runtime(MotionPolicy::Full);
+        let mut runtime_b = create_icon_geometry_runtime(MotionPolicy::Full);
+        let key_a = activate_icon_geometry(
+            &mut runtime_a,
+            GeometryRuntimeIntent {
+                owner: String::from("owner-a"),
+                pair_id: String::from("chevron-left-to-chevron-right"),
+                target: GeometryEndpoint::To,
+                initial: false,
+            },
+        )
+        .key;
+        let key_b = activate_icon_geometry(
+            &mut runtime_b,
+            GeometryRuntimeIntent {
+                owner: String::from("owner-b"),
+                pair_id: String::from("circle-to-dot"),
+                target: GeometryEndpoint::To,
+                initial: false,
+            },
+        )
+        .key;
+        sample_icon_geometry(&mut runtime_a, &key_a, 0.5);
+        let b_mid = sample_icon_geometry(&mut runtime_b, &key_b, 0.5)
+            .expect("b frame")
+            .contours[0]
+            .points
+            .clone();
+        sample_icon_geometry(&mut runtime_a, &key_a, 0.9);
+        let b_again = sample_icon_geometry(&mut runtime_b, &key_b, 0.5)
+            .expect("b frame")
+            .contours[0]
+            .points
+            .clone();
+        assert_eq!(b_mid, b_again);
     }
 }

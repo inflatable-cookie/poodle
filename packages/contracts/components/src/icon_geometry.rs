@@ -1,8 +1,6 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use poodle_headless::motion_policy::{motion_key, MotionInterruption, MotionPolicy, MotionRemnant};
-
 const GRID_SIZE: i64 = 24;
 const QUANTIZATION_SCALE: f64 = 10_000.0;
 const SAMPLE_COUNT: usize = 64;
@@ -12,16 +10,16 @@ const CIRCLE_SEGMENTS: usize = 32;
 const COST_EPSILON: f64 = 1e-12;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct GeometryPoint {
-    pub(crate) x: i64,
-    pub(crate) y: i64,
+pub struct GeometryPoint {
+    pub x: i64,
+    pub y: i64,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct GeometrySegment {
-    pub(crate) start: GeometryPoint,
-    pub(crate) end: GeometryPoint,
-    pub(crate) closing: bool,
+pub struct GeometrySegment {
+    pub start: GeometryPoint,
+    pub end: GeometryPoint,
+    pub closing: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -514,16 +512,14 @@ fn parse_point_list(value: &str) -> Result<Vec<FloatPoint>, GeometryError> {
         }
         values.push(parse_number_at(value, &mut index)?);
     }
-    if values.len() < 4 || values.len() % 2 != 0 {
+    let (points, remainder) = values.as_chunks::<2>();
+    if points.len() < 2 || !remainder.is_empty() {
         return Err(GeometryError::new(
             GeometryErrorCode::MalformedPath,
             "points must contain coordinate pairs",
         ));
     }
-    Ok(values
-        .chunks_exact(2)
-        .map(|pair| [pair[0], pair[1]])
-        .collect())
+    Ok(points.to_vec())
 }
 
 fn lower_node(
@@ -533,9 +529,12 @@ fn lower_node(
     match tag {
         "path" => {
             validate_attributes(tag, attrs, &["d"])?;
-            let value = attrs.get("d").ok_or_else(|| {
-                GeometryError::new(GeometryErrorCode::MalformedPath, "path has no d attribute")
-            })?;
+            let Some(value) = attrs.get("d").filter(|value| !value.is_empty()) else {
+                return Err(GeometryError::new(
+                    GeometryErrorCode::MalformedPath,
+                    "path has no d attribute",
+                ));
+            };
             parse_path(value)
         }
         "line" => {
@@ -1384,36 +1383,36 @@ pub(crate) enum GeneratedPairStatus {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct GeneratedGeometryContour {
-    pub(crate) closed: bool,
-    pub(crate) segments: &'static [GeometrySegment],
-    pub(crate) samples: &'static [GeometryPoint],
+pub struct GeneratedGeometryContour {
+    pub closed: bool,
+    pub segments: &'static [GeometrySegment],
+    pub samples: &'static [GeometryPoint],
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct GeneratedIconGeometry {
+pub struct GeneratedIconGeometry {
     pub(crate) element_types: &'static [&'static str],
-    pub(crate) contours: &'static [GeneratedGeometryContour],
+    pub contours: &'static [GeneratedGeometryContour],
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct GeneratedContourCorrespondence {
-    pub(crate) left_index: usize,
-    pub(crate) right_index: usize,
-    pub(crate) reversed: bool,
-    pub(crate) offset: usize,
+pub struct GeneratedContourCorrespondence {
+    pub left_index: usize,
+    pub right_index: usize,
+    pub reversed: bool,
+    pub offset: usize,
     pub(crate) cost_micros: i64,
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct GeneratedIconGeometryPlan {
+pub struct GeneratedIconGeometryPlan {
     pub(crate) cost_micros: i64,
-    pub(crate) contour_mappings: &'static [GeneratedContourCorrespondence],
+    pub contour_mappings: &'static [GeneratedContourCorrespondence],
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct GeneratedIconGeometryPair {
-    pub(crate) id: &'static str,
+pub struct GeneratedIconGeometryPair {
+    pub id: &'static str,
     pub(crate) authored_from: &'static str,
     pub(crate) authored_to: &'static str,
     pub(crate) canonical_from: &'static str,
@@ -1432,10 +1431,18 @@ pub(crate) struct GeneratedIconGeometryPair {
     pub(crate) diagnostic_code: Option<&'static str>,
     pub(crate) derived_digest: Option<&'static str>,
     pub(crate) payload_bytes: usize,
-    pub(crate) geometry_left: Option<&'static GeneratedIconGeometry>,
-    pub(crate) geometry_right: Option<&'static GeneratedIconGeometry>,
-    pub(crate) plan: Option<&'static GeneratedIconGeometryPlan>,
+    pub geometry_left: Option<&'static GeneratedIconGeometry>,
+    pub geometry_right: Option<&'static GeneratedIconGeometry>,
+    pub plan: Option<&'static GeneratedIconGeometryPlan>,
 }
 
 include!("icon_geometry.generated.rs");
-include!("icon_geometry_runtime.rs");
+/// Iterate the generated fixtures available to the private renderer.
+pub fn candidate_geometry_pairs() -> impl Iterator<Item = &'static GeneratedIconGeometryPair> {
+    ICON_GEOMETRY_REGISTRY
+        .iter()
+        .filter(|pair| pair.status == GeneratedPairStatus::Candidate)
+}
+
+#[cfg(test)]
+mod tests;

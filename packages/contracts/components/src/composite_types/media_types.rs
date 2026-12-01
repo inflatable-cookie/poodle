@@ -292,12 +292,6 @@ pub enum DiscoveryState {
     NoResults,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SplitOrientation {
-    Horizontal,
-    Vertical,
-}
-
 /// When a `SplitView` shows its collapse-toggle pill.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum SplitToggleVisibility {
@@ -308,14 +302,6 @@ pub enum SplitToggleVisibility {
     /// pane's expand toggle stays visible either way — hiding the only way
     /// back would strand the pane.
     Hover,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum DockEdge {
-    Left,
-    Right,
-    Top,
-    Bottom,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

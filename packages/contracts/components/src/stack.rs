@@ -1,4 +1,4 @@
-use crate::types::{Alignment, Dimension, Inset, Overflow, PaddingScale};
+use crate::types::{Alignment, Dimension, Inset, Overflow, SpaceScale};
 
 /// Stack layout direction.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Default)]
@@ -19,13 +19,13 @@ pub enum LayoutJustify {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StackSpec {
     pub direction: StackDirection,
-    pub gap: PaddingScale,
+    pub gap: SpaceScale,
     /// Cross-axis alignment. `None` resolves to a direction-aware default
     /// (`Column` → `Stretch`, `Row` → `Center`) per Svelte authority.
     pub align: Option<Alignment>,
     pub justify: Option<LayoutJustify>,
     pub wrap: bool,
-    pub padding: PaddingScale,
+    pub padding: SpaceScale,
     pub role: Option<String>,
     pub aria_label: Option<String>,
     /// The element's own box, as CSS length strings. Distinct from `gap` /
@@ -41,11 +41,11 @@ impl Default for StackSpec {
     fn default() -> Self {
         Self {
             direction: StackDirection::Column,
-            gap: PaddingScale::Md,
+            gap: SpaceScale::Md,
             align: None,
             justify: None,
             wrap: false,
-            padding: PaddingScale::None,
+            padding: SpaceScale::None,
             role: None,
             aria_label: None,
             width: None,
@@ -66,7 +66,7 @@ impl StackSpec {
         self.direction = direction;
         self
     }
-    pub fn with_gap(mut self, gap: PaddingScale) -> Self {
+    pub fn with_gap(mut self, gap: SpaceScale) -> Self {
         self.gap = gap;
         self
     }

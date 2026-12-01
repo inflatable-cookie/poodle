@@ -4,7 +4,7 @@ use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_node::Node;
 use poodle_specs::{
-    Alignment, EyebrowSpec, LayoutJustify, PaddingScale, StackDirection, StackSpec, SurfaceBorder,
+    Alignment, EyebrowSpec, LayoutJustify, SpaceScale, StackDirection, StackSpec, SurfaceBorder,
     SurfaceSpec, SurfaceTone,
 };
 
@@ -15,7 +15,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
         let spec = SurfaceSpec::new()
             .with_tone(SurfaceTone::Panel)
             .with_border(SurfaceBorder::Subtle)
-            .with_padding(PaddingScale::Sm);
+            .with_padding(SpaceScale::Sm);
         let mut content = Node::text(label);
         content.style.text_size = Some(14.0);
         content.style.descriptor.text_color = Some(text_secondary);
@@ -37,7 +37,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     theme,
                 ))
                 .child(
-                    Stack::from_spec(StackSpec::new().with_gap(PaddingScale::Md), theme)
+                    Stack::from_spec(StackSpec::new().with_gap(SpaceScale::Md), theme)
                         .with_child(surface_item("First item"))
                         .with_child(surface_item("Second item"))
                         .with_child(surface_item("Third item")),
@@ -56,7 +56,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 .child(
                     Stack::from_spec(
                         StackSpec::new()
-                            .with_gap(PaddingScale::Lg)
+                            .with_gap(SpaceScale::Lg)
                             .with_align(Alignment::Center),
                         theme,
                     )
@@ -78,7 +78,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     Stack::from_spec(
                         StackSpec::new()
                             .with_direction(StackDirection::Row)
-                            .with_gap(PaddingScale::Md),
+                            .with_gap(SpaceScale::Md),
                         theme,
                     )
                     .with_child(surface_item("Item A"))
@@ -100,7 +100,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     Stack::from_spec(
                         StackSpec::new()
                             .with_direction(StackDirection::Row)
-                            .with_gap(PaddingScale::Md)
+                            .with_gap(SpaceScale::Md)
                             .with_justify(LayoutJustify::SpaceBetween),
                         theme,
                     )
@@ -123,7 +123,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     let mut stack = Stack::from_spec(
                         StackSpec::new()
                             .with_direction(StackDirection::Row)
-                            .with_gap(PaddingScale::Sm)
+                            .with_gap(SpaceScale::Sm)
                             .with_wrap(true),
                         theme,
                     );

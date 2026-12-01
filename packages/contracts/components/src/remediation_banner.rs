@@ -1,7 +1,7 @@
-use crate::{StatusTone, ToneFill};
 use poodle_tokens::semantic;
 
-use crate::composite_types::{AnnouncementMode, RemediationAction};
+use crate::composite_types::RemediationAction;
+use crate::{AnnouncementMode, StatusTone, ToneFill};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RemediationBannerSpec {

@@ -52,14 +52,14 @@ pub fn bx(spec: &BoxSpec, ctx: &RenderContext<'_>, children: Vec<Node>) -> Node 
 mod tests {
     use super::*;
     use poodle_node::{LayoutOverflow, LayoutSizing};
-    use poodle_specs::{Overflow, PaddingScale};
+    use poodle_specs::{Overflow, SpaceScale};
 
     use crate::test_support::test_theme as theme;
 
     #[test]
     fn resolves_dimensions_padding_overflow_and_children() {
         let spec = BoxSpec::new()
-            .with_padding(PaddingScale::Md)
+            .with_padding(SpaceScale::Md)
             .with_width("12rem")
             .with_height("96px")
             .with_overflow(Overflow::Hidden);

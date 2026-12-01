@@ -34,7 +34,7 @@ use poodle_node::{
     NodeDropCommit, NodeKey, NodeRole,
 };
 use poodle_specs::{
-    ButtonVariant, CallOutSpec, CalloutAnnounceMode, CollapsibleSpec, ControlSize, EmptyStateSpec,
+    AnnouncementMode, ButtonVariant, CallOutSpec, CollapsibleSpec, ControlSize, EmptyStateSpec,
     EmptyStateVariant, IconButtonSpec, ModelCatalogueEditorSpec, PillAppearance, PillSpec,
     PillTone, SemanticControlSizeRole, StatusTone, MODEL_CATALOGUE_HIDDEN_SECTION_ID,
 };
@@ -385,7 +385,7 @@ fn state_region(
                 .with_tone(StatusTone::Danger)
                 .with_title(title)
                 .with_content(message)
-                .with_announce_mode(CalloutAnnounceMode::Assertive)
+                .with_announce_mode(AnnouncementMode::Assertive)
                 .with_size(effective_size)
                 .with_density(density),
             ctx,

@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use poodle_node::{LayoutDirection, LayoutSizing, Node, NodeRole};
 use poodle_specs::{
-    CallOutSpec, CalloutAnnounceMode, EmptyStateSpec, ListContainerSpec, ListContainerState,
+    AnnouncementMode, CallOutSpec, EmptyStateSpec, ListContainerSpec, ListContainerState,
     PageHeaderSpec, PaginationSpec, PaginationSummarySpec, StatusTone,
 };
 
@@ -190,7 +190,7 @@ pub fn list_container(
             let mut callout_spec = CallOutSpec::new()
                 .with_tone(StatusTone::Danger)
                 .with_title(title)
-                .with_announce_mode(CalloutAnnounceMode::Assertive);
+                .with_announce_mode(AnnouncementMode::Assertive);
             if let Some(ref msg) = spec.error_message {
                 callout_spec = callout_spec.with_content(msg.clone());
             }

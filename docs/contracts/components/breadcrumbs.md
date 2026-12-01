@@ -97,7 +97,7 @@ type BreadcrumbItem = BreadcrumbItemBase & (
 When `maxVisibleItems` is set and `items.length > maxVisibleItems`:
 - First item is always shown
 - Middle items collapse to a single ellipsis entry (`"..."`)
-- Last `maxVisibleItems - 1` items are shown
+- The last `maxVisibleItems - 1` items are shown for limits of two or more
 - The ellipsis entry has `value="__ellipsis__"` and is non-interactive
 
 ## 4. States

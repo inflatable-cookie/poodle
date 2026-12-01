@@ -6,15 +6,15 @@ use poodle_headless::selection::{
 use poodle_node::Node;
 use poodle_render::{data_table, DataTableHandlers, RenderContext};
 use poodle_specs::{
-    DataTableSpec, StatusTone, TableColumnSpec, TableFilter, TablePagination, TableRowSpec,
-    TableSortDirection,
+    DataTableSpec, SortDirection, StatusTone, TableColumnSpec, TableFilter, TablePagination,
+    TableRowSpec,
 };
 
 use crate::{column, control_density, control_size, readout, section, Sink, View};
 
 pub(crate) struct State {
     sort_column: String,
-    sort_direction: TableSortDirection,
+    sort_direction: SortDirection,
     selected: Vec<String>,
     last_action: Option<String>,
 }
@@ -23,7 +23,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             sort_column: "name".into(),
-            sort_direction: TableSortDirection::Asc,
+            sort_direction: SortDirection::Asc,
             selected: Vec::new(),
             last_action: None,
         }
@@ -39,10 +39,10 @@ pub(crate) fn reduce(mut state: State, event: Event) -> State {
     match event {
         Event::Sort(column) => {
             state.sort_direction =
-                if column == state.sort_column && state.sort_direction == TableSortDirection::Asc {
-                    TableSortDirection::Desc
+                if column == state.sort_column && state.sort_direction == SortDirection::Asc {
+                    SortDirection::Desc
                 } else {
-                    TableSortDirection::Asc
+                    SortDirection::Asc
                 };
             state.sort_column = column;
         }
@@ -109,8 +109,8 @@ fn sorted_rows(state: &State) -> Vec<TableRowSpec> {
     rows.sort_by(|left, right| {
         let order = left.cells[column].1.cmp(&right.cells[column].1);
         match state.sort_direction {
-            TableSortDirection::Asc => order,
-            TableSortDirection::Desc => order.reverse(),
+            SortDirection::Asc => order,
+            SortDirection::Desc => order.reverse(),
         }
     });
     rows

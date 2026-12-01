@@ -3,7 +3,7 @@ use gpui::*;
 use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_node::Node;
-use poodle_specs::{EyebrowSpec, GridSpec, PaddingScale, SurfaceBorder, SurfaceSpec, SurfaceTone};
+use poodle_specs::{EyebrowSpec, GridSpec, SpaceScale, SurfaceBorder, SurfaceSpec, SurfaceTone};
 
 pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
     let text_secondary = theme.resolve_color("color.text.secondary");
@@ -12,7 +12,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
         let spec = SurfaceSpec::new()
             .with_tone(SurfaceTone::Panel)
             .with_border(SurfaceBorder::Subtle)
-            .with_padding(PaddingScale::Md);
+            .with_padding(SpaceScale::Md);
         let mut content = Node::text(label);
         content.style.text_size = Some(14.0);
         content.style.descriptor.text_color = Some(text_secondary);
@@ -23,7 +23,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
         let spec = SurfaceSpec::new()
             .with_tone(SurfaceTone::Panel)
             .with_border(SurfaceBorder::Subtle)
-            .with_padding(PaddingScale::Sm);
+            .with_padding(SpaceScale::Sm);
         let mut content = Node::text(label);
         content.style.text_size = Some(14.0);
         content.style.descriptor.text_color = Some(text_secondary);
@@ -48,7 +48,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     Grid::from_spec(
                         GridSpec::new()
                             .with_columns("1fr 1fr 1fr")
-                            .with_gap(PaddingScale::Md),
+                            .with_gap(SpaceScale::Md),
                         theme,
                     )
                     .with_child(surface_md("Column 1"))
@@ -70,7 +70,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     Grid::from_spec(
                         GridSpec::new()
                             .with_columns("1fr 2fr")
-                            .with_gap(PaddingScale::Md),
+                            .with_gap(SpaceScale::Md),
                         theme,
                     )
                     .with_child(surface_md("Sidebar (1fr)"))
@@ -91,7 +91,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     Grid::from_spec(
                         GridSpec::new()
                             .with_columns("repeat(auto-fit, minmax(8rem, 1fr))")
-                            .with_gap(PaddingScale::Sm),
+                            .with_gap(SpaceScale::Sm),
                         theme,
                     )
                     .with_child(surface_sm("A"))

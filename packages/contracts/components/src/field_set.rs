@@ -1,16 +1,6 @@
 use poodle_tokens::semantic;
 
-/// Controls the gap between fields in the FieldSet grid.
-///
-/// Mirrors the Svelte `SpaceScale = "none" | "sm" | "md" | "lg"`.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum SpaceScale {
-    None,
-    Sm,
-    #[default]
-    Md,
-    Lg,
-}
+use crate::types::SpaceScale;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FieldSetSpec {
@@ -63,12 +53,7 @@ impl FieldSetSpec {
     /// `internal.ts`: sm→inline-sm, md→panel-y, lg→panel-x). Returns `None` for
     /// `SpaceScale::None`, which resolves to a `0` gap.
     pub fn gap_token(&self) -> Option<&'static str> {
-        match self.gap {
-            SpaceScale::None => None,
-            SpaceScale::Sm => Some(semantic::SPACE_INLINE_SM),
-            SpaceScale::Md => Some(semantic::SPACE_PANEL_Y),
-            SpaceScale::Lg => Some(semantic::SPACE_PANEL_X),
-        }
+        self.gap.space_scale_token()
     }
 
     /// Column-gap token, alias of [`Self::gap_token`] for builder clarity.

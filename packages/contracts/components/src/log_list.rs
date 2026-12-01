@@ -363,7 +363,7 @@ impl LogListSpec {
     /// filters and capped to the newest `max_entries` rows (matching Svelte's
     /// `.slice(-maxEntries)`). Contract §"filteredEntries".
     pub fn stream_entries(&self) -> Vec<&StreamLogEntry> {
-        let needle = self.filter_text.trim().to_lowercase();
+        let needle = self.filter_text.to_lowercase();
         let mut filtered: Vec<&StreamLogEntry> = self
             .entries
             .iter()
@@ -510,6 +510,30 @@ impl LogListSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stream_search_matches_literal_whitespace_before_capping() {
+        let spec = LogListSpec {
+            filter_text: " SHARED ".into(),
+            max_entries: 1,
+            ..LogListSpec::new().with_entries([
+                LogEntry::Stream(StreamLogEntry::new("1", LogLevel::Info, "old shared file")),
+                LogEntry::Stream(StreamLogEntry::new("2", LogLevel::Info, "new shared file")),
+                LogEntry::Stream(StreamLogEntry::new("3", LogLevel::Info, "shared")),
+            ])
+        };
+        assert_eq!(spec.stream_entries()[0].message, "new shared file");
+        assert_eq!(spec.stream_entries().len(), 1);
+        assert_eq!(
+            LogListSpec {
+                max_entries: 0,
+                ..spec
+            }
+            .stream_entries()
+            .len(),
+            2
+        );
+    }
 
     #[test]
     fn defaults_match_contract() {

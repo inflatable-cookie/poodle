@@ -203,7 +203,7 @@ mod tests {
         let spec = AppHeaderSpec::new();
         assert_eq!(spec.title, None);
         assert_eq!(spec.subtitle, None);
-        assert_eq!(spec.is_drag_region, false);
+        assert!(!spec.is_drag_region);
         assert_eq!(spec.aria_label, None);
         assert_eq!(spec.size, None);
         assert_eq!(spec.size_role, SemanticControlSizeRole::Control);

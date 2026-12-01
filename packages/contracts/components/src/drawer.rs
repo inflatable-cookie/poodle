@@ -1,6 +1,6 @@
 use poodle_tokens::semantic;
 
-use crate::types::{ControlDensity, ControlSize, DrawerEdge, SemanticControlSizeRole};
+use crate::types::{ControlDensity, ControlSize, Edge, SemanticControlSizeRole};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DrawerSpec {
@@ -8,7 +8,7 @@ pub struct DrawerSpec {
     pub default_open: bool,
     pub title: Option<String>,
     pub description: Option<String>,
-    pub edge: DrawerEdge,
+    pub edge: Edge,
     pub is_modal: bool,
     pub dismiss_on_escape: bool,
     pub dismiss_on_backdrop: bool,
@@ -35,7 +35,7 @@ impl Default for DrawerSpec {
             default_open: false,
             title: None,
             description: None,
-            edge: DrawerEdge::Right,
+            edge: Edge::Right,
             is_modal: true,
             dismiss_on_escape: true,
             dismiss_on_backdrop: true,
@@ -63,7 +63,7 @@ impl DrawerSpec {
         self
     }
 
-    pub fn with_edge(mut self, edge: DrawerEdge) -> Self {
+    pub fn with_edge(mut self, edge: Edge) -> Self {
         self.edge = edge;
         self
     }

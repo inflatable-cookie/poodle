@@ -90,7 +90,7 @@ pub mod icon;
 pub mod icon_button;
 #[cfg(feature = "icon-geometry-internal")]
 pub mod icon_geometry;
-#[cfg(not(feature = "icon-geometry-internal"))]
+#[cfg(all(test, not(feature = "icon-geometry-internal")))]
 pub(crate) mod icon_geometry;
 pub mod icon_provider;
 pub mod inline_list_section;

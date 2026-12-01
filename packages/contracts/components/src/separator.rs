@@ -1,10 +1,10 @@
 use poodle_tokens::semantic;
 
-use crate::types::{RuleTone, SeparatorOrientation};
+use crate::types::{Orientation, RuleTone};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SeparatorSpec {
-    pub orientation: SeparatorOrientation,
+    pub orientation: Orientation,
     pub decorative: bool,
     pub tone: RuleTone,
 }
@@ -12,7 +12,7 @@ pub struct SeparatorSpec {
 impl Default for SeparatorSpec {
     fn default() -> Self {
         Self {
-            orientation: SeparatorOrientation::Horizontal,
+            orientation: Orientation::Horizontal,
             decorative: true,
             tone: RuleTone::Subtle,
         }
@@ -24,7 +24,7 @@ impl SeparatorSpec {
         Self::default()
     }
 
-    pub fn with_orientation(mut self, orientation: SeparatorOrientation) -> Self {
+    pub fn with_orientation(mut self, orientation: Orientation) -> Self {
         self.orientation = orientation;
         self
     }

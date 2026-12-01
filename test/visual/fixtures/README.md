@@ -104,8 +104,7 @@ package surface, specimen, or token changed to make this file parse.
 
 Only the portable Button surface enters a fixture. HTML form-only props
 (`type`, `form`, `formaction`, …) are excluded because native renderers use a
-different model, and `ButtonVariant::Danger` — a Rust backward-compatibility
-arm — is excluded because the contract names three variants.
+different model.
 
 The file is test tooling. No published Poodle package imports it, and a test
 asserts that.

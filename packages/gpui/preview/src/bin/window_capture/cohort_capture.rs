@@ -31,13 +31,13 @@ use poodle_render::{
     ToastStackHandlers,
 };
 use poodle_specs::{
-    AgentChatInputSpec, AgentPlanSpec, AgentQuestionSpec, AgentTranscriptSpec, AppHeaderSpec,
-    ButtonSpec, ButtonVariant, CallOutSpec, CalloutAnnounceMode, ChoiceOption, CommandActionItem,
+    AgentChatInputSpec, AgentPlanSpec, AgentQuestionSpec, AgentTranscriptSpec, AnnouncementMode,
+    AppHeaderSpec, ButtonSpec, ButtonVariant, CallOutSpec, ChoiceOption, CommandActionItem,
     CommandPaletteSpec, ControlDensity, ControlSize, DialogSpec, EditableLabelActivation,
     EditableLabelSpec, IconButtonSpec, IconProviderSpec, IconSize, IconSpec, MenuEntry, MenuSpec,
     MessageCenterItem, MessageCenterSpec, ModelOption, ModelPickerSpec, ModelPickerVariant,
-    ModelSelection, Orientation, PaddingScale, PopoverInitialFocus, PopoverSpec, RadioGroupSpec,
-    SegmentedControlOption, SegmentedControlSpec, SelectMode, SelectSpec, SplitOrientation,
+    ModelSelection, Orientation, PopoverInitialFocus, PopoverSpec, RadioGroupSpec,
+    SegmentedControlOption, SegmentedControlSpec, SelectMode, SelectSpec, SpaceScale,
     SplitViewSpec, StatusIndicatorSpec, StatusTone, SurfaceBorder, SurfaceRole, SurfaceSpec,
     SurfaceTone, SwitchSpec, TabActivationMode, TabDefinition, TabsSpec, TextElement,
     TextInputSpec, TextSize, TextSpec, TextTone, TextWeight, Toast, ToastHostPlacement,
@@ -632,9 +632,9 @@ fn build_node(host: &Arc<CohortHost>) -> Node {
                 )
                 .with_padding(
                     match optional_string(props, "padding").as_deref().unwrap_or("md") {
-                        "sm" => PaddingScale::Sm,
-                        "md" => PaddingScale::Md,
-                        "lg" => PaddingScale::Lg,
+                        "sm" => SpaceScale::Sm,
+                        "md" => SpaceScale::Md,
+                        "lg" => SpaceScale::Lg,
                         other => panic!("unknown surface padding `{other}`"),
                     },
                 )
@@ -666,8 +666,8 @@ fn build_node(host: &Arc<CohortHost>) -> Node {
             let mut spec = SplitViewSpec::new(
                 "cohort",
                 match string(props, "orientation").as_str() {
-                    "horizontal" => SplitOrientation::Horizontal,
-                    "vertical" => SplitOrientation::Vertical,
+                    "horizontal" => Orientation::Horizontal,
+                    "vertical" => Orientation::Vertical,
                     other => panic!("unknown split orientation `{other}`"),
                 },
             )
@@ -1387,9 +1387,9 @@ fn build_callout(host: &Arc<CohortHost>, ctx: &RenderContext<'_>, state: &HostSt
     spec.title = optional_string(&host.scenario.props, "title");
     spec.content = optional_string(&host.scenario.props, "message");
     spec.announce_mode = match optional_string(&host.scenario.props, "announceMode").as_deref() {
-        None | Some("none") => CalloutAnnounceMode::None,
-        Some("polite") => CalloutAnnounceMode::Polite,
-        Some("assertive") => CalloutAnnounceMode::Assertive,
+        None | Some("none") => AnnouncementMode::None,
+        Some("polite") => AnnouncementMode::Polite,
+        Some("assertive") => AnnouncementMode::Assertive,
         Some(other) => panic!("unknown callout announce mode `{other}`"),
     };
     if let Some(value) = optional_string(&host.scenario.props, "dismissLabel") {
