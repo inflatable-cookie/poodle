@@ -62722,7 +62722,9 @@ fn first_mounted_parity_envelope_editor() {
     {
         let theme_provider = theme();
         let ctx = RenderContext::new(&theme_provider);
-        let live = Arc::new(Mutex::new(EnvelopeLive::new(seed_points())));
+        let live = Arc::new(Mutex::new(
+            EnvelopeLive::new(seed_points()).expect("valid seed envelope"),
+        ));
         let changes = Arc::new(Mutex::new(Vec::new()));
         let commits = Arc::new(Mutex::new(Vec::new()));
         let (begin, _) = counting_handler();
@@ -62816,7 +62818,9 @@ fn first_mounted_parity_envelope_editor() {
 
     run_headless(|cx| {
         let id = "envelope-main";
-        let live = Arc::new(Mutex::new(EnvelopeLive::new(seed_points())));
+        let live = Arc::new(Mutex::new(
+            EnvelopeLive::new(seed_points()).expect("valid seed envelope"),
+        ));
         live.lock().expect("envelope machine").aria_label = "Amp envelope".into();
         let changes: Arc<Mutex<Vec<Vec<EnvelopePoint>>>> = Arc::new(Mutex::new(Vec::new()));
         let commits: Arc<Mutex<Vec<Vec<EnvelopePoint>>>> = Arc::new(Mutex::new(Vec::new()));
@@ -62988,7 +62992,9 @@ fn first_mounted_parity_envelope_editor() {
     // point, and a disabled editor answers neither pointer nor keyboard.
     run_headless(|cx| {
         let id = "envelope-snap";
-        let live = Arc::new(Mutex::new(EnvelopeLive::new(seed_points())));
+        let live = Arc::new(Mutex::new(
+            EnvelopeLive::new(seed_points()).expect("valid seed envelope"),
+        ));
         let changes: Arc<Mutex<Vec<Vec<EnvelopePoint>>>> = Arc::new(Mutex::new(Vec::new()));
         let commits: Arc<Mutex<Vec<Vec<EnvelopePoint>>>> = Arc::new(Mutex::new(Vec::new()));
         let (begin, _) = counting_handler();
@@ -63055,7 +63061,9 @@ fn first_mounted_parity_envelope_editor() {
 
     run_headless(|cx| {
         let id = "envelope-disabled";
-        let live = Arc::new(Mutex::new(EnvelopeLive::new(seed_points())));
+        let live = Arc::new(Mutex::new(
+            EnvelopeLive::new(seed_points()).expect("valid seed envelope"),
+        ));
         live.lock().expect("envelope machine").disabled = true;
         let changes: Arc<Mutex<Vec<Vec<EnvelopePoint>>>> = Arc::new(Mutex::new(Vec::new()));
         let commits: Arc<Mutex<Vec<Vec<EnvelopePoint>>>> = Arc::new(Mutex::new(Vec::new()));

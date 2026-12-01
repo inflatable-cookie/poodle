@@ -16,9 +16,9 @@ use poodle_headless::audio::{
     move_envelope_point, normalize_envelope_points, remove_envelope_point, switch_visual_state,
     xy_pad_transition, AudioPoint, AudioRect, AudioSwitchContext, AudioSwitchEffect,
     AudioSwitchEvent, AudioValueContext, AudioValueEffect, AudioValueEvent, DragNumberContext,
-    EnvelopePoint, FaderContext, FaderOrientation, KeyboardContext, KeyboardEffect, KnobContext,
-    KnobDragMode, ModMatrixCell, ModMatrixContext, ValueBound, WaveformContext, WaveformSelection,
-    XYPadAxis, XYPadContext, XYPadEffect, XYPadEvent,
+    EnvelopePoint, EnvelopePointError, FaderContext, FaderOrientation, KeyboardContext,
+    KeyboardEffect, KnobContext, KnobDragMode, ModMatrixCell, ModMatrixContext, ValueBound,
+    WaveformContext, WaveformSelection, XYPadAxis, XYPadContext, XYPadEffect, XYPadEvent,
 };
 use poodle_node::{
     ContinuousValuePhase, FocusRing, Node, NodeContinuousValueEvent, NodeKey, NodeModifiers,
@@ -2394,16 +2394,18 @@ pub struct EnvelopeLive {
 }
 
 impl EnvelopeLive {
-    pub fn new(points: Vec<EnvelopePoint>) -> Self {
-        Self {
-            points: normalize_envelope_points(&points),
+    /// # Errors
+    /// Returns an error if any point id is empty or appears more than once.
+    pub fn new(points: Vec<EnvelopePoint>) -> Result<Self, EnvelopePointError> {
+        Ok(Self {
+            points: normalize_envelope_points(&points)?,
             selected: None,
             dragging: None,
             step: 0.01,
             curve_step: 0.1,
             disabled: false,
             aria_label: "Envelope".into(),
-        }
+        })
     }
 }
 
@@ -2634,7 +2636,10 @@ fn bind_envelope_drag(
                             .as_ref()
                             .map(|snap| snap(x, y))
                             .unwrap_or((x, y));
-                        runtime.points = move_envelope_point(&runtime.points, &id, x, y);
+                        let Ok(points) = move_envelope_point(&runtime.points, &id, x, y) else {
+                            return;
+                        };
+                        runtime.points = points;
                         drop(runtime);
                         envelope_emit_change(&live, &handlers);
                     }
@@ -2672,7 +2677,7 @@ fn bind_envelope_handle_keys(
         runtime.selected = Some(point_id.clone());
         if key == NodeKey::Delete {
             if let Some(selected) = runtime.selected.clone() {
-                runtime.points = remove_envelope_point(&runtime.points, &selected);
+                runtime.points = remove_envelope_point(&runtime.points, &selected).ok()?;
                 runtime.selected = None;
                 runtime.dragging = None;
                 drop(runtime);
@@ -2703,7 +2708,7 @@ fn bind_envelope_handle_keys(
         } else {
             (current.x + delta, current.y)
         };
-        runtime.points = move_envelope_point(&runtime.points, &selected, x, y);
+        runtime.points = move_envelope_point(&runtime.points, &selected, x, y).ok()?;
         drop(runtime);
         envelope_emit_change(&live, &handlers);
         envelope_emit_commit(&live, &handlers);

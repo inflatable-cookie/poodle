@@ -191,6 +191,8 @@ and provide the inverse mapping.
 - `logarithmic`: logarithmic interpolation; requires `0 < min < max`.
 - `exponential`: normalized position raised to a positive exponent.
 - `stepped`: an inner continuous law followed by plain-value step snapping.
+  Snap results are rounded to the greater decimal precision of the minimum
+  and the step.
 - `bipolar-center`: two linear half-ranges meeting at `valueNorm = 0.5`; the
   center must lie strictly between the bounds.
 
@@ -198,6 +200,11 @@ Invalid logarithmic, exponential, or bipolar definitions throw `RangeError`.
 Degenerate bounds normalize to zero. All output is clamped to its declared
 range. Fine adjustment uses one tenth of the configured keyboard or drag
 increment.
+
+Type-in accepts a finite numeric prefix with or without a unit separator.
+Millisecond fields accept `s` as the seconds suffix, so `1.5s` and `1.5 s`
+both commit 1500 milliseconds. Note fields accept MIDI numbers or note names
+with an octave.
 
 ## Gesture Contract
 
@@ -394,6 +401,10 @@ cell's step. Adapters expose row and column headers plus each cell's enabled
 state, formatted amount, and range through platform grid semantics. Renderers
 receive normalized value, zero anchor, and fill geometry in the flattened
 VisualState; they never infer polarity or range.
+
+If a caller mutates a Rust cell to invalid bounds or a law incompatible with
+those bounds, amount edits preserve the current value and VisualState reports
+zero fill geometry until the parameters are valid again.
 
 ## Runtime Parity And Appearance
 

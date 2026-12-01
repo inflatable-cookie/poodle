@@ -373,7 +373,7 @@ disclosure toggle because the focus is the row, not an index.
 | `DISCLOSE` | `entryId` | fork disclosure affordance (toggles open/closed) |
 | `CONTINUATIONS_LOADED` | `entryId`, `continuations` | adapter (host callback result) |
 | `PICK_CONTINUATION` | `entryId` (the fork's first entry) | picker selection |
-| `CONFIRM` | — | picker confirm |
+| `CONFIRM` | `anchorEntryId` | Checkout in the named picker's actions menu |
 | `RUN_LOADED` | `fromEntryId`, `pages` | adapter (host callback result) |
 | `RENAME` | `branchId`, `name` | rename input commit |
 | `SHOW_REJECTION` | `code: "AlreadyAtTarget" \| "UnknownEntry" \| "StaleHistory" \| "ProtectedEntry" \| "DeletionUnavailable"` | adapter (rejection prop change) |
@@ -395,8 +395,8 @@ identity.
 | open | `ACTIVATE_ROW` | row exists | open | entry row → `emitNavigateEntry(branchId, entryId)` for the clicked row's own branch and entry; picker / not-yet-loaded row → focus syncs, no effect |
 | open | `DISCLOSE` | entry visible with `forkCount >= 1` | open | closed fork at the entry opens: add its level, `loadContinuations(entryId)`; open fork closes: drop its subtree (R5), clamp focus |
 | open | `CONTINUATIONS_LOADED` | entry open | open | store continuations; a single fork (`forkCount === 1`) auto-chooses it and emits `loadContinuationRun(fromEntryId)`; more than one fork selects the current one — `preferred`, else first in supplied order (R3) — and emits `loadContinuationRun` for it |
-| open | `PICK_CONTINUATION` | fork offered by a picker | open | set the tentative pick (one at a time); when the loaded run belongs to another fork, drop it and emit `loadContinuationRun(fromEntryId)` — the pick previews (R2) and emits no host operation |
-| open | `CONFIRM` | displayed fork set (pick, else the auto-chosen single fork — it counts as picked, R1) | open | `checkoutContinuation(entryId)` — the picker's commit (R2): the selected fork becomes primary. Poodle does not build the new root: it clears the disclosure state for the anchor and renders whatever root pages the host supplies afterwards |
+| open | `PICK_CONTINUATION` | fork offered by a picker | open | set the tentative pick; when the loaded run belongs to another fork, drop it and emit `loadContinuationRun(fromEntryId)` to preview the new run (R2) |
+| open | `CONFIRM` | the named open level shows a fork (pick, else the auto-chosen single fork) | open | emit `checkoutContinuation(entryId)` for that fork and clear that anchor's disclosure. The host supplies the new root pages |
 | open | `RUN_LOADED` | level's displayed fork (pick, else chosen) is `fromEntryId` | open | append run pages (fetch order); the run renders through the same join |
 | any | `RENAME` | — | stay | `emitRenameBranch(branchId, name)` |
 | any | `SHOW_REJECTION` | mapped message differs from displayed | stay | set `rejection` |
@@ -412,6 +412,12 @@ to the toggled anchor's entry row, else the first row. `emitNavigateEntry`
 always reports the entry actually clicked — the clicked row carries its own
 `branchId` and `entry`, so an ancestor or another branch's divergence entry
 can never be reported.
+
+An explicit pick or the initial selection of a multi-fork picker preserves
+the selections at its ancestors so a nested picker stays visible. Other
+tentative picks are cleared with their run pages and nested disclosures.
+Auto-chosen single forks remain selected. Changing the fork shown by a
+picker drops the previous run and its nested disclosures.
 
 Every open-state transition except `CLOSE` and a closing `TOGGLE` reconciles
 stale levels first (R2 — see above): the stale level's

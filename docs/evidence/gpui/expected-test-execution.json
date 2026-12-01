@@ -753,7 +753,11 @@
     },
     "first_mounted_parity_envelope_editor": {
       "outcome": "passed",
-      "body_sha256": "8bccc1db7cc4bc5562cfa7e750a651ef35fb0443ca90b32d90f42f250d8fa34e"
+      "body_sha256": "cb8097b4647ee5a3ee39af5bb19b09371578d8250f5b7f688d0f271ad86cb5ac",
+      "run_id": "task-t-c75c58123db443e187cd71e13853c8af-run-3",
+      "command": "effigy regressions:native first_mounted_parity_envelope_editor -- --exact",
+      "source_commit": "fcb07e7f4d9b71c18c736475a93738d794256cf7",
+      "lockfile_sha256": "aca9301c6064f7d9a64ef82e179dcc12e3366bd828d2d3de60982e89b6070f80"
     },
     "first_mounted_parity_waveform_display": {
       "outcome": "passed",
