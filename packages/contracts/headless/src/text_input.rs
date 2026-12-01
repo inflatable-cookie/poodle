@@ -930,7 +930,7 @@ pub fn code_slot_selection(index: usize, value_len: usize) -> (usize, usize) {
 pub fn code_group_end_indices(length: usize, groups: &[usize]) -> Vec<usize> {
     if length == 0
         || groups.len() < 2
-        || groups.iter().any(|group| *group == 0)
+        || groups.contains(&0)
         || groups.iter().sum::<usize>() != length
     {
         return Vec::new();

@@ -394,8 +394,6 @@ pub const LICENCE_KEY_TOO_SHORT_MESSAGE: &str = "This key is too short.";
 pub const LICENCE_KEY_UNREADABLE_MESSAGE: &str = "This key could not be read.";
 pub const LICENCE_FILE_REQUIRED_MESSAGE: &str = "Choose a licence file to continue.";
 pub const LICENCE_FILE_UNREADABLE_MESSAGE: &str = "That file could not be read.";
-/// Generic by design: a failed account flow never leaks token material.
-pub const LICENCE_ACCOUNT_FAILED_MESSAGE: &str = "Account activation could not be completed.";
 
 /// Local copy for a rejected key. `tooShort` is checked before the typo
 /// predicate, exactly as on the web — the two messages stay distinct.
@@ -533,15 +531,6 @@ pub struct LicenceSeatRow {
     pub release_name: String,
     /// Confirmation body — the same honest name the row shows.
     pub confirm_body: String,
-}
-
-/// Seats other than this machine — the only rows that can be released.
-pub fn licence_other_seats(seats: &[LicenceSeat]) -> Vec<LicenceSeat> {
-    seats
-        .iter()
-        .filter(|seat| !seat.this_machine)
-        .cloned()
-        .collect()
 }
 
 /// One row per seat. Several unnamed rows look alike, and they stay that

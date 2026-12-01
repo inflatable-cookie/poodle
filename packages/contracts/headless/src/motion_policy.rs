@@ -57,20 +57,12 @@ pub enum GpuiApproximation {
     StaticEndpoint,
 }
 
-pub const MOTION_DURATION_FAST_MS: u32 = 120;
 pub const MOTION_DURATION_STANDARD_MS: u32 = 180;
-pub const MOTION_DURATION_SLOW_MS: u32 = 260;
-pub const MOTION_DURATION_SKELETON_PULSE_MS: u32 = 1600;
 
 pub const MOTION_ROLE_DISCLOSURE_HEIGHT: &str = "disclosure-height";
 pub const MOTION_ROLE_DISCLOSURE_INDICATOR: &str = "disclosure-indicator";
 pub const MOTION_ROLE_TOAST_ENTER: &str = "toast-enter";
 pub const MOTION_ROLE_TOAST_EXIT: &str = "toast-exit";
-pub const MOTION_ROLE_TABS_UNDERLINE: &str = "tabs-underline";
-pub const MOTION_ROLE_DISCRETE_STATE: &str = "discrete-state";
-pub const MOTION_ROLE_LOADING_LOOP: &str = "loading-loop";
-
-pub const MOTION_POLICY_DATA_ATTR: &str = "data-poodle-motion-policy";
 
 pub fn resolve_motion_preference(preference: Option<MotionPolicy>) -> MotionPolicy {
     preference.unwrap_or(MotionPolicy::Full)
@@ -86,13 +78,6 @@ pub fn restrict_motion_policy(
 
 pub fn motion_key(owner: &str, role: &str, channel: &str) -> String {
     format!("{owner}\u{1f}{role}\u{1f}{channel}")
-}
-
-pub fn role_allows_reduced_opacity(role: &str) -> bool {
-    matches!(
-        role,
-        MOTION_ROLE_TOAST_ENTER | MOTION_ROLE_TOAST_EXIT | MOTION_ROLE_DISCRETE_STATE
-    )
 }
 
 pub fn is_layout_motion_property(property: MotionProperty) -> bool {

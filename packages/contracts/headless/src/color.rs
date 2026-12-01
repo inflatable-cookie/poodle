@@ -238,20 +238,8 @@ pub fn hsv_to_hex(h: f64, s: f64, v: f64, alpha: Option<f64>) -> String {
     rgb_to_hex(hsv_to_rgb(h, s, v), alpha)
 }
 
-pub fn hex_to_hsl(hex: &str) -> Option<Hsl> {
-    hex_to_rgb(hex).map(|(rgb, _)| rgb_to_hsl(rgb))
-}
-
-pub fn hsl_to_hex(h: f64, s: f64, l: f64, alpha: Option<f64>) -> String {
-    rgb_to_hex(hsl_to_rgb(h, s, l), alpha)
-}
-
 pub fn hsv_to_hsl(h: f64, s: f64, v: f64) -> Hsl {
     rgb_to_hsl(hsv_to_rgb(h, s, v))
-}
-
-pub fn hsl_to_hsv(h: f64, s: f64, l: f64) -> Hsv {
-    rgb_to_hsv(hsl_to_rgb(h, s, l))
 }
 
 // ── Neutral contrast axis (mirrors the CSS emitted by build-tokens.ts) ──

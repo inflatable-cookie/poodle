@@ -6,7 +6,7 @@
 //! focus, caret, DOM/native events, async validation, and callback
 //! execution.
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct NumberInputContext {
     pub committed: Option<f64>,
     pub default_value: Option<f64>,
@@ -552,7 +552,7 @@ fn mul_pow10_digits(digits: &str, exp: u32) -> String {
         return strip_leading_zeros(digits);
     }
     let mut out = strip_leading_zeros(digits);
-    out.extend(std::iter::repeat('0').take(exp as usize));
+    out.extend(std::iter::repeat_n('0', exp as usize));
     out
 }
 
@@ -1157,22 +1157,6 @@ pub fn number_input_invalid(context: &NumberInputContext) -> bool {
     }
 
     valid_draft_value(context, draft).is_none()
-}
-
-impl Default for NumberInputContext {
-    fn default() -> Self {
-        Self {
-            committed: None,
-            default_value: None,
-            draft: None,
-            min: None,
-            max: None,
-            step: None,
-            precision: None,
-            disabled: false,
-            read_only: false,
-        }
-    }
 }
 
 pub fn number_input_context() -> NumberInputContext {

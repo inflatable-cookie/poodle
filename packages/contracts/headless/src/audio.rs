@@ -1,22 +1,22 @@
 //! Audio-control laws, formatting, feed integration, and serializable visual
 //! state. Mirrors `packages/core/src/audio` without a framework or renderer.
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum ContinuousAudioValueLaw {
+    #[default]
     Linear,
     Logarithmic,
-    Exponential { exponent: f64 },
-    BipolarCenter { center: f64 },
+    Exponential {
+        exponent: f64,
+    },
+    BipolarCenter {
+        center: f64,
+    },
 }
 
-impl Default for ContinuousAudioValueLaw {
-    fn default() -> Self {
-        Self::Linear
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum AudioValueLaw {
+    #[default]
     Linear,
     Logarithmic,
     Exponential {
@@ -29,12 +29,6 @@ pub enum AudioValueLaw {
         step: f64,
         law: ContinuousAudioValueLaw,
     },
-}
-
-impl Default for AudioValueLaw {
-    fn default() -> Self {
-        Self::Linear
-    }
 }
 
 pub fn clamp_value(value: f64, min: f64, max: f64) -> f64 {
@@ -3321,7 +3315,7 @@ mod tests {
             vec![header],
             vec![first, last.clone()],
         );
-        assert_eq!(context.cells, [last.clone()]);
+        assert_eq!(context.cells, std::slice::from_ref(&last));
         context.focus_row = Some(usize::MAX);
         context.focus_column = Some(0);
         context = context.toggle().nudge(1.0, false).set_normalized(0.0);

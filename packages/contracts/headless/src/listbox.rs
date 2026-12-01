@@ -404,7 +404,7 @@ fn focus_typeahead(context: &ListboxContext, character: &str, now: u64) -> Listb
 
     let mut result = focus_result(&typed, &item.value, Some(item.value.clone()));
     if context.selection_mode == ListboxSelectionMode::Single {
-        let mut selected = with_selection(&result.context, &[item.value.clone()]);
+        let mut selected = with_selection(&result.context, std::slice::from_ref(&item.value));
         selected.effects.splice(0..0, result.effects);
         result = selected;
     }
@@ -514,7 +514,7 @@ pub fn listbox_transition(context: &ListboxContext, event: ListboxEvent) -> List
                         anchor_value: Some(value.clone()),
                         ..context.clone()
                     },
-                    &[value.clone()],
+                    std::slice::from_ref(&value),
                 );
                 result.effects.insert(
                     0,

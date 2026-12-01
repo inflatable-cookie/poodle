@@ -36,28 +36,6 @@ pub enum HistoryEntryPosition {
     Future,
 }
 
-impl HistoryEntryPosition {
-    /// The portable spelling, which is also what the renderer projects and
-    /// the conformance corpus asserts. An unknown value is `Past` rather than
-    /// a panic: the record shape is a structural mirror of an authority Poodle
-    /// does not own, and a history that renders is better than one that dies.
-    pub fn from_portable(value: &str) -> Self {
-        match value {
-            "current" => Self::Current,
-            "future" => Self::Future,
-            _ => Self::Past,
-        }
-    }
-
-    pub fn as_portable(self) -> &'static str {
-        match self {
-            Self::Past => "past",
-            Self::Current => "current",
-            Self::Future => "future",
-        }
-    }
-}
-
 /// One history entry — a structural mirror of the authority's entry record.
 /// Poodle imports no authority type and no manifest gains one; the dependency
 /// runs the other way.
@@ -93,16 +71,6 @@ impl HistoryEntry {
 
     pub fn with_position(mut self, position: HistoryEntryPosition) -> Self {
         self.position = position;
-        self
-    }
-
-    pub fn with_checkpoint(mut self, is_checkpoint: bool) -> Self {
-        self.is_checkpoint = is_checkpoint;
-        self
-    }
-
-    pub fn with_group_id(mut self, group_id: impl Into<String>) -> Self {
-        self.group_id = Some(group_id.into());
         self
     }
 
@@ -151,21 +119,6 @@ impl HistoryPathPage {
 
     pub fn with_offset(mut self, offset: usize) -> Self {
         self.offset = offset;
-        self
-    }
-
-    pub fn with_preceding_continuation_count(mut self, count: usize) -> Self {
-        self.preceding_continuation_count = count;
-        self
-    }
-
-    pub fn with_truncated_before(mut self, is_truncated_before: bool) -> Self {
-        self.is_truncated_before = is_truncated_before;
-        self
-    }
-
-    pub fn with_truncated_after(mut self, is_truncated_after: bool) -> Self {
-        self.is_truncated_after = is_truncated_after;
         self
     }
 }
@@ -369,16 +322,6 @@ pub fn history_center_fork_count(continuation_count: usize) -> usize {
     continuation_count.saturating_sub(1)
 }
 
-/// Join path pages — the root or a run — into display order, oldest first.
-///
-/// Pages arrive newest-first in fetch order, so the later-fetched (older) page
-/// renders before the first page. This is the only reversal and every level
-/// reverses through it. Overlapping page seams dedupe by entry id; entries are
-/// immutable graph nodes, so an id names exactly one entry.
-pub fn history_center_join_pages(pages: &[HistoryPathPage]) -> Vec<HistoryEntry> {
-    joined_page_entries(pages).into_iter().cloned().collect()
-}
-
 fn joined_page_entries(pages: &[HistoryPathPage]) -> Vec<&HistoryEntry> {
     let mut newest_first = Vec::new();
     let mut seen = HashSet::new();
@@ -452,7 +395,10 @@ pub fn history_center_visible_rows(
     rows
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "recursive run traversal passes narrow borrowed context without a helper frame struct"
+)]
 fn push_run(
     rows: &mut Vec<HistoryCenterRow>,
     entries: &[&HistoryEntry],
@@ -1347,19 +1293,6 @@ fn close_result(context: HistoryCenterContext) -> HistoryCenterResult {
         },
         effects: vec![HistoryCenterEffect::EmitOpenChange { open: false }],
     }
-}
-
-/// Map a row-list keydown to a machine event. `None` for keys the machine does
-/// not own, which the adapter then lets propagate.
-pub fn history_center_keydown_event(key: &str) -> Option<HistoryCenterEvent> {
-    Some(match key {
-        "ArrowDown" => HistoryCenterEvent::FocusMove(HistoryCenterFocusDirection::Next),
-        "ArrowUp" => HistoryCenterEvent::FocusMove(HistoryCenterFocusDirection::Prev),
-        "Home" => HistoryCenterEvent::FocusMove(HistoryCenterFocusDirection::First),
-        "End" => HistoryCenterEvent::FocusMove(HistoryCenterFocusDirection::Last),
-        "Enter" | " " => HistoryCenterEvent::ActivateRow(None),
-        _ => return None,
-    })
 }
 
 #[cfg(test)]

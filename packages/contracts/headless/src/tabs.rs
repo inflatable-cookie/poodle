@@ -75,17 +75,6 @@ fn disabled_flags(items: &[TabsItem]) -> Vec<bool> {
     items.iter().map(|item| item.disabled).collect()
 }
 
-/// Selected value with the contract fallback: first enabled item.
-pub fn resolve_tabs_value(items: &[TabsItem], value: Option<&str>) -> Option<String> {
-    if let Some(value) = value {
-        if items.iter().any(|item| item.value == value) {
-            return Some(value.to_string());
-        }
-    }
-
-    crate::nav::first_enabled_index(&disabled_flags(items)).map(|index| items[index].value.clone())
-}
-
 pub fn apply_reorder(
     items: &[TabsItem],
     from_index: usize,
