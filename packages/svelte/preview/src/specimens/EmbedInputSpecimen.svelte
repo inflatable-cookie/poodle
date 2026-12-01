@@ -152,7 +152,7 @@
   .poodle-providers code {
     padding: 0.0625rem 0.25rem;
     border-radius: 0.1875rem;
-    background: var(--poodle-color-background-panel, #1a1a1a);
+    background: var(--poodle-color-background-panel);
     font-family: var(--poodle-typography-mono-family, monospace);
     font-size: 0.6875rem;
   }
@@ -162,14 +162,14 @@
   }
 
   .poodle-providers__error {
-    color: var(--poodle-color-text-danger, #ef4444);
+    color: var(--poodle-color-status-danger);
   }
 
   .poodle-parsed {
     margin: 0;
     padding: 0.5rem 0.75rem;
     border-radius: 0.375rem;
-    background: var(--poodle-color-background-panel, #1a1a1a);
+    background: var(--poodle-color-background-panel);
     font-family: var(--poodle-typography-mono-family, monospace);
     font-size: 0.75rem;
     white-space: pre-wrap;

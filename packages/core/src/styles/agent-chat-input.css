@@ -204,6 +204,7 @@
     border: 0;
     border-radius: 999px;
     background: var(--poodle-color-accent-base);
+    box-shadow: inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge);
     color: var(--poodle-color-accent-on);
     cursor: pointer;
     transition:
@@ -212,7 +213,11 @@
   }
 
   .poodle-agent-chat-input__action:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--poodle-color-accent-base) 88%, white);
+    background: var(--poodle-color-accent-hover);
+  }
+
+  .poodle-agent-chat-input__action:active:not(:disabled) {
+    background: var(--poodle-color-accent-active);
   }
 
   .poodle-agent-chat-input__action:focus-visible {
@@ -226,11 +231,16 @@
 
   .poodle-agent-chat-input__action[data-state="stop"] {
     background: var(--poodle-color-status-dangerSolid);
+    box-shadow: inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-status-dangerEdge);
     color: var(--poodle-color-status-dangerOn);
   }
 
   .poodle-agent-chat-input__action[data-state="stop"]:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--poodle-color-status-dangerSolid) 88%, white);
+    background: var(--poodle-color-status-dangerSolidHover);
+  }
+
+  .poodle-agent-chat-input__action[data-state="stop"]:active:not(:disabled) {
+    background: var(--poodle-color-status-dangerSolidActive);
   }
 
   /* ── Footer bar ──────────────────────────────────────────────────────── */

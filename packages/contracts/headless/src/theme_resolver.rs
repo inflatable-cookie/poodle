@@ -4,16 +4,16 @@ mod color;
 use std::collections::BTreeMap;
 
 use self::color::{
-    alpha, fit_accent_fill, fit_away, flare, flare_distance, flare_to_luminance, hex, lch,
+    accent_fill, alpha, fill_states, fit_away, flare, flare_distance, flare_to_luminance, hex, lch,
     lch_to_linear, linear_luminance, lowest_in, over, polar, rgb, to_lab, to_lch, vector, BLACK,
-    FILL_REACH, WHITE,
+    WHITE,
 };
 use crate::color::{hex_to_rgb, is_valid_hex};
 
 /// sRGB channels followed by alpha, each stored as an 8-bit value.
 pub type ThemeColor = [u8; 4];
 
-/// The 44 renderer-neutral role paths shared with poodle-core.
+/// The 54 renderer-neutral role paths shared with poodle-core.
 pub type ThemeRoles = BTreeMap<&'static str, ThemeColor>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -146,6 +146,39 @@ const DARK: SchemeSpec = SchemeSpec {
     scrim: 0.55,
     shadow: 0.45,
 };
+
+// Operator ruling 2026-11-30, chosen by eye: the solid status fills are fixed
+// per scheme, with white labels, whatever the theme's tint and accent.
+const LIGHT_SOLIDS: [ThemeColor; 3] = [
+    [0x1f, 0xa7, 0x4b, 255],
+    [0xfc, 0xae, 0x00, 255],
+    [0xe3, 0x00, 0x0a, 255],
+];
+const DARK_SOLIDS: [ThemeColor; 3] = [
+    [0x15, 0xa2, 0x46, 255],
+    [0xf1, 0xa7, 0x00, 255],
+    [0xe5, 0x00, 0x0a, 255],
+];
+const SOLID_ROLES: [[&str; 4]; 3] = [
+    [
+        "status.success.solid",
+        "status.success.solid-hover",
+        "status.success.solid-active",
+        "status.success.on",
+    ],
+    [
+        "status.warning.solid",
+        "status.warning.solid-hover",
+        "status.warning.solid-active",
+        "status.warning.on",
+    ],
+    [
+        "status.danger.solid",
+        "status.danger.solid-hover",
+        "status.danger.solid-active",
+        "status.danger.on",
+    ],
+];
 
 const STEP: f64 = 0.024;
 const TOP_CHROMA: f64 = 0.105;
@@ -452,29 +485,11 @@ pub fn resolve_theme(input: ThemeSettings<'_>) -> ResolvedTheme {
             .push(adjustment("accent.text", picked, accent_text.color, None));
     }
 
-    let fill = fit_accent_fill(picked);
-    if accent.is_some() && fill.moved {
-        let ink_direction = if fill.on[0] < 128 {
-            "lighter, so dark text"
-        } else {
-            "darker, so white text"
-        };
-        let aim = if fill.strong {
-            " reaches 7:1"
-        } else {
-            " gets as close to 7:1 as allowed"
-        };
-        report.adjusted.push(adjustment(
-            "accent.fill",
-            picked,
-            fill.fill,
-            Some(format!("{ink_direction}{aim}")),
-        ));
-    }
-    if !fill.strong {
+    let fill = accent_fill(picked, scheme == ThemeScheme::Light);
+    if fill.on_contrast < 4.5 {
         report.notes.push(format!(
-            "Text on the accent fill reaches {:.2}:1, short of 7:1: reaching it would move the fill more than ΔE {:.0} from the picked colour.",
-            fill.on_contrast, FILL_REACH * 100.0,
+            "Text on the accent fill reaches {:.2}:1, below 4.5:1: the fill is the picked colour.",
+            fill.on_contrast,
         ));
     }
     let edge = has_edge(fill.fill, &layers);
@@ -554,9 +569,11 @@ pub fn resolve_theme(input: ThemeSettings<'_>) -> ResolvedTheme {
         .color
     };
     let danger_text = status_text(danger);
-    // The danger fill keeps the anchor hue. Its tint and text use the half pull.
-    let danger_fill = fit_accent_fill(lch(0.58, 0.19, DANGER_HUE));
-    let danger_edge = has_edge(danger_fill.fill, &layers);
+    let solids = match scheme {
+        ThemeScheme::Light => LIGHT_SOLIDS,
+        ThemeScheme::Dark => DARK_SOLIDS,
+    };
+    let danger_edge = has_edge(solids[2], &layers);
     if danger_edge {
         report.notes.push("The danger fill is close to a layer, so the danger button gets a hairline edge in the danger text colour.".into());
     }
@@ -606,8 +623,6 @@ pub fn resolve_theme(input: ThemeSettings<'_>) -> ResolvedTheme {
         ("status.danger.bg", danger.1),
         ("status.info.fg", status_text(info)),
         ("status.info.bg", info.1),
-        ("status.danger.solid", danger_fill.fill),
-        ("status.danger.on", danger_fill.on),
         (
             "status.danger.edge",
             alpha(danger_text, u8::from(danger_edge).into()),
@@ -635,6 +650,15 @@ pub fn resolve_theme(input: ThemeSettings<'_>) -> ResolvedTheme {
             ),
         ),
     ]);
+    for ([rest, hover, active, on], fill) in SOLID_ROLES.into_iter().zip(solids) {
+        let states = fill_states(fill, WHITE);
+        roles.extend([
+            (rest, fill),
+            (hover, states.hover),
+            (active, states.active),
+            (on, WHITE),
+        ]);
+    }
     roles.extend(
         SYNTAX
             .into_iter()

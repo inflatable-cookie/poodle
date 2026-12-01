@@ -21,7 +21,7 @@
   .poodle-range-slider__fill--positive {
     left: var(--poodle-range-positive-start);
     width: var(--poodle-range-positive-span);
-    background: var(--poodle-recipe-range-slider-fill-fill, var(--poodle-color-accent-base));
+    background: var(--poodle-recipe-range-slider-fill-fill, var(--poodle-color-accent-line));
   }
 
   .poodle-range-slider[data-fill-split="true"][data-orientation="horizontal"] .poodle-range-slider__fill--negative {
@@ -89,6 +89,7 @@
     left: auto;
     inset-inline-start: var(--poodle-range-positive-start);
     background: var(--poodle-recipe-range-slider-block-selected-fill, var(--poodle-color-accent-base));
+    box-shadow: inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge);
     color: var(--poodle-recipe-range-slider-block-selected-text, var(--poodle-color-accent-on));
   }
   .poodle-range-slider[data-variant="block"] .poodle-range-slider__fill--negative {

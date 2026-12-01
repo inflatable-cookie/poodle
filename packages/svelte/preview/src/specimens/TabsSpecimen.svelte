@@ -195,7 +195,7 @@
     align-items: center;
     justify-content: center;
     min-height: 8rem;
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-secondary);
     font-size: 0.8125rem;
     background: var(--poodle-color-background-panel);
   }

@@ -112,7 +112,7 @@
   const slotFocusColor = $derived(
     effectiveValidationState === "invalid"
       ? "var(--poodle-color-status-danger)"
-      : "var(--poodle-color-accent-border)"
+      : "var(--poodle-color-accent-line)"
   );
   const slotFocusRing = $derived(
     effectiveValidationState === "invalid"

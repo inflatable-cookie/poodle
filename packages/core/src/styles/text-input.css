@@ -196,7 +196,7 @@
     align-items: center;
     justify-content: center;
     width: calc(var(--poodle-icon-size-default) + var(--poodle-text-input-adornment-gap));
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-secondary);
   }
 
   .poodle-text-input__affordance--leading {
@@ -251,7 +251,7 @@
     /* The legacy shorthand is app-supplied. With neither shorthand set,
        revert-layer reveals the count longhands above. */
     font: var(--poodle-recipe-text-input-char-count-font, var(--poodle-typography-code-xs, revert-layer));
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-tertiary);
     pointer-events: none;
     font-variant-numeric: var(--poodle-style-typography-numeric);
   }

@@ -67,7 +67,7 @@ emit no effects.
 
 ## Preview theme resolution
 
-`resolveTheme(settings?)` returns 44 RGBA roles (integer channels from 0
+`resolveTheme(settings?)` returns 54 RGBA roles (integer channels from 0
 to 255) and a report of clamped inputs, adjustments, warnings and notes.
 It needs no DOM. Settings default to dark, mono base at 0.25 blend, mono
 accent at 0 blend, contrast 1 and even tint on. Colours accept three- or

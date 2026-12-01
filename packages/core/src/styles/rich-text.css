@@ -240,7 +240,7 @@
 .poodle-rich-text-renderer code {
   font-family: var(--poodle-typography-code-family);
   font-size: calc(0.8125em * var(--poodle-typography-code-adjustmentRatio));
-  background: var(--poodle-color-background-subtle);
+  background: var(--poodle-color-fill-rest);
   border-radius: var(--poodle-radius-control);
   padding: 0 var(--poodle-space-inline-2xs);
 }
@@ -249,7 +249,7 @@
 .poodle-rich-text-renderer pre {
   font-family: var(--poodle-typography-code-family);
   font-size: calc(0.8125em * var(--poodle-typography-code-adjustmentRatio));
-  background: var(--poodle-color-background-subtle);
+  background: var(--poodle-color-fill-rest);
   border: 0.0625rem solid var(--poodle-color-border-subtle);
   border-radius: var(--poodle-radius-surface);
   padding: var(--poodle-space-stack-sm) var(--poodle-space-inline-md);
@@ -294,7 +294,7 @@
 
 .poodle-rich-text-editor__viewport .ProseMirror th,
 .poodle-rich-text-renderer th {
-  background: var(--poodle-color-background-subtle);
+  background: var(--poodle-color-fill-rest);
   font-weight: 600;
 }
 
@@ -327,7 +327,7 @@
   max-inline-size: 100%;
   block-size: auto;
   border-radius: var(--poodle-radius-surface);
-  background: var(--poodle-color-background-subtle);
+  background: var(--poodle-color-fill-rest);
   display: block;
 }
 

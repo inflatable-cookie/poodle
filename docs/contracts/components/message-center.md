@@ -117,6 +117,7 @@ type MessageCenterItem = {
 
 - Unread count is derived from `items`; the component never keeps a second unread store.
 - The trigger indicator is visual only. The same count is included in the trigger's accessible name.
+  It is a solid danger badge: `color.status.dangerSolid` with `color.status.dangerOn` text.
 - Read, remove, select, and mark-all controls emit requests. They do not mutate `items`.
 - Selecting a row does not implicitly mark it read. Hosts decide whether viewing and reading are equivalent.
 - A non-selectable row is not a button and emits no `onItemSelect`, even when the callback exists.

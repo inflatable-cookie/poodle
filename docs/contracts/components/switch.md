@@ -261,7 +261,7 @@ context.
 | Selector | `color` |
 |----------|---------|
 | single label (not `[data-dual-label]`) `.switch__label` | `var(--poodle-color-text-primary)` |
-| dual-label `.switch__label--left`, `.switch__label--right` (inactive) | `var(--poodle-color-text-muted)` |
+| dual-label `.switch__label--left`, `.switch__label--right` (inactive) | `var(--poodle-color-text-secondary)` |
 | `:not(:checked) ~ .switch__label--left` (active off side) | `var(--poodle-switch-off-color)` |
 | `:checked ~ .switch__label--right` (active on side) | `var(--poodle-switch-on-color)` |
 

@@ -374,7 +374,7 @@ treatment to the shared secondary `IconButton` contract.
 
 | Property | Value |
 |----------|-------|
-| `color` | `var(--poodle-color-text-muted)` |
+| `color` | `var(--poodle-color-text-secondary)` |
 
 ### Reset (.order-by__reset)
 
@@ -491,7 +491,7 @@ primitive's hover/focus treatment; there is no bespoke reset button chrome.
 | `min-height` | `1.5rem` |
 | `border` | `0` |
 | `background` | `transparent` |
-| `color` | `var(--poodle-color-text-muted)` |
+| `color` | `var(--poodle-color-text-secondary)` |
 | `cursor` | `grab` |
 | `user-select` | `none` |
 | `font-size` | `0.75rem` |

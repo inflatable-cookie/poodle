@@ -81,7 +81,7 @@
 
   .poodle-error {
     margin: 0;
-    color: var(--poodle-color-text-danger, #ef4444);
+    color: var(--poodle-color-status-danger);
     font-size: 0.8125rem;
   }
 </style>

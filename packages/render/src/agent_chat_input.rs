@@ -13,7 +13,7 @@ use poodle_node::{
 };
 use poodle_specs::{AgentChatInputSpec, AgentChatStatus, MeterShape, MeterSpec};
 
-use crate::color::{mix_srgb, with_alpha, WHITE};
+use crate::color::{edge_hairline, mix_srgb, with_alpha};
 use crate::context::RenderContext;
 use crate::meter::meter;
 use crate::presentation::rem_to_px;
@@ -319,6 +319,12 @@ pub fn agent_chat_input(
         s.descriptor.layout.alignment.cross = CrossAxisAlignment::Center;
         s.descriptor.layout.alignment.main = MainAxisAlignment::Center;
         s.descriptor.background = Some(action_fill);
+        let edge_token = if spec.is_busy() {
+            "color.status.dangerEdge"
+        } else {
+            "color.accent.edge"
+        };
+        s.shadow_layers.extend(edge_hairline(ctx, edge_token));
     }
     all_radius(&mut action, action_box / 2.0);
     let mut glyph = Node::icon(spec.action_icon(), action_box * 0.5);
@@ -329,12 +335,31 @@ pub fn agent_chat_input(
         .insert("state".to_owned(), spec.action_state().to_owned());
     action.a11y.role = Some(NodeRole::Button);
     action.a11y.label = Some(spec.action_aria_label().to_owned());
+    // Send and stop take the resolved states of their solid fill.
+    let (hover_token, active_token) = if spec.is_busy() {
+        (
+            "color.status.dangerSolidHover",
+            "color.status.dangerSolidActive",
+        )
+    } else {
+        ("color.accent.hover", "color.accent.active")
+    };
+    let action_hover = ctx.theme().resolve_color(hover_token);
+    let action_active = ctx.theme().resolve_color(active_token);
     action.style.hover = Some(StylePatch {
-        background: Some(mix_srgb(action_fill, WHITE, 0.88)),
+        background: Some(action_hover),
         border_color: None,
         text_color: None,
         opacity: None,
     });
+    if spec.can_submit() || spec.is_busy() {
+        action.style.active = Some(StylePatch {
+            background: Some(action_active),
+            border_color: None,
+            text_color: None,
+            opacity: None,
+        });
+    }
     if !spec.can_submit() {
         action.style.descriptor.opacity = disabled_opacity;
     } else if let Some(handler) = &handlers.on_action {
@@ -634,11 +659,7 @@ mod tests {
                 .hover
                 .as_ref()
                 .and_then(|patch| patch.background),
-            Some(mix_srgb(
-                ctx.theme().resolve_color(spec.action_fill_token()),
-                WHITE,
-                0.88,
-            ))
+            Some(ctx.theme().resolve_color("color.accent.hover"))
         );
         assert_eq!(
             action.children[0].style.descriptor.text_color,

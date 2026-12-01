@@ -17,7 +17,7 @@ export type Axis = {
   theme: string;
   density: string;
   controlSize: string;
-  /** `--poodle-contrast` override; 0.5 is the neutral default. */
+  /** `--poodle-contrast` override; 0.75 is the library default. */
   contrast: number;
 };
 
@@ -108,9 +108,9 @@ function axis(
   theme: string,
   density: string,
   controlSize: string,
-  contrast = 0.5,
+  contrast = 0.75,
 ): Axis {
-  const contrastId = contrast === 0.5 ? "" : `-c${contrast}`;
+  const contrastId = contrast === 0.75 ? "" : `-c${contrast}`;
   return {
     id: `${theme}-${density}-${controlSize}${contrastId}`,
     theme,

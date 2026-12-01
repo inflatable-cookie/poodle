@@ -16,6 +16,12 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, test } from "bun:test";
+import { themePresets } from "../../core/src/theme-presets";
+import { resolveTheme } from "../../core/src/theme-resolver";
+import { themeTokens } from "../../core/src/theme-tokens";
+import { presetSettings } from "../../core/test/theme-cases";
+import { cssVars, tokens } from "../artifacts/ts/index";
+import { themes } from "../artifacts/ts/themes";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const tokensDir = path.resolve(scriptDir, "..");
@@ -106,6 +112,11 @@ function withStyleFixture(run: (fixture: {
     fs.cpSync(path.join(tokensDir, "schema"), path.join(root, "tokens/schema"), { recursive: true });
     const entryPoint = path.join(root, "tokens/scripts/build-tokens.ts");
     fs.copyFileSync(script, entryPoint);
+    // The generator resolves theme colours with core's resolver.
+    fs.mkdirSync(path.join(root, "core/src"), { recursive: true });
+    for (const file of ["theme-resolver.ts", "theme-tokens.ts", "theme-color.ts", "color.ts"]) {
+      fs.copyFileSync(path.join(tokensDir, "../core/src", file), path.join(root, "core/src", file));
+    }
     run({
       root,
       writeJson: (relativePath, data) => {
@@ -199,4 +210,101 @@ test("the base and explicit style imports both apply the default treatments", ()
     expect(css).toContain("--poodle-style-selection-indicator: var(--poodle-color-text-primary);");
     expect(css).toContain("--poodle-style-typography-family-sans: var(--poodle-typography-font-systemFamily-sans);");
   }
+});
+
+// ── Theme literals ────────────────────────────────────────────────────
+//
+// Every colour in every artifact is the resolver's own output for a preset.
+// `--check` above holds the committed files to the generator; these hold the
+// generator to `themeTokens(resolve(preset))`.
+
+function resolvedPreset(id: string): Record<string, string> {
+  const preset = themePresets.find(([presetId]) => presetId === id);
+  if (!preset) throw new Error(`No preset for ${id}`);
+  return themeTokens(resolveTheme(presetSettings(preset, preset[2], true)).roles, preset[2]);
+}
+
+const hexByte = (value: number) => Math.round(value).toString(16).padStart(2, "0");
+
+/** The authored literal inside a CSS declaration, contrast scaling removed. */
+function cssLiteral(value: string): string {
+  const scaled = /^oklab\(from (#[0-9a-f]+) /.exec(value);
+  if (scaled) return scaled[1]!;
+  const translucent = /^rgba\((\d+), (\d+), (\d+), calc\(([\d.]+) \* /.exec(value);
+  if (!translucent) return value;
+  const [, r, g, b, a] = translucent.map(Number);
+  return `#${hexByte(r!)}${hexByte(g!)}${hexByte(b!)}${hexByte(a! * 255)}`;
+}
+
+function cssColors(file: string, selector: string): Record<string, string> {
+  const css = fs.readFileSync(path.join(tokensDir, "artifacts/css", file), "utf8");
+  const start = css.indexOf(`${selector} {`);
+  expect(start, `${file} ${selector}`).toBeGreaterThanOrEqual(0);
+  const block = css.slice(start, css.indexOf("\n}", start));
+  const declared = new Map(
+    [...block.matchAll(/^ {2}(--poodle-color-[\w-]+): (.+);$/gm)].map((match) => [match[1]!, match[2]!]),
+  );
+  return Object.fromEntries(
+    Object.entries(cssVars)
+      .filter(([tokenPath]) => tokenPath.startsWith("color."))
+      .map(([tokenPath, property]) => [tokenPath, cssLiteral(declared.get(property) ?? "missing")]),
+  );
+}
+
+function rustColors(name: string): Record<string, string> {
+  const source = fs.readFileSync(path.join(tokensDir, "../contracts/tokens/src/generated/themes.rs"), "utf8");
+  const start = source.indexOf(`pub const ${name.toUpperCase()}: ThemeDefinition`);
+  expect(start, name).toBeGreaterThanOrEqual(0);
+  const block = source.slice(start, source.indexOf("\n};", start));
+  return Object.fromEntries(
+    [...block.matchAll(/\("(color\.[^"]+)", "([^"]*)"\)/g)].map((match) => [match[1]!, match[2]!]),
+  );
+}
+
+function flatten(node: object, prefix: string): [string, string][] {
+  return Object.entries(node).flatMap(([key, value]) =>
+    typeof value === "string" ? [[`${prefix}.${key}`, value]] : flatten(value as object, `${prefix}.${key}`),
+  );
+}
+
+test("every theme literal equals themeTokens(resolve(preset)) in TypeScript, CSS and Rust", () => {
+  expect(Object.keys(themes)).toHaveLength(12);
+  for (const [name, theme] of Object.entries(themes)) {
+    const expected = resolvedPreset(name);
+    expect<Record<string, string>>(theme.overrides, name).toEqual(expected);
+    expect(cssColors(`poodle-theme-${name}.css`, theme.selector), name).toEqual(expected);
+    expect(cssColors("poodle-themes.css", theme.selector), name).toEqual(expected);
+    expect(rustColors(name), name).toEqual(expected);
+  }
+});
+
+test("the unthemed root is the Iceberg preset", () => {
+  const expected = resolvedPreset("iceberg");
+  expect(Object.fromEntries(flatten(tokens.semantic.color, "color"))).toEqual(expected);
+  expect(cssColors("poodle-tokens.css", ":root")).toEqual(expected);
+
+  const rust = fs.readFileSync(path.join(tokensDir, "../contracts/tokens/src/generated/typed/semantic.rs"), "utf8");
+  const typed = Object.fromEntries(
+    [...rust.matchAll(/pub const (COLOR_\w+): ColorValue = ColorValue\(([^)]*)\);/g)].map((match) => {
+      const [r, g, b, a] = match[2]!.split(",").map((channel) => Number(channel) * 255);
+      const alpha = Math.round(a!) === 255 ? "" : hexByte(a!);
+      return [match[1]!, `#${hexByte(r!)}${hexByte(g!)}${hexByte(b!)}${alpha}`];
+    }),
+  );
+  const constant = (tokenPath: string) =>
+    tokenPath.replace(/[^a-zA-Z0-9]+/g, "_").replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase();
+  expect(typed).toEqual(
+    Object.fromEntries(Object.entries(expected).map(([tokenPath, value]) => [constant(tokenPath), value])),
+  );
+});
+
+test("the builder rejects an authored theme colour", () => {
+  withStyleFixture(({ root, writeJson, build }) => {
+    const source = JSON.parse(fs.readFileSync(path.join(root, "tokens/schema/semantic/color.json"), "utf8"));
+    source.color.accent.base.$value = "#123456";
+    writeJson("semantic/color.json", source);
+    const result = build();
+    expect(result.status).not.toBe(0);
+    expect(result.output).toContain("color.accent.base must not author a value");
+  });
 });

@@ -324,8 +324,9 @@ pub fn audio_player_with_handlers(
         // the value. This tier draws a proportional fill instead, so the base
         // is accent mixed into the surface — a solid accent track under an
         // accent fill would carry no information.
-        s.descriptor.background = Some(mix_srgb(accent, fill, 0.30));
-        s.descriptor.text_color = Some(accent);
+        let mark = ctx.theme().resolve_color("color.accent.line");
+        s.descriptor.background = Some(mix_srgb(mark, fill, 0.30));
+        s.descriptor.text_color = Some(mark);
         s.descriptor.layout.width = LayoutSizing::Fixed(volume_width);
     }
     bind_range(

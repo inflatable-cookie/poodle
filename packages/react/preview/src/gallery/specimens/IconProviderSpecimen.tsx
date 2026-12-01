@@ -37,7 +37,7 @@ const labeledIcon: CSSProperties = {
 const label: CSSProperties = {
   fontSize: "0.5625rem",
   fontFamily: "var(--poodle-typography-code-family)",
-  color: "var(--poodle-color-text-muted)",
+  color: "var(--poodle-color-text-secondary)",
   textAlign: "center",
   wordBreak: "break-all",
   lineHeight: 1.3,

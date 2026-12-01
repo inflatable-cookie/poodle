@@ -292,8 +292,8 @@
     aria-label={ariaLabel ?? title}
     class:poodle-list-card--has-sash={!!sash}
     style={[
-      accentColor ? `--list-card-accent: ${accentColor}` : '',
-      sashColor ? `--list-card-sash: ${sashColor}` : '',
+      accentColor ? `--list-card-accent: ${accentColor}; --list-card-accent-on: #fff` : '',
+      sashColor ? `--list-card-sash: ${sashColor}; --list-card-sash-on: #fff` : '',
     ].filter(Boolean).join('; ') || undefined}
     onclick={handleClick}
     oncontextmenu={handleContextMenu}
@@ -512,8 +512,8 @@
     aria-label={ariaLabel ?? title}
     class:poodle-list-card--has-sash={!!sash}
     style={[
-      accentColor ? `--list-card-accent: ${accentColor}` : '',
-      sashColor ? `--list-card-sash: ${sashColor}` : '',
+      accentColor ? `--list-card-accent: ${accentColor}; --list-card-accent-on: #fff` : '',
+      sashColor ? `--list-card-sash: ${sashColor}; --list-card-sash-on: #fff` : '',
     ].filter(Boolean).join('; ') || undefined}
     onclick={handleClick}
     onkeydown={handleRootKeydown}

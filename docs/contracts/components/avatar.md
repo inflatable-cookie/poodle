@@ -27,6 +27,8 @@ Status: contract
 
 ## 3. Visual Rules
 
+- The `accent` tone mixes `color.accent.base` 76% into the surface and paints
+  initials in `color.accent.on`.
 - Root is an inline-flex square with centered content and hidden overflow.
 - Images fill the square and use `object-fit: cover`.
 - Circle shape uses `border-radius: 50%`.

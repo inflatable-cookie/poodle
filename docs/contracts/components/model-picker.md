@@ -70,7 +70,7 @@ level set behind it changes.
 | Trigger | yes | borderless-by-default opener showing icon + model label + axis summary + chevron; `aria-haspopup="dialog"` | `--poodle-size-control-height`, `--poodle-radius-control`, `--poodle-color-text-primary` |
 | Icon | no | leading mark for the selected model: a registry `Icon`, or an `<img>` when the model supplies `image` | `--poodle-color-text-secondary` |
 | Image | no | `<img>` sized to the icon box it replaces (`object-fit: contain`, small radius) so rows align whichever a model supplies | — |
-| Label | yes | selected model label, or `placeholder` when nothing is selected (`data-placeholder="true"`) | `--poodle-color-text-primary` / `--poodle-color-text-muted` |
+| Label | yes | selected model label, or `placeholder` when nothing is selected (`data-placeholder="true"`) | `--poodle-color-text-primary` / `--poodle-color-text-secondary` |
 | Summary | no | axis values joined by `·` (e.g. `High · Fast · 1M`); mirrors the panel state so the axes are readable without opening | `--poodle-color-text-secondary` |
 | Chevron | yes | popover indicator (`▾`) | `--poodle-color-text-secondary` |
 | Surface | yes | anchored `role="dialog"` panel, portalled to the theme root (`002-anchored-overlays.md`) | `--poodle-overlay-z-menu`, `--poodle-radius-surface`, `--poodle-color-background-elevated`, `--poodle-elevation-overlay` |
@@ -434,7 +434,7 @@ Rendering style roles: the trigger reads the control border and fill, including 
 | Trigger hover | `color-mix(surface 84%, elevated)` | hover fill |
 | Trigger focus | `--poodle-color-accent-focusRing`, `--poodle-border-width-focus` | focus ring |
 | Label | `--poodle-color-text-primary` | selected model |
-| Label (placeholder) | `--poodle-color-text-muted` | empty state |
+| Label (placeholder) | `--poodle-color-text-secondary` | empty state |
 | Summary / Chevron | `--poodle-color-text-secondary` | secondary text |
 | Surface | `--poodle-overlay-z-menu`, `--poodle-radius-surface`, `--poodle-color-background-elevated`, `--poodle-elevation-overlay` | anchored panel |
 | Option hover | `--poodle-color-background-hover` | row hover fill |

@@ -60,7 +60,7 @@
             "continuous": {
               "min": 0.4,
               "max": 1.6,
-              "default": 0.5
+              "default": 0.75
             }
           },
           "description": "Continuous neutral-contrast override (SHELL-04; CROSS-10; T §7)."
@@ -105,14 +105,14 @@
         "theme": "eclipse",
         "density": "compact",
         "control_size": "sm",
-        "contrast": 0.5
+        "contrast": 0.75
       },
       "parity": {
         "defaults": {
           "theme": "eclipse",
           "density": "compact",
           "control_size": "sm",
-          "contrast": 0.5
+          "contrast": 0.75
         },
         "review_route_presets": [
           "components",

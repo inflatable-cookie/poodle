@@ -203,7 +203,7 @@ Rendered once in core (`updateStatusView`), so the two renderers cannot drift:
 | rejection notice border | `--poodle-recipe-update-status-rejection-border` | danger 45% mix |
 | rejection notice fill | `--poodle-recipe-update-status-rejection-fill` | danger 10% mix |
 | rejection notice text | `--poodle-recipe-update-status-rejection-text` | `--poodle-color-text-primary` |
-| danger title | — | `--poodle-color-text-danger` |
+| danger title | — | `--poodle-color-status-danger` |
 | warning title (invalid artifact) | — | `--poodle-color-status-warning` |
 
 ## 9. Framework Parity

@@ -60,7 +60,7 @@ region takes any Poodle control.
 | Leading | yes | host-composed control region (model picker, mode selectors, attachment triggers); optional hairline dividers between children | `--poodle-color-border-subtle` |
 | Trailing | yes | right-aligned group: context ring then action button | — |
 | Context | no | `Meter shape="ring"` bound to `contextUsed` / `contextLimit`, with `high` set from `contextWarnAt` | (Meter contract) |
-| Action | yes | the single submit/stop button — circular, accent-filled; `data-state="submit"` or `"stop"` | `--poodle-color-accent-base`, `--poodle-color-text-inverse` |
+| Action | yes | the single submit/stop button — circular, accent-filled; `data-state="submit"` or `"stop"` | `--poodle-color-accent-base`, `--poodle-color-accent-on` |
 
 The action button is a plain `<button>` rather than `IconButton` because its
 circular accent treatment and dual-state semantics are specific to the composer;
@@ -391,9 +391,10 @@ what was decided without keeping a second decision surface on screen.
 | Attachment | `var(--poodle-style-surface-floatingFill)`, `var(--poodle-style-surface-border)`, `var(--poodle-style-surface-shadow)`, `--poodle-radius-control` | chip treatment — a step above the field, dropping border under tonal `surface` |
 | Leading dividers | `--poodle-color-border-subtle` | hairline between toolbar children |
 | Action | `--poodle-color-accent-base` | filled circle |
-| Action | `--poodle-color-text-inverse` | glyph colour |
-| Action hover | `color-mix(accent 88%, white)` | hover fill |
-| Action (stop) | `--poodle-color-status-danger` | stop-state fill |
+| Action | `--poodle-color-accent-on` | glyph colour |
+| Action hover, press | `--poodle-color-accent-hover`, `--poodle-color-accent-active` | send-state fills |
+| Action edge | `--poodle-color-accent-edge`, `--poodle-color-status-dangerEdge` | inset hairline per state |
+| Action (stop) | `--poodle-color-status-dangerSolid`, `--poodle-color-status-dangerOn` | stop-state fill and glyph; hover and press read `dangerSolidHover` and `dangerSolidActive` |
 | Footer | `--poodle-color-background-surface`, `var(--poodle-style-surface-border)`, `var(--poodle-style-surface-shadow)` | secondary bar — below the field on the ladder, border follows `surface` |
 | Disabled | `--poodle-state-opacity-disabled` | disabled opacity |
 | Motion | `--poodle-motion-duration-interaction`, `--poodle-motion-easing-standard` | hover/height transitions |

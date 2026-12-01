@@ -167,7 +167,7 @@ beyond plain props. Classified in the long-tail sweep.
 |----------|-------|
 | `position` | `absolute` |
 | `inset` | `0` |
-| `background` | `color-mix(in srgb, var(--poodle-color-background-base, #000) 62%, transparent)` |
+| `background` | `color-mix(in srgb, var(--poodle-color-background-canvas) 62%, transparent)` |
 | `backdrop-filter` | `blur(2px)` |
 
 #### `.page-loading__card`

@@ -35,7 +35,7 @@
 
 .poodle-fader-visual__fill {
   height: calc((100% - 1rem) * var(--poodle-fader-value));
-  background: var(--poodle-recipe-fader-fill-fill, var(--poodle-color-accent-base));
+  background: var(--poodle-recipe-fader-fill-fill, var(--poodle-color-accent-line));
 }
 
 .poodle-fader-visual__thumb {

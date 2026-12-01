@@ -201,7 +201,7 @@
     align-items: center;
     justify-content: center;
     height: 8rem;
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-secondary);
     font-size: 0.8125rem;
     background: var(--poodle-color-background-panel);
   }
@@ -237,7 +237,7 @@
   }
 
   .poodle-app-header-specimen__label {
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-secondary);
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.16em;

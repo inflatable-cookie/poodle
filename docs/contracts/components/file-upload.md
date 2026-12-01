@@ -225,16 +225,16 @@ interface ImageCompressionOptions {
 
 | Property | Value |
 |----------|-------|
-| `border-color` | `var(--poodle-color-border-focus, #888)` |
-| `background` | `color-mix(in srgb, var(--poodle-color-background-panel, #1a1a1a) 50%, transparent)` |
+| `border-color` | `var(--poodle-color-accent-focusRing)` |
+| `background` | `color-mix(in srgb, var(--poodle-color-background-panel) 50%, transparent)` |
 | `outline` | `none` |
 
 ### Dropzone Active `.file-upload__dropzone--active`
 
 | Property | Value |
 |----------|-------|
-| `border-color` | `var(--poodle-color-accent-default, #6366f1)` |
-| `background` | `color-mix(in srgb, var(--poodle-color-accent-default, #6366f1) 8%, transparent)` |
+| `border-color` | `var(--poodle-color-accent-line)` |
+| `background` | `color-mix(in srgb, var(--poodle-color-accent-base) 8%, transparent)` |
 
 ### Hidden Input `.file-upload__input`
 
@@ -276,7 +276,7 @@ interface ImageCompressionOptions {
 
 | Property | Value |
 |----------|-------|
-| `color` | `var(--poodle-color-accent-default, #6366f1)` |
+| `color` | `var(--poodle-color-accent-text)` |
 | `text-decoration` | `underline` |
 
 ### Hint `.file-upload__hint`
@@ -308,13 +308,13 @@ interface ImageCompressionOptions {
 | `gap` | `0.75rem` |
 | `padding` | `0.75rem` |
 | `border-radius` | `var(--poodle-radius-surface, 0.5rem)` |
-| `background` | `var(--poodle-color-background-panel, #1a1a1a)` |
+| `background` | `var(--poodle-color-background-panel)` |
 
 ### File Item Error `.file-upload__item--error`
 
 | Property | Value |
 |----------|-------|
-| `background` | `color-mix(in srgb, var(--poodle-color-danger-base, #ef4444) 10%, var(--poodle-color-background-panel, #1a1a1a))` |
+| `background` | `color-mix(in srgb, var(--poodle-color-status-danger) 10%, var(--poodle-color-background-panel))` |
 
 ### Preview `.file-upload__preview`
 
@@ -375,7 +375,7 @@ interface ImageCompressionOptions {
 
 | Property | Value |
 |----------|-------|
-| `color` | `var(--poodle-color-danger-base, #ef4444)` |
+| `color` | `var(--poodle-color-status-danger)` |
 
 ### Progress `.file-upload__progress`
 
@@ -392,7 +392,7 @@ interface ImageCompressionOptions {
 | Property | Value |
 |----------|-------|
 | `height` | `100%` |
-| `background` | `var(--poodle-color-accent-default, #6366f1)` |
+| `background` | `var(--poodle-color-accent-line)` |
 | `transition` | `width 0.15s ease` |
 
 ### Remove Button `.file-upload__remove` (default)
@@ -494,7 +494,7 @@ interface ImageCompressionOptions {
 - [ ] file item error background color-mix 10% danger-base matches
 - [ ] preview thumbnail 2rem square with 0.375rem radius matches
 - [ ] progress bar height 0.25rem with 999px radius matches
-- [ ] progress bar accent background matches
+- [ ] progress bar accent-line background matches
 - [ ] remove button 1.75rem square with 999px pill radius matches
 - [ ] remove hover surface color-mix background matches
 - [ ] disabled opacity 0.5 matches

@@ -3,286 +3,269 @@
     "background": {
       "canvas": {
         "$type": "color",
-        "$value": "{primitives.color.neutral.50}",
         "$description": "Primary app canvas."
       },
       "surface": {
         "$type": "color",
-        "$value": "{primitives.color.neutral.100}",
         "$description": "Secondary raised surface."
       },
       "panel": {
         "$type": "color",
-        "$value": "{primitives.color.neutral.25}",
         "$description": "Panel and card surface."
       },
       "elevated": {
         "$type": "color",
-        "$value": "{primitives.color.neutral.0}",
         "$description": "Floating surface."
       },
       "overlay": {
         "$type": "color",
-        "$value": "rgba(11, 15, 20, 0.64)",
         "$description": "Backdrop scrim."
       }
     },
     "surface": {
       "hover": {
         "$type": "color",
-        "$value": "rgba(148, 163, 184, 0.12)",
         "$description": "Subtle hover and active-line fill on a surface."
       }
     },
     "text": {
       "primary": {
-        "$type": "color",
-        "$value": "{primitives.color.neutral.900}"
+        "$type": "color"
       },
       "secondary": {
-        "$type": "color",
-        "$value": "{primitives.color.neutral.700}"
+        "$type": "color"
       },
       "tertiary": {
-        "$type": "color",
-        "$value": "{primitives.color.neutral.400}"
+        "$type": "color"
       },
       "inverse": {
-        "$type": "color",
-        "$value": "{primitives.color.neutral.0}"
+        "$type": "color"
       },
       "disabled": {
         "$type": "color",
-        "$value": "{color.text.tertiary}",
-        "$description": "Disabled text. Painted as tertiary text until the theme model flip."
+        "$description": "Disabled text."
       }
     },
     "border": {
       "subtle": {
-        "$type": "color",
-        "$value": "{primitives.color.neutral.200}"
+        "$type": "color"
       },
       "default": {
-        "$type": "color",
-        "$value": "{primitives.color.neutral.400}"
+        "$type": "color"
       },
       "strong": {
-        "$type": "color",
-        "$value": "{primitives.color.neutral.700}"
+        "$type": "color"
       }
     },
     "accent": {
       "base": {
-        "$type": "color",
-        "$value": "{primitives.color.blue.500}"
+        "$type": "color"
       },
       "hover": {
-        "$type": "color",
-        "$value": "{primitives.color.blue.400}"
+        "$type": "color"
       },
       "focusRing": {
-        "$type": "color",
-        "$value": "{primitives.color.blue.400}"
+        "$type": "color"
       },
       "active": {
         "$type": "color",
-        "$value": "#2876d6",
         "$description": "Pressed accent fill."
       },
       "on": {
         "$type": "color",
-        "$value": "{color.text.inverse}",
         "$description": "Text on accent fills."
       },
       "text": {
         "$type": "color",
-        "$value": "{color.accent.base}",
         "$description": "Accent used as text."
       },
       "line": {
         "$type": "color",
-        "$value": "{color.accent.base}",
         "$description": "Accent used for thin marks: borders, outlines and rings."
       },
       "edge": {
         "$type": "color",
-        "$value": "rgba(0, 0, 0, 0)",
         "$description": "Hairline edge for an accent fill that would vanish into its layer."
       }
     },
     "status": {
       "success": {
-        "$type": "color",
-        "$value": "{primitives.color.green.500}"
+        "$type": "color"
       },
       "warning": {
-        "$type": "color",
-        "$value": "{primitives.color.amber.500}"
+        "$type": "color"
       },
       "danger": {
-        "$type": "color",
-        "$value": "{primitives.color.red.500}"
+        "$type": "color"
       },
       "info": {
-        "$type": "color",
-        "$value": "{primitives.color.blue.500}"
+        "$type": "color"
       },
       "successFill": {
         "$type": "color",
-        "$value": "rgba(127, 210, 77, 0.1)",
         "$description": "Translucent success background."
       },
       "warningFill": {
         "$type": "color",
-        "$value": "rgba(240, 178, 77, 0.1)",
         "$description": "Translucent warning background."
       },
       "dangerFill": {
         "$type": "color",
-        "$value": "rgba(224, 106, 95, 0.1)",
         "$description": "Translucent danger background."
       },
       "infoFill": {
         "$type": "color",
-        "$value": "rgba(45, 134, 243, 0.1)",
         "$description": "Translucent info background."
+      },
+      "successSolid": {
+        "$type": "color",
+        "$description": "Solid success fill."
+      },
+      "successSolidHover": {
+        "$type": "color",
+        "$description": "Hovered solid success fill."
+      },
+      "successSolidActive": {
+        "$type": "color",
+        "$description": "Pressed solid success fill."
+      },
+      "successOn": {
+        "$type": "color",
+        "$description": "Text on the solid success fill."
+      },
+      "warningSolid": {
+        "$type": "color",
+        "$description": "Solid warning fill."
+      },
+      "warningSolidHover": {
+        "$type": "color",
+        "$description": "Hovered solid warning fill."
+      },
+      "warningSolidActive": {
+        "$type": "color",
+        "$description": "Pressed solid warning fill."
+      },
+      "warningOn": {
+        "$type": "color",
+        "$description": "Text on the solid warning fill."
       },
       "dangerSolid": {
         "$type": "color",
-        "$value": "{color.status.danger}",
         "$description": "Solid danger fill."
+      },
+      "dangerSolidHover": {
+        "$type": "color",
+        "$description": "Hovered solid danger fill."
+      },
+      "dangerSolidActive": {
+        "$type": "color",
+        "$description": "Pressed solid danger fill."
       },
       "dangerOn": {
         "$type": "color",
-        "$value": "{color.text.inverse}",
         "$description": "Text on the solid danger fill."
       },
       "dangerEdge": {
         "$type": "color",
-        "$value": "rgba(0, 0, 0, 0)",
         "$description": "Hairline edge for a solid danger fill that would vanish into its layer."
       }
     },
     "icon": {
       "primary": {
-        "$type": "color",
-        "$value": "{color.text.primary}"
+        "$type": "color"
       },
       "muted": {
-        "$type": "color",
-        "$value": "{color.text.secondary}"
+        "$type": "color"
       }
     },
     "syntax": {
       "comment": {
         "$type": "color",
-        "$value": "{primitives.color.syntax.dark.comment}",
-        "$description": "Syntax comments and metadata. Dark base by default; light theme modes reference the light primitives."
+        "$description": "Syntax comments and metadata."
       },
       "keyword": {
         "$type": "color",
-        "$value": "{primitives.color.syntax.dark.keyword}",
-        "$description": "Syntax keyword family. Dark base by default; light theme modes reference the light primitives."
+        "$description": "Syntax keyword family."
       },
       "string": {
         "$type": "color",
-        "$value": "{primitives.color.syntax.dark.string}",
-        "$description": "Syntax strings, regex, and escapes. Dark base by default; light theme modes reference the light primitives."
+        "$description": "Syntax strings, regex, and escapes."
       },
       "literal": {
         "$type": "color",
-        "$value": "{primitives.color.syntax.dark.literal}",
-        "$description": "Syntax numeric and atomic literals. Dark base by default; light theme modes reference the light primitives."
+        "$description": "Syntax numeric and atomic literals."
       },
       "type": {
         "$type": "color",
-        "$value": "{primitives.color.syntax.dark.type}",
-        "$description": "Syntax types, classes, and namespaces. Dark base by default; light theme modes reference the light primitives."
+        "$description": "Syntax types, classes, and namespaces."
       },
       "callable": {
         "$type": "color",
-        "$value": "{primitives.color.syntax.dark.callable}",
-        "$description": "Syntax definitions and callables. Dark base by default; light theme modes reference the light primitives."
+        "$description": "Syntax definitions and callables."
       },
       "property": {
         "$type": "color",
-        "$value": "{primitives.color.syntax.dark.property}",
-        "$description": "Syntax properties, attributes, and member names. Dark base by default; light theme modes reference the light primitives."
+        "$description": "Syntax properties, attributes, and member names."
       },
       "operator": {
         "$type": "color",
-        "$value": "{primitives.color.syntax.dark.operator}",
-        "$description": "Syntax operators. Dark base by default; light theme modes reference the light primitives."
+        "$description": "Syntax operators."
       },
       "punctuation": {
         "$type": "color",
-        "$value": "{primitives.color.syntax.dark.punctuation}",
-        "$description": "Syntax punctuation and brackets. Dark base by default; light theme modes reference the light primitives."
+        "$description": "Syntax punctuation and brackets."
       },
       "invalid": {
         "$type": "color",
-        "$value": "{primitives.color.syntax.dark.invalid}",
-        "$description": "Syntax invalid or malformed text; always paired with a non-colour cue. Dark base by default; light theme modes reference the light primitives."
+        "$description": "Syntax invalid or malformed text; always paired with a non-colour cue."
       }
     },
     "fill": {
       "rest": {
         "$type": "color",
-        "$value": "rgba(19, 26, 34, 0.045)",
         "$description": "Neutral ink wash for a filled control at rest."
       },
       "hover": {
         "$type": "color",
-        "$value": "rgba(19, 26, 34, 0.07)",
         "$description": "Neutral ink wash for a hovered filled control."
       },
       "active": {
         "$type": "color",
-        "$value": "rgba(19, 26, 34, 0.10)",
         "$description": "Neutral ink wash for a pressed filled control."
       }
     },
     "select": {
       "accent": {
         "$type": "color",
-        "$value": "color-mix(in srgb, var(--poodle-color-accent-base) 18%, transparent)",
         "$description": "Translucent accent selection fill."
       },
       "accentSubtle": {
-        "$type": "color",
-        "$value": "color-mix(in srgb, var(--poodle-color-accent-base) 14%, transparent)"
+        "$type": "color"
       },
       "accentStrong": {
-        "$type": "color",
-        "$value": "color-mix(in srgb, var(--poodle-color-accent-base) 22%, transparent)"
+        "$type": "color"
       },
       "accentSurface": {
         "$type": "color",
-        "$value": "color-mix(in srgb, var(--poodle-color-accent-base) 14%, var(--poodle-color-background-surface))",
         "$description": "Accent selection composited with the control surface."
       },
       "accentSurfaceHover": {
-        "$type": "color",
-        "$value": "color-mix(in srgb, var(--poodle-color-accent-base) 18%, var(--poodle-color-background-surface))"
+        "$type": "color"
       },
       "accentBorder": {
-        "$type": "color",
-        "$value": "color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle))"
+        "$type": "color"
       },
       "accentBorderStrong": {
-        "$type": "color",
-        "$value": "color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default))"
+        "$type": "color"
       },
       "neutral": {
         "$type": "color",
-        "$value": "rgba(19, 26, 34, 0.10)",
         "$description": "Neutral ink wash for a selected item."
       }
     },
     "shadow": {
       "ambient": {
         "$type": "color",
-        "$value": "rgba(17, 22, 29, 0.08)",
         "$description": "Shadow colour."
       }
     }

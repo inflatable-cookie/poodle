@@ -55,7 +55,7 @@ impl ProgressSpec {
     }
 
     pub fn indicator_fill_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     /// Track background base color token.
@@ -77,11 +77,11 @@ impl ProgressSpec {
         0.96
     }
 
-    /// Ratio of `indicator_fill_token` (accent) retained in the indicator
-    /// gradient's leading stop, mixed with white. Contract §8 Indicator:
-    /// `linear-gradient(90deg, color-mix(accent 88%, white), accent)`.
+    /// Ratio of `indicator_fill_token` retained in the indicator gradient's
+    /// leading stop, mixed with white. Contract §8 Indicator: a solid accent
+    /// line, so both stops keep the whole fill and the bar holds 3:1.
     pub fn indicator_gradient_accent_ratio(&self) -> f32 {
-        0.88
+        1.0
     }
 
     /// Track `min-height` in rem for an already-resolved effective size.

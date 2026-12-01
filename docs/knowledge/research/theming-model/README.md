@@ -49,6 +49,9 @@ Those files are not kept; the figures are quoted in the text.
 - The danger button has its own edge role, shown only when the fill would
   vanish against a layer.
 
+The 2026-11-30 ruling below replaces the accent-fill 7:1 rule and the danger
+button rule.
+
 One ruling is not in `index.html`: the danger fill takes no pull
 toward the ground's tint, so that red stays red on yellow, green and brown
 grounds. The prototype still applies the half pull that the other status
@@ -70,9 +73,33 @@ The role mapping study (poodle#228) asked how the resolver's roles feed the
 - D5: the unthemed `:root` is the Iceberg preset.
 - `--poodle-contrast` stays as a user preference, unchanged (Tom, 2026-11-29,
   correcting the earlier removal): 1 is the full designed ramp, lower values
-  flatten it and higher values strengthen it. 0.5 is the default because full
-  contrast looked too strong; the default is reviewed by eye on the resolved
-  themes.
+  flatten it and higher values strengthen it.
+- The default is 0.75 (Tom, 2026-11-30, after seeing the resolved themes at
+  0.5, 0.75 and 1). The earlier default, 0.5, was chosen on the former themes
+  because full contrast looked too strong.
+
+## Solid button fills (Tom, 2026-11-30)
+
+Chosen by eye in a colour lab.
+
+- The accent fill is the theme's picked accent, not darkened. Its label is
+  white in light themes and dark ink in dark themes. `accent.text`,
+  `accent.line` and the focus ring keep their fitted values.
+- The solid status fills are fixed per scheme, with white labels:
+
+  | Scheme | Success | Warning | Danger |
+  | --- | --- | --- | --- |
+  | Light | `#1fa74b` | `#fcae00` | `#e3000a` |
+  | Dark | `#15a246` | `#f1a700` | `#e5000a` |
+
+- Hover and press derive from each fill as the accent's do. Faded variants are
+  unchanged.
+- Labels under 4.5:1 are a named exception in `effigy tokens:contrast`
+  (`RULED_LABELS`): light primaries other than Iceberg, and success and warning
+  in every theme.
+
+The resolver adds one rule the ruling does not cover: a custom accent that the
+scheme's ink cannot reach 3:1 on takes the other ink. No built-in theme does.
 
 D5 is not implemented yet. The implemented mapping
 is in [architecture 015](../../architecture/015-theme-resolution.md#token-mapping).

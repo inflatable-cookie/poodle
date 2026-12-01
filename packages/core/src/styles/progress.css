@@ -25,11 +25,7 @@
     inset: 0;
     transform-origin: left center;
     border-radius: inherit;
-    background: var(--poodle-recipe-progress-indicator-fill, linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--poodle-color-accent-base) 88%, white),
-      var(--poodle-color-accent-base)
-    ));
+    background: var(--poodle-recipe-progress-indicator-fill, var(--poodle-color-accent-line));
     transition: transform var(--poodle-motion-duration-standard) var(--poodle-motion-easing-standard);
   }
 

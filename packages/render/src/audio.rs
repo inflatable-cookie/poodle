@@ -99,7 +99,7 @@ pub fn knob(spec: &KnobSpec, ctx: &RenderContext<'_>) -> Node {
     let density = ctx.resolve_density(spec.density);
     let size = rem_to_px(audio_size_rem(effective_size, [2.0, 2.5, 3.0, 3.5, 4.0]));
     let center = size / 2.0;
-    let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent = ctx.theme().resolve_color("color.accent.line");
     let muted = ctx.theme().resolve_color("color.border.default");
     let surface = ctx.theme().resolve_color("color.background.elevated");
     let hairline = ctx.theme().resolve_border_width("border.width.default");
@@ -174,7 +174,7 @@ pub fn fader(spec: &FaderSpec, ctx: &RenderContext<'_>) -> Node {
         (length, cross)
     };
     let track = ctx.theme().resolve_color("color.border.default");
-    let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent = ctx.theme().resolve_color("color.accent.line");
     let thumb_color = ctx.theme().resolve_color("color.background.elevated");
     let hairline = ctx.theme().resolve_border_width("border.width.default");
     let disabled_opacity = ctx.theme().resolve_opacity("state.opacity.disabled");
@@ -482,7 +482,7 @@ pub(crate) fn envelope_geometry(
 pub fn envelope_editor(spec: &EnvelopeEditorSpec, ctx: &RenderContext<'_>) -> Node {
     let state = &spec.visual_state;
     let (width, height, point_size) = envelope_geometry(spec, ctx);
-    let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent = ctx.theme().resolve_color("color.accent.line");
     let mut root = Node::container();
     root.id = Some("envelope-editor-root".into());
     root.style.descriptor.layout.width = LayoutSizing::Fixed(width);
@@ -572,7 +572,7 @@ pub fn xy_pad(spec: &XYPadSpec, ctx: &RenderContext<'_>) -> Node {
     let density = ctx.resolve_density(spec.density);
     let size = rem_to_px(audio_size_rem(effective_size, [6.0, 8.0, 10.0, 12.0, 14.0]));
     let thumb_size = density_metric(density, [10.0, 12.0, 16.0]);
-    let accent = ctx.theme().resolve_color("color.accent.base");
+    let accent = ctx.theme().resolve_color("color.accent.line");
     let mut root = Node::container();
     root.id = Some("xy-pad-root".into());
     root.style.descriptor.layout.width = LayoutSizing::Fixed(size);
@@ -980,7 +980,7 @@ pub fn waveform_display(spec: &WaveformDisplaySpec, ctx: &RenderContext<'_>) -> 
         column.style.descriptor.layout.width = LayoutSizing::Fixed(column_width);
         column.style.descriptor.layout.height =
             LayoutSizing::Fixed((amplitude * height / 2.0).max(1.0));
-        column.style.descriptor.background = Some(ctx.theme().resolve_color("color.accent.base"));
+        column.style.descriptor.background = Some(ctx.theme().resolve_color("color.accent.line"));
         absolute(
             &mut column,
             index as f32 * (column_width + gap),
@@ -996,7 +996,7 @@ pub fn waveform_display(spec: &WaveformDisplaySpec, ctx: &RenderContext<'_>) -> 
                 .max(1.0),
         );
         overlay.style.descriptor.layout.height = LayoutSizing::Fixed(height);
-        overlay.style.descriptor.background = Some(ctx.theme().resolve_color("color.accent.base"));
+        overlay.style.descriptor.background = Some(ctx.theme().resolve_color("color.accent.line"));
         overlay.style.descriptor.opacity = 0.22;
         absolute(
             &mut overlay,
@@ -1009,7 +1009,7 @@ pub fn waveform_display(spec: &WaveformDisplaySpec, ctx: &RenderContext<'_>) -> 
         let mut line = Node::container();
         line.style.descriptor.layout.width = LayoutSizing::Fixed(2.0);
         line.style.descriptor.layout.height = LayoutSizing::Fixed(height);
-        line.style.descriptor.background = Some(ctx.theme().resolve_color("color.accent.base"));
+        line.style.descriptor.background = Some(ctx.theme().resolve_color("color.accent.line"));
         absolute(
             &mut line,
             cursor.saturating_sub(state.visible_start) as f32 / sample_span * width,
@@ -1116,7 +1116,7 @@ pub fn mod_matrix_grid(spec: &ModMatrixGridSpec, ctx: &RenderContext<'_>) -> Nod
                     if cell.amount_norm < cell.zero_norm {
                         "color.status.danger"
                     } else {
-                        "color.accent.base"
+                        "color.accent.line"
                     },
                 ));
                 absolute(

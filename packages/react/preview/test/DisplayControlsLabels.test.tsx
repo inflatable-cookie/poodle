@@ -28,7 +28,7 @@ describe("DisplayControls scene labels (react)", () => {
           density="compact"
           controlSize="sm"
           search=""
-          contrast={0.5}
+          contrast={0.75}
         />
       </UiPresentationProvider>,
     );

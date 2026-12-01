@@ -88,7 +88,7 @@ pub static PREVIEW_SHELL: ShellScene = ShellScene {
         ShellControl { kind: "theme", label: "Theme", values: Some(&["clay", "cobalt", "eclipse", "forest", "graphite", "hornet", "iceberg", "meadow", "midnight", "nord", "rose", "solarized"]), min: None, max: None, default_value: None, placeholder: None },
         ShellControl { kind: "size", label: "Size", values: Some(&["xs", "sm", "md", "lg", "xl"]), min: None, max: None, default_value: None, placeholder: None },
         ShellControl { kind: "density", label: "Density", values: Some(&["compact", "default", "comfortable"]), min: None, max: None, default_value: None, placeholder: None },
-        ShellControl { kind: "contrast", label: "Contrast", values: None, min: Some(0.4), max: Some(1.6), default_value: Some(0.5), placeholder: None },
+        ShellControl { kind: "contrast", label: "Contrast", values: None, min: Some(0.4), max: Some(1.6), default_value: Some(0.75), placeholder: None },
         ShellControl { kind: "search", label: "Search", values: None, min: None, max: None, default_value: None, placeholder: Some("Find component...") },
     ],
     tabs: &[
@@ -107,14 +107,14 @@ pub static PREVIEW_SHELL: ShellScene = ShellScene {
         theme: Some("eclipse"),
         density: Some("compact"),
         control_size: Some("sm"),
-        contrast: Some(0.5),
+        contrast: Some(0.75),
     }),
     parity: Some(ShellParity {
         defaults: ShellPreviewState {
             theme: Some("eclipse"),
             density: Some("compact"),
             control_size: Some("sm"),
-            contrast: Some(0.5),
+            contrast: Some(0.75),
         },
         review_route_presets: &["components", "tokens"],
         targets: &["svelte", "react", "gpui"],

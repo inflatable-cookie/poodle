@@ -194,8 +194,8 @@ function fitLightness(test: (l: number) => boolean, lightness: number, direction
 
 const FIT_MARGIN = 0.05;
 const ON_STRONG = 7;
-const ON_MIN = 4.5;
-export const FILL_REACH = 0.12;
+/** The least a scheme's own ink may reach on a picked accent before the other ink takes over. */
+const ON_FLOOR = 3;
 
 export function fitAway(start: ThemeColor, backgrounds: readonly ThemeColor[], target: number, direction: 1 | -1): ThemeColor {
   target += FIT_MARGIN;
@@ -207,59 +207,38 @@ export function fitAway(start: ThemeColor, backgrounds: readonly ThemeColor[], t
   return at(found);
 }
 
-export function fitAccentFill(start: ThemeColor) {
-  const [lightness, chroma, hue] = toLch(start);
-  const darkInk = lch(0.18, Math.min(chroma * 0.3, 0.04), hue);
-  const at = (l: number) => lch(l, chroma, hueAt(hue, l - lightness));
-  const strong = ON_STRONG + FIT_MARGIN;
-  const floor = ON_MIN + FIT_MARGIN;
-  let on = contrast(start, WHITE) >= contrast(start, darkInk) ? WHITE : darkInk;
-  let fill = start;
-
-  if (contrast(start, on) < strong) {
-    // Choose the nearer exit from the mid-tones, with reach capped in OKLab.
-    const exit = (ink: ThemeColor, dir: 1 | -1) => {
-      const found = fitLightness((l) => contrast(at(l), ink) >= strong, lightness, dir);
-      const color = found === null ? null : at(found);
-      const room = dir > 0 ? 1 - lightness : lightness;
-      const reach = highestIn((x) => labDistance(at(lightness + dir * x), start) <= FILL_REACH, 0, room);
-      return { ink, dir, color, cost: color ? labDistance(color, start) : Infinity, reach: at(lightness + dir * (reach ?? 0)) };
-    };
-    const lighter = exit(darkInk, 1);
-    const darker = exit(WHITE, -1);
-    // At an equal cost within reach, the lighter exit comes first.
-    const closest = lighter.cost <= darker.cost ? lighter : darker;
-    if (closest.cost <= FILL_REACH && closest.color) {
-      on = closest.ink;
-      fill = closest.color;
-    } else {
-      const useLighter = lighter.cost < darker.cost ||
-        (lighter.cost === darker.cost && contrast(lighter.reach, lighter.ink) >= contrast(darker.reach, darker.ink));
-      const chosen = useLighter ? lighter : darker;
-      on = chosen.ink;
-      fill = chosen.reach;
-      if (contrast(fill, on) < floor) {
-        const found = fitLightness((l) => contrast(at(l), on) >= floor, lightness, chosen.dir);
-        fill = found === null ? (chosen.dir > 0 ? WHITE : BLACK) : at(found);
-      }
-    }
-  }
-
-  const onContrast = contrast(fill, on);
-  const keep = Math.min(onContrast, strong);
-  const [fillL, fillChroma, fillHue] = toLch(fill);
-  const shade = (offset: number) => lch(fillL + offset, fillChroma, hueAt(fillHue, offset));
+/**
+ * Hover and press for a solid fill. Both darken while the label keeps
+ * min(its resting contrast, 7:1); a fill that cannot darken lightens instead.
+ */
+export function fillStates(fill: ThemeColor, on: ThemeColor) {
+  const keep = Math.min(contrast(fill, on), ON_STRONG + FIT_MARGIN);
+  const [lightness, chroma, hue] = toLch(fill);
+  const shade = (offset: number) => lch(lightness + offset, chroma, hueAt(hue, offset));
   const holds = (offset: number) => contrast(shade(offset), on) >= keep;
   const hoverStep = 0.04;
   const activeStep = 0.08;
   // Keep the direction across hover and press. If darkening cannot clear
   // the contrast target for hover, test lighter shades in both states.
-  const darken = fillL - hoverStep >= 0.03 && holds(-hoverStep);
-  const lighterStep = (step: number) => highestIn((x) => fillL + x <= 0.985 && holds(x), 0, step) ?? 0;
+  const darken = lightness - hoverStep >= 0.03 && holds(-hoverStep);
+  const lighterStep = (step: number) => highestIn((x) => lightness + x <= 0.985 && holds(x), 0, step) ?? 0;
   const hover = darken ? shade(-hoverStep) : shade(lighterStep(hoverStep));
   const press = darken
-    ? -(highestIn((x) => fillL - x >= 0.03 && holds(-x), hoverStep, activeStep) ?? 0)
+    ? -(highestIn((x) => lightness - x >= 0.03 && holds(-x), hoverStep, activeStep) ?? 0)
     : lighterStep(activeStep);
 
-  return { fill, on, hover, active: shade(press), onContrast, strong: onContrast >= ON_STRONG };
+  return { hover, active: shade(press) };
+}
+
+/**
+ * The accent fill is the picked colour. Its label is white in light themes and
+ * dark ink in dark themes; a custom accent the scheme's ink cannot reach 3:1
+ * on takes the other one.
+ */
+export function accentFill(picked: ThemeColor, scheme: "light" | "dark") {
+  const [, chroma, hue] = toLch(picked);
+  const darkInk = lch(0.18, Math.min(chroma * 0.3, 0.04), hue);
+  const [own, other] = scheme === "light" ? [WHITE, darkInk] : [darkInk, WHITE];
+  const on = contrast(picked, own) >= ON_FLOOR ? own : other;
+  return { fill: picked, on, ...fillStates(picked, on), onContrast: contrast(picked, on) };
 }

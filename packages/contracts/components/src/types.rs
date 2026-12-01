@@ -245,8 +245,8 @@ impl ButtonVariant {
             (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
                 semantic::COLOR_STATUS_DANGER_SOLID
             }
-            (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS,
-            (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING,
+            (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS_SOLID,
+            (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING_SOLID,
             // Secondary success/danger/warning return surface here; the
             // status-tinted color-mix (16% status, surface) is applied in the
             // component.
@@ -265,13 +265,36 @@ impl ButtonVariant {
             (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
                 semantic::COLOR_STATUS_DANGER_SOLID
             }
-            (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS,
-            (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING,
+            (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS_SOLID,
+            (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING_SOLID,
             (Self::Secondary, ButtonTone::Danger) => semantic::COLOR_STATUS_DANGER,
             (Self::Secondary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS,
             (Self::Secondary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING,
             (Self::Primary, ButtonTone::Default) => semantic::COLOR_ACCENT_BASE,
             (Self::Secondary, ButtonTone::Default) => semantic::COLOR_BORDER_DEFAULT,
+        }
+    }
+
+    /// Hover and press tokens for a solid fill. `None` where the variant mixes
+    /// its states in the renderer.
+    pub fn state_fill_tokens(self, tone: ButtonTone) -> Option<(&'static str, &'static str)> {
+        match (self, tone) {
+            (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => Some((
+                semantic::COLOR_STATUS_DANGER_SOLID_HOVER,
+                semantic::COLOR_STATUS_DANGER_SOLID_ACTIVE,
+            )),
+            (Self::Primary, ButtonTone::Success) => Some((
+                semantic::COLOR_STATUS_SUCCESS_SOLID_HOVER,
+                semantic::COLOR_STATUS_SUCCESS_SOLID_ACTIVE,
+            )),
+            (Self::Primary, ButtonTone::Warning) => Some((
+                semantic::COLOR_STATUS_WARNING_SOLID_HOVER,
+                semantic::COLOR_STATUS_WARNING_SOLID_ACTIVE,
+            )),
+            (Self::Primary, ButtonTone::Default) => {
+                Some((semantic::COLOR_ACCENT_HOVER, semantic::COLOR_ACCENT_ACTIVE))
+            }
+            (Self::Ghost | Self::Secondary, _) => None,
         }
     }
 
@@ -289,9 +312,8 @@ impl ButtonVariant {
                 semantic::COLOR_STATUS_DANGER_ON
             }
             (Self::Primary, ButtonTone::Default) => semantic::COLOR_ACCENT_ON,
-            (Self::Primary, ButtonTone::Success | ButtonTone::Warning) => {
-                semantic::COLOR_TEXT_INVERSE
-            }
+            (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS_ON,
+            (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING_ON,
             (Self::Secondary, ButtonTone::Default) => semantic::COLOR_TEXT_PRIMARY,
         }
     }

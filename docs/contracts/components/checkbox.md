@@ -248,7 +248,7 @@ current implementation gets association free from the wrapping `<label>`.
 | `border` | `0.0625rem solid var(--poodle-style-control-border)` |
 | `border-radius` | `0.3125rem` |
 | `background` | `var(--poodle-style-control-fill)` |
-| `color` | `var(--poodle-color-text-inverse)` |
+| `color` | `var(--poodle-color-accent-on)` |
 
 ### Indicator checked `:checked + .checkbox__indicator`
 
@@ -357,7 +357,7 @@ cancels every visual handle without firing `onCheckedChange`.
 
 - [ ] indicator sizing (1.125rem) matches
 - [ ] indicator border-radius (0.3125rem) matches
-- [ ] checked/indeterminate fill uses accent-base
+- [ ] checked/indeterminate fill uses accent-base with the `accent-edge` inset hairline
 - [ ] focus ring uses accent-focusRing with correct offset (0.125rem)
 - [ ] mark sizing (0.875rem) matches
 - [ ] label typography uses label token family

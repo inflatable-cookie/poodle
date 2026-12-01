@@ -6,7 +6,7 @@
 //! Node colours stay in sRGB until a backend converts them. Interpolation
 //! therefore works directly on the stored channels.
 
-use poodle_node::ColorValue;
+use poodle_node::{ColorValue, ShadowLayer};
 
 use crate::context::RenderContext;
 
@@ -18,41 +18,34 @@ pub struct SolidToneSurface {
     pub foreground: ColorValue,
 }
 
-/// Resolve the shared solid treatment by promoting the tint border colour to
-/// one continuous fill-and-border surface.
+/// Resolve the shared solid treatment: the tone mixed into the opaque surface
+/// as one continuous fill-and-border surface.
 pub fn solid_tone_surface(
     ctx: &RenderContext<'_>,
     tone_base: ColorValue,
     is_neutral: bool,
-    tint_border_mix: f32,
+    tone_mix: f32,
 ) -> SolidToneSurface {
     let theme = ctx.theme();
     let text_primary = theme.resolve_color("color.text.primary");
     let foreground = with_alpha(text_primary, 1.0);
-    let background = if is_neutral {
+    let surface = theme.resolve_color("color.background.surface");
+    let raw = if is_neutral {
         with_alpha(
-            mix_srgb(
-                theme.resolve_color("color.text.secondary"),
-                theme.resolve_color("color.background.surface"),
-                0.50,
-            ),
+            mix_srgb(theme.resolve_color("color.text.secondary"), surface, 0.34),
             1.0,
         )
     } else {
-        let raw = mix_srgb(
-            tone_base,
-            theme.resolve_color("color.border.default"),
-            tint_border_mix,
-        );
-        let canvas = theme.resolve_color("color.background.canvas");
-        let layers = [
-            canvas,
-            theme.resolve_color("color.background.surface"),
-            theme.resolve_color("color.background.panel"),
-            theme.resolve_color("color.background.elevated"),
-        ];
-        ensure_solid_contrast(raw, canvas, &layers, foreground, 4.5)
+        mix_srgb(tone_base, surface, tone_mix)
     };
+    let canvas = theme.resolve_color("color.background.canvas");
+    let layers = [
+        canvas,
+        theme.resolve_color("color.background.surface"),
+        theme.resolve_color("color.background.panel"),
+        theme.resolve_color("color.background.elevated"),
+    ];
+    let background = ensure_solid_contrast(raw, canvas, &layers, foreground, 4.5);
     SolidToneSurface {
         background,
         border: background,
@@ -92,8 +85,8 @@ fn composite_over(foreground: ColorValue, background: ColorValue) -> ColorValue 
 }
 
 /// Pull a solid surface colour minimally toward `anchor` (`background.canvas`)
-/// when premultiplied mixing against a translucent border drops `foreground`
-/// contrast below `min_ratio` on any supported backdrop layer. Returns
+/// when `foreground` contrast on it falls below `min_ratio` on any supported
+/// backdrop layer, as a custom theme or a custom accent can make it. Returns
 /// `surface` untouched when contrast already holds on every layer.
 fn ensure_solid_contrast(
     surface: ColorValue,
@@ -143,6 +136,22 @@ pub fn mix_srgb(a: ColorValue, b: ColorValue, fraction: f32) -> ColorValue {
         (a.2 * wa + b.2 * wb) / alpha,
         alpha,
     )
+}
+
+/// The edge roles (`color.accent.edge`, `color.status.dangerEdge`): a
+/// hairline inside a filled control whose fill would vanish into its layer.
+/// A theme that needs no edge resolves the role transparent, and nothing is
+/// layered. The native counterpart of the web `inset` box-shadow.
+pub(crate) fn edge_hairline(ctx: &RenderContext<'_>, token: &str) -> Option<ShadowLayer> {
+    let color = ctx.theme().resolve_color(token);
+    (color.3 > 0.0).then(|| ShadowLayer {
+        offset_x: 0.0,
+        offset_y: 0.0,
+        blur: 0.0,
+        spread: ctx.theme().resolve_border_width("border.width.default"),
+        color,
+        inset: true,
+    })
 }
 
 /// Copy with the alpha channel replaced.

@@ -95,7 +95,7 @@
   }
 
   .poodle-detail-section-density-label {
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-secondary);
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.16em;

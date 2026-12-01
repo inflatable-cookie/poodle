@@ -10,7 +10,7 @@ export const previewShell = {
     { kind: "theme", label: "Theme", values: ["clay", "cobalt", "eclipse", "forest", "graphite", "hornet", "iceberg", "meadow", "midnight", "nord", "rose", "solarized"] },
     { kind: "size", label: "Size", values: ["xs", "sm", "md", "lg", "xl"] },
     { kind: "density", label: "Density", values: ["compact", "default", "comfortable"] },
-    { kind: "contrast", label: "Contrast", min: 0.4, max: 1.6, default: 0.5 },
+    { kind: "contrast", label: "Contrast", min: 0.4, max: 1.6, default: 0.75 },
     { kind: "search", label: "Search", placeholder: "Find component...", caseInsensitive: true, fields: ["display-name", "description"] }
   ],
   tabs: [
@@ -29,14 +29,14 @@ export const previewShell = {
     theme: "eclipse",
     density: "compact",
     controlSize: "sm",
-    contrast: 0.5,
+    contrast: 0.75,
   },
   parity: {
     defaults: {
       theme: "eclipse",
       density: "compact",
       controlSize: "sm",
-      contrast: 0.5,
+      contrast: 0.75,
     },
     reviewRoutePresets: ["components", "tokens"],
     targets: ["svelte", "react", "gpui"],

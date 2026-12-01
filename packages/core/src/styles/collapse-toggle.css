@@ -9,14 +9,14 @@
     border: 0;
     border-radius: var(--poodle-radius-sm);
     background: var(--poodle-recipe-collapse-toggle-fill, transparent);
-    color: var(--poodle-recipe-collapse-toggle-text, var(--poodle-color-text-muted));
+    color: var(--poodle-recipe-collapse-toggle-text, var(--poodle-color-text-secondary));
     cursor: pointer;
     line-height: var(--poodle-style-typography-glyph-lineHeight);
   }
 
   .poodle-collapse-toggle:hover {
     background: var(--poodle-recipe-collapse-toggle-hover-fill, var(--poodle-style-control-fillHover));
-    color: var(--poodle-recipe-collapse-toggle-hover-text, var(--poodle-color-text-default));
+    color: var(--poodle-recipe-collapse-toggle-hover-text, var(--poodle-color-text-primary));
   }
   .poodle-collapse-toggle:active {
     background: var(--poodle-recipe-collapse-toggle-active-fill, var(--poodle-style-control-fillActive));

@@ -261,7 +261,7 @@ impl FileUploadSpec {
 
     /// Progress-bar fill (`.file-upload__progress-bar`).
     pub fn progress_fill_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
+        semantic::COLOR_ACCENT_LINE
     }
 
     pub fn item_radius_token(&self) -> &'static str {

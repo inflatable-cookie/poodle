@@ -53,7 +53,7 @@ far heavier than a toolbar dropdown.
 | Root | yes | trigger wrapper carrying every presentation data attribute | — |
 | Trigger | yes | opener showing the ref's kind glyph, its label and a chevron; `aria-haspopup="dialog"` | `--poodle-size-control-height`, `--poodle-radius-control` |
 | Icon | no | glyph for the selected ref's kind (`git-branch`, `tag`, `git-commit`), or the ref's own `icon` | `--poodle-color-text-secondary` |
-| Label | yes | selected ref label, or `placeholder` when nothing is selected (`data-placeholder="true"`) | `--poodle-color-text-primary` / `--poodle-color-text-muted` |
+| Label | yes | selected ref label, or `placeholder` when nothing is selected (`data-placeholder="true"`) | `--poodle-color-text-primary` / `--poodle-color-text-secondary` |
 | Chevron | yes | popover indicator (`▾`) | `--poodle-color-text-secondary` |
 | Surface | yes | anchored `role="dialog"` panel, portalled to the theme root (`002-anchored-overlays.md`); opens upward by default and flips down when there is no room above | `--poodle-overlay-z-menu`, `--poodle-radius-surface`, `--poodle-color-background-elevated`, `--poodle-elevation-overlay` |
 | Search | no | a `TextInput` in search mode; filters locally unless the host takes over | (TextInput contract) |
@@ -216,7 +216,7 @@ hidden), so a keyboard user can type immediately.
 | Trigger hover | `color-mix(surface 84%, elevated)` | hover fill |
 | Trigger focus | `--poodle-color-accent-focusRing`, `--poodle-border-width-focus` | focus ring |
 | Label | `--poodle-color-text-primary` | selected ref |
-| Label (placeholder) | `--poodle-color-text-muted` | empty state |
+| Label (placeholder) | `--poodle-color-text-secondary` | empty state |
 | Icon / Chevron | `--poodle-color-text-secondary` | glyphs |
 | Surface | `--poodle-overlay-z-menu`, `--poodle-radius-surface`, `--poodle-color-background-elevated`, `--poodle-elevation-overlay` | anchored panel |
 | Option hover | `color-mix(accent-base 14%, transparent)` | row hover |

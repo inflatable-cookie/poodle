@@ -217,8 +217,9 @@ The `--columns` CSS variable is set inline from the `columns` prop (1, 2, 3, or 
 
 | Property | Value |
 |----------|-------|
-| `border-color` | `var(--poodle-color-accent-base)` |
+| `border-color` | `var(--poodle-color-accent-line)` |
 | `background` | `var(--poodle-color-accent-base)` |
+| `box-shadow` | `inset` hairline in `var(--poodle-color-accent-edge)` |
 
 #### `.poodle-card-radio-group__dot`
 
@@ -227,7 +228,7 @@ The `--columns` CSS variable is set inline from the `columns` prop (1, 2, 3, or 
 | `width` | `0.375rem` |
 | `height` | `0.375rem` |
 | `border-radius` | `999px` |
-| `background` | `var(--poodle-color-text-inverse)` |
+| `background` | `var(--poodle-color-accent-on)` |
 
 #### `.poodle-card-radio-group__title`
 

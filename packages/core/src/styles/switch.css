@@ -93,7 +93,7 @@
 
   .poodle-switch__label--left,
   .poodle-switch__label--right {
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-secondary);
     transition: color var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard);
   }
 

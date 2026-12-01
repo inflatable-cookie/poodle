@@ -149,7 +149,7 @@ fn shell_scene_authors_every_shell_capability() {
         poodle_ir::AxisValues::Continuous {
             min: 0.4,
             max: 1.6,
-            default: 0.5,
+            default: 0.75,
         },
         "contrast is the continuous 0.4-1.6 axis both web shells already render"
     );
@@ -184,7 +184,7 @@ fn shell_scene_authors_every_shell_capability() {
         .expect("preview state authored");
     assert_eq!(
         preview.contrast,
-        Some(0.5),
+        Some(0.75),
         "the shell's initial contrast matches the scene default"
     );
 }
@@ -363,7 +363,7 @@ fn artifact_header_names_the_source_definition_and_generator_version() {
 #[test]
 fn one_scene_change_moves_all_four_artifacts() {
     let mut changed = models::preview_shell::shell_model();
-    // One authored value change: contrast default 0.5 -> 0.8.
+    // One authored value change: contrast default 0.75 -> 0.8.
     changed.scenes[0]
         .preview_state
         .as_mut()

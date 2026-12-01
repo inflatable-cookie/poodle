@@ -1,160 +1,352 @@
+/**
+ * Theme colour gate (`effigy tokens:contrast`).
+ *
+ * Four laws:
+ *
+ * 1. Every preset holds the minimum-contrast table of the role mapping study
+ *    (poodle#228). The table describes the full ramp, `--poodle-contrast: 1`,
+ *    and is read from the resolved token literals.
+ * 2. In Chromium, Firefox and WebKit, full contrast paints exactly those
+ *    literals, and the unthemed root paints Iceberg.
+ * 3. In the same engines, the softer settings (the shipped 0.75, and 0.5)
+ *    keep WCAG AA: 4.5:1 for text, 3:1 for thin marks.
+ * 4. In the same engines, every solid Pill, Callout and RemediationBanner
+ *    holds 4.5:1 text at all three settings, in every theme.
+ *
+ * One named exception to the 4.5:1 text rule: `RULED_LABELS`, below.
+ */
 import { readFile } from "node:fs/promises";
-import { chromium } from "playwright";
+import { chromium, firefox, webkit, type BrowserType } from "playwright";
+import { themePresets } from "../../core/src/theme-presets";
+import { resolveTheme } from "../../core/src/theme-resolver";
+import { themeTokens } from "../../core/src/theme-tokens";
+import { presetSettings } from "../../core/test/theme-cases";
 import { cssVars } from "../artifacts/ts/index";
 import { themes } from "../artifacts/ts/themes";
 
-const AA = 4.5;
-const MIN_TONAL_STEP = 0.04;
-const contentLayers = ["canvas", "surface", "panel", "elevated"] as const;
-const layers = [...contentLayers, "overlay"] as const;
-const textRoles = {
-  primary: "color.text.primary",
-  secondary: "color.text.secondary",
-  tertiary: "color.text.tertiary",
-  inverse: "color.text.inverse",
-} satisfies Record<string, keyof typeof cssVars>;
-type TextRole = keyof typeof textRoles;
 type TokenPath = keyof typeof cssVars;
-type Layer = (typeof contentLayers)[number];
 type RGB = readonly [number, number, number];
+/** Colours painted in order; each translucent one composites on those before. */
+type Stack = readonly TokenPath[];
+/** A foreground read against a background. */
+type Pair = { fg: Stack; bg: Stack };
 
-type Fill = {
-  role: TokenPath;
-  over?: Layer;
-  toggleUnderlay?: true;
-  check: readonly TextRole[];
+const CONTRASTS = [0.5, 0.75, 1] as const;
+const TEXT_AA = 4.5;
+const MARK_AA = 3;
+const layers = ["canvas", "surface", "panel", "elevated"].map(
+  (name) => `color.background.${name}` as TokenPath,
+);
+
+const onLayers = (...foregrounds: TokenPath[]): Pair[] =>
+  layers.flatMap((layer) => foregrounds.map((fg) => ({ fg: [layer, fg], bg: [layer] })));
+const onFill = (ink: TokenPath, ...fills: TokenPath[]): Pair[] =>
+  fills.map((fill) => ({ fg: [fill, ink], bg: [fill] }));
+
+const syntax = (Object.keys(cssVars) as TokenPath[]).filter((path) => path.startsWith("color.syntax."));
+
+// Floors are the study's table, one column per theme in this order.
+const COLUMNS = [
+  "iceberg", "clay", "meadow", "eclipse", "cobalt", "graphite", "hornet",
+  "midnight", "forest", "rose", "nord", "solarized", "solarized-light",
+] as const;
+
+const every = (value: number) => COLUMNS.map(() => value);
+
+type Row = {
+  name: string;
+  pairs: Pair[];
+  floors: readonly number[];
+  mark?: true;
+  /** Set to `RULED_LABELS` where the ruled label ratios replace the 4.5:1 rule. */
+  exempt?: typeof RULED_LABELS;
 };
 
-const fills: readonly Fill[] = [
-  ...(["color.fill.rest", "color.fill.hover", "color.fill.active", "color.select.neutral", "color.select.accent"] as const)
-    .flatMap((role) => contentLayers.map((over) => ({ role, over, check: ["primary"] as const }))),
-  { role: "color.select.accentSubtle", over: "elevated", check: ["primary"] },
-  ...contentLayers.map((over) => ({
-    role: "color.select.accentStrong",
-    over,
-    toggleUnderlay: true,
-    check: ["primary"],
-  }) satisfies Fill),
-  { role: "color.select.accentSurface", check: ["primary"] },
-  { role: "color.select.accentSurfaceHover", check: ["primary"] },
+/**
+ * Operator ruling 2026-11-30, chosen by eye: the primary fill is the picked
+ * accent and the success and warning fills are fixed colours per scheme, with
+ * the ruled label ink. Where such a label is under 4.5:1 it is exempt from the
+ * AA rule; each row below holds it at its ruled ratio, so a change still fails.
+ * Danger labels pass 4.5:1 and are not exempt.
+ */
+const RULED_LABELS = "ruled solid button labels (2026-11-30)";
+
+const byScheme = (light: number, dark: number) =>
+  COLUMNS.map((id) => (themePresets.find(([presetId]) => presetId === id)?.[2] === "light" ? light : dark));
+
+const ROWS: readonly Row[] = [
+  { name: "primary text", pairs: onLayers("color.text.primary"),
+    floors: [13.1, 13.3, 13.5, 12.9, 13.2, 12.7, 14.2, 12.9, 12.5, 12.7, 8.1, 9.6, 13.7] },
+  { name: "secondary text", pairs: onLayers("color.text.secondary"),
+    floors: [5.6, 5.6, 5.6, 6.8, 6.9, 6.8, 7.4, 6.7, 6.7, 6.8, 6.5, 6.6, 5.7] },
+  { name: "tertiary text", pairs: onLayers("color.text.tertiary"), floors: every(4.6) },
+  { name: "muted pill", pairs: onFill("color.text.secondary", "color.background.panel"),
+    floors: [6.5, 6.4, 6.5, 7.5, 7.6, 7.5, 8.2, 7.4, 7.4, 7.5, 7.5, 7.7, 6.6] },
+  { name: "validation text", pairs: onLayers("color.status.danger"),
+    floors: [5.2, 5.3, 5.2, 7.3, 7.5, 7.3, 8.1, 7.4, 7.2, 7.3, 5.8, 5.7, 5.2] },
+  { name: "success as text", pairs: onLayers("color.status.success"),
+    floors: [5.2, 5.2, 5.2, 8.1, 8.4, 8.1, 9.0, 8.2, 7.9, 8.1, 5.9, 6.1, 5.2] },
+  { name: "warning as text", pairs: onLayers("color.status.warning"),
+    floors: [5.2, 5.2, 5.2, 7.6, 7.8, 7.5, 8.4, 7.6, 7.4, 7.5, 5.9, 5.8, 5.2] },
+  { name: "info as text", pairs: onLayers("color.status.info"),
+    floors: [5.2, 5.2, 5.2, 7.7, 8.0, 7.7, 8.6, 7.8, 7.6, 7.7, 5.9, 6.0, 5.2] },
+  { name: "primary button", exempt: RULED_LABELS, pairs: onFill("color.accent.on", "color.accent.base"),
+    floors: [5.27, 3.90, 4.13, 10.03, 6.93, 10.27, 13.14, 6.15, 8.90, 6.16, 9.35, 5.87, 3.68] },
+  { name: "primary hover and press", exempt: RULED_LABELS,
+    pairs: onFill("color.accent.on", "color.accent.hover", "color.accent.active"),
+    floors: [6.31, 4.60, 4.90, 7.53, 8.08, 7.73, 10.00, 7.21, 7.11, 7.20, 7.10, 6.82, 4.32] },
+  { name: "accent text", pairs: onLayers("color.accent.text"),
+    floors: [4.6, 4.6, 4.6, 7.9, 5.6, 8.1, 11.5, 4.9, 6.9, 4.8, 4.7, 4.6, 4.6] },
+  { name: "accent line mark", mark: true, pairs: onLayers("color.accent.line"),
+    floors: [4.2, 3.1, 3.4, 7.9, 5.6, 8.1, 11.5, 4.9, 6.9, 4.8, 4.7, 3.5, 3.0] },
+  { name: "focus ring", mark: true, pairs: onLayers("color.accent.focusRing"),
+    floors: [4.2, 3.1, 3.4, 7.9, 5.6, 8.1, 11.5, 4.9, 6.9, 4.8, 4.7, 3.5, 3.0] },
+  { name: "success button", exempt: RULED_LABELS, floors: byScheme(3.14, 3.34),
+    pairs: onFill("color.status.successOn", "color.status.successSolid",
+      "color.status.successSolidHover", "color.status.successSolidActive") },
+  { name: "warning button", exempt: RULED_LABELS, floors: byScheme(1.88, 2.05),
+    pairs: onFill("color.status.warningOn", "color.status.warningSolid",
+      "color.status.warningSolidHover", "color.status.warningSolidActive") },
+  { name: "danger button", floors: byScheme(4.9, 4.8),
+    pairs: onFill("color.status.dangerOn", "color.status.dangerSolid",
+      "color.status.dangerSolidHover", "color.status.dangerSolidActive") },
+  { name: "syntax", pairs: onLayers(...syntax),
+    floors: [4.5, 4.5, 4.5, 5.4, 5.5, 5.3, 6.0, 5.4, 5.3, 5.3, 4.6, 4.6, 4.5] },
+  // Not a study row: the fills and selections that carry primary text keep AA.
+  { name: "primary text on fills", floors: every(TEXT_AA), pairs: [
+    ...(["fill.rest", "fill.hover", "fill.active", "select.neutral", "select.accentStrong"] as const)
+      .flatMap((fill) => layers.map((layer): Pair => ({
+        fg: [layer, `color.${fill}`, "color.text.primary"],
+        bg: [layer, `color.${fill}`],
+      }))),
+    { fg: ["color.background.elevated", "color.select.accentSubtle", "color.text.primary"],
+      bg: ["color.background.elevated", "color.select.accentSubtle"] },
+    ...onFill("color.text.primary", "color.select.accentSurface", "color.select.accentSurfaceHover"),
+  ] },
+  { name: "primary text on accent selection",
+    pairs: layers.map((layer) => ({
+      fg: [layer, "color.select.accent", "color.text.primary"],
+      bg: [layer, "color.select.accent"],
+    })),
+    floors: [10.8, 11.0, 11.2, 8.7, 9.8, 8.6, 9.0, 9.8, 8.7, 9.9, 5.9, 7.4, 11.2] },
 ];
 
-function linear(channel: number): number {
-  const value = channel / 255;
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-}
+/** The table is printed to one decimal place. */
+const ROUNDING = 0.051;
+/** Ruled label ratios are recorded to two. */
+const RULED_ROUNDING = 0.005;
 
 function luminance(rgb: RGB): number {
-  return 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
+  const [r, g, b] = rgb.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrast(a: RGB, b: RGB): number {
+function contrastRatio(a: RGB, b: RGB): number {
   const [first, second] = [luminance(a), luminance(b)];
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
-function lightness(rgb: RGB): number {
-  const [r, g, b] = rgb.map(linear);
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+const failures: string[] = [];
+
+/**
+ * Solid surfaces, measured from the components' own stylesheets so a changed
+ * recipe is read, not restated. Pill has no accent tone; its accent case is a
+ * caller colour, sampled here with the theme accent. `pending` is the accent
+ * tone of the other two.
+ */
+const STATUS_TONES = ["neutral", "info", "success", "warning", "danger"] as const;
+const SOLID_SURFACES = [
+  { component: "pill", tones: [...STATUS_TONES, "accent"], markup: (tone: string) =>
+    `<span class="poodle-pill" data-appearance="solid" ${tone === "accent"
+      ? 'data-tone="neutral" data-accent="custom" style="--poodle-pill-accent: var(--poodle-color-accent-base)"'
+      : `data-tone="${tone}"`}><span data-text>x</span></span>` },
+  ...["callout", "remediation-banner"].map((component) => ({
+    component, tones: [...STATUS_TONES, "pending"], markup: (tone: string) =>
+      `<div class="poodle-${component}" data-fill="solid" data-tone="${tone}">`
+      + `<div class="poodle-${component}__content"><p data-text>x</p></div></div>`,
+  })),
+];
+const solidCases = SOLID_SURFACES.flatMap(({ component, tones, markup }) =>
+  tones.map((tone) => ({ component, tone, markup: markup(tone) })));
+
+/** The lowest ratio of each row, checked against the floor `floorOf` names. */
+function checkRows(label: string, paint: (stack: Stack) => RGB, floorOf: (row: Row) => number): string[] {
+  return ROWS.map((row) => {
+    const ratio = Math.min(...row.pairs.map(({ fg, bg }) => contrastRatio(paint(fg), paint(bg))));
+    const floor = floorOf(row);
+    if (ratio < floor - (row.exempt ? RULED_ROUNDING : ROUNDING)) {
+      failures.push(`${label}: ${row.name} is ${ratio.toFixed(2)}:1, floor ${floor}:1`);
+    }
+    return ratio.toFixed(1);
+  });
 }
+
+function report(title: string, columns: Map<string, string[]>): void {
+  console.log(`\n### ${title}\n`);
+  console.log(`| Row | ${[...columns.keys()].join(" | ")} |`);
+  console.log(`| --- |${" ---: |".repeat(columns.size)}`);
+  for (const [index, { name }] of ROWS.entries()) {
+    console.log(`| ${name} | ${[...columns.values()].map((ratios) => ratios[index]).join(" | ")} |`);
+  }
+}
+
+const colorTokens = (Object.keys(cssVars) as TokenPath[]).filter((path) => path.startsWith("color."));
+const stacks: Stack[] = [...new Map(
+  ROWS.flatMap(({ pairs }) => pairs.flatMap(({ fg, bg }) => [fg, bg]))
+    .map((stack) => [stack.join(" "), stack]),
+).values()];
 
 const stylesheet = (name: string) =>
   readFile(new URL(`../artifacts/css/poodle-${name}.css`, import.meta.url), "utf8");
-const browser = await chromium.launch();
-const failures: string[] = [];
+const componentStyles = (name: string) =>
+  readFile(new URL(`../../core/src/styles/${name}.css`, import.meta.url), "utf8");
+const css = (await Promise.all([
+  ...["tokens", "themes", "styles"].map(stylesheet),
+  ...SOLID_SURFACES.map(({ component }) => componentStyles(component)),
+])).join("\n");
 
-try {
-  const page = await browser.newPage();
-  await page.addStyleTag({ content: (await Promise.all(["tokens", "themes"].map(stylesheet))).join("\n") });
-  console.log("WCAG AA at the shipped web contrast setting (0.5). ! marks a ratio below 4.5:1.");
-  console.log("The overlay scrim is composited over elevated. Ink washes are sampled on all four content layers.");
-  console.log("AccentStrong is sampled on each ToggleGroup underlay. AccentSubtle is sampled on the Select listbox.");
-  console.log("Every new fill is checked with its foreground. The inverse foreground on the existing solid Tabs accent and the secondary description on the default Select highlight are also reported.");
+async function checkEngine(engine: string, browserType: BrowserType): Promise<void> {
+  const browser = await browserType.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<style>${css}</style><div id="probe"></div>`
+      + solidCases.map(({ markup }) => `<div data-solid>${markup}</div>`).join(""));
 
-  for (const theme of Object.keys(themes)) {
-    const samples = await page.evaluate(({ theme, cssVars, layers, textRoles, fills }) => {
-      document.documentElement.dataset.theme = theme;
-      const probe = document.body.appendChild(document.createElement("div"));
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 1;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (!ctx) throw new Error("Could not create the contrast sampling canvas");
+    for (const contrast of CONTRASTS) {
+      const columns = new Map<string, string[]>();
+      const solids = new Map<string, string[]>();
+      for (const theme of ["", ...Object.keys(themes)]) {
+        const sampled = await page.evaluate(({ theme, contrast, cssVars, colorTokens, stacks }) => {
+          const root = document.documentElement;
+          if (theme) root.dataset.theme = theme;
+          else delete root.dataset.theme;
+          root.style.setProperty("--poodle-contrast", String(contrast));
+          const probe = document.querySelector<HTMLElement>("#probe")!;
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 1;
+          const context = canvas.getContext("2d", { willReadFrequently: true })!;
+          const computed = (path: string) => {
+            probe.style.backgroundColor = `var(${cssVars[path as keyof typeof cssVars]})`;
+            return getComputedStyle(probe).backgroundColor;
+          };
+          const paint = (colors: string[]) => {
+            context.clearRect(0, 0, 1, 1);
+            for (const color of colors) {
+              context.fillStyle = "#010203";
+              context.fillStyle = color;
+              if (context.fillStyle === "#010203") throw new Error(`Canvas rejects ${color}`);
+              context.fillRect(0, 0, 1, 1);
+            }
+            return Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3) as [number, number, number];
+          };
+          // Each solid surface over each layer, then its text over that.
+          const solids = Array.from(document.querySelectorAll<HTMLElement>("[data-solid]"), (host) => {
+            const surface = host.firstElementChild as HTMLElement;
+            const fill = getComputedStyle(surface).backgroundColor;
+            const text = getComputedStyle(surface.querySelector("[data-text]")!).color;
+            return ["canvas", "surface", "panel", "elevated"].map((layer) => {
+              const under = computed(`color.background.${layer}`);
+              return { fill: paint([under, fill]), text: paint([under, fill, text]) };
+            });
+          });
+          return {
+            solids,
+            tokens: colorTokens.map((path) => {
+              const color = computed(path);
+              return { path, color, onBlack: paint(["#000000", color]), onWhite: paint(["#ffffff", color]) };
+            }),
+            stacks: stacks.map((stack) => paint(stack.map(computed))),
+          };
+        }, { theme, contrast, cssVars, colorTokens, stacks });
 
-      const sample = (paint: string, under?: RGB): RGB => {
-        if (!CSS.supports("background-color", paint)) throw new Error(`Invalid colour ${paint}`);
-        probe.style.backgroundColor = paint;
-        ctx.clearRect(0, 0, 1, 1);
-        if (under) {
-          ctx.fillStyle = `rgb(${under.join(", ")})`;
-          ctx.fillRect(0, 0, 1, 1);
+        if (contrast === 1) {
+          const authored: Record<string, string> = themes[(theme || "iceberg") as keyof typeof themes].overrides;
+          for (const { path, color, onBlack, onWhite } of sampled.tokens) {
+            const literal = authored[path]!;
+            const [r, g, b, a = 255] = literal.slice(1).match(/../g)!.map((part) => parseInt(part, 16));
+            for (const [backdrop, actual] of [[0, onBlack], [255, onWhite]] as const) {
+              const expected = [r!, g!, b!].map((channel) => (channel * a + backdrop * (255 - a)) / 255);
+              if (expected.some((channel, index) => Math.abs(channel - actual[index]!) > 1.5)) {
+                failures.push(`${engine} ${theme || ":root"}: ${path} computes ${color}, authored ${literal}`);
+                break;
+              }
+            }
+          }
         }
-        ctx.fillStyle = getComputedStyle(probe).backgroundColor;
-        ctx.fillRect(0, 0, 1, 1);
-        const [r, g, b, alpha] = ctx.getImageData(0, 0, 1, 1).data;
-        if (alpha !== 255) throw new Error(`A backdrop is required for ${theme} ${paint}`);
-        return [r, g, b];
-      };
 
-      const layerColors = layers.map((name) => {
-        const paint = `var(${cssVars[`color.background.${name}`]})`;
-        const under = name === "overlay" ? sample(`var(${cssVars["color.background.elevated"]})`) : undefined;
-        return { name, rgb: sample(paint, under) };
-      });
-      const backgrounds = fills.map(({ role, over, toggleUnderlay, check }) => {
-        const under = toggleUnderlay && over
-          ? sample(`color-mix(in srgb, var(${cssVars[`color.background.${over}`]}) 93%, var(${cssVars["color.text.primary"]}))`)
-          : layerColors.find(({ name }) => name === over)?.rgb;
-        const backdrop = toggleUnderlay ? `ToggleGroup on ${over}` : over;
-        return { role, backdrop, check, rgb: sample(`var(${cssVars[role]})`, under) };
-      });
-      const text = Object.entries(textRoles).map(([name, role]) =>
-        ({ name, rgb: sample(`var(${cssVars[role]})`) }));
-      const solidTab = sample(`var(${cssVars["color.accent.base"]})`);
-      probe.remove();
-      return { layers: layerColors, fills: backgrounds, text, solidTab };
-    }, { theme, cssVars, layers, textRoles, fills });
+        const worst = new Map<string, number>();
+        for (const [index, layers] of sampled.solids.entries()) {
+          const { component, tone } = solidCases[index]!;
+          for (const { fill, text } of layers) {
+            const ratio = contrastRatio(text, fill);
+            worst.set(component, Math.min(worst.get(component) ?? Infinity, ratio));
+            if (ratio < TEXT_AA) {
+              failures.push(`${engine} ${theme || ":root"} at ${contrast}: solid ${component} ${tone} is ${ratio.toFixed(2)}:1, floor ${TEXT_AA}:1`);
+              break;
+            }
+          }
+        }
+        solids.set(theme || ":root", [...worst.values()].map((ratio) => ratio.toFixed(2)));
 
-    console.log(`\n### ${theme}\n`);
-    console.log(`| Background | vs previous | ΔL | ${samples.text.map(({ name }) => name).join(" | ")} | Checked |`);
-    console.log("| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |");
-
-    function row(name: string, rgb: RGB, previous?: RGB, check: readonly string[] = []) {
-      const ratios = samples.text.map(({ name: text, rgb: foreground }) => {
-        const ratio = contrast(foreground, rgb);
-        if (ratio < AA && check.includes(text)) failures.push(`${theme} ${text} on ${name}`);
-        return ratio.toFixed(2) + (ratio < AA ? " !" : "");
-      });
-      const ratio = previous ? contrast(previous, rgb).toFixed(2) : "—";
-      const step = previous ? Math.abs(lightness(previous) - lightness(rgb)).toFixed(3) : "—";
-      console.log(`| ${name} | ${ratio} | ${step} | ${ratios.join(" | ")} | ${check.join(", ") || "—"} |`);
+        // Full contrast paints the literals the table is read from.
+        if (!theme || contrast === 1) continue;
+        const painted = new Map(stacks.map((stack, index) => [stack.join(" "), sampled.stacks[index]!]));
+        const column = (COLUMNS as readonly string[]).indexOf(theme);
+        columns.set(theme, checkRows(
+          `${engine} ${theme} at ${contrast}`,
+          (stack) => painted.get(stack.join(" "))!,
+          (row) => {
+            if (row.mark) return MARK_AA;
+            return row.exempt ? Math.min(row.floors[column]!, TEXT_AA) : TEXT_AA;
+          },
+        ));
+      }
+      if (engine === "chromium" && columns.size > 0) {
+        report(`Painted in Chromium, --poodle-contrast ${contrast}`, columns);
+      }
+      if (engine === "chromium") {
+        console.log(`\n### Solid surfaces, lowest text ratio in Chromium, --poodle-contrast ${contrast}\n`);
+        console.log(`| Theme | ${SOLID_SURFACES.map(({ component }) => component).join(" | ")} |`);
+        console.log(`| --- |${" ---: |".repeat(SOLID_SURFACES.length)}`);
+        for (const [theme, ratios] of solids) console.log(`| ${theme} | ${ratios.join(" | ")} |`);
+      }
     }
-
-    for (const [index, { name, rgb }] of samples.layers.entries()) {
-      row(name, rgb, samples.layers[index - 1]?.rgb);
-    }
-    for (const { role, backdrop, check, rgb } of samples.fills) {
-      row(role.slice("color.".length) + (backdrop ? ` over ${backdrop}` : ""), rgb, undefined, check);
-    }
-    row("accent.base (existing solid Tabs)", samples.solidTab);
-
-    console.log("");
-    for (const [lower, upper] of [["canvas", "panel"], ["panel", "elevated"]]) {
-      const below = samples.layers.find(({ name }) => name === lower)?.rgb;
-      const above = samples.layers.find(({ name }) => name === upper)?.rgb;
-      if (!below || !above) throw new Error(`Missing layer for ${lower} → ${upper}`);
-      const step = Math.abs(lightness(above) - lightness(below));
-      const shortfall = step < MIN_TONAL_STEP ? " (below 0.04 target)" : "";
-      console.log(`Tonal ${lower} → ${upper} is ${contrast(below, above).toFixed(2)}:1, ΔL ${step.toFixed(3)}${shortfall}.`);
-    }
+    console.log(`${engine}: checked ${Object.keys(themes).length} themes and the root.`);
+  } finally {
+    await browser.close();
   }
-} finally {
-  await browser.close();
+}
+
+function resolvedPaint(tokens: Record<string, string>): (stack: Stack) => RGB {
+  return (stack) => stack.reduce<[number, number, number]>((under, path) => {
+    const [r, g, b, a = 255] = tokens[path]!.slice(1).match(/../g)!.map((part) => parseInt(part, 16));
+    return [r!, g!, b!].map((channel, index) =>
+      Math.round((channel * a + under[index]! * (255 - a)) / 255)) as [number, number, number];
+  }, [0, 0, 0]);
+}
+
+const resolved = new Map<string, string[]>();
+for (const [column, id] of COLUMNS.entries()) {
+  const preset = themePresets.find(([presetId]) => presetId === id);
+  if (!preset) throw new Error(`No preset for contrast column "${id}"`);
+  const scheme = preset[2];
+  const tokens = themeTokens(resolveTheme(presetSettings(preset, scheme, true)).roles, scheme);
+  resolved.set(id, checkRows(id, resolvedPaint(tokens), (row) => row.floors[column]!));
+}
+report("Study table, --poodle-contrast 1", resolved);
+const unchecked = themePresets.filter(([id]) => !(COLUMNS as readonly string[]).includes(id));
+if (unchecked.length > 0) failures.push(`No contrast floors for: ${unchecked.map(([id]) => id).join(", ")}`);
+
+for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit })) {
+  await checkEngine(engine, browserType);
 }
 
 if (failures.length > 0) {
-  console.error(`\nNew fill checks failed:\n${failures.join("\n")}`);
+  console.error(`\nTheme colour gate failed:\n${failures.join("\n")}`);
   process.exitCode = 1;
+} else {
+  console.log("\nEvery preset holds its contrast floors and paints its authored colours.");
 }

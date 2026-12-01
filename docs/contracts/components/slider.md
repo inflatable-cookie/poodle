@@ -414,7 +414,7 @@ stays inside the block capsule and optional labels yield under narrow fit.
 | `width` | `var(--poodle-slider-percent)` |
 | `height` | `100%` |
 | `border-radius` | `inherit` |
-| `background` | `var(--poodle-color-accent-base)` |
+| `background` | `var(--poodle-color-accent-line)` |
 
 ### Negative bipolar fill `[data-polarity="bipolar"][data-fill-tone="negative"] .slider__fill`
 
@@ -639,7 +639,7 @@ layout.
   remains 999px
 - [ ] thumb diameter follows the `xs`–`xl` size table
 - [ ] thumb border, background (elevated), and box-shadow match
-- [ ] fill uses accent-base color
+- [ ] embedded fill uses accent-line, block fill accent-base; the block fill carries the `accent-edge` inset hairline
 - [ ] track background uses semi-transparent surface color-mix
 - [ ] focus ring uses compound box-shadow with focusRing 32% opacity
 - [ ] disabled opacity uses state-opacity-disabled

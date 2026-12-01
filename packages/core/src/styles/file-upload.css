@@ -34,7 +34,7 @@
 
   .poodle-file-upload__dropzone:hover,
   .poodle-file-upload__dropzone:focus-visible {
-    border-color: var(--poodle-recipe-file-upload-hover-focus-dropzone-border, var(--poodle-color-border-focus, #888));
+    border-color: var(--poodle-recipe-file-upload-hover-focus-dropzone-border, var(--poodle-color-accent-focusRing));
     background: var(--poodle-recipe-file-upload-hover-focus-dropzone-fill, var(--poodle-style-control-fillHover));
     outline: none;
   }
@@ -109,7 +109,7 @@
   }
 
   .poodle-file-upload__item--error {
-    background: var(--poodle-recipe-file-upload-item--error-fill, color-mix(in srgb, var(--poodle-color-danger-base, #ef4444) 10%, var(--poodle-color-background-panel)));
+    background: var(--poodle-recipe-file-upload-item--error-fill, color-mix(in srgb, var(--poodle-color-status-danger) 10%, var(--poodle-color-background-panel)));
   }
 
   .poodle-file-upload__preview,
@@ -147,7 +147,7 @@
   }
 
   .poodle-file-upload__error-text {
-    color: var(--poodle-recipe-file-upload-error-text-text, var(--poodle-color-danger-base, #ef4444));
+    color: var(--poodle-recipe-file-upload-error-text-text, var(--poodle-color-status-danger));
   }
 
   .poodle-file-upload__progress {
@@ -160,7 +160,7 @@
 
   .poodle-file-upload__progress-bar {
     height: 100%;
-    background: var(--poodle-recipe-file-upload-progress-bar-fill, var(--poodle-color-accent-default, #6366f1));
+    background: var(--poodle-recipe-file-upload-progress-bar-fill, var(--poodle-color-accent-line));
     transition: width 0.15s ease;
   }
 

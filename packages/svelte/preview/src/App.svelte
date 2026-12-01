@@ -57,7 +57,7 @@
   let style: StyleName = $state("default");
   let density: DensityName = $state("compact");
   let controlSize: ControlSizeName = $state("sm");
-  let contrast = $state(0.5);
+  let contrast = $state(0.75);
   let componentSearch = $state("");
   let route: Route = $state(
     typeof window === "undefined" ? { section: "components" } : parseRoute(window.location.hash),
@@ -217,7 +217,7 @@
         style:--specimen-capture-width={`${specimenCaptureFrame.logicalWidth}px`}
         style:--specimen-capture-height={`${specimenCaptureFrame.logicalHeight}px`}
         style:--specimen-capture-padding={`${specimenCaptureFrame.padding}px`}
-        style:--poodle-contrast={liveTheme || contrast === 0.5 ? undefined : contrast}
+        style:--poodle-contrast={liveTheme || contrast === 0.75 ? undefined : contrast}
         bind:this={appShell}
       >
         <IconProvider icons={iconNodes as unknown as IconSet}>
@@ -226,7 +226,7 @@
       </main>
     {/if}
   {:else}
-    <div class="poodle-app-shell" style:--poodle-contrast={liveTheme || contrast === 0.5 ? undefined : contrast} bind:this={appShell}>
+    <div class="poodle-app-shell" style:--poodle-contrast={liveTheme || contrast === 0.75 ? undefined : contrast} bind:this={appShell}>
       <header class="poodle-app-top-bar">
         <div class="poodle-app-top-bar__title">
           <strong>Poodle</strong>

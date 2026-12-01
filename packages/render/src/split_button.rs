@@ -17,9 +17,9 @@ use poodle_node::{
     LayoutDirection, LayoutSizing, MainAxisAlignment, Node, NodeAnimation, NodeKey, NodeModifiers,
     NodeRole, StylePatch,
 };
-use poodle_specs::{ButtonVariant, SplitButtonSpec, SplitMenuItem};
+use poodle_specs::{ButtonTone, ButtonVariant, SplitButtonSpec, SplitMenuItem};
 
-use crate::color::{mix_srgb, with_alpha, BLACK};
+use crate::color::{edge_hairline, mix_srgb, with_alpha, BLACK};
 use crate::context::RenderContext;
 use crate::presentation::{
     rem_to_px, size_font_rem, size_height_offset_rem, size_padding_x_offset_rem,
@@ -88,15 +88,22 @@ fn resolve_split_colors(spec: &SplitButtonSpec, ctx: &RenderContext<'_>) -> Spli
     let text = ctx.theme().resolve_color(spec.text_token());
 
     match spec.variant {
-        // Primary: border = fill mixed 84% toward black. The old tier's
-        // `color_mix_black` preserves the fill's alpha while `mix_srgb`
-        // lerps it toward opaque, so restore it (accent/status fills are
+        // Primary: border mixed 84% toward black, from the accent line or the
+        // toned fill. The old tier's `color_mix_black` preserves alpha while
+        // `mix_srgb` lerps it toward opaque, so restore it (these colours are
         // opaque today, but keep the exact recipe).
-        ButtonVariant::Primary => SplitColors {
-            fill: base_fill,
-            border: with_alpha(mix_srgb(base_fill, BLACK, 0.84), base_fill.3),
-            text,
-        },
+        ButtonVariant::Primary => {
+            let edge_base = if spec.tone == ButtonTone::Default {
+                ctx.theme().resolve_color("color.accent.line")
+            } else {
+                base_fill
+            };
+            SplitColors {
+                fill: base_fill,
+                border: with_alpha(mix_srgb(edge_base, BLACK, 0.84), edge_base.3),
+                text,
+            }
+        }
         // Ghost: surface@42% fill, border-subtle@72% border whatever the
         // tone — the tone only recolors the text (via `text_token`).
         ButtonVariant::Ghost => {
@@ -150,11 +157,29 @@ pub fn split_button(
     let colors = resolve_split_colors(spec, ctx);
     let elevated = ctx.theme().resolve_color("color.background.elevated");
     let text_primary = ctx.theme().resolve_color("color.text.primary");
-    // The old tier's state recipes: hover/active mix the fill toward
-    // elevated; hover also mixes the border toward text-primary (painted on
+    // A solid fill, accent or status, takes its resolved states. Everything
+    // else keeps the old tier's recipes: hover/active mix the fill toward
+    // elevated. Hover also mixes the border toward text-primary (painted on
     // the primary half only).
-    let hover_fill = mix_srgb(colors.fill, elevated, 0.84);
-    let active_fill = mix_srgb(colors.fill, elevated, 0.72);
+    let is_accent_filled =
+        spec.variant == ButtonVariant::Primary && spec.tone == ButtonTone::Default;
+    let (hover_fill, active_fill) = match spec.variant.state_fill_tokens(spec.tone) {
+        Some((hover, active)) => (
+            ctx.theme().resolve_color(hover),
+            ctx.theme().resolve_color(active),
+        ),
+        None => (
+            mix_srgb(colors.fill, elevated, 0.84),
+            mix_srgb(colors.fill, elevated, 0.72),
+        ),
+    };
+    let edge = if is_accent_filled {
+        edge_hairline(ctx, "color.accent.edge")
+    } else if spec.fill_token() == "color.status.dangerSolid" {
+        edge_hairline(ctx, "color.status.dangerEdge")
+    } else {
+        None
+    };
     let hover_border = mix_srgb(colors.border, text_primary, 0.78);
 
     // Contract §8 Divider: the spec's separator token (border-subtle, full
@@ -217,6 +242,7 @@ pub fn split_button(
         s.descriptor.layout.alignment.cross = CrossAxisAlignment::Center;
         s.descriptor.layout.alignment.main = MainAxisAlignment::Center;
         s.descriptor.layout.spacing.gap = primary_gap;
+        s.shadow_layers.extend(edge);
     }
     primary.interaction.focusable = true;
 
@@ -304,6 +330,7 @@ pub fn split_button(
         s.descriptor.layout.direction = LayoutDirection::Row;
         s.descriptor.layout.alignment.cross = CrossAxisAlignment::Center;
         s.descriptor.layout.alignment.main = MainAxisAlignment::Center;
+        s.shadow_layers.extend(edge);
     }
     toggle.interaction.focusable = true;
     let mut chevron = Node::icon("chevron-down", chevron_size);
@@ -338,13 +365,22 @@ pub fn split_button(
 
     if !is_unavailable {
         // The old tier wires only a fill hover on the toggle half — no
-        // border shift, no active look. The focus ring matches the primary.
+        // border shift. A solid-filled toggle also takes the pressed fill.
+        // The focus ring matches the primary.
         toggle.style.hover = Some(StylePatch {
             background: Some(hover_fill),
             border_color: None,
             text_color: None,
             opacity: None,
         });
+        if spec.variant.state_fill_tokens(spec.tone).is_some() {
+            toggle.style.active = Some(StylePatch {
+                background: Some(active_fill),
+                border_color: None,
+                text_color: None,
+                opacity: None,
+            });
+        }
         toggle.style.focus_ring = Some(focus_ring);
         toggle.style.descriptor.cursor = CursorHint::Pointer;
 
@@ -676,10 +712,11 @@ mod tests {
         let surface = theme.resolve_color("color.background.surface");
         let border_subtle = theme.resolve_color("color.border.subtle");
         let danger = theme.resolve_color("color.status.danger");
+        let danger_solid = theme.resolve_color("color.status.dangerSolid");
         let text_primary = theme.resolve_color("color.text.primary");
-        let text_inverse = theme.resolve_color("color.text.inverse");
+        let accent_line = theme.resolve_color("color.accent.line");
 
-        // Primary default: accent fill, fill↔black 84% border, inverse text.
+        // Primary default: accent fill, line↔black 84% border, on-accent text.
         let node = split_button(
             &spec().with_variant(ButtonVariant::Primary),
             &ctx,
@@ -689,9 +726,9 @@ mod tests {
         assert_eq!(d.background, Some(accent));
         assert_eq!(
             d.border.color,
-            with_alpha(mix_srgb(accent, BLACK, 0.84), accent.3)
+            with_alpha(mix_srgb(accent_line, BLACK, 0.84), accent_line.3)
         );
-        assert_eq!(d.text_color, Some(text_inverse));
+        assert_eq!(d.text_color, Some(theme.resolve_color("color.accent.on")));
 
         // Ghost: surface@42% / border-subtle@72% / primary text, any tone.
         let node = split_button(
@@ -721,16 +758,19 @@ mod tests {
         assert_eq!(d.border.color, danger);
         assert_eq!(d.text_color, Some(text_primary));
 
-        // Legacy Danger variant: danger fill AND border, inverse text.
+        // Legacy Danger variant: danger solid fill AND border, its ink.
         let node = split_button(
             &spec().with_variant(ButtonVariant::Danger),
             &ctx,
             SplitButtonHandlers::default(),
         );
         let d = &primary_half(&node).style.descriptor;
-        assert_eq!(d.background, Some(danger));
-        assert_eq!(d.border.color, danger);
-        assert_eq!(d.text_color, Some(text_inverse));
+        assert_eq!(d.background, Some(danger_solid));
+        assert_eq!(d.border.color, danger_solid);
+        assert_eq!(
+            d.text_color,
+            Some(theme.resolve_color("color.status.dangerOn"))
+        );
     }
 
     #[test]
@@ -761,6 +801,33 @@ mod tests {
         assert_eq!(hover.background, Some(hover_fill));
         assert_eq!(hover.border_color, None);
         assert!(toggle.style.active.is_none(), "toggle has no active patch");
+    }
+
+    #[test]
+    fn solid_status_halves_take_their_resolved_states() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        for (tone, family) in [
+            (ButtonTone::Success, "success"),
+            (ButtonTone::Warning, "warning"),
+            (ButtonTone::Danger, "danger"),
+        ] {
+            let color =
+                |suffix: &str| Some(theme.resolve_color(&format!("color.status.{family}{suffix}")));
+            let node = split_button(
+                &spec().with_variant(ButtonVariant::Primary).with_tone(tone),
+                &ctx,
+                SplitButtonHandlers::default(),
+            );
+            assert_eq!(primary_half(&node).style.descriptor.text_color, color("On"));
+            for half in [primary_half(&node), toggle_half(&node)] {
+                assert_eq!(half.style.descriptor.background, color("Solid"));
+                let hover = half.style.hover.as_ref().expect("hover patch");
+                let active = half.style.active.as_ref().expect("active patch");
+                assert_eq!(hover.background, color("SolidHover"));
+                assert_eq!(active.background, color("SolidActive"));
+            }
+        }
     }
 
     #[test]

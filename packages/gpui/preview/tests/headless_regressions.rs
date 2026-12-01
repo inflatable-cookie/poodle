@@ -18227,7 +18227,7 @@ fn agent_plan_decisions_rebuild_the_host_spec_through_mounted_input() {
     let accent = theme_provider.resolve_color("color.accent.base");
     let accent_hover = theme_provider.resolve_color("color.accent.hover");
     let border_subtle = theme_provider.resolve_color("color.border.subtle");
-    let text_inverse = theme_provider.resolve_color("color.text.inverse");
+    let accent_on = theme_provider.resolve_color("color.accent.on");
     let text_primary = theme_provider.resolve_color("color.text.primary");
     let text_secondary = theme_provider.resolve_color("color.text.secondary");
     let control_radius = theme_provider.resolve_radius("radius.control");
@@ -18242,10 +18242,10 @@ fn agent_plan_decisions_rebuild_the_host_spec_through_mounted_input() {
             "primary",
             accent,
             transparent,
-            text_inverse,
+            accent_on,
             accent_hover,
             transparent,
-            text_inverse,
+            accent_on,
         ),
         (
             "revise",
@@ -22950,7 +22950,7 @@ fn checkbox_toggle_readonly_and_disabled_rebuild_the_host_spec() {
         let selected = visual_theme.resolve_color("color.accent.base");
         let surface = visual_theme.resolve_color("color.background.surface");
         let border_default = visual_theme.resolve_color("color.border.default");
-        let text_inverse = visual_theme.resolve_color("color.text.inverse");
+        let accent_on = visual_theme.resolve_color("color.accent.on");
 
         assert_eq!(
             checkbox_toggled(&mounted.lock().unwrap()),
@@ -22998,7 +22998,7 @@ fn checkbox_toggle_readonly_and_disabled_rebuild_the_host_spec() {
                     );
                     assert_eq!(
                         indicator.children[0].style.descriptor.text_color,
-                        Some(text_inverse)
+                        Some(accent_on)
                     );
                 }
                 _ => panic!("mixed checkbox mark is not an icon"),
@@ -23927,7 +23927,10 @@ fn segmented_control_exclusive_focus_identity_and_disabled_paths() {
         assert_eq!(seg_grid.a11y.toggled, Some(NodeToggled::True));
         assert_eq!(seg_grid.a11y.tab_index, Some(0));
         assert_eq!(seg_grid.style.descriptor.background, Some(accent_color));
-        assert_eq!(seg_grid.style.descriptor.text_color, Some(text_inverse));
+        assert_eq!(
+            seg_grid.style.descriptor.text_color,
+            Some(ctx.theme().resolve_color(semantic::COLOR_ACCENT_ON))
+        );
         assert_eq!(
             seg_grid.style.shadow_layers,
             vec![ShadowLayer {
@@ -52537,20 +52540,13 @@ fn first_mounted_parity_progress() {
         );
         assert_eq!(
             determinate.children[0].style.descriptor.text_color,
-            Some(theme_provider.resolve_color("color.accent.base"))
+            Some(theme_provider.resolve_color("color.accent.line"))
         );
         assert_eq!(
             determinate.children[0].style.gradient.as_ref().unwrap().1,
             vec![
-                (
-                    poodle_render::color::mix_srgb(
-                        theme_provider.resolve_color("color.accent.base"),
-                        poodle_render::color::WHITE,
-                        0.88,
-                    ),
-                    0.0,
-                ),
-                (theme_provider.resolve_color("color.accent.base"), 1.0),
+                (theme_provider.resolve_color("color.accent.line"), 0.0),
+                (theme_provider.resolve_color("color.accent.line"), 1.0),
             ]
         );
 

@@ -34,7 +34,7 @@
     },
     "hornet": {
       "selector": "[data-theme=\"hornet\"]",
-      "description": "Maximum-contrast black theme with a high-visibility yellow accent."
+      "description": "Black theme with a high-visibility yellow accent."
     },
     "cobalt": {
       "selector": "[data-theme=\"cobalt\"]",

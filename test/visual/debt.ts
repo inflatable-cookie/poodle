@@ -15,12 +15,13 @@
  * instead of inheriting debt.
  *
  * Measured 2026-11-28 (after poodle#212 aligned the specimen layouts;
- * sweep tier, 344 comparisons across 172 active slugs): 21 recorded pairs
- * across 12 slugs — 0 size, 21 pixels (including the 4 intermittent flipper
- * pairs for `color-picker` and `text-input`, plus `audio-switch` and
- * `validation-summary` pixel diffs previously masked by their size debt,
- * and `icon-provider` on iceberg), 0 capture. `avatar` and `pill` went
- * green with the SceneSpecimen row-gap alignment.
+ * sweep tier, 344 comparisons across 172 active slugs): 0 size and 0 capture
+ * pairs; the pixel pairs include the 4 intermittent flippers for
+ * `color-picker` and `text-input`, plus `audio-switch` and
+ * `validation-summary` pixel diffs previously masked by their size debt.
+ * `avatar` and `pill` went green with the SceneSpecimen row-gap alignment.
+ * `icon-provider` left with the theme flip (poodle#237), whose hint line now
+ * paints a defined colour. 20 recorded pairs across 11 slugs.
  */
 
 export type VisualDebtFailureKind = "capture" | "size" | "pixels";
@@ -93,13 +94,6 @@ export const DEBT: VisualDebtEntry[] = [
     kind: "pixels",
     reason:
       "0.024% in Eclipse and 0.025% in Iceberg. Both framework captures and their diff match the former opt-in style at fc9b7ad24 byte for byte.",
-  },
-  {
-    slug: "icon-provider",
-    axes: ["iceberg-compact-md"],
-    kind: "pixels",
-    reason:
-      "0.023% on iceberg only — just above the 0.02% default floor, hint-line glyph antialiasing drift; the eclipse axis matches; untriaged.",
   },
   {
     slug: "model-connection-setup",

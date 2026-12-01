@@ -23,7 +23,7 @@ use poodle_specs::{
 
 use crate::button::button;
 use crate::checkbox::checkbox;
-use crate::color::mix_srgb;
+use crate::color::{edge_hairline, mix_srgb};
 use crate::context::RenderContext;
 use crate::icon_button::icon_button;
 use crate::number_input::{number_input, NumberInputHandlers};
@@ -452,6 +452,8 @@ pub fn filter_builder(
                 s.descriptor.layout.alignment.main = MainAxisAlignment::Center;
                 s.descriptor.background = Some(accent);
                 s.descriptor.text_color = Some(accent_text);
+                s.shadow_layers
+                    .extend(edge_hairline(ctx, "color.accent.edge"));
                 s.text_size = Some(rem_to_px(0.6875));
                 s.text_weight = Some(600);
             }

@@ -56,9 +56,11 @@ test("matches the checked-in prototype for every preset in both schemes and tint
       return { presets, colors };
     })()
   `);
-  const dangerFillRoles = new Set(["status.danger.solid", "status.danger.on", "status.danger.edge"]);
-  const withoutDangerFill = (roles: Record<string, string>) =>
-    Object.fromEntries(Object.entries(roles).filter(([role]) => !dangerFillRoles.has(role)));
+  // The 2026-11-30 ruling replaced the study's solid fills: the accent fill is
+  // the picked colour and the status fills are fixed per scheme.
+  const ruled = /^(accent\.(fill|on|edge)|status\.\w+\.(solid|on)|status\.danger\.edge)/;
+  const withoutSolidFills = (roles: Record<string, string>) =>
+    Object.fromEntries(Object.entries(roles).filter(([role]) => !ruled.test(role)));
   expect(original.colors).toHaveLength(52);
   let index = 0;
   for (const [mode, evenTint] of [false, true].entries()) {
@@ -71,28 +73,46 @@ test("matches the checked-in prototype for every preset in both schemes and tint
         if (!before) throw new Error(`Missing prototype case for ${preset[0]}`);
         const { roles } = resolveTheme(presetSettings(preset, scheme, evenTint));
         const after = Object.fromEntries(Object.entries(roles).map(([role, color]) => [role, hex(color)]));
-        expect(withoutDangerFill(after), `${preset[0]} ${scheme} even=${evenTint}`).toEqual(withoutDangerFill(before));
+        expect(withoutSolidFills(after), `${preset[0]} ${scheme} even=${evenTint}`).toEqual(withoutSolidFills(before));
       }
     }
   }
 });
 
-test("the danger fill stays within 2° of its 27° anchor on yellow, green and brown grounds", () => {
-  for (const scheme of schemes) {
-    for (const settings of [true, false].flatMap((evenTint) =>
-      ["#ffd400", "#30b446", "#9c5028"].map((color) => ({
-        scheme, evenTint, base: color, baseBlend: 1, accent: color, accentBlend: 1,
-      })))) {
-      const { roles } = resolveTheme(settings);
-      const fill = roles["status.danger.solid"];
-      const hue = toLch(fill)[2];
-      expect(Math.abs((hue - 27 + 540) % 360 - 180)).toBeLessThanOrEqual(2);
-      expect(contrast(roles["status.danger.on"], fill)).toBeGreaterThanOrEqual(7);
-      if (roles["status.danger.edge"][3]) {
-        expect(roles["status.danger.edge"]).toEqual(roles["status.danger.fg"]);
-      }
+test("every theme takes its scheme's ruled status fills with white labels", () => {
+  const ruled = {
+    light: { success: "#1fa74b", warning: "#fcae00", danger: "#e3000a" },
+    dark: { success: "#15a246", warning: "#f1a700", danger: "#e5000a" },
+  };
+  for (const { id, settings } of themeCases()) {
+    const { roles } = resolveTheme(settings);
+    const fills = ruled[settings.scheme === "light" ? "light" : "dark"];
+    for (const status of ["success", "warning", "danger"] as const) {
+      const rest = roles[`status.${status}.solid`];
+      const on = roles[`status.${status}.on`];
+      expect(hex(rest), id).toBe(fills[status]);
+      expect(hex(on), id).toBe("#ffffff");
+      // Hover and press darken, so the white label never gets weaker.
+      const hover = contrast(on, roles[`status.${status}.solid-hover`]);
+      expect(hover, id).toBeGreaterThan(contrast(on, rest));
+      expect(contrast(on, roles[`status.${status}.solid-active`]), id).toBeGreaterThan(hover);
+    }
+    if (roles["status.danger.edge"][3]) {
+      expect(roles["status.danger.edge"]).toEqual(roles["status.danger.fg"]);
     }
   }
+}, 30000);
+
+test("the accent fill is the picked colour, with white ink in light themes and dark ink in dark", () => {
+  for (const preset of themePresets) {
+    const { roles } = resolveTheme(presetSettings(preset, preset[2], true));
+    const settings = presetSettings(preset, preset[2], true);
+    expect(hex(roles["accent.fill"]), preset[0]).toBe(settings.accent as string);
+    expect(hex(roles["accent.on"]) === "#ffffff", preset[0]).toBe(preset[2] === "light");
+  }
+  // A custom accent the scheme's ink cannot reach 3:1 on takes the other ink.
+  expect(hex(resolveTheme({ scheme: "light", accent: "#ffd400" }).roles["accent.on"])).not.toBe("#ffffff");
+  expect(hex(resolveTheme({ scheme: "dark", accent: "#101a66" }).roles["accent.on"])).toBe("#ffffff");
 });
 
 test("zero blends remove their hue, and swapping pairs preserves neutrals", () => {
@@ -161,7 +181,7 @@ test("fitted text and accent lines clear their contrast targets after rounding",
       }
     }
     for (const role of ["accent.fill", "accent.fill-hover", "accent.fill-active"] as const) {
-      expect(contrast(roles["accent.on"], roles[role]), id).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(roles["accent.on"], roles[role]), id).toBeGreaterThanOrEqual(3);
     }
   }
 }, 30000);
@@ -182,7 +202,7 @@ test("garbage settings always resolve to all 44 roles with valid RGBA bytes", ()
     };
     const actual: ReturnType<typeof resolveTheme> = Reflect.apply(resolveTheme, undefined, [input]);
     expect(Object.keys(actual.roles).sort()).toEqual(vectors.roles);
-    expect(Object.values(actual.roles)).toHaveLength(44);
+    expect(Object.values(actual.roles)).toHaveLength(54);
     for (const channels of Object.values(actual.roles)) {
       expect(channels).toHaveLength(4);
       expect(channels.every((c) => Number.isInteger(c) && c >= 0 && c <= 255)).toBe(true);

@@ -378,9 +378,12 @@ impl ListCardSpec {
         semantic::COLOR_STATUS_SUCCESS
     }
 
-    /// Sash text + solid-leading icon color. Contract §8: `#fff`.
-    /// No pure-white semantic token exists; the inverse-text token is the
-    /// closest token surface for on-accent foreground. See NOTE in list_card.rs.
+    /// Sash text. Contract §8: canvas ink on the status ribbon.
+    pub fn sash_text_token(&self) -> &'static str {
+        semantic::COLOR_BACKGROUND_CANVAS
+    }
+
+    /// Solid-leading icon color. Contract §8: on-accent text.
     pub fn on_accent_color_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_ON
     }

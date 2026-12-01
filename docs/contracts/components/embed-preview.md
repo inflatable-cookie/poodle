@@ -265,7 +265,7 @@ Aspect ratio is applied via inline `style` attribute when
 
 | Property | Value |
 |----------|-------|
-| color | `var(--poodle-color-text-danger, #ef4444)` |
+| color | `var(--poodle-color-status-danger)` |
 
 ### Loading Text `.poodle-embed-preview__loading-text`
 

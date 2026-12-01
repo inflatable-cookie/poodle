@@ -207,82 +207,92 @@ export const tokens = {
     "color": {
       "background": {
         "canvas": "#e7eef5",
-        "surface": "#dbe5ef",
-        "panel": "#f7fafd",
-        "elevated": "#fcfdff",
-        "overlay": "rgba(11, 15, 20, 0.64)"
+        "surface": "#dce6f1",
+        "panel": "#f2f6fa",
+        "elevated": "#fdfdfe",
+        "overlay": "#0d121752"
       },
       "surface": {
-        "hover": "rgba(148, 163, 184, 0.12)"
+        "hover": "#13161912"
       },
       "text": {
-        "primary": "#131a22",
-        "secondary": "#314255",
-        "tertiary": "#75869b",
-        "inverse": "#fcfdff",
-        "disabled": "#75869b"
+        "primary": "#1d1f21",
+        "secondary": "#56595d",
+        "tertiary": "#64666a",
+        "inverse": "#fdfdfe",
+        "disabled": "#7f8286"
       },
       "border": {
-        "subtle": "#c9d4e0",
-        "default": "#75869b",
-        "strong": "#314255"
+        "subtle": "#13161917",
+        "default": "#13161917",
+        "strong": "#7e8287"
       },
       "accent": {
-        "base": "#2d86f3",
-        "hover": "#57a7ff",
-        "focusRing": "#57a7ff",
-        "active": "#2876d6",
-        "on": "#fcfdff",
-        "text": "#2d86f3",
-        "line": "#2d86f3",
-        "edge": "rgba(0, 0, 0, 0)"
+        "base": "#1668d6",
+        "hover": "#005bc8",
+        "focusRing": "#1668d6",
+        "active": "#0051b3",
+        "on": "#ffffff",
+        "text": "#0c61cf",
+        "line": "#1668d6",
+        "edge": "#1668d600"
       },
       "status": {
-        "success": "#7fd24d",
-        "warning": "#f0b24d",
-        "danger": "#e06a5f",
-        "info": "#2d86f3",
-        "successFill": "rgba(127, 210, 77, 0.1)",
-        "warningFill": "rgba(240, 178, 77, 0.1)",
-        "dangerFill": "rgba(224, 106, 95, 0.1)",
-        "infoFill": "rgba(45, 134, 243, 0.1)",
-        "dangerSolid": "#e06a5f",
-        "dangerOn": "#fcfdff",
-        "dangerEdge": "rgba(0, 0, 0, 0)"
+        "success": "#006c35",
+        "warning": "#7c5600",
+        "danger": "#a43734",
+        "info": "#005fa6",
+        "successFill": "#007e3f1a",
+        "warningFill": "#8961001a",
+        "dangerFill": "#ad3f3b1a",
+        "infoFill": "#006bb91a",
+        "successSolid": "#1fa74b",
+        "successSolidHover": "#009a3f",
+        "successSolidActive": "#008c39",
+        "successOn": "#ffffff",
+        "warningSolid": "#fcae00",
+        "warningSolidHover": "#eca200",
+        "warningSolidActive": "#dd9600",
+        "warningOn": "#ffffff",
+        "dangerSolid": "#e3000a",
+        "dangerSolidHover": "#ce0008",
+        "dangerSolidActive": "#ba0006",
+        "dangerOn": "#ffffff",
+        "dangerEdge": "#a4373400"
       },
       "icon": {
-        "primary": "#131a22",
-        "muted": "#314255"
+        "primary": "#1d1f21",
+        "muted": "#56595d"
       },
       "syntax": {
-        "comment": "#9db2c6",
-        "keyword": "#c9b7fd",
-        "string": "#97d9a2",
-        "literal": "#f4c37a",
-        "type": "#7fd6dc",
-        "callable": "#8fb8ff",
-        "property": "#f0a7c6",
-        "operator": "#aebccf",
-        "punctuation": "#98adbe",
-        "invalid": "#ff8f86"
+        "comment": "#506882",
+        "keyword": "#7550b4",
+        "string": "#0a762d",
+        "literal": "#955700",
+        "type": "#007273",
+        "callable": "#1365bd",
+        "property": "#9b457e",
+        "operator": "#55585b",
+        "punctuation": "#636669",
+        "invalid": "#b33639"
       },
       "fill": {
-        "rest": "rgba(19, 26, 34, 0.045)",
-        "hover": "rgba(19, 26, 34, 0.07)",
-        "active": "rgba(19, 26, 34, 0.10)"
+        "rest": "#1316190b",
+        "hover": "#13161912",
+        "active": "#1316191a"
       },
       "select": {
-        "accent": "color-mix(in srgb, var(--poodle-color-accent-base) 18%, transparent)",
-        "accentSubtle": "color-mix(in srgb, var(--poodle-color-accent-base) 14%, transparent)",
-        "accentStrong": "color-mix(in srgb, var(--poodle-color-accent-base) 22%, transparent)",
-        "accentSurface": "color-mix(in srgb, var(--poodle-color-accent-base) 14%, var(--poodle-color-background-surface))",
-        "accentSurfaceHover": "color-mix(in srgb, var(--poodle-color-accent-base) 18%, var(--poodle-color-background-surface))",
-        "accentBorder": "color-mix(in srgb, var(--poodle-color-accent-base) 32%, var(--poodle-color-border-subtle))",
-        "accentBorderStrong": "color-mix(in srgb, var(--poodle-color-accent-base) 42%, var(--poodle-color-border-default))",
-        "neutral": "rgba(19, 26, 34, 0.10)"
+        "accent": "#0c61cf24",
+        "accentSubtle": "#0c61cf1c",
+        "accentStrong": "#0c61cf2c",
+        "accentSurface": "#c5d7ed",
+        "accentSurfaceHover": "#bfd3ec",
+        "accentBorder": "#0d55b261",
+        "accentBorderStrong": "#0d59bb78",
+        "neutral": "#1316191a"
       },
       "shadow": {
-        "ambient": "rgba(17, 22, 29, 0.08)"
+        "ambient": "#161b201a"
       }
     },
     "elevation": {
@@ -1561,7 +1571,17 @@ export const tokenPaths = [
   "color.status.warningFill",
   "color.status.dangerFill",
   "color.status.infoFill",
+  "color.status.successSolid",
+  "color.status.successSolidHover",
+  "color.status.successSolidActive",
+  "color.status.successOn",
+  "color.status.warningSolid",
+  "color.status.warningSolidHover",
+  "color.status.warningSolidActive",
+  "color.status.warningOn",
   "color.status.dangerSolid",
+  "color.status.dangerSolidHover",
+  "color.status.dangerSolidActive",
   "color.status.dangerOn",
   "color.status.dangerEdge",
   "color.icon.primary",
@@ -2074,7 +2094,17 @@ export const cssVars = {
   "color.status.warningFill": "--poodle-color-status-warningFill",
   "color.status.dangerFill": "--poodle-color-status-dangerFill",
   "color.status.infoFill": "--poodle-color-status-infoFill",
+  "color.status.successSolid": "--poodle-color-status-successSolid",
+  "color.status.successSolidHover": "--poodle-color-status-successSolidHover",
+  "color.status.successSolidActive": "--poodle-color-status-successSolidActive",
+  "color.status.successOn": "--poodle-color-status-successOn",
+  "color.status.warningSolid": "--poodle-color-status-warningSolid",
+  "color.status.warningSolidHover": "--poodle-color-status-warningSolidHover",
+  "color.status.warningSolidActive": "--poodle-color-status-warningSolidActive",
+  "color.status.warningOn": "--poodle-color-status-warningOn",
   "color.status.dangerSolid": "--poodle-color-status-dangerSolid",
+  "color.status.dangerSolidHover": "--poodle-color-status-dangerSolidHover",
+  "color.status.dangerSolidActive": "--poodle-color-status-dangerSolidActive",
   "color.status.dangerOn": "--poodle-color-status-dangerOn",
   "color.status.dangerEdge": "--poodle-color-status-dangerEdge",
   "color.icon.primary": "--poodle-color-icon-primary",

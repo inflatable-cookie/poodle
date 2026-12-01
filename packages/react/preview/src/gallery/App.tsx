@@ -47,7 +47,7 @@ export function App() {
   const [style, setStyle] = useState<StyleName>("default");
   const [density, setDensity] = useState<DensityName>("compact");
   const [controlSize, setControlSize] = useState<ControlSizeName>("sm");
-  const [contrast, setContrast] = useState(0.5);
+  const [contrast, setContrast] = useState(0.75);
   const [search, setSearch] = useState("");
   const [route, setRoute] = useState<Route>({ section: "components" });
   const [mounted, setMounted] = useState(false);
@@ -155,7 +155,7 @@ export function App() {
   }
 
   const shellStyle: CSSProperties | undefined =
-    liveTheme || contrast === 0.5 ? undefined : ({ "--poodle-contrast": contrast } as CSSProperties);
+    liveTheme || contrast === 0.75 ? undefined : ({ "--poodle-contrast": contrast } as CSSProperties);
 
   return (
     <UiPresentationProvider density={density} sizeScale={controlSize}>

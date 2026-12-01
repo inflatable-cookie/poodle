@@ -65,13 +65,13 @@ pub fn remediation_banner(
     let text_primary = ctx.theme().resolve_color(spec.title_color_token());
     let text_secondary = ctx.theme().resolve_color(spec.message_color_token());
     let solid = spec.is_solid_fill();
-    let tint_border_mix = if spec.tone == StatusTone::Pending {
+    let tone_mix = if spec.tone == StatusTone::Pending {
         0.24
     } else {
         0.34
     };
     let solid_surface =
-        solid.then(|| solid_tone_surface(ctx, tone_color, spec.is_neutral_tone(), tint_border_mix));
+        solid.then(|| solid_tone_surface(ctx, tone_color, spec.is_neutral_tone(), tone_mix));
 
     // Surface fill = color-mix(tone, panel) at the spec's tone ratio; border = tone.
     let fill = solid_surface

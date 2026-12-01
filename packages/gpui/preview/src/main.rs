@@ -2915,7 +2915,7 @@ mod motion_policy_tests {
 
     #[test]
     fn preview_contrast_starts_at_sveltes_neutral_value() {
-        assert_eq!(AppState::new().contrast, 0.5);
+        assert_eq!(AppState::new().contrast, 0.75);
     }
 
     #[test]

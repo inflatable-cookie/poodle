@@ -142,11 +142,11 @@ impl AvatarSpec {
     }
 
     /// Foreground (initials) color token.
-    /// Neutral → `text.secondary`; accent → `text.primary`.
+    /// Neutral → `text.secondary`; accent → `accent.on`.
     pub fn color_token(&self) -> &'static str {
         match self.tone {
             AvatarTone::Neutral => "color.text.secondary",
-            AvatarTone::Accent => "color.text.primary",
+            AvatarTone::Accent => "color.accent.on",
         }
     }
 

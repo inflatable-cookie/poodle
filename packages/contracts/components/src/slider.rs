@@ -116,8 +116,14 @@ impl SliderSpec {
         poodle_headless::audio::normalize_value(self.clamped_value(), self.min, max, self.law)
     }
 
+    /// Block variant fill: a filled surface that carries on-accent text.
     pub fn range_fill_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_BASE
+    }
+
+    /// Embedded variant fill: a thin mark, held to 3:1 on every layer.
+    pub fn embedded_fill_token(&self) -> &'static str {
+        semantic::COLOR_ACCENT_LINE
     }
 
     pub fn focus_ring_color_token(&self) -> &'static str {

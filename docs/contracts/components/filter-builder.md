@@ -57,10 +57,10 @@ evaluation and serialization.
 | Field | yes | single bordered `flex-wrap` block holding the opener, inline clause pills, and reset; `role="group"`, carries `data-disabled`, `data-compact`, `data-open` | `--poodle-size-control-height`, `--poodle-radius-control`, `--poodle-color-background-surface`, `--poodle-color-border-default` |
 | Trigger | yes | borderless opener button inside the field; shows label + (conditional) summary; `aria-expanded` / `aria-controls` / `aria-haspopup="dialog"` | — |
 | Label | yes | uppercase text, hidden when `compact`. Reads "Filter" normally; when the combinator is live (`showCombinator` + 2+ clauses) it instead reflects the match mode — "All" (`combinator="and"`) or "Any" (`combinator="or"`) — so the mode is visible without opening the popover. Carries `data-combinator`; the mode form is rendered in `text-primary` (vs `text-secondary`) to read as a live value | `--poodle-color-text-secondary` / `--poodle-color-text-primary` (mode) |
-| Summary | no | "Filter" placeholder / "N filter(s)" — shown only when pills are NOT displayed (empty, or `showPills=false`); avoids duplicating the count the pills already convey | `--poodle-color-text-primary` / `--poodle-color-text-muted` (empty) |
+| Summary | no | "Filter" placeholder / "N filter(s)" — shown only when pills are NOT displayed (empty, or `showPills=false`); avoids duplicating the count the pills already convey | `--poodle-color-text-primary` / `--poodle-color-text-secondary` (empty) |
 | Pill | no | inline clause chip reusing SelectionSummary's split-chip treatment: a separate activation button (the clause label) + a remove IconButton (no nested buttons); flows inline within the field. The field supplies the SelectionSummary chip CSS variables (font/padding/min-height per size/density) since the chip classes are used outside their usual root | (SelectionSummary chip classes) |
 | Trailing | no | right-aligned (`margin-left:auto`) group holding the count badge + reset; shown when clauses non-empty | — |
-| Count | no | small badge with the active-clause count; the single count indicator, shown when `showPills` (the opener summary text is suppressed to avoid duplicating it) | `--poodle-color-accent-base`, `--poodle-color-text-inverse` |
+| Count | no | small badge with the active-clause count; the single count indicator, shown when `showPills` (the opener summary text is suppressed to avoid duplicating it) | `--poodle-color-accent-base`, `--poodle-color-accent-on`, `accent-edge` hairline |
 | Reset | no | `IconButton icon="x" variant="ghost"` (aria-label `"Clear filters"`), the single clear-all, shown when `showClearButton` and at least one clause is active | (IconButton primitive) |
 | Surface | yes | anchored `role="dialog"` popover surface (`tabindex="-1"`) containing the combinator + draft editor | `--poodle-overlay-z-menu`, `--poodle-radius-surface`, `--poodle-color-background-elevated`, `--poodle-elevation-overlay` |
 | Combinator | no | `SegmentedControl` choosing `and` / `or`; the mode *switch* shows only when `showCombinator` is true, 2+ clauses exist, **and** the popover was opened from the trigger (the All/Any label) — it is hidden while editing an individual chip, since the combinator combines the whole stack, not one clause. The opener label still reflects the mode in every state | (SegmentedControl contract) |
@@ -325,7 +325,7 @@ References semantic roles; reuses `OrderBy` trigger/surface treatment and
 | Trigger hover | `color-mix(surface 84%, elevated)` | hover fill |
 | Trigger keyboard focus | `--poodle-color-accent-focusRing`, `--poodle-border-width-focus`, `:root[data-poodle-input-modality="keyboard"]` | focus ring |
 | Label | `--poodle-color-text-secondary` | uppercase label |
-| Summary placeholder | `--poodle-color-text-muted` | empty state |
+| Summary placeholder | `--poodle-color-text-secondary` | empty state |
 | Pill | (SelectionSummary chip classes) | inline clause chip treatment |
 | Chevron | `--poodle-color-text-secondary` | indicator |
 | Surface | `--poodle-overlay-z-menu`, `--poodle-radius-surface`, `--poodle-color-background-elevated`, `--poodle-elevation-overlay` | anchored panel |

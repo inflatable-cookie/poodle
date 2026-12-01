@@ -224,7 +224,7 @@ impl Density {
 pub const CONTRAST_MIN: f32 = 0.0;
 pub const CONTRAST_MAX: f32 = 1.0;
 /// Neutral starting point shared with the Svelte preview.
-pub const CONTRAST_DEFAULT: f32 = 0.5;
+pub const CONTRAST_DEFAULT: f32 = poodle_headless::color::CONTRAST_DEFAULT as f32;
 
 /// Held duration for code-copy feedback (contract §4). Production scheduling
 /// and the mounted regression both use this constant; tests advance the

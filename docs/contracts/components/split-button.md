@@ -168,16 +168,21 @@ shared menu-list machinery. Outside dismissal is guarded by
 | Var | Secondary (default) | Primary | Ghost |
 |-----|---------------------|---------|-------|
 | `--poodle-split-fill` | `var(--poodle-style-control-fill)` | `var(--poodle-color-accent-base)` | `transparent` |
-| `--poodle-split-fill-hover` | `var(--poodle-style-control-fillHover)` | `color-mix(in srgb, var(--poodle-split-fill) 84%, var(--poodle-color-background-elevated))` | `var(--poodle-style-control-fillHover)` |
-| `--poodle-split-border` | `var(--poodle-style-control-border)` | `color-mix(in srgb, var(--poodle-color-accent-base) 84%, black)` | `var(--poodle-style-control-border)` |
-| `--poodle-split-text` | `var(--poodle-color-text-primary)` | `var(--poodle-color-text-inverse)` | `var(--poodle-color-text-primary)` |
+| `--poodle-split-fill-hover` | `var(--poodle-style-control-fillHover)` | `var(--poodle-color-accent-hover)` | `var(--poodle-style-control-fillHover)` |
+| `--poodle-split-border` | `var(--poodle-style-control-border)` | `color-mix(in srgb, var(--poodle-color-accent-line) 84%, black)` | `var(--poodle-style-control-border)` |
+| `--poodle-split-text` | `var(--poodle-color-text-primary)` | `var(--poodle-color-accent-on)` | `var(--poodle-color-text-primary)` |
+
+A pressed primary half reads `accent-active`. Primary halves carry the edge
+hairline in `accent-edge`, or `status-dangerEdge` for primary danger. A toned
+primary reads its status `SolidHover` fill on hover and `SolidActive` when
+pressed.
 
 ### Tone: danger
 
 | Selector | `--poodle-split-fill` | `--poodle-split-border` | `--poodle-split-text` | `--poodle-split-shadow` |
 |----------|--------------------|----------------------|--------------------|----------------------|
 | `[data-tone="danger"]` (secondary base) | `color-mix(in srgb, var(--poodle-color-status-danger) 16%, var(--poodle-color-background-surface))` | `color-mix(in srgb, var(--poodle-color-status-danger) 46%, var(--poodle-color-border-default))` | `var(--poodle-color-text-primary)` | default |
-| `[data-variant="primary"][data-tone="danger"]` | `var(--poodle-color-status-danger)` | `color-mix(in srgb, var(--poodle-color-status-danger) 84%, black)` | `var(--poodle-color-text-inverse)` | `inset 0 0.0625rem 0 color-mix(white 14%, transparent), 0 0.375rem 1.125rem color-mix(black 18%, transparent)` |
+| `[data-variant="primary"][data-tone="danger"]` | `var(--poodle-color-status-dangerSolid)` | `color-mix(in srgb, var(--poodle-color-status-dangerSolid) 84%, black)` | `var(--poodle-color-status-dangerOn)` | edge hairline, `inset 0 0.0625rem 0 color-mix(white 14%, transparent), 0 0.375rem 1.125rem color-mix(black 18%, transparent)` |
 | `[data-variant="ghost"][data-tone="danger"]` | `transparent` | `transparent` | `var(--poodle-color-status-danger)` | `none` |
 
 ### Tone: success and warning
@@ -185,7 +190,9 @@ shared menu-list machinery. Outside dismissal is guarded by
 Both are status tones derived from the danger structure above with
 `status-success` / `status-warning` substituted for `status-danger` throughout —
 fill, border, text, and shadow, for each of `primary`, `secondary`, and `ghost`.
-See the status-tone derivation rule in `../004-shared-control-types.md`.
+Primary success and warning read `status-successSolid` / `warningSolid` with
+`successOn` / `warningOn` text and draw no edge. See the status-tone derivation
+rule in `../004-shared-control-types.md`.
 
 ### Root
 

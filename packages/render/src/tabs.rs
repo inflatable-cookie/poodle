@@ -1117,11 +1117,11 @@ mod tests {
 
         let root = tabs(&spec, &ctx, None, None);
         let accent = theme.resolve_color(spec.indicator_token());
-        let inverse = theme.resolve_color("color.text.inverse");
+        let accent_on = theme.resolve_color("color.accent.on");
 
         let active = tab_of(&root, "a");
         assert_eq!(active.style.descriptor.background, Some(accent));
-        assert_eq!(active.style.descriptor.text_color, Some(inverse));
+        assert_eq!(active.style.descriptor.text_color, Some(accent_on));
 
         let inactive = tab_of(&root, "b");
         assert_eq!(

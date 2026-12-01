@@ -407,7 +407,7 @@ stays inside the block capsule and the optional label yields under narrow fit.
 | `border-radius` | `inherit` |
 | positive `left` | `var(--poodle-range-positive-start)` |
 | positive `width` | `var(--poodle-range-positive-span)` |
-| positive `background` | `var(--poodle-color-accent-base)` |
+| positive `background` | `var(--poodle-color-accent-line)` |
 | negative `left` | `var(--poodle-range-negative-start)` |
 | negative `width` | `var(--poodle-range-negative-span)` |
 | negative `background` | `var(--poodle-recipe-range-slider-fill-negative, var(--poodle-color-status-danger))` |
@@ -596,7 +596,7 @@ overflow without participating in layout.
   remains 999px
 - [ ] thumb diameter follows the `xs`–`xl` size table
 - [ ] thumb border, background (elevated), and box-shadow match
-- [ ] fill uses accent-base color
+- [ ] embedded fill uses accent-line, block fill accent-base; the block fill carries the `accent-edge` inset hairline
 - [ ] fill positioning uses range-start and range-end correctly
 - [ ] track background uses semi-transparent surface color-mix
 - [ ] focus ring uses compound box-shadow with focusRing 32% opacity

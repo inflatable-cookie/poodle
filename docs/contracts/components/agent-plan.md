@@ -61,7 +61,7 @@ scroll back through the turn that produced it.
 | Root | yes | stacks the plan body over the controls above the composer's editor | `--poodle-space-stack-sm` |
 | Body | yes | the proposed plan, rendered by `AgentMessage` from raw markdown | (AgentMessage contract) |
 | Actions | no | the decision controls; present only while `pending` | `--poodle-space-stack-sm` |
-| Accept | yes (while pending) | the primary decision — filled, so the eye finds it first | `--poodle-color-accent-base`, `--poodle-color-text-inverse` |
+| Accept | yes (while pending) | the primary decision — filled, so the eye finds it first | `--poodle-color-accent-base`, `--poodle-color-accent-on` |
 | Revise | yes (while pending) | asks the host for the composer; the component owns no input | `--poodle-color-text-secondary` |
 | Dismiss | no | settles the plan as dismissed | `--poodle-color-text-secondary` |
 | Badge | no | the settled status in words; the transitional render before the host swaps in the record | `--poodle-color-text-secondary` |
@@ -210,7 +210,7 @@ Size-stepped text reads the per-size `agentText` type roles
 |----------|-------|
 | plan body | (AgentMessage contract) |
 | accept fill | `--poodle-color-accent-base` |
-| accept label | `--poodle-color-text-inverse` |
+| accept label | `--poodle-color-accent-on` |
 | accept fill, hovered | `--poodle-color-accent-hover` |
 | secondary fill | `transparent` (`fillHover`, `fillActive` on interaction) |
 | secondary shadow | `var(--poodle-style-control-shadow)` |

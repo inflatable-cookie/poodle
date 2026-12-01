@@ -13,7 +13,7 @@
 
   /* Fill tone. `data-level="high"` escalates any tone to warning. */
   .poodle-meter[data-tone="accent"] {
-    --poodle-meter-fill-color: var(--poodle-color-accent-base);
+    --poodle-meter-fill-color: var(--poodle-color-accent-line);
   }
 
   .poodle-meter[data-tone="warning"] {

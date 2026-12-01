@@ -194,7 +194,7 @@ let { docs }: { docs: ComponentDocs } = $props();
   }
 
   .poodle-usage-docs__required {
-    color: var(--poodle-color-text-danger, #ef4444);
+    color: var(--poodle-color-status-danger);
     margin-left: 0.125rem;
   }
 

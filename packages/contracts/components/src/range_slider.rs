@@ -143,8 +143,14 @@ impl RangeSliderSpec {
         (self.clamped_high() - self.min) / (max - self.min)
     }
 
+    /// Block variant fill: a filled surface that carries on-accent text.
     pub fn range_fill_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_BASE
+    }
+
+    /// Embedded variant fill: a thin mark, held to 3:1 on every layer.
+    pub fn embedded_fill_token(&self) -> &'static str {
+        semantic::COLOR_ACCENT_LINE
     }
 
     pub fn track_fill_token(&self) -> &'static str {

@@ -22,6 +22,7 @@ use poodle_node::{
 use poodle_specs::{CardRadioGroupSpec, CardSpec};
 
 use crate::card::card;
+use crate::color::edge_hairline;
 use crate::context::RenderContext;
 use crate::presentation::{control_space_x_rem, rem_to_px};
 
@@ -237,6 +238,8 @@ pub fn card_radio_group_with_handlers(
             if is_selected {
                 s.descriptor.background = Some(accent);
                 s.descriptor.border.color = accent_line;
+                s.shadow_layers
+                    .extend(edge_hairline(ctx, "color.accent.edge"));
             } else {
                 s.descriptor.border.color = indicator_border_color;
             }

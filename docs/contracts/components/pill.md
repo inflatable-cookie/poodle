@@ -44,7 +44,7 @@ Status: detailed contract
 | `font` | `"normal" \| "mono"` | `"normal"` | no | content font variant |
 | `typography` | `"label" \| "inherit"` | `"label"` | no | label typography by default; use `"inherit"` when parent inline text should own font size and line-height |
 | `accent` | `string \| null` | `null` | no | optional custom accent color overriding the semantic tone colors |
-| `muted` | `boolean` | `false` | no | visual de-emphasis via reduced opacity |
+| `muted` | `boolean` | `false` | no | marks the pill as secondary (`data-muted`); no default paint of its own |
 | `adaptiveWidth` | `boolean` | `false` | no | when `true`, emits `data-adaptive-width` and sets `min-width: 0` so the pill collapses to its content instead of honoring the per-size `min-width` floor |
 | `dot` | `boolean` | `false` | no | renders a leading `0.5em` status dot filled with the tone's status color (accent color when `accent` is set, `--poodle-color-text-secondary` for neutral) |
 | `title` | `string \| null` | `null` | no | optional native tooltip forwarded to the root element's `title` attribute |
@@ -69,9 +69,9 @@ Status: detailed contract
 | danger | `tone="danger"` | red-tinted fill and border, primary text |
 | custom accent | `accent` provided | accent-tinted fill, border, and text using the provided color |
 | tint | default (`appearance="tint"`) | ordinary tone-tinted shell; the base recipes below apply with no appearance override |
-| solid | `appearance="solid"` | tint-border colour used for both fill and border with primary foreground |
+| solid | `appearance="solid"` | one opaque tone-tinted colour used for both fill and border with primary foreground |
 | subtle | `appearance="subtle"` | 50% transparent fill overlay |
-| muted | `muted=true` | reduced opacity (0.72) |
+| muted | `muted=true` | `data-muted`; no fill, a quiet tone border and secondary text |
 | xs | `size="xs"` | smallest metadata chip sizing |
 | sm | `size="sm"` | compact metadata chip sizing |
 | md | inherited default or `size="md"` | default metadata chip sizing |
@@ -234,12 +234,10 @@ cycle. `solid` and `badge` assign `--poodle-pill-fill` directly.
 
 ### Appearance: solid `.pill[data-appearance="solid"]`
 
-Solid promotes the tint-border colour into the background: semantic tones mix
-34% tone base with `color.border.default`, while a custom accent uses 24% to
-retain normal-text contrast. The promoted colour paints both fill and border,
-and `color.text.primary` remains the text color. The neutral solid background
-mixes `color.text.secondary` and `color.background.surface` equally and its
-colour also paints its border. Appearance is a single mutually exclusive
+Solid mixes the tone into `color.background.surface`: semantic tones use 34%,
+neutral mixes 34% `color.text.secondary`, and a custom accent uses 24%. The
+colour paints both fill and border, `color.text.primary` remains the text
+colour, and the pair holds 4.5:1 in every built-in theme. Appearance is a single mutually exclusive
 axis: solid never combines with subtle's opacity reduction or badge's
 uppercase typography. The optional dot uses the primary foreground.
 
@@ -371,9 +369,15 @@ When `typography="inherit"`:
 
 ### Muted `.pill[data-muted="true"]`
 
+Applies to every appearance. The pill keeps full opacity.
+
 | Property | Value |
 |----------|-------|
-| `opacity` | `0.72` |
+| `--poodle-pill-fill` | `transparent` |
+| `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-pill-tone-base) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-text` | `var(--poodle-color-text-secondary)` |
+
+Each value still yields to its `--poodle-recipe-pill-*` hook.
 
 ### Adaptive width `.pill[data-adaptive-width="true"]`
 
@@ -503,7 +507,7 @@ comfortable `min-width 0.2727em` / `padding-y 0.0909em` / `padding-x 0.1818em`.)
 - [ ] tint appearance preserves the ordinary tone-tinted shell
 - [ ] subtle appearance halves fill opacity
 - [ ] badge appearance keeps its uppercase typography and weight
-- [ ] muted state applies 0.72 opacity
+- [ ] muted state has no fill, secondary text and full opacity
 
 ### Tier 3: Implementation Freedom
 

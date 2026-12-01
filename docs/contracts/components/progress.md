@@ -145,7 +145,7 @@ beyond plain props. Classified in the long-tail sweep.
 | `inset` | `0` |
 | `transform-origin` | `left center` |
 | `border-radius` | `inherit` |
-| `background` | `linear-gradient(90deg, color-mix(in srgb, var(--poodle-color-accent-base) 88%, white), var(--poodle-color-accent-base))` |
+| `background` | `var(--poodle-color-accent-line)` |
 | `transition` | `transform var(--poodle-motion-duration-standard) var(--poodle-motion-easing-standard)` |
 
 ### Indicator — Determinate State
@@ -185,7 +185,7 @@ beyond plain props. Classified in the long-tail sweep.
 | Token | Role |
 |-------|------|
 | `--poodle-surface` | track background (mixed at 96% with `--poodle-color-text-primary`) |
-| `--poodle-color-accent-base` | indicator gradient endpoint and base |
+| `--poodle-color-accent-line` | indicator fill |
 | `--poodle-motion-duration-standard` | determinate transition duration |
 | `--poodle-motion-easing-standard` | determinate transition easing |
 
@@ -214,7 +214,7 @@ beyond plain props. Classified in the long-tail sweep.
 ### Tier 2: Visual Parity
 
 - [ ] track background uses `--poodle-surface` at 96% mix with `--poodle-color-text-primary`
-- [ ] indicator gradient uses `--poodle-color-accent-base` at 88% mix with white
+- [ ] indicator is a solid `--poodle-color-accent-line` fill that holds 3:1 on its layers
 - [ ] indicator border-radius inherits from track (999px pill)
 - [ ] min-height of 0.5rem matches
 

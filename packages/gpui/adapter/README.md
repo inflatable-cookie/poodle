@@ -24,7 +24,7 @@ let theme = GpuiThemeProvider::new()
     .with_theme(&poodle_tokens::themes::ECLIPSE)
     .with_density(&poodle_tokens::density::DEFAULT)
     .with_control_size(&poodle_tokens::density::CONTROL_SIZE_SM)
-    .with_contrast(0.5)
+    .with_contrast(0.75)
     .with_scale_factor(1.0);
 ```
 

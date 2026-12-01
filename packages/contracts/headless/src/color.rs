@@ -316,6 +316,10 @@ pub fn is_contrast_scaled_token(token_path: &str) -> bool {
         && !token_path["color.border.".len()..].contains('.'))
 }
 
+/// The contrast a theme paints at when the host sets none. Mirrors the CSS
+/// fallback in `packages/tokens/scripts/build-tokens.ts`.
+pub const CONTRAST_DEFAULT: f64 = 0.75;
+
 /// Floor applied to the border alpha multiplier so borders never vanish.
 pub const CONTRAST_BORDER_ALPHA_FLOOR: f64 = 0.4;
 

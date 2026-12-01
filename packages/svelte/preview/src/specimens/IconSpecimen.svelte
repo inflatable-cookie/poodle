@@ -181,7 +181,7 @@
   .poodle-code-hint {
     font-family: var(--poodle-typography-code-family);
     font-size: 0.6875rem;
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-secondary);
     line-height: 1.6;
     padding: 0.5rem 0.75rem;
     border-radius: var(--poodle-radius-control);
@@ -207,7 +207,7 @@
   .poodle-size-label {
     font-size: 0.6875rem;
     font-family: var(--poodle-typography-code-family);
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-secondary);
     min-width: 1.5rem;
   }
 
@@ -260,7 +260,7 @@
   .poodle-icon-name {
     font-size: 0.5625rem;
     font-family: var(--poodle-typography-code-family);
-    color: var(--poodle-color-text-muted);
+    color: var(--poodle-color-text-secondary);
     text-align: center;
     word-break: break-all;
     line-height: 1.3;

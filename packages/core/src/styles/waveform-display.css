@@ -3,7 +3,7 @@
 .poodle-waveform-display[aria-disabled="true"] { opacity: var(--poodle-recipe-waveform-display-disabled-opacity, var(--poodle-state-opacity-disabled)); }
 .poodle-waveform-display-visual { position: absolute; inset: 0; display: flex; align-items: stretch; overflow: hidden; border-radius: inherit; }
 .poodle-waveform-display-visual::before { content: ""; position: absolute; inset: 50% 0 auto; height: .0625rem; background: var(--poodle-recipe-waveform-display-center-line, var(--poodle-color-border-default)); }
-.poodle-waveform-display-visual__column { position: relative; top: calc((1 - var(--poodle-wave-max)) * 50%); flex: 1 1 0; align-self: flex-start; height: calc((var(--poodle-wave-max) - var(--poodle-wave-min)) * 50%); min-height: .0625rem; background: var(--poodle-recipe-waveform-display-wave, var(--poodle-color-accent-base)); }
+.poodle-waveform-display-visual__column { position: relative; top: calc((1 - var(--poodle-wave-max)) * 50%); flex: 1 1 0; align-self: flex-start; height: calc((var(--poodle-wave-max) - var(--poodle-wave-min)) * 50%); min-height: .0625rem; background: var(--poodle-recipe-waveform-display-wave, var(--poodle-color-accent-line)); }
 .poodle-waveform-display-visual__selection { position: absolute; inset-block: 0; background: var(--poodle-recipe-waveform-display-selection, var(--poodle-style-selection-itemFill)); pointer-events: none; }
 .poodle-waveform-display-visual__cursor { position: absolute; inset-block: 0; width: .125rem; background: var(--poodle-recipe-waveform-display-cursor, var(--poodle-style-selection-indicator)); pointer-events: none; }
 .poodle-waveform-display-visual[data-focus="true"] { box-shadow: inset 0 0 0 .125rem var(--poodle-recipe-waveform-display-focus-ring, var(--poodle-color-accent-focusRing)); }
