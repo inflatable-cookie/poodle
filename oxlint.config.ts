@@ -35,8 +35,9 @@ export default defineConfig({
       },
     },
     {
-      // Svelte 5 runes are compiler-injected globals in .svelte and .svelte.ts modules.
-      files: ["packages/svelte/**/*.{svelte,svelte.ts}"],
+      // Svelte 5 runes are compiler-injected globals in .svelte and .svelte.ts modules
+      // (including Svelte test harnesses under test/).
+      files: ["**/*.{svelte,svelte.ts}"],
       globals: {
         $bindable: "readonly",
         $derived: "readonly",

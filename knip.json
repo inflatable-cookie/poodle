@@ -3,10 +3,17 @@
   "ignore": [
     "**/generated/**",
     "packages/core/src/tokens/**",
-    "packages/tokens/artifacts/**",
     "test/package-install/fixture/**"
   ],
+  "ignoreWorkspaces": [
+    "packages/tokens",
+    "packages/svelte/components",
+    "packages/svelte/preview",
+    "packages/react/components",
+    "packages/react/preview"
+  ],
   "ignoreBinaries": ["effigy"],
+  "ignoreDependencies": ["oxfmt", "postcss"],
   "workspaces": {
     ".": {
       "entry": ["scripts/**/*.ts", "test/**/*.{ts,tsx}"],

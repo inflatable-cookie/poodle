@@ -15,6 +15,17 @@
     ".agents/**",
     ".claude/**",
     "test/package-install/fixture/**",
-    "scripts/web-distribution/declaration-tools/**"
+    "scripts/web-distribution/declaration-tools/**",
+    "**/*.html",
+    "**/*.json",
+    "**/*.css",
+    "**/*.md",
+    "**/*.toml",
+    "**/*.yaml",
+    "**/*.yml",
+    "**/*.js",
+    "**/*.jsx",
+    "**/*.mjs",
+    "**/*.cjs"
   ]
 }
