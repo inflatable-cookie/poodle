@@ -80,10 +80,14 @@ fn to_accordion_value(value: ToggleGroupValue) -> AccordionSelectionValue {
 fn headless_context(spec: &AccordionSpec) -> ToggleGroupContext {
     // The headless value carries the mode, so the spec's mode picks the shape
     // and the stored value fills it.
-    let mut open = spec.expanded_values().into_iter().map(str::to_owned);
+    let open: Vec<String> = match spec.current_value() {
+        Some(AccordionSelectionValue::Single(value)) => value.iter().cloned().collect(),
+        Some(AccordionSelectionValue::Multiple(values)) => values.clone(),
+        None => Vec::new(),
+    };
     let value = match spec.selection_mode {
-        AccordionSelectionMode::Single => ToggleGroupValue::Single(open.next()),
-        AccordionSelectionMode::Multiple => ToggleGroupValue::Multiple(open.collect()),
+        AccordionSelectionMode::Single => ToggleGroupValue::Single(open.into_iter().next()),
+        AccordionSelectionMode::Multiple => ToggleGroupValue::Multiple(open),
     };
     ToggleGroupContext {
         value,
