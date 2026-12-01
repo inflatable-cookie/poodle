@@ -402,6 +402,10 @@ state, formatted amount, and range through platform grid semantics. Renderers
 receive normalized value, zero anchor, and fill geometry in the flattened
 VisualState; they never infer polarity or range.
 
+If a caller mutates a Rust cell to invalid bounds or a law incompatible with
+those bounds, amount edits preserve the current value and VisualState reports
+zero fill geometry until the parameters are valid again.
+
 ## Runtime Parity And Appearance
 
 Standard renderers consume semantic tokens through complete

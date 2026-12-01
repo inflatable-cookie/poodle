@@ -2687,6 +2687,17 @@ pub struct ModMatrixCellParameters {
     pub step: f64,
     pub law: AudioValueLaw,
 }
+
+impl ModMatrixCellParameters {
+    fn has_valid_range(&self) -> bool {
+        self.min.is_finite() && self.max.is_finite() && self.min < self.max
+    }
+
+    fn can_map_amount(&self) -> bool {
+        self.has_valid_range() && valid_law(continuous_law(self.law), self.min, self.max)
+    }
+}
+
 impl Default for ModMatrixCellParameters {
     fn default() -> Self {
         Self {
@@ -2705,6 +2716,31 @@ pub struct ModMatrixCell {
     pub enabled: bool,
     pub parameters: ModMatrixCellParameters,
 }
+
+impl ModMatrixCell {
+    fn slider_context(&self, disabled: bool) -> Option<crate::slider::SliderControlContext> {
+        let parameters = &self.parameters;
+        if !parameters.can_map_amount() {
+            return None;
+        }
+        Some(crate::slider::SliderControlContext {
+            value: self.amount,
+            min: parameters.min,
+            max: parameters.max,
+            step: parameters.step,
+            disabled,
+            law: parameters.law,
+            polarity: if parameters.min < 0.0 && parameters.max > 0.0 {
+                crate::slider::SliderPolarity::Bipolar
+            } else {
+                crate::slider::SliderPolarity::Unipolar
+            },
+            center_value: None,
+            pointer_active: false,
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct ModMatrixVisualCell {
     pub cell: ModMatrixCell,
@@ -2781,9 +2817,7 @@ impl ModMatrixContext {
             })
             .map(|mut cell| {
                 assert!(
-                    cell.parameters.min.is_finite()
-                        && cell.parameters.max.is_finite()
-                        && cell.parameters.max > cell.parameters.min,
+                    cell.parameters.has_valid_range(),
                     "mod matrix cell parameters require finite min < max"
                 );
                 assert!(
@@ -2865,6 +2899,9 @@ impl ModMatrixContext {
     pub fn nudge(mut self, direction: f64, fine: bool) -> Self {
         if let Some(cell) = self.focused_cell_mut() {
             let parameters = &cell.parameters;
+            if !parameters.can_map_amount() {
+                return self;
+            }
             cell.amount = constrain_value(
                 cell.amount + direction * parameters.step * if fine { 0.1 } else { 1.0 },
                 parameters.min,
@@ -2876,23 +2913,11 @@ impl ModMatrixContext {
     }
     pub fn set_normalized(mut self, norm: f64) -> Self {
         if let Some(cell) = self.focused_cell_mut() {
-            let parameters = &cell.parameters;
+            let Some(slider) = cell.slider_context(false) else {
+                return self;
+            };
             let (next, _) = crate::slider::slider_control_transition(
-                crate::slider::SliderControlContext {
-                    value: cell.amount,
-                    min: parameters.min,
-                    max: parameters.max,
-                    step: parameters.step,
-                    disabled: false,
-                    law: parameters.law,
-                    polarity: if parameters.min < 0.0 && parameters.max > 0.0 {
-                        crate::slider::SliderPolarity::Bipolar
-                    } else {
-                        crate::slider::SliderPolarity::Unipolar
-                    },
-                    center_value: None,
-                    pointer_active: false,
-                },
+                slider,
                 crate::slider::SliderControlEvent::PointerBegin { value_norm: norm },
             );
             cell.amount = next.value;
@@ -2909,29 +2934,23 @@ impl ModMatrixContext {
                 .iter()
                 .enumerate()
                 .map(|(index, cell)| {
-                    let parameters = &cell.parameters;
-                    let slider =
-                        crate::slider::slider_visual_state(crate::slider::SliderControlContext {
-                            value: cell.amount,
-                            min: parameters.min,
-                            max: parameters.max,
-                            step: parameters.step,
-                            disabled: self.disabled,
-                            law: parameters.law,
-                            polarity: if parameters.min < 0.0 && parameters.max > 0.0 {
-                                crate::slider::SliderPolarity::Bipolar
-                            } else {
-                                crate::slider::SliderPolarity::Unipolar
-                            },
-                            center_value: None,
-                            pointer_active: false,
+                    let (amount_norm, zero_norm, fill_start_norm, fill_span_norm) = cell
+                        .slider_context(self.disabled)
+                        .map(crate::slider::slider_visual_state)
+                        .map_or((0.0, 0.0, 0.0, 0.0), |slider| {
+                            (
+                                slider.value_norm,
+                                slider.center_norm,
+                                slider.fill_start_norm,
+                                slider.fill_span_norm,
+                            )
                         });
                     ModMatrixVisualCell {
                         cell: cell.clone(),
-                        amount_norm: slider.value_norm,
-                        zero_norm: slider.center_norm,
-                        fill_start_norm: slider.fill_start_norm,
-                        fill_span_norm: slider.fill_span_norm,
+                        amount_norm,
+                        zero_norm,
+                        fill_start_norm,
+                        fill_span_norm,
                         focused: focused == Some(index),
                     }
                 })
@@ -3312,6 +3331,43 @@ mod tests {
         assert_eq!(context.visual_state().focus, Some(("a".into(), "a".into())));
         context.cells.clear();
         assert_eq!(context.toggle().visual_state().focus, None);
+    }
+
+    #[test]
+    fn matrix_guards_amount_mapping_after_public_bounds_change() {
+        let header = ModMatrixHeader {
+            id: "a".into(),
+            label: "A".into(),
+        };
+        let mut context =
+            ModMatrixContext::new(vec![header.clone()], vec![header], vec![]).move_focus(0, 0);
+        context.cells[0].amount = 0.25;
+        for (min, max) in [
+            (1.0, -1.0),
+            (1.0, 1.0),
+            (f64::NAN, 1.0),
+            (-1.0, f64::NAN),
+            (0.0, 1.0),
+        ] {
+            context.cells[0].parameters.min = min;
+            context.cells[0].parameters.max = max;
+            context = context.set_normalized(0.5).nudge(1.0, false);
+            assert_eq!(context.cells[0].amount, 0.25);
+            let visual = context.visual_state();
+            let cell = &visual.cells[0];
+            assert!(cell.focused);
+            assert_eq!(
+                (
+                    cell.amount_norm,
+                    cell.zero_norm,
+                    cell.fill_start_norm,
+                    cell.fill_span_norm
+                ),
+                (0.0, 0.0, 0.0, 0.0)
+            );
+        }
+        context.cells[0].parameters = ModMatrixCellParameters::default();
+        assert_eq!(context.set_normalized(0.5).cells[0].amount, 0.0);
     }
 
     #[test]

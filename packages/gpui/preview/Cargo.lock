@@ -3932,7 +3932,6 @@ name = "poodle-adapter"
 version = "0.5.3"
 dependencies = [
  "poodle-events",
- "poodle-layout",
  "poodle-style",
  "poodle-tokens",
 ]
@@ -4000,9 +3999,6 @@ version = "0.5.3"
 [[package]]
 name = "poodle-layout"
 version = "0.5.3"
-dependencies = [
- "poodle-tokens",
-]
 
 [[package]]
 name = "poodle-markdown"
