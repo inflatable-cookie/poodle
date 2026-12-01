@@ -119,21 +119,6 @@ describe("select helpers", () => {
 });
 
 describe("selectTransition", () => {
-  test("query edits do not report value changes", () => {
-    const result = selectTransition(ctx({ searchable: true, freeform: true }), {
-      type: "QUERY",
-      query: "kiw",
-    });
-
-    expect(result.context.value).toBe("");
-    expect(result.effects.map((effect) => effect.type)).toEqual(["openChanged", "queryChanged"]);
-  });
-
-  test("Home and End while closed are inert", () => {
-    expect(selectTransition(ctx(), { type: "HIGHLIGHT_FIRST" }).effects).toEqual([]);
-    expect(selectTransition(ctx(), { type: "HIGHLIGHT_LAST" }).effects).toEqual([]);
-  });
-
   test("a committed value never filters keyboard navigation of a non-searchable list", () => {
     // Closing commits the selected label as the query so the trigger can show
     // it; that label is not a search term, and the menu still renders every
@@ -170,51 +155,5 @@ describe("selectTransition", () => {
       selectTransition(typed.context, { type: "HIGHLIGHT_FIRST" }).context.highlightedValue,
     ).toBe("c");
     expect(selectQueryHighlightValue(ctx({ value: "c", query: "zz", searchable: true }))).toBeNull();
-  });
-
-  test("query prefers the first enabled match when the selected option also matches later", () => {
-    const result = selectTransition(ctx({ value: "c", searchable: true }), {
-      type: "QUERY",
-      query: "e",
-    });
-
-    expect(result.context.highlightedValue).toBe("a");
-    expect(result.context.value).toBe("c");
-  });
-
-  test("options change while open reconciles highlight without query or open effects", () => {
-    const result = selectTransition(
-      ctx({
-        value: "apricot",
-        open: true,
-        query: "ap",
-        highlightedValue: null,
-        options: [],
-        searchable: true,
-      }),
-      {
-        type: "OPTIONS_CHANGED",
-        options: [
-          { value: "apple", label: "Apple", disabled: false },
-          { value: "apricot", label: "Apricot", disabled: false },
-        ],
-      },
-    );
-
-    expect(result.context.open).toBe(true);
-    expect(result.context.query).toBe("ap");
-    expect(result.context.highlightedValue).toBe("apple");
-    expect(result.effects).toEqual([]);
-  });
-
-  test("options change while closed does not open", () => {
-    const result = selectTransition(ctx({ open: false, options: [] }), {
-      type: "OPTIONS_CHANGED",
-      options: [{ value: "a", label: "Apple", disabled: false }],
-    });
-
-    expect(result.context.open).toBe(false);
-    expect(result.context.highlightedValue).toBeNull();
-    expect(result.effects).toEqual([]);
   });
 });

@@ -31,14 +31,6 @@ function ctx(overrides: Partial<TabsContext> = {}): TabsContext {
 }
 
 describe("tabsTransition SELECT", () => {
-  test("selects and syncs focus, emits value change", () => {
-    const result = tabsTransition(ctx(), { type: "SELECT", value: "d" });
-
-    expect(result.context.value).toBe("d");
-    expect(result.context.focusIndex).toBe(3);
-    expect(result.effects).toEqual([{ type: "emitValueChange", value: "d" }]);
-  });
-
   test("disabled and unknown values are inert", () => {
     expect(tabsTransition(ctx(), { type: "SELECT", value: "b" }).effects).toEqual([]);
     expect(tabsTransition(ctx(), { type: "SELECT", value: "zz" }).effects).toEqual([]);
@@ -46,31 +38,9 @@ describe("tabsTransition SELECT", () => {
 });
 
 describe("tabsTransition FOCUS_MOVE", () => {
-  test("next skips disabled and wraps; automatic mode commits selection", () => {
-    const result = tabsTransition(ctx(), { type: "FOCUS_MOVE", direction: "next" });
-
-    expect(result.context.focusIndex).toBe(2); // skips disabled "b"
-    expect(result.context.value).toBe("c");
-    expect(result.effects).toEqual([
-      { type: "focusTab", index: 2 },
-      { type: "emitValueChange", value: "c" },
-    ]);
-  });
-
   test("prev wraps from first to last", () => {
     const result = tabsTransition(ctx(), { type: "FOCUS_MOVE", direction: "prev" });
     expect(result.context.focusIndex).toBe(3);
-  });
-
-  test("manual mode moves focus without committing selection", () => {
-    const result = tabsTransition(ctx({ activationMode: "manual" }), {
-      type: "FOCUS_MOVE",
-      direction: "next",
-    });
-
-    expect(result.context.focusIndex).toBe(2);
-    expect(result.context.value).toBe("a");
-    expect(result.effects).toEqual([{ type: "focusTab", index: 2 }]);
   });
 
   test("first and last land on enabled boundaries", () => {

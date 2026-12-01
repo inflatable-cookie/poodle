@@ -3,8 +3,10 @@
  * packages/contracts/headless/vectors/domain.json against the TypeScript core.
  * The Rust mirror runs the same vectors (tests/domain_conformance.rs).
  *
- * The vectors were generated FROM this core (expectations exact by
- * construction), so this runner is the pin: any edit to either side that
+ * `packages/contracts/headless/vectors/domain.json` is the authoritative
+ * cross-runtime pin for these domain cases (date, color, pagination, tree,
+ * duration, nav, timeInput, numberInput, fileSize). Hand tests that duplicate
+ * cases in this file are not kept separately; any edit to either runtime that
  * diverges from the shared file fails here or on the Rust side.
  */
 

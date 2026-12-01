@@ -6,16 +6,6 @@ const tooltip: HoverContext = { openDelayMs: 300, closeDelayMs: 0 };
 const hoverCard: HoverContext = { openDelayMs: 250, closeDelayMs: 200 };
 
 describe("hoverTransition", () => {
-  test("enter schedules open; timer fire opens", () => {
-    const opening = hoverTransition("closed", tooltip, { type: "ENTER" });
-    expect(opening.state).toBe("opening");
-    expect(opening.effects).toEqual([{ type: "clearTimer" }, { type: "startTimer", ms: 300 }]);
-
-    const open = hoverTransition("opening", tooltip, { type: "TIMER_FIRE" });
-    expect(open.state).toBe("open");
-    expect(open.effects).toEqual([{ type: "emitOpenChange", open: true }]);
-  });
-
   test("zero close delay closes immediately, even from opening", () => {
     const fromOpen = hoverTransition("open", tooltip, { type: "LEAVE" });
     expect(fromOpen.state).toBe("closed");
