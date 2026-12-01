@@ -8,9 +8,9 @@ Status: approved contract — shared-family implementation queued
 - Component name: `Slider`
 - Layer: `foundation`
 - Summary: a single-value continuous or stepped range control whose default
-  block capsule keeps its visible label fixed and its value end-anchored until
-  the thumb would obscure it; a dense track-and-thumb presentation remains
-  available for embedded composite use
+  horizontal block capsule keeps its visible label fixed and its value
+  end-anchored until the thumb would obscure it. Embedded composites can
+  use the dense track-and-thumb presentation.
 - In scope: current value, min/max bounds, step behavior, keyboard and pointer
   adjustment, value commit semantics, horizontal and vertical orientation,
   block and embedded variants, unipolar and bipolar fill geometry, stable
@@ -61,12 +61,11 @@ Block variant (`variant="block"`, the default; horizontal form shown):
   │     └── [Hit .slider__hit]  (44×44 effective target; bounded inset marker line)
 ```
 
-Vertical block uses the same paint stack on the block axis. Its text remains
-upright: value at the physical top and optional label centered.
+Vertical block keeps the label centered in the capsule's paint stack. Its
+upright value sits in a dedicated row above the capsule.
 
-Tom's 2026-09-11 decision chose rounded-square block-family corners and fixed
-split-colour in-track text so label and value stay readable as the fill and
-thumb move.
+The block family uses rounded-square corners and fixed split-colour text
+inside the capsule so it stays readable as the fill and thumb move.
 
 | Part | Required | Description | Token Targets |
 |------|----------|-------------|---------------|
@@ -187,8 +186,8 @@ Drawing consumes `SliderVisualState`; it never reads machine context.
 `variant="block"` is the default standalone control. It does not fork value
 math, polarity, paging, or callback ordering. Both horizontal and vertical
 orientations are required in Svelte, React, shared Rust composition, and GPUI.
-Vertical implementations must use native axis geometry and keep text upright;
-rotating the entire capsule or its text is not conforming.
+Vertical implementations use native axis geometry and keep the numeric value
+upright. The web label follows the axis of the capsule.
 
 Visible content is a separate channel from accessibility copy:
 
@@ -204,28 +203,24 @@ Visible content is a separate channel from accessibility copy:
   Empty label or formatter output omits that assigned item.
 
 The visible label is fixed and value-independent. Horizontally, it stays at
-logical inline start. The numeric value normally stays at logical inline end;
-when the thumb enters that reserved text box, web adapters dock the value 4px
-before the thumb until the end anchor clears. Vertically, the value stays at
-the physical top and the visible label is centered. Both selected and remainder
-copies always share one placement, so fill-boundary clipping changes foreground
-without splitting, hiding, rotating, or reflowing either string. Text paints
-over the thumb so a glyph masks the marker rather than becoming illegible.
+logical inline start. The numeric value normally stays at logical inline end.
+When the thumb enters that reserved text box, web adapters dock the value 4px
+before the thumb until the end anchor clears. Vertically, the value stays
+centered above the capsule and the label stays centered inside it.
+In-capsule text shares one placement across the selected and remainder
+layers. Fill-boundary clipping changes only the foreground, and text paints
+over the thumb.
 
-Placement uses the whole track, not the current segments:
+Label fit uses the whole track:
 
 ```text
 available = floor(text axis span - 2 * content inset)
 coexist   iff available >= ceil(label advance) + ceil(value advance)
 ```
 
-Equality fits. When the two strings cannot coexist, the optional visible
-label is suppressed and the exact numeric value stays at its orientation
-anchor.
-The value is never suppressed or truncated by the fit law, and no external line
-renders outside the capsule. Horizontal collision docking is the only movement;
-vertically the value stays at physical top. Content inset is an internal metric,
-not a public fit threshold.
+Equality fits. When the strings cannot coexist, the optional label yields.
+The full numeric value remains at its assigned anchor. Content inset is an
+internal metric.
 
 Block value feedback is static under architecture 012. Add no motion role.
 
@@ -357,8 +352,8 @@ browser-owned and is not part of strict cross-runtime parity.
 - `--poodle-recipe-slider-block-handle-border`
 - `--poodle-recipe-slider-block-focus-ring`
 
-No Slider-family fallback-text recipe hook is public. Required numeric text
-stays inside the block capsule and optional labels yield under narrow fit.
+There is no public fallback-text recipe hook. The vertical value row uses the
+block remainder text role.
 
 ### Root `.slider`
 

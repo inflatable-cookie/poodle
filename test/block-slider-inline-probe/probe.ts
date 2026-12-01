@@ -286,7 +286,7 @@ async function probeFramework(page: Page, engine: string, framework: string): Pr
     rangeFractionTexts.join("/"),
   );
 
-  // Vertical block text is anchored within the whole capsule.
+  // Vertical block values flank the capsule, while the label centers inside it.
   const verticalCases = [
     { fixture: "slider-vertical", family: "slider", label: "Gain", upper: "50", lower: null },
     { fixture: "range-vertical", family: "range-slider", label: "Price", upper: "80", lower: "20" },
@@ -297,29 +297,25 @@ async function probeFramework(page: Page, engine: string, framework: string): Pr
         const capsule = fixture.querySelector(`.poodle-${family}__capsule`);
         if (!capsule) throw new Error(`missing ${family} capsule`);
         const bounds = capsule.getBoundingClientRect();
-        const layer = capsule.querySelector(`.poodle-${family}__inline--selected`);
-        const readPart = (part: string) => {
-          const element = layer?.querySelector(`.poodle-${family}__inline-${part}`);
+        const readPart = (element: Element | null) => {
           if (!element) return null;
           const box = element.getBoundingClientRect();
+          if (box.width <= 0 || box.height <= 0) return null;
           return {
             text: element.textContent ?? "",
-            topInset: box.top - bounds.top,
-            bottomInset: bounds.bottom - box.bottom,
-            centerOffset: (box.top + box.bottom - bounds.top - bounds.bottom) / 2,
-            contained: box.width > 0 && box.height > 0 &&
-              box.top >= bounds.top && box.bottom <= bounds.bottom &&
+            above: box.bottom <= bounds.top,
+            below: box.top >= bounds.bottom,
+            offsetX: (box.left + box.right - bounds.left - bounds.right) / 2,
+            offsetY: (box.top + box.bottom - bounds.top - bounds.bottom) / 2,
+            contained: box.top >= bounds.top && box.bottom <= bounds.bottom &&
               box.left >= bounds.left && box.right <= bounds.right,
           };
         };
-        const outside = [...fixture.querySelectorAll(
-          `.poodle-${family}__external-value, .poodle-${family}__fallback`,
-        )].map((element) => element.textContent ?? "");
         return {
-          upper: readPart(family === "slider" ? "value" : "value--upper"),
-          label: readPart("label"),
-          lower: readPart("value--lower"),
-          outside,
+          upper: readPart(fixture.querySelector(`.poodle-${family}__external-value--upper`)),
+          label: readPart(capsule.querySelector(`.poodle-${family}__inline--selected .poodle-${family}__inline-label`)),
+          lower: readPart(fixture.querySelector(`.poodle-${family}__external-value--lower`)),
+          fallbackCount: fixture.querySelectorAll(`.poodle-${family}__fallback`).length,
           width: bounds.width,
         };
       },
@@ -327,23 +323,23 @@ async function probeFramework(page: Page, engine: string, framework: string): Pr
     );
     const name = `${prefix} vertical ${vertical.family}`;
     check(
-      `${name} keeps the upper value at the top inside the capsule`,
+      `${name} keeps the upper value above the capsule`,
       metrics.upper !== null && metrics.upper.text === vertical.upper &&
-        metrics.upper.contained && metrics.upper.topInset >= 2 && metrics.upper.topInset < 14,
+        metrics.upper.above && Math.abs(metrics.upper.offsetX) <= 1,
       JSON.stringify(metrics.upper),
     );
     check(
       `${name} centers its label inside the capsule`,
       metrics.label !== null && metrics.label.text === vertical.label &&
-        metrics.label.contained && Math.abs(metrics.label.centerOffset) <= 4,
+        metrics.label.contained && Math.abs(metrics.label.offsetX) <= 1 && Math.abs(metrics.label.offsetY) <= 4,
       JSON.stringify(metrics.label),
     );
-    check(`${name} renders no external value or fallback`, metrics.outside.length === 0, JSON.stringify(metrics.outside));
+    check(`${name} renders no fallback`, metrics.fallbackCount === 0);
     if (vertical.lower !== null) {
       check(
-        `${name} keeps the lower value at the bottom inside the capsule`,
+        `${name} keeps the lower value below the capsule`,
         metrics.lower !== null && metrics.lower.text === vertical.lower &&
-          metrics.lower.contained && metrics.lower.bottomInset >= 2 && metrics.lower.bottomInset < 14,
+          metrics.lower.below && Math.abs(metrics.lower.offsetX) <= 1,
         JSON.stringify(metrics.lower),
       );
       check(
