@@ -1287,6 +1287,45 @@
       }
     },
     {
+      "name": "keyboard advances past the committed label after a non-searchable reopen",
+      "context": {
+        "value": "a",
+        "open": true,
+        "query": "Apple",
+        "highlightedValue": "a",
+        "options": [
+          { "value": "a", "label": "Apple", "disabled": false },
+          { "value": "b", "label": "Banana", "disabled": true },
+          { "value": "c", "label": "Cherry", "disabled": false }
+        ],
+        "clearValue": "",
+        "searchable": false,
+        "freeform": false,
+        "disabled": false
+      },
+      "event": { "type": "HIGHLIGHT_NEXT" },
+      "expect": { "context": { "highlightedValue": "c" }, "effects": [] }
+    },
+    {
+      "name": "pointer highlights a different option after a non-searchable reopen",
+      "context": {
+        "value": "a",
+        "open": true,
+        "query": "Apple",
+        "highlightedValue": "a",
+        "options": [
+          { "value": "a", "label": "Apple", "disabled": false },
+          { "value": "c", "label": "Cherry", "disabled": false }
+        ],
+        "clearValue": "",
+        "searchable": false,
+        "freeform": false,
+        "disabled": false
+      },
+      "event": { "type": "HIGHLIGHT", "value": "c" },
+      "expect": { "context": { "highlightedValue": "c" }, "effects": [] }
+    },
+    {
       "name": "pointer highlight of a disabled option is inert",
       "context": {
         "value": "a",

@@ -167,34 +167,8 @@ pub fn with_alpha(c: ColorValue, alpha: f32) -> ColorValue {
 /// every other colour and converts at the backend edge, which fixes that. The
 /// parity suite documents this as an intentional divergence.
 pub fn hex_color(hex: &str) -> Option<ColorValue> {
-    let hex = hex.strip_prefix('#').unwrap_or(hex);
-    let (r, g, b, a) = match hex.len() {
-        3 => {
-            let r = u8::from_str_radix(&hex[0..1], 16).ok()?;
-            let g = u8::from_str_radix(&hex[1..2], 16).ok()?;
-            let b = u8::from_str_radix(&hex[2..3], 16).ok()?;
-            (r * 17, g * 17, b * 17, 1.0)
-        }
-        6 => (
-            u8::from_str_radix(&hex[0..2], 16).ok()?,
-            u8::from_str_radix(&hex[2..4], 16).ok()?,
-            u8::from_str_radix(&hex[4..6], 16).ok()?,
-            1.0,
-        ),
-        8 => (
-            u8::from_str_radix(&hex[0..2], 16).ok()?,
-            u8::from_str_radix(&hex[2..4], 16).ok()?,
-            u8::from_str_radix(&hex[4..6], 16).ok()?,
-            u8::from_str_radix(&hex[6..8], 16).ok()? as f32 / 255.0,
-        ),
-        _ => return None,
-    };
-    Some(ColorValue(
-        r as f32 / 255.0,
-        g as f32 / 255.0,
-        b as f32 / 255.0,
-        a,
-    ))
+    let rgb = hex_to_rgb255(hex)?;
+    Some(rgb255_to_color(rgb, rgb.a))
 }
 
 /// Fully transparent.
@@ -211,6 +185,22 @@ mod tests {
     use crate::test_support::TestThemeProvider;
     use poodle_adapter::ThemeProvider;
     use poodle_tokens::themes;
+
+    #[test]
+    fn hex_overrides_and_picker_reject_non_ascii_input() {
+        for hex in ["€", "ab€x", "abc€01"] {
+            assert_eq!(hex_color(hex), None, "{hex}");
+            assert_eq!(hex_to_rgb255(hex), None, "{hex}");
+        }
+        assert_eq!(hex_color("+f0000"), None);
+        assert_eq!(hex_color("f00"), Some(ColorValue(1.0, 0.0, 0.0, 1.0)));
+    }
+
+    #[test]
+    fn picker_rgb_stays_in_byte_range() {
+        let rgb = hsv_to_rgb255(0.0, 0.0, 101.0, 1.0);
+        assert_eq!((rgb.r, rgb.g, rgb.b), (255, 255, 255));
+    }
 
     #[test]
     fn solid_tone_surface_promotes_tint_borders_with_readable_primary_foreground() {
@@ -434,6 +424,9 @@ pub struct Hsl {
 /// Returns `None` for malformed input.
 pub fn hex_to_rgb255(hex: &str) -> Option<Rgb255> {
     let hex = hex.strip_prefix('#').unwrap_or(hex);
+    if !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
     let (r, g, b, a) = match hex.len() {
         3 => {
             let r = u8::from_str_radix(&hex[0..1], 16).ok()?;

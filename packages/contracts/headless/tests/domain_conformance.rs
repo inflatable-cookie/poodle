@@ -6,6 +6,8 @@ use serde_json::{json, Value};
 
 use poodle_headless::color::*;
 use poodle_headless::date::*;
+use poodle_headless::rating::trim_rating_fraction;
+use poodle_headless::slider::default_visible_value_text;
 
 fn canonicalize(value: &Value) -> Value {
     match value {
@@ -26,6 +28,31 @@ fn vectors() -> Value {
 
 fn s<'a>(case: &'a Value, key: &str) -> &'a str {
     case[key].as_str().unwrap_or("")
+}
+
+#[test]
+fn slider_and_rating_display_rounding_match_web() {
+    let vectors = vectors();
+    for case in vectors["sliderDisplay"].as_array().unwrap() {
+        assert_eq!(
+            default_visible_value_text(
+                case["value"].as_f64().unwrap(),
+                case["min"].as_f64().unwrap(),
+                case["step"].as_f64().unwrap(),
+            ),
+            s(case, "expect"),
+            "{}",
+            s(case, "name")
+        );
+    }
+    for case in vectors["ratingDisplay"].as_array().unwrap() {
+        assert_eq!(
+            trim_rating_fraction(case["value"].as_f64().unwrap()),
+            s(case, "expect"),
+            "{}",
+            s(case, "name")
+        );
+    }
 }
 
 fn week_start(case: &Value) -> WeekStart {
@@ -134,6 +161,13 @@ fn date_conformance() {
 
 fn rgb_json(rgb: Rgb) -> Value {
     json!({ "r": rgb.r, "g": rgb.g, "b": rgb.b })
+}
+
+#[test]
+fn hex_parser_rejects_invalid_digits_before_slicing() {
+    for hex in ["€", "ab€x", "abc€01", "+f0000"] {
+        assert_eq!(hex_to_rgb(hex), None, "{hex}");
+    }
 }
 
 #[test]

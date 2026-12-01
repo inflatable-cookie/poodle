@@ -144,6 +144,12 @@ export function selectMatchesQuery(label: string, query: string): boolean {
   return label.toLowerCase().includes(query.toLowerCase());
 }
 
+function optionIsVisible(context: SelectContext, option: SelectOptionState): boolean {
+  return (
+    (!context.searchable && !context.freeform) || selectMatchesQuery(option.label, context.query)
+  );
+}
+
 /** Visible options for the current query, including disabled rows. A list
  * that cannot be searched never narrows by its committed label: closing a
  * non-searchable Select seeds `query` with the selected label so the trigger
@@ -153,7 +159,7 @@ export function selectVisibleOptions(context: SelectContext): Array<SelectOption
   if (!context.searchable && !context.freeform) {
     return context.options;
   }
-  return context.options.filter((option) => selectMatchesQuery(option.label, context.query));
+  return context.options.filter((option) => optionIsVisible(context, option));
 }
 
 export function selectEnabledVisibleValues(context: SelectContext): Array<string> {
@@ -366,7 +372,7 @@ export function selectTransition(context: SelectContext, event: SelectEvent): Se
     case "HIGHLIGHT": {
       const option = findOption(context, event.value);
 
-      if (!option || option.disabled || !selectMatchesQuery(option.label, context.query)) {
+      if (!option || option.disabled || !optionIsVisible(context, option)) {
         return inert(context);
       }
 

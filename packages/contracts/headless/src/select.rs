@@ -59,11 +59,16 @@ pub fn select_matches_query(label: &str, query: &str) -> bool {
     query.is_empty() || label.to_lowercase().contains(&query.to_lowercase())
 }
 
+fn option_is_visible(context: &SelectContext, option: &SelectOptionState) -> bool {
+    (!context.searchable && !context.freeform)
+        || select_matches_query(&option.label, &context.query)
+}
+
 pub fn select_visible_options(context: &SelectContext) -> Vec<&SelectOptionState> {
     context
         .options
         .iter()
-        .filter(|option| select_matches_query(&option.label, &context.query))
+        .filter(|option| option_is_visible(context, option))
         .collect()
 }
 
@@ -309,7 +314,7 @@ pub fn select_transition(
                     return inert(context);
                 };
 
-                if option.disabled || !select_matches_query(&option.label, &context.query) {
+                if option.disabled || !option_is_visible(&context, option) {
                     return inert(context);
                 }
 

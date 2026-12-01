@@ -590,16 +590,10 @@ fn common_scale(scales: &[u32]) -> u32 {
 
 pub fn format_number_decimal(decimal: NumberDecimal, precision: Option<f64>) -> String {
     if let Some(precision) = precision {
-        let precision = precision as u32;
+        let precision = (precision as u32).min(NUMBER_INPUT_MAX_PRECISION);
         let scaled = rescale_digits(&decimal, precision);
         let negative = scaled.is_negative();
-        let raw = scaled.digits.clone();
-        let pad = precision as usize + 1;
-        let raw = if raw.len() < pad {
-            format!("{:0>width$}", raw, width = pad)
-        } else {
-            raw
-        };
+        let raw = pad_coefficient(scaled.digits, precision);
         let (int_part, frac_part) = if precision == 0 {
             (raw.as_str(), "")
         } else {
@@ -626,13 +620,7 @@ pub fn format_number_decimal(decimal: NumberDecimal, precision: Option<f64>) -> 
             return "0".to_string();
         }
 
-        let raw = decimal.digits.clone();
-        let pad = decimal.scale as usize + 1;
-        let raw = if raw.len() < pad {
-            format!("{:0>width$}", raw, width = pad)
-        } else {
-            raw
-        };
+        let raw = pad_coefficient(decimal.digits, decimal.scale);
 
         let (mut int_part, mut frac_part) = if decimal.scale == 0 {
             (raw.clone(), String::new())
@@ -660,6 +648,15 @@ pub fn format_number_decimal(decimal: NumberDecimal, precision: Option<f64>) -> 
         } else {
             body
         }
+    }
+}
+
+fn pad_coefficient(digits: String, scale: u32) -> String {
+    let width = scale as usize + 1;
+    if digits.len() < width {
+        "0".repeat(width - digits.len()) + &digits
+    } else {
+        digits
     }
 }
 
@@ -871,7 +868,12 @@ pub fn number_value_constraint_valid(
         && number_step_aligned(value, min, step)
 }
 
-fn last_on_grid(min: Option<f64>, max: f64, step: Option<f64>) -> Option<f64> {
+fn last_on_grid(
+    min: Option<f64>,
+    max: f64,
+    step: Option<f64>,
+    precision: Option<f64>,
+) -> Option<f64> {
     let origin = min.unwrap_or(0.0);
     let effective_step = number_input_effective_step(step);
     let origin_decimal = decimal_from_number(origin)?;
@@ -895,10 +897,10 @@ fn last_on_grid(min: Option<f64>, max: f64, step: Option<f64>) -> Option<f64> {
         digits: last_digits.digits,
         scale,
     };
-    let value = number_decimal_to_number(decimal);
-
-    if number_value_constraint_valid(Some(value), min, Some(max), step, None) {
-        Some(value)
+    // Check the grid point before committed display formatting can truncate it.
+    let text = format_number_decimal(decimal, None);
+    if number_draft_constraint_valid(&text, min, Some(max), step, precision) {
+        text.parse().ok()
     } else {
         None
     }
@@ -940,7 +942,7 @@ pub fn step_number_value(
         }
 
         if let Some(max) = max {
-            return last_on_grid(min, max, step);
+            return last_on_grid(min, max, step, precision);
         }
 
         let origin = min.unwrap_or(0.0);
@@ -1358,5 +1360,16 @@ mod tests {
         assert_eq!(decimal.digits, text);
         assert_eq!(decimal.scale, 0);
         assert!(!decimal.negative);
+    }
+
+    #[test]
+    fn pasting_a_long_fraction_preserves_the_draft() {
+        let text = format!("0.{}1", "0".repeat(65_535));
+        let (next, _) = number_input_transition(
+            number_input_context(),
+            NumberInputEvent::RawEdit { text: text.clone() },
+        );
+        assert_eq!(next.draft.as_deref(), Some(text.as_str()));
+        assert_eq!(next.committed, Some(0.0));
     }
 }

@@ -218,6 +218,7 @@ function commonScale(...scales: Array<number>): number {
 
 export function formatNumberDecimal(decimal: NumberDecimal, precision: number | null): string {
   if (precision !== null) {
+    precision = Math.min(precision, NUMBER_INPUT_MAX_PRECISION);
     const scaled = rescaleDigits(decimal, precision);
     const negative = scaled < 0n;
     const abs = negative ? -scaled : scaled;
@@ -398,7 +399,12 @@ export function numberValueConstraintValid(
   );
 }
 
-function lastOnGrid(min: number | null, max: number, step: number | null): number | null {
+function lastOnGrid(
+  min: number | null,
+  max: number,
+  step: number | null,
+  precision: number | null,
+): number | null {
   const origin = min ?? 0;
   const effectiveStep = numberInputEffectiveStep(step);
   const originDecimal = decimalFromNumber(origin);
@@ -428,9 +434,9 @@ function lastOnGrid(min: number | null, max: number, step: number | null): numbe
     digits: abs,
     scale,
   };
-  const value = numberDecimalToNumber(decimal);
-
-  return numberValueConstraintValid(value, min, max, step, null) ? value : null;
+  // Check the grid point before committed display formatting can truncate it.
+  const text = formatNumberDecimal(decimal, null);
+  return numberDraftConstraintValid(text, min, max, step, precision) ? Number(text) : null;
 }
 
 export function stepNumberValue(
@@ -454,7 +460,7 @@ export function stepNumberValue(
     }
 
     if (max !== null) {
-      return lastOnGrid(min, max, step);
+      return lastOnGrid(min, max, step, precision);
     }
 
     const origin = min ?? 0;

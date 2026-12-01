@@ -197,8 +197,9 @@ Visible content is a separate channel from accessibility copy:
   `ariaLabel` or an external label.
 - Formatter input is the normalized, bounds-guarded, step-snapped value.
 - Default visible value text is rounded and zero-filled to the decimal precision
-  implied by `min` and a finite positive `step`. It normalizes negative zero at
-  that precision and never exposes binary floating-point debris. A custom
+  implied by `min` and a finite positive `step`. Exact halfway values round
+  away from zero, as in JavaScript's `toFixed`. The formatter normalizes negative
+  zero at that precision and omits binary floating-point debris. A custom
   `formatVisibleValue` remains authoritative.
   Empty label or formatter output omits that assigned item.
 

@@ -130,7 +130,9 @@ committed value.
 
 Direct editing never silently clamps or snaps. Step controls stop at bounds and
 never fire when their next result would be invalid. An empty step baseline is
-`min` when present or zero otherwise.
+`min` when present or zero otherwise. Stepping down from empty with a finite
+maximum uses the last step at or below that maximum if it fits the authored
+precision. Otherwise the action is inert.
 
 When `precision` is present, a draft with too many fractional digits is invalid
 rather than silently rounded. Resolved committed values display with exactly
