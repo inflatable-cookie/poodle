@@ -202,6 +202,8 @@ beyond plain props. Classified in the long-tail sweep.
 - Expected crate/module surface: `poodle_gpui::primitives::progress`
 - GPUI implementation must intentionally expose determinate value and
   indeterminate progress semantics rather than presenting only a visual bar
+- Native range stays finite: a non-finite `max` reads as `100`, and a NaN
+  `value` as no value
 
 ## 11. Parity Checklist
 

@@ -284,6 +284,10 @@ impl ParsedEmbed {
             return Some(Self::new("vimeo", id).with_original_url(trimmed));
         }
 
+        if let Some(id) = extract_digits_after(trimmed, "audioboom.com/posts/") {
+            return Some(Self::new("audioboom", id).with_original_url(trimmed));
+        }
+
         if trimmed.starts_with('<') && trimmed.contains("iframe") {
             let src = extract_attribute(trimmed, "src");
             let width =
@@ -363,4 +367,29 @@ fn extract_attribute(input: &str, attribute: &str) -> Option<String> {
 fn is_probably_url(input: &str) -> bool {
     (input.starts_with("http://") || input.starts_with("https://"))
         && !input.contains(char::is_whitespace)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn audioboom_post_urls_are_detected() {
+        for input in [
+            "https://audioboom.com/posts/8571234",
+            " https://audioboom.com/posts/8571234-episode-one ",
+            r#"<iframe src="https://embeds.audioboom.com/posts/8571234/embed/v5"></iframe>"#,
+        ] {
+            let parsed = ParsedEmbed::detect(input).expect(input);
+            assert_eq!(parsed.provider, "audioboom", "input {input:?}");
+            assert_eq!(parsed.id, "8571234", "input {input:?}");
+            assert_eq!(parsed.original_url.as_deref(), Some(input.trim()));
+        }
+    }
+
+    #[test]
+    fn audioboom_url_without_a_post_id_stays_generic() {
+        let parsed = ParsedEmbed::detect("https://audioboom.com/posts/latest").expect("url");
+        assert_eq!(parsed.provider, "generic");
+    }
 }

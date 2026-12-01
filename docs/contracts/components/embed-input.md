@@ -256,6 +256,8 @@ None.
 - The Rust composites contract should expose a parser helper for deriving
   `parsed` and provider-restriction `error` from `value` and `providers`
   without re-implementing the detection rules
+- Native `ParsedEmbed` does not carry `embedType`; native consumers read the
+  media kind from `provider`
 
 ## 11. Parity Checklist
 

@@ -356,3 +356,28 @@ pub fn video_player_with_handlers(
 
     el
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::test_theme;
+
+    fn seek_fraction(node: &Node) -> Option<f32> {
+        match node.kind {
+            NodeKind::Progress { fraction } => Some(fraction),
+            _ => node.children.iter().find_map(seek_fraction),
+        }
+    }
+
+    #[test]
+    fn seek_bar_fraction_stays_in_range() {
+        let theme = test_theme();
+        let ctx = RenderContext::new(&theme);
+        for (current_time, expected) in [(f64::NAN, 0.0), (500.0, 1.0)] {
+            let spec = VideoPlayerSpec::new("clip.mp4")
+                .with_current_time(current_time)
+                .with_duration(120.0);
+            assert_eq!(seek_fraction(&video_player(&spec, &ctx)), Some(expected));
+        }
+    }
+}

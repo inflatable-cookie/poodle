@@ -22,6 +22,7 @@
 
 use std::sync::Arc;
 
+use poodle_headless::date::IsoDate;
 use poodle_node::{
     ColorValue, CrossAxisAlignment, CursorHint, LayoutDirection, LayoutSizing, MainAxisAlignment,
     Node, NodeKey, NodeModifiers, NodeRole, StylePatch,
@@ -97,11 +98,14 @@ fn days_to_ymd(days: i64) -> (i32, u32, u32) {
 }
 
 /// Parse "YYYY-MM" or "YYYY-MM-DD" and return (year, month).
+///
+/// `None` unless the month is 1–12 and the year 1–9999: the grid math indexes
+/// by month and does `i32` arithmetic on the year.
 fn parse_year_month(s: &str) -> Option<(i32, u32)> {
     let mut parts = s.splitn(3, '-');
     let year = parts.next()?.parse::<i32>().ok()?;
     let month = parts.next()?.parse::<u32>().ok()?;
-    Some((year, month))
+    ((1..=9999).contains(&year) && (1..=12).contains(&month)).then_some((year, month))
 }
 
 /// Parse "YYYY-MM-DD" and return the day number.
@@ -114,12 +118,9 @@ fn parse_day(s: &str) -> Option<u32> {
     }
 }
 
-fn add_months_preserving_day(
-    date: poodle_headless::date::IsoDate,
-    amount: i32,
-) -> poodle_headless::date::IsoDate {
+fn add_months_preserving_day(date: IsoDate, amount: i32) -> IsoDate {
     let month = poodle_headless::date::add_months(date, amount);
-    poodle_headless::date::IsoDate {
+    IsoDate {
         day: date.day.min(days_in_month(month.year, month.month)),
         ..month
     }
@@ -182,8 +183,7 @@ fn outside_cell(
     outside_opacity: f32,
     hover_bg: ColorValue,
     hover_border: ColorValue,
-    day: u32,
-    date_iso: String,
+    date: IsoDate,
     day_scope: &str,
     focus_iso: &str,
     week_start_offset: i64,
@@ -193,9 +193,10 @@ fn outside_cell(
     range_end_iso: Option<&str>,
     handlers: &CalendarHandlers,
 ) -> Node {
+    let IsoDate { year, month, day } = date;
+    let date_iso = poodle_headless::date::format_iso_date(date);
     let mut cell = Node::text(day.to_string());
     cell.a11y.role = Some(NodeRole::Cell);
-    let (year, month) = parse_year_month(&date_iso).expect("calendar date has a year and month");
     cell.a11y.label = Some(format!("{} {}, {}", MONTH_NAMES[month as usize], day, year));
     let in_range = is_range_mode
         && match (range_start_iso, range_end_iso) {
@@ -665,8 +666,11 @@ pub(crate) fn calendar_with_identity(
                     outside_opacity,
                     hover_bg,
                     hover_border,
-                    outside_day,
-                    format!("{prev_year:04}-{prev_month_num:02}-{outside_day:02}"),
+                    IsoDate {
+                        year: prev_year,
+                        month: prev_month_num,
+                        day: outside_day,
+                    },
                     &day_scope,
                     &focus_iso,
                     week_start_offset as i64,
@@ -687,8 +691,11 @@ pub(crate) fn calendar_with_identity(
                     outside_opacity,
                     hover_bg,
                     hover_border,
-                    outside_day,
-                    format!("{following_year:04}-{following_month:02}-{outside_day:02}"),
+                    IsoDate {
+                        year: following_year,
+                        month: following_month,
+                        day: outside_day,
+                    },
                     &day_scope,
                     &focus_iso,
                     week_start_offset as i64,
@@ -842,7 +849,92 @@ pub(crate) fn calendar_with_identity(
 
 #[cfg(test)]
 mod tests {
-    use super::compute_next_range;
+    use super::{calendar, compute_next_range, CalendarHandlers};
+    use crate::context::RenderContext;
+    use crate::test_support::test_theme;
+    use poodle_node::{Node, NodeKind, NodeRole};
+    use poodle_specs::{CalendarMode, CalendarSpec, CalendarWeekStart, DateRangeValue};
+
+    fn render(spec: &CalendarSpec) -> Node {
+        calendar(
+            spec,
+            &RenderContext::new(&test_theme()),
+            CalendarHandlers::default(),
+        )
+    }
+
+    fn has_text(node: &Node, expected: &str) -> bool {
+        matches!(&node.kind, NodeKind::Text { content } if content == expected)
+            || node.children.iter().any(|child| has_text(child, expected))
+    }
+
+    fn cell_labels(node: &Node, labels: &mut Vec<String>) {
+        if node.a11y.role == Some(NodeRole::Cell) {
+            labels.extend(node.a11y.label.clone());
+        }
+        for child in &node.children {
+            cell_labels(child, labels);
+        }
+    }
+
+    #[test]
+    fn out_of_range_months_and_years_fall_back_to_today() {
+        for bad in [
+            "2026-13",
+            "2026-00",
+            "2026-13-01",
+            "2026-00-10",
+            "0000-01",
+            "10000-01",
+            "2147483647-03",
+        ] {
+            let pinned = CalendarSpec::new().with_today("2026-03-12");
+            for spec in [
+                pinned.clone().with_visible_month(bad),
+                pinned.clone().with_value(bad),
+                pinned
+                    .clone()
+                    .with_mode(CalendarMode::Range)
+                    .with_default_range_value(DateRangeValue::new(Some(bad.into()), None)),
+            ] {
+                // The fallback month comes from the clock, so only the shape
+                // is stable: a grid of whole weeks.
+                let mut labels = Vec::new();
+                cell_labels(&render(&spec), &mut labels);
+                assert!(!labels.is_empty() && labels.len() % 7 == 0, "input {bad:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn first_and_last_supported_months_label_adjacent_year_cells() {
+        let mut labels = Vec::new();
+        let first = CalendarSpec::new()
+            .with_visible_month("0001-01")
+            .with_week_start(CalendarWeekStart::Sunday);
+        cell_labels(&render(&first), &mut labels);
+        assert_eq!(labels.first().map(String::as_str), Some("December 31, 0"));
+
+        labels.clear();
+        cell_labels(
+            &render(&CalendarSpec::new().with_visible_month("9999-12")),
+            &mut labels,
+        );
+        assert_eq!(labels.last().map(String::as_str), Some("January 2, 10000"));
+    }
+
+    #[test]
+    fn range_calendar_opens_on_the_range_start_month() {
+        let spec = CalendarSpec::new()
+            .with_mode(CalendarMode::Range)
+            .with_default_range_value(DateRangeValue::new(
+                Some("2019-07-04".into()),
+                Some("2019-08-02".into()),
+            ));
+        let node = render(&spec);
+        assert!(has_text(&node, "July"));
+        assert!(has_text(&node, "2019"));
+    }
 
     #[test]
     fn range_selection_starts_completes_swaps_and_restarts() {

@@ -260,6 +260,8 @@ white at the leading edge); in `ring` the arc is flat.
 - Expected crate/module surface: `poodle_gpui::primitives::meter`
 - GPUI must expose bounded-value meter semantics distinct from progress
   semantics through native accessibility APIs
+- Native bounds stay finite: a non-finite `min` reads as `0`, a non-finite `max`
+  as `min + 1`, and a NaN `value` as `min`
 
 ## 11. Parity Checklist
 

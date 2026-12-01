@@ -150,23 +150,48 @@ impl MeterSpec {
         self
     }
 
+    /// Position of [`Self::safe_value`] in the safe range, always `0.0..=1.0`.
     pub fn normalized_progress(&self) -> f64 {
-        let safe_max = if self.max <= self.min {
-            self.min + 1.0
+        let min = self.safe_min();
+        let fraction = (self.safe_value() - min) / (self.safe_max() - min);
+        // A span too wide or too narrow for `f64` divides to NaN.
+        if fraction.is_nan() {
+            0.0
         } else {
-            self.max
-        };
-        ((self.safe_value() - self.min) / (safe_max - self.min)).clamp(0.0, 1.0)
+            fraction.clamp(0.0, 1.0)
+        }
     }
 
-    /// Clamped value inside `[min, safe_max]` (contract §3 `safeValue`).
-    pub fn safe_value(&self) -> f64 {
-        let max = if self.max <= self.min {
-            self.min + 1.0
+    /// `min`, or the default `0` when it is not finite.
+    pub fn safe_min(&self) -> f64 {
+        if self.min.is_finite() {
+            self.min
         } else {
+            0.0
+        }
+    }
+
+    /// Contract §3 `safeMax`: `max`, or `safe_min + 1` when `max` does not sit
+    /// above the minimum or is not finite. Always finite and never below
+    /// [`Self::safe_min`].
+    pub fn safe_max(&self) -> f64 {
+        let min = self.safe_min();
+        if self.max.is_finite() && self.max > min {
             self.max
-        };
-        self.value.clamp(self.min, max)
+        } else {
+            min + 1.0
+        }
+    }
+
+    /// Clamped value inside `[safe_min, safe_max]` (contract §3 `safeValue`).
+    /// A NaN value reads as the minimum.
+    pub fn safe_value(&self) -> f64 {
+        let min = self.safe_min();
+        if self.value.is_nan() {
+            min
+        } else {
+            self.value.clamp(min, self.safe_max())
+        }
     }
 
     /// Contract §3 `level`: `high` wins over `low`.
@@ -322,6 +347,43 @@ mod tests {
                 .value_display_text(),
             "35k / 100k"
         );
+    }
+
+    #[test]
+    fn non_finite_input_keeps_a_finite_range() {
+        let nan = f64::NAN;
+        let inf = f64::INFINITY;
+        for (value, min, max, expected) in [
+            (50.0, nan, 100.0, (50.0, 0.0, 100.0, 0.5)),
+            (50.0, 0.0, nan, (1.0, 0.0, 1.0, 1.0)),
+            (nan, 10.0, 20.0, (10.0, 10.0, 20.0, 0.0)),
+            (inf, 0.0, 100.0, (100.0, 0.0, 100.0, 1.0)),
+            (-inf, 0.0, 100.0, (0.0, 0.0, 100.0, 0.0)),
+            (0.5, -inf, inf, (0.5, 0.0, 1.0, 0.5)),
+            // `min + 1` rounds back to `min` here: an empty span, not NaN.
+            (1.0, 1e20, 0.0, (1e20, 1e20, 1e20, 0.0)),
+        ] {
+            let spec = MeterSpec::new()
+                .with_value(value)
+                .with_min(min)
+                .with_max(max);
+            assert_eq!(
+                (
+                    spec.safe_value(),
+                    spec.safe_min(),
+                    spec.safe_max(),
+                    spec.normalized_progress()
+                ),
+                expected,
+                "value {value}, min {min}, max {max}"
+            );
+        }
+        // A span wider than `f64` still yields a fraction in range.
+        let wide = MeterSpec::new()
+            .with_value(f64::MAX)
+            .with_min(-f64::MAX)
+            .with_max(f64::MAX);
+        assert!((0.0..=1.0).contains(&wide.normalized_progress()));
     }
 
     #[test]
