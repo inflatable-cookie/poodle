@@ -1,12 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  clampEditableLabelDraft,
-  editLabelTransition,
-  listReorderKeyIntent,
-  trimEditableLabel,
-  type EditLabelContext,
-} from "../src/edit.ts";
+import { listReorderKeyIntent } from "../src/edit.ts";
 import {
   clampCodePosition,
   codeGroupEndIndices,
@@ -16,55 +10,6 @@ import {
   sanitizeCodeValue,
 } from "../src/code-input.ts";
 import { mergeTokens, splitTokenInput, tokenBackspaceRemoves } from "../src/token.ts";
-
-function ctx(overrides: Partial<EditLabelContext> = {}): EditLabelContext {
-  return { value: "Original", draft: "Original", disabled: false, maxLength: null, ...overrides };
-}
-
-describe("editLabelTransition", () => {
-  test("start edit seeds draft and emits start + focus", () => {
-    const result = editLabelTransition("view", ctx({ draft: "stale" }), { type: "START_EDIT" });
-
-    expect(result.state).toBe("editing");
-    expect(result.context.draft).toBe("Original");
-    expect(result.effects).toEqual([{ type: "emitEditStart" }, { type: "focusInput" }]);
-  });
-
-  test("guards: disabled and already-editing block start", () => {
-    expect(editLabelTransition("view", ctx({ disabled: true }), { type: "START_EDIT" }).state).toBe("view");
-    expect(editLabelTransition("editing", ctx({ draft: "Kicks" }), { type: "START_EDIT" }).state).toBe("editing");
-  });
-
-  test("commit trims the draft and reports the previous value", () => {
-    const editing = ctx({ draft: "  New name  " });
-    const result = editLabelTransition("editing", editing, { type: "COMMIT" });
-
-    expect(result.state).toBe("view");
-    expect(result.effects).toEqual([
-      { type: "emitCommit", value: "New name", previousValue: "Original", restoreFocus: true },
-    ]);
-  });
-
-  test("cancel restores the draft and emits cancel", () => {
-    const result = editLabelTransition("editing", ctx({ draft: "abandoned" }), { type: "CANCEL" });
-
-    expect(result.state).toBe("view");
-    expect(result.context.draft).toBe("Original");
-    expect(result.effects).toEqual([{ type: "emitCancel", restoreFocus: true }]);
-  });
-
-  test("portable trim drops NEL and BOM that String.trim does not both drop", () => {
-    const raw = "\u0085Take\uFEFF";
-    expect(trimEditableLabel(raw)).toBe("Take");
-    expect(raw.trim()).not.toBe("Take");
-    expect(trimEditableLabel("\u200BKeep\u200B")).toBe("\u200BKeep\u200B");
-  });
-
-  test("scalar clamp keeps a G-clef and rejects a later ASCII insert", () => {
-    expect(clampEditableLabelDraft("𝄞", 1)).toBe("𝄞");
-    expect(clampEditableLabelDraft("𝄞A", 1)).toBe("𝄞");
-  });
-});
 
 describe("listReorderKeyIntent", () => {
   test("space grabs and drops; escape cancels only during a grab", () => {

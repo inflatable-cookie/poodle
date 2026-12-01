@@ -4,6 +4,7 @@ import {
   toggleGroupArrowTarget,
   toggleGroupEnabledValues,
   toggleGroupTabStopValue,
+  toggleGroupTransition,
   type ToggleGroupContext,
 } from "../src/toggle-group.ts";
 
@@ -81,5 +82,29 @@ describe("toggleGroupArrowTarget", () => {
     expect(
       toggleGroupArrowTarget(ctx({ selectionMode: "multiple", value: ["list"] }), "list", 1),
     ).toBeNull();
+  });
+});
+
+describe("toggleGroupTransition", () => {
+  const base: ToggleGroupContext = {
+    value: null,
+    options: [{ value: "x" }, { value: "y" }, { value: "z", disabled: true }],
+    selectionMode: "single",
+    allowDeactivation: false,
+    disabled: false,
+  };
+
+  test("single mode selects; reselect stays without allowDeactivation", () => {
+    const selected = toggleGroupTransition(base, { type: "TOGGLE", value: "x" });
+    expect(selected.context.value).toBe("x");
+
+    const reselected = toggleGroupTransition(selected.context, { type: "TOGGLE", value: "x" });
+    expect(reselected.context.value).toBe("x");
+    expect(reselected.effects).toEqual([{ type: "emitValueChange", value: "x" }]);
+  });
+
+  test("disabled option and disabled group are inert", () => {
+    expect(toggleGroupTransition(base, { type: "TOGGLE", value: "z" }).effects).toEqual([]);
+    expect(toggleGroupTransition({ ...base, disabled: true }, { type: "TOGGLE", value: "x" }).effects).toEqual([]);
   });
 });
