@@ -20,6 +20,8 @@ exists yet.
 
 ## Versions
 
+- [0.5.3](0.5.3.md) — 2026-12-01 — resolved colours across web and GPUI,
+  a 0.75 contrast default, and Solarized Light.
 - [0.5.2](0.5.2.md) — 2026-11-29 — generated input slugs turn underscores
   into hyphens, Chrome and native rendering fixes, and 14 additive colour tokens.
 - [0.5.1](0.5.1.md) — 2026-11-29 — **breaking (native only):** GPUI moves to
