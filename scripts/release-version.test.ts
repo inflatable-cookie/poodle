@@ -1,5 +1,12 @@
 import { afterAll, describe, expect, spyOn, test } from "bun:test";
-import fs, { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fs, {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -19,35 +26,45 @@ import { parseTaskGraph } from "./validation/run-board";
 import { packagesSectionUnchanged, workspaceLockDrift } from "./workspace-lock";
 import releaseManifest from "../packages/release-manifest.json";
 
-const roots: string[] = [];
+const roots: Array<string> = [];
 const SOURCE_VERSION = "0.4.11";
 const TARGET_VERSION = "0.4.12";
 
 afterAll(() => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
+  for (const root of roots) {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 function crateName(path: string): string {
-  const directory = path.replace(/\/Cargo\.toml$/, "").split("/").at(-1)!;
-  const names: Record<string, string> = {
-    codegen: "poodle-codegen",
-    adapter: path.includes("contracts") ? "poodle-adapter" : "poodle-gpui",
-    components: "poodle-specs",
-    conformance: "poodle-conformance",
-    specimens: "poodle-specimens",
-    events: "poodle-events",
-    headless: "poodle-headless",
-    ir: "poodle-ir",
-    layout: "poodle-layout",
-    markdown: "poodle-markdown",
-    node: "poodle-node",
-    style: "poodle-style",
-    tokens: "poodle-tokens",
-    "node-backend": "poodle-gpui-node-backend",
-    preview: "poodle-gpui-preview",
-    render: "poodle-render",
-  };
-  return names[directory]!;
+  const directory =
+    path
+      .replace(/\/Cargo\.toml$/, "")
+      .split("/")
+      .at(-1) ?? "";
+  const names = new Map<string, string>([
+    ["codegen", "poodle-codegen"],
+    ["adapter", path.includes("contracts") ? "poodle-adapter" : "poodle-gpui"],
+    ["components", "poodle-specs"],
+    ["conformance", "poodle-conformance"],
+    ["specimens", "poodle-specimens"],
+    ["events", "poodle-events"],
+    ["headless", "poodle-headless"],
+    ["ir", "poodle-ir"],
+    ["layout", "poodle-layout"],
+    ["markdown", "poodle-markdown"],
+    ["node", "poodle-node"],
+    ["style", "poodle-style"],
+    ["tokens", "poodle-tokens"],
+    ["node-backend", "poodle-gpui-node-backend"],
+    ["preview", "poodle-gpui-preview"],
+    ["render", "poodle-render"],
+  ]);
+  const resolved = names.get(directory);
+  if (resolved === undefined) {
+    throw new Error(`Unknown crate path: ${path}`);
+  }
+  return resolved;
 }
 
 function manifest(path: string): string {
@@ -68,7 +85,7 @@ function manifest(path: string): string {
   ].join("\n");
 }
 
-function cargoLock(crateNames: string[]): string {
+function cargoLock(crateNames: Array<string>): string {
   return [
     "# generated fixture Cargo lock",
     "version = 4",
@@ -107,10 +124,7 @@ function smokeLock(version: string): string {
           },
         },
         packages: {
-          "@inflatable-cookie/poodle-core": [
-            "@inflatable-cookie/poodle-core@file:../../core",
-            {},
-          ],
+          "@inflatable-cookie/poodle-core": ["@inflatable-cookie/poodle-core@file:../../core", {}],
           "@inflatable-cookie/poodle-svelte": [
             "@inflatable-cookie/poodle-svelte@file:../components",
             {
@@ -139,32 +153,45 @@ function fixture(): string {
     "packages/react/components",
     "packages/react/preview",
   ];
-  const jsNames: Record<string, string> = {
-    "packages/core": "@inflatable-cookie/poodle-core",
-    "packages/svelte/components": "@inflatable-cookie/poodle-svelte",
-    "packages/react/components": "@inflatable-cookie/poodle-react",
-  };
+  const jsNames = new Map<string, string>([
+    ["packages/core", "@inflatable-cookie/poodle-core"],
+    ["packages/svelte/components", "@inflatable-cookie/poodle-svelte"],
+    ["packages/react/components", "@inflatable-cookie/poodle-react"],
+  ]);
   for (const path of LOCKSTEP_JS_MANIFEST_PATHS) {
     const fullPath = join(root, path);
     mkdirSync(dirname(fullPath), { recursive: true });
     const isRoot = path === "package.json";
     const isCore = path === "packages/core/package.json";
-    let manifest: Record<string, unknown>;
+    type FixtureManifest = {
+      name: string;
+      version: string;
+      private?: boolean;
+      workspaces?: Array<string>;
+      dependencies?: Record<string, string>;
+    };
+    let manifestPayload: FixtureManifest;
     if (isRoot) {
-      manifest = { name: "poodle", version: SOURCE_VERSION, private: true, workspaces };
+      manifestPayload = { name: "poodle", version: SOURCE_VERSION, private: true, workspaces };
     } else {
-      manifest = {
-        name: jsNames[path.replace(/\/package\.json$/, "")]!,
+      const pkgName = jsNames.get(path.replace(/\/package\.json$/, ""));
+      if (pkgName === undefined) {
+        throw new Error(`Unknown JS package path: ${path}`);
+      }
+      manifestPayload = {
+        name: pkgName,
         version: SOURCE_VERSION,
-        ...(path.includes("react") ? { private: true } : {}),
       };
+      if (path.includes("react")) {
+        manifestPayload.private = true;
+      }
       if (!isCore) {
-        manifest.dependencies = {
+        manifestPayload.dependencies = {
           "@inflatable-cookie/poodle-core": ">=" + SOURCE_VERSION + " <0.5",
         };
       }
     }
-    writeFileSync(fullPath, JSON.stringify(manifest, null, 2) + "\n");
+    writeFileSync(fullPath, JSON.stringify(manifestPayload, null, 2) + "\n");
   }
   const unchangedWorkspaces = {
     "packages/tokens": "@inflatable-cookie/poodle-tokens",
@@ -191,20 +218,26 @@ function fixture(): string {
         lockfileVersion: 1,
         workspaces: {
           "": { name: "poodle" },
-          "packages/core": { name: jsNames["packages/core"], version: SOURCE_VERSION },
+          "packages/core": { name: jsNames.get("packages/core"), version: SOURCE_VERSION },
           "packages/tokens": { name: "@inflatable-cookie/poodle-tokens", version: "0.0.0" },
           "packages/svelte/components": {
-            name: jsNames["packages/svelte/components"],
+            name: jsNames.get("packages/svelte/components"),
             version: SOURCE_VERSION,
             dependencies: { "@inflatable-cookie/poodle-core": ">=" + SOURCE_VERSION + " <0.5" },
           },
           "packages/react/components": {
-            name: jsNames["packages/react/components"],
+            name: jsNames.get("packages/react/components"),
             version: SOURCE_VERSION,
             dependencies: { "@inflatable-cookie/poodle-core": ">=" + SOURCE_VERSION + " <0.5" },
           },
-          "packages/svelte/preview": { name: "@inflatable-cookie/poodle-svelte-preview", version: "0.0.0" },
-          "packages/react/preview": { name: "@inflatable-cookie/poodle-react-preview", version: "0.0.0" },
+          "packages/svelte/preview": {
+            name: "@inflatable-cookie/poodle-svelte-preview",
+            version: "0.0.0",
+          },
+          "packages/react/preview": {
+            name: "@inflatable-cookie/poodle-react-preview",
+            version: "0.0.0",
+          },
         },
         packages: { serde: ["serde@1.0.0", "", {}, "unchanged"] },
       },
@@ -233,8 +266,9 @@ describe("lockstep release version bump", () => {
       name: "poodle-node",
       version: SOURCE_VERSION,
     });
-    expect(() => cargoPackageIdentity(`${manifest}version = "0.4.12"\n`, "Cargo.toml"))
-      .toThrow(/Cargo\.toml has invalid TOML/);
+    expect(() => cargoPackageIdentity(`${manifest}version = "0.4.12"\n`, "Cargo.toml")).toThrow(
+      /Cargo\.toml has invalid TOML/,
+    );
   });
 
   test("reads lock package sources and preserves formatting around version edits", () => {
@@ -252,8 +286,16 @@ describe("lockstep release version bump", () => {
     const names = new Set(["poodle-node"]);
     const after = updateCargoLockText(before, names, SOURCE_VERSION, TARGET_VERSION, "Cargo.lock");
     expect(after).toBe(before.replace("0.4.11' # release version", "0.4.12' # release version"));
-    expect(() => assertCargoLockVersionTransition(before, after, names, SOURCE_VERSION, TARGET_VERSION, "Cargo.lock"))
-      .not.toThrow();
+    expect(() =>
+      assertCargoLockVersionTransition(
+        before,
+        after,
+        names,
+        SOURCE_VERSION,
+        TARGET_VERSION,
+        "Cargo.lock",
+      ),
+    ).not.toThrow();
   });
 
   test("includes every Rust release package", () => {
@@ -267,17 +309,35 @@ describe("lockstep release version bump", () => {
   test("covers every versioned Poodle manifest and local crate in tracked GPUI locks", () => {
     const repo = join(import.meta.dir, "..");
     const version = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")).version;
-    const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "packages/**/Cargo.toml"], { cwd: repo })
-      .toString().split("\0").filter(Boolean);
+    const tracked = execFileSync(
+      "git",
+      ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "packages/**/Cargo.toml"],
+      { cwd: repo },
+    )
+      .toString()
+      .split("\0")
+      .filter(Boolean);
     const identities = tracked.map((path) => ({
       path,
       identity: cargoPackageIdentity(readFileSync(join(repo, path), "utf8"), path),
     }));
-    const versioned = identities.filter(({ identity }) => identity.name.startsWith("poodle-") && identity.version === version);
-    expect(versioned.map(({ path }) => path).sort()).toEqual([...LOCKSTEP_CARGO_MANIFEST_PATHS].sort());
+    const versioned = identities.filter(
+      ({ identity }) => identity.name.startsWith("poodle-") && identity.version === version,
+    );
+    expect(versioned.map(({ path }) => path).sort()).toEqual(
+      [...LOCKSTEP_CARGO_MANIFEST_PATHS].sort(),
+    );
     const names = new Set(versioned.map(({ identity }) => identity.name));
     for (const path of LOCKSTEP_CARGO_LOCK_PATHS) {
-      expect(() => updateCargoLockText(readFileSync(join(repo, path), "utf8"), names, version, "0.999.999", path)).not.toThrow();
+      expect(() =>
+        updateCargoLockText(
+          readFileSync(join(repo, path), "utf8"),
+          names,
+          version,
+          "0.999.999",
+          path,
+        ),
+      ).not.toThrow();
     }
   });
 
@@ -285,7 +345,9 @@ describe("lockstep release version bump", () => {
     const tasks = readFileSync(new URL("../tasks/effigy.tasks.toml", import.meta.url), "utf8");
     const nodes = parseTaskGraph(tasks);
     const bump = nodes.get("release:bump");
-    if (bump?.kind !== "composite") throw new Error("release:bump must be composite");
+    if (bump?.kind !== "composite") {
+      throw new Error("release:bump must be composite");
+    }
     expect(bump.steps).toEqual([
       { kind: "run", command: "bun scripts/release-version.ts {args}", env: {} },
       { kind: "task", task: "ir:build" },
@@ -323,11 +385,7 @@ describe("lockstep release version bump", () => {
     expect(workspaceLockDrift(root)).toEqual([]);
     const smokeLockAfter = readFileSync(join(root, SVELTE_SMOKE_LOCK_PATH), "utf8");
     expect(smokeLockAfter).toBe(
-      updateSmokeLockText(
-        smokeLockBefore,
-        `>=${SOURCE_VERSION} <0.5`,
-        `>=${TARGET_VERSION} <0.5`,
-      ),
+      updateSmokeLockText(smokeLockBefore, `>=${SOURCE_VERSION} <0.5`, `>=${TARGET_VERSION} <0.5`),
     );
     expect(smokeLockAfter).toContain("sha512-unchanged");
     expect(readFileSync(join(root, LOCKSTEP_CARGO_LOCK_PATHS[0]), "utf8")).toContain(
@@ -351,7 +409,9 @@ describe("lockstep release version bump", () => {
     const root = fixture();
     const path = join(root, LOCKSTEP_CARGO_MANIFEST_PATHS[0]);
     writeFileSync(path, readFileSync(path, "utf8").replace(SOURCE_VERSION, "0.4.10"));
-    expect(() => bumpLockstepVersion(root, TARGET_VERSION)).toThrow(/all Rust and JavaScript release manifests/);
+    expect(() => bumpLockstepVersion(root, TARGET_VERSION)).toThrow(
+      /all Rust and JavaScript release manifests/,
+    );
   });
 
   test("refuses a stale svelte install-smoke core range without writing any files", () => {
@@ -378,20 +438,28 @@ describe("lockstep release version bump", () => {
     const write = fs.writeFileSync;
     const rename = fs.renameSync;
     const failure = new Error(`planted ${phase} failure`);
-    const spy = phase === "stage"
-      ? spyOn(fs, "writeFileSync").mockImplementation((path, data, options) => {
-        if (typeof path === "string" && (
-          path === lateDestination ||
-          (basename(path) === "next" && dirname(dirname(path)) === dirname(lateDestination))
-        )) throw failure;
-        write(path, data, options);
-      })
-      : spyOn(fs, "renameSync").mockImplementation((path, destination) => {
-        if (typeof path === "string" && basename(path) === "next" && destination === lateDestination) {
-          throw failure;
-        }
-        rename(path, destination);
-      });
+    const spy =
+      phase === "stage"
+        ? spyOn(fs, "writeFileSync").mockImplementation((path, data, options) => {
+            if (
+              typeof path === "string" &&
+              (path === lateDestination ||
+                (basename(path) === "next" && dirname(dirname(path)) === dirname(lateDestination)))
+            ) {
+              throw failure;
+            }
+            write(path, data, options);
+          })
+        : spyOn(fs, "renameSync").mockImplementation((path, destination) => {
+            if (
+              typeof path === "string" &&
+              basename(path) === "next" &&
+              destination === lateDestination
+            ) {
+              throw failure;
+            }
+            rename(path, destination);
+          });
     try {
       expect(() => bumpLockstepVersion(root, TARGET_VERSION)).toThrow(failure.message);
     } finally {
@@ -399,7 +467,9 @@ describe("lockstep release version bump", () => {
     }
     expect(paths.map((path) => readFileSync(path, "utf8"))).toEqual(before);
     for (const directory of new Set(paths.map((path) => dirname(path)))) {
-      expect(readdirSync(directory).filter((name) => name.startsWith(".poodle-release-"))).toEqual([]);
+      expect(readdirSync(directory).filter((name) => name.startsWith(".poodle-release-"))).toEqual(
+        [],
+      );
     }
   });
 });

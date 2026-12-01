@@ -30,15 +30,15 @@ export const approvedGitRevisions = new Map<string, string>([]);
  */
 export const registryOnlyCrates = ["gpui", "gpui_platform"];
 
-const registryOnlyPattern = new RegExp(
-  `^\\s*(?:${registryOnlyCrates.join("|")})\\s*=`,
-);
+const registryOnlyPattern = new RegExp(`^\\s*(?:${registryOnlyCrates.join("|")})\\s*=`);
 
 const registryOnlyLockName = /^name\s*=\s*"(?:gpui|gpui[_-].+)"$/;
 
 function activeManifestLines(source: string): Array<{ line: string; number: number }> {
   return source.split(/\r?\n/).flatMap((line, index) => {
-    if (line.trimStart().startsWith("#")) return [];
+    if (line.trimStart().startsWith("#")) {
+      return [];
+    }
     return [{ line, number: index + 1 }];
   });
 }
@@ -50,12 +50,15 @@ export function validateCargoManifestSources(
   // stay under test now that the production list is empty. Production callers
   // never pass it.
   approved: ReadonlyMap<string, string> = approvedGitRevisions,
-): string[] {
-  const errors: string[] = [];
+): Array<string> {
+  const errors: Array<string> = [];
 
   for (const { line, number } of activeManifestLines(source)) {
     for (const match of line.matchAll(/\bgit\s*=\s*"([^"]+)"/g)) {
-      const url = match[1]!;
+      const url = match[1];
+      if (url === undefined) {
+        continue;
+      }
 
       if (registryOnlyPattern.test(line)) {
         errors.push(
@@ -67,9 +70,7 @@ export function validateCargoManifestSources(
       const expected = approved.get(url);
 
       if (!expected) {
-        errors.push(
-          `${filePath}:${number}: Git repository ${JSON.stringify(url)} is not approved`,
-        );
+        errors.push(`${filePath}:${number}: Git repository ${JSON.stringify(url)} is not approved`);
       }
 
       if (!revision) {
@@ -100,8 +101,8 @@ export function validateCargoLockSources(
   filePath: string,
   source: string,
   approved: ReadonlyMap<string, string> = approvedGitRevisions,
-): string[] {
-  const errors: string[] = [];
+): Array<string> {
+  const errors: Array<string> = [];
 
   // A lockfile entry is `[[package]] / name = / version = / source =`, so the
   // most recent `name =` line is the package the `source =` line belongs to.
@@ -111,13 +112,15 @@ export function validateCargoLockSources(
 
   for (const [index, line] of source.split(/\r?\n/).entries()) {
     const nameMatch = line.match(/^name\s*=\s*"([^"]+)"$/);
-    if (nameMatch) {
-      currentName = nameMatch[1]!;
+    if (nameMatch?.[1] !== undefined) {
+      currentName = nameMatch[1];
       continue;
     }
 
     const sourceMatch = line.match(/^source\s*=\s*"git\+([^"]+)"$/);
-    if (!sourceMatch) continue;
+    if (sourceMatch?.[1] === undefined) {
+      continue;
+    }
 
     if (currentName !== null && registryOnlyLockName.test(`name = "${currentName}"`)) {
       errors.push(
@@ -125,7 +128,7 @@ export function validateCargoLockSources(
       );
     }
 
-    const rawSource = sourceMatch[1]!;
+    const rawSource = sourceMatch[1];
     const parsed = rawSource.match(/^(.+?)\?rev=([^#]+)#(.+)$/);
     if (!parsed) {
       errors.push(
@@ -135,6 +138,12 @@ export function validateCargoLockSources(
     }
 
     const [, url, revision, resolvedRevision] = parsed;
+    if (url === undefined || revision === undefined || resolvedRevision === undefined) {
+      errors.push(
+        `${filePath}:${index + 1}: Git lockfile source must use URL?rev=FULL_REV#FULL_REV, got ${JSON.stringify(rawSource)}`,
+      );
+      continue;
+    }
     const expected = approved.get(url);
     if (!expected) {
       errors.push(
@@ -177,10 +186,12 @@ const secretPatterns = [
   ["credential URL", /[A-Za-z][A-Za-z0-9+.-]*:\/\/[^/@\s]+:[^/@\s]+@/],
 ] as const;
 
-export function secretPatternHits(source: string): string[] {
-  const hits: string[] = [];
+export function secretPatternHits(source: string): Array<string> {
+  const hits: Array<string> = [];
   for (const [label, pattern] of secretPatterns) {
-    if (pattern.test(source)) hits.push(label);
+    if (pattern.test(source)) {
+      hits.push(label);
+    }
   }
   return hits;
 }

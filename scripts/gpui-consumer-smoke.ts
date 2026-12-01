@@ -12,14 +12,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-function run(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = process.env): string {
+function run(
+  command: string,
+  args: Array<string>,
+  cwd: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
   const result = spawnSync(command, args, {
     cwd,
     env,
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   if (result.status !== 0) {
     throw new Error(
       `${command} ${args.join(" ")} failed (${result.status ?? "signal"})\n${result.stdout}\n${result.stderr}`,
@@ -31,14 +38,19 @@ function run(command: string, args: string[], cwd: string, env: NodeJS.ProcessEn
 function main(): void {
   const repo = process.cwd();
   const status = run("git", ["status", "--porcelain"], repo).trim();
-  if (status) throw new Error("consumer smoke requires a clean release-candidate worktree");
+  if (status) {
+    throw new Error("consumer smoke requires a clean release-candidate worktree");
+  }
   const sourceCommit = run("git", ["rev-parse", "HEAD"], repo).trim();
-  const rootManifest = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as {
-    version?: string;
-  };
-  const version = rootManifest.version;
-  if (!version || !/^0\.\d+\.\d+$/.test(version)) {
-    throw new Error(`root package.json must declare a pre-1.0 release version, found ${String(version)}`);
+  const rawManifest: unknown = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
+  const version =
+    typeof rawManifest === "object" && rawManifest !== null && "version" in rawManifest
+      ? rawManifest.version
+      : undefined;
+  if (typeof version !== "string" || !/^0\.\d+\.\d+$/.test(version)) {
+    throw new Error(
+      `root package.json must declare a pre-1.0 release version, found ${String(version)}`,
+    );
   }
 
   const temp = mkdtempSync(join(tmpdir(), "poodle-gpui-consumer-"));
@@ -84,12 +96,10 @@ function main(): void {
         "",
       ].join("\n"),
     );
-    run(
-      "cargo",
-      ["check", "--manifest-path", join(consumer, "Cargo.toml")],
-      consumer,
-      { ...process.env, CARGO_TARGET_DIR: target },
-    );
+    run("cargo", ["check", "--manifest-path", join(consumer, "Cargo.toml")], consumer, {
+      ...process.env,
+      CARGO_TARGET_DIR: target,
+    });
     console.log(
       `Built a clean GPUI consumer against ${sourceCommit} via local tag ${tag}; gpui-unofficial ~1.30.2 identity compiled.`,
     );

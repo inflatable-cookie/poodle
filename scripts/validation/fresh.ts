@@ -15,19 +15,33 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
 export function pinnedBunVersion(packageJson: string): string {
-  const manager = (JSON.parse(packageJson) as { packageManager?: unknown }).packageManager;
+  const parsed: unknown = JSON.parse(packageJson);
+  const manager =
+    typeof parsed === "object" && parsed !== null && "packageManager" in parsed
+      ? parsed.packageManager
+      : undefined;
   const match = typeof manager === "string" ? /^bun@(\d+\.\d+\.\d+)$/.exec(manager) : null;
-  if (!match) {
-    throw new Error(`package.json packageManager must pin an exact bun@x.y.z (got ${JSON.stringify(manager)})`);
+  if (!match?.[1]) {
+    throw new Error(
+      `package.json packageManager must pin an exact bun@x.y.z (got ${JSON.stringify(manager)})`,
+    );
   }
   return match[1];
 }
 
-function capture(command: string, args: string[], env: NodeJS.ProcessEnv = process.env): string {
+function capture(
+  command: string,
+  args: Array<string>,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
   const result = spawnSync(command, args, { encoding: "utf8", env });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   if (result.status !== 0) {
-    throw new Error(`${command} ${args.join(" ")} failed (${result.status}): ${result.stderr.trim()}`);
+    throw new Error(
+      `${command} ${args.join(" ")} failed (${result.status}): ${result.stderr.trim()}`,
+    );
   }
   return result.stdout.trimEnd();
 }
@@ -39,12 +53,17 @@ export function pathWithPinnedBun(
   env: NodeJS.ProcessEnv = process.env,
 ): string {
   const hostVersion = capture("bun", ["--version"], env);
-  if (hostVersion === version) return env.PATH ?? "";
+  if (hostVersion === version) {
+    return env.PATH ?? "";
+  }
   // `bunx bun@<version>` fetches the pinned binary into Bun's own cache (never
   // the checkout); its execPath is the binary to put first on PATH.
   const binary = capture("bunx", [`bun@${version}`, "-e", "console.log(process.execPath)"], env)
-    .split("\n").at(-1);
-  if (!binary) throw new Error(`could not locate pinned Bun ${version}`);
+    .split("\n")
+    .at(-1);
+  if (!binary) {
+    throw new Error(`could not locate pinned Bun ${version}`);
+  }
   symlinkSync(binary, join(scratch, "bun"));
   symlinkSync(binary, join(scratch, "bunx"));
   const path = env.PATH ? `${scratch}${delimiter}${env.PATH}` : scratch;
@@ -55,8 +74,11 @@ export function pathWithPinnedBun(
   return path;
 }
 
-function run(command: string, args: string[], path: string): number {
-  const result = spawnSync(command, args, { stdio: "inherit", env: { ...process.env, PATH: path } });
+function run(command: string, args: Array<string>, path: string): number {
+  const result = spawnSync(command, args, {
+    stdio: "inherit",
+    env: { ...process.env, PATH: path },
+  });
   return result.status ?? 1;
 }
 
@@ -73,7 +95,9 @@ if (import.meta.main) {
       const dirty = capture("git", ["status", "--porcelain"]);
       if (dirty !== "") {
         console.error(`ci:fresh: working tree is dirty after effigy ci:\n${dirty}`);
-        if (status === 0) status = 1;
+        if (status === 0) {
+          status = 1;
+        }
       }
     }
   } finally {

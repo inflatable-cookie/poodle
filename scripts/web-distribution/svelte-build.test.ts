@@ -114,10 +114,7 @@ void okButton;
   }
 }
 
-function runNegativeTsc(moduleResolution: "bundler" | "nodenext"): {
-  status: number | null;
-  output: string;
-} {
+function runNegativeTsc(moduleResolution: "bundler" | "nodenext") {
   const consumer = writeConsumer(
     moduleResolution,
     `import type { ComponentProps } from "svelte";
@@ -151,7 +148,7 @@ void badSelectSnippet;
 describe("Svelte compiled distribution", () => {
   test("frozen roster and package exports match spec 070", () => {
     const roster = readWebPackageRoster(repoRoot);
-    const shellNames: string[] = [...SHELL_ROSTER_NAMES];
+    const shellNames: Array<string> = [...SHELL_ROSTER_NAMES];
     expect(shellNames.sort()).toEqual(roster.frozenNames);
     expect(rootRosterNames().sort()).toEqual(roster.svelte.componentNames);
     expect(() => assertSvelteManifest(repoRoot)).not.toThrow();
@@ -200,7 +197,9 @@ describe("Svelte compiled distribution", () => {
     expect(readFileSync(join(svelteRoot, "dist/index.d.ts"), "utf8")).not.toContain(
       "AgentTranscript",
     );
-    expect(readFileSync(join(svelteRoot, "dist/index.d.ts"), "utf8")).not.toContain("MarkdownEditor");
+    expect(readFileSync(join(svelteRoot, "dist/index.d.ts"), "utf8")).not.toContain(
+      "MarkdownEditor",
+    );
     const markdownDts = readFileSync(join(svelteRoot, "dist/markdown.d.ts"), "utf8");
     expect(markdownDts).toContain("AgentMessage");
     expect(markdownDts).toMatch(/\bAgentPlan\b/);
@@ -247,17 +246,17 @@ describe("Svelte compiled distribution", () => {
     const plantedSource = join(distDir, "Button.svelte");
     writeFileSync(plantedInternal, "export default {};\n");
     try {
-      expect(() =>
-        auditStagedDist({ distDir, publicFiles, forbiddenModules: [] }),
-      ).toThrow(/unexpected staged file dist\/MenuSurface\.client\.js/);
+      expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: [] })).toThrow(
+        /unexpected staged file dist\/MenuSurface\.client\.js/,
+      );
     } finally {
       rmSync(plantedInternal, { force: true });
     }
     writeFileSync(plantedSource, "<button></button>\n");
     try {
-      expect(() =>
-        auditStagedDist({ distDir, publicFiles, forbiddenModules: [] }),
-      ).toThrow(/raw source is forbidden/);
+      expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: [] })).toThrow(
+        /raw source is forbidden/,
+      );
     } finally {
       rmSync(plantedSource, { force: true });
     }
@@ -265,15 +264,12 @@ describe("Svelte compiled distribution", () => {
     const typesBytes = readFileSync(typesJs);
     rmSync(typesJs);
     try {
-      expect(() =>
-        auditStagedDist({ distDir, publicFiles, forbiddenModules: [] }),
-      ).toThrow(/missing staged public file/);
+      expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: [] })).toThrow(
+        /missing staged public file/,
+      );
     } finally {
       writeFileSync(typesJs, typesBytes);
     }
-    expect(() =>
-      auditStagedDist({ distDir, publicFiles, forbiddenModules: [] }),
-    ).not.toThrow();
-
+    expect(() => auditStagedDist({ distDir, publicFiles, forbiddenModules: [] })).not.toThrow();
   }, 60_000);
 });

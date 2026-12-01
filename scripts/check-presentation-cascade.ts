@@ -40,12 +40,10 @@ const RENDER_DIR = "packages/render/src";
 const PROVIDER_SPEC = "ui_presentation_provider.rs";
 const CONTEXT_MODULE = "context.rs";
 const PREVIEW_PROVIDERS = "packages/gpui/preview/src/providers.rs";
-const PREVIEW_SPECIMEN =
-  "packages/gpui/preview/src/specimens/ui_presentation_provider.rs";
+const PREVIEW_SPECIMEN = "packages/gpui/preview/src/specimens/ui_presentation_provider.rs";
 
 // A. Concrete semantic presentation field on a component spec.
-const CONCRETE_FIELD =
-  /^\s*pub (size|density): (crate::types::)?Control(Size|Density),/;
+const CONCRETE_FIELD = /^\s*pub (size|density): (crate::types::)?Control(Size|Density),/;
 
 // B. Bare theme parameter (or any bare trait-object mention) in a renderer.
 const BARE_THEME = /&dyn (poodle_adapter::)?ThemeProvider/;
@@ -62,7 +60,7 @@ const MANUAL_COPY = /\.with_(size|density)\((size|density)\)/;
 // truncation inside a closure type cannot hide a missing context.
 const PUB_FN_SIGNATURE = /pub fn \w+[^{]*\{/gs;
 
-const failures: string[] = [];
+const failures: Array<string> = [];
 let checked = 0;
 
 async function scan(
@@ -73,9 +71,13 @@ async function scan(
 ): Promise<void> {
   const glob = new Bun.Glob("**/*.rs");
   for await (const path of glob.scan({ cwd: `${ROOT}/${dir}`, onlyFiles: true })) {
-    if (path.split("/").pop() === exemptFile) continue;
+    if (path.split("/").pop() === exemptFile) {
+      continue;
+    }
     const full = `${dir}/${path}`;
-    if (full === SELF) continue;
+    if (full === SELF) {
+      continue;
+    }
     checked += 1;
     const lines = (await Bun.file(`${ROOT}/${full}`).text()).split("\n");
     for (const [index, line] of lines.entries()) {
@@ -100,7 +102,7 @@ await scan(RENDER_DIR, CONTEXT_MODULE, BARE_THEME, "renderer bypasses RenderCont
       const signature = match[0];
       if (
         /&\w*Spec\b/.test(signature) &&
-        /->\s*[^\{]*Node/.test(signature) &&
+        /->\s*[^{]*Node/.test(signature) &&
         !signature.includes("RenderContext")
       ) {
         const line = source.slice(0, match.index).split("\n").length;
@@ -119,9 +121,7 @@ await scan(RENDER_DIR, CONTEXT_MODULE, BARE_THEME, "renderer bypasses RenderCont
   const lines = (await Bun.file(`${ROOT}/${PREVIEW_PROVIDERS}`).text()).split("\n");
   for (const [index, line] of lines.entries()) {
     if (/UiPresentationProvider/.test(line) && !/^\s*\/\//.test(line)) {
-      failures.push(
-        `preview provider facade: ${PREVIEW_PROVIDERS}:${index + 1}: ${line.trim()}`,
-      );
+      failures.push(`preview provider facade: ${PREVIEW_PROVIDERS}:${index + 1}: ${line.trim()}`);
     }
   }
 }
@@ -136,7 +136,9 @@ await scan(RENDER_DIR, CONTEXT_MODULE, BARE_THEME, "renderer bypasses RenderCont
       // A variable flowed into a UiPresentationProviderSpec construction is
       // scope declaration, not a manual copy into a child spec.
       const window = lines.slice(Math.max(0, index - 3), index + 1).join("\n");
-      if (window.includes("UiPresentationProviderSpec")) continue;
+      if (window.includes("UiPresentationProviderSpec")) {
+        continue;
+      }
       failures.push(
         `manual-equivalent provider copy: ${PREVIEW_SPECIMEN}:${index + 1}: ${line.trim()}`,
       );

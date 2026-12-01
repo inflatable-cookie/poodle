@@ -16,7 +16,11 @@ import {
   updateCargoManifestText,
   updateSmokeLockText,
 } from "./release-versioning";
-import { packagesSectionUnchanged, refreshWorkspaceLockText, workspaceLockDrift } from "./workspace-lock";
+import {
+  packagesSectionUnchanged,
+  refreshWorkspaceLockText,
+  workspaceLockDrift,
+} from "./workspace-lock";
 
 const BUN_LOCK_PATH = "bun.lock";
 const INTERNAL_JS_PREFIX = "@inflatable-cookie/poodle-";
@@ -27,14 +31,19 @@ const JS_DEPENDENCY_FIELDS = [
   "optionalDependencies",
 ] as const;
 
-type JsonRecord = Record<string, unknown>;
+type JsonValue = string | number | boolean | null | Array<JsonValue> | { [key: string]: JsonValue };
+type JsonRecord = { [key: string]: JsonValue };
 type PlannedChange = { path: string; before: string; after: string };
 
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function record(value: unknown, label: string): JsonRecord {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+  if (!isJsonRecord(value)) {
     throw new Error(`${label} must contain a JSON object`);
   }
-  return value as JsonRecord;
+  return value;
 }
 
 function coreRange(version: string): string {
@@ -54,10 +63,14 @@ function updateJsManifest(
   manifest.version = targetVersion;
   for (const field of JS_DEPENDENCY_FIELDS) {
     const dependencies = manifest[field];
-    if (dependencies === undefined) continue;
+    if (dependencies === undefined) {
+      continue;
+    }
     const dependencyMap = record(dependencies, `${path} ${field}`);
     for (const [name, specifier] of Object.entries(dependencyMap)) {
-      if (!name.startsWith(INTERNAL_JS_PREFIX)) continue;
+      if (!name.startsWith(INTERNAL_JS_PREFIX)) {
+        continue;
+      }
       const expected = coreRange(sourceVersion);
       if (specifier !== expected) {
         throw new Error(`${path} ${field}.${name} must be ${expected}, found ${String(specifier)}`);
@@ -75,9 +88,14 @@ function makeLockPlanningRoot(
 ): string {
   const root = mkdtempSync(join(tmpdir(), "poodle-release-version-plan-"));
   const rootManifestText = manifests.get("package.json");
-  if (rootManifestText === undefined) throw new Error("cannot plan release bump: missing package.json");
+  if (rootManifestText === undefined) {
+    throw new Error("cannot plan release bump: missing package.json");
+  }
   const rootManifest = record(JSON.parse(rootManifestText), "package.json");
-  if (!Array.isArray(rootManifest.workspaces) || !rootManifest.workspaces.every((path) => typeof path === "string")) {
+  if (
+    !Array.isArray(rootManifest.workspaces) ||
+    !rootManifest.workspaces.every((path) => typeof path === "string")
+  ) {
     throw new Error("package.json workspaces must be a list of workspace paths");
   }
   const paths = [
@@ -86,10 +104,13 @@ function makeLockPlanningRoot(
     BUN_LOCK_PATH,
   ];
   for (const path of paths) {
-    const contents = path === BUN_LOCK_PATH
-      ? lockText
-      : manifests.get(path) ?? readFileSync(join(sourceRoot, path), "utf8");
-    if (contents === undefined) throw new Error(`cannot plan ${BUN_LOCK_PATH}: missing ${path}`);
+    const contents =
+      path === BUN_LOCK_PATH
+        ? lockText
+        : (manifests.get(path) ?? readFileSync(join(sourceRoot, path), "utf8"));
+    if (contents === undefined) {
+      throw new Error(`cannot plan ${BUN_LOCK_PATH}: missing ${path}`);
+    }
     const absolute = join(root, path);
     mkdirSync(dirname(absolute), { recursive: true });
     writeFileSync(absolute, contents);
@@ -97,8 +118,8 @@ function makeLockPlanningRoot(
   return root;
 }
 
-function applyChanges(root: string, changes: readonly PlannedChange[]): void {
-  const staged: { destination: string; stage: string }[] = [];
+function applyChanges(root: string, changes: ReadonlyArray<PlannedChange>): void {
+  const staged: Array<{ destination: string; stage: string }> = [];
   const cleanup = new Set<string>();
   let published = 0;
   try {
@@ -118,7 +139,7 @@ function applyChanges(root: string, changes: readonly PlannedChange[]): void {
       published += 1;
     }
   } catch (error) {
-    const failedRestores: string[] = [];
+    const failedRestores: Array<string> = [];
     for (const { destination, stage } of staged.slice(0, published).reverse()) {
       const backup = join(stage, "previous");
       try {
@@ -129,16 +150,20 @@ function applyChanges(root: string, changes: readonly PlannedChange[]): void {
       }
     }
     if (failedRestores.length > 0) {
-      throw new Error(`release bump failed and could not restore: ${failedRestores.join(", ")}`, { cause: error });
+      throw new Error(`release bump failed and could not restore: ${failedRestores.join(", ")}`, {
+        cause: error,
+      });
     }
     throw error;
   } finally {
-    for (const stage of cleanup) rmSync(stage, { recursive: true, force: true });
+    for (const stage of cleanup) {
+      rmSync(stage, { recursive: true, force: true });
+    }
   }
 }
 
 /** Plan and apply a strictly increasing lockstep release version. */
-export function bumpLockstepVersion(root: string, targetVersion: string): string[] {
+export function bumpLockstepVersion(root: string, targetVersion: string): Array<string> {
   if (!/^0\.\d+\.\d+$/.test(targetVersion)) {
     throw new Error(`target must be a pre-1.0 X.Y.Z version, found ${targetVersion}`);
   }
@@ -150,14 +175,21 @@ export function bumpLockstepVersion(root: string, targetVersion: string): string
   for (const path of LOCKSTEP_JS_MANIFEST_PATHS) {
     const text = readFileSync(join(root, path), "utf8");
     const manifest = record(JSON.parse(text), path);
-    if (typeof manifest.version !== "string") throw new Error(`${path} must declare a version`);
+    if (typeof manifest.version !== "string") {
+      throw new Error(`${path} must declare a version`);
+    }
     sourceVersions.add(manifest.version);
     jsManifests.set(path, text);
   }
   if (sourceVersions.size !== 1) {
-    throw new Error(`JavaScript release manifests are not in lockstep: ${[...sourceVersions].join(", ")}`);
+    throw new Error(
+      `JavaScript release manifests are not in lockstep: ${[...sourceVersions].join(", ")}`,
+    );
   }
   const sourceVersion = [...sourceVersions][0];
+  if (sourceVersion === undefined) {
+    throw new Error("JavaScript release manifests declared no version");
+  }
   if (comparePreOneVersions(targetVersion, sourceVersion) <= 0) {
     throw new Error(`target version must exceed ${sourceVersion}; refusing a non-increasing bump`);
   }
@@ -177,7 +209,7 @@ export function bumpLockstepVersion(root: string, targetVersion: string): string
     }
   }
 
-  const changes: PlannedChange[] = [];
+  const changes: Array<PlannedChange> = [];
   for (const [path, before] of jsManifests) {
     changes.push({
       path,
@@ -200,11 +232,7 @@ export function bumpLockstepVersion(root: string, targetVersion: string): string
   for (const change of changes.slice(0, LOCKSTEP_JS_MANIFEST_PATHS.length)) {
     plannedJsManifests.set(change.path, change.after);
   }
-  const planningRoot = makeLockPlanningRoot(
-    root,
-    plannedJsManifests,
-    bunLockBefore,
-  );
+  const planningRoot = makeLockPlanningRoot(root, plannedJsManifests, bunLockBefore);
   let bunLockAfter: string;
   try {
     bunLockAfter = refreshWorkspaceLockText(planningRoot, bunLockBefore);
@@ -224,11 +252,7 @@ export function bumpLockstepVersion(root: string, targetVersion: string): string
   changes.push({
     path: SVELTE_SMOKE_LOCK_PATH,
     before: smokeLockBefore,
-    after: updateSmokeLockText(
-      smokeLockBefore,
-      coreRange(sourceVersion),
-      coreRange(targetVersion),
-    ),
+    after: updateSmokeLockText(smokeLockBefore, coreRange(sourceVersion), coreRange(targetVersion)),
   });
 
   const changed = changes.filter(({ before, after }) => before !== after);
@@ -246,7 +270,9 @@ if (import.meta.main) {
   try {
     const changed = bumpLockstepVersion(process.cwd(), targetVersion);
     console.log(`Lockstep release versions updated to ${targetVersion}:`);
-    for (const path of changed) console.log(`  ${path}`);
+    for (const path of changed) {
+      console.log(`  ${path}`);
+    }
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);

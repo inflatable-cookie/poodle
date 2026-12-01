@@ -30,7 +30,7 @@ import { afterAll, expect, test } from "bun:test";
 
 import { scanRetiredTreatment } from "./check-recipe-only-surface.ts";
 
-const tempRoots: string[] = [];
+const tempRoots: Array<string> = [];
 
 function fixtureRepo(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "poodle-recipe-drift-"));

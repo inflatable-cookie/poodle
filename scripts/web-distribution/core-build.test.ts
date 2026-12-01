@@ -91,13 +91,15 @@ void units;
 describe("core compiled distribution", () => {
   test("frozen inventories and package exports match spec 070", () => {
     expect(() => assertCoreInventoriesMatchDisk(repoRoot)).not.toThrow();
-    const manifest = JSON.parse(readFileSync(join(coreRoot, "package.json"), "utf8")) as {
-      exports: unknown;
-    };
-    expect(manifest.exports).toEqual(corePackageExports());
-    expect(JSON.stringify(manifest.exports)).not.toContain("/src/");
-    expect(JSON.stringify(manifest.exports)).not.toContain('"svelte"');
-    expect(JSON.stringify(manifest.exports)).not.toContain('"main"');
+    const manifest: unknown = JSON.parse(readFileSync(join(coreRoot, "package.json"), "utf8"));
+    const exports =
+      typeof manifest === "object" && manifest !== null && "exports" in manifest
+        ? manifest.exports
+        : undefined;
+    expect(exports).toEqual(corePackageExports());
+    expect(JSON.stringify(exports)).not.toContain("/src/");
+    expect(JSON.stringify(exports)).not.toContain('"svelte"');
+    expect(JSON.stringify(exports)).not.toContain('"main"');
     expect(JSON.stringify(manifest)).not.toMatch(/"marked"\s*:/);
     expect(() => assertCoreManifest(repoRoot)).not.toThrow();
   });

@@ -35,32 +35,60 @@ export const LOCKSTEP_CARGO_LOCK_PATHS = [
 /** The install-smoke lock records the linked Svelte package's core range. */
 export const SVELTE_SMOKE_LOCK_PATH = "packages/svelte/install-smoke/bun.lock";
 
+function smokeLockEntry(range: string): string {
+  return `"@inflatable-cookie/poodle-core": "${range}"`;
+}
+
 /** Move that one recorded range; every other byte of the lock stays. */
-export function updateSmokeLockText(text: string, sourceRange: string, targetRange: string): string {
-  const entry = (range: string) => `"@inflatable-cookie/poodle-core": "${range}"`;
-  if (!text.includes(entry(sourceRange))) {
+export function updateSmokeLockText(
+  text: string,
+  sourceRange: string,
+  targetRange: string,
+): string {
+  if (!text.includes(smokeLockEntry(sourceRange))) {
     throw new Error(`${SVELTE_SMOKE_LOCK_PATH} must record poodle-core as ${sourceRange}`);
   }
-  return text.replaceAll(entry(sourceRange), entry(targetRange));
+  return text.replaceAll(smokeLockEntry(sourceRange), smokeLockEntry(targetRange));
 }
 
 export type CargoPackageIdentity = { name: string; version: string };
+export type UpdatedCargoManifest = { text: string; name: string };
 
-function isTable(value: unknown): value is Record<string, unknown> {
+type TomlValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | Array<TomlValue>
+  | { [key: string]: TomlValue };
+type TomlTable = { [key: string]: TomlValue };
+
+function isTable(value: unknown): value is TomlTable {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function parseCargoToml(text: string, label: string): unknown {
+function parseCargoToml(text: string, label: string): TomlTable {
+  let parsed: unknown;
   try {
-    return Bun.TOML.parse(text);
+    parsed = Bun.TOML.parse(text);
   } catch (error) {
     throw new Error(`${label} has invalid TOML`, { cause: error });
   }
+  if (!isTable(parsed)) {
+    throw new Error(`${label} must parse to a TOML table`);
+  }
+  return parsed;
 }
 
 function readPackageIdentity(value: unknown, label: string): CargoPackageIdentity {
-  if (!isTable(value) || typeof value.name !== "string" || !value.name ||
-    typeof value.version !== "string" || !value.version) {
+  if (
+    !isTable(value) ||
+    typeof value.name !== "string" ||
+    !value.name ||
+    typeof value.version !== "string" ||
+    !value.version
+  ) {
     throw new Error(`${label} must declare package name and version`);
   }
   return { name: value.name, version: value.version };
@@ -68,7 +96,7 @@ function readPackageIdentity(value: unknown, label: string): CargoPackageIdentit
 
 export function cargoPackageIdentity(text: string, label: string): CargoPackageIdentity {
   const document = parseCargoToml(text, label);
-  return readPackageIdentity(isTable(document) ? document.package : undefined, `${label} [package]`);
+  return readPackageIdentity(document.package, `${label} [package]`);
 }
 
 export function updateCargoManifestText(
@@ -76,7 +104,7 @@ export function updateCargoManifestText(
   path: string,
   sourceVersion: string,
   targetVersion: string,
-): { text: string; name: string } {
+): UpdatedCargoManifest {
   const identity = cargoPackageIdentity(text, path);
   if (identity.version !== sourceVersion) {
     throw new Error(`${path} must be at ${sourceVersion}, found ${identity.version}`);
@@ -86,12 +114,15 @@ export function updateCargoManifestText(
   let packageVersions = 0;
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
+    if (line === undefined) {
+      continue;
+    }
     if (/^\s*\[\[/.test(line)) {
       section = "";
       continue;
     }
     const table = /^\s*\[([^\]]+)\]\s*(?:#.*)?$/.exec(line);
-    if (table) {
+    if (table?.[1] !== undefined) {
       section = table[1];
       continue;
     }
@@ -99,27 +130,27 @@ export function updateCargoManifestText(
       const version = /^(\s*version\s*=\s*)"([^"]+)"(\s*(?:#.*)?)$/.exec(line);
       if (version) {
         if (version[2] !== sourceVersion) {
-          throw new Error(
-            `${path} package version must be ${sourceVersion}, found ${version[2]}`,
-          );
+          throw new Error(`${path} package version must be ${sourceVersion}, found ${version[2]}`);
         }
         lines[index] = `${version[1]}"${targetVersion}"${version[3]}`;
         packageVersions += 1;
       }
     }
     const dependency = /^(\s*poodle-[A-Za-z0-9_-]+\s*=\s*\{)(.*)(\}\s*(?:#.*)?)$/.exec(line);
-    if (!dependency || !/\bpath\s*=\s*"[^"]+"/.test(dependency[2])) continue;
-    const version = /\bversion\s*=\s*"([^"]+)"/.exec(dependency[2]);
-    if (!version) continue;
+    const depAttrs = dependency?.[2];
+    if (!dependency || depAttrs === undefined || !/\bpath\s*=\s*"[^"]+"/.test(depAttrs)) {
+      continue;
+    }
+    const version = /\bversion\s*=\s*"([^"]+)"/.exec(depAttrs);
+    if (!version) {
+      continue;
+    }
     if (version[1] !== sourceVersion) {
       throw new Error(
         `${path} internal path dependency must be ${sourceVersion}, found ${version[1]}`,
       );
     }
-    const attrs = dependency[2].replace(
-      /\bversion\s*=\s*"[^"]+"/,
-      `version = "${targetVersion}"`,
-    );
+    const attrs = depAttrs.replace(/\bversion\s*=\s*"[^"]+"/, `version = "${targetVersion}"`);
     lines[index] = `${dependency[1]}${attrs}${dependency[3]}`;
   }
   if (packageVersions !== 1) {
@@ -134,15 +165,18 @@ type CargoLockBlock = CargoPackageIdentity & {
   end: number;
 };
 
-function cargoLockBlocks(text: string, label: string): CargoLockBlock[] {
+function cargoLockBlocks(text: string, label: string): Array<CargoLockBlock> {
   const document = parseCargoToml(text, label);
-  const packages = isTable(document) ? document.package : undefined;
+  const packages = document.package;
   if (!Array.isArray(packages) || packages.length === 0) {
     throw new Error(`${label} has no Cargo package entries`);
   }
   // Locate the original text only for edits that must preserve lockfile formatting.
-  const starts = [...text.matchAll(/^[ \t]*\[\[[ \t]*(?:package|"package"|'package')[ \t]*\]\][ \t]*(?:#[^\r\n]*)?\r?$/gm)]
-    .map((match) => match.index);
+  const starts = [
+    ...text.matchAll(
+      /^[ \t]*\[\[[ \t]*(?:package|"package"|'package')[ \t]*\]\][ \t]*(?:#[^\r\n]*)?\r?$/gm,
+    ),
+  ].map((match) => match.index);
   if (starts.length !== packages.length) {
     throw new Error(`${label} package entries cannot be located for a version edit`);
   }
@@ -152,11 +186,16 @@ function cargoLockBlocks(text: string, label: string): CargoLockBlock[] {
     if (source !== undefined && typeof source !== "string") {
       throw new Error(`${label} package ${identity.name} has an invalid source`);
     }
-    return { ...identity, source: source ?? null, start: starts[index], end: starts[index + 1] ?? text.length };
+    const start = starts[index];
+    if (start === undefined) {
+      throw new Error(`${label} package ${identity.name} start offset is missing`);
+    }
+    return { ...identity, source: source ?? null, start, end: starts[index + 1] ?? text.length };
   });
 }
 
-const LOCK_VERSION_LINE = /^([ \t]*version[ \t]*=[ \t]*)(["'])([^"']+)\2([ \t]*(?:#[^\r\n]*)?\r?)$/m;
+const LOCK_VERSION_LINE =
+  /^([ \t]*version[ \t]*=[ \t]*)(["'])([^"']+)\2([ \t]*(?:#[^\r\n]*)?\r?)$/m;
 
 function rewriteLockDependencyVersions(
   block: string,
@@ -164,19 +203,27 @@ function rewriteLockDependencyVersions(
   sourceVersion: string,
   targetVersion: string,
 ): string {
-  return block.replace(
+  return block.replaceAll(
     /"(poodle-[A-Za-z0-9_-]+)( [^"]+)?"/g,
-    (whole, name: string, suffix = "") => {
-      if (!crateNames.has(name) || !suffix.startsWith(" ")) return whole;
+    (whole, name: string, suffix: string | undefined = "") => {
+      if (!crateNames.has(name) || !suffix.startsWith(" ")) {
+        return whole;
+      }
       const tail = suffix.slice(1);
       const versionPrefix = `${sourceVersion} `;
       const targetPrefix = `${targetVersion} `;
-      if (tail === sourceVersion) return `"${name} ${targetVersion}"`;
-      if (tail === targetVersion) return whole;
+      if (tail === sourceVersion) {
+        return `"${name} ${targetVersion}"`;
+      }
+      if (tail === targetVersion) {
+        return whole;
+      }
       if (tail.startsWith(versionPrefix)) {
         return `"${name} ${targetVersion}${tail.slice(sourceVersion.length)}"`;
       }
-      if (tail.startsWith(targetPrefix)) return whole;
+      if (tail.startsWith(targetPrefix)) {
+        return whole;
+      }
       throw new Error(`Cargo.lock dependency ${name} carries unexpected version ${tail}`);
     },
   );
@@ -205,20 +252,23 @@ export function updateCargoLockText(
       if (LOCK_VERSION_LINE.exec(block)?.[3] !== sourceVersion) {
         throw new Error(`${label} has no version line for ${entry.name}`);
       }
-      block = block.replace(LOCK_VERSION_LINE, (_line, prefix, quote, _version, suffix) =>
-        `${prefix}${quote}${targetVersion}${quote}${suffix}`);
+      block = block.replace(
+        LOCK_VERSION_LINE,
+        (_line, prefix, quote, _version, suffix) =>
+          `${prefix}${quote}${targetVersion}${quote}${suffix}`,
+      );
       block = rewriteLockDependencyVersions(block, crateNames, sourceVersion, targetVersion);
       changedPackages += 1;
     } else if (entry.name.startsWith("poodle-") && entry.source === null) {
-      throw new Error(
-        `${label} contains unrecognized local Poodle crate ${entry.name}`,
-      );
+      throw new Error(`${label} contains unrecognized local Poodle crate ${entry.name}`);
     }
     next += block;
     cursor = entry.end;
   }
   next += text.slice(cursor);
-  if (changedPackages === 0) throw new Error(`${label} contains no local Poodle crates to bump`);
+  if (changedPackages === 0) {
+    throw new Error(`${label} contains no local Poodle crates to bump`);
+  }
   return next;
 }
 
@@ -233,8 +283,12 @@ export function assertCargoLockVersionTransition(
 ): void {
   const beforeBlocks = cargoLockBlocks(before, `${label} base`);
   const afterBlocks = cargoLockBlocks(after, `${label} candidate`);
-  const beforeLocal = beforeBlocks.filter((entry) => crateNames.has(entry.name) && entry.source === null);
-  const afterLocal = afterBlocks.filter((entry) => crateNames.has(entry.name) && entry.source === null);
+  const beforeLocal = beforeBlocks.filter(
+    (entry) => crateNames.has(entry.name) && entry.source === null,
+  );
+  const afterLocal = afterBlocks.filter(
+    (entry) => crateNames.has(entry.name) && entry.source === null,
+  );
   if (beforeLocal.length === 0 || beforeLocal.length !== afterLocal.length) {
     throw new Error(`${label} must retain its local Poodle package set`);
   }
@@ -260,7 +314,7 @@ export function assertCargoLockVersionTransition(
 
   const canonical = (
     text: string,
-    entries: CargoLockBlock[],
+    entries: Array<CargoLockBlock>,
     expectedVersion: string,
   ): string => {
     let result = "";
@@ -269,14 +323,13 @@ export function assertCargoLockVersionTransition(
       result += text.slice(cursor, entry.start);
       let block = text.slice(entry.start, entry.end);
       if (crateNames.has(entry.name) && entry.source === null) {
-        block = block.replace(
-          LOCK_VERSION_LINE,
-          "$1$2<lockstep>$2$4",
-        );
-        block = block.replace(
+        block = block.replace(LOCK_VERSION_LINE, "$1$2<lockstep>$2$4");
+        block = block.replaceAll(
           /"(poodle-[A-Za-z0-9_-]+) ([^"]+)"/g,
           (whole, name: string, suffix: string) => {
-            if (!crateNames.has(name)) return whole;
+            if (!crateNames.has(name)) {
+              return whole;
+            }
             const version = suffix.split(" ", 1)[0];
             if (version !== expectedVersion) {
               throw new Error(
@@ -293,8 +346,7 @@ export function assertCargoLockVersionTransition(
     return result + text.slice(cursor);
   };
   if (
-    canonical(before, beforeBlocks, sourceVersion) !==
-    canonical(after, afterBlocks, targetVersion)
+    canonical(before, beforeBlocks, sourceVersion) !== canonical(after, afterBlocks, targetVersion)
   ) {
     throw new Error(`${label} contains changes beyond local Poodle version entries`);
   }

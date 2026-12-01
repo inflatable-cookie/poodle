@@ -29,8 +29,6 @@ export function emitDeclarations(options: {
     },
   );
   if (result.status !== 0) {
-    throw new Error(
-      `declaration emit failed:\n${result.stdout ?? ""}${result.stderr ?? ""}`,
-    );
+    throw new Error(`declaration emit failed:\n${result.stdout ?? ""}${result.stderr ?? ""}`);
   }
 }

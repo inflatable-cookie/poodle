@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { auditPackageDependencies, auditStagedDist } from "./audit";
+import { auditPackageDependencies } from "./audit";
 import { buildCore, findRepoRoot } from "./core-build";
 import { buildPackage } from "./driver";
 import {
@@ -36,49 +36,84 @@ export function reactBuildSpec(repoRoot: string): PackageBuildSpec {
   };
 }
 
+function stringMap(value: unknown): Record<string, string> | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  const entries: Array<[string, string]> = [];
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string") {
+      entries.push([key, item]);
+    }
+  }
+  return Object.fromEntries(entries);
+}
+
 export function assertReactManifest(repoRoot: string): void {
-  const manifest = JSON.parse(
+  const parsed: unknown = JSON.parse(
     readFileSync(join(repoRoot, REACT_PACKAGE_DIR, "package.json"), "utf8"),
-  ) as {
-    private?: boolean;
-    exports?: unknown;
-    files?: string[];
-    sideEffects?: unknown;
-    publishConfig?: { access?: string };
-    peerDependencies?: Record<string, string>;
-    peerDependenciesMeta?: Record<string, { optional?: boolean }>;
-    dependencies?: Record<string, string>;
-  };
-  if (manifest.private !== true) {
+  );
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("React package.json must be an object");
+  }
+  const manifest = new Map<string, unknown>(Object.entries(parsed));
+  const publishConfig = manifest.get("publishConfig");
+  const peerDependencies = stringMap(manifest.get("peerDependencies"));
+  const peerDependenciesMeta = manifest.get("peerDependenciesMeta");
+  const markedPeerMeta =
+    typeof peerDependenciesMeta === "object" &&
+    peerDependenciesMeta !== null &&
+    "marked" in peerDependenciesMeta
+      ? peerDependenciesMeta.marked
+      : undefined;
+  const dependencies = stringMap(manifest.get("dependencies"));
+  const devDependencies = stringMap(manifest.get("devDependencies"));
+  const optionalDependencies = stringMap(manifest.get("optionalDependencies"));
+
+  if (manifest.get("private") !== true) {
     throw new Error("React package must remain private");
   }
-  if (manifest.publishConfig?.access === "public") {
+  if (
+    typeof publishConfig === "object" &&
+    publishConfig !== null &&
+    "access" in publishConfig &&
+    publishConfig.access === "public"
+  ) {
     throw new Error("React package must not be public");
   }
-  if (JSON.stringify(manifest.exports) !== JSON.stringify(reactPackageExports())) {
+  const exportsValue = manifest.get("exports");
+  if (JSON.stringify(exportsValue) !== JSON.stringify(reactPackageExports())) {
     throw new Error("packages/react/components/package.json exports do not match spec 070");
   }
-  if (JSON.stringify(manifest.exports).includes('"browser"')) {
+  if (JSON.stringify(exportsValue).includes('"browser"')) {
     throw new Error("React exports must not include a browser condition");
   }
-  if (JSON.stringify(manifest.files) !== JSON.stringify(shellFiles())) {
+  if (JSON.stringify(manifest.get("files")) !== JSON.stringify(shellFiles())) {
     throw new Error("React files must be dist plus package docs");
   }
-  if (JSON.stringify(manifest.sideEffects) !== JSON.stringify(shellSideEffects())) {
+  if (JSON.stringify(manifest.get("sideEffects")) !== JSON.stringify(shellSideEffects())) {
     throw new Error('React sideEffects must be ["**/*.css"]');
   }
-  if (manifest.peerDependencies?.marked !== "^18.0.9") {
+  if (peerDependencies?.marked !== "^18.0.9") {
     throw new Error("marked must be an optional React peer");
   }
-  if (manifest.peerDependenciesMeta?.marked?.optional !== true) {
+  if (
+    typeof markedPeerMeta !== "object" ||
+    markedPeerMeta === null ||
+    !("optional" in markedPeerMeta) ||
+    markedPeerMeta.optional !== true
+  ) {
     throw new Error("marked React peer must be optional");
   }
-  if (manifest.dependencies?.marked) {
+  if (dependencies?.marked) {
     throw new Error("marked must not be a hard React dependency");
   }
   // g18.012: language support is consumer-owned. A grammar package in any
   // dependency section re-introduces the closed catalogue.
-  auditPackageDependencies(manifest, [...FORBIDDEN_GRAMMAR_MODULES, "svelte"]);
+  auditPackageDependencies(
+    { dependencies, devDependencies, peerDependencies, optionalDependencies },
+    [...FORBIDDEN_GRAMMAR_MODULES, "svelte"],
+  );
 }
 
 export async function buildReact(repoRoot: string = findRepoRoot()) {

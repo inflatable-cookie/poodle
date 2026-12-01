@@ -10,7 +10,9 @@ export function readLockedTools(repoRoot: string): ReceiptTools {
   const versions = new Map<string, string>();
   for (const line of lockfile.split("\n")) {
     const match = LOCKED_PACKAGE.exec(line);
-    if (match) versions.set(match[1], match[2]);
+    if (match?.[1] !== undefined && match[2] !== undefined) {
+      versions.set(match[1], match[2]);
+    }
   }
 
   const svelte = versions.get("svelte");

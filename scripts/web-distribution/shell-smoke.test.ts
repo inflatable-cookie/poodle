@@ -24,11 +24,13 @@ function packPackage(packageDir: string, destDir: string): string {
     .map((line) => line.trim())
     .filter((line) => line.endsWith(".tgz"))
     .at(-1);
-  if (!archive) throw new Error(`npm pack did not report an archive for ${packageDir}`);
+  if (!archive) {
+    throw new Error(`npm pack did not report an archive for ${packageDir}`);
+  }
   return join(destDir, archive.split("/").at(-1) ?? archive);
 }
 
-function listArchive(archivePath: string): string[] {
+function listArchive(archivePath: string): Array<string> {
   const result = spawnSync("tar", ["tzf", archivePath], { encoding: "utf8" });
   if (result.status !== 0) {
     throw new Error(`tar tzf failed: ${result.stderr}`);
@@ -36,7 +38,7 @@ function listArchive(archivePath: string): string[] {
   return result.stdout.split("\n").filter(Boolean);
 }
 
-function run(command: string, args: string[], cwd: string): string {
+function run(command: string, args: Array<string>, cwd: string): string {
   const result = spawnSync(command, args, { cwd, encoding: "utf8", timeout: 60_000 });
   if (result.status !== 0) {
     throw new Error(
@@ -215,12 +217,12 @@ try {
       expect(existsSync(join(installedSvelte, "dist/Button.client.js"))).toBe(true);
       expect(existsSync(join(installedSvelte, "dist/types.js"))).toBe(true);
 
-      expect(
-        readFileSync(join(installedSvelte, "dist/Button.server.js"), "utf8"),
-      ).not.toMatch(/from ["']marked["']/);
-      expect(
-        readFileSync(join(installedSvelte, "dist/index.server.js"), "utf8"),
-      ).not.toMatch(/from ["']marked["']/);
+      expect(readFileSync(join(installedSvelte, "dist/Button.server.js"), "utf8")).not.toMatch(
+        /from ["']marked["']/,
+      );
+      expect(readFileSync(join(installedSvelte, "dist/index.server.js"), "utf8")).not.toMatch(
+        /from ["']marked["']/,
+      );
       const nodeSsr = run("node", ["--import", "./css-register.mjs", "./ssr.mjs"], consumer);
       expect(nodeSsr).toContain("ssr-ok");
       const workerSsr = run("node", ["--import", "./css-register.mjs", "./worker.mjs"], consumer);
@@ -268,7 +270,12 @@ try {
 
       const missingMarked = spawnSync(
         "node",
-        ["--import", "./css-register.mjs", "-e", `import "@inflatable-cookie/poodle-svelte/markdown"`],
+        [
+          "--import",
+          "./css-register.mjs",
+          "-e",
+          `import "@inflatable-cookie/poodle-svelte/markdown"`,
+        ],
         { cwd: consumer, encoding: "utf8" },
       );
       expect(missingMarked.status).not.toBe(0);
@@ -330,9 +337,9 @@ if (record.includes("<!--$!-->") || /suspended/i.test(record)) {
 process.stdout.write("markdown-ok\\n");
 `,
       );
-      expect(run("node", ["--import", "./css-register.mjs", "./markdown-ssr.mjs"], consumer)).toContain(
-        "markdown-ok",
-      );
+      expect(
+        run("node", ["--import", "./css-register.mjs", "./markdown-ssr.mjs"], consumer),
+      ).toContain("markdown-ok");
 
       writeFileSync(
         join(consumer, "plan-mount.mjs"),
@@ -392,7 +399,11 @@ try {
 `,
       );
       expect(
-        run("node", ["--conditions=browser", "--import", "./css-register.mjs", "./plan-mount.mjs"], consumer),
+        run(
+          "node",
+          ["--conditions=browser", "--import", "./css-register.mjs", "./plan-mount.mjs"],
+          consumer,
+        ),
       ).toContain("plan-mount-ok");
 
       writeFileSync(

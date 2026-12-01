@@ -16,11 +16,13 @@ test("two repository roots get distinct snapshot files", () => {
 
 test("detects rewrites of dirty and untracked files whose Git statuses stay the same", () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "poodle-tree-guard-test-"));
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
-  const guard = (arg: string) => spawnSync(process.execPath, [path.join(import.meta.dir, "gate-tree-guard.ts"), arg], {
-    cwd: path.join(root, "nested dir"),
-    encoding: "utf8",
-  });
+  const git = (...args: Array<string>) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8" });
+  const guard = (arg: string) =>
+    spawnSync(process.execPath, [path.join(import.meta.dir, "gate-tree-guard.ts"), arg], {
+      cwd: path.join(root, "nested dir"),
+      encoding: "utf8",
+    });
   const write = (file: string, contents: string) => writeFileSync(path.join(root, file), contents);
   const tracked = "nested dir/dirty file";
   const untracked = "nested dir/untracked file";

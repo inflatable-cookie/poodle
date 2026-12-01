@@ -14,12 +14,12 @@
 import { canonicalComponents } from "../packages/svelte/preview/src/generated/catalogue/catalogue";
 
 /** Portable catalogue components, in canonical order. */
-export const PORTABLE_COMPONENT_NAMES: readonly string[] = canonicalComponents.map(
+export const PORTABLE_COMPONENT_NAMES: ReadonlyArray<string> = canonicalComponents.map(
   (component) => component.displayName,
 );
 
 /** Portable catalogue routes, in canonical order. */
-export const PORTABLE_ROUTE_SLUGS: readonly string[] = canonicalComponents.map(
+export const PORTABLE_ROUTE_SLUGS: ReadonlyArray<string> = canonicalComponents.map(
   (component) => component.slug,
 );
 
@@ -35,13 +35,13 @@ export const PORTABLE_ROUTE_COUNT: number = PORTABLE_ROUTE_SLUGS.length;
  * rich-text pair, `MarkdownRenderer`) are web-admitted behind dedicated
  * entries and remain outside the public root roster.
  */
-export const ROSTER_WEB_ONLY_NAMES: readonly string[] = ["MeterSurface"];
-export const ROSTER_WEB_ONLY_ROUTE_SLUGS: readonly string[] = ["meter-surface"];
-export const ROSTER_NATIVE_DEFERRED_NAMES: readonly string[] = [];
-export const ROSTER_NATIVE_DEFERRED_ROUTE_SLUGS: readonly string[] = [];
+export const ROSTER_WEB_ONLY_NAMES: ReadonlyArray<string> = ["MeterSurface"];
+export const ROSTER_WEB_ONLY_ROUTE_SLUGS: ReadonlyArray<string> = ["meter-surface"];
+export const ROSTER_NATIVE_DEFERRED_NAMES: ReadonlyArray<string> = [];
+export const ROSTER_NATIVE_DEFERRED_ROUTE_SLUGS: ReadonlyArray<string> = [];
 
 /** Public component denominator: portable catalogue plus staged public surfaces. */
-export const PUBLIC_COMPONENT_NAMES: readonly string[] = [
+export const PUBLIC_COMPONENT_NAMES: ReadonlyArray<string> = [
   ...PORTABLE_COMPONENT_NAMES,
   ...ROSTER_WEB_ONLY_NAMES,
   ...ROSTER_NATIVE_DEFERRED_NAMES,
@@ -51,7 +51,7 @@ export const PUBLIC_COMPONENT_NAMES: readonly string[] = [
 export const PUBLIC_COMPONENT_COUNT: number = PUBLIC_COMPONENT_NAMES.length;
 
 /** Web catalogue routes: portable routes plus staged public web routes. */
-export const WEB_COMPONENT_ROUTE_SLUGS: readonly string[] = [
+export const WEB_COMPONENT_ROUTE_SLUGS: ReadonlyArray<string> = [
   ...PORTABLE_ROUTE_SLUGS,
   ...ROSTER_WEB_ONLY_ROUTE_SLUGS,
   ...ROSTER_NATIVE_DEFERRED_ROUTE_SLUGS,
@@ -67,9 +67,11 @@ export const WEB_COMPONENT_ROUTE_SLUGS: readonly string[] = [
 export function assertPublicBarrelAgrees(barrelNames: Iterable<string>): void {
   const names = [...barrelNames];
   const seen = new Set<string>();
-  const duplicates: string[] = [];
+  const duplicates: Array<string> = [];
   for (const name of names) {
-    if (seen.has(name)) duplicates.push(name);
+    if (seen.has(name)) {
+      duplicates.push(name);
+    }
     seen.add(name);
   }
   if (duplicates.length > 0) {

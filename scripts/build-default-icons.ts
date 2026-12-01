@@ -8,24 +8,24 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import {
   ICON_GEOMETRY_NORMALIZER_VERSION,
   ICON_GEOMETRY_SCHEMA_VERSION,
-  geometryToWire,
-  pairPlanToWire,
   planIconGeometryPairWithEndpoints,
   tryNormalizeIconGeometry,
   IconGeometryError,
-  type IconGeometryInput,
-  type NormalizedIconGeometry,
-  type PlannedIconGeometryPair,
+} from "../packages/core/src/icons/geometry";
+import type {
+  IconGeometryInput,
+  NormalizedIconGeometry,
+  PlannedIconGeometryPair,
 } from "../packages/core/src/icons/geometry";
 
-type IconNodes = [string, Record<string, string>][];
+type IconNodes = Array<[string, Record<string, string>]>;
 type Manifest = {
   lucideVersion: string;
-  icons: string[];
+  icons: Array<string>;
   aliases: Record<string, string>;
 };
 
@@ -46,15 +46,12 @@ type PairManifestEntry = {
 type PairManifest = {
   schemaVersion: number;
   normalizerVersion: string;
-  pairs: PairManifestEntry[];
+  pairs: Array<PairManifestEntry>;
 };
 
 const checkOnly = process.argv.includes("--check");
 const repoRoot = resolve(import.meta.dir, "..");
-const manifestPath = join(
-  repoRoot,
-  "packages/core/src/icons/default-icons.json",
-);
+const manifestPath = join(repoRoot, "packages/core/src/icons/default-icons.json");
 const tsRoot = join(repoRoot, "packages/core/src/icons");
 const moduleRoot = join(tsRoot, "icons");
 const svgRoot = join(repoRoot, "packages/render/assets/icons");
@@ -70,21 +67,168 @@ const requireFromRoot = createRequire(join(repoRoot, "package.json"));
 const cataloguePath = requireFromRoot.resolve("lucide-static/icon-nodes.json");
 const lucidePackagePath = requireFromRoot.resolve("lucide-static/package.json");
 
-const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
-const lucidePackage = JSON.parse(readFileSync(lucidePackagePath, "utf8")) as {
-  version: string;
-};
-const catalogue = JSON.parse(readFileSync(cataloguePath, "utf8")) as Record<
-  string,
-  IconNodes
->;
-const morphPairManifest = JSON.parse(
-  readFileSync(morphPairManifestPath, "utf8"),
-) as PairManifest;
+function isPairStatus(value: unknown): value is PairStatus {
+  return value === "candidate" || value === "accepted" || value === "rejected";
+}
 
-if (lucidePackage.version !== manifest.lucideVersion) {
+function parseManifestJson(raw: unknown): Manifest {
+  if (
+    typeof raw !== "object" ||
+    raw === null ||
+    !("lucideVersion" in raw) ||
+    !("icons" in raw) ||
+    !("aliases" in raw) ||
+    typeof raw.lucideVersion !== "string" ||
+    !Array.isArray(raw.icons) ||
+    typeof raw.aliases !== "object" ||
+    raw.aliases === null ||
+    Array.isArray(raw.aliases)
+  ) {
+    throw new Error("Invalid default-icons.json manifest.");
+  }
+  const icons = raw.icons.filter((item): item is string => typeof item === "string");
+  const aliases: Array<[string, string]> = [];
+  for (const [key, value] of Object.entries(raw.aliases)) {
+    if (typeof value === "string") {
+      aliases.push([key, value]);
+    }
+  }
+  return {
+    lucideVersion: raw.lucideVersion,
+    icons,
+    aliases: Object.fromEntries(aliases),
+  };
+}
+
+function parseLucideVersion(raw: unknown): string {
+  if (
+    typeof raw !== "object" ||
+    raw === null ||
+    !("version" in raw) ||
+    typeof raw.version !== "string"
+  ) {
+    throw new Error("Invalid lucide-static package.json.");
+  }
+  return raw.version;
+}
+
+function parseCatalogueJson(raw: unknown): Record<string, IconNodes> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new Error("Invalid lucide-static icon-nodes.json.");
+  }
+  const entries: Array<[string, IconNodes]> = [];
+  for (const [iconName, rawNodes] of Object.entries(raw)) {
+    const nodesVal: unknown = rawNodes;
+    if (!Array.isArray(nodesVal)) {
+      continue;
+    }
+    const nodes: IconNodes = [];
+    for (const rawNode of nodesVal) {
+      const node: unknown = rawNode;
+      if (!Array.isArray(node) || node.length < 2) {
+        continue;
+      }
+      const tag: unknown = node[0];
+      const rawAttrs: unknown = node[1];
+      if (
+        typeof tag !== "string" ||
+        typeof rawAttrs !== "object" ||
+        rawAttrs === null ||
+        Array.isArray(rawAttrs)
+      ) {
+        continue;
+      }
+      const attrs: Array<[string, string]> = [];
+      for (const [k, v] of Object.entries(rawAttrs)) {
+        if (typeof v === "string") {
+          attrs.push([k, v]);
+        }
+      }
+      nodes.push([tag, Object.fromEntries(attrs)]);
+    }
+    entries.push([iconName, nodes]);
+  }
+  return Object.fromEntries(entries);
+}
+
+function parsePairManifestJson(raw: unknown): PairManifest {
+  if (
+    typeof raw !== "object" ||
+    raw === null ||
+    !("schemaVersion" in raw) ||
+    !("normalizerVersion" in raw) ||
+    !("pairs" in raw) ||
+    typeof raw.schemaVersion !== "number" ||
+    typeof raw.normalizerVersion !== "string" ||
+    !Array.isArray(raw.pairs)
+  ) {
+    throw new Error("Invalid morph-pairs.json manifest.");
+  }
+  const pairs: Array<PairManifestEntry> = [];
+  for (const rawEntry of raw.pairs) {
+    const entry: unknown = rawEntry;
+    if (
+      typeof entry !== "object" ||
+      entry === null ||
+      !("id" in entry) ||
+      !("from" in entry) ||
+      !("to" in entry) ||
+      !("semantic" in entry) ||
+      !("status" in entry) ||
+      !("quality" in entry) ||
+      typeof entry.id !== "string" ||
+      typeof entry.from !== "string" ||
+      typeof entry.to !== "string" ||
+      typeof entry.semantic !== "string" ||
+      !isPairStatus(entry.status) ||
+      typeof entry.quality !== "object" ||
+      entry.quality === null ||
+      !("review" in entry.quality) ||
+      !("notes" in entry.quality) ||
+      !isPairStatus(entry.quality.review) ||
+      typeof entry.quality.notes !== "string"
+    ) {
+      throw new Error("Invalid morph-pairs.json pair entry.");
+    }
+    const rejectionReason =
+      "rejectionReason" in entry && typeof entry.rejectionReason === "string"
+        ? entry.rejectionReason
+        : undefined;
+    const pairEntry: PairManifestEntry = {
+      id: entry.id,
+      from: entry.from,
+      to: entry.to,
+      semantic: entry.semantic,
+      status: entry.status,
+      quality: {
+        review: entry.quality.review,
+        notes: entry.quality.notes,
+      },
+    };
+    if (rejectionReason !== undefined) {
+      pairEntry.rejectionReason = rejectionReason;
+    }
+    pairs.push(pairEntry);
+  }
+  return {
+    schemaVersion: raw.schemaVersion,
+    normalizerVersion: raw.normalizerVersion,
+    pairs,
+  };
+}
+
+const manifest = parseManifestJson(JSON.parse(readFileSync(manifestPath, "utf8")));
+const lucidePackageVersion = parseLucideVersion(
+  JSON.parse(readFileSync(lucidePackagePath, "utf8")),
+);
+const catalogue = parseCatalogueJson(JSON.parse(readFileSync(cataloguePath, "utf8")));
+const morphPairManifest = parsePairManifestJson(
+  JSON.parse(readFileSync(morphPairManifestPath, "utf8")),
+);
+
+if (lucidePackageVersion !== manifest.lucideVersion) {
   throw new Error(
-    `Default icons require lucide-static ${manifest.lucideVersion}; resolved ${lucidePackage.version}.`,
+    `Default icons require lucide-static ${manifest.lucideVersion}; resolved ${lucidePackageVersion}.`,
   );
 }
 
@@ -107,27 +251,26 @@ for (const [alias, target] of Object.entries(manifest.aliases)) {
   }
 }
 for (const name of canonicalNames) {
-  if (!catalogue[name]) throw new Error(`Lucide has no icon named ${name}.`);
+  if (!catalogue[name]) {
+    throw new Error(`Lucide has no icon named ${name}.`);
+  }
 }
 
-const reserved = new Set([
-  "delete",
-  "export",
-  "import",
-  "package",
-  "private",
-  "public",
-  "static",
-]);
+const reserved = new Set(["delete", "export", "import", "package", "private", "public", "static"]);
 function exportName(name: string): string {
-  const candidate = name.replace(/-([a-z0-9])/g, (_, character: string) =>
+  const candidate = name.replaceAll(/-([a-z0-9])/g, (_, character: string) =>
     character.toUpperCase(),
   );
   return reserved.has(candidate) ? `${candidate}Icon` : candidate;
 }
 
 function nodesFor(name: string): IconNodes {
-  return catalogue[manifest.aliases[name] ?? name];
+  const target = manifest.aliases[name] ?? name;
+  const nodes = catalogue[target];
+  if (!nodes) {
+    throw new Error(`Icon catalogue is missing ${target} (resolved from ${name}).`);
+  }
+  return nodes;
 }
 
 function renderModule(name: string): string {
@@ -145,9 +288,7 @@ function renderIndex(): string {
     (name) => `import { ${exportName(name)} } from "./icons/${name}";`,
   );
   const exports = supportedNames.map((name) => `  ${exportName(name)},`);
-  const entries = supportedNames.map(
-    (name) => `  ${JSON.stringify(name)}: ${exportName(name)},`,
-  );
+  const entries = supportedNames.map((name) => `  ${JSON.stringify(name)}: ${exportName(name)},`);
   return [
     "// Generated by scripts/build-default-icons.ts. Do not edit.",
     ...imports,
@@ -173,8 +314,6 @@ function renderAliases(): string {
     "",
   ].join("\n");
 }
-
-
 
 function escapeXml(value: string): string {
   return value
@@ -229,9 +368,9 @@ type GeneratedPairRecord = {
     right: GeometryDiagnostic | null;
     pair: GeometryDiagnostic | null;
   };
-  geometryLeft: object | null;
-  geometryRight: object | null;
-  plan: object | null;
+  geometryLeft: GeometryWire | null;
+  geometryRight: GeometryWire | null;
+  plan: PlanWire | null;
   derivedDigest: string | null;
   payloadBytes: number;
 };
@@ -248,7 +387,7 @@ type GeneratedPairRegistry = {
     id: string;
     path: string;
   };
-  pairs: GeneratedPairRecord[];
+  pairs: Array<GeneratedPairRecord>;
   registryDigest: string;
 };
 
@@ -262,10 +401,16 @@ function sha256(value: string | Buffer): string {
 function canonicalIconName(name: string): string {
   const seen = new Set<string>();
   let current = name;
-  while (manifest.aliases[current]) {
-    if (seen.has(current)) throw new Error("Icon alias cycle includes " + name + ".");
+  while (true) {
+    const alias = manifest.aliases[current];
+    if (!alias) {
+      break;
+    }
+    if (seen.has(current)) {
+      throw new Error("Icon alias cycle includes " + name + ".");
+    }
     seen.add(current);
-    current = manifest.aliases[current];
+    current = alias;
   }
   if (!canonicalNames.includes(current)) {
     throw new Error("Icon geometry pair references unknown icon " + name + ".");
@@ -323,7 +468,9 @@ function validatePairManifestShape(): void {
   const seenIds = new Set<string>();
   const seenPairs = new Set<string>();
   for (const pair of morphPairManifest.pairs) {
-    if (seenIds.has(pair.id)) throw new Error("Duplicate icon geometry pair id " + pair.id + ".");
+    if (seenIds.has(pair.id)) {
+      throw new Error("Duplicate icon geometry pair id " + pair.id + ".");
+    }
     seenIds.add(pair.id);
     const left = canonicalIconName(pair.from);
     const right = canonicalIconName(pair.to);
@@ -343,11 +490,7 @@ function validatePairManifestShape(): void {
       throw new Error("Icon geometry pair " + pair.id + " has no quality state record.");
     }
     if (pair.quality.review !== pair.status) {
-      throw new Error(
-        "Icon geometry pair " +
-          pair.id +
-          " has a mismatched quality state.",
-      );
+      throw new Error("Icon geometry pair " + pair.id + " has a mismatched quality state.");
     }
     if (pair.status === "rejected" && !pair.rejectionReason) {
       throw new Error("Rejected icon geometry pair " + pair.id + " needs a reason.");
@@ -357,9 +500,7 @@ function validatePairManifestShape(): void {
     }
   }
   if (morphPairManifest.pairs.some((pair) => pair.status === "accepted")) {
-    throw new Error(
-      "g16.049 cannot contain accepted pairs before the human visual-review gate.",
-    );
+    throw new Error("g16.049 cannot contain accepted pairs before the human visual-review gate.");
   }
 }
 
@@ -367,7 +508,9 @@ function sourceAssetDigest(name: string): string {
   const expected = renderSvg(name);
   const path = join(svgRoot, name + ".svg");
   if (checkOnly) {
-    if (!existsSync(path)) throw new Error("Missing generated icon asset " + path + ".");
+    if (!existsSync(path)) {
+      throw new Error("Missing generated icon asset " + path + ".");
+    }
     const actual = sha256(readFileSync(path));
     const expectedDigest = sha256(expected);
     if (actual !== expectedDigest) {
@@ -375,6 +518,54 @@ function sourceAssetDigest(name: string): string {
     }
   }
   return sha256(expected);
+}
+
+function geometryTopology(value: NormalizedIconGeometry | null) {
+  return value
+    ? {
+        contourCount: value.topology.contourCount,
+        closed: value.topology.closed,
+        segmentCounts: value.topology.segmentCounts,
+        sampleCount: value.topology.sampleCount,
+        elementTypes: value.elementTypes,
+      }
+    : null;
+}
+
+function toGeometryWire(geometry: NormalizedIconGeometry): GeometryWire {
+  return {
+    schemaVersion: geometry.schemaVersion,
+    normalizerVersion: geometry.normalizerVersion,
+    canonical: {
+      contours: geometry.canonical.contours.map((contour) => ({
+        closed: contour.closed,
+        segments: contour.segments.map(
+          (segment): readonly [number, number, number, number, boolean] => [
+            segment.start[0],
+            segment.start[1],
+            segment.end[0],
+            segment.end[1],
+            segment.closing,
+          ],
+        ),
+      })),
+    },
+    sampled: {
+      contours: geometry.sampled.contours.map((contour) => ({
+        closed: contour.closed,
+        points: contour.points,
+      })),
+    },
+    topology: geometry.topology,
+    elementTypes: geometry.elementTypes,
+  };
+}
+
+function toPlanWire(plan: PlannedIconGeometryPair["plan"]): PlanWire {
+  return {
+    contourMappings: plan.contourMappings,
+    costMicros: plan.costMicros,
+  };
 }
 
 function buildMorphPairRecord(entry: PairManifestEntry): GeneratedPairRecord {
@@ -389,18 +580,21 @@ function buildMorphPairRecord(entry: PairManifestEntry): GeneratedPairRecord {
     try {
       planned = planIconGeometryPairWithEndpoints(left.value, right.value);
     } catch (error) {
-      if (!(error instanceof IconGeometryError)) throw error;
+      if (!(error instanceof IconGeometryError)) {
+        throw error;
+      }
       pairError = diagnostic(error);
     }
   }
 
   if (entry.status !== "rejected" && (!planned || !left.ok || !right.ok)) {
-    const reason = pairError ?? (!left.ok ? diagnostic(left.error) : diagnostic(right.error));
+    const reason =
+      pairError ?? (!left.ok ? diagnostic(left.error) : !right.ok ? diagnostic(right.error) : null);
     throw new Error(
       "Non-rejected icon geometry pair " +
         entry.id +
         " must normalize and plan: " +
-        reason.code +
+        (reason?.code ?? "unknown") +
         ".",
     );
   }
@@ -412,9 +606,9 @@ function buildMorphPairRecord(entry: PairManifestEntry): GeneratedPairRecord {
           normalizerVersion: ICON_GEOMETRY_NORMALIZER_VERSION,
           canonicalFrom,
           canonicalTo,
-          left: geometryToWire(planned.left),
-          right: geometryToWire(planned.right),
-          plan: pairPlanToWire(planned.plan),
+          left: toGeometryWire(planned.left),
+          right: toGeometryWire(planned.right),
+          plan: toPlanWire(planned.plan),
         }
       : null;
   const payloadBytes = geometryPayload
@@ -435,16 +629,6 @@ function buildMorphPairRecord(entry: PairManifestEntry): GeneratedPairRecord {
   const assetDigestLeft = sourceAssetDigest(canonicalFrom);
   const assetDigestRight = sourceAssetDigest(canonicalTo);
   const derivedDigest = geometryPayload ? sha256(JSON.stringify(geometryPayload)) : null;
-  const topology = (value: NormalizedIconGeometry | null): object | null =>
-    value
-      ? {
-          contourCount: value.topology.contourCount,
-          closed: value.topology.closed,
-          segmentCounts: value.topology.segmentCounts,
-          sampleCount: value.topology.sampleCount,
-          elementTypes: value.elementTypes,
-        }
-      : null;
 
   return {
     id: entry.id,
@@ -463,8 +647,8 @@ function buildMorphPairRecord(entry: PairManifestEntry): GeneratedPairRecord {
     qualityStatus: entry.quality.review,
     qualityNotes: entry.quality.notes,
     rejectionReason: entry.rejectionReason ?? null,
-    topologyLeft: left.ok ? topology(left.value) : null,
-    topologyRight: right.ok ? topology(right.value) : null,
+    topologyLeft: left.ok ? geometryTopology(left.value) : null,
+    topologyRight: right.ok ? geometryTopology(right.value) : null,
     diagnostics: {
       left: left.ok ? null : diagnostic(left.error),
       right: right.ok ? null : diagnostic(right.error),
@@ -511,48 +695,49 @@ function buildMorphPairRegistry(): GeneratedPairRegistry {
 function renderMorphPairModule(registry: GeneratedPairRegistry): string {
   return [
     "// Generated by scripts/build-default-icons.ts. Do not edit.",
-    "export const ICON_GEOMETRY_REGISTRY = " +
-      JSON.stringify(registry, null, 2) +
-      " as const;",
+    "export const ICON_GEOMETRY_REGISTRY = " + JSON.stringify(registry, null, 2) + " as const;",
     "",
   ].join("\n");
 }
 
 type GeometryWire = {
+  schemaVersion: number;
+  normalizerVersion: string;
   canonical: {
-    contours: readonly {
+    contours: ReadonlyArray<{
       closed: boolean;
-      segments: readonly (readonly [number, number, number, number, boolean])[];
-    }[];
+      segments: ReadonlyArray<readonly [number, number, number, number, boolean]>;
+    }>;
   };
   sampled: {
-    contours: readonly {
+    contours: ReadonlyArray<{
       closed: boolean;
-      points: readonly (readonly [number, number])[];
-    }[];
+      points: ReadonlyArray<readonly [number, number]>;
+    }>;
   };
-  elementTypes: readonly string[];
+  topology: NormalizedIconGeometry["topology"];
+  elementTypes: ReadonlyArray<string>;
 };
 
 type PlanWire = {
   costMicros: number;
-  contourMappings: readonly {
+  contourMappings: ReadonlyArray<{
     leftIndex: number;
     rightIndex: number;
     reversed: boolean;
     offset: number;
     costMicros: number;
-  }[];
+  }>;
 };
 
 function rustString(value: string): string {
   return (
     '"' +
     value
-      .replaceAll("\\", "\\\\")
-      .replaceAll('"', '\\"')
-      .replaceAll("\r", "\\r")
-      .replaceAll("\n", "\\n") +
+      .replaceAll("\\", String.raw`\\`)
+      .replaceAll('"', String.raw`\"`)
+      .replaceAll("\r", String.raw`\r`)
+      .replaceAll("\n", String.raw`\n`) +
     '"'
   );
 }
@@ -566,21 +751,22 @@ function rustOptionString(value: string | null): string {
 }
 
 function rustStatus(status: PairStatus): string {
-  return `GeneratedPairStatus::${status[0].toUpperCase()}${status.slice(1)}`;
+  return `GeneratedPairStatus::${status.charAt(0).toUpperCase()}${status.slice(1)}`;
 }
 
 function rustStem(id: string): string {
-  return id.replace(/[^a-zA-Z0-9]+/g, "_").toUpperCase();
+  return id.replaceAll(/[^a-zA-Z0-9]+/g, "_").toUpperCase();
 }
 
+type RenderedRustBlock = { name: string; source: string };
+
 function renderRustGeometry(
-  value: object,
+  geometry: GeometryWire,
   stem: string,
   side: "LEFT" | "RIGHT",
-): { name: string; source: string } {
-  const geometry = value as GeometryWire;
-  const declarations: string[] = [];
-  const contourNames: string[] = [];
+): RenderedRustBlock {
+  const declarations: Array<string> = [];
+  const contourNames: Array<string> = [];
   geometry.canonical.contours.forEach((contour, index) => {
     const segmentName = `ICON_GEOMETRY_${stem}_${side}_CONTOUR_${index}_SEGMENTS`;
     const sampleName = `ICON_GEOMETRY_${stem}_${side}_CONTOUR_${index}_SAMPLES`;
@@ -593,12 +779,14 @@ function renderRustGeometry(
         )
         .join(", ")}];`,
     );
+    const sampledContour = geometry.sampled.contours[index];
+    if (!sampledContour) {
+      throw new Error(`Missing sampled contour ${index} for ${stem} ${side}.`);
+    }
     declarations.push(
-      `static ${sampleName}: &[GeometryPoint] = &[${geometry.sampled.contours[index].points
+      `static ${sampleName}: &[GeometryPoint] = &[${sampledContour.points
         .map(rustPoint)
         .join(", ")}];`,
-    );
-    declarations.push(
       `static ${contourName}: GeneratedGeometryContour = GeneratedGeometryContour { closed: ${contour.closed}, segments: ${segmentName}, samples: ${sampleName} };`,
     );
     contourNames.push(contourName);
@@ -612,11 +800,7 @@ function renderRustGeometry(
   return { name, source: declarations.join("\n") };
 }
 
-function renderRustPlan(
-  value: object,
-  stem: string,
-): { name: string; source: string } {
-  const plan = value as PlanWire;
+function renderRustPlan(plan: PlanWire, stem: string): RenderedRustBlock {
   const mappingName = `ICON_GEOMETRY_${stem}_MAPPINGS`;
   const name = `ICON_GEOMETRY_${stem}_PLAN`;
   const source = [
@@ -632,19 +816,21 @@ function renderRustPlan(
 }
 
 function renderRustMorphRegistry(registry: GeneratedPairRegistry): string {
-  const declarations: string[] = [];
+  const declarations: Array<string> = [];
   const entries = registry.pairs.map((pair) => {
     const stem = rustStem(pair.id);
-    const left = pair.geometryLeft
-      ? renderRustGeometry(pair.geometryLeft, stem, "LEFT")
-      : null;
-    const right = pair.geometryRight
-      ? renderRustGeometry(pair.geometryRight, stem, "RIGHT")
-      : null;
+    const left = pair.geometryLeft ? renderRustGeometry(pair.geometryLeft, stem, "LEFT") : null;
+    const right = pair.geometryRight ? renderRustGeometry(pair.geometryRight, stem, "RIGHT") : null;
     const plan = pair.plan ? renderRustPlan(pair.plan, stem) : null;
-    if (left) declarations.push(left.source);
-    if (right) declarations.push(right.source);
-    if (plan) declarations.push(plan.source);
+    if (left) {
+      declarations.push(left.source);
+    }
+    if (right) {
+      declarations.push(right.source);
+    }
+    if (plan) {
+      declarations.push(plan.source);
+    }
     const diagnosticCode =
       pair.diagnostics.pair?.code ??
       pair.diagnostics.left?.code ??
@@ -708,8 +894,10 @@ expected.set(join(tsRoot, "aliases.generated.ts"), renderAliases());
 expected.set(morphPairTsPath, renderMorphPairModule(morphPairRegistry));
 expected.set(morphPairRustPath, renderRustMorphRegistry(morphPairRegistry));
 
-function generatedFiles(root: string, extension: string): string[] {
-  if (!existsSync(root)) return [];
+function generatedFiles(root: string, extension: string): Array<string> {
+  if (!existsSync(root)) {
+    return [];
+  }
   return readdirSync(root)
     .filter((name) => name.endsWith(extension))
     .map((name) => join(root, name));
@@ -739,8 +927,12 @@ if (checkOnly) {
 } else {
   mkdirSync(moduleRoot, { recursive: true });
   mkdirSync(svgRoot, { recursive: true });
-  for (const path of stale) unlinkSync(path);
-  for (const [path, content] of expected) writeFileSync(path, content);
+  for (const path of stale) {
+    unlinkSync(path);
+  }
+  for (const [path, content] of expected) {
+    writeFileSync(path, content);
+  }
 }
 
 console.log(

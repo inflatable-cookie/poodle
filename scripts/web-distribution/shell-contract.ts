@@ -310,7 +310,7 @@ assertSorted([...FORBIDDEN_GRAMMAR_MODULES], "FORBIDDEN_GRAMMAR_MODULES");
 
 const markdownSet = new Set<string>(MARKDOWN_COMPONENT_NAMES);
 
-export function rootRosterNames(): string[] {
+export function rootRosterNames(): Array<string> {
   return SHELL_ROSTER_NAMES.filter((name) => !markdownSet.has(name));
 }
 
@@ -362,25 +362,26 @@ export function sveltePackageExports() {
 }
 
 export function reactPackageExports() {
-  const exports: Record<string, { types: string; default: string }> = {
-    ".": reactCondition("./dist/index.d.ts", "./dist/index.js"),
-    "./markdown": reactCondition("./dist/markdown.d.ts", "./dist/markdown.js"),
-    "./editor": reactCondition("./dist/editor.d.ts", "./dist/editor.js"),
-    "./editor/codemirror": reactCondition(
-      "./dist/editor-codemirror.d.ts",
-      "./dist/editor-codemirror.js",
-    ),
-    "./rich-text": reactCondition("./dist/rich-text.d.ts", "./dist/rich-text.js"),
-    "./types": reactCondition("./dist/types.d.ts", "./dist/types.js"),
-  };
-  for (const name of SHELL_ROSTER_NAMES) {
-    exports[`./${name}`] = reactCondition(`./dist/${name}.d.ts`, `./dist/${name}.js`);
-  }
-  return exports;
+  const entries: Array<[string, { types: string; default: string }]> = [
+    [".", reactCondition("./dist/index.d.ts", "./dist/index.js")],
+    ["./markdown", reactCondition("./dist/markdown.d.ts", "./dist/markdown.js")],
+    ["./editor", reactCondition("./dist/editor.d.ts", "./dist/editor.js")],
+    [
+      "./editor/codemirror",
+      reactCondition("./dist/editor-codemirror.d.ts", "./dist/editor-codemirror.js"),
+    ],
+    ["./rich-text", reactCondition("./dist/rich-text.d.ts", "./dist/rich-text.js")],
+    ["./types", reactCondition("./dist/types.d.ts", "./dist/types.js")],
+    ...SHELL_ROSTER_NAMES.map((name): [string, { types: string; default: string }] => [
+      `./${name}`,
+      reactCondition(`./dist/${name}.d.ts`, `./dist/${name}.js`),
+    ]),
+  ];
+  return Object.fromEntries(entries);
 }
 
-export function svelteDualEntries(): LibraryEntry[] {
-  const entries: LibraryEntry[] = [
+export function svelteDualEntries(): Array<LibraryEntry> {
+  const entries: Array<LibraryEntry> = [
     { name: "index", source: "src/index.ts", outputExt: ".js" },
     { name: "markdown", source: "src/markdown.ts", outputExt: ".js" },
     { name: EDITOR_ENTRY_NAME, source: "src/editor.ts", outputExt: ".js" },
@@ -408,8 +409,8 @@ export function svelteEditorAdapterEntry(): LibraryEntry {
   return { name: "editor-codemirror", source: "src/editor-codemirror.ts", outputExt: ".js" };
 }
 
-export function reactLibraryEntries(): LibraryEntry[] {
-  const entries: LibraryEntry[] = [
+export function reactLibraryEntries(): Array<LibraryEntry> {
+  const entries: Array<LibraryEntry> = [
     { name: "index", source: "src/index.ts", outputExt: ".js" },
     { name: "markdown", source: "src/markdown.ts", outputExt: ".js" },
     { name: EDITOR_ENTRY_NAME, source: "src/editor.ts", outputExt: ".js" },
@@ -426,7 +427,7 @@ export function reactLibraryEntries(): LibraryEntry[] {
   return entries;
 }
 
-export function sveltePublicFiles(): string[] {
+export function sveltePublicFiles(): Array<string> {
   const files = [
     "dist/index.client.js",
     "dist/index.server.js",
@@ -451,7 +452,7 @@ export function sveltePublicFiles(): string[] {
   return files.sort();
 }
 
-export function reactPublicFiles(): string[] {
+export function reactPublicFiles(): Array<string> {
   const files = [
     "dist/index.js",
     "dist/index.d.ts",
@@ -471,7 +472,7 @@ export function reactPublicFiles(): string[] {
   return files.sort();
 }
 
-function listBasenames(directory: string, suffix: string): string[] {
+function listBasenames(directory: string, suffix: string): Array<string> {
   if (!existsSync(directory)) {
     throw new Error(`missing inventory directory ${directory}`);
   }
@@ -513,17 +514,25 @@ export function assertReactInventoriesMatchDisk(repoRoot: string): void {
 }
 
 export function readPackageVersion(repoRoot: string, packageDir: string): string {
-  const manifest = JSON.parse(readFileSync(join(repoRoot, packageDir, "package.json"), "utf8")) as {
-    version?: string;
-  };
-  if (!manifest.version) throw new Error(`${packageDir} package.json is missing version`);
+  const manifest: unknown = JSON.parse(
+    readFileSync(join(repoRoot, packageDir, "package.json"), "utf8"),
+  );
+  if (
+    typeof manifest !== "object" ||
+    manifest === null ||
+    !("version" in manifest) ||
+    typeof manifest.version !== "string" ||
+    manifest.version.length === 0
+  ) {
+    throw new Error(`${packageDir} package.json is missing version`);
+  }
   return manifest.version;
 }
 
-export function shellFiles(): string[] {
+export function shellFiles(): Array<string> {
   return ["dist", "README.md", "LICENSE"];
 }
 
-export function shellSideEffects(): string[] {
+export function shellSideEffects(): Array<string> {
   return ["**/*.css"];
 }

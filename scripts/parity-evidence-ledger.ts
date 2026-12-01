@@ -6,8 +6,8 @@ import {
   deriveNucleusReceiptRows,
   NUCLEUS_MANIFEST_PATH,
   NUCLEUS_RECEIPT_SCHEMA,
-  type NucleusReceiptRow,
 } from "./nucleus-parity-receipts";
+import type { NucleusReceiptRow } from "./nucleus-parity-receipts";
 
 export const LEDGER_PATH = "docs/evidence/nucleus/parity-evidence-ledger.md";
 
@@ -47,19 +47,19 @@ type LiveComponent = {
   portable: boolean;
 };
 
-const RUST_SPEC_OVERRIDES: Record<string, string> = {
-  Callout: "CallOutSpec",
-  StatusBar: "ShellStatusBarSpec",
-  TimeInput: "TimeInputSpec",
-};
+const RUST_SPEC_OVERRIDES = new Map<string, string>([
+  ["Callout", "CallOutSpec"],
+  ["StatusBar", "ShellStatusBarSpec"],
+  ["TimeInput", "TimeInputSpec"],
+]);
 
-const RENDER_MODULE_OVERRIDES: Record<string, string> = {
-  Box: "bx",
-  StatusBar: "shell_status_bar",
-  TimeInput: "time_input",
-  UiPresentationProvider: "context",
-  MotionPolicyProvider: "context",
-};
+const RENDER_MODULE_OVERRIDES = new Map<string, string>([
+  ["Box", "bx"],
+  ["StatusBar", "shell_status_bar"],
+  ["TimeInput", "time_input"],
+  ["UiPresentationProvider", "context"],
+  ["MotionPolicyProvider", "context"],
+]);
 
 const AUDIO_RENDER_COMPONENTS = new Set([
   "AudioMeter",
@@ -79,7 +79,7 @@ const AUDIO_RENDER_COMPONENTS = new Set([
 // Retained as an expected-test map for planning traceability. It is never
 // evidence by itself; GPUI mounted cells below are driven by validated M1
 // receipts only.
-export const EXPECTED_MOUNTED_BEHAVIOUR_TESTS: Record<string, string | string[]> = {
+export const EXPECTED_MOUNTED_BEHAVIOUR_TESTS = {
   Avatar: "first_mounted_parity_avatar",
   Box: "first_mounted_parity_box",
   Grid: "first_mounted_parity_grid",
@@ -138,8 +138,7 @@ export const EXPECTED_MOUNTED_BEHAVIOUR_TESTS: Record<string, string | string[]>
   MarkdownEditor: "markdown_editor_mode_toolbar_and_edit_rebuild_the_host_spec",
   TextInput: "text_input_controlled_editing_and_identity_rebuild_the_host_spec",
   TokenInput: "token_input_entry_removal_and_keyboard_rebuild_the_host_spec",
-  DragNumberField:
-    "drag_number_field_scrub_keyboard_bounds_and_entry_rebuild_the_host_spec",
+  DragNumberField: "drag_number_field_scrub_keyboard_bounds_and_entry_rebuild_the_host_spec",
   DurationInput: "duration_input_segments_edit_and_rebuild_the_host_spec",
   TimeInput: "time_input_segmented_editor_commits_drafts_and_bounds",
   NumberInput: [
@@ -153,7 +152,8 @@ export const EXPECTED_MOUNTED_BEHAVIOUR_TESTS: Record<string, string | string[]>
   Breadcrumbs: "breadcrumbs_callback_navigation_through_mounted_pointer_and_keyboard",
   IconButton: "icon_button_activation_toggle_and_tooltip_through_mounted_pointer_and_keyboard",
   Collapsible: "collapsible_disclosure_and_identity_through_mounted_pointer_and_keyboard",
-  CollapseToggle: "collapse_toggle_disclosure_focus_and_disabled_through_mounted_pointer_and_keyboard",
+  CollapseToggle:
+    "collapse_toggle_disclosure_focus_and_disabled_through_mounted_pointer_and_keyboard",
   Pagination: "pagination_navigation_limit_and_loading_through_mounted_pointer_and_keyboard",
   PaginationSummary: "gpui_mounted_pagination_summary_range_live_name_and_geometry",
   Pill: "gpui_mounted_pill_dismiss_actions_are_instance_scoped_and_retain_focus_after_rebuild",
@@ -165,8 +165,7 @@ export const EXPECTED_MOUNTED_BEHAVIOUR_TESTS: Record<string, string | string[]>
   Popover: "a_nested_popover_paints_without_nesting_deferred_draws",
   ColorPicker: "first_mounted_parity_color_picker",
   HoverCard: "first_mounted_parity_hover_card",
-  Tooltip:
-    "tooltip_hover_focus_escape_and_bubble_reach_mounted_gpui",
+  Tooltip: "tooltip_hover_focus_escape_and_bubble_reach_mounted_gpui",
   Field: "first_mounted_parity_field",
   FieldSet: "first_mounted_parity_field_set",
   Calendar: "first_mounted_parity_calendar",
@@ -223,13 +222,11 @@ export const EXPECTED_MOUNTED_BEHAVIOUR_TESTS: Record<string, string | string[]>
   ListCardCounter: "first_mounted_parity_list_card_counter",
   ListContainer: "gpui_mounted_list_container_state_pagination_and_accessible_name",
   LogList: "gpui_mounted_log_list_stream_audit_and_clear_filters",
-  ContextMenu:
-    "context_menu_open_panel_semantics_activation_and_dismissal_through_mounted_backend",
+  ContextMenu: "context_menu_open_panel_semantics_activation_and_dismissal_through_mounted_backend",
   Menubar: "menubar_trigger_open_select_and_dismissal_through_mounted_backend",
   NavigationMenu:
     "navigation_menu_disclosure_viewport_roving_and_dismissal_through_mounted_backend",
-  SplitButton:
-    "split_button_halves_menu_keyboard_and_dismissal_through_mounted_backend",
+  SplitButton: "split_button_halves_menu_keyboard_and_dismissal_through_mounted_backend",
   AlertDialog: "first_mounted_parity_alert_dialog",
   FormDialog: "first_mounted_parity_form_dialog",
   DebugDialog: "first_mounted_parity_debug_dialog",
@@ -247,10 +244,7 @@ export const EXPECTED_MOUNTED_BEHAVIOUR_TESTS: Record<string, string | string[]>
   AudioSwitch: "first_mounted_parity_audio_switch",
   GainReductionMeter: "first_mounted_parity_gain_reduction_meter",
   ValueReadout: "first_mounted_parity_value_readout",
-  Code: [
-    "code_copy_feedback_through_production_app_state_scheduling",
-    "first_mounted_parity_code",
-  ],
+  Code: ["code_copy_feedback_through_production_app_state_scheduling", "first_mounted_parity_code"],
   Eyebrow: "first_mounted_parity_eyebrow",
   TextLink: "first_mounted_parity_text_link",
   IconProvider: "first_mounted_parity_icon_provider",
@@ -281,7 +275,7 @@ export const EXPECTED_MOUNTED_BEHAVIOUR_TESTS: Record<string, string | string[]>
   EnvelopeEditor: "first_mounted_parity_envelope_editor",
   ModMatrixGrid: "first_mounted_parity_mod_matrix_grid",
   WaveformDisplay: "first_mounted_parity_waveform_display",
-};
+} satisfies Record<string, string | Array<string>>;
 
 /** The map's size when g16.062 stopped promoting from it. Fixed: the live
  * counts below keep growing and must not rewrite this baseline. */
@@ -319,9 +313,11 @@ function isFile(root: string, relativePath: string): boolean {
   }
 }
 
-function walkFiles(root: string, relativeDirectory: string): string[] {
+function walkFiles(root: string, relativeDirectory: string): Array<string> {
   const directory = path.join(root, relativeDirectory);
-  if (!fs.existsSync(directory)) return [];
+  if (!fs.existsSync(directory)) {
+    return [];
+  }
 
   return fs
     .readdirSync(directory, { withFileTypes: true })
@@ -337,13 +333,13 @@ function toPosix(relativePath: string): string {
 }
 
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 function toSlug(name: string): string {
   return name
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
+    .replaceAll(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replaceAll(/([A-Z])([A-Z][a-z])/g, "$1-$2")
     .toLowerCase();
 }
 
@@ -364,7 +360,9 @@ function parseSvelteExports(source: string): Map<string, string> {
   const pattern = /export\s*\{\s*default\s+as\s+(\w+)\s*\}\s+from\s+"\.\/([^"]+\.svelte)"/g;
 
   for (const match of source.matchAll(pattern)) {
-    exports.set(match[1], match[2]);
+    if (match[1] !== undefined && match[2] !== undefined) {
+      exports.set(match[1], match[2]);
+    }
   }
 
   return exports;
@@ -375,10 +373,19 @@ function parseReactExports(source: string): Map<string, string> {
   const pattern = /export\s*\{([\s\S]*?)\}\s*from\s+"\.\/([^"]+)"/g;
 
   for (const match of source.matchAll(pattern)) {
+    const block = match[1];
+    const target = match[2];
+    if (block === undefined || target === undefined) {
+      continue;
+    }
     const names = new Set(
-      [...match[1].matchAll(/\b([A-Z][A-Za-z0-9]*)\b/g)].map((entry) => entry[1]),
+      [...block.matchAll(/\b([A-Z][A-Za-z0-9]*)\b/g)].flatMap((entry) =>
+        entry[1] !== undefined ? [entry[1]] : [],
+      ),
     );
-    for (const name of names) exports.set(name, match[2]);
+    for (const name of names) {
+      exports.set(name, target);
+    }
   }
 
   return exports;
@@ -386,7 +393,9 @@ function parseReactExports(source: string): Map<string, string> {
 
 function parseSveltePublicExports(root: string): Map<string, string> {
   const exports = parseSvelteExports(read(root, "packages/svelte/components/src/index.ts"));
-  for (const [name, source] of parseSvelteExports(read(root, "packages/svelte/components/src/markdown.ts"))) {
+  for (const [name, source] of parseSvelteExports(
+    read(root, "packages/svelte/components/src/markdown.ts"),
+  )) {
     exports.set(name, source);
   }
   return exports;
@@ -394,7 +403,9 @@ function parseSveltePublicExports(root: string): Map<string, string> {
 
 function parseReactPublicExports(root: string): Map<string, string> {
   const exports = parseReactExports(read(root, "packages/react/components/src/index.ts"));
-  for (const [name, source] of parseReactExports(read(root, "packages/react/components/src/markdown.ts"))) {
+  for (const [name, source] of parseReactExports(
+    read(root, "packages/react/components/src/markdown.ts"),
+  )) {
     exports.set(name, source);
   }
   return exports;
@@ -414,7 +425,11 @@ function reactExportBarrel(root: string, name: string): string {
     : "packages/react/components/src/index.ts";
 }
 
-export function resolveSourceFile(root: string, directory: string, sourcePath: string): string | undefined {
+export function resolveSourceFile(
+  root: string,
+  directory: string,
+  sourcePath: string,
+): string | undefined {
   const candidates = [
     sourcePath,
     `${sourcePath}.tsx`,
@@ -426,7 +441,8 @@ export function resolveSourceFile(root: string, directory: string, sourcePath: s
 }
 
 function findFocusedTest(root: string, runtime: "svelte" | "react", name: string): string {
-  const directory = runtime === "svelte" ? "packages/svelte/components/test" : "packages/react/components/test";
+  const directory =
+    runtime === "svelte" ? "packages/svelte/components/test" : "packages/react/components/test";
   const files = walkFiles(root, directory).filter((file) => /\.(ts|tsx|svelte)$/.test(file));
   const escapedName = escapeRegExp(name);
   const directPattern =
@@ -437,7 +453,10 @@ function findFocusedTest(root: string, runtime: "svelte" | "react", name: string
   const componentPattern = new RegExp(`\\b${escapedName}\\b`);
   const matches = files.filter((file) => {
     const source = read(root, file);
-    return directPattern.test(source) || (runtime === "react" && barrelPattern.test(source) && componentPattern.test(source));
+    return (
+      directPattern.test(source) ||
+      (runtime === "react" && barrelPattern.test(source) && componentPattern.test(source))
+    );
   });
 
   if (matches.length === 0) {
@@ -451,25 +470,36 @@ function findFocusedTest(root: string, runtime: "svelte" | "react", name: string
     const rightDirect = rightName.startsWith(name) ? 0 : 1;
     return leftDirect - rightDirect || left.localeCompare(right);
   });
-  return toPosix(matches[0]);
+  const first = matches[0];
+  if (first === undefined) {
+    throw new Error(`No test file found for ${name}.`);
+  }
+  return toPosix(first);
 }
 
 function findRustSpec(root: string, name: string): string {
-  const specName = RUST_SPEC_OVERRIDES[name] ?? `${name}Spec`;
-  const files = walkFiles(root, "packages/contracts/components/src").filter((file) => file.endsWith(".rs"));
+  const specName = RUST_SPEC_OVERRIDES.get(name) ?? `${name}Spec`;
+  const files = walkFiles(root, "packages/contracts/components/src").filter((file) =>
+    file.endsWith(".rs"),
+  );
   const pattern = new RegExp(`\\bpub\\s+struct\\s+${escapeRegExp(specName)}\\b`);
   const match = files.find((file) => pattern.test(read(root, file)));
 
-  if (match === undefined) throw new Error(`No Rust spec found for ${name} (${specName}).`);
+  if (match === undefined) {
+    throw new Error(`No Rust spec found for ${name} (${specName}).`);
+  }
   return toPosix(match);
 }
 
 function findRenderModule(root: string, name: string): string {
   const module =
-    RENDER_MODULE_OVERRIDES[name] ?? (AUDIO_RENDER_COMPONENTS.has(name) ? "audio" : toSnake(name));
+    RENDER_MODULE_OVERRIDES.get(name) ??
+    (AUDIO_RENDER_COMPONENTS.has(name) ? "audio" : toSnake(name));
   const relativePath = `packages/render/src/${module}.rs`;
 
-  if (!exists(root, relativePath)) throw new Error(`No poodle-render module found for ${name} (${relativePath}).`);
+  if (!exists(root, relativePath)) {
+    throw new Error(`No poodle-render module found for ${name} (${relativePath}).`);
+  }
   return relativePath;
 }
 
@@ -477,13 +507,21 @@ function parseVisualSkipped(root: string): Set<string> {
   const source = read(root, "test/visual/config.ts");
   const start = source.indexOf("export const SKIPPED");
   const end = source.indexOf("};", start);
-  if (start < 0 || end < 0) throw new Error("Could not locate the visual skip list.");
-  return new Set([...source.slice(start, end).matchAll(/^\s*"([^"]+)":/gm)].map((match) => match[1]));
+  if (start < 0 || end < 0) {
+    throw new Error("Could not locate the visual skip list.");
+  }
+  return new Set(
+    [...source.slice(start, end).matchAll(/^\s*"([^"]+)":/gm)].flatMap((match) =>
+      match[1] !== undefined ? [match[1]] : [],
+    ),
+  );
 }
 
-export function deriveLiveRoster(root = ROOT): LiveComponent[] {
+export function deriveLiveRoster(root = ROOT): Array<LiveComponent> {
   const svelteExports = parseSveltePublicExports(root);
-  const canonicalByName = new Map(canonicalComponents.map((component) => [component.displayName, component]));
+  const canonicalByName = new Map(
+    canonicalComponents.map((component) => [component.displayName, component]),
+  );
   const entries = [...svelteExports.keys()].map((name) => ({
     name,
     slug: canonicalByName.get(name)?.slug ?? toSlug(name),
@@ -518,15 +556,23 @@ function expectedComponentRow(
   const visualSummaryPath = "docs/evidence/visual/g15-047-button-comparison/summary.json";
   const visualRunPath = "test/visual/run.ts";
 
-  if (!exists(root, contractPath)) throw new Error(`Missing contract for ${name}: ${contractPath}.`);
-  if (!exists(root, svelteSourcePath)) throw new Error(`Missing Svelte implementation for ${name}.`);
+  if (!exists(root, contractPath)) {
+    throw new Error(`Missing contract for ${name}: ${contractPath}.`);
+  }
+  if (!exists(root, svelteSourcePath)) {
+    throw new Error(`Missing Svelte implementation for ${name}.`);
+  }
 
   const svelteTestPath = findFocusedTest(root, "svelte", name);
   const reactExports = parseReactPublicExports(root);
   const reactSource = reactExports.get(name);
-  if (reactSource === undefined) throw new Error(`React export missing for ${name}.`);
+  if (reactSource === undefined) {
+    throw new Error(`React export missing for ${name}.`);
+  }
   const reactSourcePath = resolveSourceFile(root, "packages/react/components/src", reactSource);
-  if (reactSourcePath === undefined) throw new Error(`React implementation missing for ${name}: ${reactSource}.`);
+  if (reactSourcePath === undefined) {
+    throw new Error(`React implementation missing for ${name}: ${reactSource}.`);
+  }
   const reactTestPath = findFocusedTest(root, "react", name);
 
   const base: ComponentRow = {
@@ -560,22 +606,52 @@ function expectedComponentRow(
   base["Known deltas"] =
     deltaHeading === null
       ? cell("not-applicable", `no runtime delta section in ${pathRef(contractPath)}`)
-      : cell("present", `${pathRef(contractPath, deltaHeading[1])}; status and runtime reason are contract-owned`);
+      : cell(
+          "present",
+          `${pathRef(contractPath, deltaHeading[1])}; status and runtime reason are contract-owned`,
+        );
 
   if (!portable) {
     if (ROSTER_NATIVE_DEFERRED_NAMES.includes(name)) {
       const reason = `native implementation of ${name} is deferred to its follow-up task`;
-      base["Shared Rust surface"] = cell("deferred", `${reason}; no Rust spec or renderer is claimed in this task`);
-      base["GPUI construction"] = cell("deferred", `${reason}; ${name} is outside the ${portableCount}-route native probe`);
-      base["GPUI mounted behaviour"] = cell("deferred", `${reason}; no GPUI mounted target is claimed`);
-      base["GPUI accessibility"] = cell("deferred", `${reason}; no GPUI accessibility target is claimed`);
+      base["Shared Rust surface"] = cell(
+        "deferred",
+        `${reason}; no Rust spec or renderer is claimed in this task`,
+      );
+      base["GPUI construction"] = cell(
+        "deferred",
+        `${reason}; ${name} is outside the ${portableCount}-route native probe`,
+      );
+      base["GPUI mounted behaviour"] = cell(
+        "deferred",
+        `${reason}; no GPUI mounted target is claimed`,
+      );
+      base["GPUI accessibility"] = cell(
+        "deferred",
+        `${reason}; no GPUI accessibility target is claimed`,
+      );
       base["GPUI visual"] = cell("deferred", `${reason}; no GPUI pixel target is claimed`);
     } else {
-      base["Shared Rust surface"] = cell("not-applicable", `${pathRef(contractPath, "MeterSurface")}; web-only by the fixed native boundary`);
-      base["GPUI construction"] = cell("not-applicable", `MeterSurface is excluded from the ${portableCount}-route native probe`);
-      base["GPUI mounted behaviour"] = cell("not-applicable", `MeterSurface is web-only and has no GPUI mounted target`);
-      base["GPUI accessibility"] = cell("not-applicable", `MeterSurface is web-only and has no GPUI accessibility target`);
-      base["GPUI visual"] = cell("not-applicable", `MeterSurface is web-only and has no GPUI pixel target`);
+      base["Shared Rust surface"] = cell(
+        "not-applicable",
+        `${pathRef(contractPath, "MeterSurface")}; web-only by the fixed native boundary`,
+      );
+      base["GPUI construction"] = cell(
+        "not-applicable",
+        `MeterSurface is excluded from the ${portableCount}-route native probe`,
+      );
+      base["GPUI mounted behaviour"] = cell(
+        "not-applicable",
+        `MeterSurface is web-only and has no GPUI mounted target`,
+      );
+      base["GPUI accessibility"] = cell(
+        "not-applicable",
+        `MeterSurface is web-only and has no GPUI accessibility target`,
+      );
+      base["GPUI visual"] = cell(
+        "not-applicable",
+        `MeterSurface is web-only and has no GPUI pixel target`,
+      );
     }
   } else {
     const specPath = findRustSpec(root, name);
@@ -590,11 +666,13 @@ function expectedComponentRow(
       : gpuiSource.includes("Specimen::from_slug") && sharedSlugPattern.test(sharedSpecimensSource)
         ? sharedSpecimensPath
         : null;
-    if (routePath === null) throw new Error(`GPUI specimen route missing for ${name}: ${slug}.`);
+    if (routePath === null) {
+      throw new Error(`GPUI specimen route missing for ${name}: ${slug}.`);
+    }
 
     base["Shared Rust surface"] = cell(
       "present",
-      `spec ${pathRef(specPath, RUST_SPEC_OVERRIDES[name] ?? `${name}Spec`)}; renderer ${pathRef(renderPath)}`,
+      `spec ${pathRef(specPath, RUST_SPEC_OVERRIDES.get(name) ?? `${name}Spec`)}; renderer ${pathRef(renderPath)}`,
     );
     base["GPUI construction"] = cell(
       "focused",
@@ -608,23 +686,27 @@ function expectedComponentRow(
         `validated ${pathRef(nucleus.receiptPath, "proof_level")}; ${pathRef(nucleus.receiptPath, "production_path_observation")}; receipt schema ${NUCLEUS_RECEIPT_SCHEMA}`,
       );
     } else if (nucleus !== undefined) {
-      const expected = nucleus.entry.expected_test === null ? "no named test yet" : nucleus.entry.expected_test;
+      const expected =
+        nucleus.entry.expected_test === null ? "no named test yet" : nucleus.entry.expected_test;
       base["GPUI mounted behaviour"] = cell(
         "missing",
         `expected ${pathRef(NUCLEUS_MANIFEST_PATH, nucleus.entry.scenario_id)} via ${nucleus.entry.expected_selector} (${expected}); no validated M1 receipt`,
       );
     } else {
-      const mountedTests = EXPECTED_MOUNTED_BEHAVIOUR_TESTS[name];
+      const expectedMountedMap: ReadonlyMap<string, string | Array<string>> = new Map(
+        Object.entries(EXPECTED_MOUNTED_BEHAVIOUR_TESTS),
+      );
+      const mountedTests = expectedMountedMap.get(name);
       base["GPUI mounted behaviour"] =
         mountedTests === undefined
           ? cell("missing", `no validated M1 receipt; expected map has no entry for ${name}`)
           : cell(
               "missing",
-              `expected-only ${
-                (Array.isArray(mountedTests) ? mountedTests : [mountedTests])
-                  .map((testName) => pathRef("packages/gpui/preview/tests/headless_regressions.rs", testName))
-                  .join("; ")
-              }; no validated execution receipt`,
+              `expected-only ${(Array.isArray(mountedTests) ? mountedTests : [mountedTests])
+                .map((testName) =>
+                  pathRef("packages/gpui/preview/tests/headless_regressions.rs", testName),
+                )
+                .join("; ")}; no validated execution receipt`,
             );
     }
     base["GPUI accessibility"] =
@@ -668,80 +750,151 @@ function expectedComponentRow(
           `${pathRef(visualInventoryPath)} and ${pathRef(visualSummaryPath)}; Svelte↔React exact comparison for the accepted 18-case Button inventory`,
         )
       : visualSkipped.has(slug)
-        ? cell("manual", `${pathRef("test/visual/config.ts")}; SKIPPED includes ${slug}; no deterministic Svelte↔React sweep claim`)
-        : cell("focused", `effigy test:visual-sweep via ${pathRef(visualRunPath)}; Svelte↔React route sweep for ${slug}; final visual acceptance remains manual`);
+        ? cell(
+            "manual",
+            `${pathRef("test/visual/config.ts")}; SKIPPED includes ${slug}; no deterministic Svelte↔React sweep claim`,
+          )
+        : cell(
+            "focused",
+            `effigy test:visual-sweep via ${pathRef(visualRunPath)}; Svelte↔React route sweep for ${slug}; final visual acceptance remains manual`,
+          );
 
   base["Web accessibility"] =
     name === "MeterSurface"
-      ? cell("focused", `Svelte axe case ${pathRef("test/a11y/component-a11y.test.ts", `${name} has no axe violations`)}`)
+      ? cell(
+          "focused",
+          `Svelte axe case ${pathRef("test/a11y/component-a11y.test.ts", `${name} has no axe violations`)}`,
+        )
       : base["Web accessibility"];
 
   return base;
 }
 
-function statusOf(value: string): EvidenceStatus {
-  const match = value.match(/^([^\s]+)\s+—\s+/);
-  if (match === null || !EVIDENCE_STATUSES.includes(match[1] as EvidenceStatus)) {
-    throw new Error(`Unknown evidence status in cell: ${value}`);
-  }
-  return match[1] as EvidenceStatus;
+function isEvidenceStatus(value: string): value is EvidenceStatus {
+  return (EVIDENCE_STATUSES as ReadonlyArray<string>).includes(value);
 }
 
-function parseTable(markdown: string, heading: string): string[][] {
+function statusOf(value: string): EvidenceStatus {
+  const match = value.match(/^([^\s]+)\s+—\s+/);
+  const candidate = match?.[1];
+  if (candidate === undefined || !isEvidenceStatus(candidate)) {
+    throw new Error(`Unknown evidence status in cell: ${value}`);
+  }
+  return candidate;
+}
+
+function parseTable(markdown: string, heading: string): Array<Array<string>> {
   const headingIndex = markdown.indexOf(heading);
-  if (headingIndex < 0) throw new Error(`Missing ledger section ${heading}.`);
+  if (headingIndex < 0) {
+    throw new Error(`Missing ledger section ${heading}.`);
+  }
   const lines = markdown.slice(headingIndex).split(/\r?\n/);
   const headerIndex = lines.findIndex((line) => line.startsWith("| "));
-  if (headerIndex < 0) throw new Error(`Missing table under ${heading}.`);
+  if (headerIndex < 0) {
+    throw new Error(`Missing table under ${heading}.`);
+  }
 
-  const rows: string[][] = [];
+  const rows: Array<Array<string>> = [];
   for (const line of lines.slice(headerIndex)) {
     if (!line.startsWith("| ")) {
-      if (rows.length > 0) break;
+      if (rows.length > 0) {
+        break;
+      }
       continue;
     }
-    if (/^\|\s*-+/.test(line)) continue;
+    if (/^\|\s*-+/.test(line)) {
+      continue;
+    }
     const cells = line
       .split("|")
       .slice(1, -1)
       .map((value) => value.trim());
-    if (cells.length > 0) rows.push(cells);
+    if (cells.length > 0) {
+      rows.push(cells);
+    }
   }
   return rows;
 }
 
-function parseComponentRows(markdown: string): ComponentRow[] {
+function parseComponentRows(markdown: string): Array<ComponentRow> {
   const rows = parseTable(markdown, "## Component evidence ledger");
-  if (rows.length === 0) throw new Error("The component evidence table is empty.");
   const header = rows[0];
+  if (header === undefined) {
+    throw new Error("The component evidence table is empty.");
+  }
   if (header.join("|") !== COMPONENT_COLUMNS.join("|")) {
     throw new Error(`Unexpected component ledger columns: ${header.join(" | ")}.`);
   }
 
-  return rows.slice(1).map((values) => {
+  return rows.slice(1).map((values): ComponentRow => {
     if (values.length !== COMPONENT_COLUMNS.length) {
-      throw new Error(`Component ledger row has ${values.length} cells; expected ${COMPONENT_COLUMNS.length}.`);
+      throw new Error(
+        `Component ledger row has ${values.length} cells; expected ${COMPONENT_COLUMNS.length}.`,
+      );
     }
-    return Object.fromEntries(COMPONENT_COLUMNS.map((column, index) => [column, values[index]])) as ComponentRow;
+    const [
+      Component = "",
+      Contract = "",
+      SvelteSurface = "",
+      ReactSurface = "",
+      SharedRustSurface = "",
+      GpuiConstruction = "",
+      GpuiMountedBehaviour = "",
+      WebAccessibility = "",
+      GpuiAccessibility = "",
+      WebVisual = "",
+      GpuiVisual = "",
+      KnownDeltas = "",
+    ] = values;
+    return {
+      Component,
+      Contract,
+      "Svelte surface": SvelteSurface,
+      "React surface": ReactSurface,
+      "Shared Rust surface": SharedRustSurface,
+      "GPUI construction": GpuiConstruction,
+      "GPUI mounted behaviour": GpuiMountedBehaviour,
+      "Web accessibility": WebAccessibility,
+      "GPUI accessibility": GpuiAccessibility,
+      "Web visual": WebVisual,
+      "GPUI visual": GpuiVisual,
+      "Known deltas": KnownDeltas,
+    };
   });
 }
 
 function parseSummary(markdown: string): Map<string, Record<string, number>> {
   const rows = parseTable(markdown, "## Summary");
-  if (rows.length === 0) throw new Error("The evidence summary is empty.");
   const header = rows[0];
-  const statuses = header.slice(1) as EvidenceStatus[];
+  if (header === undefined) {
+    throw new Error("The evidence summary is empty.");
+  }
+  const statuses: Array<EvidenceStatus> = [];
+  for (const col of header.slice(1)) {
+    if (!isEvidenceStatus(col)) {
+      throw new Error(`Unexpected summary status column: ${col}.`);
+    }
+    statuses.push(col);
+  }
   const summary = new Map<string, Record<string, number>>();
 
   for (const values of rows.slice(1)) {
-    if (values.length !== header.length) throw new Error(`Summary row has ${values.length} cells; expected ${header.length}.`);
+    if (values.length !== header.length) {
+      throw new Error(`Summary row has ${values.length} cells; expected ${header.length}.`);
+    }
+    const claim = values[0];
+    if (claim === undefined) {
+      continue;
+    }
     const counts: Record<string, number> = {};
     statuses.forEach((status, index) => {
       const value = Number(values[index + 1]);
-      if (!Number.isInteger(value) || value < 0) throw new Error(`Invalid summary count for ${values[0]} / ${status}.`);
+      if (!Number.isInteger(value) || value < 0) {
+        throw new Error(`Invalid summary count for ${claim} / ${status}.`);
+      }
       counts[status] = value;
     });
-    summary.set(values[0], counts);
+    summary.set(claim, counts);
   }
 
   return summary;
@@ -749,34 +902,57 @@ function parseSummary(markdown: string): Map<string, Record<string, number>> {
 
 type EvidenceReference = { path: string; fragment?: string };
 
-function referencedPaths(value: string): EvidenceReference[] {
-  return [...value.matchAll(/`((?:docs|packages|scripts|test|tasks)\/[^`#;]+)(?:#([^`]*))?`/g)].map((match) => ({
-    path: match[1],
-    ...(match[2] === undefined ? {} : { fragment: match[2] }),
-  }));
+function referencedPaths(value: string): Array<EvidenceReference> {
+  return [
+    ...value.matchAll(/`((?:docs|packages|scripts|test|tasks)\/[^`#;]+)(?:#([^`]*))?`/g),
+  ].flatMap((match) => {
+    if (match[1] === undefined) {
+      return [];
+    }
+    return [match[2] === undefined ? { path: match[1] } : { path: match[1], fragment: match[2] }];
+  });
 }
 
-function evidenceReferenceExists(root: string, reference: EvidenceReference): "path" | "fragment" | undefined {
-  if (!exists(root, reference.path)) return "path";
-  if (reference.fragment === undefined) return undefined;
+function evidenceReferenceExists(
+  root: string,
+  reference: EvidenceReference,
+): "path" | "fragment" | undefined {
+  if (!exists(root, reference.path)) {
+    return "path";
+  }
+  if (reference.fragment === undefined) {
+    return undefined;
+  }
 
   const source = read(root, reference.path);
-  if (source.includes(reference.fragment)) return undefined;
-  if (reference.fragment.endsWith(" has no axe violations") && source.includes("has no axe violations")) return undefined;
+  if (source.includes(reference.fragment)) {
+    return undefined;
+  }
+  if (
+    reference.fragment.endsWith(" has no axe violations") &&
+    source.includes("has no axe violations")
+  ) {
+    return undefined;
+  }
   return "fragment";
 }
 
-function expectedSummary(rows: ComponentRow[]): Map<string, Record<string, number>> {
+function expectedSummary(rows: Array<ComponentRow>): Map<string, Record<string, number>> {
   const summary = new Map<string, Record<string, number>>();
   for (const column of COMPONENT_COLUMNS.slice(1)) {
-    const counts: Record<string, number> = Object.fromEntries(EVIDENCE_STATUSES.map((status) => [status, 0]));
-    for (const row of rows) counts[statusOf(row[column])] += 1;
+    const counts: Record<string, number> = Object.fromEntries(
+      EVIDENCE_STATUSES.map((status) => [status, 0]),
+    );
+    for (const row of rows) {
+      const status = statusOf(row[column]);
+      counts[status] = (counts[status] ?? 0) + 1;
+    }
     summary.set(column, counts);
   }
   return summary;
 }
 
-function summaryMarkdown(rows: ComponentRow[]): string {
+function summaryMarkdown(rows: Array<ComponentRow>): string {
   const summary = expectedSummary(rows);
   const headers = ["Claim", ...EVIDENCE_STATUSES];
   const lines = [`| ${headers.join(" | ")} |`, `| ${headers.map(() => "---").join(" | ")} |`];
@@ -786,7 +962,10 @@ function summaryMarkdown(rows: ComponentRow[]): string {
   return lines.join("\n");
 }
 
-export function deriveRows(root = ROOT, nucleusRows = deriveNucleusReceiptRows(root)): ComponentRow[] {
+export function deriveRows(
+  root = ROOT,
+  nucleusRows = deriveNucleusReceiptRows(root),
+): Array<ComponentRow> {
   const roster = deriveLiveRoster(root);
   const svelteExports = parseSveltePublicExports(root);
   const svelteRegistry = read(root, "packages/svelte/preview/src/specimens/registry.ts");
@@ -794,23 +973,32 @@ export function deriveRows(root = ROOT, nucleusRows = deriveNucleusReceiptRows(r
   const visualSkipped = parseVisualSkipped(root);
 
   for (const component of roster) {
-    if (!svelteExports.has(component.name)) throw new Error(`Svelte export disappeared for ${component.name}.`);
+    if (!svelteExports.has(component.name)) {
+      throw new Error(`Svelte export disappeared for ${component.name}.`);
+    }
     const slugPattern = new RegExp(`["']?${escapeRegExp(component.slug)}["']?\\s*:`);
-    if (!slugPattern.test(svelteRegistry)) throw new Error(`Svelte specimen route missing for ${component.name}.`);
-    if (!slugPattern.test(reactRegistry)) throw new Error(`React specimen route missing for ${component.name}.`);
+    if (!slugPattern.test(svelteRegistry)) {
+      throw new Error(`Svelte specimen route missing for ${component.name}.`);
+    }
+    if (!slugPattern.test(reactRegistry)) {
+      throw new Error(`React specimen route missing for ${component.name}.`);
+    }
   }
 
   const portableCount = roster.filter((component) => component.portable).length;
   const nucleusByName = new Map(nucleusRows.map((row) => [row.entry.name, row]));
-  return roster.map((component) => expectedComponentRow(root, component, visualSkipped, portableCount, nucleusByName));
+  return roster.map((component) =>
+    expectedComponentRow(root, component, visualSkipped, portableCount, nucleusByName),
+  );
 }
 
 function rowMarkdown(row: ComponentRow): string {
   return `| ${COMPONENT_COLUMNS.map((column) => row[column]).join(" | ")} |`;
 }
 
-function nucleusRow(nucleus: NucleusReceiptRow): string[] {
-  const { entry, receipt, receiptPath, a1Receipt, a1ReceiptPath, v1Receipt, v1ReceiptPath } = nucleus;
+function nucleusRow(nucleus: NucleusReceiptRow): Array<string> {
+  const { entry, receipt, receiptPath, a1Receipt, a1ReceiptPath, v1Receipt, v1ReceiptPath } =
+    nucleus;
   return [
     entry.name,
     pathRef(NUCLEUS_MANIFEST_PATH, entry.scenario_id),
@@ -820,10 +1008,19 @@ function nucleusRow(nucleus: NucleusReceiptRow): string[] {
       : `${entry.expected_selector}; ${pathRef("packages/gpui/preview/tests/headless_regressions.rs", entry.expected_test)}`,
     receipt === undefined || receiptPath === undefined
       ? cell("missing", "no validated execution receipt")
-      : cell("mounted", `validated ${pathRef(receiptPath, "proof_level")}; ${pathRef(receiptPath, "outcome")}`),
+      : cell(
+          "mounted",
+          `validated ${pathRef(receiptPath, "proof_level")}; ${pathRef(receiptPath, "outcome")}`,
+        ),
     a1Receipt === undefined || a1ReceiptPath === undefined
-      ? cell("missing", "M1 does not infer executable accessibility semantics; no validated A1 receipt")
-      : cell("mounted", `validated ${pathRef(a1ReceiptPath, "proof_level")}; ${pathRef(a1ReceiptPath, "accessibility")}`),
+      ? cell(
+          "missing",
+          "M1 does not infer executable accessibility semantics; no validated A1 receipt",
+        )
+      : cell(
+          "mounted",
+          `validated ${pathRef(a1ReceiptPath, "proof_level")}; ${pathRef(a1ReceiptPath, "accessibility")}`,
+        ),
     v1Receipt === undefined || v1ReceiptPath === undefined
       ? cell("missing", "M1 does not infer visual comparison; no validated V1 receipt")
       : cell(
@@ -833,7 +1030,7 @@ function nucleusRow(nucleus: NucleusReceiptRow): string[] {
   ];
 }
 
-function nucleusTable(rows: NucleusReceiptRow[]): string {
+function nucleusTable(rows: Array<NucleusReceiptRow>): string {
   const header = `| ${NUCLEUS_COLUMNS.join(" | ")} |`;
   const separator = `| ${NUCLEUS_COLUMNS.map(() => "---").join(" | ")} |`;
   return [header, separator, ...rows.map((row) => `| ${nucleusRow(row).join(" | ")} |`)].join("\n");
@@ -851,10 +1048,11 @@ function expectedMapTable(): string {
   ].join("\n");
 }
 
-function evidenceUpdatedDate(nucleusRows: NucleusReceiptRow[]): string {
-  const days = nucleusRows
-    .map((row) => row.v1Receipt?.lab_bundle.run_id.slice(0, 10))
-    .filter((day): day is string => Boolean(day) && /^\d{4}-\d{2}-\d{2}$/.test(day));
+function evidenceUpdatedDate(nucleusRows: Array<NucleusReceiptRow>): string {
+  const days = nucleusRows.flatMap((row) => {
+    const day = row.v1Receipt?.lab_bundle.run_id.slice(0, 10);
+    return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) ? [day] : [];
+  });
   days.sort();
   return days.at(-1) ?? "1970-01-01";
 }
@@ -997,21 +1195,21 @@ input for this foundation; unmanifested receipts are rejected.
 }
 
 export function validateLedgerText(markdown: string, root = ROOT): void {
-  const errors: string[] = [];
-  let expectedRows: ComponentRow[];
-  let expectedNucleusRows: NucleusReceiptRow[];
+  const errors: Array<string> = [];
+  let expectedRows: Array<ComponentRow>;
+  let expectedNucleusRows: Array<NucleusReceiptRow>;
   try {
     expectedRows = deriveRows(root);
     expectedNucleusRows = deriveNucleusReceiptRows(root);
   } catch (error) {
-    throw new Error(error instanceof Error ? error.message : String(error));
+    throw new Error(error instanceof Error ? error.message : String(error), { cause: error });
   }
 
-  let actualRows: ComponentRow[];
+  let actualRows: Array<ComponentRow>;
   try {
     actualRows = parseComponentRows(markdown);
   } catch (error) {
-    throw new Error(error instanceof Error ? error.message : String(error));
+    throw new Error(error instanceof Error ? error.message : String(error), { cause: error });
   }
 
   const expectedNames = expectedRows.map((row) => row.Component);
@@ -1021,9 +1219,15 @@ export function validateLedgerText(markdown: string, root = ROOT): void {
   const duplicates = actualNames.filter((name, index) => actualNames.indexOf(name) !== index);
   const missing = expectedNames.filter((name) => !actualSet.has(name));
   const extra = actualNames.filter((name) => !expectedSet.has(name));
-  if (duplicates.length > 0) errors.push(`duplicate component rows: ${[...new Set(duplicates)].join(", ")}`);
-  if (missing.length > 0) errors.push(`missing component rows: ${missing.join(", ")}`);
-  if (extra.length > 0) errors.push(`extra component rows: ${extra.join(", ")}`);
+  if (duplicates.length > 0) {
+    errors.push(`duplicate component rows: ${[...new Set(duplicates)].join(", ")}`);
+  }
+  if (missing.length > 0) {
+    errors.push(`missing component rows: ${missing.join(", ")}`);
+  }
+  if (extra.length > 0) {
+    errors.push(`extra component rows: ${extra.join(", ")}`);
+  }
 
   const expectedByName = new Map(expectedRows.map((row) => [row.Component, row]));
   for (const row of actualRows) {
@@ -1031,13 +1235,19 @@ export function validateLedgerText(markdown: string, root = ROOT): void {
       try {
         statusOf(row[column]);
       } catch (error) {
-        errors.push(`${row.Component}/${column}: ${error instanceof Error ? error.message : String(error)}`);
+        errors.push(
+          `${row.Component}/${column}: ${error instanceof Error ? error.message : String(error)}`,
+        );
       }
       for (const reference of referencedPaths(row[column])) {
         const failure = evidenceReferenceExists(root, reference);
-        if (failure === "path") errors.push(`${row.Component}/${column}: unresolved evidence path ${reference.path}`);
+        if (failure === "path") {
+          errors.push(`${row.Component}/${column}: unresolved evidence path ${reference.path}`);
+        }
         if (failure === "fragment") {
-          errors.push(`${row.Component}/${column}: unresolved evidence reference ${reference.path}#${reference.fragment}`);
+          errors.push(
+            `${row.Component}/${column}: unresolved evidence reference ${reference.path}#${reference.fragment}`,
+          );
         }
       }
     }
@@ -1046,7 +1256,9 @@ export function validateLedgerText(markdown: string, root = ROOT): void {
     if (expected !== undefined) {
       for (const column of COMPONENT_COLUMNS.slice(1)) {
         if (row[column] !== expected[column]) {
-          errors.push(`${row.Component}/${column}: ledger cell differs from live evidence or contains an unresolved claim`);
+          errors.push(
+            `${row.Component}/${column}: ledger cell differs from live evidence or contains an unresolved claim`,
+          );
         }
       }
     }
@@ -1055,17 +1267,26 @@ export function validateLedgerText(markdown: string, root = ROOT): void {
   try {
     const actualNucleusRows = parseTable(markdown, "## Nucleus fixed cohort execution ledger");
     const expectedHeader = NUCLEUS_COLUMNS.join("|");
-    if (actualNucleusRows.length === 0 || actualNucleusRows[0].join("|") !== expectedHeader) {
+    const actualHeader = actualNucleusRows[0];
+    if (actualHeader === undefined || actualHeader.join("|") !== expectedHeader) {
       errors.push("Nucleus receipt ledger has unexpected columns");
     } else {
       const actualValues = actualNucleusRows.slice(1);
       const expectedValues = expectedNucleusRows.map((row) => nucleusRow(row));
       if (actualValues.length !== expectedValues.length) {
-        errors.push(`Nucleus receipt ledger has ${actualValues.length} rows; expected ${expectedValues.length}`);
+        errors.push(
+          `Nucleus receipt ledger has ${actualValues.length} rows; expected ${expectedValues.length}`,
+        );
       }
-      for (let index = 0; index < Math.max(actualValues.length, expectedValues.length); index += 1) {
+      for (
+        let index = 0;
+        index < Math.max(actualValues.length, expectedValues.length);
+        index += 1
+      ) {
         if (actualValues[index]?.join("|") !== expectedValues[index]?.join("|")) {
-          errors.push(`Nucleus receipt ledger row ${index + 1} differs from the manifest or validated receipts`);
+          errors.push(
+            `Nucleus receipt ledger row ${index + 1} differs from the manifest or validated receipts`,
+          );
         }
       }
     }
@@ -1084,7 +1305,9 @@ export function validateLedgerText(markdown: string, root = ROOT): void {
       }
       for (const status of EVIDENCE_STATUSES) {
         if ((actual[status] ?? 0) !== expected[status]) {
-          errors.push(`summary drift for ${claim}/${status}: expected ${expected[status]}, found ${actual[status] ?? 0}`);
+          errors.push(
+            `summary drift for ${claim}/${status}: expected ${expected[status]}, found ${actual[status] ?? 0}`,
+          );
         }
       }
     }
@@ -1102,10 +1325,14 @@ export function validateLedgerText(markdown: string, root = ROOT): void {
     "Svelte axe evidence does not transfer",
   ];
   for (const phrase of requiredPhrases) {
-    if (!markdown.includes(phrase)) errors.push(`missing limitations statement: ${phrase}`);
+    if (!markdown.includes(phrase)) {
+      errors.push(`missing limitations statement: ${phrase}`);
+    }
   }
 
-  if (errors.length > 0) throw new Error(errors.join("\n"));
+  if (errors.length > 0) {
+    throw new Error(errors.join("\n"));
+  }
 }
 
 function main(): void {
@@ -1124,7 +1351,11 @@ function main(): void {
       `${LEDGER_PATH} differs from live evidence. Reproduction ignores the evidence-derived Updated header; a cell change must match generateLedgerMarkdown.`,
     );
   }
-  console.log(`Validated ${deriveLiveRoster(ROOT).length} component evidence rows in ${LEDGER_PATH}.`);
+  console.log(
+    `Validated ${deriveLiveRoster(ROOT).length} component evidence rows in ${LEDGER_PATH}.`,
+  );
 }
 
-if (import.meta.main) main();
+if (import.meta.main) {
+  main();
+}

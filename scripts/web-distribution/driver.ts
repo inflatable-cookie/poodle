@@ -18,7 +18,7 @@ import { buildViteLibrary } from "./vite-library";
 export async function buildPackage(
   repoRoot: string,
   spec: PackageBuildSpec,
-  publicFiles: readonly string[],
+  publicFiles: ReadonlyArray<string>,
 ): Promise<BuiltPackage> {
   const packageRoot = join(repoRoot, spec.packageDir);
   const stagedDir = createStagingDir(packageRoot);

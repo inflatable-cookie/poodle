@@ -15,20 +15,22 @@ export type CandidateManifest = {
   schema: string;
   sourceCommit: string;
   version: string;
-  packages: {
+  packages: Array<{
     name: string;
     path: string;
     tarball: string;
     version: string;
     sha256: string;
-  }[];
+  }>;
 };
 
 export function sha256File(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
-function parseTarballManifest(tarballPath: string): { name: string; version: string } {
+type TarballIdentity = { name: string; version: string };
+
+function parseTarballManifest(tarballPath: string): TarballIdentity {
   const child = Bun.spawnSync(["tar", "-xOf", tarballPath, "package/package.json"], {
     stdout: "pipe",
     stderr: "pipe",
@@ -36,11 +38,68 @@ function parseTarballManifest(tarballPath: string): { name: string; version: str
   if (child.exitCode !== 0) {
     throw new Error(`candidate tarball ${basename(tarballPath)} has no package/package.json`);
   }
-  const manifest = JSON.parse(child.stdout.toString()) as Record<string, unknown>;
-  if (typeof manifest.name !== "string" || typeof manifest.version !== "string") {
+  const manifest: unknown = JSON.parse(child.stdout.toString());
+  if (
+    typeof manifest !== "object" ||
+    manifest === null ||
+    !("name" in manifest) ||
+    !("version" in manifest) ||
+    typeof manifest.name !== "string" ||
+    typeof manifest.version !== "string"
+  ) {
     throw new Error(`candidate tarball ${basename(tarballPath)} has no name/version`);
   }
   return { name: manifest.name, version: manifest.version };
+}
+
+function parseCandidateManifest(raw: unknown): CandidateManifest {
+  if (
+    typeof raw !== "object" ||
+    raw === null ||
+    !("schema" in raw) ||
+    !("sourceCommit" in raw) ||
+    !("version" in raw) ||
+    !("packages" in raw) ||
+    typeof raw.schema !== "string" ||
+    typeof raw.sourceCommit !== "string" ||
+    typeof raw.version !== "string" ||
+    !Array.isArray(raw.packages)
+  ) {
+    throw new Error("candidate identity manifest is malformed");
+  }
+  const packages: CandidateManifest["packages"] = [];
+  for (const rawItem of raw.packages) {
+    const item: unknown = rawItem;
+    if (
+      typeof item !== "object" ||
+      item === null ||
+      !("name" in item) ||
+      !("path" in item) ||
+      !("version" in item) ||
+      !("tarball" in item) ||
+      !("sha256" in item) ||
+      typeof item.name !== "string" ||
+      typeof item.path !== "string" ||
+      typeof item.version !== "string" ||
+      typeof item.tarball !== "string" ||
+      typeof item.sha256 !== "string"
+    ) {
+      throw new Error("candidate identity manifest package entry is malformed");
+    }
+    packages.push({
+      name: item.name,
+      path: item.path,
+      version: item.version,
+      tarball: item.tarball,
+      sha256: item.sha256,
+    });
+  }
+  return {
+    schema: raw.schema,
+    sourceCommit: raw.sourceCommit,
+    version: raw.version,
+    packages,
+  };
 }
 
 export function verifyNpmCandidate(args: {
@@ -53,7 +112,7 @@ export function verifyNpmCandidate(args: {
   if (!existsSync(args.manifestPath)) {
     throw new Error(`candidate identity manifest not found: ${args.manifestPath}`);
   }
-  const manifest = JSON.parse(readFileSync(args.manifestPath, "utf8")) as CandidateManifest;
+  const manifest = parseCandidateManifest(JSON.parse(readFileSync(args.manifestPath, "utf8")));
   if (manifest.schema !== "poodle.npm-candidate.v1") {
     throw new Error(`unexpected candidate identity schema: ${manifest.schema}`);
   }
@@ -74,14 +133,18 @@ export function verifyNpmCandidate(args: {
   }
   const seen = new Set<string>();
   for (const entry of manifest.packages) {
-    if (seen.has(entry.name)) throw new Error(`candidate manifest repeats ${entry.name}`);
+    if (seen.has(entry.name)) {
+      throw new Error(`candidate manifest repeats ${entry.name}`);
+    }
     seen.add(entry.name);
     const expectedPath = expected.get(entry.name);
     if (expectedPath === undefined) {
       throw new Error(`candidate publishes ${entry.name}, which is not in the release authority`);
     }
     if (entry.path !== expectedPath) {
-      throw new Error(`candidate declares ${entry.name} at ${entry.path}, expected ${expectedPath}`);
+      throw new Error(
+        `candidate declares ${entry.name} at ${entry.path}, expected ${expectedPath}`,
+      );
     }
     if (entry.version !== manifest.version) {
       throw new Error(
@@ -115,7 +178,7 @@ export function verifyNpmCandidate(args: {
   return manifest;
 }
 
-function cliValue(args: string[], flag: string): string | undefined {
+function cliValue(args: Array<string>, flag: string): string | undefined {
   const index = args.indexOf(flag);
   return index === -1 ? undefined : args[index + 1];
 }

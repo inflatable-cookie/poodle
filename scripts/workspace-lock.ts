@@ -38,47 +38,104 @@ export type BunLockFile = {
 
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies"] as const;
 
-export function parseJsonc(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return JSON.parse(text.replace(/,(\s*[}\]])/g, "$1"));
-  }
+type JsonValue = string | number | boolean | null | Array<JsonValue> | { [key: string]: JsonValue };
+
+type TextSpan = { start: number; end: number };
+export type RefreshWorkspaceLockResult = { changed: boolean };
+
+function isJsonValue(value: unknown): value is JsonValue {
+  return value !== undefined;
 }
 
-export function workspaceManifests(root: string): WorkspaceManifest[] {
-  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
-    workspaces?: string[];
-  };
-  const paths = pkg.workspaces ?? [];
+function asDepMap(value: unknown): DepMap | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  const entries: Array<[string, string]> = [];
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string") {
+      entries.push([key, item]);
+    }
+  }
+  return Object.fromEntries(entries);
+}
+
+export function parseJsonc(text: string): JsonValue {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    raw = JSON.parse(text.replaceAll(/,(\s*[}\]])/g, "$1"));
+  }
+  return isJsonValue(raw) ? raw : null;
+}
+
+export function workspaceManifests(root: string): Array<WorkspaceManifest> {
+  const pkg: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  const paths =
+    typeof pkg === "object" && pkg !== null && "workspaces" in pkg && Array.isArray(pkg.workspaces)
+      ? pkg.workspaces.filter((item): item is string => typeof item === "string")
+      : [];
   return paths.map((workspacePath) => {
-    const manifest = JSON.parse(readFileSync(join(root, workspacePath, "package.json"), "utf8")) as {
-      name: string;
-      version?: string;
-      dependencies?: DepMap;
-      devDependencies?: DepMap;
-      peerDependencies?: DepMap;
-    };
+    const raw: unknown = JSON.parse(
+      readFileSync(join(root, workspacePath, "package.json"), "utf8"),
+    );
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      throw new Error(`${workspacePath}/package.json must be a JSON object`);
+    }
+    const fields = new Map<string, unknown>(Object.entries(raw));
+    const name = fields.get("name");
+    if (typeof name !== "string") {
+      throw new Error(`${workspacePath}/package.json is missing name`);
+    }
+    const version = fields.get("version");
     return {
       path: workspacePath,
-      name: manifest.name,
-      version: manifest.version,
-      dependencies: manifest.dependencies,
-      devDependencies: manifest.devDependencies,
-      peerDependencies: manifest.peerDependencies,
+      name,
+      version: typeof version === "string" ? version : undefined,
+      dependencies: asDepMap(fields.get("dependencies")),
+      devDependencies: asDepMap(fields.get("devDependencies")),
+      peerDependencies: asDepMap(fields.get("peerDependencies")),
     };
   });
 }
 
 export function lockWorkspaces(lockText: string): Record<string, WorkspaceLockEntry> {
-  const parsed = parseJsonc(lockText) as BunLockFile;
-  return parsed.workspaces ?? {};
+  const parsed = parseJsonc(lockText);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return {};
+  }
+  const workspaces = parsed.workspaces;
+  if (typeof workspaces !== "object" || workspaces === null || Array.isArray(workspaces)) {
+    return {};
+  }
+  const entries: Array<[string, WorkspaceLockEntry]> = [];
+  for (const [workspacePath, rawEntry] of Object.entries(workspaces)) {
+    const entry: unknown = rawEntry;
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      continue;
+    }
+    const fields = new Map<string, unknown>(Object.entries(entry));
+    const name = fields.get("name");
+    const version = fields.get("version");
+    entries.push([
+      workspacePath,
+      {
+        name: typeof name === "string" ? name : undefined,
+        version: typeof version === "string" ? version : undefined,
+        dependencies: asDepMap(fields.get("dependencies")),
+        devDependencies: asDepMap(fields.get("devDependencies")),
+        peerDependencies: asDepMap(fields.get("peerDependencies")),
+      },
+    ]);
+  }
+  return Object.fromEntries(entries);
 }
 
-export function workspaceLockDrift(root: string, lockText?: string): string[] {
+export function workspaceLockDrift(root: string, lockText?: string): Array<string> {
   const text = lockText ?? readFileSync(join(root, LOCK_PATH), "utf8");
   const locked = lockWorkspaces(text);
-  const findings: string[] = [];
+  const findings: Array<string> = [];
 
   for (const manifest of workspaceManifests(root)) {
     const entry = locked[manifest.path];
@@ -119,25 +176,30 @@ function matchBrace(text: string, open: number): number {
   for (let i = open; i < text.length; i++) {
     const ch = text[i];
     if (inString) {
-      if (escape) escape = false;
-      else if (ch === "\\") escape = true;
-      else if (ch === '"') inString = false;
+      if (escape) {
+        escape = false;
+      } else if (ch === "\\") {
+        escape = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
       continue;
     }
-    if (ch === '"') inString = true;
-    else if (ch === "{") depth++;
-    else if (ch === "}") {
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === "{") {
+      depth++;
+    } else if (ch === "}") {
       depth--;
-      if (depth === 0) return i;
+      if (depth === 0) {
+        return i;
+      }
     }
   }
   throw new Error("unbalanced braces in bun.lock");
 }
 
-function workspaceBlockSpan(
-  lockText: string,
-  workspacePath: string,
-): { start: number; end: number } {
+function workspaceBlockSpan(lockText: string, workspacePath: string): TextSpan {
   const workspacesAt = lockText.indexOf('"workspaces"');
   if (workspacesAt < 0) {
     throw new Error(`${LOCK_PATH} has no workspaces object`);
@@ -158,13 +220,10 @@ function workspaceBlockSpan(
   };
 }
 
-function replaceQuoted(
-  block: string,
-  key: string,
-  from: string,
-  to: string,
-): string {
-  if (from === to) return block;
+function replaceQuoted(block: string, key: string, from: string, to: string): string {
+  if (from === to) {
+    return block;
+  }
   const needle = `"${key}": "${from}"`;
   const next = `"${key}": "${to}"`;
   if (!block.includes(needle)) {
@@ -191,7 +250,11 @@ export function refreshWorkspaceLockText(root: string, lockText: string): string
     const span = workspaceBlockSpan(next, manifest.path);
     let block = next.slice(span.start, span.end + 1);
 
-    if (manifest.version !== undefined && entry.version !== undefined && entry.version !== manifest.version) {
+    if (
+      manifest.version !== undefined &&
+      entry.version !== undefined &&
+      entry.version !== manifest.version
+    ) {
       block = replaceQuoted(block, "version", entry.version, manifest.version);
     }
     if (entry.name !== undefined && entry.name !== manifest.name) {
@@ -213,18 +276,22 @@ export function refreshWorkspaceLockText(root: string, lockText: string): string
   return next;
 }
 
-export function refreshWorkspaceLock(root: string): { changed: boolean } {
+export function refreshWorkspaceLock(root: string): RefreshWorkspaceLockResult {
   const path = join(root, LOCK_PATH);
   const before = readFileSync(path, "utf8");
   const after = refreshWorkspaceLockText(root, before);
-  if (after === before) return { changed: false };
+  if (after === before) {
+    return { changed: false };
+  }
   writeFileSync(path, after);
   return { changed: true };
 }
 
 function packagesSection(lockText: string): string {
   const at = lockText.indexOf('\n  "packages"');
-  if (at < 0) return lockText.slice(lockText.indexOf('"packages"'));
+  if (at < 0) {
+    return lockText.slice(lockText.indexOf('"packages"'));
+  }
   return lockText.slice(at);
 }
 
@@ -247,7 +314,9 @@ if (import.meta.main) {
     const findings = workspaceLockDrift(root);
     if (findings.length > 0) {
       console.error(`${LOCK_PATH} workspaces are stale:`);
-      for (const finding of findings) console.error(`  ${finding}`);
+      for (const finding of findings) {
+        console.error(`  ${finding}`);
+      }
       console.error(`Refresh with: bun scripts/workspace-lock.ts --refresh`);
       process.exit(1);
     }

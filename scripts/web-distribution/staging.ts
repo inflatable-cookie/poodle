@@ -9,8 +9,8 @@ export function distDir(packageRoot: string): string {
 const STAGING_PREFIX = ".dist-staging-";
 const PREVIOUS_SUFFIX = ".__previous-";
 
-function previousBackups(packageRoot: string): string[] {
-  let entries: string[];
+function previousBackups(packageRoot: string): Array<string> {
+  let entries: Array<string>;
   try {
     entries = readdirSync(packageRoot);
   } catch {
@@ -79,18 +79,27 @@ const EXDEV_ERRNO = 18;
 // it (Linux ENOSYS/EINVAL/EOPNOTSUPP, macOS ENOSYS/EINVAL/EOPNOTSUPP).
 const UNSUPPORTED_ERRNOS = new Set([22, 38, 78, 95, 102]);
 
+class ExchangeError extends Error {
+  readonly code: string;
+  constructor(message: string, code: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function hasCode(error: unknown, code: string): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === code;
+}
+
 function unsupported(reason: string): Error {
-  const error = new Error(`directory exchange unsupported: ${reason}`);
-  (error as { code?: string }).code = "EXCHANGE_UNSUPPORTED";
-  return error;
+  return new ExchangeError(`directory exchange unsupported: ${reason}`, "EXCHANGE_UNSUPPORTED");
 }
 
 function exdevError(): Error {
-  const error = new Error(
+  return new ExchangeError(
     "atomic dist swap needs staged output on the same filesystem as dist (exchange returned EXDEV)",
+    "EXDEV",
   );
-  (error as { code?: string }).code = "EXDEV";
-  return error;
 }
 
 /**
@@ -109,20 +118,24 @@ export function exchangeDirectories(first: string, second: string): void {
     );
   }
   if (result.error) {
-    throw unsupported(
-      `python3 unavailable: ${result.error.message ?? String(result.error)}`,
-    );
+    throw unsupported(`python3 unavailable: ${result.error.message ?? String(result.error)}`);
   }
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
-  if (result.status === 0) return;
+  if (result.status === 0) {
+    return;
+  }
   if (result.status === 3 || output.includes("UNSUPPORTED")) {
     throw unsupported(output.trim() || `python3 exit ${result.status}`);
   }
   const errno = /ERRNO=(\d+)/.exec(output)?.[1];
   if (errno !== undefined) {
     const code = Number(errno);
-    if (code === EXDEV_ERRNO) throw exdevError();
-    if (UNSUPPORTED_ERRNOS.has(code)) throw unsupported(`exchange errno ${code}`);
+    if (code === EXDEV_ERRNO) {
+      throw exdevError();
+    }
+    if (UNSUPPORTED_ERRNOS.has(code)) {
+      throw unsupported(`exchange errno ${code}`);
+    }
     throw new Error(`directory exchange failed with errno ${code}`);
   }
   throw new Error(`directory exchange failed (python3 exit ${result.status}): ${output.trim()}`);
@@ -136,7 +149,9 @@ export function directoryExchangeAvailable(dir: string): boolean {
     exchangeDirectories(first, second);
     return true;
   } catch (error) {
-    if ((error as { code?: string } | null)?.code === "EXCHANGE_UNSUPPORTED") return false;
+    if (hasCode(error, "EXCHANGE_UNSUPPORTED")) {
+      return false;
+    }
     throw error;
   } finally {
     rmSync(first, { recursive: true, force: true });
@@ -185,7 +200,7 @@ export function publishStaging(packageRoot: string, stagedDir: string): string {
   try {
     exchangeDirectories(stagedDir, outDir);
   } catch (error) {
-    if ((error as { code?: string } | null)?.code === "EXCHANGE_UNSUPPORTED") {
+    if (hasCode(error, "EXCHANGE_UNSUPPORTED")) {
       legacyTwoRenamePublish(packageRoot, stagedDir, outDir);
       return outDir;
     }

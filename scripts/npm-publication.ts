@@ -13,32 +13,41 @@ export type NpmPublicationPackage = {
 
 export type NpmPublicationAuthority = {
   candidateManifestName: string;
-  packages: NpmPublicationPackage[];
+  packages: Array<NpmPublicationPackage>;
 };
 
 export function readNpmPublicationAuthority(root: string): NpmPublicationAuthority {
   const manifestPath = join(root, "packages/release-manifest.json");
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
-  const authority = manifest.npmPublication;
+  const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const authority =
+    typeof manifest === "object" && manifest !== null && "npmPublication" in manifest
+      ? manifest.npmPublication
+      : undefined;
   if (typeof authority !== "object" || authority === null) {
     throw new Error("release manifest must declare npmPublication authority");
   }
-  const entry = authority as Record<string, unknown>;
-  if (typeof entry.candidateManifestName !== "string" || entry.candidateManifestName === "") {
+  const candidateManifestName =
+    "candidateManifestName" in authority ? authority.candidateManifestName : undefined;
+  if (typeof candidateManifestName !== "string" || candidateManifestName === "") {
     throw new Error("release manifest npmPublication must name its candidate identity manifest");
   }
-  if (!Array.isArray(entry.packages) || entry.packages.length === 0) {
+  const rawPackages = "packages" in authority ? authority.packages : undefined;
+  if (!Array.isArray(rawPackages) || rawPackages.length === 0) {
     throw new Error("release manifest npmPublication must list at least one package");
   }
-  const packages = entry.packages.map((candidate) => {
-    if (typeof candidate !== "object" || candidate === null) {
-      throw new Error("release manifest npmPublication package entries must be objects");
-    }
-    const { name, path } = candidate as Record<string, unknown>;
-    if (typeof name !== "string" || typeof path !== "string") {
+  const packages = rawPackages.map((rawCandidate): NpmPublicationPackage => {
+    const candidate: unknown = rawCandidate;
+    if (
+      typeof candidate !== "object" ||
+      candidate === null ||
+      !("name" in candidate) ||
+      !("path" in candidate) ||
+      typeof candidate.name !== "string" ||
+      typeof candidate.path !== "string"
+    ) {
       throw new Error("release manifest npmPublication packages need a name and a path");
     }
-    return { name, path };
+    return { name: candidate.name, path: candidate.path };
   });
-  return { candidateManifestName: entry.candidateManifestName, packages };
+  return { candidateManifestName, packages };
 }

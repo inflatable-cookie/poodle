@@ -36,19 +36,26 @@ describe("component denominator", () => {
   });
 
   it("fails a duplicate barrel export", () => {
-    expect(() => assertPublicBarrelAgrees([...PUBLIC_COMPONENT_NAMES, PUBLIC_COMPONENT_NAMES[0]])).toThrow(
-      /duplicate/,
-    );
+    const first = PUBLIC_COMPONENT_NAMES[0];
+    if (!first) {
+      throw new Error("Expected at least one public component name.");
+    }
+    expect(() => assertPublicBarrelAgrees([...PUBLIC_COMPONENT_NAMES, first])).toThrow(/duplicate/);
   });
 });
 
 describe("g16.001 parity evidence ledger", () => {
   it("derives the public and portable roster from the generated denominator", () => {
     const roster = deriveLiveRoster(root);
-    expect(roster.map((component) => component.name).sort()).toEqual([...PUBLIC_COMPONENT_NAMES].sort());
-    expect(roster.filter((component) => component.portable).map((component) => component.name).sort()).toEqual(
-      [...PORTABLE_COMPONENT_NAMES].sort(),
+    expect(roster.map((component) => component.name).sort()).toEqual(
+      [...PUBLIC_COMPONENT_NAMES].sort(),
     );
+    expect(
+      roster
+        .filter((component) => component.portable)
+        .map((component) => component.name)
+        .sort(),
+    ).toEqual([...PORTABLE_COMPONENT_NAMES].sort());
     expect(roster.find((component) => component.name === "MeterSurface")?.portable).toBe(false);
     expect(roster.find((component) => component.name === "Listbox")?.portable).toBe(true);
   });
@@ -82,22 +89,30 @@ describe("g16.001 parity evidence ledger", () => {
     const buttonRow = ledger.split("\n").find((line) => line.startsWith("| Button |"));
     expect(buttonRow).toBeDefined();
 
-    expect(() => validateLedgerText(ledger.replace(`${buttonRow}\n`, ""), root)).toThrow(/missing component rows/);
-    expect(() => validateLedgerText(ledger.replace(`${buttonRow}\n`, `${buttonRow}\n${buttonRow}\n`), root)).toThrow(
-      /duplicate component rows/,
-    );
-    expect(() => validateLedgerText(ledger.replace("| Button |", "| NotAComponent |"), root)).toThrow(
-      /missing component rows|extra component rows/,
+    expect(() => validateLedgerText(ledger.replace(`${buttonRow}\n`, ""), root)).toThrow(
+      /missing component rows/,
     );
     expect(() =>
+      validateLedgerText(ledger.replace(`${buttonRow}\n`, `${buttonRow}\n${buttonRow}\n`), root),
+    ).toThrow(/duplicate component rows/);
+    expect(() =>
+      validateLedgerText(ledger.replace("| Button |", "| NotAComponent |"), root),
+    ).toThrow(/missing component rows|extra component rows/);
+    expect(() =>
       validateLedgerText(
-        ledger.replace("docs/contracts/components/button.md", "docs/contracts/components/does-not-exist.md"),
+        ledger.replace(
+          "docs/contracts/components/button.md",
+          "docs/contracts/components/does-not-exist.md",
+        ),
         root,
       ),
     ).toThrow(/unresolved claim|unresolved evidence path/);
     expect(() =>
       validateLedgerText(
-        ledger.replace("a_pointer_press_reaches_the_backend_listener_once", "missing_mounted_test_name"),
+        ledger.replace(
+          "a_pointer_press_reaches_the_backend_listener_once",
+          "missing_mounted_test_name",
+        ),
         root,
       ),
     ).toThrow(/unresolved evidence reference|unresolved claim|Nucleus receipt ledger row/);
@@ -114,10 +129,15 @@ describe("g16.001 parity evidence ledger", () => {
     expect(buttonRow).toBeDefined();
     const movedCell = generated.replace(
       buttonRow!,
-      buttonRow!.replace("present — `docs/contracts/components/button.md`", "missing — planted cell move"),
+      buttonRow!.replace(
+        "present — `docs/contracts/components/button.md`",
+        "missing — planted cell move",
+      ),
     );
     expect(movedCell).not.toBe(generated);
-    expect(() => validateLedgerText(movedCell, root)).toThrow(/ledger cell differs from live evidence/);
+    expect(() => validateLedgerText(movedCell, root)).toThrow(
+      /ledger cell differs from live evidence/,
+    );
   });
 });
 
@@ -125,8 +145,16 @@ describe("g17.001 Nucleus V1 ledger cells", () => {
   it("moves only V1-backed GPUI visual cells to compared with findings open", () => {
     const ledger = generateLedgerMarkdown(root);
     const summary = ledger.split("## Summary")[1]?.split("## Runtime posture")[0] ?? "";
-    const columns = summary.split("\n").find((line) => line.startsWith("| Claim |"))?.split("|") ?? [];
-    const tally = summary.split("\n").find((line) => line.startsWith("| GPUI visual |"))?.split("|") ?? [];
+    const columns =
+      summary
+        .split("\n")
+        .find((line) => line.startsWith("| Claim |"))
+        ?.split("|") ?? [];
+    const tally =
+      summary
+        .split("\n")
+        .find((line) => line.startsWith("| GPUI visual |"))
+        ?.split("|") ?? [];
     expect(tally[columns.findIndex((column) => column.trim() === "compared")]?.trim()).toBe("29");
     const buttonRow = ledger.split("\n").find((line) => line.startsWith("| Button |"));
     expect(buttonRow).toContain("button--nucleus-shell-button--v1.json#proof_level");
@@ -155,8 +183,14 @@ describe("g17.001 Nucleus V1 ledger cells", () => {
 
   it("keeps every Nucleus V1 cell compared with retained findings", () => {
     const ledger = generateLedgerMarkdown(root);
-    const section = ledger.split("## Nucleus fixed cohort execution ledger")[1]?.split("## Historical")[0] ?? "";
-    const rows = section.split("\n").filter((line) => line.startsWith("| ") && !line.startsWith("| Component") && !line.startsWith("| ---"));
+    const section =
+      ledger.split("## Nucleus fixed cohort execution ledger")[1]?.split("## Historical")[0] ?? "";
+    const rows = section
+      .split("\n")
+      .filter(
+        (line) =>
+          line.startsWith("| ") && !line.startsWith("| Component") && !line.startsWith("| ---"),
+      );
     expect(rows).toHaveLength(29);
     for (const row of rows) {
       expect(row).toContain("--v1.json#proof_level");
