@@ -34,14 +34,14 @@ fn set_status(state: &AppState, status: AgentPlanStatus) -> Arc<dyn Fn() + Send 
 
 pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
     let theme = &state.theme;
-    let status = AgentPlanStatus::from_str_or_default(
-        state
-            .specimens
-            .text
-            .get("agent-plan-status")
-            .map(String::as_str)
-            .unwrap_or("pending"),
-    );
+    // Only `set_status` writes this key; absent means no decision yet.
+    let status = state
+        .specimens
+        .text
+        .get("agent-plan-status")
+        .map_or(AgentPlanStatus::Pending, |value| {
+            value.parse().expect("set_status writes a plan status")
+        });
     let live = AgentPlan::from_spec(AgentPlanSpec::new(PLAN).with_status(status), theme)
         .with_instance_id("live")
         .on_accept(set_status(state, AgentPlanStatus::Accepted))

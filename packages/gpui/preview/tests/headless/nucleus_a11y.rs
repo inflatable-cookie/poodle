@@ -642,16 +642,15 @@ fn agent_transcript_a1_accessibility_projection_matches_svelte() {
 
     fn transcript_item(item: &Value) -> TranscriptItem {
         match item["kind"].as_str() {
-            Some("message") => TranscriptItem::Message(TranscriptMessage {
-                id: prop_string(item, "id"),
-                role: Some(match prop_string(item, "role").as_str() {
+            Some("message") => TranscriptItem::Message(TranscriptMessage::new(
+                prop_string(item, "id"),
+                match prop_string(item, "role").as_str() {
                     "user" => TranscriptRole::User,
                     "assistant" => TranscriptRole::Assistant,
                     other => panic!("unmapped transcript role `{other}`"),
-                }),
-                markdown: prop_string(item, "markdown"),
-                ..Default::default()
-            }),
+                },
+                prop_string(item, "markdown"),
+            )),
             Some("activity") => {
                 TranscriptItem::Activity(poodle_headless::agent_transcript::TranscriptActivity {
                     id: prop_string(item, "id"),

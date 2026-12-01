@@ -12,7 +12,8 @@
 
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
 use poodle_headless::agent_plan::{
-    can_decide_plan, decide_plan, plan_status_label, AgentPlanDecision, AgentPlanStatus,
+    can_decide_plan, decide_plan, plan_status_label, AgentPlanDecision, AgentPlanSettledStatus,
+    AgentPlanStatus,
 };
 use poodle_tokens::semantic;
 
@@ -71,7 +72,7 @@ impl AgentPlanSpec {
         can_decide_plan(self.status)
     }
 
-    pub fn decide(&self, next: AgentPlanStatus) -> Option<AgentPlanDecision> {
+    pub fn decide(&self, next: AgentPlanSettledStatus) -> Option<AgentPlanDecision> {
         decide_plan(self.status, next, None)
     }
 
@@ -139,11 +140,13 @@ mod tests {
     fn a_pending_plan_can_be_decided_and_a_settled_one_cannot() {
         let spec = AgentPlanSpec::new("Ship it.");
         assert!(spec.can_decide());
-        let decision = spec.decide(AgentPlanStatus::Accepted).expect("a decision");
-        assert_eq!(decision.status, AgentPlanStatus::Accepted);
+        let decision = spec
+            .decide(AgentPlanSettledStatus::Accepted)
+            .expect("a decision");
+        assert_eq!(decision.status, AgentPlanSettledStatus::Accepted);
 
         let settled = spec.with_status(AgentPlanStatus::Accepted);
         assert!(!settled.can_decide());
-        assert!(settled.decide(AgentPlanStatus::Dismissed).is_none());
+        assert!(settled.decide(AgentPlanSettledStatus::Dismissed).is_none());
     }
 }

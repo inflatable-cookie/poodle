@@ -28,20 +28,21 @@
 //! does; a second channel would be a second place for the idempotence rule to
 //! drift.
 
-use crate::cross_window_drag::{CrossWindowAbort, CrossWindowCleanup};
+use crate::cross_window_drag::{utf16_len, CrossWindowAbort, CrossWindowCleanup};
 use crate::drag_drop::{DragCancelReason, DragOperation, DragSubject};
-use crate::file_upload::file_accepts;
+use crate::file_upload::{accept_tokens, file_accepts, media_type_accepted};
 
 // ── Shared bounds ──────────────────────────────────────────────────────────
 
-/// The longest opaque receipt id this build will carry.
+/// The longest opaque receipt id this build will carry, in UTF-16 code units.
 ///
 /// A receipt is an identifier, not a payload. The same bound as the
 /// cross-window token, for the same reason: an id long enough to smuggle a
 /// document through is not an id.
 pub const EXTERNAL_FILE_MAX_RECEIPT_LENGTH: usize = 512;
 
-/// The longest display name this build will present.
+/// The longest display name or media type this build will take, in UTF-16
+/// code units.
 pub const EXTERNAL_FILE_MAX_NAME_LENGTH: usize = 255;
 
 /// The most files one inbound batch or prepared export may name.
@@ -56,7 +57,7 @@ pub const EXTERNAL_FILE_MAX_COUNT: usize = 1024;
 /// trimmed down to its last segment — quietly presenting `secret.wav` for
 /// `/Users/tom/private/secret.wav` would hide the leak instead of stopping it.
 pub fn is_presentable_file_name(name: &str) -> bool {
-    if name.is_empty() || name.len() > EXTERNAL_FILE_MAX_NAME_LENGTH {
+    if name.is_empty() || utf16_len(name) > EXTERNAL_FILE_MAX_NAME_LENGTH {
         return false;
     }
     if name.contains('/') || name.contains('\\') || name.contains('\0') {
@@ -85,7 +86,7 @@ fn has_scheme_or_drive(name: &str) -> bool {
 }
 
 fn is_opaque_id(value: &str) -> bool {
-    !value.is_empty() && value.len() <= EXTERNAL_FILE_MAX_RECEIPT_LENGTH
+    !value.is_empty() && utf16_len(value) <= EXTERNAL_FILE_MAX_RECEIPT_LENGTH
 }
 
 // ── Native file drag-out ───────────────────────────────────────────────────
@@ -511,7 +512,7 @@ pub fn validate_inbound_files(
                 return refuse(InboundFileRefusal::NameIsAPath);
             }
         }
-        if file.media_type.len() > EXTERNAL_FILE_MAX_NAME_LENGTH {
+        if utf16_len(&file.media_type) > EXTERNAL_FILE_MAX_NAME_LENGTH {
             return refuse(InboundFileRefusal::Malformed);
         }
         if let (Some(max), Some(size)) = (constraints.max_size, file.size) {
@@ -542,19 +543,11 @@ fn accepts_inbound_file(accept: &str, file: &InboundFileReceipt) -> bool {
         return file_accepts(Some(accept), name, Some(&file.media_type));
     }
 
-    accept.split(',').map(str::trim).any(|token| {
-        if token == "*" {
-            true
-        } else if token.starts_with('.') {
-            // An extension rule needs the name the platform has not disclosed.
-            true
-        } else if file.media_type.is_empty() {
-            true
-        } else if let Some(prefix) = token.strip_suffix("/*") {
-            file.media_type.starts_with(prefix)
-        } else {
-            file.media_type == token
-        }
+    accept_tokens(accept).any(|token| {
+        // An extension rule needs the name the platform has not disclosed.
+        token.starts_with('.')
+            || file.media_type.is_empty()
+            || media_type_accepted(token, &file.media_type)
     })
 }
 

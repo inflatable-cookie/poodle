@@ -10,6 +10,9 @@
 //! Parity with the TS core is enforced by `vectors/agent-plan.json`, run by
 //! both runtimes.
 
+use std::fmt;
+use std::str::FromStr;
+
 /// Where a proposed plan stands. `Pending` is the only undecided state.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum AgentPlanStatus {
@@ -30,18 +33,72 @@ impl AgentPlanStatus {
         }
     }
 
-    pub fn from_str_or_default(value: &str) -> Self {
-        match value {
-            "accepted" => AgentPlanStatus::Accepted,
-            "revised" => AgentPlanStatus::Revised,
-            "dismissed" => AgentPlanStatus::Dismissed,
-            _ => AgentPlanStatus::Pending,
+    /// The decided state this is, or `None` while it is pending.
+    pub fn settled(self) -> Option<AgentPlanSettledStatus> {
+        match self {
+            AgentPlanStatus::Pending => None,
+            AgentPlanStatus::Accepted => Some(AgentPlanSettledStatus::Accepted),
+            AgentPlanStatus::Revised => Some(AgentPlanSettledStatus::Revised),
+            AgentPlanStatus::Dismissed => Some(AgentPlanSettledStatus::Dismissed),
         }
     }
 
-    /// The states a decision can settle a plan into.
     pub fn is_settled(self) -> bool {
-        !matches!(self, AgentPlanStatus::Pending)
+        self.settled().is_some()
+    }
+}
+
+impl FromStr for AgentPlanStatus {
+    type Err = ParseAgentPlanStatusError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value {
+            "pending" => Ok(AgentPlanStatus::Pending),
+            "accepted" => Ok(AgentPlanStatus::Accepted),
+            "revised" => Ok(AgentPlanStatus::Revised),
+            "dismissed" => Ok(AgentPlanStatus::Dismissed),
+            _ => Err(ParseAgentPlanStatusError {
+                value: value.to_string(),
+            }),
+        }
+    }
+}
+
+/// A string that names no [`AgentPlanStatus`].
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ParseAgentPlanStatusError {
+    value: String,
+}
+
+impl fmt::Display for ParseAgentPlanStatusError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "unknown agent plan status {:?}", self.value)
+    }
+}
+
+impl std::error::Error for ParseAgentPlanStatusError {}
+
+/// The states a decision can settle a plan into.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AgentPlanSettledStatus {
+    Accepted,
+    Revised,
+    Dismissed,
+}
+
+impl AgentPlanSettledStatus {
+    pub fn as_str(self) -> &'static str {
+        AgentPlanStatus::from(self).as_str()
+    }
+}
+
+impl From<AgentPlanSettledStatus> for AgentPlanStatus {
+    fn from(status: AgentPlanSettledStatus) -> Self {
+        match status {
+            AgentPlanSettledStatus::Accepted => AgentPlanStatus::Accepted,
+            AgentPlanSettledStatus::Revised => AgentPlanStatus::Revised,
+            AgentPlanSettledStatus::Dismissed => AgentPlanStatus::Dismissed,
+        }
     }
 }
 
@@ -49,9 +106,9 @@ impl AgentPlanStatus {
 ///
 /// Data-only: who decided and why is provenance the host persists; the
 /// component renders what it is given.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AgentPlanDecision {
-    pub status: AgentPlanStatus,
+    pub status: AgentPlanSettledStatus,
     /// ISO timestamp, formatted by the host. `None` when the host does not
     /// track it.
     pub decided_at: Option<String>,
@@ -69,10 +126,10 @@ pub fn can_decide_plan(status: AgentPlanStatus) -> bool {
 /// no re-decide affordance.
 pub fn decide_plan(
     status: AgentPlanStatus,
-    next: AgentPlanStatus,
+    next: AgentPlanSettledStatus,
     decided_at: Option<&str>,
 ) -> Option<AgentPlanDecision> {
-    if !can_decide_plan(status) || !next.is_settled() {
+    if !can_decide_plan(status) {
         return None;
     }
     Some(AgentPlanDecision {

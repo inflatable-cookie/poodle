@@ -203,7 +203,11 @@ export function tabsTransition<T extends TabsItem>(
           break;
       }
 
-      if (nextIndex < 0) {
+      // `findNextEnabledIndex` hands back its start when nothing is enabled,
+      // which may be a disabled or stale tab.
+      const target = context.items[nextIndex];
+
+      if (!target || target.disabled) {
         return stay;
       }
 
@@ -214,9 +218,9 @@ export function tabsTransition<T extends TabsItem>(
       };
 
       if (context.activationMode === "automatic") {
-        const nextValue = context.items[nextIndex]?.value;
+        const nextValue = target.value;
 
-        if (nextValue !== undefined && nextValue !== context.value) {
+        if (nextValue !== context.value) {
           return {
             state: "idle",
             context: { ...moved.context, value: nextValue },

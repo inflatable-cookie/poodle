@@ -72,7 +72,7 @@ when the truncated line and the full text disagree in emphasis.
 | `status` | `AgentPlanSettledStatus` | — | yes | `accepted` \| `revised` \| `dismissed`; `pending` never reaches the record |
 | `decisionLabel` | `string \| undefined` | `undefined` | no | overrides the badge wording; defaults to the status label |
 | `decidedAt` | `string \| undefined` | `undefined` | no | when the decision was made, formatted by the host |
-| `summaryMaxLength` | `number` | `160` | no | character budget for the summary, ellipsis included |
+| `summaryMaxLength` | `number` | `160` | no | character budget (Unicode code points) for the summary, ellipsis included |
 | `expanded` | `boolean` | `false` | no | disclosure state; controlled when bound |
 | `expandLabel` | `string` | `"Show plan"` | no | collapsed toggle label |
 | `collapseLabel` | `string` | `"Hide plan"` | no | expanded toggle label |

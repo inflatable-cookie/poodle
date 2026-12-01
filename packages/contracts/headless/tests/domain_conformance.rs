@@ -1028,3 +1028,124 @@ fn file_size_vectors_match() {
         );
     }
 }
+
+fn cases<'a>(vectors: &'a Value, key: &str) -> &'a [Value] {
+    vectors[key]
+        .as_array()
+        .unwrap_or_else(|| panic!("{key} cases"))
+}
+
+#[test]
+fn rating_clamp_vectors_match() {
+    let vectors = vectors();
+    for case in cases(&vectors, "ratingClamp") {
+        let got = poodle_headless::rating::clamp_rating_display_value(
+            case["value"].as_f64(),
+            case["max"].as_f64().expect("max"),
+        );
+        assert_eq!(got, case["expect"].as_f64(), "ratingClamp {case}");
+    }
+}
+
+#[test]
+fn token_merge_vectors_match() {
+    let strings = |value: &Value| -> Vec<String> {
+        serde_json::from_value(value.clone()).expect("a string list")
+    };
+    let vectors = vectors();
+    for case in cases(&vectors, "tokenMerge") {
+        let got = poodle_headless::token::merge_tokens(
+            &strings(&case["current"]),
+            &strings(&case["next"]),
+            case["dedupe"].as_bool().expect("dedupe"),
+        );
+        assert_eq!(got, strings(&case["expect"]), "tokenMerge {case}");
+    }
+}
+
+#[test]
+fn file_accept_vectors_match() {
+    let vectors = vectors();
+    for case in cases(&vectors, "fileAccept") {
+        let got = poodle_headless::file_upload::file_accepts(
+            Some(s(case, "accept")),
+            s(case, "file"),
+            Some(s(case, "mediaType")),
+        );
+        assert_eq!(Some(got), case["expect"].as_bool(), "fileAccept {case}");
+    }
+}
+
+/// Whether one hover-or-drop receipt passes inbound validation.
+fn inbound_accepted(
+    receipt_id: &str,
+    name: Option<&str>,
+    media_type: &str,
+    accept: Option<&str>,
+) -> bool {
+    use poodle_headless::external_file_drag::*;
+
+    let batch = InboundFileBatch {
+        protocol_version: INBOUND_FILE_PROTOCOL_VERSION,
+        batch_id: "batch".to_string(),
+        transport: InboundFileTransport::Host,
+        files: vec![InboundFileReceipt {
+            receipt_id: receipt_id.to_string(),
+            name: name.map(str::to_string),
+            media_type: media_type.to_string(),
+            size: None,
+        }],
+    };
+    let constraints = InboundFileConstraints {
+        accept: accept.map(str::to_string),
+        ..Default::default()
+    };
+    let capabilities = InboundFileCapabilities {
+        files: true,
+        multiple_files: false,
+        transport: InboundFileTransport::Host,
+        custom_data_types: Vec::new(),
+    };
+
+    validate_inbound_files(&batch, &constraints, &capabilities) == InboundFileValidation::Accepted
+}
+
+#[test]
+fn inbound_accept_vectors_match() {
+    let vectors = vectors();
+    for case in cases(&vectors, "inboundAccept") {
+        let got = inbound_accepted(
+            "receipt",
+            case["file"].as_str(),
+            s(case, "mediaType"),
+            Some(s(case, "accept")),
+        );
+        assert_eq!(Some(got), case["expect"].as_bool(), "inboundAccept {case}");
+    }
+}
+
+#[test]
+fn utf16_cap_vectors_match() {
+    use poodle_headless::cross_window_drag::{
+        CrossWindowDragReceipt, CROSS_WINDOW_DRAG_PROTOCOL_VERSION,
+    };
+    use poodle_headless::external_file_drag::is_presentable_file_name;
+
+    let vectors = vectors();
+    for case in cases(&vectors, "utf16Caps") {
+        let repeat = case["repeat"].as_u64().expect("repeat") as usize;
+        let value = s(case, "unit").repeat(repeat);
+        let got = match s(case, "field") {
+            "fileName" => is_presentable_file_name(&value),
+            "receiptId" => inbound_accepted(&value, None, "", None),
+            "mediaType" => inbound_accepted("receipt", None, &value, None),
+            "token" => CrossWindowDragReceipt {
+                protocol_version: CROSS_WINDOW_DRAG_PROTOCOL_VERSION,
+                token: value,
+            }
+            .is_valid(),
+            other => panic!("unknown capped field {other}"),
+        };
+        assert_eq!(Some(got), case["expect"].as_bool(), "utf16Caps {case}");
+    }
+}

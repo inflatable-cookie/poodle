@@ -210,7 +210,9 @@ pub fn tabs_transition(context: TabsContext, event: TabsEvent) -> (TabsContext, 
             from_index,
         } => {
             let flags = disabled_flags(&context.items);
-            let from = from_index.unwrap_or(context.focus_index);
+            // A stale index wraps like any other; reducing it first keeps a
+            // huge one from overflowing the step.
+            let from = from_index.unwrap_or(context.focus_index) % flags.len().max(1);
             let next_index = match direction {
                 FocusDirection::Next => crate::nav::find_next_enabled_index(&flags, from, 1),
                 FocusDirection::Prev => crate::nav::find_next_enabled_index(&flags, from, -1),
@@ -218,7 +220,10 @@ pub fn tabs_transition(context: TabsContext, event: TabsEvent) -> (TabsContext, 
                 FocusDirection::Last => crate::nav::find_next_enabled_index(&flags, 0, -1),
             };
 
-            let Some(next_index) = next_index else {
+            // `find_next_enabled_index` hands back its start when nothing is
+            // enabled, which is not a tab to move to.
+            let Some(next_index) = next_index.filter(|&index| flags.get(index) == Some(&false))
+            else {
                 return (context, vec![]);
             };
 
@@ -277,7 +282,11 @@ pub fn tabs_transition(context: TabsContext, event: TabsEvent) -> (TabsContext, 
         } => {
             let from = from_index.unwrap_or(context.focus_index) as i64;
 
-            reorder(context, from, from + direction.signum() as i64)
+            reorder(
+                context,
+                from,
+                from.saturating_add(i64::from(direction.signum())),
+            )
         }
 
         TabsEvent::Reorder {
@@ -308,6 +317,38 @@ mod tests {
             activation_mode: ActivationMode::Automatic,
             reorderable: true,
         }
+    }
+
+    #[test]
+    fn huge_stale_indices_are_safe() {
+        let (_, effects) = tabs_transition(
+            context(vec![item("a", None), item("b", None)]),
+            TabsEvent::FocusMove {
+                direction: FocusDirection::Next,
+                from_index: Some(i64::MAX as usize),
+            },
+        );
+        assert!(!effects.is_empty());
+
+        for direction in [-1, 1] {
+            let (_, effects) = tabs_transition(
+                context(vec![item("a", None)]),
+                TabsEvent::ReorderStep {
+                    direction,
+                    from_index: Some(i64::MAX as usize),
+                },
+            );
+            assert!(effects.is_empty());
+        }
+
+        let (_, effects) = tabs_transition(
+            context(Vec::new()),
+            TabsEvent::FocusMove {
+                direction: FocusDirection::Prev,
+                from_index: Some(3),
+            },
+        );
+        assert!(effects.is_empty());
     }
 
     #[test]

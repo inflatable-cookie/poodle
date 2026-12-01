@@ -206,14 +206,16 @@ impl AgentTranscriptSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use poodle_headless::agent_transcript::{TranscriptActivity, TranscriptMessage};
+    use poodle_headless::agent_transcript::{
+        TranscriptActivity, TranscriptMessage, TranscriptRole,
+    };
 
     fn message(id: &str) -> TranscriptItem {
-        TranscriptItem::Message(TranscriptMessage {
-            id: id.to_string(),
-            markdown: "text".to_string(),
-            ..Default::default()
-        })
+        TranscriptItem::Message(TranscriptMessage::new(
+            id,
+            TranscriptRole::Assistant,
+            "text",
+        ))
     }
 
     #[test]

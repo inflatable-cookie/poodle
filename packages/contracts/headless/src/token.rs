@@ -4,22 +4,19 @@
 //! merge-with-dedupe, separator splitting, and the empty-draft Backspace guard.
 //! Token resolution/rejection callbacks stay adapter-side (app-defined hooks).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 /// Merge committed tokens, keeping first-occurrence order. With `dedupe` set,
-/// later duplicates are ignored; otherwise repeats are allowed.
+/// every later duplicate is dropped, including one already in `current`;
+/// otherwise repeats are allowed.
 pub fn merge_tokens(current: &[String], next: &[String], dedupe: bool) -> Vec<String> {
-    let mut merged: Vec<String> = current.to_vec();
-    if dedupe {
-        for token in next {
-            if !merged.contains(token) {
-                merged.push(token.clone());
-            }
-        }
-    } else {
-        merged.extend(next.iter().cloned());
-    }
-    merged
+    let mut seen = HashSet::new();
+    current
+        .iter()
+        .chain(next)
+        .filter(|token| !dedupe || seen.insert(token.as_str()))
+        .cloned()
+        .collect()
 }
 
 /// The characters a caller's separator strings contribute. Each non-empty

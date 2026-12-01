@@ -23,26 +23,38 @@ fn extension_token(file_name: &str) -> String {
     }
 }
 
-/// Whether `accept` admits the given file. Mirrors `isAcceptedFileType`:
+/// The trimmed tokens of an `accept` list.
+pub(crate) fn accept_tokens(accept: &str) -> impl Iterator<Item = &str> {
+    accept.split(',').map(str::trim)
+}
+
+/// One non-extension `accept` token against a declared media type: `*`,
+/// a `type/*` wildcard (the slash is part of the prefix), or an exact type.
+pub(crate) fn media_type_accepted(token: &str, media_type: &str) -> bool {
+    if token == "*" {
+        return true;
+    }
+    match token.strip_suffix('*') {
+        Some(prefix) if prefix.ends_with('/') => media_type.starts_with(prefix),
+        _ => token == media_type,
+    }
+}
+
+/// Whether `accept` admits the given file. Mirrors `fileTypeAccepted`:
 /// `.ext` tokens match the extension, `type/*` wildcards and exact MIME types
 /// need a MIME read (the GPUI path cannot supply one and fails those rules
-/// honestly rather than guessing), and `*` admits everything.
+/// honestly rather than guessing), and `*` admits everything. `None` is no
+/// rule at all; a blank rule names nothing and admits no declared type.
 pub fn file_accepts(accept: Option<&str>, file_name: &str, mime_type: Option<&str>) -> bool {
     let Some(accept) = accept else {
         return true;
     };
-    let accept = accept.trim();
-    if accept.is_empty() || accept == "*" {
-        return true;
-    }
     let ext = extension_token(file_name);
-    accept.split(',').map(str::trim).any(|accepted| {
-        if let Some(stripped) = accepted.strip_prefix('.') {
-            !stripped.is_empty() && ext == accepted.to_ascii_lowercase()
-        } else if let Some(prefix) = accepted.strip_suffix("/*") {
-            mime_type.is_some_and(|mime| mime.starts_with(prefix))
+    accept_tokens(accept).any(|token| {
+        if token.starts_with('.') {
+            ext == token.to_ascii_lowercase()
         } else {
-            mime_type == Some(accepted)
+            token == "*" || mime_type.is_some_and(|mime| media_type_accepted(token, mime))
         }
     })
 }
@@ -165,8 +177,20 @@ mod tests {
     #[test]
     fn wildcard_and_absent_accept_admit_everything() {
         assert!(file_accepts(Some("*"), "anything.bin", None));
+        assert!(file_accepts(Some(" .lic, * "), "anything.bin", None));
         assert!(file_accepts(None, "anything.bin", None));
-        assert!(file_accepts(Some("  "), "anything.bin", None));
+    }
+
+    #[test]
+    fn blank_accept_admits_no_declared_type() {
+        assert!(!file_accepts(Some(""), "a.wav", Some("audio/wav")));
+        assert!(!file_accepts(Some("  "), "anything.bin", None));
+    }
+
+    #[test]
+    fn type_wildcards_keep_the_slash() {
+        assert!(file_accepts(Some("text/*"), "a.txt", Some("text/plain")));
+        assert!(!file_accepts(Some("text/*"), "a.txt", Some("textual/x")));
     }
 
     #[test]

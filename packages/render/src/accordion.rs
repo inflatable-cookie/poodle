@@ -70,13 +70,6 @@ pub fn accordion_panel_focus_id(instance_id: &str, item_value: &str) -> String {
     scoped(instance_id, "panel", item_value)
 }
 
-fn to_toggle_value(value: &AccordionSelectionValue) -> ToggleGroupValue {
-    match value {
-        AccordionSelectionValue::Single(value) => ToggleGroupValue::Single(value.clone()),
-        AccordionSelectionValue::Multiple(values) => ToggleGroupValue::Multiple(values.clone()),
-    }
-}
-
 fn to_accordion_value(value: ToggleGroupValue) -> AccordionSelectionValue {
     match value {
         ToggleGroupValue::Single(value) => AccordionSelectionValue::Single(value),
@@ -85,16 +78,12 @@ fn to_accordion_value(value: ToggleGroupValue) -> AccordionSelectionValue {
 }
 
 fn headless_context(spec: &AccordionSpec) -> ToggleGroupContext {
-    let selection_mode = match spec.selection_mode {
-        AccordionSelectionMode::Single => SelectionMode::Single,
-        AccordionSelectionMode::Multiple => SelectionMode::Multiple,
-    };
-    let value = match spec.current_value() {
-        Some(value) => to_toggle_value(value),
-        None => match selection_mode {
-            SelectionMode::Single => ToggleGroupValue::Single(None),
-            SelectionMode::Multiple => ToggleGroupValue::Multiple(vec![]),
-        },
+    // The headless value carries the mode, so the spec's mode picks the shape
+    // and the stored value fills it.
+    let mut open = spec.expanded_values().into_iter().map(str::to_owned);
+    let value = match spec.selection_mode {
+        AccordionSelectionMode::Single => ToggleGroupValue::Single(open.next()),
+        AccordionSelectionMode::Multiple => ToggleGroupValue::Multiple(open.collect()),
     };
     ToggleGroupContext {
         value,
@@ -106,7 +95,6 @@ fn headless_context(spec: &AccordionSpec) -> ToggleGroupContext {
                 disabled: item.is_disabled,
             })
             .collect(),
-        selection_mode,
         allow_deactivation: spec.is_collapsible,
         disabled: false,
     }
@@ -163,7 +151,7 @@ pub fn accordion_with_content(
     let density = ctx.resolve_density(spec.density);
     let root_gap = ctx.theme().resolve_space(spec.root_gap_token());
     let context = headless_context(spec);
-    let is_multiple = context.selection_mode == SelectionMode::Multiple;
+    let is_multiple = context.selection_mode() == SelectionMode::Multiple;
     let instance_scope = handlers.instance_id.as_str();
     let focus_ring = FocusRing {
         color: ctx.theme().resolve_color(spec.focus_ring_color_token()),

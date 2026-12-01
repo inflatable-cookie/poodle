@@ -40,24 +40,28 @@ impl ToolCallStatus {
             ToolCallStatus::Error => "error",
         }
     }
-
-    pub fn from_str(value: &str) -> Self {
-        match value {
-            "running" => ToolCallStatus::Running,
-            "error" => ToolCallStatus::Error,
-            _ => ToolCallStatus::Success,
-        }
-    }
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TranscriptMessage {
     pub id: String,
-    pub role: Option<TranscriptRole>,
+    pub role: TranscriptRole,
     /// Raw markdown. Parsed by the renderer, never pre-rendered by the host.
     pub markdown: String,
     /// True while tokens are still arriving; drives the caret.
     pub is_streaming: bool,
+}
+
+impl TranscriptMessage {
+    /// A complete (not streaming) message.
+    pub fn new(id: impl Into<String>, role: TranscriptRole, markdown: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            role,
+            markdown: markdown.into(),
+            is_streaming: false,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -112,11 +116,11 @@ pub struct TranscriptChangedFiles {
 /// is the composer's editor. This is what it leaves in the conversation once
 /// answered — read-only by construction, so there is never a second input on
 /// screen.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TranscriptAnsweredQuestion {
     pub id: String,
     pub question: crate::agent_question::AgentQuestionItem,
-    pub answer: Option<crate::agent_question::AgentQuestionAnswer>,
+    pub answer: crate::agent_question::AgentQuestionAnswer,
 }
 
 /// The record a decided plan leaves behind.
@@ -125,12 +129,12 @@ pub struct TranscriptAnsweredQuestion {
 /// requires the operator's attention. This is what it leaves in the
 /// conversation once decided — read-only by construction, so there is never a
 /// second decision surface on screen.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TranscriptDecidedPlan {
     pub id: String,
     /// Raw markdown of the plan that was decided.
     pub plan: String,
-    pub status: crate::agent_plan::AgentPlanStatus,
+    pub status: crate::agent_plan::AgentPlanSettledStatus,
     /// When the decision was made, formatted by the host.
     pub decided_at: Option<String>,
 }
@@ -349,8 +353,12 @@ pub struct ChangedFilesTotals {
 pub fn changed_files_totals(files: &[ChangedFile]) -> ChangedFilesTotals {
     ChangedFilesTotals {
         file_count: files.len(),
-        additions: files.iter().map(|f| f.additions).sum(),
-        deletions: files.iter().map(|f| f.deletions).sum(),
+        additions: files
+            .iter()
+            .fold(0, |total, f| total.saturating_add(f.additions)),
+        deletions: files
+            .iter()
+            .fold(0, |total, f| total.saturating_add(f.deletions)),
     }
 }
 
@@ -419,7 +427,7 @@ pub fn transcript_window(
         offset_y -= height_at(start_index);
     }
 
-    end_index = (end_index + overscan).min(count);
+    end_index = end_index.saturating_add(overscan).min(count);
 
     TranscriptWindow {
         start_index,
@@ -498,8 +506,8 @@ pub fn build_changed_file_tree(files: &[ChangedFile]) -> Vec<ChangedFileNode> {
             }
         };
 
-        nodes[index].additions += file.additions;
-        nodes[index].deletions += file.deletions;
+        nodes[index].additions = nodes[index].additions.saturating_add(file.additions);
+        nodes[index].deletions = nodes[index].deletions.saturating_add(file.deletions);
         insert(&mut nodes[index].children, rest, &path, file);
     }
 

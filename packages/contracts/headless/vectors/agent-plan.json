@@ -59,6 +59,18 @@
   ],
   "summary": [
     {
+      "name": "astral characters count once, so this fits",
+      "plan": "😀😀😀😀",
+      "maxLength": 4,
+      "summary": "😀😀😀😀"
+    },
+    {
+      "name": "truncation never splits an astral character",
+      "plan": "ab😀😀😀",
+      "maxLength": 4,
+      "summary": "ab😀…"
+    },
+    {
       "name": "a short plan is unchanged",
       "plan": "Ship it.",
       "maxLength": 160,

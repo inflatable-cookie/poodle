@@ -92,8 +92,11 @@ import {
   type NumberInputContext,
   type NumberInputEvent,
 } from "../src/number-input.ts";
-import { formatFileSize } from "../src/file-upload.ts";
-import { trimRatingFraction } from "../src/rating.ts";
+import { fileTypeAccepted, formatFileSize } from "../src/file-upload.ts";
+import { clampRatingDisplayValue, trimRatingFraction } from "../src/rating.ts";
+import { mergeTokens } from "../src/token.ts";
+import { isCrossWindowDragReceipt } from "../src/cross-window-drag.ts";
+import { isPresentableFileName, validateInboundFiles } from "../src/external-file-drag.ts";
 import { defaultVisibleValueText } from "../src/slider.ts";
 
 interface DisplayCase {
@@ -115,6 +118,25 @@ interface DomainVectors {
   sliderDisplay: (DisplayCase & { min: number; step: number })[];
   ratingDisplay: DisplayCase[];
   fileSize: FileSizeCase[];
+  ratingClamp: { name: string; value: number; max: number; expect: number }[];
+  tokenMerge: { name: string; current: string[]; next: string[]; dedupe: boolean; expect: string[] }[];
+  fileAccept: AcceptCase[];
+  inboundAccept: (Omit<AcceptCase, "file"> & { file: string | null })[];
+  utf16Caps: {
+    name: string;
+    field: "fileName" | "receiptId" | "mediaType" | "token";
+    unit: string;
+    repeat: number;
+    expect: boolean;
+  }[];
+}
+
+interface AcceptCase {
+  name: string;
+  accept: string;
+  file: string;
+  mediaType: string;
+  expect: boolean;
 }
 
 interface FileSizeCase {
@@ -774,6 +796,79 @@ describe("domain conformance: fileSize", () => {
   for (const case_ of vectors.fileSize) {
     test(case_.name, () => {
       expect(formatFileSize(case_.bytes)).toBe(case_.expect);
+    });
+  }
+});
+
+describe("domain conformance: ratingClamp", () => {
+  for (const { name, value, max, expect: expected } of vectors.ratingClamp) {
+    test(name, () => {
+      expect(clampRatingDisplayValue(value, max)).toBe(expected);
+    });
+  }
+});
+
+describe("domain conformance: tokenMerge", () => {
+  for (const { name, current, next, dedupe, expect: expected } of vectors.tokenMerge) {
+    test(name, () => {
+      expect(mergeTokens(current, next, dedupe)).toEqual(expected);
+    });
+  }
+});
+
+describe("domain conformance: fileAccept", () => {
+  for (const { name, accept, file, mediaType, expect: expected } of vectors.fileAccept) {
+    test(name, () => {
+      expect(fileTypeAccepted(accept, file, mediaType)).toBe(expected);
+    });
+  }
+});
+
+function inboundAccepted(file: {
+  receiptId?: string;
+  name: string | null;
+  mediaType: string;
+  accept?: string;
+}): boolean {
+  return validateInboundFiles(
+    {
+      protocolVersion: 1,
+      batchId: "batch",
+      transport: "host",
+      files: [
+        {
+          receiptId: file.receiptId ?? "receipt",
+          name: file.name,
+          mediaType: file.mediaType,
+          size: null,
+        },
+      ],
+    },
+    { accept: file.accept },
+    { files: true, multipleFiles: false, transport: "host", customDataTypes: [] },
+  ).accepted;
+}
+
+describe("domain conformance: inboundAccept", () => {
+  for (const { name, accept, file, mediaType, expect: expected } of vectors.inboundAccept) {
+    test(name, () => {
+      expect(inboundAccepted({ accept, name: file, mediaType })).toBe(expected);
+    });
+  }
+});
+
+describe("domain conformance: utf16Caps", () => {
+  for (const { name, field, unit, repeat, expect: expected } of vectors.utf16Caps) {
+    test(name, () => {
+      const value = unit.repeat(repeat);
+      const accepted = {
+        fileName: () => isPresentableFileName(value),
+        receiptId: () => inboundAccepted({ receiptId: value, name: null, mediaType: "" }),
+        mediaType: () => inboundAccepted({ name: null, mediaType: value }),
+        token: () => isCrossWindowDragReceipt({ protocolVersion: 1, token: value }),
+      }[field]();
+
+      expect(accepted).toBe(expected);
     });
   }
 });

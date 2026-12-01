@@ -18,8 +18,17 @@ pub fn round_rating_to_step(value: f64, step: f64) -> f64 {
 }
 
 /// Incoming display values clamp but do not quantize. `None` stays empty.
+///
+/// A negative `max` floors at zero. A NaN value or `max` yields NaN, as the
+/// TypeScript `Math.min`/`Math.max` pair does.
 pub fn clamp_rating_display_value(value: Option<f64>, max: f64) -> Option<f64> {
-    value.map(|raw| round4(raw.clamp(0.0, max)))
+    value.map(|raw| {
+        if raw.is_nan() || max.is_nan() {
+            return f64::NAN;
+        }
+        // Not `clamp`, which panics on a negative or NaN `max`.
+        round4(raw.min(max).max(0.0))
+    })
 }
 
 /// User-produced values clamp then snap to the effective step.
@@ -117,6 +126,16 @@ mod tests {
             clamp_rating_display_value(Some(2.123456), 5.0),
             Some(2.1235)
         );
+    }
+
+    #[test]
+    fn display_clamp_survives_invalid_bounds() {
+        assert_eq!(clamp_rating_display_value(Some(3.0), -1.0), Some(0.0));
+        let nan = |value: f64, max: f64| {
+            clamp_rating_display_value(Some(value), max).is_some_and(f64::is_nan)
+        };
+        assert!(nan(3.0, f64::NAN));
+        assert!(nan(f64::NAN, 5.0));
     }
 
     #[test]

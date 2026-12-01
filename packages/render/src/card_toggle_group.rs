@@ -21,8 +21,8 @@ use std::sync::Arc;
 
 use poodle_headless::single_select::SelectOption;
 use poodle_headless::toggle_group::{
-    toggle_group_transition, SelectionMode, ToggleGroupContext, ToggleGroupEffect,
-    ToggleGroupEvent, ToggleGroupValue,
+    toggle_group_transition, ToggleGroupContext, ToggleGroupEffect, ToggleGroupEvent,
+    ToggleGroupValue,
 };
 use poodle_node::{
     CrossAxisAlignment, CursorHint, FocusRing, LayoutDirection, MainAxisAlignment, Node, NodeKey,
@@ -106,7 +106,6 @@ fn toggle_context(spec: &CardToggleGroupSpec) -> ToggleGroupContext {
                 disabled: option.disabled,
             })
             .collect(),
-        selection_mode: SelectionMode::Single,
         allow_deactivation: spec.allow_deactivation,
         disabled: spec.disabled,
     }

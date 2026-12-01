@@ -8,7 +8,7 @@ use gpui::*;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_headless::agent_transcript::{
     ChangedFile, ToolCallStatus, TranscriptActivity, TranscriptChangedFiles, TranscriptItem,
-    TranscriptMessage, TranscriptToolCall,
+    TranscriptMessage, TranscriptRole, TranscriptToolCall,
 };
 use poodle_specs::{AgentTranscriptSpec, EyebrowSpec};
 
@@ -23,19 +23,17 @@ fn call(id: &str, detail: &str, status: ToolCallStatus) -> TranscriptItem {
 }
 
 fn message(id: &str, markdown: &str) -> TranscriptItem {
-    TranscriptItem::Message(TranscriptMessage {
-        id: id.to_string(),
-        markdown: markdown.to_string(),
-        ..Default::default()
-    })
+    TranscriptItem::Message(TranscriptMessage::new(
+        id,
+        TranscriptRole::Assistant,
+        markdown,
+    ))
 }
 
 fn streaming_message(id: &str, markdown: &str) -> TranscriptItem {
     TranscriptItem::Message(TranscriptMessage {
-        id: id.to_string(),
-        markdown: markdown.to_string(),
         is_streaming: true,
-        ..Default::default()
+        ..TranscriptMessage::new(id, TranscriptRole::Assistant, markdown)
     })
 }
 

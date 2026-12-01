@@ -97,9 +97,15 @@ export function planRecordSummary(plan: string, maxLength = 160): string {
   }
 
   const flat = plan.replaceAll(/\s+/g, " ").trim();
-  if (flat.length <= maxLength) {
+  // Count code points, as the Rust mirror does: an astral character is one
+  // and is never cut in half.
+  const characters = Array.from(flat);
+  if (characters.length <= maxLength) {
     return flat;
   }
 
-  return `${flat.slice(0, maxLength - 1).trimEnd()}…`;
+  return `${characters
+    .slice(0, maxLength - 1)
+    .join("")
+    .trimEnd()}…`;
 }

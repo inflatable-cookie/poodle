@@ -8883,13 +8883,13 @@ fn agent_transcript_detaches_jumps_and_resumes_following_on_a_real_viewport() {
     };
 
     fn message(index: usize) -> TranscriptItem {
-        TranscriptItem::Message(TranscriptMessage {
-            id: format!("message-{index}"),
-            markdown: format!(
+        TranscriptItem::Message(TranscriptMessage::new(
+            format!("message-{index}"),
+            poodle_headless::agent_transcript::TranscriptRole::Assistant,
+            format!(
                 "Transcript block {index} has enough mixed-height copy to overflow the viewport."
             ),
-            ..Default::default()
-        })
+        ))
     }
 
     run_headless(|cx| {
@@ -10858,12 +10858,7 @@ fn agent_transcript_records_rebuild_through_production_mounted_input() {
     use poodle_specs::{ControlDensity, ControlSize};
 
     fn message(id: &str, role: TranscriptRole, markdown: impl Into<String>) -> TranscriptItem {
-        TranscriptItem::Message(TranscriptMessage {
-            id: id.to_owned(),
-            role: Some(role),
-            markdown: markdown.into(),
-            ..Default::default()
-        })
+        TranscriptItem::Message(TranscriptMessage::new(id, role, markdown))
     }
 
     fn call(id: &str, status: ToolCallStatus) -> TranscriptItem {
@@ -10898,12 +10893,12 @@ fn agent_transcript_records_rebuild_through_production_mounted_input() {
                 ],
                 allow_multiple: false,
             },
-            answer: Some(AgentQuestionAnswer {
+            answer: AgentQuestionAnswer {
                 question_id: "question".to_owned(),
                 outcome: AgentQuestionOutcome::Selected,
                 values: vec!["yes".to_owned()],
                 text: String::new(),
-            }),
+            },
         })
     }
 
@@ -10911,7 +10906,7 @@ fn agent_transcript_records_rebuild_through_production_mounted_input() {
         TranscriptItem::DecidedPlan(TranscriptDecidedPlan {
             id: "record-plan".to_owned(),
             plan: "## Preparation\n\nMount the production adapter.".to_owned(),
-            status: AgentPlanStatus::Accepted,
+            status: poodle_headless::agent_plan::AgentPlanSettledStatus::Accepted,
             decided_at: Some("16:35".to_owned()),
         })
     }

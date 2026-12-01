@@ -4,6 +4,8 @@
 //! Generic over the host's node type via [`TreeNodeLike`] so `poodle-specs`
 //! and runtime hosts can delegate without converting their trees.
 
+use std::collections::HashSet;
+
 pub trait TreeNodeLike: Sized {
     fn value(&self) -> &str;
     fn children(&self) -> &[Self];
@@ -32,14 +34,14 @@ pub fn flatten_visible_tree_rows<N: TreeNodeLike>(
 ) -> Vec<TreeRow> {
     fn walk<N: TreeNodeLike>(
         nodes: &[N],
-        expanded: &[String],
+        expanded: &HashSet<&str>,
         depth: usize,
         parent: Option<&str>,
         out: &mut Vec<TreeRow>,
     ) {
         for node in nodes {
             let branch = is_tree_branch(node);
-            let is_expanded = expanded.iter().any(|value| value == node.value());
+            let is_expanded = expanded.contains(node.value());
 
             out.push(TreeRow {
                 value: node.value().to_string(),
@@ -63,7 +65,7 @@ pub fn flatten_visible_tree_rows<N: TreeNodeLike>(
     }
 
     let mut out = Vec::new();
-    walk(nodes, expanded, 0, None, &mut out);
+    walk(nodes, &str_set(expanded), 0, None, &mut out);
     out
 }
 
@@ -84,15 +86,19 @@ pub fn find_tree_node<'a, N: TreeNodeLike>(nodes: &'a [N], value: &str) -> Optio
 // ── Tri-state checkbox cascade ──
 
 /// Checkable atoms under a node: itself when childless, else every leaf descendant.
-pub fn tree_checkable_under<N: TreeNodeLike>(node: &N) -> Vec<String> {
-    if node.children().is_empty() {
-        return vec![node.value().to_string()];
+pub fn tree_checkable_under<N: TreeNodeLike>(node: &N) -> Vec<&str> {
+    fn walk<'a, N: TreeNodeLike>(node: &'a N, out: &mut Vec<&'a str>) {
+        if node.children().is_empty() {
+            out.push(node.value());
+        }
+        for child in node.children() {
+            walk(child, out);
+        }
     }
 
-    node.children()
-        .iter()
-        .flat_map(tree_checkable_under)
-        .collect()
+    let mut out = Vec::new();
+    walk(node, &mut out);
+    out
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,11 +108,16 @@ pub enum TreeCheckState {
     Mixed,
 }
 
+fn str_set(values: &[String]) -> HashSet<&str> {
+    values.iter().map(String::as_str).collect()
+}
+
 pub fn tree_check_state<N: TreeNodeLike>(node: &N, checked_values: &[String]) -> TreeCheckState {
+    let checked_set = str_set(checked_values);
     let leaves = tree_checkable_under(node);
     let checked = leaves
         .iter()
-        .filter(|value| checked_values.contains(value))
+        .filter(|leaf| checked_set.contains(**leaf))
         .count();
 
     if checked == 0 {
@@ -119,26 +130,27 @@ pub fn tree_check_state<N: TreeNodeLike>(node: &N, checked_values: &[String]) ->
 }
 
 /// Cascade toggle: all-on clears the subtree, otherwise checks it fully.
+/// Checking also drops repeats, as the TypeScript `Set` union does.
 pub fn tree_toggle_check<N: TreeNodeLike>(node: &N, checked_values: &[String]) -> Vec<String> {
     let leaves = tree_checkable_under(node);
-    let all_on = leaves.iter().all(|value| checked_values.contains(value));
+    let checked_set = str_set(checked_values);
 
-    if all_on {
+    if leaves.iter().all(|leaf| checked_set.contains(leaf)) {
+        let cleared: HashSet<&str> = leaves.into_iter().collect();
         checked_values
             .iter()
-            .filter(|value| !leaves.contains(value))
+            .filter(|value| !cleared.contains(value.as_str()))
             .cloned()
             .collect()
     } else {
-        let mut next = checked_values.to_vec();
-
-        for leaf in leaves {
-            if !next.contains(&leaf) {
-                next.push(leaf);
-            }
-        }
-
-        next
+        let mut seen = HashSet::new();
+        checked_values
+            .iter()
+            .map(String::as_str)
+            .chain(leaves)
+            .filter(|value| seen.insert(*value))
+            .map(str::to_owned)
+            .collect()
     }
 }
 

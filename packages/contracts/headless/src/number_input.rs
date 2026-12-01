@@ -74,13 +74,30 @@ pub enum NumberDraftKind {
     Complete,
 }
 
+/// An exact decimal, value = ± digits / 10^scale. Only
+/// [`parse_number_decimal`] and the arithmetic here build one, so the
+/// digit-slicing code can rely on the coefficient being ASCII digits.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NumberDecimal {
-    pub negative: bool,
+    negative: bool,
+    digits: String,
+    scale: u32,
+}
+
+impl NumberDecimal {
+    pub fn is_negative(&self) -> bool {
+        self.negative
+    }
+
     /// Absolute digit coefficient (base 10), no leading zeros except `"0"`.
-    /// value = ± digits / 10^scale.
-    pub digits: String,
-    pub scale: u32,
+    pub fn digits(&self) -> &str {
+        &self.digits
+    }
+
+    /// Number of fractional digits.
+    pub fn scale(&self) -> u32 {
+        self.scale
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -443,7 +443,8 @@ interface ImageCompressionOptions {
 - Drag events (`dragenter`, `dragover`, `dragleave`, `drop`) on the dropzone
   toggle `isDragActive` state
 - File validation checks: size against `maxSize`, type against `accept` (supports
-  extensions like `.jpg`, MIME wildcards like `image/*`, and exact MIME types)
+  extensions like `.jpg`, MIME wildcards like `image/*`, exact MIME types, and
+  `*` anywhere in the list to admit every file)
 - Image preview URLs are created via `URL.createObjectURL()` for `image/*` files
   and revoked on remove or component destroy
 - `updateProgress(id, progress)` sets `item.progress` and changes status to
