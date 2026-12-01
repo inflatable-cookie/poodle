@@ -1,10 +1,11 @@
 {
   "schema": "poodle.g18-expected-test-execution.v2",
   "command": "effigy regressions:native",
-  "run_id": "aaaaaaaaabceajjsdjcgkfcram",
   "source_commit": "aae72bafa6f81ac7b2926ec242f738147d7212cd",
   "lockfile": "packages/gpui/preview/Cargo.lock",
   "lockfile_sha256": "f0c5e3843b2a9d8e7844504dfb72ea745c91114a3d2f09f55eb63b84fdf76612",
+  "run_id": "aaaaaaaaabceajjsdjcgkfcram",
+  "selector_outcome": "passed",
   "results": {
     "a_mounted_button_carries_its_controls_target": {
       "outcome": "passed",
@@ -556,7 +557,11 @@
     },
     "agent_transcript_detaches_jumps_and_resumes_following_on_a_real_viewport": {
       "outcome": "passed",
-      "body_sha256": "24e2e0f57dcd19da324cc83bb3e17463bee4d056bd167d9b2d362a93eb488b93"
+      "body_sha256": "a8981e4d90b8e72242efb75c45576c630219a5da8becc861b3714193511ff49a",
+      "run_id": "poodle-269-named-4ad02aee5",
+      "command": "effigy regressions:native agent_transcript_detaches_jumps_and_resumes_following_on_a_real_viewport -- --exact",
+      "source_commit": "4ad02aee57196da71d63c67a6649f892a1917c69",
+      "lockfile_sha256": "f0c5e3843b2a9d8e7844504dfb72ea745c91114a3d2f09f55eb63b84fdf76612"
     },
     "first_mounted_parity_spinner": {
       "outcome": "passed",
@@ -768,6 +773,5 @@
     }
   },
   "body_hash_baseline_commit": "539057155aa20e720e9e4d60fe97a8afa58f69b6",
-  "selector_outcome": "passed",
   "selector_summary": "effigy regressions:native passed (391 passed, 0 failed)"
 }
