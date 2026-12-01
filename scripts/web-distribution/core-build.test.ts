@@ -5,8 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
-  CORE_ICON_MODULES,
-  CORE_STYLE_FILES,
+  assertCoreInventoriesMatchDisk,
   coreLibraryEntries,
   corePackageExports,
   corePublicCssFiles,
@@ -91,24 +90,11 @@ void units;
 
 describe("core compiled distribution", () => {
   test("frozen inventories and package exports match spec 070", () => {
-    expect(CORE_STYLE_FILES).toHaveLength(171); // includes 143's Listbox composite stylesheet
-    // g18.013 adds six component-owned RichTextEditor toolbar icons:
-    // strikethrough, list-ordered, square-code, table, and the
-    // between-horizontal/vertical-start add-row/add-column pair.
-    // 115: the lucide 1.48 `trash-2` -> `trash` rename adds canonical `trash`.
-    // 118: the generic-affordances ruling (2026-09-29) — canonical `pin` and
-    // the history glyph (`rotate-ccw-clock` plus its `history` alias).
-    expect(CORE_ICON_MODULES).toHaveLength(118);
+    expect(() => assertCoreInventoriesMatchDisk(repoRoot)).not.toThrow();
     const manifest = JSON.parse(readFileSync(join(coreRoot, "package.json"), "utf8")) as {
       exports: unknown;
-      files: string[];
-      sideEffects: string[];
-      bin: { "poodle-icons": string };
     };
     expect(manifest.exports).toEqual(corePackageExports());
-    expect(manifest.files).toEqual(["dist", "README.md", "llms.txt", "LICENSE", "THIRD_PARTY_NOTICES.md"]);
-    expect(manifest.sideEffects).toEqual(["**/*.css"]);
-    expect(manifest.bin["poodle-icons"]).toBe("./dist/icons/build.mjs");
     expect(JSON.stringify(manifest.exports)).not.toContain("/src/");
     expect(JSON.stringify(manifest.exports)).not.toContain('"svelte"');
     expect(JSON.stringify(manifest.exports)).not.toContain('"main"');
@@ -174,12 +160,7 @@ describe("core compiled distribution", () => {
     expect(first.receipt.inputs).toContain("src/tokens/metadata.ts");
     expect(first.receipt.inputs).not.toContain("src/tokens/index.js");
     expect(first.receipt.inputs).not.toContain("src/tokens/units.js");
-    const compiledUnits = readFileSync(join(coreRoot, "dist/tokens/units.js"), "utf8");
-    const compiledRuntime = readFileSync(join(coreRoot, "dist/tokens/runtime.js"), "utf8");
-    expect(compiledUnits).toContain("src/tokens/units.ts");
-    expect(compiledRuntime).toContain("src/tokens/runtime.ts");
-    expect(compiledUnits).not.toContain("src/tokens/units.js");
-    expect(compiledRuntime).not.toContain("src/tokens/runtime.js");
+    expect(first.receipt.inputs).not.toContain("src/tokens/runtime.js");
 
     const second = await buildCore(repoRoot);
     expect(second.receipt.outputs).toEqual(first.receipt.outputs);

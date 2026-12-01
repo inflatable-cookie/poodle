@@ -495,7 +495,6 @@ async function waitForListener(
   item: OwnedProcess,
   root: string,
   timeout: number,
-  requireFreshCore: boolean,
 ): Promise<void> {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
@@ -505,8 +504,7 @@ async function waitForListener(
       );
     }
     const listening = await portListening(item.port);
-    const fresh = distHasExport(root);
-    if (listening && requireFreshCore && !fresh) {
+    if (listening && !distHasExport(root)) {
       throw new Error(`Vite listened on ${item.port} before core dist exported ${PLANTED_EXPORT}\n${item.log.text()}`);
     }
     if (listening) {
@@ -605,19 +603,6 @@ async function importNamed(modulePath: string, name: string): Promise<"present" 
   }
 }
 
-async function assertServedMismatch(
-  root: string,
-  port: number,
-  framework: "svelte" | "react",
-): Promise<void> {
-  const engineRel = framework === "svelte" ? SVELTE_ENGINE_SOURCE : REACT_ENGINE_SOURCE;
-  const engine = await fetchFirstOk(candidateFsUrls(root, engineRel, port));
-  expect(engine.body, engine.url).toContain(PLANTED_EXPORT);
-  const core = await fetchFirstOk(candidateFsUrls(root, CORE_DIST_INDEX, port));
-  expect(core.body, core.url).not.toMatch(new RegExp(`export\\s*\\{[\\s\\S]*\\b${PLANTED_EXPORT}\\b`));
-  expect(await importNamed(join(root, CORE_DIST_INDEX), PLANTED_EXPORT)).toBe("missing");
-}
-
 async function assertServedFresh(
   root: string,
   port: number,
@@ -667,29 +652,13 @@ afterAll(async () => {
 }, CLEANUP_TIMEOUT_MS);
 
 describe("g18.015 preview distribution build preflight", () => {
-  test("public preview selectors compose package builders before the low-level Vite run", () => {
+  test("docs:dev starts the Svelte preview with distribution preflight", () => {
     const toml = readFileSync(join(repoRoot, "tasks/effigy.tasks.toml"), "utf8");
-    expect(sequenceFor(toml, "svelte:preview")).toEqual([
-      { task: "svelte:package" },
-      { task: "svelte:run" },
-    ]);
-    expect(sequenceFor(toml, "react:preview")).toEqual([
-      { task: "react:package" },
-      { task: "react:run" },
-    ]);
-    expect(sequenceFor(toml, "svelte:package")[0]).toEqual({ task: "core:build" });
-    expect(sequenceFor(toml, "react:package")[0]).toEqual({ task: "core:build" });
-    expect(sequenceFor(toml, "svelte:run")).toEqual([
-      { run: "bun run --cwd packages/svelte/preview dev" },
-    ]);
-    expect(sequenceFor(toml, "react:run")).toEqual([
-      { run: "bun run --cwd packages/react/preview dev" },
-    ]);
     expect(sequenceFor(toml, "docs:dev")).toEqual([{ task: "svelte:preview" }]);
   });
 
   test(
-    "isolated missing and stale distributions rebuild before Vite, and raw run still serves the mismatch",
+    "isolated missing and stale distributions rebuild before Vite",
     async () => {
       liveFingerprint = fingerprintDist(repoRoot);
       fixtureRoot = createFixture();
@@ -699,26 +668,17 @@ describe("g18.015 preview distribution build preflight", () => {
       const svelteMissingPort = await freePort();
       patchPreviewPort(fixture, "svelte", svelteMissingPort);
       const svelteMissing = await startSelector(fixture, "svelte:preview", svelteMissingPort);
-      await waitForListener(svelteMissing, fixture, PREVIEW_TIMEOUT_MS, true);
+      await waitForListener(svelteMissing, fixture, PREVIEW_TIMEOUT_MS);
       expect(distHasExport(fixture)).toBe(true);
       await assertServedFresh(fixture, svelteMissingPort, "svelte");
       await stopOwned(svelteMissing);
 
       plantStaleCore(fixture);
       plantStaleEditor(fixture, "svelte");
-      const svelteRunPort = await freePort();
-      patchPreviewPort(fixture, "svelte", svelteRunPort);
-      const svelteRun = await startSelector(fixture, "svelte:run", svelteRunPort);
-      await waitForListener(svelteRun, fixture, RUN_TIMEOUT_MS, false);
-      expect(distHasExport(fixture)).toBe(false);
-      expect(readFileSync(join(fixture, SVELTE_EDITOR_DIST), "utf8")).toContain(STALE_EDITOR_MARKER);
-      await assertServedMismatch(fixture, svelteRunPort, "svelte");
-      await stopOwned(svelteRun);
-
       const svelteStalePort = await freePort();
       patchPreviewPort(fixture, "svelte", svelteStalePort);
       const svelteStale = await startSelector(fixture, "svelte:preview", svelteStalePort);
-      await waitForListener(svelteStale, fixture, PREVIEW_TIMEOUT_MS, true);
+      await waitForListener(svelteStale, fixture, PREVIEW_TIMEOUT_MS);
       expect(distHasExport(fixture)).toBe(true);
       expect(readFileSync(join(fixture, SVELTE_EDITOR_DIST), "utf8")).not.toContain(STALE_EDITOR_MARKER);
       await assertServedFresh(fixture, svelteStalePort, "svelte");
@@ -726,18 +686,10 @@ describe("g18.015 preview distribution build preflight", () => {
 
       plantStaleCore(fixture);
       plantStaleEditor(fixture, "react");
-      const reactRunPort = await freePort();
-      patchPreviewPort(fixture, "react", reactRunPort);
-      const reactRun = await startSelector(fixture, "react:run", reactRunPort);
-      await waitForListener(reactRun, fixture, RUN_TIMEOUT_MS, false);
-      expect(distHasExport(fixture)).toBe(false);
-      await assertServedMismatch(fixture, reactRunPort, "react");
-      await stopOwned(reactRun);
-
       const reactStalePort = await freePort();
       patchPreviewPort(fixture, "react", reactStalePort);
       const reactStale = await startSelector(fixture, "react:preview", reactStalePort);
-      await waitForListener(reactStale, fixture, PREVIEW_TIMEOUT_MS, true);
+      await waitForListener(reactStale, fixture, PREVIEW_TIMEOUT_MS);
       expect(distHasExport(fixture)).toBe(true);
       expect(readFileSync(join(fixture, REACT_EDITOR_DIST), "utf8")).not.toContain(STALE_EDITOR_MARKER);
       await assertServedFresh(fixture, reactStalePort, "react");

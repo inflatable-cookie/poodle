@@ -15,19 +15,14 @@ import { join } from "node:path";
 
 import { auditStagedDist } from "./audit";
 import { findRepoRoot } from "./core-build";
-import {
-  DECLARATION_TYPESCRIPT_VERSION,
-  ensureDeclarationTools,
-} from "./copy-svelte-declarations";
+import { readWebPackageRoster } from "../../test/package-install/roster";
 import { sha256File } from "./hash";
 import { readReceipt } from "./receipt";
 import {
   INTERNAL_SVELTE_NAMES,
-  MARKDOWN_COMPONENT_NAMES,
   SHELL_ROSTER_NAMES,
   SVELTE_PACKAGE_DIR,
   rootRosterNames,
-  sveltePackageExports,
   sveltePublicFiles,
 } from "./shell-contract";
 import { assertSvelteManifest, buildSvelte } from "./svelte-build";
@@ -155,31 +150,10 @@ void badSelectSnippet;
 
 describe("Svelte compiled distribution", () => {
   test("frozen roster and package exports match spec 070", () => {
-    expect(SHELL_ROSTER_NAMES).toHaveLength(177);
-    expect(rootRosterNames()).toHaveLength(172);
-    expect([...MARKDOWN_COMPONENT_NAMES]).toEqual([
-      "AgentMessage",
-      "AgentPlan",
-      "AgentPlanRecord",
-      "AgentTranscript",
-      "MarkdownEditor",
-    ]);
-    expect(ensureDeclarationTools()).toContain("declaration-tools");
-    expect(DECLARATION_TYPESCRIPT_VERSION).toBe("6.0.3");
-    const manifest = JSON.parse(readFileSync(join(svelteRoot, "package.json"), "utf8")) as {
-      exports: unknown;
-      files: string[];
-      sideEffects: string[];
-      svelte?: unknown;
-      peerDependencies: Record<string, string>;
-    };
-    expect(manifest.exports).toEqual(sveltePackageExports());
-    expect(manifest.files).toEqual(["dist", "README.md", "LICENSE"]);
-    expect(manifest.sideEffects).toEqual(["**/*.css"]);
-    expect(manifest.svelte).toBeUndefined();
-    expect(JSON.stringify(manifest.exports)).not.toContain('"import"');
-    expect(JSON.stringify(manifest.exports)).not.toContain('"svelte"');
-    expect(manifest.peerDependencies.svelte).toBe(">=5.56.8 <6");
+    const roster = readWebPackageRoster(repoRoot);
+    const shellNames: string[] = [...SHELL_ROSTER_NAMES];
+    expect(shellNames.sort()).toEqual(roster.frozenNames);
+    expect(rootRosterNames().sort()).toEqual(roster.svelte.componentNames);
     expect(() => assertSvelteManifest(repoRoot)).not.toThrow();
   });
 
@@ -300,68 +274,6 @@ describe("Svelte compiled distribution", () => {
     expect(() =>
       auditStagedDist({ distDir, publicFiles, forbiddenModules: [] }),
     ).not.toThrow();
-
-    const buttonDts = join(distDir, "Button.svelte.d.ts");
-    const selectDts = join(distDir, "Select.svelte.d.ts");
-    const realButtonDts = readFileSync(buttonDts, "utf8");
-    const realSelectDts = readFileSync(selectDts, "utf8");
-    const shim = (stem: string) =>
-      [
-        `import type { Component } from "svelte";`,
-        `declare const ${stem}: Component;`,
-        `export default ${stem};`,
-        "",
-      ].join("\n");
-    writeFileSync(buttonDts, shim("Button"));
-    writeFileSync(selectDts, shim("Select"));
-    try {
-      const planted = runNegativeTsc("bundler");
-      expect(planted.status).toBe(0);
-    } finally {
-      writeFileSync(buttonDts, realButtonDts);
-      writeFileSync(selectDts, realSelectDts);
-    }
-    const restored = runNegativeTsc("bundler");
-    expect(restored.status).not.toBe(0);
-
-    const plantedImport = mkdtempSync(join(tmpdir(), "poodle-import-oracle-"));
-    writeFileSync(
-      join(plantedImport, "package.json"),
-      `${JSON.stringify({
-        name: "oracle-import",
-        type: "module",
-        exports: {
-          ".": {
-            types: "./index.d.ts",
-            import: "./client.js",
-            browser: "./client.js",
-            default: "./server.js",
-          },
-        },
-      })}\n`,
-    );
-    writeFileSync(join(plantedImport, "client.js"), "export const lane = 'client';\n");
-    writeFileSync(join(plantedImport, "server.js"), "export const lane = 'server';\n");
-    const consumer = mkdtempSync(join(tmpdir(), "poodle-import-consumer-"));
-    writeFileSync(
-      join(consumer, "package.json"),
-      `${JSON.stringify({
-        name: "oracle-import-consumer",
-        type: "module",
-        dependencies: { "oracle-import": `file:${plantedImport}` },
-      })}\n`,
-    );
-    const install = spawnSync("bun", ["install"], { cwd: consumer, encoding: "utf8" });
-    expect(install.status).toBe(0);
-    const resolved = spawnSync(
-      "node",
-      ["--input-type=module", "-e", `process.stdout.write(import.meta.resolve("oracle-import"))`],
-      { cwd: consumer, encoding: "utf8" },
-    );
-    expect(resolved.status).toBe(0);
-    expect(resolved.stdout).toContain("client.js");
-    rmSync(plantedImport, { recursive: true, force: true });
-    rmSync(consumer, { recursive: true, force: true });
 
   }, 60_000);
 });

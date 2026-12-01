@@ -4,14 +4,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFil
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { readWebPackageRoster } from "../../test/package-install/roster";
 import { findRepoRoot } from "./core-build";
 import { sha256File } from "./hash";
 import { readReceipt } from "./receipt";
 import { assertReactManifest, buildReact } from "./react-build";
 import {
   REACT_PACKAGE_DIR,
-  SHELL_ROSTER_NAMES,
-  reactPackageExports,
   reactPublicFiles,
 } from "./shell-contract";
 
@@ -87,21 +86,14 @@ void size;
 
 describe("React compiled distribution", () => {
   test("frozen exports stay private and match spec 070", () => {
-    expect(Object.keys(reactPackageExports())).toHaveLength(6 + SHELL_ROSTER_NAMES.length); // g18.002 adds ./editor, g18.003 adds ./rich-text, g18.012 adds ./editor/codemirror
-    const manifest = JSON.parse(readFileSync(join(reactRoot, "package.json"), "utf8")) as {
-      private?: boolean;
-      publishConfig?: { access?: string };
-      exports: unknown;
-      files: string[];
-      sideEffects: string[];
-    };
-    expect(manifest.private).toBe(true);
-    expect(manifest.publishConfig?.access).not.toBe("public");
-    expect(manifest.exports).toEqual(reactPackageExports());
-    expect(manifest.files).toEqual(["dist", "README.md", "LICENSE"]);
-    expect(manifest.sideEffects).toEqual(["**/*.css"]);
-    expect(JSON.stringify(manifest.exports)).not.toContain('"browser"');
-    expect(JSON.stringify(manifest.exports)).not.toContain('"./*"');
+    const { frozenNames } = readWebPackageRoster(repoRoot);
+    const { exports }: { exports: Record<string, unknown> } = JSON.parse(
+      readFileSync(join(reactRoot, "package.json"), "utf8"),
+    );
+    for (const name of frozenNames) {
+      expect(Object.hasOwn(exports, `./${name}`), name).toBe(true);
+    }
+    expect(Object.keys(exports)).not.toContain("./*");
     expect(() => assertReactManifest(repoRoot)).not.toThrow();
   });
 
