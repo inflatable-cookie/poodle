@@ -771,7 +771,6 @@ fn toggle_group_conformance() {
         let context = ToggleGroupContext {
             value: toggle_value_from(&ctx["value"], mode),
             options: options_from(ctx),
-            selection_mode: mode,
             allow_deactivation: b(ctx, "allowDeactivation"),
             disabled: b(ctx, "disabled"),
         };
@@ -1030,16 +1029,26 @@ fn drop_intent(value: &Value) -> DropIntent {
         target_id: s(value, "targetId").to_string(),
         position: s(value, "position").to_string(),
         operation: drag_operation(&value["operation"]),
-        destination: None,
+        destination: value.get("destination").map(|destination| DropDestination {
+            target_id: s(destination, "targetId").to_string(),
+            position: s(destination, "position").to_string(),
+        }),
     }
 }
 
 fn drop_intent_json(intent: &DropIntent) -> Value {
-    json!({
+    let mut value = json!({
         "targetId": intent.target_id,
         "position": intent.position,
         "operation": drag_operation_json(intent.operation),
-    })
+    });
+    if let Some(destination) = &intent.destination {
+        value["destination"] = json!({
+            "targetId": destination.target_id,
+            "position": destination.position,
+        });
+    }
+    value
 }
 
 fn drag_cancel_reason(value: &Value) -> DragCancelReason {

@@ -60,6 +60,26 @@ pub struct DropIntent {
     pub destination: Option<DropDestination>,
 }
 
+impl DropIntent {
+    /// The target and position a commit lands on: `destination`, or the
+    /// hovered target when none is given.
+    fn commit_destination(&self) -> (&str, &DropPosition) {
+        match &self.destination {
+            Some(destination) => (&destination.target_id, &destination.position),
+            None => (&self.target_id, &self.position),
+        }
+    }
+
+    /// Whether both intents describe the same drop, so moving between them is
+    /// not news. Mirrors core `sameIntent`.
+    fn is_same_drop(&self, other: &Self) -> bool {
+        self.target_id == other.target_id
+            && self.position == other.position
+            && self.operation == other.operation
+            && self.commit_destination() == other.commit_destination()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DropEligibility {
     Accepted { intent: DropIntent },
@@ -529,7 +549,10 @@ pub fn drag_session_transition(
         DragSessionEvent::TargetIntent { intent, .. }
             if phase == DragSessionPhase::Dragging
                 && session.allowed_operations.contains(&intent.operation)
-                && session.intent.as_ref() != Some(&intent) =>
+                && !session
+                    .intent
+                    .as_ref()
+                    .is_some_and(|current| current.is_same_drop(&intent)) =>
         {
             let next = DragSession {
                 operation: intent.operation,

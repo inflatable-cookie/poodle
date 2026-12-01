@@ -311,7 +311,7 @@ own tab index.
 | State | Event | Guard | Target | Actions / Effects |
 |-------|-------|-------|--------|-------------------|
 | `idle` | `SELECT` | item exists | `idle` | set `value`, sync `focusIndex` to selection, `onValueChange(value)`; effect `syncHistory` |
-| `idle` | `FOCUS_MOVE` | — | `idle` | move `focusIndex` to next enabled item, wrapping and skipping disabled; effect `focusTab`; when `activationMode="automatic"`, also commit selection as `SELECT` |
+| `idle` | `FOCUS_MOVE` | — | `idle` | move `focusIndex` to next enabled item, wrapping and skipping disabled (nothing happens when no item is enabled); effect `focusTab`; when `activationMode="automatic"`, also commit selection as `SELECT` |
 | `idle` | `ACTIVATE` | `activationMode="manual"` | `idle` | commit selection as `SELECT` |
 | `idle` | `CLOSE` | item `closable` | `idle` | `onClose(value)` only — parent owns item removal |
 | `idle` | `REORDER_STEP` | `reorderable`, source unpinned, target in the same unpinned partition | `idle` | reorder items, keep focus on moved tab (effect `focusTab`), `onReorder(order)` |

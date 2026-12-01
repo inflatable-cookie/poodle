@@ -89,6 +89,30 @@
     },
     {
       "op": "parse",
+      "iso": "2024-+1-+5",
+      "expect": null
+    },
+    {
+      "op": "parse",
+      "iso": "+024-01-05",
+      "expect": null
+    },
+    {
+      "op": "withinRange",
+      "iso": "2026-03-15",
+      "start": "2026-03-20",
+      "end": "2026-03-10",
+      "expect": true
+    },
+    {
+      "op": "withinRange",
+      "iso": "2026-03-25",
+      "start": "2026-03-20",
+      "end": "2026-03-10",
+      "expect": false
+    },
+    {
+      "op": "parse",
       "iso": "2026-7-1",
       "expect": null
     },
@@ -1501,6 +1525,12 @@
     }
   ],
   "tree": [
+    {
+      "op": "toggleCheck",
+      "value": "src/lib",
+      "checked": ["docs", "docs"],
+      "expect": ["docs", "src/lib/c.ts"]
+    },
     {
       "op": "flatten",
       "expanded": [],
@@ -4789,5 +4819,40 @@
     { "name": "whole megabytes trim .0", "bytes": 5242880, "expect": "5 MB" },
     { "name": "exact gigabyte trims .0", "bytes": 1073741824, "expect": "1 GB" },
     { "name": "halfway tie rounds up (1.25 GB)", "bytes": 1342177280, "expect": "1.3 GB" }
+  ],
+  "ratingClamp": [
+    {"name": "inside the range", "value": 3.5, "max": 5, "expect": 3.5},
+    {"name": "above the max", "value": 9, "max": 5, "expect": 5},
+    {"name": "a negative max floors at zero", "value": 3, "max": -1, "expect": 0}
+  ],
+  "tokenMerge": [
+    {"name": "appends new tokens", "current": ["a"], "next": ["b", "a"], "dedupe": true, "expect": ["a", "b"]},
+    {"name": "drops duplicates already held", "current": ["a", "b", "a"], "next": ["c"], "dedupe": true, "expect": ["a", "b", "c"]},
+    {"name": "keeps repeats without dedupe", "current": ["a", "a"], "next": ["a"], "dedupe": false, "expect": ["a", "a", "a"]}
+  ],
+  "fileAccept": [
+    {"name": "type wildcard", "accept": "text/*", "file": "a.txt", "mediaType": "text/plain", "expect": true},
+    {"name": "type wildcard keeps the slash", "accept": "text/*", "file": "a.txt", "mediaType": "textual/x", "expect": false},
+    {"name": "extension is case-insensitive", "accept": ".WAV", "file": "a.wav", "mediaType": "", "expect": true},
+    {"name": "wildcard inside a list", "accept": "image/png, *", "file": "a.wav", "mediaType": "audio/wav", "expect": true},
+    {"name": "a blank rule admits no declared type", "accept": "", "file": "a.wav", "mediaType": "audio/wav", "expect": false}
+  ],
+  "inboundAccept": [
+    {"name": "named file under a blank rule", "accept": "", "file": "a.wav", "mediaType": "audio/wav", "expect": false},
+    {"name": "unnamed file under a blank rule", "accept": "", "file": null, "mediaType": "audio/wav", "expect": false},
+    {"name": "named file keeps the wildcard slash", "accept": "text/*", "file": "a.txt", "mediaType": "textual/x", "expect": false},
+    {"name": "unnamed file keeps the wildcard slash", "accept": "text/*", "file": null, "mediaType": "textual/x", "expect": false},
+    {"name": "unnamed extension rule defers to the drop", "accept": ".wav", "file": null, "mediaType": "audio/wav", "expect": true}
+  ],
+  "utf16Caps": [
+    {"name": "name of 254 units in 508 bytes", "field": "fileName", "unit": "😀", "repeat": 127, "expect": true},
+    {"name": "name of 256 units", "field": "fileName", "unit": "😀", "repeat": 128, "expect": false},
+    {"name": "name of 255 two-byte characters", "field": "fileName", "unit": "é", "repeat": 255, "expect": true},
+    {"name": "receipt of 512 units", "field": "receiptId", "unit": "😀", "repeat": 256, "expect": true},
+    {"name": "receipt of 514 units", "field": "receiptId", "unit": "😀", "repeat": 257, "expect": false},
+    {"name": "media type of 254 units", "field": "mediaType", "unit": "😀", "repeat": 127, "expect": true},
+    {"name": "media type of 256 units", "field": "mediaType", "unit": "😀", "repeat": 128, "expect": false},
+    {"name": "token of 512 units", "field": "token", "unit": "😀", "repeat": 256, "expect": true},
+    {"name": "token of 514 units", "field": "token", "unit": "😀", "repeat": 257, "expect": false}
   ]
 }

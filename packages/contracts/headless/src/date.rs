@@ -3,12 +3,34 @@
 //! (Intl on the web) stays per-runtime. Unlike the TS builder, the calendar
 //! grid takes `today_iso` explicitly — the Rust core has no clock.
 
-/// Calendar date; `month` is 1–12, `day` 1–31, validated at construction.
+/// A calendar date that exists: the month is 1–12 and the day is within it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct IsoDate {
-    pub year: i32,
-    pub month: u32,
-    pub day: u32,
+    // Field order is the derived chronological order.
+    year: i32,
+    month: u32,
+    day: u32,
+}
+
+impl IsoDate {
+    /// `None` when the month or day does not exist.
+    pub fn new(year: i32, month: u32, day: u32) -> Option<Self> {
+        (day >= 1 && day <= days_in_month(year, month)).then_some(Self { year, month, day })
+    }
+
+    pub fn year(self) -> i32 {
+        self.year
+    }
+
+    /// 1–12.
+    pub fn month(self) -> u32 {
+        self.month
+    }
+
+    /// 1–31.
+    pub fn day(self) -> u32 {
+        self.day
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,15 +105,20 @@ pub fn parse_iso_date(value: &str) -> Option<IsoDate> {
         return None;
     }
 
+    // `str::parse` would take a sign, and a non-ASCII byte would split a slice.
+    let digits_only = bytes
+        .iter()
+        .enumerate()
+        .all(|(index, byte)| matches!(index, 4 | 7) || byte.is_ascii_digit());
+    if !digits_only {
+        return None;
+    }
+
     let year: i32 = value[0..4].parse().ok()?;
     let month: u32 = value[5..7].parse().ok()?;
     let day: u32 = value[8..10].parse().ok()?;
 
-    if !(1..=12).contains(&month) || day < 1 || day > days_in_month(year, month) {
-        return None;
-    }
-
-    Some(IsoDate { year, month, day })
+    IsoDate::new(year, month, day)
 }
 
 pub fn format_iso_date(date: IsoDate) -> String {
@@ -146,7 +173,8 @@ pub fn normalize_date_range(
     }
 }
 
-/// Inclusive range membership (both endpoints required, mirror of TS).
+/// Inclusive range membership. Both endpoints are required, in either order
+/// (mirror of TS).
 pub fn is_iso_date_within_range(iso: &str, start: Option<&str>, end: Option<&str>) -> bool {
     let (Some(date), Some(s), Some(e)) = (
         parse_iso_date(iso),
@@ -156,9 +184,7 @@ pub fn is_iso_date_within_range(iso: &str, start: Option<&str>, end: Option<&str
         return false;
     };
 
-    let d = to_epoch_days(date);
-
-    d >= to_epoch_days(s) && d <= to_epoch_days(e)
+    date >= s.min(e) && date <= s.max(e)
 }
 
 fn weekday_offset(day: u32, week_starts_on: WeekStart) -> u32 {

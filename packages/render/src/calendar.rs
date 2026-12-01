@@ -120,10 +120,8 @@ fn parse_day(s: &str) -> Option<u32> {
 
 fn add_months_preserving_day(date: IsoDate, amount: i32) -> IsoDate {
     let month = poodle_headless::date::add_months(date, amount);
-    IsoDate {
-        day: date.day.min(days_in_month(month.year, month.month)),
-        ..month
-    }
+    let day = date.day().min(days_in_month(month.year(), month.month()));
+    poodle_headless::date::add_days(month, i64::from(day) - 1)
 }
 
 fn all_corners(node: &mut Node, r: f32) {
@@ -163,9 +161,9 @@ fn calendar_day_keyboard_handler(
             _ => return None,
         };
         let next_iso = poodle_headless::date::format_iso_date(next);
-        if next.year != date.year || next.month != date.month {
+        if next.year() != date.year() || next.month() != date.month() {
             if let Some(on_navigate) = &on_navigate {
-                on_navigate(&format!("{:04}-{:02}", next.year, next.month));
+                on_navigate(&format!("{:04}-{:02}", next.year(), next.month()));
             }
         }
         Some(format!("{scope}:day:{next_iso}"))
@@ -193,7 +191,7 @@ fn outside_cell(
     range_end_iso: Option<&str>,
     handlers: &CalendarHandlers,
 ) -> Node {
-    let IsoDate { year, month, day } = date;
+    let (year, month, day) = (date.year(), date.month(), date.day());
     let date_iso = poodle_headless::date::format_iso_date(date);
     let mut cell = Node::text(day.to_string());
     cell.a11y.role = Some(NodeRole::Cell);
@@ -666,11 +664,8 @@ pub(crate) fn calendar_with_identity(
                     outside_opacity,
                     hover_bg,
                     hover_border,
-                    IsoDate {
-                        year: prev_year,
-                        month: prev_month_num,
-                        day: outside_day,
-                    },
+                    IsoDate::new(prev_year, prev_month_num, outside_day)
+                        .expect("a leading cell is a day of the adjacent month"),
                     &day_scope,
                     &focus_iso,
                     week_start_offset as i64,
@@ -691,11 +686,8 @@ pub(crate) fn calendar_with_identity(
                     outside_opacity,
                     hover_bg,
                     hover_border,
-                    IsoDate {
-                        year: following_year,
-                        month: following_month,
-                        day: outside_day,
-                    },
+                    IsoDate::new(following_year, following_month, outside_day)
+                        .expect("a trailing cell is a day of the adjacent month"),
                     &day_scope,
                     &focus_iso,
                     week_start_offset as i64,

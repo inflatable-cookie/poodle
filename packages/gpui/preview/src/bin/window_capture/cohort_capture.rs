@@ -810,12 +810,9 @@ fn transcript_item(item: &Value) -> Result<TranscriptItem> {
             let Some(markdown) = item["markdown"].as_str() else {
                 bail!("transcript message item is missing its markdown");
             };
-            Ok(TranscriptItem::Message(TranscriptMessage {
-                id: id.to_owned(),
-                role: Some(role),
-                markdown: markdown.to_owned(),
-                ..Default::default()
-            }))
+            Ok(TranscriptItem::Message(TranscriptMessage::new(
+                id, role, markdown,
+            )))
         }
         Some("activity") => {
             let Some(label) = item["label"].as_str() else {
@@ -2028,7 +2025,7 @@ mod tests {
         assert!(matches!(
             mapped,
             TranscriptItem::Message(TranscriptMessage {
-                role: Some(TranscriptRole::Assistant),
+                role: TranscriptRole::Assistant,
                 ..
             })
         ));

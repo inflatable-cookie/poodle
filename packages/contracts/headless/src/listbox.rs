@@ -5,6 +5,7 @@
 
 use crate::active_option::{move_active_option, ActiveOption, ActiveOptionMove};
 use crate::selection::{selection_transition, SelectionEvent, SelectionMode, SelectionOptions};
+use std::collections::HashSet;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ListboxItem {
@@ -162,14 +163,15 @@ fn active_options(items: &[ListboxItem]) -> impl Iterator<Item = ActiveOption<'_
 }
 
 fn normalize_values(values: &[String], context: &ListboxContext) -> Vec<String> {
+    let available: HashSet<&str> = context
+        .items
+        .iter()
+        .filter(|item| !item.disabled)
+        .map(|item| item.value.as_str())
+        .collect();
     let items: Vec<_> = values
         .iter()
-        .filter(|value| {
-            context
-                .items
-                .iter()
-                .any(|item| item.value == value.as_str() && !item.disabled)
-        })
+        .filter(|value| available.contains(value.as_str()))
         .collect();
     let mode = match context.selection_mode {
         ListboxSelectionMode::Single => SelectionMode::Single,

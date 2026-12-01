@@ -20,6 +20,7 @@
  * at all.
  */
 
+import { acceptTokens, mediaTypeAccepted } from "./accept-rule";
 import type { DragCancelReason, DragOperation, DragSubject } from "./drag-drop";
 import { fileTypeAccepted } from "./file-upload";
 
@@ -490,25 +491,13 @@ function acceptsInboundFile(accept: string, file: InboundFileReceipt): boolean {
     return fileTypeAccepted(accept, file.name, file.mediaType);
   }
 
-  return accept
-    .split(",")
-    .map((token) => token.trim())
-    .some((token) => {
-      if (token === "*") {
-        return true;
-      }
+  return acceptTokens(accept).some(
+    (token) =>
       // An extension rule needs the name the platform has not disclosed.
-      if (token.startsWith(".")) {
-        return true;
-      }
-      if (file.mediaType.length === 0) {
-        return true;
-      }
-      if (token.endsWith("/*")) {
-        return file.mediaType.startsWith(token.slice(0, -1));
-      }
-      return file.mediaType === token;
-    });
+      token.startsWith(".") ||
+      file.mediaType.length === 0 ||
+      mediaTypeAccepted(token, file.mediaType),
+  );
 }
 
 /**

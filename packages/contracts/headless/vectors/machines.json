@@ -611,6 +611,9 @@
     }
   ],
   "tabs": [
+    {"name": "a stale origin with every tab disabled is inert", "context": {"items": [{"value": "a", "disabled": true}, {"value": "b", "disabled": true}], "value": "a", "focusIndex": 0, "activationMode": "automatic", "reorderable": false}, "event": {"type": "FOCUS_MOVE", "direction": "next", "fromIndex": 7}, "expect": {"context": {"value": "a", "focusIndex": 0}, "effects": []}},
+    {"name": "last with every tab disabled is inert", "context": {"items": [{"value": "a", "disabled": true}, {"value": "b", "disabled": true}], "value": "a", "focusIndex": 0, "activationMode": "automatic", "reorderable": false}, "event": {"type": "FOCUS_MOVE", "direction": "last"}, "expect": {"context": {"value": "a", "focusIndex": 0}, "effects": []}},
+    {"name": "a stale origin wraps onto an enabled tab", "context": {"items": [{"value": "a"}, {"value": "b"}, {"value": "c"}], "value": "a", "focusIndex": 0, "activationMode": "manual", "reorderable": false}, "event": {"type": "FOCUS_MOVE", "direction": "next", "fromIndex": 7}, "expect": {"context": {"value": "a", "focusIndex": 2}, "effects": [{"type": "focusTab", "index": 2}]}},
     {
       "name": "select syncs focus and emits",
       "context": { "items": [{ "value": "a" }, { "value": "b", "disabled": true }, { "value": "c" }], "value": "a", "focusIndex": 0, "activationMode": "automatic", "reorderable": false },
@@ -2259,6 +2262,157 @@
             "phase": "dragging",
             "session": { "operation": "move", "intent": null },
             "effects": []
+          }
+        ]
+      },
+      {
+        "name": "an intent naming the same commit destination does not re-announce",
+        "steps": [
+          {
+            "event": {
+              "type": "PREPARE",
+              "sessionId": "s1",
+              "sourceId": "src-a",
+              "subject": {
+                "kind": "track",
+                "id": "t1"
+              },
+              "operation": "move",
+              "allowedOperations": [
+                "move",
+                "copy"
+              ]
+            },
+            "phase": "preparing",
+            "effects": [
+              {
+                "type": "prepareSession",
+                "sessionId": "s1",
+                "sourceId": "src-a",
+                "subject": {
+                  "kind": "track",
+                  "id": "t1"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "type": "PREPARED",
+              "sessionId": "s1"
+            },
+            "phase": "armed",
+            "effects": []
+          },
+          {
+            "event": {
+              "type": "ACTIVATE",
+              "sessionId": "s1"
+            },
+            "phase": "dragging",
+            "effects": [
+              {
+                "type": "emitDragStart",
+                "sessionId": "s1",
+                "sourceId": "src-a",
+                "subject": {
+                  "kind": "track",
+                  "id": "t1"
+                },
+                "operation": "move"
+              },
+              {
+                "type": "announce",
+                "kind": "pickup"
+              }
+            ]
+          },
+          {
+            "event": {
+              "type": "TARGET_INTENT",
+              "sessionId": "s1",
+              "intent": {
+                "targetId": "list",
+                "position": "before",
+                "operation": "move"
+              }
+            },
+            "phase": "dragging",
+            "session": {
+              "operation": "move"
+            },
+            "effects": [
+              {
+                "type": "announce",
+                "kind": "intentChanged"
+              }
+            ]
+          },
+          {
+            "event": {
+              "type": "TARGET_INTENT",
+              "sessionId": "s1",
+              "intent": {
+                "targetId": "list",
+                "position": "before",
+                "operation": "move",
+                "destination": {
+                  "targetId": "list",
+                  "position": "before"
+                }
+              }
+            },
+            "phase": "dragging",
+            "session": {
+              "operation": "move"
+            },
+            "effects": []
+          },
+          {
+            "event": {
+              "type": "TARGET_INTENT",
+              "sessionId": "s1",
+              "intent": {
+                "targetId": "list",
+                "position": "before",
+                "operation": "move",
+                "destination": {
+                  "targetId": "rail",
+                  "position": "inside"
+                }
+              }
+            },
+            "phase": "dragging",
+            "session": {
+              "operation": "move"
+            },
+            "effects": [
+              {
+                "type": "announce",
+                "kind": "intentChanged"
+              }
+            ]
+          },
+          {
+            "event": {
+              "type": "TARGET_INTENT",
+              "sessionId": "s1",
+              "intent": {
+                "targetId": "list",
+                "position": "before",
+                "operation": "move"
+              }
+            },
+            "phase": "dragging",
+            "session": {
+              "operation": "move"
+            },
+            "effects": [
+              {
+                "type": "announce",
+                "kind": "intentChanged"
+              }
+            ]
           }
         ]
       },

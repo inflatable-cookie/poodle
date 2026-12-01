@@ -27,6 +27,15 @@ fn f(value: &Value, key: &str) -> f64 {
     value.get(key).and_then(Value::as_f64).unwrap_or(0.0)
 }
 
+fn tool_call_status(value: &str) -> ToolCallStatus {
+    match value {
+        "running" => ToolCallStatus::Running,
+        "success" => ToolCallStatus::Success,
+        "error" => ToolCallStatus::Error,
+        other => panic!("unknown tool call status {other:?}"),
+    }
+}
+
 fn item_from(value: &Value) -> TranscriptItem {
     match s(value, "kind") {
         "tool-call" => TranscriptItem::ToolCall(TranscriptToolCall {
@@ -36,7 +45,7 @@ fn item_from(value: &Value) -> TranscriptItem {
                 .get("detail")
                 .and_then(Value::as_str)
                 .map(str::to_string),
-            status: ToolCallStatus::from_str(s(value, "status")),
+            status: tool_call_status(s(value, "status")),
             icon: value
                 .get("icon")
                 .and_then(Value::as_str)
@@ -71,9 +80,11 @@ fn item_from(value: &Value) -> TranscriptItem {
         "decided-plan" => TranscriptItem::DecidedPlan(TranscriptDecidedPlan {
             id: s(value, "id").to_string(),
             plan: s(value, "plan").to_string(),
-            status: poodle_headless::agent_plan::AgentPlanStatus::from_str_or_default(s(
-                value, "status",
-            )),
+            status: s(value, "status")
+                .parse::<poodle_headless::agent_plan::AgentPlanStatus>()
+                .ok()
+                .and_then(|status| status.settled())
+                .expect("a settled plan status"),
             decided_at: value
                 .get("decidedAt")
                 .and_then(Value::as_str)
@@ -110,8 +121,8 @@ fn item_from(value: &Value) -> TranscriptItem {
         _ => TranscriptItem::Message(TranscriptMessage {
             id: s(value, "id").to_string(),
             role: match s(value, "role") {
-                "user" => Some(TranscriptRole::User),
-                _ => Some(TranscriptRole::Assistant),
+                "user" => TranscriptRole::User,
+                _ => TranscriptRole::Assistant,
             },
             markdown: s(value, "markdown").to_string(),
             is_streaming: value
@@ -314,4 +325,22 @@ fn changed_file_tree_matches_the_shared_vectors() {
         );
         assert_eq!(scopes, case["scopes"], "{name}: scopes diverged");
     }
+}
+
+#[test]
+fn huge_line_counts_and_overscan_saturate() {
+    let file = |path: &str| ChangedFile {
+        path: path.to_string(),
+        additions: u32::MAX,
+        deletions: u32::MAX,
+        status: None,
+    };
+    let files = [file("src/a.rs"), file("src/b.rs")];
+
+    assert_eq!(changed_files_totals(&files).additions, u32::MAX);
+    assert_eq!(build_changed_file_tree(&files)[0].deletions, u32::MAX);
+    assert_eq!(
+        transcript_window(&[10.0, 10.0], 10.0, 0.0, 10.0, usize::MAX).end_index,
+        2
+    );
 }

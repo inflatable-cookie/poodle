@@ -78,7 +78,6 @@ fn headless_context(spec: &ToggleGroupSpec) -> ToggleGroupContext {
                 disabled: option.is_disabled,
             })
             .collect(),
-        selection_mode,
         allow_deactivation: spec.allow_deactivation,
         disabled: spec.is_disabled,
     }
@@ -93,7 +92,7 @@ fn option_selected(context: &ToggleGroupContext, option_value: &str) -> bool {
 }
 
 fn roving_values(context: &ToggleGroupContext) -> Vec<String> {
-    if context.selection_mode != SelectionMode::Single || context.disabled {
+    if context.selection_mode() != SelectionMode::Single || context.disabled {
         return Vec::new();
     }
     context
@@ -105,7 +104,7 @@ fn roving_values(context: &ToggleGroupContext) -> Vec<String> {
 }
 
 fn tab_stop_value<'a>(context: &'a ToggleGroupContext, roving: &'a [String]) -> Option<&'a str> {
-    if context.selection_mode != SelectionMode::Single {
+    if context.selection_mode() != SelectionMode::Single {
         return None;
     }
     match &context.value {
@@ -241,7 +240,7 @@ pub fn toggle_group(
     // ── Build items ──
     let instance_scope = handlers.instance_id.as_str();
     let context = headless_context(spec);
-    let is_single = context.selection_mode == SelectionMode::Single;
+    let is_single = context.selection_mode() == SelectionMode::Single;
     let roving = roving_values(&context);
     let tab_stop = tab_stop_value(&context, &roving);
     let focus_ring = FocusRing {

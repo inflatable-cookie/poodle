@@ -52,6 +52,9 @@ impl TreeSpec {
     /// cascade a branch check and to derive a branch's check state.
     pub fn checkable_values_under(&self, node: &TreeNode) -> Vec<String> {
         poodle_headless::tree::tree_checkable_under(node)
+            .into_iter()
+            .map(str::to_owned)
+            .collect()
     }
 
     /// Tri-state check state for a node, derived from its checkable descendants:

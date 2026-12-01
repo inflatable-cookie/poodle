@@ -1,3 +1,5 @@
+import { acceptTokens, mediaTypeAccepted } from "./accept-rule";
+
 export interface ImageCompressionOptions {
   maxWidth?: number;
   maxHeight?: number;
@@ -42,21 +44,13 @@ export function formatFileSize(bytes: number | null | undefined): string {
  * matcher, so a rule that admits an upload admits the same drop.
  */
 export function fileTypeAccepted(accept: string, name: string, mediaType: string): boolean {
-  if (accept === "*") {
-    return true;
-  }
-  const acceptedTypes = accept.split(",").map((type) => type.trim());
   const fileExtension = `.${name.split(".").pop()?.toLowerCase()}`;
 
-  return acceptedTypes.some((acceptedType) => {
-    if (acceptedType.startsWith(".")) {
-      return fileExtension === acceptedType.toLowerCase();
-    }
-    if (acceptedType.endsWith("/*")) {
-      return mediaType.startsWith(acceptedType.slice(0, -1));
-    }
-    return mediaType === acceptedType;
-  });
+  return acceptTokens(accept).some((token) =>
+    token.startsWith(".")
+      ? fileExtension === token.toLowerCase()
+      : mediaTypeAccepted(token, mediaType),
+  );
 }
 
 function isAcceptedFileType(file: File, accept: string): boolean {

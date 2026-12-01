@@ -177,13 +177,11 @@ pub fn agent_transcript(
         let block_id = block.id().to_owned();
         match block {
             TranscriptBlock::Message(message) => {
-                let mut message_spec = AgentMessageSpec::new(message.markdown.clone())
+                let message_spec = AgentMessageSpec::new(message.markdown.clone())
+                    .with_role(message.role)
                     .with_streaming(message.is_streaming)
                     .with_size(effective_size)
                     .with_density(density);
-                if let Some(role) = message.role {
-                    message_spec = message_spec.with_role(role);
-                }
                 let role = message_spec.role.as_str().to_owned();
                 let mut child = agent_message(&message_spec, ctx);
                 child.runtime_id = Some(agent_transcript_block_id(
@@ -254,26 +252,25 @@ pub fn agent_transcript(
                 root = root.child(child);
             }
             TranscriptBlock::AnsweredQuestion(record) => {
-                if let Some(answer) = record.answer.clone() {
-                    let outcome = answer.outcome.as_str().to_owned();
-                    let card = AgentQuestionRecordSpec::new(record.question.clone(), answer)
-                        .with_size(effective_size)
-                        .with_density(density)
-                        .with_instance_id(agent_transcript_block_id(
-                            handlers.instance_id.as_deref(),
-                            block_kind,
-                            &block_id,
-                        ));
-                    let mut child = agent_question_record(&card, ctx);
-                    child.runtime_id = Some(agent_transcript_block_id(
+                let answer = record.answer.clone();
+                let outcome = answer.outcome.as_str().to_owned();
+                let card = AgentQuestionRecordSpec::new(record.question.clone(), answer)
+                    .with_size(effective_size)
+                    .with_density(density)
+                    .with_instance_id(agent_transcript_block_id(
                         handlers.instance_id.as_deref(),
                         block_kind,
                         &block_id,
                     ));
-                    child.roles.insert("kind".to_owned(), block_kind.to_owned());
-                    child.roles.insert("status".to_owned(), outcome);
-                    root = root.child(child);
-                }
+                let mut child = agent_question_record(&card, ctx);
+                child.runtime_id = Some(agent_transcript_block_id(
+                    handlers.instance_id.as_deref(),
+                    block_kind,
+                    &block_id,
+                ));
+                child.roles.insert("kind".to_owned(), block_kind.to_owned());
+                child.roles.insert("status".to_owned(), outcome);
+                root = root.child(child);
             }
             // A provider-owned child's work renders live in the transcript —
             // observation-only, with the disclosure and click-through handled
@@ -312,7 +309,7 @@ pub fn agent_transcript(
                 root = root.child(child);
             }
             TranscriptBlock::DecidedPlan(record) => {
-                let mut card = AgentPlanRecordSpec::new(record.plan, record.status)
+                let mut card = AgentPlanRecordSpec::new(record.plan, record.status.into())
                     .with_size(effective_size)
                     .with_density(density);
                 if let Some(decided_at) = record.decided_at {
@@ -399,7 +396,7 @@ mod tests {
 
     #[test]
     fn inherited_size_role_reaches_the_jump_control_and_decided_plan() {
-        use poodle_headless::agent_plan::AgentPlanStatus;
+        use poodle_headless::agent_plan::AgentPlanSettledStatus;
         use poodle_headless::agent_transcript::TranscriptDecidedPlan;
         use poodle_specs::{ControlDensity, SemanticControlSizeRole};
 
@@ -410,7 +407,7 @@ mod tests {
             AgentTranscriptSpec::new(vec![TranscriptItem::DecidedPlan(TranscriptDecidedPlan {
                 id: "plan".into(),
                 plan: "Run the tests.".into(),
-                status: AgentPlanStatus::Accepted,
+                status: AgentPlanSettledStatus::Accepted,
                 decided_at: None,
             })]);
         spec.size_role = SemanticControlSizeRole::Chrome;

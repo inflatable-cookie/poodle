@@ -141,7 +141,7 @@ pub fn time_to_seconds(parts: TimeParts) -> i64 {
 }
 
 pub fn wrap_seconds(total: i64) -> i64 {
-    ((total % SECONDS_PER_DAY) + SECONDS_PER_DAY) % SECONDS_PER_DAY
+    total.rem_euclid(SECONDS_PER_DAY)
 }
 
 pub fn seconds_to_time(total: i64) -> TimeParts {
@@ -196,7 +196,7 @@ pub fn time_step_aligned(parts: TimeParts, min: Option<&str>, step: f64) -> bool
     let origin = bound_seconds(min).unwrap_or(0);
     let delta = time_to_seconds(parts) - origin;
     let step = step as i64;
-    ((delta % step) + step) % step == 0
+    delta.rem_euclid(step) == 0
 }
 
 pub fn time_constraint_valid(
@@ -227,7 +227,7 @@ fn seconds_constraint_valid(seconds: i64, min: Option<&str>, max: Option<&str>, 
 fn last_on_grid_seconds(min: Option<&str>, max: Option<&str>, step: i64) -> i64 {
     let origin = bound_seconds(min).unwrap_or(0);
     let high = bound_seconds(max).unwrap_or(SECONDS_PER_DAY - 1);
-    let remainder = ((high - origin) % step + step) % step;
+    let remainder = (high - origin).rem_euclid(step);
     let last = wrap_seconds(high - remainder);
     if seconds_constraint_valid(last, min, max, step as f64) {
         return last;
@@ -265,18 +265,13 @@ pub fn step_time_seconds(
         });
     };
 
-    let min_seconds = bound_seconds(min);
-    let max_seconds = bound_seconds(max);
-    let wrap = (min_seconds.is_none() && max_seconds.is_none())
-        || matches!((min_seconds, max_seconds), (Some(min_s), Some(max_s)) if min_s > max_s);
-    let candidate = if wrap {
-        wrap_seconds(current + direction * step_secs)
-    } else {
-        current + direction * step_secs
-    };
+    // The candidate is judged and returned as a time of day, so reduce both
+    // operands first: no `current` or `step` can overflow the sum.
+    let candidate =
+        wrap_seconds(wrap_seconds(current) + direction * step_secs.rem_euclid(SECONDS_PER_DAY));
 
     if seconds_constraint_valid(candidate, min, max, step) {
-        return Some(wrap_seconds(candidate));
+        return Some(candidate);
     }
     if seconds_constraint_valid(current, min, max, step) {
         return Some(wrap_seconds(current));
@@ -544,5 +539,26 @@ pub fn time_input_transition(context: TimeInputContext, event: TimeInputEvent) -
         TimeInputEvent::SetDisabled { .. }
         | TimeInputEvent::SetConstraints { .. }
         | TimeInputEvent::Replace { .. } => idle(context),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn huge_values_do_not_overflow() {
+        assert_eq!(wrap_seconds(i64::MIN), i64::MIN.rem_euclid(SECONDS_PER_DAY));
+        // Only midnight is on a grid this coarse, so the step falls back to it.
+        assert_eq!(
+            step_time_seconds(Some(i64::MAX), 1, None, None, 1e300),
+            Some(0)
+        );
+        assert!(!time_step_aligned(
+            seconds_to_time(1),
+            Some("00:00:02"),
+            1e300
+        ));
+        assert!(step_time_seconds(None, -1, Some("10:00"), Some("09:00"), 1e300).is_some());
     }
 }

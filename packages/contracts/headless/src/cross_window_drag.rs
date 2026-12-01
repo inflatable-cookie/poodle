@@ -77,7 +77,12 @@ pub const CROSS_WINDOW_DRAG_PROTOCOL_VERSION: u32 = 1;
 /// The default bounded envelope MIME type.
 pub const CROSS_WINDOW_DRAG_MIME_TYPE: &str = "application/x-poodle-cross-window-drag+json";
 
-/// The longest token this build will write or read.
+/// Length in UTF-16 code units, the unit the TypeScript core's `length` counts.
+pub(crate) fn utf16_len(value: &str) -> usize {
+    value.encode_utf16().count()
+}
+
+/// The longest token this build will write or read, in UTF-16 code units.
 ///
 /// External data is untrusted, so the bound is checked before the value is
 /// handed to anything that could act on it.
@@ -92,7 +97,7 @@ impl CrossWindowDragReceipt {
     pub fn is_valid(&self) -> bool {
         self.protocol_version == CROSS_WINDOW_DRAG_PROTOCOL_VERSION
             && !self.token.is_empty()
-            && self.token.len() <= CROSS_WINDOW_DRAG_MAX_TOKEN_LENGTH
+            && utf16_len(&self.token) <= CROSS_WINDOW_DRAG_MAX_TOKEN_LENGTH
     }
 }
 
