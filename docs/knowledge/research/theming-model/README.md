@@ -101,8 +101,10 @@ Chosen by eye in a colour lab.
 The resolver adds one rule the ruling does not cover: a custom accent that the
 scheme's ink cannot reach 3:1 on takes the other ink. No built-in theme does.
 
-D5 is not implemented yet. The implemented mapping
-is in [architecture 015](../../architecture/015-theme-resolution.md#token-mapping).
+D1–D5 and the `--poodle-contrast` default of `0.75` are implemented across the
+token build, CSS, TypeScript and Rust literals for all 13 presets (including
+`solarized-light`). The implemented mapping and built-in theme resolution are
+in [architecture 015](../../architecture/015-theme-resolution.md#token-mapping).
 
 ## What the study did not verify
 

@@ -31,6 +31,7 @@ export const CORE_THEME_NAMES = [
   "nord",
   "rose",
   "solarized",
+  "solarized-light",
 ] as const;
 
 export const CORE_DENSITY_NAMES = ["comfortable", "compact", "default"] as const;

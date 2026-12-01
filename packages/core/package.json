@@ -102,6 +102,7 @@
     "./tokens/theme-nord.css": "./dist/tokens/generated/css/poodle-theme-nord.css",
     "./tokens/theme-rose.css": "./dist/tokens/generated/css/poodle-theme-rose.css",
     "./tokens/theme-solarized.css": "./dist/tokens/generated/css/poodle-theme-solarized.css",
+    "./tokens/theme-solarized-light.css": "./dist/tokens/generated/css/poodle-theme-solarized-light.css",
     "./tokens/density-comfortable.css": "./dist/tokens/generated/css/poodle-density-comfortable.css",
     "./tokens/density-compact.css": "./dist/tokens/generated/css/poodle-density-compact.css",
     "./tokens/density-default.css": "./dist/tokens/generated/css/poodle-density-default.css",

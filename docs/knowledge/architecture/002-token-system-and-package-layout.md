@@ -1,7 +1,7 @@
 # 002 Token System and Package Layout
 
 Status: active
-Updated: 2026-11-25
+Updated: 2026-12-01
 Depends on: [001 Poodle System Shape](001-poodle-system-shape.md)
 
 ## Purpose
@@ -17,13 +17,13 @@ which packages consumers use.
 ```text
 schema/
   primitives/          raw color, dimension, typography, radius, motion, etc.
-  semantic/            purpose-based component roles
+  semantic/            purpose-based component roles (colour values resolved from presets)
   modes/
-    themes/            named colour roles
     style/             named rendering styles
     density/           compact, default, and comfortable spacing
     control-size/      xs, sm, md, lg, and xl control dimensions
   style-treatments/    token overrides for each rendering treatment value
+  theme-presets.json   resolver settings for each named theme
   metadata/            aliases, deprecations, and mode metadata
   manifest.json        schema and output metadata
 ```
@@ -65,7 +65,7 @@ independent inherited axes.
 
 | Axis | Values |
 | --- | --- |
-| Theme | `iceberg`, `eclipse`, `graphite`, `midnight`, `nord`, `rose`, `forest`, `solarized`, `hornet`, `cobalt`, `clay`, `meadow` |
+| Theme | `iceberg`, `eclipse`, `graphite`, `midnight`, `nord`, `rose`, `forest`, `solarized`, `solarized-light`, `hornet`, `cobalt`, `clay`, `meadow` |
 | Rendering style | `default` |
 | Density | `compact`, `default`, `comfortable` |
 | Control size | `xs`, `sm`, `md`, `lg`, `xl` |

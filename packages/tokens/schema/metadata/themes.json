@@ -2,51 +2,55 @@
   "themes": {
     "iceberg": {
       "selector": "[data-theme=\"iceberg\"]",
-      "description": "Cool pale light theme with a blue accent."
+      "description": "Cool pale blue-tinted light preset with a blue accent."
     },
     "eclipse": {
       "selector": "[data-theme=\"eclipse\"]",
-      "description": "Blue-tinted near-black theme with a warm gold accent."
+      "description": "Slate-tinted near-black dark preset with a warm gold accent."
     },
     "graphite": {
       "selector": "[data-theme=\"graphite\"]",
-      "description": "Near-black neutral theme with a lime accent."
+      "description": "Neutral dark-grey preset with a lime-green accent."
     },
     "midnight": {
       "selector": "[data-theme=\"midnight\"]",
-      "description": "Deep indigo dark theme with a periwinkle-blue accent."
+      "description": "Deep indigo-tinted dark preset with a blue-violet accent."
     },
     "nord": {
       "selector": "[data-theme=\"nord\"]",
-      "description": "Cool slate theme with a frost-blue accent."
+      "description": "Cool slate-blue dark preset inspired by Nord with a frost-blue accent."
     },
     "rose": {
       "selector": "[data-theme=\"rose\"]",
-      "description": "Warm charcoal dark theme with a rose accent."
+      "description": "Warm rose-tinted charcoal dark preset with a rose-pink accent."
     },
     "forest": {
       "selector": "[data-theme=\"forest\"]",
-      "description": "Dark green-tinted theme with an emerald accent."
+      "description": "Deep green-tinted dark preset with an emerald accent."
     },
     "solarized": {
       "selector": "[data-theme=\"solarized\"]",
-      "description": "Solarized-dark inspired theme with a warm amber accent."
+      "description": "Deep teal-slate dark preset inspired by Solarized Dark with an ochre accent."
+    },
+    "solarized-light": {
+      "selector": "[data-theme=\"solarized-light\"]",
+      "description": "Warm parchment light preset inspired by Solarized Light with a blue accent."
     },
     "hornet": {
       "selector": "[data-theme=\"hornet\"]",
-      "description": "Black theme with a high-visibility yellow accent."
+      "description": "Pure-black dark preset with a high-visibility yellow accent."
     },
     "cobalt": {
       "selector": "[data-theme=\"cobalt\"]",
-      "description": "Neutral dark-grey theme, a shade deeper than graphite, with a blue accent."
+      "description": "Neutral near-black dark preset, deeper than graphite, with a blue accent."
     },
     "clay": {
       "selector": "[data-theme=\"clay\"]",
-      "description": "Warm cream light theme with a coral-orange Claude-style accent."
+      "description": "Warm cream-tinted light preset with a coral-orange accent."
     },
     "meadow": {
       "selector": "[data-theme=\"meadow\"]",
-      "description": "Soft light theme with an emerald-green accent."
+      "description": "Soft sage-tinted light preset with a green accent."
     }
   },
   "density": {

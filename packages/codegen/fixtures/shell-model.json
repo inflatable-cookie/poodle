@@ -25,7 +25,8 @@
               "midnight",
               "nord",
               "rose",
-              "solarized"
+              "solarized",
+              "solarized-light"
             ]
           },
           "description": "Theme preset selection (SHELL-01; CROSS-09 theme axis)."

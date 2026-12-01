@@ -3,7 +3,7 @@
 export const themes = {
   "clay": {
     "selector": "[data-theme=\"clay\"]",
-    "description": "Warm cream light theme with a coral-orange Claude-style accent.",
+    "description": "Warm cream-tinted light preset with a coral-orange accent.",
     "overrides": {
       "color.background.canvas": "#f4eee3",
       "color.background.surface": "#efe6d5",
@@ -76,7 +76,7 @@ export const themes = {
   },
   "cobalt": {
     "selector": "[data-theme=\"cobalt\"]",
-    "description": "Neutral dark-grey theme, a shade deeper than graphite, with a blue accent.",
+    "description": "Neutral near-black dark preset, deeper than graphite, with a blue accent.",
     "overrides": {
       "color.background.canvas": "#090909",
       "color.background.surface": "#141414",
@@ -149,7 +149,7 @@ export const themes = {
   },
   "eclipse": {
     "selector": "[data-theme=\"eclipse\"]",
-    "description": "Blue-tinted near-black theme with a warm gold accent.",
+    "description": "Slate-tinted near-black dark preset with a warm gold accent.",
     "overrides": {
       "color.background.canvas": "#0b0e10",
       "color.background.surface": "#15181b",
@@ -222,7 +222,7 @@ export const themes = {
   },
   "forest": {
     "selector": "[data-theme=\"forest\"]",
-    "description": "Dark green-tinted theme with an emerald accent.",
+    "description": "Deep green-tinted dark preset with an emerald accent.",
     "overrides": {
       "color.background.canvas": "#0c100d",
       "color.background.surface": "#151a16",
@@ -295,7 +295,7 @@ export const themes = {
   },
   "graphite": {
     "selector": "[data-theme=\"graphite\"]",
-    "description": "Near-black neutral theme with a lime accent.",
+    "description": "Neutral dark-grey preset with a lime-green accent.",
     "overrides": {
       "color.background.canvas": "#0e0e0e",
       "color.background.surface": "#181818",
@@ -368,7 +368,7 @@ export const themes = {
   },
   "hornet": {
     "selector": "[data-theme=\"hornet\"]",
-    "description": "Black theme with a high-visibility yellow accent.",
+    "description": "Pure-black dark preset with a high-visibility yellow accent.",
     "overrides": {
       "color.background.canvas": "#000000",
       "color.background.surface": "#0c0c0c",
@@ -441,7 +441,7 @@ export const themes = {
   },
   "iceberg": {
     "selector": "[data-theme=\"iceberg\"]",
-    "description": "Cool pale light theme with a blue accent.",
+    "description": "Cool pale blue-tinted light preset with a blue accent.",
     "overrides": {
       "color.background.canvas": "#e7eef5",
       "color.background.surface": "#dce6f1",
@@ -514,7 +514,7 @@ export const themes = {
   },
   "meadow": {
     "selector": "[data-theme=\"meadow\"]",
-    "description": "Soft light theme with an emerald-green accent.",
+    "description": "Soft sage-tinted light preset with a green accent.",
     "overrides": {
       "color.background.canvas": "#eef2ec",
       "color.background.surface": "#e4ebe1",
@@ -587,7 +587,7 @@ export const themes = {
   },
   "midnight": {
     "selector": "[data-theme=\"midnight\"]",
-    "description": "Deep indigo dark theme with a periwinkle-blue accent.",
+    "description": "Deep indigo-tinted dark preset with a blue-violet accent.",
     "overrides": {
       "color.background.canvas": "#090b10",
       "color.background.surface": "#13161c",
@@ -660,7 +660,7 @@ export const themes = {
   },
   "nord": {
     "selector": "[data-theme=\"nord\"]",
-    "description": "Cool slate theme with a frost-blue accent.",
+    "description": "Cool slate-blue dark preset inspired by Nord with a frost-blue accent.",
     "overrides": {
       "color.background.canvas": "#252a34",
       "color.background.surface": "#2e3440",
@@ -733,7 +733,7 @@ export const themes = {
   },
   "rose": {
     "selector": "[data-theme=\"rose\"]",
-    "description": "Warm charcoal dark theme with a rose accent.",
+    "description": "Warm rose-tinted charcoal dark preset with a rose-pink accent.",
     "overrides": {
       "color.background.canvas": "#100d0d",
       "color.background.surface": "#1b1617",
@@ -806,7 +806,7 @@ export const themes = {
   },
   "solarized": {
     "selector": "[data-theme=\"solarized\"]",
-    "description": "Solarized-dark inspired theme with a warm amber accent.",
+    "description": "Deep teal-slate dark preset inspired by Solarized Dark with an ochre accent.",
     "overrides": {
       "color.background.canvas": "#051f27",
       "color.background.surface": "#092b35",
@@ -875,6 +875,79 @@ export const themes = {
       "color.select.accentBorderStrong": "#cfab497a",
       "color.select.neutral": "#e7f9ff21",
       "color.shadow.ambient": "#00000073"
+    }
+  },
+  "solarized-light": {
+    "selector": "[data-theme=\"solarized-light\"]",
+    "description": "Warm parchment light preset inspired by Solarized Light with a blue accent.",
+    "overrides": {
+      "color.background.canvas": "#f7f2e7",
+      "color.background.surface": "#f1e9d9",
+      "color.background.panel": "#fcfaf6",
+      "color.background.elevated": "#ffffff",
+      "color.background.overlay": "#15110a52",
+      "color.surface.hover": "#18161212",
+      "color.text.primary": "#201f1c",
+      "color.text.secondary": "#5d5a55",
+      "color.text.tertiary": "#6c6865",
+      "color.text.inverse": "#ffffff",
+      "color.text.disabled": "#888480",
+      "color.border.subtle": "#18161217",
+      "color.border.default": "#18161217",
+      "color.border.strong": "#88857d",
+      "color.accent.base": "#268bd2",
+      "color.accent.hover": "#117fc5",
+      "color.accent.focusRing": "#258bd2",
+      "color.accent.active": "#0072b5",
+      "color.accent.on": "#ffffff",
+      "color.accent.text": "#006dad",
+      "color.accent.line": "#258bd2",
+      "color.accent.edge": "#258bd200",
+      "color.status.success": "#007027",
+      "color.status.warning": "#805900",
+      "color.status.danger": "#a73c2f",
+      "color.status.info": "#0662a7",
+      "color.status.successFill": "#187e331a",
+      "color.status.warningFill": "#8961001a",
+      "color.status.dangerFill": "#ac41341a",
+      "color.status.infoFill": "#186cb11a",
+      "color.status.successSolid": "#1fa74b",
+      "color.status.successSolidHover": "#009a3f",
+      "color.status.successSolidActive": "#008c39",
+      "color.status.successOn": "#ffffff",
+      "color.status.warningSolid": "#fcae00",
+      "color.status.warningSolidHover": "#eca200",
+      "color.status.warningSolidActive": "#dd9600",
+      "color.status.warningOn": "#ffffff",
+      "color.status.dangerSolid": "#e3000a",
+      "color.status.dangerSolidHover": "#ce0008",
+      "color.status.dangerSolidActive": "#ba0006",
+      "color.status.dangerOn": "#ffffff",
+      "color.status.dangerEdge": "#a73c2f00",
+      "color.icon.primary": "#201f1c",
+      "color.icon.muted": "#5d5a55",
+      "color.syntax.comment": "#596b7c",
+      "color.syntax.keyword": "#7853a8",
+      "color.syntax.string": "#2c7827",
+      "color.syntax.literal": "#955900",
+      "color.syntax.type": "#007573",
+      "color.syntax.callable": "#2b69b3",
+      "color.syntax.property": "#9b4775",
+      "color.syntax.operator": "#5a5854",
+      "color.syntax.punctuation": "#6b6865",
+      "color.syntax.invalid": "#b13933",
+      "color.fill.rest": "#1816120b",
+      "color.fill.hover": "#18161212",
+      "color.fill.active": "#1816121a",
+      "color.select.accent": "#006dad24",
+      "color.select.accentSubtle": "#006dad1c",
+      "color.select.accentStrong": "#006dad2c",
+      "color.select.accentSurface": "#d7dbd4",
+      "color.select.accentSurfaceHover": "#cfd7d3",
+      "color.select.accentBorder": "#045f9461",
+      "color.select.accentBorderStrong": "#03639c78",
+      "color.select.neutral": "#1816121a",
+      "color.shadow.ambient": "#1e1a131a"
     }
   }
 } as const;

@@ -7,7 +7,7 @@ export const previewShell = {
   name: "Preview shell",
   description: "The shared preview shell of g13.004: theme/size/density/contrast axes (SHELL-01-04), navigation (SHELL-05), search (SHELL-06), specimen tabs (SHELL-07), preview state (SHELL-08), and parity vocabulary (SHELL-09). Rendered by all three runtimes.",
   controls: [
-    { kind: "theme", label: "Theme", values: ["clay", "cobalt", "eclipse", "forest", "graphite", "hornet", "iceberg", "meadow", "midnight", "nord", "rose", "solarized"] },
+    { kind: "theme", label: "Theme", values: ["clay", "cobalt", "eclipse", "forest", "graphite", "hornet", "iceberg", "meadow", "midnight", "nord", "rose", "solarized", "solarized-light"] },
     { kind: "size", label: "Size", values: ["xs", "sm", "md", "lg", "xl"] },
     { kind: "density", label: "Density", values: ["compact", "default", "comfortable"] },
     { kind: "contrast", label: "Contrast", min: 0.4, max: 1.6, default: 0.75 },

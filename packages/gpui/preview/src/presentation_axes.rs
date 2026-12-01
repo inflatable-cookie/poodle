@@ -19,6 +19,7 @@ pub enum ThemePreset {
     Rose,
     Forest,
     Solarized,
+    SolarizedLight,
     Hornet,
     Cobalt,
     Clay,
@@ -37,6 +38,7 @@ impl ThemePreset {
         ThemePreset::Rose,
         ThemePreset::Forest,
         ThemePreset::Solarized,
+        ThemePreset::SolarizedLight,
         ThemePreset::Hornet,
         ThemePreset::Cobalt,
         ThemePreset::Clay,
@@ -54,6 +56,7 @@ impl ThemePreset {
             ThemePreset::Rose => "rose",
             ThemePreset::Forest => "forest",
             ThemePreset::Solarized => "solarized",
+            ThemePreset::SolarizedLight => "solarized-light",
             ThemePreset::Hornet => "hornet",
             ThemePreset::Cobalt => "cobalt",
             ThemePreset::Clay => "clay",
@@ -95,6 +98,9 @@ impl ThemePreset {
             }
             ThemePreset::Solarized => {
                 GpuiThemeProvider::new().with_theme(&poodle_tokens::themes::SOLARIZED)
+            }
+            ThemePreset::SolarizedLight => {
+                GpuiThemeProvider::new().with_theme(&poodle_tokens::themes::SOLARIZED_LIGHT)
             }
             ThemePreset::Hornet => {
                 GpuiThemeProvider::new().with_theme(&poodle_tokens::themes::HORNET)

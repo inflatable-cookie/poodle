@@ -1637,6 +1637,7 @@ fn parse_cli_args(args: &[String]) -> Result<CliArgs, String> {
                         "rose" => Some(ThemePreset::Rose),
                         "forest" => Some(ThemePreset::Forest),
                         "solarized" => Some(ThemePreset::Solarized),
+                        "solarized-light" => Some(ThemePreset::SolarizedLight),
                         "hornet" => Some(ThemePreset::Hornet),
                         "cobalt" => Some(ThemePreset::Cobalt),
                         "clay" => Some(ThemePreset::Clay),

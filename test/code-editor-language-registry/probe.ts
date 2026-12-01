@@ -84,7 +84,7 @@ type SyntaxRole = (typeof SYNTAX_ROLES)[number];
 const CHROMATIC_ROLES: SyntaxRole[] = ["keyword", "string", "literal", "type", "callable", "property"];
 
 /** Light themes select the light primitive ramp; the rest inherit dark. */
-const LIGHT_THEMES = new Set(["iceberg", "clay", "meadow"]);
+const LIGHT_THEMES = new Set(["iceberg", "clay", "meadow", "solarized-light"]);
 
 /** Every named Poodle theme; the sweep proves AA contrast for each panel. */
 const ALL_THEMES = [
@@ -96,6 +96,7 @@ const ALL_THEMES = [
   "rose",
   "forest",
   "solarized",
+  "solarized-light",
   "hornet",
   "cobalt",
   "clay",

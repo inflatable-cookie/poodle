@@ -471,8 +471,19 @@ mod tests {
     fn every_theme_resolves_every_colour_token() {
         use poodle_tokens::themes::*;
         let themes = [
-            &CLAY, &COBALT, &ECLIPSE, &FOREST, &GRAPHITE, &HORNET, &ICEBERG, &MEADOW, &MIDNIGHT,
-            &NORD, &ROSE, &SOLARIZED,
+            &CLAY,
+            &COBALT,
+            &ECLIPSE,
+            &FOREST,
+            &GRAPHITE,
+            &HORNET,
+            &ICEBERG,
+            &MEADOW,
+            &MIDNIGHT,
+            &NORD,
+            &ROSE,
+            &SOLARIZED,
+            &SOLARIZED_LIGHT,
         ];
         for definition in themes {
             let theme = GpuiThemeProvider::new()
