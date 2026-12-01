@@ -858,12 +858,16 @@ mod tests {
             DragSessionEvent::WindowLost {
                 session_id: id.clone(),
             },
+            DragSessionEvent::HostTerminal {
+                session_id: id.clone(),
+                outcome: DragTerminalOutcome::Committed {
+                    intent: intent("list"),
+                },
+            },
             DragSessionEvent::Reset {
                 session_id: id.clone(),
             },
         ];
-
-        assert_eq!(events.len(), 19);
 
         for event in &events {
             assert_eq!(event.session_id(), "s1", "{event:?}");

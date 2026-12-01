@@ -560,13 +560,16 @@ fn json_round_trip_preserves_meaning_and_ordering() {
     let model = sample_model();
 
     let first = serde_json::to_string_pretty(&model).expect("serialize");
-    let second = serde_json::to_string_pretty(&model).expect("serialize again");
-
-    // Deterministic output: same model serializes to the same bytes (IR-07).
-    assert_eq!(first, second, "serialization must be deterministic");
 
     let parsed: IrModel = serde_json::from_str(&first).expect("deserialize");
     assert_eq!(parsed, model, "round trip must preserve meaning");
+
+    // Writing the read-back model reproduces the original bytes (IR-07).
+    let second = serde_json::to_string_pretty(&parsed).expect("re-serialize");
+    assert_eq!(
+        second, first,
+        "serialization must be deterministic across a round trip"
+    );
 
     // Schema version is present and round-trips.
     assert_eq!(parsed.schema_version, IR_SCHEMA_VERSION);

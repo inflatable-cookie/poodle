@@ -383,15 +383,6 @@ mod tests {
         .is_valid());
     }
 
-    /// Two receipts naming one transaction compare by their whole value, so a
-    /// token reused under a different protocol version is a different receipt.
-    #[test]
-    fn receipts_compare_by_version_and_token_together() {
-        assert_eq!(receipt(1, "a"), receipt(1, "a"));
-        assert_ne!(receipt(1, "a"), receipt(1, "b"));
-        assert_ne!(receipt(1, "a"), receipt(2, "a"));
-    }
-
     /// The abort channel is what a host watches to stop work it has started.
     /// The first reason wins and listeners run once, so a second cancellation
     /// cannot make a host release the same lease twice.

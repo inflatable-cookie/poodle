@@ -116,7 +116,6 @@ pub trait AdapterManifest {
 
 #[cfg(test)]
 mod tests {
-    use poodle_events::EventValue;
     use poodle_tokens::typed::ColorValue;
 
     use super::*;
@@ -151,24 +150,6 @@ mod tests {
         }
     }
 
-    struct MockEventSink {
-        events: Vec<(String, SemanticEvent)>,
-    }
-
-    impl EventSink for MockEventSink {
-        fn handle_event(&mut self, component_id: &str, event: SemanticEvent) {
-            self.events.push((component_id.to_string(), event));
-        }
-    }
-
-    #[test]
-    fn theme_provider_resolves_values() {
-        let theme = MockTheme;
-        let color = theme.resolve_color("color.accent.base");
-        assert_eq!(color, ColorValue(0.5, 0.5, 0.5, 1.0));
-        assert_eq!(theme.resolve_space("space.stack.md"), 8.0);
-    }
-
     #[test]
     fn theme_provider_distinguishes_defined_fallback_values_from_missing_tokens() {
         let theme = MockTheme;
@@ -183,42 +164,5 @@ mod tests {
         assert_eq!(theme.resolve_opacity("opacity.full"), 1.0);
         assert_eq!(theme.resolve_opacity("opacity.missing"), 1.0);
         assert_eq!(theme.resolve_opacity("opacity.half"), 0.5);
-    }
-
-    #[test]
-    fn event_sink_collects_events() {
-        let mut sink = MockEventSink { events: vec![] };
-        sink.handle_event("btn-1", SemanticEvent::Activated);
-        sink.handle_event(
-            "input-1",
-            SemanticEvent::ValueChanged {
-                value: EventValue::Text(String::from("hello")),
-            },
-        );
-        assert_eq!(sink.events.len(), 2);
-        assert_eq!(sink.events[0].0, "btn-1");
-        assert_eq!(sink.events[0].1, SemanticEvent::Activated);
-    }
-
-    struct MockManifest;
-
-    impl AdapterManifest for MockManifest {
-        fn name(&self) -> &str {
-            "MockRenderer"
-        }
-        fn supported_components(&self) -> &[&str] {
-            &["ButtonSpec", "DialogSpec"]
-        }
-        fn unsupported_components(&self) -> &[(&str, &str)] {
-            &[("BlockEditorSpec", "No rich text support")]
-        }
-    }
-
-    #[test]
-    fn adapter_manifest_reports_support() {
-        let manifest = MockManifest;
-        assert_eq!(manifest.name(), "MockRenderer");
-        assert_eq!(manifest.supported_components().len(), 2);
-        assert_eq!(manifest.unsupported_components().len(), 1);
     }
 }

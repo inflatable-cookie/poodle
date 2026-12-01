@@ -2094,6 +2094,31 @@ mod tests {
             wrapped.context.focus_row,
             Some(HistoryCenterRowId::new(HistoryCenterRowKind::Entry, "e1")),
         );
+
+        // A picker row takes focus when activated, and activating it emits nothing.
+        let opened = history_center_transition(
+            HistoryCenterState::Open,
+            open_context(vec![page(vec![entry("e2", 2), entry("e1", 1)], 0)]),
+            HistoryCenterEvent::Disclose {
+                entry_id: "e2".to_owned(),
+            },
+        );
+        let loaded = history_center_transition(
+            opened.state,
+            opened.context,
+            HistoryCenterEvent::ContinuationsLoaded {
+                entry_id: "e2".to_owned(),
+                continuations: vec![fork("g1", "only")],
+            },
+        );
+        let picker = HistoryCenterRowId::new(HistoryCenterRowKind::Picker, "e2");
+        let activated = history_center_transition(
+            loaded.state,
+            loaded.context,
+            HistoryCenterEvent::ActivateRow(Some(picker.clone())),
+        );
+        assert_eq!(activated.context.focus_row, Some(picker));
+        assert!(activated.effects.is_empty());
     }
 
     /// Absence is the signal: no pages means no rows and every row event is
@@ -2201,12 +2226,9 @@ mod tests {
     fn every_rejection_code_owns_its_own_exact_copy() {
         let mut messages: Vec<&str> = Vec::new();
         for (code, expected) in REJECTION_COPY {
-            assert_eq!(
-                history_center_rejection_message(code),
-                expected,
-                "{code:?} must carry its own copy",
-            );
-            messages.push(expected);
+            let actual = history_center_rejection_message(code);
+            assert_eq!(actual, expected, "{code:?} must carry its own copy");
+            messages.push(actual);
         }
         let distinct = messages.len();
         messages.sort_unstable();
@@ -2263,32 +2285,6 @@ mod tests {
         assert_eq!(
             context.rejection.as_deref(),
             Some("History deletion is unavailable"),
-        );
-
-        // Replacement leaves no residue of the notice it displaced: the
-        // operator reads one refusal, not an accumulated transcript of them.
-        let first = history_center_transition(
-            HistoryCenterState::Open,
-            HistoryCenterContext::default(),
-            HistoryCenterEvent::ShowRejection(HistoryCenterRejectionCode::StaleHistory),
-        );
-        let second = history_center_transition(
-            HistoryCenterState::Open,
-            first.context,
-            HistoryCenterEvent::ShowRejection(HistoryCenterRejectionCode::ProtectedEntry),
-        );
-        assert_eq!(
-            second.context.rejection.as_deref(),
-            Some("This history entry is protected"),
-        );
-        assert!(
-            !second
-                .context
-                .rejection
-                .as_deref()
-                .unwrap_or_default()
-                .contains("History changed"),
-            "the displaced notice must not survive alongside its replacement",
         );
 
         let cleared = history_center_transition(

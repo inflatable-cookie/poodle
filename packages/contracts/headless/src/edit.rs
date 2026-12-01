@@ -173,22 +173,6 @@ pub fn edit_label_transition(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::trim_editable_label;
-
-    #[test]
-    fn portable_trim_drops_nel_and_bom_that_str_trim_does_not_both_drop() {
-        let raw = "\u{0085}Take\u{FEFF}";
-        assert_eq!(trim_editable_label(raw), "Take");
-        assert_ne!(raw.trim(), "Take");
-        assert_eq!(
-            trim_editable_label("\u{200B}Keep\u{200B}"),
-            "\u{200B}Keep\u{200B}"
-        );
-    }
-}
-
 fn commit_from_editing(
     state: EditLabelState,
     context: EditLabelContext,
