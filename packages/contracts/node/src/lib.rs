@@ -690,6 +690,21 @@ pub enum DismissReason {
 /// Document-level overlay dismissal handler.
 pub type DismissHandler = Arc<dyn Fn(DismissReason) + Send + Sync>;
 
+/// Raw editing key and modifier handler, shared by key-down and key-up.
+pub type EditKeyHandler = Arc<dyn Fn(&str, NodeModifiers) + Send + Sync>;
+/// Input selection range handler.
+pub type SelectRangeHandler = Arc<dyn Fn(usize, usize, SelectGranularity) + Send + Sync>;
+/// Pointer drag handler.
+pub type DragHandler = Arc<dyn Fn(&NodeDragEvent) + Send + Sync>;
+/// Continuous-value gesture handler.
+pub type ContinuousValueHandler = Arc<dyn Fn(&NodeContinuousValueEvent) + Send + Sync>;
+/// Wheel intent handler.
+pub type WheelHandler = Arc<dyn Fn(&NodeWheelEvent) + Send + Sync>;
+/// Scroll position handler.
+pub type ScrollHandler = Arc<dyn Fn(&NodeScrollEvent) + Send + Sync>;
+/// Navigation key handler returning an optional focus target.
+pub type KeyHandler = Arc<dyn Fn(NodeKey, NodeModifiers) -> Option<String> + Send + Sync>;
+
 /// Interaction intent. Dispatching — hit-testing, ordering, focus — is the
 /// backend's job; this declares what the node wants when dispatch reaches it.
 #[derive(Clone, Default)]
@@ -733,21 +748,21 @@ pub struct Interaction {
     /// decides what a keystroke means and reports the resulting value and
     /// selection, rather than the backend guessing. That also keeps one
     /// editing model shared across targets instead of one per backend.
-    pub on_edit_key: Option<Arc<dyn Fn(&str, NodeModifiers) + Send + Sync>>,
+    pub on_edit_key: Option<EditKeyHandler>,
     /// Fires when the pointer sets an input's caret or selection, as
     /// **character** indices into the value.
     ///
     /// A click reports a collapsed range; a drag reports an anchored one. The
     /// backend derives both from measured text, so the component never sees a
     /// coordinate — the same division as `on_scrub`'s fraction.
-    pub on_select_range: Option<Arc<dyn Fn(usize, usize, SelectGranularity) + Send + Sync>>,
+    pub on_select_range: Option<SelectRangeHandler>,
     /// Insert text at the caret, replacing any selection.
     ///
     /// Paste, and eventually an IME commit or a text drop: the backend has
     /// text from somewhere the component cannot reach, and the component owns
     /// where it lands. Distinct from `on_edit_key`, which reports a keystroke
     /// rather than content.
-    pub on_edit_insert: Option<Arc<dyn Fn(&str) + Send + Sync>>,
+    pub on_edit_insert: Option<TextChangeHandler>,
     /// Fires when this node gains or loses focus, with the state it moved to.
     ///
     /// Focus is the backend's (the vocabulary says so), but a component that
@@ -757,7 +772,7 @@ pub struct Interaction {
     pub on_focus_change: Option<Arc<dyn Fn(bool) + Send + Sync>>,
     /// Drag handler. Unlike activation, drags do not bubble: the exact node
     /// under the pointer must carry the handler.
-    pub on_drag: Option<Arc<dyn Fn(&NodeDragEvent) + Send + Sync>>,
+    pub on_drag: Option<DragHandler>,
     /// Scrub handler for controls whose value IS a position along themselves —
     /// sliders, range sliders, seek bars.
     ///
@@ -787,17 +802,17 @@ pub struct Interaction {
     /// exactly one [`ContinuousValuePhase::Release`] or
     /// [`ContinuousValuePhase::Cancel`]. A second press while a gesture is
     /// open is inert.
-    pub on_continuous_value: Option<Arc<dyn Fn(&NodeContinuousValueEvent) + Send + Sync>>,
+    pub on_continuous_value: Option<ContinuousValueHandler>,
     /// Wheel intent while the pointer is over this node. Direction is
     /// normalized; the component maps it through its own step/fine rules.
     /// Installing this handler asks the backend to consume the wheel so a
     /// parent scroll container does not also move.
-    pub on_wheel: Option<Arc<dyn Fn(&NodeWheelEvent) + Send + Sync>>,
+    pub on_wheel: Option<WheelHandler>,
     /// Reports the node's scroll position after it changes, from wheel or
     /// keyboard scrolling. Observing only: the node keeps scrolling and the
     /// wheel still reaches it, unlike [`Self::on_wheel`]. Meaningful on a
     /// node whose layout overflow is `Scroll`.
-    pub on_scroll: Option<Arc<dyn Fn(&NodeScrollEvent) + Send + Sync>>,
+    pub on_scroll: Option<ScrollHandler>,
     /// Queue backend focus for this node on the next paint. Used by machine
     /// effects such as type-in open/close; the backend applies it once the
     /// element exists.
@@ -840,7 +855,7 @@ pub struct Interaction {
     /// Returning an element id asks the backend to move focus there. The
     /// component chooses the semantic destination; the backend owns the
     /// actual platform focus operation.
-    pub on_key: Option<Arc<dyn Fn(NodeKey, NodeModifiers) -> Option<String> + Send + Sync>>,
+    pub on_key: Option<KeyHandler>,
     /// Keyboard activation (Enter or Space) that differs from a click. When
     /// present the backend runs it on key-down and suppresses the Enter/Space
     /// click synthesis, so the component can open idempotently where a click
@@ -850,7 +865,7 @@ pub struct Interaction {
     /// `"space"`, `"enter"`, …) and the modifiers still held. Computer-key
     /// instruments and Space/Enter note-off need the matching release; the
     /// backend has no key-up today on `on_key` / `on_key_activate`.
-    pub on_key_up: Option<Arc<dyn Fn(&str, NodeModifiers) + Send + Sync>>,
+    pub on_key_up: Option<EditKeyHandler>,
     /// Registers this node as a semantic drag source with the runtime's drag
     /// controller. Identity, subject, allowed operations, accessible name, and
     /// the start/terminal callbacks live in the registration; the gesture that
@@ -1335,9 +1350,9 @@ impl fmt::Debug for Node {
 // like a stack's entered-from control. Traversal and application stay
 // backend-owned; this carries intent and transit memory only.
 thread_local! {
-    static QUEUED_FOCUS: RefCell<Vec<String>> = RefCell::new(Vec::new());
-    static PREVIOUS_FOCUS: RefCell<Option<String>> = RefCell::new(None);
-    static CURRENT_FOCUS: RefCell<Option<String>> = RefCell::new(None);
+    static QUEUED_FOCUS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    static PREVIOUS_FOCUS: RefCell<Option<String>> = const { RefCell::new(None) };
+    static CURRENT_FOCUS: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 /// Queue element-id focus from renderer-owned interaction code. Duplicates
@@ -1382,6 +1397,53 @@ pub fn note_focus_landed(current_id: Option<String>) {
 /// focus only when the dismissed row owns it). `None` means unknown.
 pub fn current_focused_id() -> Option<String> {
     CURRENT_FOCUS.with(|current| current.borrow().clone())
+}
+
+// ── Builder sugar ──────────────────────────────────────────────────────────
+//
+// Thin, deliberately incomplete: components mostly assemble NodeStyle /
+// descriptor structs directly. Sugar exists only where a call site pattern
+// repeats across every component (activation, a11y).
+
+impl Node {
+    pub fn interaction_on_activate(mut self, handler: impl Fn() + Send + Sync + 'static) -> Self {
+        self.interaction.on_activate = Some(Arc::new(handler));
+        self
+    }
+
+    pub fn role(mut self, role: NodeRole) -> Self {
+        self.a11y.role = Some(role);
+        self
+    }
+
+    /// Stamp one semantic token role (the `data-*` counterpart).
+    pub fn token_role(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
+        self.roles.insert(name.into(), value.into());
+        self
+    }
+
+    /// The text this node intrinsically carries, with masked values withheld:
+    /// a `Text` run's content, a `Button`'s label, an `Input`'s value.
+    /// Observers read the label this way instead of branching on kinds.
+    pub fn intrinsic_text(&self) -> Option<&str> {
+        match &self.kind {
+            NodeKind::Text { .. }
+                if self.masked && !self.caret.is_some_and(|c| c.showing_placeholder) =>
+            {
+                None
+            }
+            NodeKind::Input { .. } if self.masked => None,
+            NodeKind::Text { content } => Some(content.as_str()),
+            NodeKind::Button { label } => Some(label.as_str()),
+            NodeKind::Input { value, .. } => Some(value.as_str()),
+            _ => None,
+        }
+    }
+
+    pub fn aria_label(mut self, label: impl Into<String>) -> Self {
+        self.a11y.label = Some(label.into());
+        self
+    }
 }
 
 #[cfg(test)]
@@ -1454,52 +1516,5 @@ mod tests {
         let found = tree.find(&|n| n.interaction.on_activate.is_some());
         assert!(found.is_some());
         assert!(matches!(&found.unwrap().kind, NodeKind::Text { content } if content == "go"));
-    }
-}
-
-// ── Builder sugar ──────────────────────────────────────────────────────────
-//
-// Thin, deliberately incomplete: components mostly assemble NodeStyle /
-// descriptor structs directly. Sugar exists only where a call site pattern
-// repeats across every component (activation, a11y).
-
-impl Node {
-    pub fn interaction_on_activate(mut self, handler: impl Fn() + Send + Sync + 'static) -> Self {
-        self.interaction.on_activate = Some(Arc::new(handler));
-        self
-    }
-
-    pub fn role(mut self, role: NodeRole) -> Self {
-        self.a11y.role = Some(role);
-        self
-    }
-
-    /// Stamp one semantic token role (the `data-*` counterpart).
-    pub fn token_role(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
-        self.roles.insert(name.into(), value.into());
-        self
-    }
-
-    /// The text this node intrinsically carries, with masked values withheld:
-    /// a `Text` run's content, a `Button`'s label, an `Input`'s value.
-    /// Observers read the label this way instead of branching on kinds.
-    pub fn intrinsic_text(&self) -> Option<&str> {
-        match &self.kind {
-            NodeKind::Text { .. }
-                if self.masked && !self.caret.is_some_and(|c| c.showing_placeholder) =>
-            {
-                None
-            }
-            NodeKind::Input { .. } if self.masked => None,
-            NodeKind::Text { content } => Some(content.as_str()),
-            NodeKind::Button { label } => Some(label.as_str()),
-            NodeKind::Input { value, .. } => Some(value.as_str()),
-            _ => None,
-        }
-    }
-
-    pub fn aria_label(mut self, label: impl Into<String>) -> Self {
-        self.a11y.label = Some(label.into());
-        self
     }
 }
