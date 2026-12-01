@@ -377,6 +377,13 @@ focused leaves.
 evidence. Use `docs:check` when the task changes public documentation,
 documentation generation, or the docs gate itself. Generated evidence must
 describe the current implementation and must not be edited by hand.
+`ci:web` runs `check:tsfmt`, `check:scripts`, `check:test-types`,
+`check:tslint` and `check:knip` for the TypeScript toolchain. `ci:rust` runs
+`check:contracts-clippy` across the nine contract crates. The optional
+`check:contracts-unused-deps` (cargo-machete) and
+`audit:contracts-dependencies` (cargo-deny) selectors cover the same crates but
+stay off CI because those tools are not provisioned there.
+
 `ir:check` and `catalogue:check` run on `ci:rust` (they need cargo; they stay
 off `ci:web`), and so does `check:rustfmt`: it drives rustfmt over each
 crate's authored `.rs` files directly, because stable rustfmt has no per-path
