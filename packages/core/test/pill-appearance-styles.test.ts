@@ -191,98 +191,120 @@ describe("pill.css appearance recipes", () => {
     const implicit = cascade("root", { "data-tone": "neutral" });
     expect(explicitTint).toEqual(implicit);
 
-    expect(resolved("root", { "data-tone": "neutral", "data-appearance": "tint" }, "--poodle-pill-fill"))
-      .toBe("var(--poodle-style-surface-fill)");
-    expect(resolved("root", { "data-tone": "neutral", "data-appearance": "tint" }, "--poodle-pill-border"))
-      .toBe("var(--poodle-style-surface-border)");
-    expect(resolved("root", { "data-tone": "neutral", "data-appearance": "tint" }, "--poodle-pill-text"))
-      .toBe("var(--poodle-color-text-secondary)");
+    const neutralFill = resolved("root", { "data-tone": "neutral", "data-appearance": "tint" }, "--poodle-pill-fill");
+    const neutralBorder = resolved("root", { "data-tone": "neutral", "data-appearance": "tint" }, "--poodle-pill-border");
+    const neutralText = resolved("root", { "data-tone": "neutral", "data-appearance": "tint" }, "--poodle-pill-text");
+    expect(neutralFill).toContain("--poodle-style-surface-fill");
+    expect(neutralBorder).toContain("--poodle-style-surface-border");
+    expect(neutralText).toBe("var(--poodle-color-text-secondary)");
 
-    expect(resolved("root", { "data-tone": "success", "data-appearance": "tint" }, "--poodle-pill-fill"))
-      .toBe("color-mix(in srgb, var(--poodle-color-status-success) 14%, var(--poodle-color-background-surface))");
-    expect(resolved("root", { "data-tone": "success", "data-appearance": "tint" }, "--poodle-pill-text"))
-      .toBe("var(--poodle-color-text-primary)");
+    for (const tone of ["info", "success", "warning", "danger"] as const) {
+      const attrs = { "data-tone": tone, "data-appearance": "tint" };
+      const fill = resolved("root", attrs, "--poodle-pill-fill");
+      const border = resolved("root", attrs, "--poodle-pill-border");
+      expect(fill).toContain(`--poodle-color-status-${tone}`);
+      expect(border).toContain(`--poodle-color-status-${tone}`);
+      expect(fill).not.toBe(border);
+      expect(fill).not.toBe(neutralFill);
+      expect(resolved("root", attrs, "--poodle-pill-text")).toBe("var(--poodle-color-text-primary)");
+    }
   });
 
   test("subtle halves the tint fill and leaves border and text alone", () => {
-    const tint = cascade("root", { "data-tone": "success", "data-appearance": "tint" });
-    const subtleAttrs = { "data-tone": "success", "data-appearance": "subtle" };
-    const subtle = cascade("root", subtleAttrs);
+    for (const tone of TONES) {
+      const tintAttrs = { "data-tone": tone, "data-appearance": "tint" };
+      const subtleAttrs = { "data-tone": tone, "data-appearance": "subtle" };
+      const tint = cascade("root", tintAttrs);
+      const subtle = cascade("root", subtleAttrs);
+      const tintFill = resolved("root", tintAttrs, "--poodle-pill-fill");
+      const subtleFill = resolved("root", subtleAttrs, "--poodle-pill-fill");
 
-    expect(resolved("root", subtleAttrs, "--poodle-pill-fill")).toBe(
-      "color-mix(in srgb, color-mix(in srgb, var(--poodle-color-status-success) 14%, var(--poodle-color-background-surface)) 50%, transparent)",
-    );
-    expect(subtle["--poodle-pill-border"]).toBe(tint["--poodle-pill-border"]);
-    expect(subtle["--poodle-pill-text"]).toBe(tint["--poodle-pill-text"]);
-    expect(resolved("root", subtleAttrs, "--poodle-pill-fill"))
-      .not.toBe(resolved("root", { "data-tone": "success", "data-appearance": "tint" }, "--poodle-pill-fill"));
+      expect(subtleFill).not.toBe(tintFill);
+      expect(subtleFill).toContain(tintFill);
+      expect(subtleFill).toContain("transparent");
+      expect(subtle["--poodle-pill-border"]).toBe(tint["--poodle-pill-border"]);
+      expect(subtle["--poodle-pill-text"]).toBe(tint["--poodle-pill-text"]);
+    }
   });
 
   test("solid tints the opaque surface with primary foreground", () => {
-    const toneBases: Record<string, string> = {
-      info: "var(--poodle-color-status-info)",
-      success: "var(--poodle-color-status-success)",
-      warning: "var(--poodle-color-status-warning)",
-      danger: "var(--poodle-color-status-danger)",
-    };
-    for (const [tone, base] of Object.entries(toneBases)) {
+    for (const tone of TONES) {
       const attrs = { "data-tone": tone, "data-appearance": "solid" };
-      const solidColor = `color-mix(in srgb, ${base} 34%, var(--poodle-color-background-surface))`;
-      expect(resolved("root", attrs, "--poodle-pill-fill")).toBe(solidColor);
-      expect(resolved("root", attrs, "--poodle-pill-border")).toBe(solidColor);
-      expect(resolved("root", attrs, "--poodle-pill-text")).toBe("var(--poodle-color-text-primary)");
-    }
+      const fill = resolved("root", attrs, "--poodle-pill-fill");
+      const border = resolved("root", attrs, "--poodle-pill-border");
+      const tintFill = resolved("root", { "data-tone": tone, "data-appearance": "tint" }, "--poodle-pill-fill");
 
-    const neutral = { "data-tone": "neutral", "data-appearance": "solid" };
-    const neutralColor =
-      "color-mix(in srgb, var(--poodle-color-text-secondary) 34%, var(--poodle-color-background-surface))";
-    expect(resolved("root", neutral, "--poodle-pill-fill")).toBe(neutralColor);
-    expect(resolved("root", neutral, "--poodle-pill-border")).toBe(neutralColor);
-    expect(resolved("root", neutral, "--poodle-pill-text")).toBe("var(--poodle-color-text-primary)");
+      expect(fill).toBe(border);
+      expect(fill).not.toBe(tintFill);
+      expect(fill).toContain("var(--poodle-color-background-surface)");
+      expect(fill).not.toContain("transparent");
+      expect(resolved("root", attrs, "--poodle-pill-text")).toBe("var(--poodle-color-text-primary)");
+      const expectedBase = tone === "neutral" ? "--poodle-color-text-secondary" : `--poodle-color-status-${tone}`;
+      expect(fill).toContain(expectedBase);
+    }
   });
 
   test("solid with a custom accent uses the accent as the tone base", () => {
-    const attrs = { "data-tone": "neutral", "data-appearance": "solid", "data-accent": "custom" };
-    const solidColor =
-      "color-mix(in srgb, var(--poodle-pill-accent) 24%, var(--poodle-color-background-surface))";
-    expect(resolved("root", attrs, "--poodle-pill-fill")).toBe(solidColor);
-    expect(resolved("root", attrs, "--poodle-pill-border")).toBe(solidColor);
-    expect(resolved("root", attrs, "--poodle-pill-text")).toBe("var(--poodle-color-text-primary)");
+    const customSolid = { "data-tone": "neutral", "data-appearance": "solid", "data-accent": "custom" };
+    const neutralSolid = { "data-tone": "neutral", "data-appearance": "solid" };
+    const customTint = { "data-tone": "neutral", "data-appearance": "tint", "data-accent": "custom" };
+    const fill = resolved("root", customSolid, "--poodle-pill-fill");
+    const border = resolved("root", customSolid, "--poodle-pill-border");
+
+    expect(fill).toBe(border);
+    expect(fill).toContain("var(--poodle-pill-accent)");
+    expect(fill).toContain("var(--poodle-color-background-surface)");
+    expect(fill).not.toBe(resolved("root", neutralSolid, "--poodle-pill-fill"));
+    expect(fill).not.toBe(resolved("root", customTint, "--poodle-pill-fill"));
+    expect(resolved("root", customSolid, "--poodle-pill-text")).toBe("var(--poodle-color-text-primary)");
   });
 
   test("muted drops the fill and uses secondary text in every appearance", () => {
-    for (const appearance of ["tint", "solid", "subtle", "badge"]) {
+    const tintBorder = resolved("root", { "data-tone": "success", "data-appearance": "tint" }, "--poodle-pill-border");
+    for (const appearance of APPEARANCES) {
       const attrs = { "data-tone": "success", "data-appearance": appearance, "data-muted": "true" };
       expect(resolved("root", attrs, "--poodle-pill-fill")).toBe("transparent");
-      expect(resolved("root", attrs, "--poodle-pill-border")).toBe(
-        "color-mix(in srgb, var(--poodle-color-status-success) 38%, var(--poodle-color-border-subtle))",
-      );
+      expect(resolved("root", attrs, "--poodle-pill-border")).toBe(tintBorder);
       expect(resolved("root", attrs, "--poodle-pill-text")).toBe("var(--poodle-color-text-secondary)");
     }
   });
 
   test("solid paints the dot with the primary foreground; tint keeps tone dots", () => {
+    expect(cascade("dot", { "data-tone": "neutral", "data-appearance": "tint" })["--poodle-pill-dot-fill"]).toBeUndefined();
+    for (const tone of ["info", "success", "warning", "danger"] as const) {
+      const toneDot = resolved("dot", { "data-tone": tone, "data-appearance": "tint" }, "--poodle-pill-dot-fill");
+      expect(toneDot).toBe(`var(--poodle-color-status-${tone})`);
+      expect(resolved("dot", { "data-tone": tone, "data-appearance": "solid" }, "--poodle-pill-dot-fill"))
+        .toBe("var(--poodle-color-text-primary)");
+    }
     expect(resolved("dot", { "data-tone": "neutral", "data-appearance": "solid" }, "--poodle-pill-dot-fill"))
       .toBe("var(--poodle-color-text-primary)");
-    expect(resolved("dot", { "data-tone": "info", "data-appearance": "tint" }, "--poodle-pill-dot-fill"))
-      .toBe("var(--poodle-color-status-info)");
+    expect(resolved("dot", { "data-tone": "neutral", "data-appearance": "tint", "data-accent": "custom" }, "--poodle-pill-dot-fill"))
+      .toBe("var(--poodle-pill-accent)");
   });
 
   test("badge keeps its typography and its own distinct recipes", () => {
+    const base = cascade("root", { "data-tone": "success", "data-appearance": "tint" });
     const badge = cascade("root", { "data-tone": "success", "data-appearance": "badge" });
-    // The badge weight is a style typography role; the default style sets it to 700.
-    expect(badge["font-weight"]).toBe("var(--poodle-style-typography-pillLabel-badgeWeight)");
+    const badgeWeightVar = badge["font-weight"]?.match(/^var\((--[\w-]+)\)$/)?.[1];
+    expect(badgeWeightVar).toBeDefined();
+    expect(badge["font-weight"]).not.toBe(base["font-weight"]);
     expect(
       readFileSync(new URL("../src/tokens/generated/css/poodle-style-default.css", import.meta.url), "utf8"),
-    ).toContain("--poodle-style-typography-pillLabel-badgeWeight: 700;");
-    expect(badge["letter-spacing"]).toBe("0.04em");
+    ).toContain(`${badgeWeightVar}:`);
+    expect(badge["letter-spacing"]).toBeDefined();
     expect(badge["text-transform"]).toBe("uppercase");
-    expect(resolved("root", { "data-tone": "success", "data-appearance": "badge" }, "--poodle-pill-fill"))
-      .toBe("color-mix(in srgb, var(--poodle-color-status-success) 18%, transparent)");
+
+    const badgeFill = resolved("root", { "data-tone": "success", "data-appearance": "badge" }, "--poodle-pill-fill");
+    const tintFill = resolved("root", { "data-tone": "success", "data-appearance": "tint" }, "--poodle-pill-fill");
+    const solidFill = resolved("root", { "data-tone": "success", "data-appearance": "solid" }, "--poodle-pill-fill");
+    expect(badgeFill).toContain("--poodle-color-status-success");
+    expect(badgeFill).not.toBe(tintFill);
+    expect(badgeFill).not.toBe(solidFill);
 
     const neutralBadge = { "data-tone": "neutral", "data-appearance": "badge" };
     expect(resolved("root", neutralBadge, "--poodle-pill-fill"))
-      .toBe("var(--poodle-style-surface-fill)");
+      .toBe(resolved("root", { "data-tone": "neutral", "data-appearance": "tint" }, "--poodle-pill-fill"));
     expect(resolved("root", neutralBadge, "--poodle-pill-text")).toBe("var(--poodle-color-text-secondary)");
   });
 });

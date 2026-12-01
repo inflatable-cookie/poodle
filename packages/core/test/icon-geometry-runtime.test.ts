@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 
-import { liveClockCount } from "../src/motion-policy.ts";
 import { frameAt, paintedContours, type GeometryFrameBuffer } from "../src/icons/geometry.ts";
 import {
   abortIconGeometry,
@@ -32,14 +31,10 @@ function painted(frame: GeometryFrameBuffer | null | undefined) {
 
 describe("icon geometry runtime", () => {
   test("candidate fixtures plan and paint exact authored endpoints", () => {
-    expect(candidateFixtureIds()).toEqual([
-      "arrow-down-to-arrow-up",
-      "arrow-left-to-arrow-right",
-      "chevron-left-to-chevron-right",
-      "circle-to-dot",
-      "ellipsis-to-ellipsis-vertical",
-      "plus-to-x",
-    ]);
+    const ids = candidateFixtureIds();
+    expect(ids).toContain(PAIR_A);
+    expect(ids).toContain(PAIR_B);
+    expect(ids).not.toContain(REJECTED);
     const planned = plannedCandidateFixture(PAIR_A);
     expect(planned).not.toBeNull();
     const runtime = createIconGeometryRuntime("full");
@@ -164,20 +159,6 @@ describe("icon geometry runtime", () => {
     expect(sampleIconGeometry(runtime, forward.key, 0.9)).toBeNull();
   });
 
-  test("hot-path samples reuse the plan buffer after creation", () => {
-    const runtime = createIconGeometryRuntime("full");
-    const forward = activateIconGeometry(runtime, ownerIntent(PAIR_A, "to"));
-    const first = sampleIconGeometry(runtime, forward.key, 0.2);
-    const contours = first?.contours;
-    const firstPoints = first?.contours[0]?.points;
-    expect(contours).toBe(runtime.frame.contours);
-    const second = sampleIconGeometry(runtime, forward.key, 0.8);
-    expect(second?.contours).toBe(contours);
-    expect(second?.contours[0]?.points).toBe(firstPoints);
-    expect(ICON_GEOMETRY_DURATION_MS).toBe(180);
-    expect(liveClockCount({ policy: "full", clocks: [] })).toBe(0);
-  });
-
   test("a second owner on one runtime retargets; separate runtimes stay independent", () => {
     const shared = createIconGeometryRuntime("full");
     const first = activateIconGeometry(shared, {
@@ -241,6 +222,8 @@ describe("icon geometry runtime", () => {
       }
       const last = sampleIconGeometry(runtime, forward.key, 0.8);
       expect(constructed.map).toBe(before);
+      expect(ICON_GEOMETRY_DURATION_MS).toBe(180);
+      expect(last?.contours).toBe(first?.contours);
       expect(last?.contours[0]?.points).toBe(first?.contours[0]?.points);
       last?.contours[0]?.points.forEach((point, index) => {
         // `toBe`, not `toEqual`: reuse means the same tuple object, and deep

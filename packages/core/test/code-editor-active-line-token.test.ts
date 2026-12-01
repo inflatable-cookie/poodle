@@ -8,13 +8,36 @@ const tokenCss = readFileSync(
   "utf8",
 );
 
+function backgroundRoleForSelector(css: string, selector: string): string | undefined {
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  let resolved: string | undefined;
+  for (const block of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = (block[1] ?? "")
+      .split(",")
+      .map((entry) => entry.trim().replace(/\s+/g, " "));
+    if (!selectors.includes(selector)) continue;
+    const match = (block[2] ?? "").match(/(?:^|;)\s*background\s*:\s*([^;]+)/);
+    if (match?.[1]) resolved = match[1].trim();
+  }
+  return resolved;
+}
+
 describe("code-editor active line token", () => {
-  test("active line and gutter use the selection role", () => {
-    expect(editorCss).toMatch(
-      /\.poodle-code-editor__viewport \.cm-activeLineGutter,\s*\n\.poodle-code-editor__viewport \.cm-activeLine \{\s*\n\s*background: var\(--poodle-style-selection-itemFill\);/,
+  test("active line and gutter use the same selection role", () => {
+    const gutterBg = backgroundRoleForSelector(
+      editorCss,
+      ".poodle-code-editor__viewport .cm-activeLineGutter",
     );
-    expect(tokenCss).toMatch(
-      /--poodle-style-selection-itemFill:\s*var\(--poodle-color-select-neutral\);/,
+    const lineBg = backgroundRoleForSelector(
+      editorCss,
+      ".poodle-code-editor__viewport .cm-activeLine",
     );
+
+    expect(gutterBg).toBeDefined();
+    expect(lineBg).toBe(gutterBg);
+
+    const roleVar = gutterBg?.match(/^var\((--poodle-style-selection-[\w-]+)\)$/)?.[1];
+    expect(roleVar).toBeDefined();
+    expect(tokenCss).toContain(`${roleVar}:`);
   });
 });

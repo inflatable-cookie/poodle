@@ -167,12 +167,37 @@ describe("icon geometry vectors", () => {
   }
 
   test("keeps the wire shape versioned and quantized", () => {
-    const firstVector = vectorDocument.vectors[0];
-    if (!firstVector) throw new Error("missing vector fixture");
+    const checkDecimals = (value: unknown) => {
+      if (typeof value === "number") {
+        expect(Number.isFinite(value)).toBe(true);
+        const text = value.toString();
+        expect(text).not.toMatch(/[eE]/);
+        const fraction = text.includes(".") ? (text.split(".")[1] ?? "") : "";
+        expect(fraction.length).toBeLessThanOrEqual(4);
+        return;
+      }
+      if (Array.isArray(value)) {
+        for (const item of value) checkDecimals(item);
+        return;
+      }
+      if (value !== null && typeof value === "object") {
+        for (const entry of Object.values(value)) checkDecimals(entry);
+      }
+    };
+
+    const firstVector = vectorDocument.vectors.find((vector) => vector.expect.left.status === "accepted");
+    if (!firstVector) throw new Error("missing accepted vector fixture");
     const geometry = normalizeIconGeometry(firstVector.left);
-    const wire = geometryToWire(geometry) as { schemaVersion: number; canonical: { contours: unknown[] } };
+    const wire = geometryToWire(geometry) as {
+      schemaVersion: number;
+      normalizerVersion: string;
+      canonical: { contours: unknown[] };
+      sampled: { contours: unknown[] };
+    };
     expect(wire.schemaVersion).toBe(1);
-    expect(wire.canonical.contours).toHaveLength(1);
-    expect(JSON.stringify(wire)).not.toContain("0.0000");
+    expect(wire.normalizerVersion).toBe("1.0.0");
+    expect(wire.canonical.contours.length).toBeGreaterThan(0);
+    expect(wire.sampled.contours.length).toBe(wire.canonical.contours.length);
+    checkDecimals(wire);
   });
 });

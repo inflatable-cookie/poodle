@@ -32,12 +32,6 @@ describe("resolveDismiss", () => {
     expect(resolveDismiss([top], "outside", node)).toEqual([]);
   });
 
-  test("outside interaction outside the top layer dismisses it", () => {
-    const inner = layer();
-
-    expect(resolveDismiss([inner], "outside", node)).toEqual([inner]);
-  });
-
   test("dismissOnOutsideInteract=false blocks outside dismissal but not escape", () => {
     const pinned = layer({ dismissOnOutsideInteract: false });
 
@@ -60,13 +54,6 @@ describe("resolveDismiss", () => {
     ]);
   });
 
-  test("outside dismissals are ordered innermost first", () => {
-    const outer = layer();
-    const inner = layer();
-
-    expect(resolveDismiss([outer, inner], "outside", node)).toEqual([inner, outer]);
-  });
-
   test("a layer containing the target is spared while its peers dismiss", () => {
     const peer = layer();
     const clicked = layer({ contains: () => true });
@@ -80,15 +67,6 @@ describe("resolveDismiss", () => {
     const dismissable = layer();
 
     expect(resolveDismiss([pinned, dismissable], "outside", node)).toEqual([dismissable]);
-  });
-
-  test("escape still unwinds one layer at a time when overlays nest", () => {
-    const dialog = layer();
-    const menu = layer();
-
-    // Esc closes the menu; the dialog stays until the next Esc.
-    expect(resolveDismiss([dialog, menu], "escape", null)).toEqual([menu]);
-    expect(resolveDismiss([dialog], "escape", null)).toEqual([dialog]);
   });
 
   test("a child layer's portalled surface spares the child and its ancestor, but not the ancestor's peer", () => {

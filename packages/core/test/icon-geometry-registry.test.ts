@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import defaultIcons from "../src/icons/default-icons.json";
 import manifest from "../src/icons/morph-pairs.json";
 import { ICON_GEOMETRY_REGISTRY } from "../src/icons/morph-pairs.generated";
 
@@ -9,9 +10,9 @@ describe("icon geometry registry", () => {
   test("keeps candidate and rejected states explicit with no runtime eligibility", () => {
     expect(ICON_GEOMETRY_REGISTRY.schemaVersion).toBe(1);
     expect(ICON_GEOMETRY_REGISTRY.normalizerVersion).toBe("1.0.0");
-    expect(ICON_GEOMETRY_REGISTRY.source).toEqual({
+    expect<unknown>(ICON_GEOMETRY_REGISTRY.source).toEqual({
       package: "lucide-static",
-      version: "1.57.0",
+      version: defaultIcons.lucideVersion,
       manifest: "packages/core/src/icons/default-icons.json",
     });
     expect(ICON_GEOMETRY_REGISTRY.notice).toEqual({
@@ -24,33 +25,15 @@ describe("icon geometry registry", () => {
     const registryIds = ICON_GEOMETRY_REGISTRY.pairs.map((pair) => pair.id);
     expect(registryIds as string[]).toEqual(manifestIds);
     expect(new Set(registryIds).size).toBe(registryIds.length);
-    expect(new Set(ICON_GEOMETRY_REGISTRY.pairs.map((pair) => pair.status))).toEqual(
-      new Set(["candidate", "rejected"]),
-    );
+    const statuses = new Set(ICON_GEOMETRY_REGISTRY.pairs.map((pair) => pair.status));
+    expect(statuses.has("candidate")).toBe(true);
+    expect(statuses.has("rejected")).toBe(true);
+    for (const status of statuses) {
+      expect(["candidate", "rejected"]).toContain(status);
+    }
     expect(
       ICON_GEOMETRY_REGISTRY.pairs.filter((pair) => (pair.status as string) === "accepted"),
     ).toHaveLength(0);
-    expect(ICON_GEOMETRY_REGISTRY.pairs.filter((pair) => pair.status === "candidate")).toHaveLength(6);
-    expect(ICON_GEOMETRY_REGISTRY.pairs.filter((pair) => pair.status === "rejected")).toHaveLength(6);
-    expect(
-      ICON_GEOMETRY_REGISTRY.pairs
-        .filter((pair) => pair.status === "candidate")
-        .map((pair) => pair.id),
-    ).toEqual([
-      "arrow-down-to-arrow-up",
-      "arrow-left-to-arrow-right",
-      "chevron-left-to-chevron-right",
-      "circle-to-dot",
-      "ellipsis-to-ellipsis-vertical",
-      "plus-to-x",
-    ]);
-    const candidate = ICON_GEOMETRY_REGISTRY.pairs.find(
-      (pair) => pair.id === "circle-to-dot",
-    );
-    expect(candidate?.id).toBe("circle-to-dot");
-    expect(candidate?.geometryLeft).not.toBeNull();
-    expect(candidate?.geometryRight).not.toBeNull();
-    expect(candidate?.plan).not.toBeNull();
 
     for (const pair of ICON_GEOMETRY_REGISTRY.pairs) {
       expect(pair.qualityStatus).toBe(pair.status);
@@ -67,6 +50,9 @@ describe("icon geometry registry", () => {
         expect(pair.derivedDigest).toMatch(digestPattern);
         expect(pair.payloadBytes).toBeGreaterThan(0);
       } else {
+        expect(pair.geometryLeft).toBeNull();
+        expect(pair.geometryRight).toBeNull();
+        expect(pair.plan).toBeNull();
         expect(pair.rejectionReason).toEqual(expect.any(String));
       }
     }

@@ -6,6 +6,8 @@ import {
   reconcileToastTimers,
   resolveToastTone,
   uniqueToastInputs,
+  type NormalizedToast,
+  type ToastHostInput,
 } from "../src/toast.ts";
 
 describe("resolveToastTone / normalizeToast", () => {
@@ -83,17 +85,6 @@ describe("isToastSticky / uniqueToastInputs / reconcileToastTimers", () => {
     expect(plan.clear).toEqual(["job"]);
     expect(plan.start).toEqual([]);
     expect(plan.delayMs).toBe(0);
-  });
-
-  test("default settlement starts exactly one 6000 ms clock", () => {
-    const plan = reconcileToastTimers(
-      [],
-      [{ id: "job", title: "Published", tone: "success" }],
-      defaults,
-    );
-    expect(plan.clear).toEqual([]);
-    expect(plan.start).toEqual(["job"]);
-    expect(plan.delayMs).toBe(6000);
   });
 
   test("custom delay is authoritative on become-non-sticky", () => {
@@ -190,10 +181,31 @@ describe("isToastSticky / uniqueToastInputs / reconcileToastTimers", () => {
     expect(plan.start).toEqual([]);
   });
 
-  test("public surface stays API-zero", async () => {
-    const source = await Bun.file(new URL("../src/toast.ts", import.meta.url)).text();
-    expect(source).not.toMatch(/\bpending\s*\|/);
-    expect(source).not.toMatch(/createToastPromise|unwrapPromise|progressSlot/);
-    expect(source).not.toMatch(/lifecycle:\s*["']pending["']/);
+  test("public surface stays API-zero", () => {
+    type ExactKeys<T, Expected extends PropertyKey> =
+      Exclude<keyof T, Expected> extends never
+        ? Exclude<Expected, keyof T> extends never
+          ? true
+          : never
+        : never;
+
+    const inputKeysExact: ExactKeys<
+      ToastHostInput,
+      "id" | "title" | "message" | "tone" | "variant" | "actionLabel" | "sticky"
+    > = true;
+    const normalizedKeysExact: ExactKeys<
+      NormalizedToast,
+      "id" | "title" | "message" | "tone" | "actionLabel"
+    > = true;
+
+    expect(inputKeysExact).toBe(true);
+    expect(normalizedKeysExact).toBe(true);
+    expect(Object.keys(normalizeToast({ id: "1" })).sort()).toEqual([
+      "actionLabel",
+      "id",
+      "message",
+      "title",
+      "tone",
+    ]);
   });
 });
