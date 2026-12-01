@@ -403,7 +403,7 @@ Rendering style roles: the menu surface reads the floating surface roles. Items 
 
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
-| Neither native raises `onOpenChange` | both render the panel only; the trigger that opens it is the consumer's element | accepted (by design) | none |
+| Native trigger naming and `onOpenChange` | Native renders the panel. The host applies `triggerAriaLabel` to the trigger and owns open state. | accepted (by design) | none |
 | exact placement collision strategy may differ | overlay engine internals vary by runtime | allowed | keep invocation, dismissal, and item semantics strict |
 | GPUI may use native window overlay instead of CSS absolute | desktop runtime differs from web | allowed | visual density and token usage must match |
 | `onSurfaceGeometryChange` is Svelte/React-only | it reports CSS viewport geometry for web surfaces; native hosts own their renderer geometry | accepted | do not copy browser geometry callbacks into native specs |

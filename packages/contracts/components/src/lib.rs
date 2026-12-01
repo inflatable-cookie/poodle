@@ -322,16 +322,17 @@ pub use toolbar::ToolbarSpec;
 pub use tooltip::TooltipSpec;
 pub use tri_state_switch::TriStateSwitchSpec;
 pub use types::{
-    resolve_semantic_control_size, AccordionItemSpec, AccordionSelectionValue, Alignment,
-    BadgeVariant, ButtonTone, ButtonVariant, CalendarWeekStart, CheckState, ChoiceOption,
-    ControlDensity, ControlSize, DateRangeValue, DateTimeRangeValue, DateTimeValue, DialogKind,
-    DialogWidth, Dimension, Direction, DrawerEdge, FormActionAlign, FormActionDangerItem,
-    HistoryContinuation, HistoryEntry, HistoryEntryPosition, HistoryPathPage, InlineTypographyMode,
-    Inset, MenuEntry, MenuItemKind, MenubarEntry, NavigationMenuEntry, Orientation, Overflow,
-    OverlayPlacement, PaddingScale, PopoverInitialFocus, PopoverSurfaceWidth, RuleTone,
-    SemanticControlSizeRole, SeparatorOrientation, StatusTone, SurfaceBorder, SurfaceRole,
-    SurfaceTone, TabActivationMode, TabDefinition, TabPin, TabStripItem, TabVariant,
-    TimeZoneOption, ToneFill, TriStateValue, ValidationState, ZonedDateTimeValue,
+    resolve_semantic_control_size, AbsoluteLength, AccordionItemSpec, AccordionSelectionValue,
+    Alignment, BadgeVariant, ButtonTone, ButtonVariant, CalendarWeekStart, CheckState,
+    ChoiceOption, ControlDensity, ControlSize, DateRangeValue, DateTimeRangeValue, DateTimeValue,
+    DialogKind, DialogWidth, Dimension, Direction, DrawerEdge, FormActionAlign,
+    FormActionDangerItem, HistoryContinuation, HistoryEntry, HistoryEntryPosition, HistoryPathPage,
+    InlineTypographyMode, Inset, InvalidAbsoluteLength, MenuEntry, MenuItemKind, MenubarEntry,
+    NavigationMenuEntry, Orientation, Overflow, OverlayPlacement, PaddingScale,
+    PopoverInitialFocus, PopoverSurfaceWidth, RuleTone, SemanticControlSizeRole,
+    SeparatorOrientation, StatusTone, SurfaceBorder, SurfaceRole, SurfaceTone, TabActivationMode,
+    TabDefinition, TabPin, TabStripItem, TabVariant, TimeZoneOption, ToneFill, TriStateValue,
+    ValidationState, ZonedDateTimeValue,
 };
 pub use ui_presentation_provider::UiPresentationProviderSpec;
 
@@ -353,7 +354,7 @@ pub use composite_types::{
 pub use confirm_action::ConfirmActionSpec;
 pub use data_table::DataTableSpec;
 pub use debug_dialog::DebugDialogSpec;
-pub use detail_section::DetailSectionSpec;
+pub use detail_section::{DetailSectionColumns, DetailSectionSpec};
 pub use detail_section_group::{DetailSectionGroupLayout, DetailSectionGroupSpec};
 pub use detail_shell::{DetailShellSpec, DetailState};
 pub use dock_region::{
@@ -1265,8 +1266,7 @@ mod tests {
             .with_thumbnail_meta("Waveform")
             .with_state_title("No preview")
             .with_state_message("No audio render has been generated yet.")
-            .with_metadata(vec![String::from("01:42"), String::from("WAV")])
-            .with_footer_actions(vec![RemediationAction::new("open", "Open external")]);
+            .with_metadata(vec![String::from("01:42"), String::from("WAV")]);
         let embed = EmbedInputSpec::new()
             .with_value("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
             .with_detected_parse();
@@ -1285,7 +1285,6 @@ mod tests {
             semantic::COLOR_BACKGROUND_SURFACE
         );
         assert_eq!(preview.metadata_count(), 2);
-        assert!(preview.has_footer_actions());
         assert!(preview.shows_fallback_copy());
         assert_eq!(preview.badge.as_deref(), Some("WIP"));
         assert_eq!(

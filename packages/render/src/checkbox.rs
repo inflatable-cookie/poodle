@@ -181,6 +181,7 @@ pub fn checkbox(
         root.a11y.label = Some(label.to_string());
     }
     root.a11y.role = Some(NodeRole::CheckBox);
+    root.a11y.described_by = spec.description_id.clone();
     root.a11y.toggled = Some(match spec.current_state() {
         CheckState::Checked => NodeToggled::True,
         CheckState::Unchecked => NodeToggled::False,
@@ -196,6 +197,14 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use crate::test_support::test_theme as theme;
+
+    #[test]
+    fn description_relationship_reaches_the_checkbox_node() {
+        let theme = crate::test_support::test_theme();
+        let spec = CheckboxSpec::new().with_description_id("required-fields");
+        let node = checkbox(&spec, &RenderContext::new(&theme), None);
+        assert_eq!(node.a11y.described_by.as_deref(), Some("required-fields"));
+    }
 
     #[test]
     fn mixed_resolves_to_checked_and_projects_mixed_until_then() {

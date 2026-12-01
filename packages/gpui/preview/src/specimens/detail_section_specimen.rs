@@ -8,12 +8,12 @@ use gpui::prelude::FluentBuilder;
 use gpui::*;
 use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
-use poodle_node::{LayoutDirection, Node};
-use poodle_specs::DetailSectionSpec;
+use poodle_node::Node;
 use poodle_specs::{
     ButtonSpec, ButtonVariant, ControlDensity, ControlSize, DetailItemLayout, DetailItemSpec,
     EyebrowSpec,
 };
+use poodle_specs::{DetailSectionColumns, DetailSectionSpec};
 use std::sync::Arc;
 
 fn group(label: &str, theme: &GpuiThemeProvider, child: impl IntoElement) -> Div {
@@ -26,12 +26,6 @@ fn group(label: &str, theme: &GpuiThemeProvider, child: impl IntoElement) -> Div
             theme,
         ))
         .child(child)
-}
-
-fn node_column(children: Vec<Node>) -> Node {
-    let mut node = Node::container();
-    node.style.descriptor.layout.direction = LayoutDirection::Column;
-    children.into_iter().fold(node, Node::child)
 }
 
 pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
@@ -58,7 +52,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                     .with_description("Core metadata for this project."),
                 theme,
             )
-            .with_body(node_column(vec![
+            .with_body_rows(vec![
                 DetailItem::from_spec(
                     DetailItemSpec::new("Name").with_value("Poodle Design System"),
                     theme,
@@ -76,7 +70,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 .into_compat_node(),
                 DetailItem::from_spec(DetailItemSpec::new("Status").with_value("Active"), theme)
                     .into_compat_node(),
-            ])),
+            ]),
         ))
         .child(group(
             "Section actions",
@@ -103,7 +97,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                                 });
                             })),
                         )
-                        .with_body(node_column(vec![
+                        .with_body_rows(vec![
                             DetailItem::from_spec(
                                 DetailItemSpec::new("Plan").with_value("Pro"),
                                 theme,
@@ -119,7 +113,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                                 theme,
                             )
                             .into_compat_node(),
-                        ])),
+                        ]),
                 )
                 .when(!section_action.is_empty(), |d| {
                     d.child(
@@ -134,7 +128,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
             "Described detail rows",
             theme,
             DetailSection::from_spec(DetailSectionSpec::new().with_title("Configuration"), theme)
-                .with_body(node_column(vec![
+                .with_body_rows(vec![
                     DetailItem::from_spec(
                         DetailItemSpec::new("API endpoint")
                             .with_value("https://api.example.com/v2")
@@ -150,7 +144,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                         theme,
                     )
                     .into_compat_node(),
-                ])),
+                ]),
         ))
         .child(group(
             "Two-column details",
@@ -159,15 +153,15 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 DetailSectionSpec::new()
                     .with_title("Runtime summary")
                     .with_description("Compact layout for denser metadata surfaces.")
-                    .with_columns(2),
+                    .with_columns(DetailSectionColumns::Two),
                 theme,
             )
-            .with_body(node_column(vec![
+            .with_body_rows(vec![
                 col_item("Route", "local-brokered", theme),
                 col_item("Posture", "aura-local-brokered", theme),
                 col_item("Authority", "local", theme),
                 col_item("Displays", "2", theme),
-            ])),
+            ]),
         ))
         .into_any_element();
 
@@ -182,23 +176,14 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
     )
 }
 
-/// A stacked detail row sized for a two-column wrapping body. The relative
-/// flex-basis (half row, minus a hair) mirrors the DetailSectionGroup column
-/// pattern so two items land per row inside the `columns(2)` flex-wrap body.
 fn col_item(label: &str, value: &str, theme: &GpuiThemeProvider) -> Node {
-    let mut node = Node::container();
-    node.style.descriptor.layout.direction = LayoutDirection::Row;
-    node.style.flex_grow = Some(1.0);
-    node.style.flex_shrink_zero = true;
-    node.child(
-        DetailItem::from_spec(
-            DetailItemSpec::new(label)
-                .with_value(value)
-                .with_layout(DetailItemLayout::Stacked),
-            theme,
-        )
-        .into_compat_node(),
+    DetailItem::from_spec(
+        DetailItemSpec::new(label)
+            .with_value(value)
+            .with_layout(DetailItemLayout::Stacked),
+        theme,
     )
+    .into_compat_node()
 }
 
 fn density_demo(density: ControlDensity, theme: &GpuiThemeProvider) -> Div {
@@ -219,15 +204,15 @@ fn density_demo(density: ControlDensity, theme: &GpuiThemeProvider) -> Div {
                 DetailSectionSpec::new()
                     .with_title("Workspace access")
                     .with_description("Shared settings and runtime defaults.")
-                    .with_columns(2)
+                    .with_columns(DetailSectionColumns::Two)
                     .with_density(density),
                 theme,
             )
-            .with_body(node_column(vec![
+            .with_body_rows(vec![
                 col_item("Default role", "Editor", theme),
                 col_item("Approvals", "Required", theme),
                 col_item("Region", "eu-west-1", theme),
                 col_item("Retention", "30 days", theme),
-            ])),
+            ]),
         )
 }

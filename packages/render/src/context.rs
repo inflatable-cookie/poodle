@@ -57,6 +57,7 @@ pub struct RenderContext<'a> {
     motion_policy: MotionPolicy,
     first_frame_committed: bool,
     block_layout: Option<BlockLayoutInputs>,
+    detail_item_min_width: Option<f32>,
 }
 
 impl<'a> RenderContext<'a> {
@@ -69,6 +70,7 @@ impl<'a> RenderContext<'a> {
             motion_policy: MotionPolicy::Full,
             first_frame_committed: false,
             block_layout: None,
+            detail_item_min_width: None,
         }
     }
 
@@ -86,6 +88,7 @@ impl<'a> RenderContext<'a> {
             motion_policy,
             first_frame_committed,
             block_layout: None,
+            detail_item_min_width: None,
         }
     }
 
@@ -100,6 +103,7 @@ impl<'a> RenderContext<'a> {
             motion_policy: self.motion_policy,
             first_frame_committed: self.first_frame_committed,
             block_layout: self.block_layout.clone(),
+            detail_item_min_width: self.detail_item_min_width,
         }
     }
 
@@ -113,6 +117,7 @@ impl<'a> RenderContext<'a> {
             motion_policy: restrict_motion_policy(Some(self.motion_policy), Some(policy)),
             first_frame_committed: self.first_frame_committed,
             block_layout: self.block_layout.clone(),
+            detail_item_min_width: self.detail_item_min_width,
         }
     }
 
@@ -129,6 +134,7 @@ impl<'a> RenderContext<'a> {
             density: self.density,
             motion_policy: self.motion_policy,
             first_frame_committed: self.first_frame_committed,
+            detail_item_min_width: self.detail_item_min_width,
             block_layout: Some(BlockLayoutInputs {
                 capsule_span_px,
                 measure,
@@ -150,6 +156,16 @@ impl<'a> RenderContext<'a> {
             );
         };
         (inputs.capsule_span_px, inputs.measure)
+    }
+
+    pub(crate) fn with_detail_item_min_width(&self, width: f32) -> RenderContext<'_> {
+        let mut scope = self.scoped(self.size_scale, self.density);
+        scope.detail_item_min_width = Some(width);
+        scope
+    }
+
+    pub(crate) fn detail_item_min_width(&self) -> Option<f32> {
+        self.detail_item_min_width
     }
 
     /// The token-only theme. Internal theme-only helpers may take this
@@ -215,6 +231,7 @@ impl<'a> RenderContext<'a> {
             motion_policy: self.motion_policy,
             first_frame_committed: committed,
             block_layout: self.block_layout.clone(),
+            detail_item_min_width: self.detail_item_min_width,
         }
     }
 }

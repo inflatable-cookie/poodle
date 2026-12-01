@@ -115,9 +115,8 @@ fn resolve_split_colors(spec: &SplitButtonSpec, ctx: &RenderContext<'_>) -> Spli
                 text,
             }
         }
-        // Secondary (any tone) and the legacy Danger variant: the resolved
-        // tokens straight — no status-tint mixes.
-        _ => SplitColors {
+        // Secondary uses the resolved tokens.
+        ButtonVariant::Secondary => SplitColors {
             fill: base_fill,
             border: base_border,
             text,
@@ -758,15 +757,20 @@ mod tests {
         assert_eq!(d.border.color, danger);
         assert_eq!(d.text_color, Some(text_primary));
 
-        // Legacy Danger variant: danger solid fill AND border, its ink.
+        // Primary + danger tone uses the solid danger palette.
         let node = split_button(
-            &spec().with_variant(ButtonVariant::Danger),
+            &spec()
+                .with_variant(ButtonVariant::Primary)
+                .with_tone(ButtonTone::Danger),
             &ctx,
             SplitButtonHandlers::default(),
         );
         let d = &primary_half(&node).style.descriptor;
         assert_eq!(d.background, Some(danger_solid));
-        assert_eq!(d.border.color, danger_solid);
+        assert_eq!(
+            d.border.color,
+            with_alpha(mix_srgb(danger_solid, BLACK, 0.84), danger_solid.3)
+        );
         assert_eq!(
             d.text_color,
             Some(theme.resolve_color("color.status.dangerOn"))

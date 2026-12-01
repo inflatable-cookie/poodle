@@ -127,7 +127,7 @@ impl AgentSubagentSpec {
     pub fn badge_token(&self) -> &'static str {
         use poodle_headless::agent_subagent::AgentSubagentStatus;
         match self.item.status {
-            AgentSubagentStatus::Running => semantic::COLOR_ACCENT_BASE,
+            AgentSubagentStatus::Running => semantic::COLOR_ACCENT_TEXT,
             AgentSubagentStatus::Failed => semantic::COLOR_STATUS_DANGER,
             AgentSubagentStatus::Completed => semantic::COLOR_STATUS_SUCCESS,
             _ => semantic::COLOR_TEXT_SECONDARY,

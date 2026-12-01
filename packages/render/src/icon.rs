@@ -5,12 +5,13 @@
 //! tinting are backend concerns; the node names the glyph and its box.
 
 use poodle_node::{CrossAxisAlignment, LayoutDirection, MainAxisAlignment, Node, NodeRole};
-use poodle_specs::IconSpec;
+use poodle_specs::{IconSize, IconSpec};
 
 use crate::context::RenderContext;
 
 pub fn icon(spec: &IconSpec, ctx: &RenderContext<'_>) -> Node {
-    let size = ctx.theme().resolve_space(spec.size_token());
+    let size = IconSize::from(ctx.resolve_size(spec.size.map(Into::into), spec.size_role));
+    let size = ctx.theme().resolve_space(size.size_token());
     let color = ctx.theme().resolve_color("color.icon.primary");
 
     let mut el = Node::icon(&spec.name, size);
@@ -33,6 +34,28 @@ pub fn icon(spec: &IconSpec, ctx: &RenderContext<'_>) -> Node {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn inherited_chrome_size_and_explicit_icon_size_project_to_the_glyph() {
+        use poodle_specs::{ControlDensity, ControlSize, SemanticControlSizeRole};
+
+        let theme = crate::test_support::test_theme();
+        let root = RenderContext::new(&theme);
+        let spec = IconSpec::new("plus");
+        let size = |node: Node| match node.kind {
+            poodle_node::NodeKind::Icon { size, .. } => size,
+            _ => panic!("expected the icon glyph"),
+        };
+        let themed_size = |token| poodle_adapter::ThemeProvider::resolve_space(&theme, token);
+        let small = root.scoped(ControlSize::Sm, ControlDensity::Default);
+        let large = root.scoped(ControlSize::Xl, ControlDensity::Default);
+        assert_eq!(size(icon(&spec, &small)), themed_size("size.icon.sm"));
+        assert_eq!(size(icon(&spec, &large)), themed_size("size.icon.lg"));
+        let explicit = spec
+            .with_size(IconSize::Sm)
+            .with_size_role(SemanticControlSizeRole::Prominent);
+        assert_eq!(size(icon(&explicit, &large)), themed_size("size.icon.sm"));
+    }
 
     #[test]
     fn emits_the_explicit_gpui_svg_tint() {

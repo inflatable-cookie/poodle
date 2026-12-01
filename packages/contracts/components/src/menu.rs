@@ -17,7 +17,7 @@ pub struct MenuSpec {
     pub size: Option<ControlSize>,
     pub size_role: SemanticControlSizeRole,
     pub density: Option<ControlDensity>,
-    /// Accessible name for the trigger, distinct from the menu's own.
+    /// Label for the trigger supplied by the native host, separate from the menu surface.
     pub trigger_aria_label: Option<String>,
 }
 

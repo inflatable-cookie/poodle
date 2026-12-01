@@ -33,12 +33,12 @@ pub fn agent_transcript_jump(
     ctx: &RenderContext<'_>,
     on_activate: Option<Arc<dyn Fn() + Send + Sync>>,
 ) -> Node {
-    let base_size = ctx.base_size(spec.size);
+    let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let density = ctx.resolve_density(spec.density);
     let button_spec = ButtonSpec::new()
         .with_label(spec.jump_label.clone())
         .with_leading_icon("arrow-down")
-        .with_size(base_size)
+        .with_size(effective_size)
         .with_density(density);
     let mut jump = crate::button::button(&button_spec, ctx, on_activate);
     let fill = ctx.theme().resolve_color(spec.jump_fill_token());
@@ -58,7 +58,7 @@ pub fn agent_transcript_jump(
         style.descriptor.border.width = 1.0;
         style.descriptor.border.color = border;
         style.descriptor.text_color = Some(text);
-        style.text_size = Some(rem_to_px(spec.font_size_rem(base_size)));
+        style.text_size = Some(rem_to_px(spec.font_size_rem(effective_size)));
         style.descriptor.corner_radii.top_left = radius;
         style.descriptor.corner_radii.top_right = radius;
         style.descriptor.corner_radii.bottom_right = radius;
@@ -114,10 +114,10 @@ pub fn agent_transcript(
     ctx: &RenderContext<'_>,
     handlers: AgentTranscriptHandlers,
 ) -> Node {
-    let base_size = ctx.base_size(spec.size);
+    let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let density = ctx.resolve_density(spec.density);
     let activity_color = ctx.theme().resolve_color(spec.activity_token());
-    let font_size = rem_to_px(spec.font_size_rem(base_size));
+    let font_size = rem_to_px(spec.font_size_rem(effective_size));
     let inset = rem_to_px(spec.padding_inset_rem(density));
     let block_gap = rem_to_px(spec.block_gap_rem(density));
 
@@ -143,7 +143,7 @@ pub fn agent_transcript(
         .insert("virtualized".to_owned(), spec.is_virtualized.to_string());
     root.roles.insert(
         "size".to_owned(),
-        format!("{base_size:?}").to_ascii_lowercase(),
+        format!("{effective_size:?}").to_ascii_lowercase(),
     );
     root.roles.insert(
         "density".to_owned(),
@@ -179,7 +179,7 @@ pub fn agent_transcript(
             TranscriptBlock::Message(message) => {
                 let mut message_spec = AgentMessageSpec::new(message.markdown.clone())
                     .with_streaming(message.is_streaming)
-                    .with_size(base_size)
+                    .with_size(effective_size)
                     .with_density(density);
                 if let Some(role) = message.role {
                     message_spec = message_spec.with_role(role);
@@ -208,7 +208,7 @@ pub fn agent_transcript(
                 let group = ToolCallGroupSpec::new(run.id.clone(), run.calls.clone())
                     .with_expanded(spec.expanded_tool_runs.contains(&run.id))
                     .with_expanded_calls(spec.expanded_tool_calls.clone())
-                    .with_size(base_size)
+                    .with_size(effective_size)
                     .with_density(density);
 
                 let group_handlers = ToolCallGroupHandlers {
@@ -233,7 +233,7 @@ pub fn agent_transcript(
             TranscriptBlock::ChangedFiles(changed) => {
                 let card = ChangedFilesSpec::new(changed.id.clone(), changed.files.clone())
                     .with_expanded(spec.expanded_changed_files.contains(&changed.id))
-                    .with_size(base_size)
+                    .with_size(effective_size)
                     .with_density(density);
 
                 let card_handlers = ChangedFilesHandlers {
@@ -257,7 +257,7 @@ pub fn agent_transcript(
                 if let Some(answer) = record.answer.clone() {
                     let outcome = answer.outcome.as_str().to_owned();
                     let card = AgentQuestionRecordSpec::new(record.question.clone(), answer)
-                        .with_size(base_size)
+                        .with_size(effective_size)
                         .with_density(density)
                         .with_instance_id(agent_transcript_block_id(
                             handlers.instance_id.as_deref(),
@@ -282,7 +282,7 @@ pub fn agent_transcript(
                 let card = poodle_specs::AgentSubagentSpec::new(group.subagent.clone())
                     .with_expanded(spec.expanded_subagent_groups.contains(&group.id))
                     .with_detail_lines(group.detail_lines.clone().unwrap_or_default())
-                    .with_size(base_size)
+                    .with_size(effective_size)
                     .with_density(density);
 
                 let group_id = group.id.clone();
@@ -312,7 +312,9 @@ pub fn agent_transcript(
                 root = root.child(child);
             }
             TranscriptBlock::DecidedPlan(record) => {
-                let mut card = AgentPlanRecordSpec::new(record.plan, record.status);
+                let mut card = AgentPlanRecordSpec::new(record.plan, record.status)
+                    .with_size(effective_size)
+                    .with_density(density);
                 if let Some(decided_at) = record.decided_at {
                     card = card.with_decided_at(decided_at);
                 }
@@ -360,7 +362,7 @@ pub fn agent_transcript(
             .insert("kind".to_owned(), "activity".to_owned());
 
         if activity.spinning.unwrap_or(true) {
-            let spinner_size = match resolve_supporting_visual_size(base_size) {
+            let spinner_size = match resolve_supporting_visual_size(effective_size) {
                 ControlSize::Xs => SpinnerSize::Xs,
                 ControlSize::Sm => SpinnerSize::Sm,
                 ControlSize::Md => SpinnerSize::Md,
@@ -394,6 +396,45 @@ mod tests {
 
     use super::*;
     use poodle_adapter::ThemeProvider;
+
+    #[test]
+    fn inherited_size_role_reaches_the_jump_control_and_decided_plan() {
+        use poodle_headless::agent_plan::AgentPlanStatus;
+        use poodle_headless::agent_transcript::TranscriptDecidedPlan;
+        use poodle_specs::{ControlDensity, SemanticControlSizeRole};
+
+        let theme = crate::test_support::test_theme();
+        let root = RenderContext::new(&theme);
+        let scope = root.scoped(ControlSize::Xl, ControlDensity::Default);
+        let mut spec =
+            AgentTranscriptSpec::new(vec![TranscriptItem::DecidedPlan(TranscriptDecidedPlan {
+                id: "plan".into(),
+                plan: "Run the tests.".into(),
+                status: AgentPlanStatus::Accepted,
+                decided_at: None,
+            })]);
+        spec.size_role = SemanticControlSizeRole::Chrome;
+
+        let render = |spec: &AgentTranscriptSpec| {
+            let transcript = agent_transcript(spec, &scope, AgentTranscriptHandlers::default());
+            let summary = transcript
+                .find(&|node| node.children.is_empty() && node.has_text("Run the tests."))
+                .expect("plan summary");
+            let jump = agent_transcript_jump(spec, &scope, None);
+            (
+                transcript.roles["size"].clone(),
+                summary.style.text_size,
+                jump.style.text_size,
+            )
+        };
+        let inherited = render(&spec);
+        let large = render(&spec.clone().with_size(ControlSize::Lg));
+        let extra_large = render(&spec.with_size(ControlSize::Xl));
+        assert_eq!(inherited.0, "lg");
+        assert_eq!(inherited, large);
+        assert_ne!(inherited.1, extra_large.1);
+        assert_ne!(inherited.2, extra_large.2);
+    }
 
     #[test]
     fn jump_control_uses_the_transcript_recipe_and_real_activation() {

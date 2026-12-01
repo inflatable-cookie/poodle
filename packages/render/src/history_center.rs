@@ -32,7 +32,7 @@ use poodle_specs::{
     SpinnerSize, SpinnerSpec, SpinnerTone, SpinnerVariant,
 };
 
-use crate::alert_dialog::{alert_dialog, AlertDialogHandlers, DEFAULT_WORKING_LABEL};
+use crate::alert_dialog::{alert_dialog, AlertDialogHandlers};
 use crate::context::RenderContext;
 use crate::empty_state::{empty_state, EmptyStateHandlers};
 use crate::floating_overlay::floating_overlay;
@@ -300,7 +300,6 @@ pub fn history_center(
                 .with_density(density),
             ctx,
             false,
-            DEFAULT_WORKING_LABEL,
             AlertDialogHandlers {
                 confirm,
                 cancel: handlers.on_delete_cancel.clone(),
@@ -1138,8 +1137,8 @@ fn menu_item(
 }
 
 /// The inline input that takes the select's place while a rename is open,
-/// seeded with the shown fork's current name. `maxBranchNameBytes` caps the
-/// buffer as a client-side affordance; it enforces no protocol rule.
+/// seeded with the shown fork's current name. The host owns the buffer and
+/// applies the length limit when it handles edits.
 fn rename_input(
     rename: &HistoryCenterRename,
     ctx: &RenderContext<'_>,

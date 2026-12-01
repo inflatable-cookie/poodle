@@ -546,6 +546,15 @@ mod tests {
     /// The browse intent wires onto the dropzone: pressing the zone (pointer
     /// or keyboard) requests one file through the generic seam.
     #[test]
+    fn default_upload_limits_match_the_web_and_paint_the_size_hint() {
+        let theme = theme();
+        let spec = FileUploadSpec::new();
+        assert_eq!(spec.max_size, Some(10 * 1024 * 1024));
+        assert_eq!(spec.max_files, Some(10));
+        assert!(file_upload(&spec, &RenderContext::new(&theme), None).has_text("Max 10 MB"));
+    }
+
+    #[test]
     fn browse_intent_wires_the_dropzone_when_supplied() {
         let pressed = std::sync::Arc::new(std::sync::Mutex::new(0usize));
         let sink = std::sync::Arc::clone(&pressed);

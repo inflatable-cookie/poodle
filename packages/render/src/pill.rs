@@ -156,8 +156,11 @@ fn pill_inner(
     on_dismiss: Option<Arc<dyn Fn() + Send + Sync>>,
     instance_id: Option<&str>,
 ) -> Node {
-    let (min_w, min_h, pad_x, pad_y, font_size) =
-        pill_metrics(spec.resolved_size(), spec.typography);
+    let (min_w, min_h, pad_x, pad_y, font_size) = pill_metrics(
+        ctx.resolve_size(spec.size.map(Into::into), spec.size_role)
+            .into(),
+        spec.typography,
+    );
     let (fill, border, text_color) = pill_colors(spec, ctx);
 
     let label = if spec.appearance == PillAppearance::Badge {
@@ -329,6 +332,28 @@ mod tests {
     use poodle_node::NodeKind;
 
     use crate::test_support::test_theme as theme;
+
+    #[test]
+    fn omitted_size_follows_chrome_and_explicit_size_bypasses_the_role() {
+        use poodle_specs::{ControlDensity, ControlSize, SemanticControlSizeRole};
+
+        let theme = theme();
+        let root = RenderContext::new(&theme);
+        let scope = root.scoped(ControlSize::Xl, ControlDensity::Default);
+        let spec = PillSpec::new().with_label("Updates");
+        let inherited = pill(&spec, &scope);
+        let large = pill(&spec.clone().with_size(PillSize::Lg), &root);
+        assert_eq!(inherited.style.min_height, large.style.min_height);
+
+        let explicit = spec.clone().with_size(PillSize::Sm);
+        let baseline = pill(&explicit, &root);
+        let prominent = pill(
+            &explicit.with_size_role(SemanticControlSizeRole::Prominent),
+            &scope,
+        );
+        assert_eq!(prominent.style.min_height, baseline.style.min_height);
+        assert_ne!(prominent.style.min_height, inherited.style.min_height);
+    }
 
     #[test]
     fn removable_pill_exposes_and_runs_its_remove_action() {

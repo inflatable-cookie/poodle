@@ -10,7 +10,7 @@
 
 use poodle_tokens::semantic;
 
-use crate::types::{ButtonTone, ButtonVariant};
+use crate::types::ButtonTone;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Default)]
 pub enum ButtonFit {
@@ -180,25 +180,17 @@ impl ButtonSpec {
             .unwrap_or(true)
     }
 
-    /// Effective tone: Danger variant forces Danger tone.
-    pub fn effective_tone(&self) -> ButtonTone {
-        if self.variant == ButtonVariant::Danger {
-            ButtonTone::Danger
-        } else {
-            self.tone
-        }
-    }
-
+    /// Fill token for the current variant and tone.
     pub fn resolved_fill_token(&self) -> &'static str {
-        self.variant.fill_token(self.effective_tone())
+        self.variant.fill_token(self.tone)
     }
 
     pub fn resolved_border_token(&self) -> &'static str {
-        self.variant.border_token(self.effective_tone())
+        self.variant.border_token(self.tone)
     }
 
     pub fn resolved_text_token(&self) -> &'static str {
-        self.variant.text_token(self.effective_tone())
+        self.variant.text_token(self.tone)
     }
 
     pub fn control_height_token(&self, size: crate::types::ControlSize) -> &'static str {

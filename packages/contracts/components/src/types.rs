@@ -26,6 +26,21 @@ impl Dimension {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// Resolve a non-negative absolute length using the native 16px rem.
+    ///
+    /// Supports pixels, rems and unitless pixel values. Relative lengths and
+    /// CSS expressions require a layout context and return `None`.
+    pub fn length_px(&self) -> Option<f32> {
+        let value = self.0.trim();
+        let (number, scale) = if let Some(rem) = value.strip_suffix("rem") {
+            (rem, 16.0)
+        } else {
+            (value.strip_suffix("px").unwrap_or(value), 1.0)
+        };
+        let pixels = number.trim().parse::<f32>().ok()? * scale;
+        (pixels.is_finite() && pixels >= 0.0).then_some(pixels)
+    }
 }
 
 impl From<&str> for Dimension {
@@ -37,6 +52,101 @@ impl From<&str> for Dimension {
 impl From<String> for Dimension {
     fn from(value: String) -> Self {
         Self::new(value)
+    }
+}
+
+/// A finite, non-negative length in logical pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AbsoluteLength(f32);
+
+impl AbsoluteLength {
+    /// A whole number of pixels.
+    pub const fn px(value: u16) -> Self {
+        Self(value as f32)
+    }
+
+    /// A whole number of rems at the native 16px base.
+    pub const fn rem(value: u16) -> Self {
+        Self(value as f32 * 16.0)
+    }
+
+    pub const fn as_px(self) -> f32 {
+        self.0
+    }
+}
+
+/// The input could not be represented as an absolute native length.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct InvalidAbsoluteLength;
+
+impl std::fmt::Display for InvalidAbsoluteLength {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("expected a finite, non-negative length in px or rem")
+    }
+}
+
+impl std::error::Error for InvalidAbsoluteLength {}
+
+impl std::str::FromStr for AbsoluteLength {
+    type Err = InvalidAbsoluteLength;
+
+    /// Parse a pixel or rem length, including fractional values.
+    ///
+    /// # Errors
+    ///
+    /// Rejects unsupported units and values outside the finite,
+    /// non-negative pixel range.
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        let value = value.trim();
+        let (number, scale) = if let Some(rem) = value.strip_suffix("rem") {
+            (rem, 16.0)
+        } else if let Some(px) = value.strip_suffix("px") {
+            (px, 1.0)
+        } else {
+            return Err(InvalidAbsoluteLength);
+        };
+        let pixels = number.parse::<f32>().map_err(|_| InvalidAbsoluteLength)? * scale;
+        if pixels.is_finite() && pixels >= 0.0 {
+            Ok(Self(pixels))
+        } else {
+            Err(InvalidAbsoluteLength)
+        }
+    }
+}
+
+#[cfg(test)]
+mod absolute_length_tests {
+    use super::{AbsoluteLength, InvalidAbsoluteLength};
+
+    #[test]
+    fn absolute_lengths_accept_fractional_pixels_and_rems() {
+        for (input, expected) in [("400px", 400.0), ("0.5px", 0.5), ("12.5rem", 200.0)] {
+            assert_eq!(
+                input.parse::<AbsoluteLength>().map(AbsoluteLength::as_px),
+                Ok(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_and_relative_lengths() {
+        for input in [
+            "60vh",
+            "100%",
+            "12",
+            "calc(2rem)",
+            "foo",
+            "NaNpx",
+            "infrem",
+            "-4px",
+            "3e38rem",
+        ] {
+            assert_eq!(
+                input.parse::<AbsoluteLength>(),
+                Err(InvalidAbsoluteLength),
+                "{input}"
+            );
+        }
     }
 }
 
@@ -237,8 +347,6 @@ pub enum ButtonVariant {
     Primary,
     Secondary,
     Ghost,
-    /// Danger is kept for backward compatibility — equivalent to Primary + Danger tone.
-    Danger,
 }
 
 /// Button tone (default, danger, success, or warning). The tone modifies variant
@@ -260,9 +368,7 @@ impl ButtonVariant {
     pub fn fill_token(self, tone: ButtonTone) -> &'static str {
         match (self, tone) {
             (Self::Ghost, _) => semantic::COLOR_BACKGROUND_SURFACE, // transparent in component
-            (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
-                semantic::COLOR_STATUS_DANGER_SOLID
-            }
+            (Self::Primary, ButtonTone::Danger) => semantic::COLOR_STATUS_DANGER_SOLID,
             (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS_SOLID,
             (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING_SOLID,
             // Secondary success/danger/warning return surface here; the
@@ -280,9 +386,7 @@ impl ButtonVariant {
     pub fn border_token(self, tone: ButtonTone) -> &'static str {
         match (self, tone) {
             (Self::Ghost, _) => semantic::COLOR_BORDER_SUBTLE, // transparent in component
-            (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
-                semantic::COLOR_STATUS_DANGER_SOLID
-            }
+            (Self::Primary, ButtonTone::Danger) => semantic::COLOR_STATUS_DANGER_SOLID,
             (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS_SOLID,
             (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING_SOLID,
             (Self::Secondary, ButtonTone::Danger) => semantic::COLOR_STATUS_DANGER,
@@ -297,7 +401,7 @@ impl ButtonVariant {
     /// its states in the renderer.
     pub fn state_fill_tokens(self, tone: ButtonTone) -> Option<(&'static str, &'static str)> {
         match (self, tone) {
-            (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => Some((
+            (Self::Primary, ButtonTone::Danger) => Some((
                 semantic::COLOR_STATUS_DANGER_SOLID_HOVER,
                 semantic::COLOR_STATUS_DANGER_SOLID_ACTIVE,
             )),
@@ -326,9 +430,7 @@ impl ButtonVariant {
             (Self::Secondary, ButtonTone::Danger | ButtonTone::Success | ButtonTone::Warning) => {
                 semantic::COLOR_TEXT_PRIMARY
             }
-            (Self::Primary, ButtonTone::Danger) | (Self::Danger, _) => {
-                semantic::COLOR_STATUS_DANGER_ON
-            }
+            (Self::Primary, ButtonTone::Danger) => semantic::COLOR_STATUS_DANGER_ON,
             (Self::Primary, ButtonTone::Default) => semantic::COLOR_ACCENT_ON,
             (Self::Primary, ButtonTone::Success) => semantic::COLOR_STATUS_SUCCESS_ON,
             (Self::Primary, ButtonTone::Warning) => semantic::COLOR_STATUS_WARNING_ON,

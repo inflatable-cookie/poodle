@@ -506,6 +506,8 @@ Toggle mode is activated when `pressed` is non-null OR `defaultPressed` is non-n
 - [ ] spinner implementation details are platform-owned
 - [ ] transition timing is platform-owned
 
+Native `max_width` supports absolute pixel and rem lengths. The button keeps its accessible label when the visible text is ellipsised.
+
 ## 12. Known Deltas
 
 | Delta | Why Allowed | Approval Status | Follow-Up |

@@ -502,6 +502,8 @@ density), so density owns `th`/`td` `padding-block` here by design.
 | `.selected` | `tbody tr` | selected row highlight |
 | `.end-align` | `th`, `td` | right-aligned columns |
 
+Native columns with `width_rem` use the same fixed width in the header, body and loading rows. The native host owns the column visibility menu, its `hideable` filtering, and sticky header positioning.
+
 ## 11b. Known Deltas
 
 | Delta | Why Allowed | Approval Status | Follow-Up |

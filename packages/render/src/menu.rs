@@ -61,7 +61,7 @@ pub fn menu(
 
     let icon_size = IconSize::from(effective_size);
     let check_icon_spec = IconSpec::new("check").with_size(icon_size);
-    let check_icon_size = ctx.theme().resolve_space(check_icon_spec.size_token());
+    let check_icon_size = ctx.theme().resolve_space(icon_size.size_token());
 
     let item_px = rem_to_px(match density {
         ControlDensity::Compact => 0.375,
@@ -521,11 +521,9 @@ mod tests {
                 .with_checked(true),
         ]);
         let effective_size = ctx.resolve_size(spec.size, spec.size_role);
-        let expected_icon_size = ctx.theme().resolve_space(
-            IconSpec::new("check")
-                .with_size(IconSize::from(effective_size))
-                .size_token(),
-        );
+        let expected_icon_size = ctx
+            .theme()
+            .resolve_space(IconSize::from(effective_size).size_token());
         let node = menu(&spec, &ctx, None);
 
         // Action checked has trailing check icon

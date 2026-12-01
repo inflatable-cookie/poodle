@@ -89,30 +89,8 @@ impl CardSpec {
 
     // Token methods
 
-    pub fn fill_token(&self) -> &'static str {
-        match self.variant {
-            CardVariant::Default | CardVariant::Outlined => semantic::COLOR_BACKGROUND_SURFACE,
-            CardVariant::Elevated => semantic::COLOR_BACKGROUND_ELEVATED,
-        }
-    }
-
-    pub fn border_token(&self) -> Option<&'static str> {
-        match self.variant {
-            CardVariant::Default => Some(semantic::COLOR_BORDER_SUBTLE),
-            CardVariant::Outlined => Some(semantic::COLOR_BORDER_DEFAULT),
-            CardVariant::Elevated => Some(semantic::COLOR_BORDER_SUBTLE),
-        }
-    }
-
     pub fn radius_token(&self) -> &'static str {
         semantic::RADIUS_SURFACE
-    }
-
-    pub fn shadow_token(&self) -> Option<&'static str> {
-        match self.variant {
-            CardVariant::Default | CardVariant::Outlined => None,
-            CardVariant::Elevated => Some(semantic::ELEVATION_OVERLAY),
-        }
     }
 
     pub fn selected_border_token(&self) -> Option<&'static str> {
@@ -121,22 +99,6 @@ impl CardSpec {
         } else {
             None
         }
-    }
-
-    pub fn hover_fill_token(&self) -> Option<&'static str> {
-        if self.is_interactive {
-            Some(semantic::COLOR_BACKGROUND_ELEVATED)
-        } else {
-            None
-        }
-    }
-
-    pub fn disabled_opacity_token(&self) -> &'static str {
-        semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
     }
 
     /// Internal gap token. The `compact` *layout* overrides to `space.stack.sm`;
