@@ -155,7 +155,7 @@ function sliderCenterValue(
   if (context.polarity === "unipolar") {
     return clampAudioValue(0, context.min, safeSliderMax(context.min, context.max));
   }
-  if (context.centerValue != null) {
+  if (context.centerValue !== null && context.centerValue !== undefined) {
     return clampAudioValue(
       context.centerValue,
       context.min,
@@ -450,7 +450,7 @@ export function rangeSliderControlTransition(
 }
 
 export function omitEmptyVisibleText(text: string | null | undefined): string | null {
-  if (text == null || text === "") {
+  if (text === null || text === undefined || text === "") {
     return null;
   }
   return text;
@@ -587,8 +587,9 @@ export function layoutSliderBlock(input: {
   const available = blockRegionAvailable(input.capsuleSpan);
   const labelAdvance = input.label ? Math.ceil(input.measure(input.label)) : 0;
   const valueAdvance = input.valueText ? Math.ceil(input.measure(input.valueText)) : 0;
-  const valueInline = input.valueText != null;
-  const labelInline = input.label != null && available >= labelAdvance + valueAdvance;
+  const valueInline = input.valueText !== null && input.valueText !== undefined;
+  const labelInline =
+    input.label !== null && input.label !== undefined && available >= labelAdvance + valueAdvance;
   return { labelInline, valueInline };
 }
 
@@ -621,15 +622,15 @@ export function layoutRangeSliderBlock(input: {
   upperText: string | null;
   measure: (text: string) => number;
 }): RangeSliderBlockTextLayout {
-  const lowerText = input.lowerText != null;
-  const upperText = input.upperText != null;
+  const lowerText = input.lowerText !== null && input.lowerText !== undefined;
+  const upperText = input.upperText !== null && input.upperText !== undefined;
   const lowerAdvance = input.lowerText ? Math.ceil(input.measure(input.lowerText)) : 0;
   const upperAdvance = input.upperText ? Math.ceil(input.measure(input.upperText)) : 0;
   const labelAdvance = input.label ? Math.ceil(input.measure(input.label)) : 0;
   const endpointLane = (input.capsuleSpan - labelAdvance) / 2 - SLIDER_BLOCK_CONTENT_INSET_PX;
   const coexist = endpointLane >= lowerAdvance && endpointLane >= upperAdvance;
   return {
-    labelInline: input.label != null && coexist,
+    labelInline: input.label !== null && input.label !== undefined && coexist,
     lowerInline: lowerText,
     upperInline: upperText,
   };

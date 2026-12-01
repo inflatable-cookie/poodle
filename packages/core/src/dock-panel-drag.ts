@@ -70,10 +70,10 @@ export function decodeDockPanelSubject(id: string): DockPanelDragSubject | null 
     return null;
   }
   const parts = id.slice(PREFIX.length).split("|");
-  if (parts.length !== 3) {
+  const [zone, edge, panel] = parts;
+  if (parts.length !== 3 || zone === undefined || edge === undefined || panel === undefined) {
     return null;
   }
-  const [zone, edge, panel] = parts as [string, string, string];
   try {
     return {
       panelId: decodeURIComponent(panel),

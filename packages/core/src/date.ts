@@ -112,10 +112,8 @@ export function startOfMonth(date: Date): Date {
 }
 
 export function monthAnchorIso(value: string | null | undefined): string {
-  return (
-    formatIsoDate(startOfMonth(parseIsoDate(value) ?? parseIsoDate(todayIsoDate())!)) ??
-    todayIsoDate()
-  );
+  const date = parseIsoDate(value) ?? parseIsoDate(todayIsoDate());
+  return (date && formatIsoDate(startOfMonth(date))) ?? todayIsoDate();
 }
 
 export function compareIsoDate(
@@ -185,10 +183,12 @@ export function formatDateLabel(value: string | null, locale = "en-US"): string 
 }
 
 function parseDisplayDateValue(value: Date | string | number | null | undefined): Date | null {
-  if (value == null) {
+  if (value === null || value === undefined) {
     return null;
   }
 
+  // Keep the native Date check so existing Date objects keep their formatting behavior.
+  // oxlint-disable-next-line @nkzw/no-instanceof
   const date = value instanceof Date ? value : new Date(value);
 
   if (Number.isNaN(date.getTime())) {
@@ -263,11 +263,11 @@ export function isTimeValue(value: string | null | undefined): boolean {
 }
 
 export function formatTimeLabel(value: string | null, locale = "en-US"): string {
-  if (!isTimeValue(value)) {
+  if (!value || !isTimeValue(value)) {
     return "";
   }
 
-  const [hoursPart, minutesPart] = value!.split(":");
+  const [hoursPart, minutesPart] = value.split(":");
   const date = new Date(Date.UTC(2026, 0, 1, Number(hoursPart), Number(minutesPart)));
 
   return new Intl.DateTimeFormat(locale, {
@@ -277,10 +277,7 @@ export function formatTimeLabel(value: string | null, locale = "en-US"): string 
   }).format(date);
 }
 
-export function normalizeDateTimeValue(value: { date: string | null; time: string | null }): {
-  date: string | null;
-  time: string | null;
-} {
+export function normalizeDateTimeValue(value: DateTimeValue): DateTimeValue {
   return {
     date: parseIsoDate(value.date) ? value.date : null,
     time: isTimeValue(value.time) ? value.time : null,
@@ -388,12 +385,9 @@ export function formatTimeZoneLabel(value: string | null): string {
 }
 
 export function defaultTimeZoneOptions(): Array<TimeZoneOption> {
-  const intlWithSupportedValues = Intl as typeof Intl & {
-    supportedValuesOf?: (key: string) => Array<string>;
-  };
   const values =
-    typeof intlWithSupportedValues.supportedValuesOf === "function"
-      ? intlWithSupportedValues.supportedValuesOf("timeZone")
+    typeof Intl.supportedValuesOf === "function"
+      ? Intl.supportedValuesOf("timeZone")
       : [
           "UTC",
           "America/New_York",
@@ -452,7 +446,11 @@ export function buildCalendarWeeks(
   weekStartsOn: CalendarWeekStart,
   today: string = todayIsoDate(),
 ): Array<Array<CalendarDay>> {
-  const monthDate = startOfMonth(parseIsoDate(visibleMonth) ?? parseIsoDate(today)!);
+  const date = parseIsoDate(visibleMonth) ?? parseIsoDate(today);
+  if (!date) {
+    throw new TypeError("Calendar requires a valid visible month or today date");
+  }
+  const monthDate = startOfMonth(date);
   const firstVisibleDay = startOfWeek(monthDate, weekStartsOn);
   const weeks: Array<Array<CalendarDay>> = [];
 

@@ -99,12 +99,15 @@ export interface LicenceAccountTokenProvider {
 
 // ── Mirror field maps (for the downstream Longhorn assertion) ────────────
 
+type LicenceMirrorVariantFields = Record<string, Record<string, ReadonlyArray<string>>>;
+
 /**
  * Record shapes Poodle actually mirrors, keyed by the authority's protocol type
  * name. Only the seat record is here: the status component reads flattened
  * controller values (`usable`, `attention`, `useUntil`, `updateUntil`), and
  * inventing a wire record for them would assert a shape that does not exist.
  */
+// oxlint-disable-next-line quality/no-known-value-widening -- Downstream validators index this mirror by external protocol type name.
 export const LICENCE_MIRROR_FIELDS: Record<string, ReadonlyArray<string>> = {
   LicenceSeatProjection: ["machineId", "label", "thisMachine"],
 };
@@ -114,10 +117,8 @@ export const LICENCE_MIRROR_FIELDS: Record<string, ReadonlyArray<string>> = {
  * The discriminant itself is in each list, matching the authority's generated
  * map so an exact comparison downstream needs no reshaping.
  */
-export const LICENCE_MIRROR_VARIANT_FIELDS: Record<
-  string,
-  Record<string, ReadonlyArray<string>>
-> = {
+// oxlint-disable-next-line quality/no-known-value-widening -- Downstream validators index this mirror by protocol type and discriminant.
+export const LICENCE_MIRROR_VARIANT_FIELDS: LicenceMirrorVariantFields = {
   LicenceUsabilityProjection: {
     active: ["state"],
     inGrace: ["state", "until"],
@@ -216,12 +217,9 @@ export function licenceStatusView(input: LicenceStatusInput): LicenceStatusView 
   };
 }
 
-function usabilityCopy(usability: LicenceUsability): {
-  title: string;
-  body: LicenceTimedText;
-  detail: LicenceTimedText | null;
-  indicator: LicenceStatusIndicator;
-} {
+function usabilityCopy(
+  usability: LicenceUsability,
+): Pick<LicenceStatusView, "title" | "body" | "detail" | "indicator"> {
   switch (usability.state) {
     case "active":
       return {
@@ -509,8 +507,9 @@ export function licenceSeatRows(
   releaseLabel = "Release",
 ): Array<LicenceSeatRow> {
   return seats.map((seat) => {
-    const named = seat.label !== null && seat.label.trim().length > 0;
-    const displayLabel = named ? (seat.label as string) : LICENCE_UNNAMED_MACHINE;
+    const { label } = seat;
+    const named = label !== null && label.trim().length > 0;
+    const displayLabel = named ? label : LICENCE_UNNAMED_MACHINE;
     return {
       machineId: seat.machineId,
       displayLabel,

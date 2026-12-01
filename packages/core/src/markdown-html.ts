@@ -133,11 +133,13 @@ const ALLOWED_URL_SCHEMES: ReadonlySet<string> = new Set(["http", "https", "mail
 type AttributeKind = "align" | "boolean" | "integer" | "language-class" | "safe-text" | "url";
 
 /** Attributes read on every allowed element. */
+// oxlint-disable-next-line quality/no-known-value-widening -- Lookup keys are attribute names from the tokenizer.
 const GLOBAL_ATTRIBUTES: Readonly<Record<string, AttributeKind>> = {
   title: "safe-text",
 };
 
 /** Per-element attribute allowlists. Anything absent is dropped. */
+// oxlint-disable-next-line quality/no-known-value-widening -- Lookup keys are tag and attribute names from the tokenizer.
 const ELEMENT_ATTRIBUTES: Readonly<Record<string, Readonly<Record<string, AttributeKind>>>> = {
   a: { href: "url", title: "safe-text" },
   img: { alt: "safe-text", src: "url", title: "safe-text" },
@@ -153,6 +155,7 @@ const ELEMENT_ATTRIBUTES: Readonly<Record<string, Readonly<Record<string, Attrib
  * pass, so this decoder does too; unrecognised names stay literal, and every
  * emitted value is re-encoded so the browser cannot re-interpret it.
  */
+// oxlint-disable-next-line quality/no-known-value-widening -- The decoder looks up arbitrary entity names from its input.
 const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   amp: "&",
   apos: "'",
@@ -169,8 +172,8 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
 const LEGACY_NAMED_ENTITIES: ReadonlySet<string> = new Set(["amp", "apos", "gt", "lt", "quot"]);
 
 const ENTITY_PATTERN = /&(?:#([0-9]+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z][a-zA-Z0-9]*))(;?)/g;
+// oxlint-disable-next-line eslint/no-control-regex -- URL normalization deliberately matches ASCII control characters.
 const ASCII_WHITESPACE_OR_CONTROL = /[\u0000-\u0020\u007f]/g;
-const ATTRIBUTE_NAME_PATTERN = /^[a-zA-Z_:][-a-zA-Z0-9_:.]*$/;
 const LANGUAGE_CLASS_PATTERN = /^language-[A-Za-z0-9_+#.-]+$/;
 const ALIGN_VALUES: ReadonlySet<string> = new Set(["center", "justify", "left", "right"]);
 
@@ -380,7 +383,7 @@ function sanitizeUrl(value: string): string | null {
   // we both inspect and emit rather than only from the inspection copy.
   const cleaned = value.replaceAll(ASCII_WHITESPACE_OR_CONTROL, "");
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(cleaned);
-  if (scheme && !ALLOWED_URL_SCHEMES.has(scheme[1]!.toLowerCase())) {
+  if (scheme && !ALLOWED_URL_SCHEMES.has(scheme[0].slice(0, -1).toLowerCase())) {
     return null;
   }
   return cleaned;

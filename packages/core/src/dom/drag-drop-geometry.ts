@@ -99,7 +99,7 @@ function treeNodeDepth(nodes: ReadonlyArray<TreeNodeLike>, value: string): numbe
       }
       if (node.children?.length) {
         const found = walk(node.children, depth + 1);
-        if (found != null) {
+        if (found !== null) {
           return found;
         }
       }
@@ -120,7 +120,7 @@ export function treeAcceptedDropDepth(
 ): number | null {
   const dest = dropCommitDestination(intent);
   const depth = treeNodeDepth(nodes, dest.targetId);
-  if (depth == null) {
+  if (depth === null) {
     return null;
   }
   if (dest.position === "inside") {
@@ -174,11 +174,10 @@ export function treeResolveOutlineDrop(input: {
 }): TreeOutlineDrop | null {
   const hoveredIndex = input.rows.findIndex((row) => row.value === input.to);
   const fromIndex = input.rows.findIndex((row) => row.value === input.from);
-  if (hoveredIndex < 0) {
+  const hovered = input.rows[hoveredIndex];
+  if (!hovered) {
     return null;
   }
-
-  const hovered = input.rows[hoveredIndex]!;
   const fromRow = fromIndex >= 0 ? (input.rows[fromIndex] ?? null) : null;
   const band = verticalBand(input, hovered, fromRow, hoveredIndex, fromIndex);
   if (!band) {
@@ -221,12 +220,13 @@ export function treeResolveOutlineDrop(input: {
   }
 
   const nextIndex = hoveredIndex + 1;
+  const folder = input.rows[nextIndex];
   if (
     fromRow?.value === hovered.value &&
+    folder &&
     isExpandedFolder(input.rows, nextIndex) &&
-    fromRow.parent !== input.rows[nextIndex]!.value
+    fromRow.parent !== folder.value
   ) {
-    const folder = input.rows[nextIndex]!;
     return {
       to: folder.value,
       position: "before",
@@ -297,7 +297,7 @@ function afterGap(
   }
   const afterSlots = afterCandidates(rows, gapIndex).map((slot) => ({ ...slot, indicator }));
   const nestInside =
-    gapRow.branch && fromRow?.parent !== gapRow.value
+    gapRow?.branch === true && fromRow?.parent !== gapRow.value
       ? ({
           to: gapRow.value,
           position: "inside" as const,
@@ -338,9 +338,9 @@ function gapOffersIndent(
   if (afterCandidates(rows, gapIndex).length > 1) {
     return true;
   }
-  const gapRow = rows[gapIndex]!;
+  const gapRow = rows[gapIndex];
   return (
-    gapRow.branch &&
+    gapRow?.branch === true &&
     lastVisibleUnder(rows, gapIndex) === gapIndex &&
     fromRow.parent !== gapRow.value
   );
@@ -387,7 +387,7 @@ function verticalBand(
     fromRow &&
     fromIndex === hoveredIndex &&
     isExpandedFolder(input.rows, hoveredIndex + 1) &&
-    fromRow.parent !== input.rows[hoveredIndex + 1]!.value
+    fromRow.parent !== input.rows[hoveredIndex + 1]?.value
   ) {
     return "after";
   }
@@ -407,10 +407,14 @@ function verticalBand(
 }
 
 function lastVisibleUnder(rows: ReadonlyArray<TreeOutlineRow>, ancestorIndex: number): number {
-  const depth = rows[ancestorIndex]!.depth;
+  const ancestor = rows[ancestorIndex];
   let last = ancestorIndex;
+  if (!ancestor) {
+    return last;
+  }
   for (let index = ancestorIndex + 1; index < rows.length; index += 1) {
-    if (rows[index]!.depth <= depth) {
+    const row = rows[index];
+    if (!row || row.depth <= ancestor.depth) {
       break;
     }
     last = index;
@@ -422,20 +426,20 @@ function afterCandidates(
   rows: ReadonlyArray<TreeOutlineRow>,
   hoveredIndex: number,
 ): Array<TreeOutlineDrop> {
-  const hovered = rows[hoveredIndex]!;
+  const hovered = rows[hoveredIndex];
+  if (!hovered) {
+    return [];
+  }
   const candidates: Array<TreeOutlineDrop> = [
     { to: hovered.value, position: "after", depth: hovered.depth, indicator: "after" },
   ];
   let parent = hovered.parent;
   while (parent) {
     const ancestorIndex = rows.findIndex((row) => row.value === parent);
-    if (ancestorIndex < 0) {
+    const ancestor = rows[ancestorIndex];
+    if (!ancestor || lastVisibleUnder(rows, ancestorIndex) !== hoveredIndex) {
       break;
     }
-    if (lastVisibleUnder(rows, ancestorIndex) !== hoveredIndex) {
-      break;
-    }
-    const ancestor = rows[ancestorIndex]!;
     candidates.push({
       to: ancestor.value,
       position: "after",
@@ -468,14 +472,14 @@ function pickStepSlot<T extends { depth: number }>(
   return slots[index] ?? fallback;
 }
 
-function allBranchValues<T extends TreeNodeLike>(nodes: ReadonlyArray<T>): Array<string> {
+function allBranchValues(nodes: ReadonlyArray<TreeNodeLike>): Array<string> {
   const values: Array<string> = [];
-  const walk = (list: ReadonlyArray<T>): void => {
+  const walk = (list: ReadonlyArray<TreeNodeLike>): void => {
     for (const node of list) {
       if (isTreeBranch(node)) {
         values.push(node.value);
         if (node.children?.length) {
-          walk(node.children as Array<T>);
+          walk(node.children);
         }
       }
     }

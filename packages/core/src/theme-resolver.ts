@@ -148,9 +148,11 @@ const TEXT_CHROMA = [0.4, 0.6, 0.6] as const;
 const TINT_PULL = 0.5;
 const EDGE_NEAR = 0.1;
 
+// oxlint-disable-next-line quality/no-unknown-returns -- Callers validate each field with the matching theme input parser.
 function inputField(input: unknown, name: keyof ThemeSettings): unknown {
   try {
     if (input !== null && typeof input === "object") {
+      // oxlint-disable-next-line quality/no-reflect-get -- This boundary reads dynamic keys from arbitrary inputs, including proxies.
       return Reflect.get(input, name);
     }
   } catch {
@@ -476,8 +478,12 @@ export function resolveTheme(input?: unknown): ResolvedTheme {
   const syntaxText = (key: Syntax) => fitAway(derived(key), layers, 4.5, dir);
   const dangerText = statusText(danger);
   const solid = <S extends SolidStatus>(key: S) => {
-    const color = parseColor(STATUS_SOLIDS[scheme][key])!;
+    const color = parseColor(STATUS_SOLIDS[scheme][key]);
+    if (!color) {
+      throw new Error("Invalid fixed status color");
+    }
     const states = fillStates(color, WHITE);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The four computed keys are constructed from the same status.
     return {
       [`status.${key}.solid`]: color,
       [`status.${key}.solid-hover`]: states.hover,

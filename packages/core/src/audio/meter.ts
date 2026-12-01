@@ -224,8 +224,11 @@ function pushRmsSlice(window: Array<RmsSlice>, frame: MeterFeedFrame): Array<Rms
     },
   ];
   let excess = next.reduce((sum, slice) => sum + slice.durationMs, 0) - RMS_WINDOW_MS;
-  while (excess > 0 && next.length > 0) {
-    const first = next[0]!;
+  while (excess > 0) {
+    const first = next[0];
+    if (!first) {
+      break;
+    }
     if (first.durationMs <= excess) {
       excess -= first.durationMs;
       next.shift();

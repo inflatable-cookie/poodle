@@ -18,6 +18,7 @@ function lookupIcon(set: IconSet, name: string): IconNodes | undefined {
 function reportMissingIcon(name: string): IconNodes {
   if (!reportedMissingIcons.has(name)) {
     reportedMissingIcons.add(name);
+    // oxlint-disable-next-line eslint/no-console -- Report a missing icon to the developer once.
     console.error(
       `[Poodle] Unresolved icon "${name}". Add it to the nearest IconProvider set or pass IconNodes directly.`,
     );

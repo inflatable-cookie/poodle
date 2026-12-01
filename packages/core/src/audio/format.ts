@@ -68,11 +68,18 @@ export function parseAudioValue(
     if (!match) {
       return parseNumber(text);
     }
-    const naturals: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-    const letter = match[1]!.toUpperCase();
+    const naturals = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+    const letter = match[1]?.toUpperCase();
+    if (!letter || !isNaturalNote(letter)) {
+      return null;
+    }
     const accidental =
       match[2] === "#" || match[2] === "♯" ? 1 : match[2] === "b" || match[2] === "♭" ? -1 : 0;
-    return (Number(match[3]) + 1) * 12 + naturals[letter]! + accidental;
+    return (Number(match[3]) + 1) * 12 + naturals[letter] + accidental;
+
+    function isNaturalNote(value: string): value is keyof typeof naturals {
+      return Object.hasOwn(naturals, value);
+    }
   }
 
   const value = parseNumber(text);

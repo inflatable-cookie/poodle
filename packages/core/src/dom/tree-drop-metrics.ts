@@ -1,5 +1,5 @@
 /** Read indent and label-gutter from a tree row for outline-drop X mapping. */
-export function readTreeDropMetrics(row: HTMLElement): { indentPx: number; gutterPx: number } {
+export function readTreeDropMetrics(row: HTMLElement) {
   const tree = row.closest(".poodle-tree");
   const treeStyles = getComputedStyle(tree ?? row);
   const indentVar = cssLength(treeStyles, "--poodle-tree-indent", 16);

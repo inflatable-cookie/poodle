@@ -10,7 +10,7 @@ export function selectIconSet(catalogue, names) {
   const selected = {};
   const missing = [];
 
-  for (const name of [...new Set(names)].sort()) {
+  for (const name of [...new Set(names)].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))) {
     const nodes = catalogue[name];
     if (!nodes) {
       missing.push(name);
@@ -77,6 +77,7 @@ async function main() {
   const iconSet = selectIconSet(catalogue, names);
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, renderIconSetModule(iconSet));
+  // oxlint-disable-next-line eslint/no-console -- This is the icon CLI success message.
   console.log(`Wrote ${Object.keys(iconSet).length} icons to ${options.out}`);
 }
 

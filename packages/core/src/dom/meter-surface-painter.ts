@@ -1,3 +1,4 @@
+import { meterBufferValue } from "../audio/meter-buffer";
 import type { MeterSurfacePainter, MeterSurfacePalette } from "./meter-surface";
 
 /**
@@ -62,20 +63,20 @@ export function createCanvas2dMeterSurfacePainter(): MeterSurfacePainter {
       ctx.translate(pass.originX, pass.originY);
       for (let index = 0; index < pass.count; index += 1) {
         const horizontal = pass.orientation[index] === 1;
-        const border = pass.borderPx[index]!;
-        const trackX = pass.trackX[index]!;
-        const trackY = pass.trackY[index]!;
-        const trackW = pass.trackW[index]!;
-        const trackH = pass.trackH[index]!;
+        const border = meterBufferValue(pass.borderPx, index);
+        const trackX = meterBufferValue(pass.trackX, index);
+        const trackY = meterBufferValue(pass.trackY, index);
+        const trackW = meterBufferValue(pass.trackW, index);
+        const trackH = meterBufferValue(pass.trackH, index);
         const innerX = trackX + border;
         const innerY = trackY + border;
         const innerW = Math.max(trackW - border * 2, 0);
         const innerH = Math.max(trackH - border * 2, 0);
-        const value = pass.value[index]!;
+        const value = meterBufferValue(pass.value, index);
         ctx.globalAlpha = pass.enabled[index] === 1 ? 1 : palette.disabledOpacity;
 
         ctx.beginPath();
-        ctx.roundRect(trackX, trackY, trackW, trackH, pass.radiusPx[index]!);
+        ctx.roundRect(trackX, trackY, trackW, trackH, pass.radiusPx[index]);
         ctx.fillStyle = palette.trackFill;
         ctx.fill();
         if (border > 0) {
@@ -86,7 +87,13 @@ export function createCanvas2dMeterSurfacePainter(): MeterSurfacePainter {
 
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(innerX, innerY, innerW, innerH, Math.max(pass.radiusPx[index]! - border, 0));
+        ctx.roundRect(
+          innerX,
+          innerY,
+          innerW,
+          innerH,
+          Math.max(meterBufferValue(pass.radiusPx, index) - border, 0),
+        );
         ctx.clip();
 
         if (pass.style[index] === 0) {
@@ -105,8 +112,8 @@ export function createCanvas2dMeterSurfacePainter(): MeterSurfacePainter {
           }
           ctx.restore();
         } else {
-          const count = pass.segments[index]!;
-          const gap = pass.segmentGapPx[index]!;
+          const count = meterBufferValue(pass.segments, index);
+          const gap = meterBufferValue(pass.segmentGapPx, index);
           const extent = horizontal ? innerW : innerH;
           const segmentExtent = (extent - gap * (count - 1)) / count;
           if (segmentExtent > 0) {
@@ -134,9 +141,9 @@ export function createCanvas2dMeterSurfacePainter(): MeterSurfacePainter {
           }
         }
 
-        const peak = pass.peak[index]!;
+        const peak = meterBufferValue(pass.peak, index);
         if (!Number.isNaN(peak)) {
-          const thickness = pass.peakThicknessPx[index]!;
+          const thickness = meterBufferValue(pass.peakThicknessPx, index);
           ctx.fillStyle = palette.peakFill;
           if (horizontal) {
             ctx.fillRect(
@@ -158,11 +165,11 @@ export function createCanvas2dMeterSurfacePainter(): MeterSurfacePainter {
 
         ctx.beginPath();
         ctx.roundRect(
-          pass.clipX[index]!,
-          pass.clipY[index]!,
-          pass.clipW[index]!,
-          pass.clipH[index]!,
-          pass.clipRadiusPx[index]!,
+          meterBufferValue(pass.clipX, index),
+          meterBufferValue(pass.clipY, index),
+          meterBufferValue(pass.clipW, index),
+          meterBufferValue(pass.clipH, index),
+          pass.clipRadiusPx[index],
         );
         ctx.fillStyle = pass.clip[index] === 1 ? palette.clipOn : palette.clipOff;
         ctx.fill();

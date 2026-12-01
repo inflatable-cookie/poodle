@@ -21,7 +21,7 @@ export function generateFileUploadId(): string {
 }
 
 export function formatFileSize(bytes: number | null | undefined): string {
-  if (bytes == null || Number.isNaN(bytes)) {
+  if (bytes === null || bytes === undefined || Number.isNaN(bytes)) {
     return "";
   }
   if (bytes === 0) {

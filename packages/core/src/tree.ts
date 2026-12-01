@@ -42,6 +42,7 @@ export function flattenVisibleTreeRows<T extends TreeNodeLike>(
       rows.push({ node, depth, parent });
 
       if (isTreeBranch(node) && expandedValues.includes(node.value) && node.children?.length) {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The caller supplies a homogeneous tree, but TreeNodeLike itself has a non-generic child type.
         walk(node.children as Array<T>, depth + 1, node.value);
       }
     }
@@ -61,6 +62,7 @@ export function findTreeNode<T extends TreeNodeLike>(
       return node;
     }
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Preserve the caller's node type when searching descendants of a homogeneous tree.
     const found = node.children ? findTreeNode(node.children as Array<T>, value) : null;
 
     if (found) {
@@ -355,6 +357,7 @@ export function treeLocate<T extends TreeNodeLike>(
       if (!node.children?.length) {
         continue;
       }
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Preserve the caller's node type in the returned sibling list.
       const found = search(node.children as Array<T>, node.value);
       if (found) {
         return found;
@@ -451,19 +454,18 @@ function freezeReorderSubject(subject: TreeReorderSubject): TreeReorderSubject {
 
 /** Detached copy so a host cannot alias controller-owned hover fields. */
 function snapshotDropIntent(intent: DropIntent): DropIntent {
-  return {
+  const snapshot: DropIntent = {
     targetId: intent.targetId,
     position: intent.position,
     operation: intent.operation,
-    ...(intent.destination
-      ? {
-          destination: {
-            targetId: intent.destination.targetId,
-            position: intent.destination.position,
-          },
-        }
-      : {}),
   };
+  if (intent.destination) {
+    snapshot.destination = {
+      targetId: intent.destination.targetId,
+      position: intent.destination.position,
+    };
+  }
+  return snapshot;
 }
 
 /**

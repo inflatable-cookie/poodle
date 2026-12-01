@@ -34,12 +34,13 @@ export function createGainReductionMeterContext(
   input: Partial<GainReductionMeterContext> = {},
 ): GainReductionMeterContext {
   const maxReductionDb = normalizeMax(input.maxReductionDb ?? 30);
+  const { reductionDb = 0, ballisticDb = 0 } = input;
   return {
     maxReductionDb,
     enabled: input.enabled ?? true,
     lastAtMs: input.lastAtMs ?? null,
-    reductionDb: clamp(Number.isFinite(input.reductionDb) ? input.reductionDb! : 0, maxReductionDb),
-    ballisticDb: clamp(Number.isFinite(input.ballisticDb) ? input.ballisticDb! : 0, maxReductionDb),
+    reductionDb: clamp(Number.isFinite(reductionDb) ? reductionDb : 0, maxReductionDb),
+    ballisticDb: clamp(Number.isFinite(ballisticDb) ? ballisticDb : 0, maxReductionDb),
   };
 }
 

@@ -107,16 +107,21 @@ export function createWaveformContext(input: Partial<WaveformContext> = {}): Wav
     visibleStart,
     visibleEnd,
     columnCount: Math.min(Math.max(finiteInt(input.columnCount ?? 512), 1), WAVEFORM_MAX_COLUMNS),
-    cursorSample: input.cursorSample == null ? null : clampSample(input.cursorSample, base),
+    cursorSample:
+      input.cursorSample === null || input.cursorSample === undefined
+        ? null
+        : clampSample(input.cursorSample, base),
     selection:
-      input.selection == null
+      input.selection === null || input.selection === undefined
         ? null
         : orderedSelection(
             clampSample(input.selection.start, base),
             clampSample(input.selection.end, base),
           ),
     selectionAnchor:
-      input.selectionAnchor == null ? null : clampSample(input.selectionAnchor, base),
+      input.selectionAnchor === null || input.selectionAnchor === undefined
+        ? null
+        : clampSample(input.selectionAnchor, base),
     selecting: input.selecting ?? false,
     focus: input.focus ?? false,
     disabled: input.disabled ?? false,
@@ -177,7 +182,10 @@ export function waveformTransition(context: WaveformContext, event: WaveformEven
       return {
         context: {
           ...context,
-          cursorSample: event.sample == null ? null : clampSample(event.sample, context),
+          cursorSample:
+            event.sample === null || event.sample === undefined
+              ? null
+              : clampSample(event.sample, context),
         },
         effects: [],
       };
@@ -186,7 +194,7 @@ export function waveformTransition(context: WaveformContext, event: WaveformEven
         context: {
           ...context,
           selection:
-            event.selection == null
+            event.selection === null || event.selection === undefined
               ? null
               : orderedSelection(
                   clampSample(event.selection.start, context),
@@ -218,7 +226,12 @@ export function waveformTransition(context: WaveformContext, event: WaveformEven
       };
     }
     case "SELECT_MOVE": {
-      if (context.disabled || !context.selecting || context.selectionAnchor == null) {
+      if (
+        context.disabled ||
+        !context.selecting ||
+        context.selectionAnchor === null ||
+        context.selectionAnchor === undefined
+      ) {
         return { context, effects: [] };
       }
       const sample = clampSample(event.sample, context);

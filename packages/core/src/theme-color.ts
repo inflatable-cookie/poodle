@@ -28,6 +28,10 @@ export function hex([r, g, b, a]: ThemeColor): string {
   return rgbToHex(r, g, b, a / 255);
 }
 
+function isFiniteChannel(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 export function parseColor(value: unknown): ThemeColor | null {
   if (typeof value === "string") {
     const trimmed = value.trim();
@@ -38,12 +42,16 @@ export function parseColor(value: unknown): ThemeColor | null {
     return [r, g, b, 255];
   }
   if (Array.isArray(value) && value.length >= 3) {
-    const [r, g, b] = value;
+    const channels: ReadonlyArray<unknown> = value;
+    const [r, g, b] = channels;
     if (
+      typeof r === "number" &&
+      typeof g === "number" &&
+      typeof b === "number" &&
       Number.isFinite(r) &&
       Number.isFinite(g) &&
       Number.isFinite(b) &&
-      value.every(Number.isFinite)
+      channels.every(isFiniteChannel)
     ) {
       return rgb(r, g, b);
     }

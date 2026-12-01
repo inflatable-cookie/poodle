@@ -25,6 +25,7 @@
  * wiring below is the thin DOM binding.
  */
 
+import { isDomInstance } from "./native-types";
 export interface DismissLayer {
   /** True when `target` is inside the layer (trigger + surface). */
   contains: (target: Node) => boolean;
@@ -133,7 +134,8 @@ let listenersAttached = false;
 function handlePointerDown(event: MouseEvent): void {
   // Snapshot before dispatching: each onDismiss unregisters its own layer and
   // mutates `stack` while we are iterating it.
-  for (const layer of resolveDismiss(stack, "outside", event.target as Node | null)) {
+  const target = isDomInstance(event.target, Node) ? event.target : null;
+  for (const layer of resolveDismiss(stack, "outside", target)) {
     layer.onDismiss("outside");
   }
 }
@@ -193,7 +195,7 @@ export function registerDismissLayer(layer: DismissLayer): () => void {
   if (host) {
     for (let index = stack.length - 1; index >= 0; index -= 1) {
       const candidate = stack[index];
-      if (candidate?.contains(host as Node)) {
+      if (candidate?.contains(host)) {
         parent = candidate;
         break;
       }
@@ -208,14 +210,14 @@ export function registerDismissLayer(layer: DismissLayer): () => void {
         (existing) =>
           existing.hostElement &&
           existing.hostElement !== host &&
-          layer.contains(existing.hostElement as Node),
+          layer.contains(existing.hostElement),
       )
     : -1;
   if (insertAt >= 0) {
     stack.splice(insertAt, 0, layer);
     for (let index = insertAt + 1; index < stack.length; index += 1) {
       const existing = stack[index];
-      if (existing?.hostElement && layer.contains(existing.hostElement as Node)) {
+      if (existing?.hostElement && layer.contains(existing.hostElement)) {
         existing.parent = layer;
       }
     }

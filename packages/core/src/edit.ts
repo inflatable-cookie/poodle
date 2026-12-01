@@ -20,22 +20,22 @@ const EDITABLE_LABEL_TRIM_SCALARS: ReadonlySet<number> = new Set([
   0x20_2f, 0x20_5f, 0x30_00, 0xfe_ff,
 ]);
 
-function isTrimScalar(char: string): boolean {
-  const codePoint = char.codePointAt(0);
+function isTrimScalar(char: string | undefined): boolean {
+  const codePoint = char?.codePointAt(0);
   return codePoint !== undefined && EDITABLE_LABEL_TRIM_SCALARS.has(codePoint);
 }
 
 /** Drop the longest prefix and suffix in portable set T. Interior scalars stay. */
 export function trimEditableLabel(value: string): string {
-  const chars = [...value];
+  const chars = Array.from(value);
   let start = 0;
   let end = chars.length;
 
-  while (start < end && isTrimScalar(chars[start] as string)) {
+  while (start < end && isTrimScalar(chars[start])) {
     start += 1;
   }
 
-  while (end > start && isTrimScalar(chars[end - 1] as string)) {
+  while (end > start && isTrimScalar(chars[end - 1])) {
     end -= 1;
   }
 
@@ -49,7 +49,7 @@ export function clampEditableLabelDraft(draft: string, maxLength: number | null)
   }
 
   const limit = Math.floor(maxLength);
-  const chars = [...draft];
+  const chars = Array.from(draft);
   return chars.length <= limit ? draft : chars.slice(0, limit).join("");
 }
 

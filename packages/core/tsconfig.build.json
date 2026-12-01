@@ -9,6 +9,10 @@
       "DOM.Iterable"
     ],
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
     "declaration": true,
     "emitDeclarationOnly": true,

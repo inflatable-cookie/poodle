@@ -173,7 +173,7 @@ function focusTypeahead(context: ListboxContext, character: string, now: number)
   const repeated =
     continuing &&
     context.typeahead.length > 0 &&
-    [...context.typeahead].every((item) => item === lower);
+    Array.from(context.typeahead).every((item) => item === lower);
   const query = continuing ? (repeated ? lower : context.typeahead + lower) : lower;
   const enabled = listboxEnabledItems(context);
   if (enabled.length === 0) {

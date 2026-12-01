@@ -16,11 +16,13 @@
 
 export interface ProseMirrorMarkJSON {
   type: string;
+  // oxlint-disable-next-line quality/no-unsafe-dictionary-type -- ProseMirror extensions own their attribute names and values.
   attrs?: Record<string, unknown>;
 }
 
 export interface ProseMirrorNodeJSON {
   type: string;
+  // oxlint-disable-next-line quality/no-unsafe-dictionary-type -- ProseMirror extensions own their attribute names and values.
   attrs?: Record<string, unknown>;
   content?: Array<ProseMirrorNodeJSON>;
   marks?: Array<ProseMirrorMarkJSON>;
@@ -520,6 +522,7 @@ export const RICH_TEXT_COMMAND_PRESENTATION: Readonly<
 
 /** Human labels for the curated commands. Toolbar controls carry these names. */
 export const RICH_TEXT_COMMAND_LABELS: Readonly<Record<RichTextCommand, string>> =
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The entries enumerate every RichTextCommand exactly once.
   Object.fromEntries(
     RICH_TEXT_COMMANDS.map((command) => [command, RICH_TEXT_COMMAND_PRESENTATION[command].label]),
   ) as Readonly<Record<RichTextCommand, string>>;
@@ -556,7 +559,8 @@ export function richTextHeadingCommandLevel(command: RichTextCommand): number | 
 
 /** The granular heading command for a level, or null when out of range. */
 export function richTextHeadingCommand(level: number): RichTextCommand | null {
-  return RICH_TEXT_HEADING_LEVELS.includes(level) ? (`heading-${level}` as RichTextCommand) : null;
+  const command = `heading-${level}`;
+  return RICH_TEXT_HEADING_LEVELS.includes(level) && isRichTextCommand(command) ? command : null;
 }
 
 /** Whether a command names one configured heading level. */
@@ -696,14 +700,13 @@ export function countRichTextNodes(value: unknown): number {
       return;
     }
     count += 1;
-    const record = node as ProseMirrorNodeJSON;
-    if (Array.isArray(record.marks)) {
-      for (const mark of record.marks) {
+    if ("marks" in node && Array.isArray(node.marks)) {
+      for (const mark of node.marks) {
         visit(mark);
       }
     }
-    if (Array.isArray(record.content)) {
-      for (const child of record.content) {
+    if ("content" in node && Array.isArray(node.content)) {
+      for (const child of node.content) {
         visit(child);
       }
     }

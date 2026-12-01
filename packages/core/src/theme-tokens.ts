@@ -93,7 +93,9 @@ export function themeTokens(
   scheme: ThemeScheme,
 ): Record<ThemeTokenPath, string> {
   const light = scheme === "light";
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Each role has a token path in the exhaustive role map.
   const fed = Object.fromEntries(
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.entries widens the private map's known role keys to string.
     Object.entries(themeRoleTokens).map(([role, path]) => [path, roles[role as ThemeRole]]),
   ) as Record<(typeof themeRoleTokens)[ThemeRole], ThemeColor>;
   if (light) {
@@ -130,6 +132,7 @@ export function themeTokens(
     "color.select.accentBorderStrong": mix(roles["accent.text"], border, 0.42),
   };
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The fed and derived maps together cover every theme token path.
   return Object.fromEntries(
     Object.entries({ ...fed, ...derived }).map(([path, color]) => [path, hex(color)]),
   ) as Record<ThemeTokenPath, string>;

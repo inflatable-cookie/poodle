@@ -58,8 +58,11 @@ export interface MarkedToken {
 }
 
 const clampHeadingLevel = (depth: number | undefined): 1 | 2 | 3 | 4 | 5 | 6 => {
-  const level = Math.min(6, Math.max(1, Math.round(depth ?? 1)));
-  return level as 1 | 2 | 3 | 4 | 5 | 6;
+  const level = Math.round(depth ?? 1);
+  if (level >= 6) {
+    return 6;
+  }
+  return level === 2 || level === 3 || level === 4 || level === 5 ? level : 1;
 };
 
 /**
@@ -231,6 +234,10 @@ export function markdownPlainText(blocks: ReadonlyArray<MdBlock>): string {
           return block.items.flatMap((item) => blockText(item));
         case "rule":
           return [];
+        default: {
+          const _exhaustive: never = block;
+          return [];
+        }
       }
     });
 

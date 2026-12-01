@@ -94,6 +94,10 @@ export function numberInputEffectiveStep(step: number | null): number {
   return step === null ? 1 : step;
 }
 
+function isOptionalFiniteNumber(value: number | null | undefined): boolean {
+  return value === null || value === undefined || isFiniteNumber(value);
+}
+
 export function numberInputConfigValid(context: {
   committed?: number | null;
   defaultValue?: number | null;
@@ -102,19 +106,16 @@ export function numberInputConfigValid(context: {
   step?: number | null;
   precision?: number | null;
 }): boolean {
-  const checkOptional = (value: number | null | undefined): boolean =>
-    value === null || value === undefined || isFiniteNumber(value);
-
-  if (!checkOptional(context.committed)) {
+  if (!isOptionalFiniteNumber(context.committed)) {
     return false;
   }
-  if (!checkOptional(context.defaultValue)) {
+  if (!isOptionalFiniteNumber(context.defaultValue)) {
     return false;
   }
-  if (!checkOptional(context.min)) {
+  if (!isOptionalFiniteNumber(context.min)) {
     return false;
   }
-  if (!checkOptional(context.max)) {
+  if (!isOptionalFiniteNumber(context.max)) {
     return false;
   }
 
@@ -146,7 +147,7 @@ export function numberInputConfigValid(context: {
   return true;
 }
 
-function stripSign(text: string): { negative: boolean; body: string } {
+function stripSign(text: string) {
   if (text.startsWith("-")) {
     return { negative: true, body: text.slice(1) };
   }
@@ -191,7 +192,7 @@ export function classifyNumberDraft(text: string): NumberDraftClassification {
   }
 
   const { body } = stripSign(text);
-  const frac = body.includes(".") ? body.split(".")[1]!.length : 0;
+  const frac = body.split(".")[1]?.length ?? 0;
 
   return { kind: "complete", decimal, fractionalDigits: frac };
 }
@@ -257,13 +258,14 @@ export function formatShortestDecimal(value: number): string {
   if (/e/i.test(text)) {
     const match = /^(\d+)(?:\.(\d+))?e([+-]?\d+)$/i.exec(text);
 
-    if (match === null) {
+    const integral = match?.[1];
+    if (!match || !integral) {
       return "";
     }
 
-    const digits = `${match[1]}${match[2] ?? ""}`;
+    const digits = `${integral}${match[2] ?? ""}`;
     const exp = Number(match[3]);
-    const point = match[1]!.length + exp;
+    const point = integral.length + exp;
 
     if (point <= 0) {
       text = `0.${"0".repeat(-point)}${digits}`.replace(/0+$/, "").replace(/\.$/, "") || "0";

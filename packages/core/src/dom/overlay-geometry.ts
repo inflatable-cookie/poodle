@@ -40,9 +40,10 @@ export interface OverlaySurfaceGeometryObserver {
 export function copyOverlayViewportRect(
   rect: RectLike & { x?: number; y?: number },
 ): OverlayViewportRect {
+  const { x = rect.left, y = rect.top } = rect;
   return {
-    x: Number.isFinite(rect.x) ? rect.x! : rect.left,
-    y: Number.isFinite(rect.y) ? rect.y! : rect.top,
+    x: Number.isFinite(x) ? x : rect.left,
+    y: Number.isFinite(y) ? y : rect.top,
     width: rect.width,
     height: rect.height,
     top: rect.top,

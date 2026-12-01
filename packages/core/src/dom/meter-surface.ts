@@ -1,3 +1,4 @@
+import { meterBufferValue } from "../audio/meter-buffer";
 import { normalizeMeterDb } from "../audio/meter";
 import type { MeterBus } from "../audio/meter-bus";
 
@@ -240,7 +241,9 @@ interface MeterRecord {
 
 const CULL_MARGIN_PX = 8;
 
-const PALETTE_PROBES: ReadonlyArray<[key: keyof MeterSurfacePalette, background: string]> = [
+type PaletteColor = Exclude<keyof MeterSurfacePalette, "disabledOpacity">;
+
+const PALETTE_PROBES: ReadonlyArray<[key: PaletteColor, background: string]> = [
   [
     "trackFill",
     "var(--poodle-recipe-audio-meter-track-fill, var(--poodle-color-background-surface))",
@@ -405,8 +408,9 @@ export function createMeterSurfaceController(
     let index = 0;
     while (child !== null) {
       const computed = view.getComputedStyle(child);
-      if (index < PALETTE_PROBES.length) {
-        next[PALETTE_PROBES[index]![0]] = computed.backgroundColor as never;
+      const probe = PALETTE_PROBES[index];
+      if (probe) {
+        next[probe[0]] = computed.backgroundColor;
       } else {
         const opacity = Number.parseFloat(computed.opacity);
         next.disabledOpacity = Number.isFinite(opacity) ? opacity : 0.5;
@@ -414,6 +418,7 @@ export function createMeterSurfaceController(
       child = child.nextElementSibling;
       index += 1;
     }
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The probes built above cover every palette color and the opacity field.
     palette = next as MeterSurfacePalette;
     painter?.setPalette(palette);
   };
@@ -427,10 +432,9 @@ export function createMeterSurfaceController(
     if (view === null) {
       return;
     }
-    const skeletons: Array<Array<HTMLElement>> = [];
-    for (const record of records) {
+    const skeletons = records.map((record) => {
       const channels = record.rightSlot >= 0 ? 2 : 1;
-      const spans: Array<HTMLElement> = [];
+      const spans = [];
       for (let channel = 0; channel < channels; channel += 1) {
         const visual = ownerDocument.createElement("span");
         visual.className = "poodle-audio-meter-visual";
@@ -448,27 +452,22 @@ export function createMeterSurfaceController(
         visual.append(track);
         visual.append(clip);
         record.element.append(visual);
-        spans.push(visual);
+        spans.push({ visual, track, clip, segmentA, segmentB });
       }
-      skeletons.push(spans);
-    }
+      return { record, spans };
+    });
 
     const canvasRect = canvas.getBoundingClientRect();
     const contentRect = content.getBoundingClientRect();
     contentOffsetX = contentRect.left - canvasRect.left + viewport.scrollLeft;
     contentOffsetY = contentRect.top - canvasRect.top + viewport.scrollTop;
 
-    for (let index = 0; index < records.length; index += 1) {
-      const record = records[index]!;
-      const spans = skeletons[index]!;
+    for (const { record, spans } of skeletons) {
       let minX = Number.POSITIVE_INFINITY;
       let minY = Number.POSITIVE_INFINITY;
       let maxX = Number.NEGATIVE_INFINITY;
       let maxY = Number.NEGATIVE_INFINITY;
-      for (let channel = 0; channel < spans.length; channel += 1) {
-        const visual = spans[channel]!;
-        const track = visual.firstElementChild as HTMLElement;
-        const clip = track.nextElementSibling as HTMLElement;
+      for (const [channel, { track, clip, segmentA, segmentB }] of spans.entries()) {
         const trackRect = track.getBoundingClientRect();
         const clipRect = clip.getBoundingClientRect();
         const base = channel * 8;
@@ -490,12 +489,12 @@ export function createMeterSurfaceController(
           record.radiusPx = Number.parseFloat(trackStyle.borderTopLeftRadius) || 0;
           record.clipRadiusPx =
             Number.parseFloat(view.getComputedStyle(clip).borderTopLeftRadius) || 0;
-          const segmentA = track.firstElementChild!.getBoundingClientRect();
-          const segmentB = track.lastElementChild!.getBoundingClientRect();
+          const first = segmentA.getBoundingClientRect();
+          const last = segmentB.getBoundingClientRect();
           record.segmentGapPx =
             record.orientation === 1
-              ? Math.max(segmentB.left - segmentA.right, 0)
-              : Math.max(segmentA.top - segmentB.bottom, 0);
+              ? Math.max(last.left - first.right, 0)
+              : Math.max(first.top - last.bottom, 0);
         }
       }
       record.bounds[0] = minX - contentRect.left;
@@ -505,9 +504,9 @@ export function createMeterSurfaceController(
       record.measured = true;
     }
 
-    for (const spans of skeletons) {
-      for (const span of spans) {
-        span.remove();
+    for (const { spans } of skeletons) {
+      for (const { visual } of spans) {
+        visual.remove();
       }
     }
   };
@@ -539,16 +538,18 @@ export function createMeterSurfaceController(
     const visibleMaxY = visibleMinY + canvasHeight + CULL_MARGIN_PX * 2;
     let count = 0;
     for (let index = 0; index < records.length; index += 1) {
-      const record = records[index]!;
-      if (!record.measured) {
+      const record = records[index];
+      if (!record?.measured) {
         continue;
       }
       const bounds = record.bounds;
+      const x = meterBufferValue(bounds, 0);
+      const y = meterBufferValue(bounds, 1);
       if (
-        bounds[0]! > visibleMaxX ||
-        bounds[0]! + bounds[2]! < visibleMinX ||
-        bounds[1]! > visibleMaxY ||
-        bounds[1]! + bounds[3]! < visibleMinY
+        x > visibleMaxX ||
+        x + meterBufferValue(bounds, 2) < visibleMinX ||
+        y > visibleMaxY ||
+        y + meterBufferValue(bounds, 3) < visibleMinY
       ) {
         continue;
       }
@@ -560,23 +561,27 @@ export function createMeterSurfaceController(
         }
         const base = channel * 8;
         pass.slot[count] = slot;
-        pass.trackX[count] = record.geometry[base]!;
-        pass.trackY[count] = record.geometry[base + 1]!;
-        pass.trackW[count] = record.geometry[base + 2]!;
-        pass.trackH[count] = record.geometry[base + 3]!;
-        pass.clipX[count] = record.geometry[base + 4]!;
-        pass.clipY[count] = record.geometry[base + 5]!;
-        pass.clipW[count] = record.geometry[base + 6]!;
-        pass.clipH[count] = record.geometry[base + 7]!;
+        pass.trackX[count] = meterBufferValue(record.geometry, base);
+        pass.trackY[count] = meterBufferValue(record.geometry, base + 1);
+        pass.trackW[count] = meterBufferValue(record.geometry, base + 2);
+        pass.trackH[count] = meterBufferValue(record.geometry, base + 3);
+        pass.clipX[count] = meterBufferValue(record.geometry, base + 4);
+        pass.clipY[count] = meterBufferValue(record.geometry, base + 5);
+        pass.clipW[count] = meterBufferValue(record.geometry, base + 6);
+        pass.clipH[count] = meterBufferValue(record.geometry, base + 7);
         pass.style[count] = record.style;
         pass.orientation[count] = record.orientation;
         pass.segments[count] = record.segments;
-        pass.enabled[count] = busView.enabled[slot]!;
-        pass.clip[count] = busView.clip[slot]!;
-        const minDb = busView.minDb[slot]!;
-        const maxDb = busView.maxDb[slot]!;
-        pass.value[count] = normalizeMeterDb(busView.ballisticDb[slot]!, minDb, maxDb);
-        const holdDb = busView.peakHoldDb[slot]!;
+        pass.enabled[count] = meterBufferValue(busView.enabled, slot);
+        pass.clip[count] = meterBufferValue(busView.clip, slot);
+        const minDb = meterBufferValue(busView.minDb, slot);
+        const maxDb = meterBufferValue(busView.maxDb, slot);
+        pass.value[count] = normalizeMeterDb(
+          meterBufferValue(busView.ballisticDb, slot),
+          minDb,
+          maxDb,
+        );
+        const holdDb = meterBufferValue(busView.peakHoldDb, slot);
         pass.peak[count] = Number.isNaN(holdDb)
           ? Number.NaN
           : normalizeMeterDb(holdDb, minDb, maxDb);
@@ -592,7 +597,7 @@ export function createMeterSurfaceController(
     if (lastAriaMs === null || timeMs - lastAriaMs >= ariaIntervalMs) {
       lastAriaMs = timeMs;
       for (let index = 0; index < records.length; index += 1) {
-        records[index]!.onAriaSample?.(timeMs);
+        records[index]?.onAriaSample?.(timeMs);
       }
     }
   };

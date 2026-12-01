@@ -79,14 +79,10 @@ export function isToastSticky(
  */
 export function uniqueToastInputs<T extends { id: string }>(next: ReadonlyArray<T>): Array<T> {
   const lastById = new Map<string, T>();
-  const order: Array<string> = [];
   for (const toast of next) {
-    if (!lastById.has(toast.id)) {
-      order.push(toast.id);
-    }
     lastById.set(toast.id, toast);
   }
-  return order.map((id) => lastById.get(id)!);
+  return Array.from(lastById.values());
 }
 
 export interface ToastTimerPlan {

@@ -19,10 +19,7 @@ export function resizeAxisPosition(
 }
 
 /** Drag delta between the last tracked position and the current one. */
-export function resizeDragDelta(
-  lastPosition: number,
-  position: number,
-): { delta: number; position: number } {
+export function resizeDragDelta(lastPosition: number, position: number) {
   return { delta: position - lastPosition, position };
 }
 

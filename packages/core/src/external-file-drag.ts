@@ -569,5 +569,5 @@ export interface InboundFileDomBridge extends InboundFileHostBridge {
 export function isInboundFileDomBridge(
   bridge: InboundFileHostBridge,
 ): bridge is InboundFileDomBridge {
-  return typeof (bridge as InboundFileDomBridge).connect === "function";
+  return "connect" in bridge && typeof bridge.connect === "function";
 }

@@ -113,11 +113,7 @@ export function isTabsReorderAllowed<T extends TabsItem>(
   return isValidTabsPinnedOrder(next);
 }
 
-export function applyReorder<T>(
-  items: Array<T>,
-  fromIndex: number,
-  toIndex: number,
-): { items: Array<T>; focusIndex: number } {
+export function applyReorder<T>(items: Array<T>, fromIndex: number, toIndex: number) {
   if (fromIndex === toIndex) {
     return { items: [...items], focusIndex: fromIndex };
   }
@@ -321,10 +317,15 @@ export type TabsTooltipEvent =
 
 export type TabsTooltipEffect = { type: "startTimer" } | { type: "clearTimer" };
 
+interface TabsTooltipResult {
+  state: TabsTooltipState;
+  effects: Array<TabsTooltipEffect>;
+}
+
 export function tabsTooltipTransition(
   state: TabsTooltipState,
   event: TabsTooltipEvent,
-): { state: TabsTooltipState; effects: Array<TabsTooltipEffect> } {
+): TabsTooltipResult {
   switch (event.type) {
     case "POINTER_ENTER":
     case "FOCUS_ENTER":

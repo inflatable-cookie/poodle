@@ -9,6 +9,7 @@
  * terminals stay in `dragSessionTransition` / `resolveDropTarget`.
  */
 
+import { isDomInstance } from "./native-types";
 import { collectScrollParents } from "./anchor";
 import { createCrossWindowDataTransferAdapter } from "./cross-window-data-transfer";
 import type { CrossWindowDataTransferAdapter } from "./cross-window-data-transfer";
@@ -357,6 +358,11 @@ const POSITION_ATTR = "data-poodle-drop-position";
 const EXPORT_ATTR = "data-poodle-drag-export";
 const TOUCH_ACTION = "touch-action";
 
+interface TargetEvaluation {
+  candidate: DropTargetCandidate;
+  rejected?: { reason?: string };
+}
+
 interface CachedRect {
   readonly x: number;
   readonly y: number;
@@ -465,10 +471,10 @@ function eventPath(event: Event): Array<EventTarget> {
     }
   }
 
-  let node: Node | null = event.target as Node | null;
-  while (node) {
-    path.push(node);
-    node = node.parentNode;
+  let target = event.target;
+  while (target) {
+    path.push(target);
+    target = isDomInstance(target, Node) ? target.parentNode : null;
   }
   return path;
 }
@@ -567,11 +573,12 @@ function eligibilityFromCanDrop(
 }
 
 function styledElement(element: Element): (Element & { style: CSSStyleDeclaration }) | null {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Elements with inline style expose the CSSStyleDeclaration web API across HTML, SVG, and MathML.
   return "style" in element ? (element as Element & { style: CSSStyleDeclaration }) : null;
 }
 
 function isFocusableHost(element: Element): element is HTMLElement | SVGElement {
-  return element instanceof HTMLElement || element instanceof SVGElement;
+  return isDomInstance(element, HTMLElement) || isDomInstance(element, SVGElement);
 }
 
 function focusHost(element: Element): void {
@@ -581,7 +588,7 @@ function focusHost(element: Element): void {
 }
 
 function canPointerCapture(element: Element): boolean {
-  return typeof (element as HTMLElement).setPointerCapture === "function";
+  return typeof element.setPointerCapture === "function";
 }
 
 const NO_DRAG_ATTR = "data-poodle-no-drag";
@@ -592,13 +599,13 @@ function resolveHandle(element: Element, handle: Element | string | undefined): 
     return element;
   }
   if (typeof handle === "string") {
-    return (element as Element).querySelector(handle) ?? element;
+    return element.querySelector(handle) ?? element;
   }
   return handle;
 }
 
 function interactiveHost(target: EventTarget | null): Element | null {
-  if (!(target instanceof Element)) {
+  if (!isDomInstance(target, Element)) {
     return null;
   }
   return target.closest(INTERACTIVE_SELECTOR);
@@ -612,7 +619,7 @@ function hitElementFromPoint(doc: Document, x: number, y: number): Element | nul
       ? doc.elementsFromPoint(x, y)
       : [doc.elementFromPoint(x, y)];
   for (const node of stack) {
-    if (!(node instanceof Element)) {
+    if (!isDomInstance(node, Element)) {
       continue;
     }
     if (
@@ -631,7 +638,7 @@ function hitElementFromPoint(doc: Document, x: number, y: number): Element | nul
 }
 
 function isScrollOwner(element: Element): element is HTMLElement {
-  if (!(element instanceof HTMLElement)) {
+  if (!isDomInstance(element, HTMLElement)) {
     return false;
   }
   const style = element.ownerDocument.defaultView?.getComputedStyle(element);
@@ -664,6 +671,17 @@ function measureScrollMetrics(element: HTMLElement): AutoScrollMetrics {
   };
 }
 
+function isPendingDropCommit(
+  result: DragDropCommitResult | Promise<DragDropCommitResult>,
+): result is Promise<DragDropCommitResult> {
+  return Boolean(result) && "then" in result && typeof result.then === "function";
+}
+
+function activationFor(registration: DragSourceRegistration, kind: "touch"): DragActivationHold;
+function activationFor(
+  registration: DragSourceRegistration,
+  kind: Exclude<DragInputKind, "touch">,
+): DragActivationDistance;
 function activationFor(
   registration: DragSourceRegistration,
   kind: DragInputKind,
@@ -737,6 +755,136 @@ interface CrossWindowTargetTransaction {
   readonly abort: AbortController;
   /** A commit is in flight; a second drop cannot start another. */
   committing: boolean;
+}
+
+/**
+ * A source leaves this window one way or no ways.
+ *
+ * Cross-window transfer and file export both own the pre-drag preparation
+ * and both own the native gesture; a source declaring both would need a
+ * precedence rule, and any rule would be a silent choice made for the
+ * consumer. Loud is better.
+ */
+function assertOneExternalBridge(registration: DragSourceRegistration): void {
+  if (registration.crossWindowSourceBridge && registration.fileExportBridge) {
+    throw new Error(
+      `Drag source "${registration.sourceId}" declares both crossWindowSourceBridge and fileExportBridge`,
+    );
+  }
+}
+
+/** The cancel reason to hand the host, taken from the terminal that ran. */
+function releaseReasonFor(outcome: DragTerminalOutcome | undefined): DragCancelReason {
+  return outcome?.status === "cancelled" ? outcome.reason : "explicit";
+}
+
+/** Cancel a host receipt without letting sync throws or async rejections escape. */
+function safeCancel(invoke: () => void | Promise<void>): void {
+  try {
+    void Promise.resolve(invoke()).catch(() => {
+      // A host that rejects on cleanup cannot break the local session.
+    });
+  } catch {
+    // A host that throws on cleanup cannot break the local session.
+  }
+}
+
+/** Give a receipt back to the host that issued it. Never a delete order. */
+function returnPreparedExport(
+  bridge: DragExportBridge,
+  prepared: PreparedFileExport,
+  reason: DragCancelReason,
+): void {
+  safeCancel(() => bridge.cancel(prepared, reason));
+}
+
+/** A name for a batch nothing in this window registered. */
+function inboundLabel(batch: InboundFileBatch): string {
+  if (batch.files.length === 1) {
+    return batch.files[0]?.name ?? "1 file";
+  }
+  return `${batch.files.length} files`;
+}
+
+function inboundOutcomeFor(outcome: DragTerminalOutcome | undefined): InboundFileOutcome {
+  if (outcome?.status === "committed") {
+    return "committed";
+  }
+  if (outcome?.status === "rejected") {
+    return "rejected";
+  }
+  if (outcome?.status === "failed") {
+    return "failed";
+  }
+  return "cancelled";
+}
+
+/** The host reports a device class; this window never observed the device. */
+function projectedInputKind(kind: CrossWindowDragProjection["inputKind"]): DragInputKind {
+  if (kind === "keyboard") {
+    return "keyboard";
+  }
+  if (kind === "touch") {
+    return "touch";
+  }
+  return "mouse";
+}
+
+function restoreInlineUserSelect(
+  style: CSSStyleDeclaration,
+  property: string,
+  restored: { value: string; priority: string } | undefined,
+): void {
+  if (!restored || restored.value === "") {
+    style.removeProperty(property);
+  } else {
+    style.setProperty(property, restored.value, restored.priority);
+  }
+}
+
+function scrollOwnerDepth(element: Element): number {
+  let depth = isScrollOwner(element) ? 1 : 0;
+  let current: HTMLElement | null = element.parentElement;
+  while (current) {
+    if (isScrollOwner(current)) {
+      depth += 1;
+    }
+    current = current.parentElement;
+  }
+  return depth;
+}
+
+function applyAutoScroll(
+  id: string,
+  dx: number,
+  dy: number,
+  owners: Array<AutoScrollCandidate & { element: HTMLElement }>,
+): boolean {
+  const owner = owners.find((entry) => entry.id === id);
+  if (!owner) {
+    return false;
+  }
+  const beforeTop = owner.element.scrollTop;
+  const beforeLeft = owner.element.scrollLeft;
+  if (dy !== 0) {
+    owner.element.scrollTop = beforeTop + dy;
+  }
+  if (dx !== 0) {
+    owner.element.scrollLeft = beforeLeft + dx;
+  }
+  return owner.element.scrollTop !== beforeTop || owner.element.scrollLeft !== beforeLeft;
+}
+
+function isPrimaryPointer(event: PointerEvent): boolean {
+  if (event.pointerType === "touch") {
+    return event.isPrimary !== false;
+  }
+  return event.button === 0;
+}
+
+/** `effectAllowed` is presentation for the OS; the operation stays semantic. */
+function nativeEffectFor(operation: DragOperation): "move" | "copy" | "link" {
+  return operation;
 }
 
 export function createDragDropController(
@@ -876,22 +1024,6 @@ export function createDragDropController(
     return phase;
   }
 
-  /**
-   * A source leaves this window one way or no ways.
-   *
-   * Cross-window transfer and file export both own the pre-drag preparation
-   * and both own the native gesture; a source declaring both would need a
-   * precedence rule, and any rule would be a silent choice made for the
-   * consumer. Loud is better.
-   */
-  function assertOneExternalBridge(registration: DragSourceRegistration): void {
-    if (registration.crossWindowSourceBridge && registration.fileExportBridge) {
-      throw new Error(
-        `Drag source "${registration.sourceId}" declares both crossWindowSourceBridge and fileExportBridge`,
-      );
-    }
-  }
-
   function assertLive(): void {
     if (destroyed) {
       throw new Error("DragDropController has been destroyed");
@@ -908,11 +1040,6 @@ export function createDragDropController(
   function currentSource(): SourceEntry | undefined {
     const id = context.session?.sourceId;
     return id === undefined ? undefined : sources.get(id);
-  }
-
-  function currentTarget(): TargetEntry | undefined {
-    const id = context.session?.intent?.targetId;
-    return id === undefined ? undefined : targets.get(id);
   }
 
   function measure(element: Element): CachedRect {
@@ -1540,11 +1667,6 @@ export function createDragDropController(
     }
   }
 
-  /** The cancel reason to hand the host, taken from the terminal that ran. */
-  function releaseReasonFor(outcome: DragTerminalOutcome | undefined): DragCancelReason {
-    return outcome?.status === "cancelled" ? outcome.reason : "explicit";
-  }
-
   function releaseCrossWindowTarget(): void {
     const transaction = crossWindowTarget;
     if (!transaction) {
@@ -1687,26 +1809,6 @@ export function createDragDropController(
     );
   }
 
-  /** Cancel a host receipt without letting sync throws or async rejections escape. */
-  function safeCancel(invoke: () => void | Promise<void>): void {
-    try {
-      void Promise.resolve(invoke()).catch(() => {
-        // A host that rejects on cleanup cannot break the local session.
-      });
-    } catch {
-      // A host that throws on cleanup cannot break the local session.
-    }
-  }
-
-  /** Give a receipt back to the host that issued it. Never a delete order. */
-  function returnPreparedExport(
-    bridge: DragExportBridge,
-    prepared: PreparedFileExport,
-    reason: DragCancelReason,
-  ): void {
-    safeCancel(() => bridge.cancel(prepared, reason));
-  }
-
   /**
    * The native drag is starting: install the one authoritative terminal.
    *
@@ -1726,7 +1828,7 @@ export function createDragDropController(
     const prepared = transaction.prepared;
     setExportState("dragging");
 
-    let stop: (() => void) | null = null;
+    let stop: (() => void) | null;
     try {
       stop = transaction.bridge.start(prepared, (terminal) => {
         if (fileExport !== transaction || transaction.settled) {
@@ -1871,27 +1973,6 @@ export function createDragDropController(
       inboundFileBridge.capabilities,
     );
     return validation.accepted === false ? validation.reason : null;
-  }
-
-  /** A name for a batch nothing in this window registered. */
-  function inboundLabel(batch: InboundFileBatch): string {
-    if (batch.files.length === 1) {
-      return batch.files[0]?.name ?? "1 file";
-    }
-    return `${batch.files.length} files`;
-  }
-
-  function inboundOutcomeFor(outcome: DragTerminalOutcome | undefined): InboundFileOutcome {
-    if (outcome?.status === "committed") {
-      return "committed";
-    }
-    if (outcome?.status === "rejected") {
-      return "rejected";
-    }
-    if (outcome?.status === "failed") {
-      return "failed";
-    }
-    return "cancelled";
   }
 
   /**
@@ -2078,17 +2159,6 @@ export function createDragDropController(
   }
 
   // ── Cross-window target projection ─────────────────────────────────────
-
-  /** The host reports a device class; this window never observed the device. */
-  function projectedInputKind(kind: CrossWindowDragProjection["inputKind"]): DragInputKind {
-    if (kind === "keyboard") {
-      return "keyboard";
-    }
-    if (kind === "touch") {
-      return "touch";
-    }
-    return "mouse";
-  }
 
   /**
    * The live registration a projected target id names, if it still exists.
@@ -2307,12 +2377,11 @@ export function createDragDropController(
     if (!bridge.capabilities.keyboardTargetPicker) {
       return;
     }
-    const pick = bridge.pickTarget;
-    if (!pick) {
+    if (!bridge.pickTarget) {
       return;
     }
 
-    void Promise.resolve(pick.call(bridge, transaction.receipt, transaction.abort.signal)).then(
+    void Promise.resolve(bridge.pickTarget(transaction.receipt, transaction.abort.signal)).then(
       (projection) => {
         if (crossWindowTarget !== transaction || transaction.abort.signal.aborted) {
           return;
@@ -2348,7 +2417,7 @@ export function createDragDropController(
    * are required, because either alone would accept a drop it cannot honour.
    */
   function onNativeDragOver(event: Event): void {
-    if (!(event instanceof DragEvent) || !event.dataTransfer) {
+    if (!isDomInstance(event, DragEvent) || !event.dataTransfer) {
       return;
     }
     const live = crossWindowTarget;
@@ -2376,7 +2445,7 @@ export function createDragDropController(
    * became of its lease.
    */
   function onNativeDrop(event: Event): void {
-    if (!(event instanceof DragEvent) || !event.dataTransfer) {
+    if (!isDomInstance(event, DragEvent) || !event.dataTransfer) {
       return;
     }
     const live = crossWindowTarget;
@@ -2524,25 +2593,13 @@ export function createDragDropController(
 
     if (gesture?.captureElement && canPointerCapture(gesture.captureElement)) {
       try {
-        (gesture.captureElement as HTMLElement).releasePointerCapture(gesture.pointerId);
+        gesture.captureElement.releasePointerCapture(gesture.pointerId);
       } catch {
         // Capture may already have been released by the browser.
       }
     }
 
     restoreRootUserSelect();
-  }
-
-  function restoreInlineUserSelect(
-    style: CSSStyleDeclaration,
-    property: string,
-    restored: { value: string; priority: string } | undefined,
-  ): void {
-    if (!restored || restored.value === "") {
-      style.removeProperty(property);
-    } else {
-      style.setProperty(property, restored.value, restored.priority);
-    }
   }
 
   function suppressRootUserSelect(): void {
@@ -2764,7 +2821,7 @@ export function createDragDropController(
       style?.style.setProperty(TOUCH_ACTION, "none");
       if (canPointerCapture(captureElement)) {
         try {
-          (captureElement as HTMLElement).setPointerCapture(pointerId);
+          captureElement.setPointerCapture(pointerId);
         } catch {
           // jsdom and some test doubles do not implement capture.
         }
@@ -2792,25 +2849,13 @@ export function createDragDropController(
     return id;
   }
 
-  function scrollOwnerDepth(element: Element): number {
-    let depth = isScrollOwner(element) ? 1 : 0;
-    let current: HTMLElement | null = element.parentElement;
-    while (current) {
-      if (isScrollOwner(current)) {
-        depth += 1;
-      }
-      current = current.parentElement;
-    }
-    return depth;
-  }
-
   function considerScrollOwner(
     element: Element | null,
     seen: Set<Element>,
     list: Array<AutoScrollCandidate & { element: HTMLElement }>,
     explicit = false,
   ): void {
-    if (!(element instanceof HTMLElement) || seen.has(element)) {
+    if (!isDomInstance(element, HTMLElement) || seen.has(element)) {
       return;
     }
     if (!explicit && !isScrollOwner(element)) {
@@ -2842,12 +2887,12 @@ export function createDragDropController(
 
     for (const origin of origins) {
       const explicit =
-        origin instanceof Element &&
+        isDomInstance(origin, Element) &&
         [...targets.values()].some(
           (target) => target.registration.autoScroll && target.element === origin,
         );
       considerScrollOwner(origin, seen, list, explicit);
-      if (origin instanceof Element) {
+      if (isDomInstance(origin, Element)) {
         for (const parent of collectScrollParents(origin)) {
           considerScrollOwner(parent, seen, list);
         }
@@ -2916,27 +2961,6 @@ export function createDragDropController(
       }
     }
     return false;
-  }
-
-  function applyAutoScroll(
-    id: string,
-    dx: number,
-    dy: number,
-    owners: Array<AutoScrollCandidate & { element: HTMLElement }>,
-  ): boolean {
-    const owner = owners.find((entry) => entry.id === id);
-    if (!owner) {
-      return false;
-    }
-    const beforeTop = owner.element.scrollTop;
-    const beforeLeft = owner.element.scrollLeft;
-    if (dy !== 0) {
-      owner.element.scrollTop = beforeTop + dy;
-    }
-    if (dx !== 0) {
-      owner.element.scrollLeft = beforeLeft + dx;
-    }
-    return owner.element.scrollTop !== beforeTop || owner.element.scrollLeft !== beforeLeft;
   }
 
   function stopAutoScroll(): void {
@@ -3008,7 +3032,7 @@ export function createDragDropController(
     subject: DragSubject,
     operation: DragOperation,
     kind: DragInputKind,
-  ): { candidate: DropTargetCandidate; rejected?: { reason?: string } } {
+  ): TargetEvaluation {
     const rect = measure(entry.element);
     const inside = containsPoint(rect, x, y);
     const resolved = inside
@@ -3016,6 +3040,7 @@ export function createDragDropController(
           entry.registration.resolvePosition({
             x,
             y,
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The cached copy carries every DOMRect coordinate in the existing resolver contract.
             rect: rect as DOMRectReadOnly,
             subject,
             operation,
@@ -3332,10 +3357,7 @@ export function createDragDropController(
         subject: session.subject,
         inboundFiles: inbound?.sessionId === sessionId ? inbound.batch : null,
       });
-      if (
-        result !== undefined &&
-        typeof (result as Promise<DragDropCommitResult>).then === "function"
-      ) {
+      if (isPendingDropCommit(result)) {
         void Promise.resolve(result).then(
           (commit) => {
             if (generation !== dropGeneration) {
@@ -3357,7 +3379,7 @@ export function createDragDropController(
         return;
       }
 
-      applyCommit(sessionId, accepted, result as DragDropCommitResult);
+      applyCommit(sessionId, accepted, result);
     } catch (error) {
       dispatch({
         type: "DROP_FAILED",
@@ -3407,7 +3429,7 @@ export function createDragDropController(
 
   function sourceFromEvent(event: Event): SourceEntry | null {
     for (const node of eventPath(event)) {
-      if (!(node instanceof Element)) {
+      if (!isDomInstance(node, Element)) {
         continue;
       }
       const id = sourcesByElement.get(node);
@@ -3420,7 +3442,7 @@ export function createDragDropController(
       }
       const handle = resolveHandle(entry.element, entry.registration.handle);
       const target = event.target;
-      if (target instanceof Node && !handle.contains(target) && handle !== target) {
+      if (isDomInstance(target, Node) && !handle.contains(target) && handle !== target) {
         continue;
       }
       const interactive = interactiveHost(target);
@@ -3432,15 +3454,8 @@ export function createDragDropController(
     return null;
   }
 
-  function isPrimaryPointer(event: PointerEvent): boolean {
-    if (event.pointerType === "touch") {
-      return event.isPrimary !== false;
-    }
-    return event.button === 0;
-  }
-
   function onPointerDown(event: Event): void {
-    if (!(event instanceof PointerEvent)) {
+    if (!isDomInstance(event, PointerEvent)) {
       return;
     }
     if (!isPrimaryPointer(event)) {
@@ -3508,7 +3523,7 @@ export function createDragDropController(
     suppressRootUserSelect();
 
     if (kind === "touch") {
-      const touch = activationFor(source.registration, "touch") as DragActivationHold;
+      const touch = activationFor(source.registration, "touch");
       gesture.holdTimer = setTimeout(() => {
         if (destroyed || !connectedRoot) {
           return;
@@ -3546,14 +3561,14 @@ export function createDragDropController(
       const travelled = distance(origin.x, origin.y, x, y);
 
       if (kind === "touch") {
-        const touch = activationFor(source.registration, "touch") as DragActivationHold;
+        const touch = activationFor(source.registration, "touch");
         if (travelled > touch.tolerance) {
           abandonUnarmedGesture();
         }
         return;
       }
 
-      const constraint = activationFor(source.registration, kind) as DragActivationDistance;
+      const constraint = activationFor(source.registration, kind);
       if (travelled >= constraint.distance) {
         const handle = resolveHandle(source.element, source.registration.handle);
         gesture.thresholdReached = true;
@@ -3578,7 +3593,7 @@ export function createDragDropController(
   }
 
   function onPointerMove(event: Event): void {
-    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
+    if (!isDomInstance(event, PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
       return;
     }
 
@@ -3654,14 +3669,14 @@ export function createDragDropController(
   }
 
   function onPointerUp(event: Event): void {
-    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
+    if (!isDomInstance(event, PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
       return;
     }
     endPointerGesture(event.clientX, event.clientY);
   }
 
   function onPointerCancel(event: Event): void {
-    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
+    if (!isDomInstance(event, PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
       return;
     }
     if (!gesture.activated) {
@@ -3677,7 +3692,7 @@ export function createDragDropController(
   }
 
   function onLostCapture(event: Event): void {
-    if (!(event instanceof PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
+    if (!isDomInstance(event, PointerEvent) || !gesture || event.pointerId !== gesture.pointerId) {
       return;
     }
     if (!gesture.activated) {
@@ -3826,7 +3841,7 @@ export function createDragDropController(
 
   function focusedSource(): SourceEntry | null {
     const active = connectedDocument?.activeElement;
-    if (!(active instanceof Element)) {
+    if (!isDomInstance(active, Element)) {
       return null;
     }
     const id = sourcesByElement.get(active);
@@ -3841,7 +3856,7 @@ export function createDragDropController(
   }
 
   function onKeyDown(event: Event): void {
-    if (!(event instanceof KeyboardEvent)) {
+    if (!isDomInstance(event, KeyboardEvent)) {
       return;
     }
 
@@ -3904,7 +3919,7 @@ export function createDragDropController(
       return;
     }
 
-    let next = keyboardTargetIndex;
+    let next: number;
     if (event.key === "Home") {
       event.preventDefault();
       next = 0;
@@ -4024,7 +4039,7 @@ export function createDragDropController(
     }
 
     const origin = source?.registration.keyboardOrder;
-    let next = keyboardTargetIndex;
+    let next: number;
     let direction: KeyboardDropDirection;
 
     if (event.key === "Home") {
@@ -4082,11 +4097,6 @@ export function createDragDropController(
     applyLogicalKeyboardIntent(entry, session, direction);
   }
 
-  /** `effectAllowed` is presentation for the OS; the operation stays semantic. */
-  function nativeEffectFor(operation: DragOperation): "move" | "copy" | "link" {
-    return operation;
-  }
-
   /**
    * The one moment a cross-window envelope can be written.
    *
@@ -4097,7 +4107,7 @@ export function createDragDropController(
    * source never starts a second, browser-owned gesture beside the sensor's.
    */
   function onNativeDragStart(event: Event): void {
-    if (!(event instanceof DragEvent)) {
+    if (!isDomInstance(event, DragEvent)) {
       return;
     }
     const source = sourceFromEvent(event);
@@ -4185,7 +4195,7 @@ export function createDragDropController(
    * nothing left to do but drop the local gesture state.
    */
   function onNativeDragEnd(event: Event): void {
-    if (!(event instanceof DragEvent)) {
+    if (!isDomInstance(event, DragEvent)) {
       return;
     }
     if (nativeDragSessionId === null) {
@@ -4228,7 +4238,7 @@ export function createDragDropController(
     add("visibilitychange", onVisibility);
 
     win.addEventListener("resize", onScrollOrResize);
-    documentListeners.push(["resize", onScrollOrResize as EventListener, undefined]);
+    documentListeners.push(["resize", onScrollOrResize, undefined]);
   }
 
   function unbindDocument(): void {
@@ -4743,13 +4753,13 @@ export function createDragDropController(
       inboundUnsubscribe = null;
       disconnectInbound?.();
       stopInbound?.();
-      for (const id of [...sources.keys()]) {
+      for (const id of Array.from(sources.keys())) {
         unregisterSource(id);
       }
-      for (const id of [...targets.keys()]) {
+      for (const id of Array.from(targets.keys())) {
         unregisterTarget(id);
       }
-      for (const id of [...keyboardTargets.keys()]) {
+      for (const id of Array.from(keyboardTargets.keys())) {
         unregisterKeyboardTarget(id);
       }
       unbindDocument();

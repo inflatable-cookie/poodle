@@ -962,7 +962,7 @@ function pickContinuation(context: HistoryCenterContext, entryId: string): Histo
   // CONFIRM's job.
   const previous = picked.pick ?? picked.chosen;
   const switching = previous === null || previous.entryId !== match.entryId;
-  const updated = { ...picked, pick: match, ...(switching ? { runPages: [] } : {}) };
+  const updated = { ...picked, pick: match, runPages: switching ? [] : picked.runPages };
 
   // One tentative pick at a time: clear any other level's pick.
   let open = replaceLevel(context.open, updated);
@@ -1107,10 +1107,9 @@ function runLoaded(
  * so a later transition emits nothing — exactly one re-request, never per
  * derivation.
  */
-function reconcileStaleLevels(context: HistoryCenterContext): {
-  context: HistoryCenterContext;
-  effects: Array<HistoryCenterEffect>;
-} {
+function reconcileStaleLevels(
+  context: HistoryCenterContext,
+): Pick<HistoryCenterResult, "context" | "effects"> {
   if (context.pages === null || context.pages.length === 0 || context.open === null) {
     return { context, effects: [] };
   }

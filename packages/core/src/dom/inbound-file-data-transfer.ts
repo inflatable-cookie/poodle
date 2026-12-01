@@ -25,6 +25,7 @@
  *    standing, not replace it.
  */
 
+import { isDomInstance } from "./native-types";
 import { INBOUND_FILE_PROTOCOL_VERSION } from "../external-file-drag";
 import type {
   InboundFileBatch,
@@ -141,7 +142,7 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
   }
 
   function onDragEnter(event: Event): void {
-    if (!(event instanceof DragEvent)) {
+    if (!isDomInstance(event, DragEvent)) {
       return;
     }
     depth += 1;
@@ -162,7 +163,7 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
   }
 
   function onDragOver(event: Event): void {
-    if (!(event instanceof DragEvent) || liveBatchId === null) {
+    if (!isDomInstance(event, DragEvent) || liveBatchId === null) {
       return;
     }
     if (!carriesFiles(event.dataTransfer)) {
@@ -180,7 +181,7 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
   }
 
   function onDragLeave(event: Event): void {
-    if (!(event instanceof DragEvent)) {
+    if (!isDomInstance(event, DragEvent)) {
       return;
     }
     depth = Math.max(0, depth - 1);
@@ -192,7 +193,7 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
   }
 
   function onDrop(event: Event): void {
-    if (!(event instanceof DragEvent) || liveBatchId === null) {
+    if (!isDomInstance(event, DragEvent) || liveBatchId === null) {
       return;
     }
     const dataTransfer = event.dataTransfer;
@@ -208,11 +209,17 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
     const files = Array.from(dataTransfer.files ?? []);
     const receipts = describeDrop(files, batchId);
     const project = options.project;
-    let projected: ReadonlyArray<T>;
+    let projected: ReadonlyArray<T | InboundFileReceipt>;
     try {
       projected = project
-        ? files.map((file, index) => project(file, receipts[index] as InboundFileReceipt))
-        : (receipts as ReadonlyArray<unknown> as ReadonlyArray<T>);
+        ? files.map((file, index) => {
+            const receipt = receipts[index];
+            if (!receipt) {
+              throw new Error("Inbound file has no matching receipt");
+            }
+            return project(file, receipt);
+          })
+        : receipts;
     } catch {
       // The consumer's own projection threw. There is nothing to hand on, and
       // returning here would leave the controller dragging a batch that will
@@ -222,7 +229,8 @@ export function createInboundFileDataTransferBridge<T = InboundFileReceipt>(
       emit({ type: "cancelled", batchId });
       return;
     }
-    held.set(batchId, projected);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The public generic defaults to InboundFileReceipt when no projection is supplied.
+    held.set(batchId, projected as ReadonlyArray<T>);
 
     emit({
       type: "dropped",

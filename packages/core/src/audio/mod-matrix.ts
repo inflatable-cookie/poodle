@@ -160,8 +160,8 @@ function boundedFocus(
 
 function focusedIndex(context: ModMatrixContext): number | null {
   if (
-    context.focusRow == null ||
-    context.focusColumn == null ||
+    context.focusRow === null ||
+    context.focusColumn === null ||
     context.destinations.length === 0
   ) {
     return null;
@@ -175,7 +175,7 @@ function updateFocused(
   commit: boolean,
 ): ModMatrixResult {
   const index = focusedIndex(context);
-  if (index == null || !context.cells[index]) {
+  if (index === null || !context.cells[index]) {
     return { context, effects: [] };
   }
   const updated = update(context.cells[index]);
@@ -207,7 +207,7 @@ function updateFocusedFromSlider(
   commit = false,
 ): ModMatrixResult {
   const index = focusedIndex(context);
-  const cell = index == null ? null : (context.cells[index] ?? null);
+  const cell = index === null ? null : (context.cells[index] ?? null);
   if (!cell) {
     return { context, effects: [] };
   }
@@ -276,7 +276,7 @@ export function modMatrixTransition(
         return { context, effects: [] };
       }
       const index = focusedIndex(context);
-      const focused = index == null ? null : (context.cells[index] ?? null);
+      const focused = index === null ? null : (context.cells[index] ?? null);
       if (!focused) {
         return { context, effects: [] };
       }
@@ -313,7 +313,7 @@ export function modMatrixTransition(
     }
     case "DRAG_END": {
       const index = focusedIndex(context);
-      const cell = index == null ? null : (context.cells[index] ?? null);
+      const cell = index === null ? null : (context.cells[index] ?? null);
       if (context.drag === "none" || !cell) {
         return { context, effects: [] };
       }
@@ -327,7 +327,7 @@ export function modMatrixTransition(
 
 export function modMatrixVisualState(context: ModMatrixContext): ModMatrixVisualState {
   const index = focusedIndex(context);
-  const focusedCell = index == null ? undefined : context.cells[index];
+  const focusedCell = index === null ? undefined : context.cells[index];
   return {
     sources: context.sources,
     destinations: context.destinations,
@@ -356,7 +356,7 @@ export function modMatrixVisualState(context: ModMatrixContext): ModMatrixVisual
       };
     }),
     focus:
-      focusedCell == null
+      focusedCell === undefined
         ? null
         : {
             sourceId: focusedCell.sourceId,

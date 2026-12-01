@@ -191,10 +191,15 @@ export function modelConnectionPickerResultAnnouncement(matchCount: number, quer
     : `${matchCount} connections match “${trimmed}”`;
 }
 
+interface ConnectionStatusCopy {
+  title: string;
+  message: string;
+}
+
 export function modelConnectionPickerStateCopy(
   state: ModelConnectionPickerShellState,
   query: string,
-): { title: string; message: string } {
+): ConnectionStatusCopy {
   switch (state) {
     case "loading":
       return {
@@ -256,7 +261,9 @@ export type ModelConnectionSetupResult = {
   effects: Array<ModelConnectionSetupEffect>;
 };
 
-function selectedOption(context: ModelConnectionSetupContext): ModelConnectionOption | undefined {
+function selectedOption(
+  context: Pick<ModelConnectionSetupContext, "options" | "value">,
+): ModelConnectionOption | undefined {
   if (context.value === null) {
     return undefined;
   }
@@ -391,7 +398,7 @@ export function modelConnectionSelectedSummary(
 export function modelConnectionSetupSelectedOption(
   context: Pick<ModelConnectionSetupContext, "value" | "options">,
 ): ModelConnectionOption | undefined {
-  return selectedOption(context as ModelConnectionSetupContext);
+  return selectedOption(context);
 }
 
 // ── Catalogue order and visibility ───────────────────────────────────────
@@ -512,10 +519,7 @@ export function modelConnectionReadinessTone(
   }
 }
 
-export function modelCatalogueStateCopy(state: ModelCatalogueState): {
-  title: string;
-  message: string;
-} {
+export function modelCatalogueStateCopy(state: ModelCatalogueState): ConnectionStatusCopy {
   switch (state) {
     case "loading":
       return {

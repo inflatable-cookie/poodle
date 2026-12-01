@@ -142,7 +142,10 @@ function contourPath(
   }
   const commands: Array<string> = [];
   for (let index = 0; index < count; index += 1) {
-    const point = points[index]!;
+    const point = points[index];
+    if (!point) {
+      throw new RangeError(`Icon geometry frame has no point at index ${index}`);
+    }
     commands.push(`${index === 0 ? "M" : "L"}${point[0] / 10_000} ${point[1] / 10_000}`);
   }
   if (closed) {

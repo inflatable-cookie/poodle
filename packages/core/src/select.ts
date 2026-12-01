@@ -81,10 +81,12 @@ export function flattenSelectOptions<T extends SelectOptionLike>(
   }
 
   if ("options" in first) {
-    return (items as Array<SelectGroupLike<T>>).flatMap((group) => group.options);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The first item selects the grouped representation for the entire input.
+    return (items as ReadonlyArray<SelectGroupLike<T>>).flatMap((group) => group.options);
   }
 
-  return [...(items as Array<T>)];
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The first item selects the flat representation for the entire input.
+  return [...(items as ReadonlyArray<T>)];
 }
 
 /** Enabled options whose label contains the query (case-insensitive); empty query keeps all enabled. */
@@ -110,12 +112,10 @@ export function filterSelectGroups<T extends SelectOptionLike>(
 ): Array<SelectGroupLike<T>> {
   const lowered = query.toLowerCase();
 
-  return groups
-    .map((group) => ({
-      ...group,
-      options: group.options.filter((option) => option.label.toLowerCase().includes(lowered)),
-    }))
-    .filter((group) => group.options.length > 0);
+  return groups.flatMap((group) => {
+    const options = group.options.filter((option) => option.label.toLowerCase().includes(lowered));
+    return options.length > 0 ? [{ ...group, options }] : [];
+  });
 }
 
 /** Highlight index on open: the selected option when present, else the first. */

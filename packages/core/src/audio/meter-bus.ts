@@ -1,3 +1,4 @@
+import { meterBufferValue } from "./meter-buffer";
 import {
   RMS_WINDOW_MS,
   isMeterFrameValid,
@@ -85,7 +86,6 @@ export function meterBusModeCode(mode: AudioMeterMode): number {
 const MODE_VU = 0;
 const MODE_PPM = 1;
 const MODE_SAMPLE_PEAK = 2;
-const MODE_RMS = 3;
 
 export function createAnimationFrameMeterScheduler(): MeterFrameScheduler {
   return {
@@ -188,7 +188,7 @@ class MeterBusImpl implements MeterBus {
     this.#minFrameDurationMs = minFrameDurationMs;
     this.#scheduler = options.scheduler ?? createAnimationFrameMeterScheduler();
 
-    this.#ids = new Array(initialCapacity).fill(null);
+    this.#ids = new Array<MeterBusChannelId | null>(initialCapacity).fill(null);
     this.#lastFrameAtMs = new Float64Array(initialCapacity).fill(Number.NaN);
     this.#lastAdvanceMs = new Float64Array(initialCapacity).fill(Number.NaN);
     this.#lastPeak = new Float64Array(initialCapacity);
@@ -219,7 +219,7 @@ class MeterBusImpl implements MeterBus {
       this.#advance(timeMs);
       const listeners = this.#listeners;
       for (let index = 0; index < listeners.length; index += 1) {
-        listeners[index]!(timeMs);
+        listeners[index]?.(timeMs);
       }
       if (!this.#destroyed && this.#listeners.length > 0) {
         this.#frameHandle = this.#scheduler.request(this.#tick);
@@ -241,10 +241,8 @@ class MeterBusImpl implements MeterBus {
     if (!Number.isFinite(minDb) || !Number.isFinite(maxDb) || maxDb <= minDb) {
       throw new RangeError("MeterBus: registration requires finite bounds with maxDb > minDb");
     }
-    let slot: number;
-    if (this.#freeSlots.length > 0) {
-      slot = this.#freeSlots.pop()!;
-    } else {
+    let slot = this.#freeSlots.pop();
+    if (slot === undefined) {
       if (this.#slotCount === this.#capacity) {
         this.#grow();
       }
@@ -316,9 +314,9 @@ class MeterBusImpl implements MeterBus {
     const stamp = this.#nextBatchStamp();
     let accepted = 0;
     for (let index = 0; index < data.length; index += 3) {
-      const slotValue = data[index]!;
-      const peak = data[index + 1]!;
-      const meanSquare = data[index + 2]!;
+      const slotValue = meterBufferValue(data, index);
+      const peak = meterBufferValue(data, index + 1);
+      const meanSquare = meterBufferValue(data, index + 2);
       const slot = slotValue | 0;
       if (slot !== slotValue || slot < 0 || slot >= this.#capacity || view.active[slot] !== 1) {
         continue;
@@ -330,14 +328,14 @@ class MeterBusImpl implements MeterBus {
       if (view.enabled[slot] !== 1) {
         continue;
       }
-      const lastFrameAt = this.#lastFrameAtMs[slot]!;
+      const lastFrameAt = meterBufferValue(this.#lastFrameAtMs, slot);
       const hasFrame = !Number.isNaN(lastFrameAt);
       // Staleness is judged against the slot's advance clock, not just its
       // last telemetry stamp. An idle time step moves state forward to
       // `#lastAdvanceMs`; accepting a batch stamped before that would rewind
       // the clock, clamp a negative elapsed to zero, and diverge from the
       // same push/time trace applied in order.
-      const lastAdvance = this.#lastAdvanceMs[slot]!;
+      const lastAdvance = meterBufferValue(this.#lastAdvanceMs, slot);
       const staleFloor = hasFrame
         ? Number.isNaN(lastAdvance)
           ? lastFrameAt
@@ -440,29 +438,45 @@ class MeterBusImpl implements MeterBus {
     durationMs: number,
   ): void {
     const view = this.view;
-    const minDb = view.minDb[slot]!;
-    const maxDb = view.maxDb[slot]!;
-    const lastAdvance = this.#lastAdvanceMs[slot]!;
+    const minDb = meterBufferValue(view.minDb, slot);
+    const maxDb = meterBufferValue(view.maxDb, slot);
+    const lastAdvance = meterBufferValue(this.#lastAdvanceMs, slot);
     const elapsedMs = hasFrame ? Math.max(atMs - lastAdvance, 0) : Math.max(durationMs, 0);
     const peak = Math.max(rawPeak, 0);
     const inputDb = meterInputDb(rawPeak, minDb);
-    const mode = view.mode[slot]!;
+    const mode = meterBufferValue(view.mode, slot);
 
     let ballisticDb: number;
     if (mode === MODE_VU) {
-      ballisticDb = meterVuStepDb(view.ballisticDb[slot]!, rawMeanSquare, elapsedMs);
+      ballisticDb = meterVuStepDb(
+        meterBufferValue(view.ballisticDb, slot),
+        rawMeanSquare,
+        elapsedMs,
+      );
     } else if (mode === MODE_PPM) {
-      ballisticDb = meterPpmStepDb(view.ballisticDb[slot]!, peak, inputDb, elapsedMs);
+      ballisticDb = meterPpmStepDb(
+        meterBufferValue(view.ballisticDb, slot),
+        peak,
+        inputDb,
+        elapsedMs,
+      );
     } else if (mode === MODE_SAMPLE_PEAK) {
-      ballisticDb = meterSamplePeakStepDb(view.ballisticDb[slot]!, inputDb, elapsedMs, minDb);
+      ballisticDb = meterSamplePeakStepDb(
+        meterBufferValue(view.ballisticDb, slot),
+        inputDb,
+        elapsedMs,
+        minDb,
+      );
     } else {
       this.#pushRmsSlice(slot, Math.max(rawMeanSquare, 0), Math.max(durationMs, 0));
       ballisticDb = Math.max(this.#rmsDb(slot, minDb), minDb);
     }
 
-    const holdRaw = view.peakHoldDb[slot]!;
+    const holdRaw = meterBufferValue(view.peakHoldDb, slot);
     const holdDb = Number.isNaN(holdRaw) ? null : holdRaw;
-    const holdUntilMs = Number.isNaN(holdRaw) ? null : this.#peakHoldUntilMs[slot]!;
+    const holdUntilMs = Number.isNaN(holdRaw)
+      ? null
+      : meterBufferValue(this.#peakHoldUntilMs, slot);
     const sinceMs = hasFrame ? lastAdvance : null;
     view.peakHoldDb[slot] = meterPeakHoldDbStep(holdDb, holdUntilMs, sinceMs, inputDb, atMs, minDb);
     this.#peakHoldUntilMs[slot] = meterPeakHoldUntilStep(holdDb, holdUntilMs, inputDb, atMs);
@@ -478,16 +492,16 @@ class MeterBusImpl implements MeterBus {
   #pushRmsSlice(slot: number, meanSquare: number, durationMs: number): void {
     const ringCapacity = this.#ringCapacity;
     const base = slot * ringCapacity;
-    let head = this.#rmsHead[slot]!;
-    let count = this.#rmsCount[slot]!;
+    let head = meterBufferValue(this.#rmsHead, slot);
+    let count = meterBufferValue(this.#rmsCount, slot);
     let total = 0;
     for (let offset = 0; offset < count; offset += 1) {
-      total += this.#rmsDurationMs[base + ((head + offset) % ringCapacity)]!;
+      total += meterBufferValue(this.#rmsDurationMs, base + ((head + offset) % ringCapacity));
     }
     let excess = total + durationMs - RMS_WINDOW_MS;
     let appendDurationMs = durationMs;
     while (excess > 0 && count > 0) {
-      const headDuration = this.#rmsDurationMs[base + head]!;
+      const headDuration = meterBufferValue(this.#rmsDurationMs, base + head);
       if (headDuration <= excess) {
         excess -= headDuration;
         head = (head + 1) % ringCapacity;
@@ -510,16 +524,17 @@ class MeterBusImpl implements MeterBus {
   #rmsDb(slot: number, fallbackDb: number): number {
     const ringCapacity = this.#ringCapacity;
     const base = slot * ringCapacity;
-    const head = this.#rmsHead[slot]!;
-    const count = this.#rmsCount[slot]!;
+    const head = meterBufferValue(this.#rmsHead, slot);
+    const count = meterBufferValue(this.#rmsCount, slot);
     let durationSum = 0;
     for (let offset = 0; offset < count; offset += 1) {
-      durationSum += this.#rmsDurationMs[base + ((head + offset) % ringCapacity)]!;
+      durationSum += meterBufferValue(this.#rmsDurationMs, base + ((head + offset) % ringCapacity));
     }
     let weightedSum = 0;
     for (let offset = 0; offset < count; offset += 1) {
       const index = base + ((head + offset) % ringCapacity);
-      weightedSum += this.#rmsMeanSquare[index]! * this.#rmsDurationMs[index]!;
+      weightedSum +=
+        meterBufferValue(this.#rmsMeanSquare, index) * meterBufferValue(this.#rmsDurationMs, index);
     }
     return meterWeightedRmsDb(weightedSum, durationSum, fallbackDb);
   }
@@ -530,7 +545,7 @@ class MeterBusImpl implements MeterBus {
       if (view.active[slot] !== 1 || view.enabled[slot] !== 1) {
         continue;
       }
-      const lastAdvance = this.#lastAdvanceMs[slot]!;
+      const lastAdvance = meterBufferValue(this.#lastAdvanceMs, slot);
       if (Number.isNaN(lastAdvance)) {
         continue;
       }
@@ -538,37 +553,46 @@ class MeterBusImpl implements MeterBus {
       if (elapsedMs <= 0) {
         continue;
       }
-      const minDb = view.minDb[slot]!;
-      const mode = view.mode[slot]!;
+      const minDb = meterBufferValue(view.minDb, slot);
+      const mode = meterBufferValue(view.mode, slot);
       if (mode === MODE_VU) {
         view.ballisticDb[slot] = meterClampDb(
-          meterVuStepDb(view.ballisticDb[slot]!, this.#lastMeanSquare[slot]!, elapsedMs),
+          meterVuStepDb(
+            meterBufferValue(view.ballisticDb, slot),
+            meterBufferValue(this.#lastMeanSquare, slot),
+            elapsedMs,
+          ),
           minDb,
-          view.maxDb[slot]!,
+          meterBufferValue(view.maxDb, slot),
         );
       } else if (mode === MODE_PPM) {
         view.ballisticDb[slot] = meterClampDb(
           meterPpmStepDb(
-            view.ballisticDb[slot]!,
-            this.#lastPeak[slot]!,
-            view.inputDb[slot]!,
+            meterBufferValue(view.ballisticDb, slot),
+            meterBufferValue(this.#lastPeak, slot),
+            meterBufferValue(view.inputDb, slot),
             elapsedMs,
           ),
           minDb,
-          view.maxDb[slot]!,
+          meterBufferValue(view.maxDb, slot),
         );
       } else if (mode === MODE_SAMPLE_PEAK) {
         view.ballisticDb[slot] = meterClampDb(
-          meterSamplePeakStepDb(view.ballisticDb[slot]!, view.inputDb[slot]!, elapsedMs, minDb),
+          meterSamplePeakStepDb(
+            meterBufferValue(view.ballisticDb, slot),
+            meterBufferValue(view.inputDb, slot),
+            elapsedMs,
+            minDb,
+          ),
           minDb,
-          view.maxDb[slot]!,
+          meterBufferValue(view.maxDb, slot),
         );
       }
-      const holdDb = view.peakHoldDb[slot]!;
+      const holdDb = meterBufferValue(view.peakHoldDb, slot);
       if (!Number.isNaN(holdDb)) {
         view.peakHoldDb[slot] = meterPeakHoldDecayDb(
           holdDb,
-          this.#peakHoldUntilMs[slot]!,
+          meterBufferValue(this.#peakHoldUntilMs, slot),
           lastAdvance,
           timeMs,
           minDb,
@@ -630,7 +654,7 @@ class MeterBusImpl implements MeterBus {
 
     const ids = new Array<MeterBusChannelId | null>(capacity).fill(null);
     for (let slot = 0; slot < previousCapacity; slot += 1) {
-      ids[slot] = this.#ids[slot]!;
+      ids[slot] = this.#ids[slot] ?? null;
     }
     this.#ids = ids;
     this.#capacity = capacity;

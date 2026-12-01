@@ -5,6 +5,7 @@
  * Laws: packages/core/src/motion-policy.ts
  */
 
+import { isDomInstance } from "./native-types";
 import {
   MOTION_DURATION_MS,
   activateMotion,
@@ -127,7 +128,6 @@ function registerAnimation(
   onComplete?: (status: "finish" | "cancel") => void,
 ): void {
   let settled = false;
-  let handle: WebMotionHandle;
   const finish = (status: "finish" | "cancel") => {
     if (settled) {
       return;
@@ -148,7 +148,7 @@ function registerAnimation(
     animation.cancel();
     finish("cancel");
   };
-  handle = { cancel };
+  const handle: WebMotionHandle = { cancel };
   animations.set(key, animation);
   animation.finished.then(
     () => finish("finish"),
@@ -282,7 +282,6 @@ export function playClippedHeight(
   // Without the release the endpoint fill keeps applying after settle()
   // clears the inline style, so an open measured at 0px stays clipped and
   // later content growth cannot resize the panel under CSS `height: auto`.
-  let scheduled: Animation | undefined;
   const decision = playWebAnimation(
     trace,
     intent,
@@ -304,9 +303,9 @@ export function playClippedHeight(
     }
     return decision;
   }
-  scheduled = animations.get(key);
+  const scheduled = animations.get(key);
   const handle = handles.get(key);
-  const originalCancel = handle?.cancel;
+  const originalCancel = handle?.cancel.bind(handle);
   if (handle && originalCancel) {
     handle.cancel = () => {
       originalCancel();
@@ -405,8 +404,8 @@ export function applyToastExitInert(element: HTMLElement, inert: boolean): void 
 function toastOwnsFocus(dismissed: HTMLElement, activator: EventTarget | Node | null): boolean {
   const active = document.activeElement;
   return (
-    (activator instanceof Node && dismissed.contains(activator)) ||
-    (active instanceof Node && dismissed.contains(active))
+    (isDomInstance(activator, Node) && dismissed.contains(activator)) ||
+    (isDomInstance(active, Node) && dismissed.contains(active))
   );
 }
 
@@ -445,7 +444,7 @@ export function moveToastFocus(
     holdToastFocus(focusable);
     return;
   }
-  if (enteredFrom instanceof HTMLElement && document.contains(enteredFrom)) {
+  if (isDomInstance(enteredFrom, HTMLElement) && document.contains(enteredFrom)) {
     holdToastFocus(enteredFrom);
   }
 }

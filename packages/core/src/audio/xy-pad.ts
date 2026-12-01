@@ -255,10 +255,7 @@ export function xyPadVisualState(context: XYPadContext): XYPadVisualState {
   };
 }
 
-export function xyPadPointToNorm(
-  point: AudioPoint,
-  rect: AudioRect,
-): { xNorm: number; yNorm: number } {
+export function xyPadPointToNorm(point: AudioPoint, rect: AudioRect) {
   return {
     xNorm: Math.min(Math.max((point.x - rect.left) / Math.max(rect.width, 1), 0), 1),
     yNorm: 1 - Math.min(Math.max((point.y - rect.top) / Math.max(rect.height, 1), 0), 1),

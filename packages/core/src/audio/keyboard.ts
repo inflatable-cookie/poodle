@@ -96,7 +96,10 @@ export function createKeyboardContext(input: Partial<KeyboardContext> = {}): Key
     computerKeyMap: { ...DEFAULT_COMPUTER_KEY_MAP, ...(input.computerKeyMap ?? {}) },
     activeInputs: { ...(input.activeInputs ?? {}) },
     externalHeldNotes: uniqueNotes(input.externalHeldNotes ?? []),
-    focusedNote: input.focusedNote == null ? null : clampMidiNote(input.focusedNote),
+    focusedNote:
+      input.focusedNote === null || input.focusedNote === undefined
+        ? null
+        : clampMidiNote(input.focusedNote),
     disabled: input.disabled ?? false,
   };
 }
@@ -207,7 +210,7 @@ export function keyboardTransition(context: KeyboardContext, event: KeyboardEven
         return { context, effects: [] };
       }
       const offset = context.computerKeyMap[key];
-      if (offset == null) {
+      if (offset === null || offset === undefined) {
         return { context, effects: [] };
       }
       const note = context.computerBaseNote + offset + context.octaveShift * 12;
@@ -246,7 +249,11 @@ export function keyboardTransition(context: KeyboardContext, event: KeyboardEven
     }
     case "FOCUS_NOTE":
       return {
-        context: { ...context, focusedNote: event.note == null ? null : clampMidiNote(event.note) },
+        context: {
+          ...context,
+          focusedNote:
+            event.note === null || event.note === undefined ? null : clampMidiNote(event.note),
+        },
         effects: [],
       };
     case "MOVE_FOCUS": {

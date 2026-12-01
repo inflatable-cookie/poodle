@@ -146,10 +146,7 @@ interface RangeSliderBlockValueGeometryInput {
   upperDocked: boolean;
 }
 
-function rangeSliderBlockValueEdges(input: RangeSliderBlockValueGeometryInput): {
-  lowerRight: number;
-  upperLeft: number;
-} {
+function rangeSliderBlockValueEdges(input: RangeSliderBlockValueGeometryInput) {
   const { span, lowerAdvance, upperAdvance, lowerNorm, upperNorm, lowerDocked, upperDocked } =
     input;
 

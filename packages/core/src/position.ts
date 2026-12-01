@@ -44,13 +44,10 @@ function computePosition(
   placement: OverlayPlacement,
   offset: number,
 ): OverlayPosition {
-  const [side, align = "center"] = placement.split("-") as [
-    OverlaySide,
-    "start" | "end" | "center" | undefined,
-  ];
+  const [side, align] = placement.split("-");
 
-  let top = 0;
-  let left = 0;
+  let top: number;
+  let left: number;
 
   if (side === "top" || side === "bottom") {
     top =
@@ -75,27 +72,34 @@ function computePosition(
   return { placement, top, left };
 }
 
-function oppositePlacement(placement: OverlayPlacement): OverlayPlacement {
+function placementSide(placement: OverlayPlacement): OverlaySide {
   if (placement.startsWith("top")) {
-    return placement.replace("top", "bottom") as OverlayPlacement;
+    return "top";
   }
   if (placement.startsWith("bottom")) {
-    return placement.replace("bottom", "top") as OverlayPlacement;
+    return "bottom";
   }
-  if (placement.startsWith("left")) {
-    return placement.replace("left", "right") as OverlayPlacement;
+  return placement.startsWith("left") ? "left" : "right";
+}
+
+const oppositeSides: Record<OverlaySide, OverlaySide> = {
+  top: "bottom",
+  bottom: "top",
+  left: "right",
+  right: "left",
+};
+
+function oppositePlacement(placement: OverlayPlacement): OverlayPlacement {
+  const side = oppositeSides[placementSide(placement)];
+  if (placement.endsWith("-start")) {
+    return `${side}-start`;
   }
-  return placement.replace("right", "left") as OverlayPlacement;
+  return placement.endsWith("-end") ? `${side}-end` : side;
 }
 
 function relatedPlacements(placement: OverlayPlacement): Array<OverlayPlacement> {
-  const [side, align] = placement.split("-") as [OverlaySide, "start" | "end" | undefined];
-
-  if (!align) {
-    return [`${side}-start`, `${side}-end`] as Array<OverlayPlacement>;
-  }
-
-  return [side];
+  const side = placementSide(placement);
+  return placement === side ? [`${side}-start`, `${side}-end`] : [side];
 }
 
 function axisFallbacks(placement: OverlayPlacement): Array<OverlayPlacement> {
@@ -187,7 +191,7 @@ export function resolveOverlayPosition(
   offset = 6,
 ): OverlayPosition {
   let bestRawPosition = computePosition(anchorRect, overlayRect, preferredPlacement, offset);
-  let bestPosition = normalizeWithinViewport(bestRawPosition, overlayRect, viewport);
+  const bestPosition = normalizeWithinViewport(bestRawPosition, overlayRect, viewport);
   let lowestOverflow = overflowAmount(bestRawPosition, overlayRect, viewport);
   let lowestOverlap = overlapAmount(bestPosition, anchorRect, overlayRect);
 
@@ -199,7 +203,6 @@ export function resolveOverlayPosition(
 
     if (overflow < lowestOverflow || (overflow === lowestOverflow && overlap < lowestOverlap)) {
       bestRawPosition = rawCandidate;
-      bestPosition = candidate;
       lowestOverflow = overflow;
       lowestOverlap = overlap;
     }

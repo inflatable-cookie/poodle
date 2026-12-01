@@ -106,11 +106,13 @@ export function filterMotionProperties(
   return requested.filter((property) => property === "opacity");
 }
 
-export function gpuiMotionPlan(properties: ReadonlyArray<MotionProperty>): {
+interface GpuiMotionProjection {
   applied: Array<MotionProperty>;
   dropped: Array<MotionProperty>;
   approximation: GpuiApproximation;
-} {
+}
+
+export function gpuiMotionPlan(properties: ReadonlyArray<MotionProperty>): GpuiMotionProjection {
   const applied: Array<MotionProperty> = [];
   const dropped: Array<MotionProperty> = [];
   for (const property of properties) {
@@ -362,7 +364,8 @@ export function setMotionTracePolicy(
 ): Array<MotionDecision> {
   trace.policy = policy;
   const decisions: Array<MotionDecision> = [];
-  for (const clock of [...trace.clocks]) {
+  // Policy changes remove clocks during this pass. Iterate a snapshot.
+  for (const clock of trace.clocks.slice()) {
     const properties = filterMotionProperties(trace.policy, clock.properties, {
       loop: clock.loop,
       reducedOpacity: clock.reducedOpacity,

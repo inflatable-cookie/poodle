@@ -50,21 +50,14 @@ export function clampCodePosition(index: number, valueLength: number, length: nu
 }
 
 /** Selection range for an active position; selects the filled digit when requested. */
-export function codeSelectionRange(
-  position: number,
-  valueLength: number,
-  selectFilled: boolean,
-): { start: number; end: number } {
+export function codeSelectionRange(position: number, valueLength: number, selectFilled: boolean) {
   const end = selectFilled && position < valueLength ? position + 1 : position;
 
   return { start: position, end };
 }
 
 /** Selection for clicking the visual slot at `index`. */
-export function codeSlotSelection(
-  index: number,
-  valueLength: number,
-): { start: number; end: number } {
+export function codeSlotSelection(index: number, valueLength: number) {
   const start = Math.min(index, valueLength);
   const end = index < valueLength ? index + 1 : start;
 

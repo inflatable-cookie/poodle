@@ -25,6 +25,7 @@ export const CODE_EDITOR_PLAIN_TEXT: CodeEditorLanguageId = "plain-text";
  * substrate adapter (CodeMirror), which owns the loader's return type and the
  * runtime guarantee that a resolved value really is a language extension.
  */
+// oxlint-disable-next-line quality/no-unknown-returns -- The substrate owns the language extension type.
 export type CodeEditorLanguageLoader = () => Promise<unknown>;
 
 /**
@@ -42,6 +43,7 @@ export interface CodeEditorLanguageRegistry {
    * memoized, so switching back never re-invokes the loader. Unknown ids
    * reject; they never fall back.
    */
+  // oxlint-disable-next-line quality/no-unknown-returns -- Core passes the substrate's opaque extension through.
   load(language: CodeEditorLanguageId): Promise<unknown>;
 }
 
