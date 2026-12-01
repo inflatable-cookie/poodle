@@ -27,11 +27,6 @@ impl MediaBrowseItem {
         self.meta = Some(meta.into());
         self
     }
-
-    pub fn with_thumbnail_url(mut self, thumbnail_url: impl Into<String>) -> Self {
-        self.thumbnail_url = Some(thumbnail_url.into());
-        self
-    }
 }
 
 #[derive(Clone, Debug)]
@@ -82,16 +77,6 @@ impl MediaBrowsePanelSpec {
     }
     pub fn with_has_more(mut self, v: bool) -> Self {
         self.has_more = v;
-        self
-    }
-
-    pub fn with_empty_message(mut self, v: impl Into<String>) -> Self {
-        self.empty_message = v.into();
-        self
-    }
-
-    pub fn with_load_more_label(mut self, v: impl Into<String>) -> Self {
-        self.load_more_label = v.into();
         self
     }
 

@@ -426,9 +426,10 @@ mod tests {
         let handlers = ListboxHandlers::new("snapshot").on_transition(Arc::new(move |result| {
             sink.lock().expect("result lock").push(result);
         }));
-        let spec = ListboxSpec::new(options())
-            .with_selection_mode(ListboxSelectionMode::Multiple)
-            .with_default_values(vec!["alpha".into()]);
+        let spec = ListboxSpec {
+            default_values: vec!["alpha".into()],
+            ..ListboxSpec::new(options()).with_selection_mode(ListboxSelectionMode::Multiple)
+        };
         let root = listbox(&spec, &ctx, &handlers);
 
         root.children[2]

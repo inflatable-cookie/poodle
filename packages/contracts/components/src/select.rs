@@ -28,15 +28,12 @@ pub enum SelectVariant {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SelectSpec {
-    pub id: Option<String>,
-    pub name: Option<String>,
     pub value: Option<String>,
     pub default_value: Option<String>,
     pub placeholder: Option<String>,
     pub options: Vec<ChoiceOption>,
     pub is_disabled: bool,
     pub aria_label: Option<String>,
-    pub description_id: Option<String>,
     pub open: Option<bool>,
     pub default_open: bool,
     /// Refuses outside-interact dismissal when false. Matches Svelte
@@ -92,15 +89,12 @@ pub struct SelectSpec {
 impl Default for SelectSpec {
     fn default() -> Self {
         Self {
-            id: None,
-            name: None,
             value: None,
             default_value: None,
             placeholder: None,
             options: Vec::new(),
             is_disabled: false,
             aria_label: None,
-            description_id: None,
             open: None,
             default_open: false,
             dismiss_on_outside_interact: true,
@@ -134,16 +128,6 @@ impl SelectSpec {
         }
     }
 
-    pub fn with_id(mut self, id: impl Into<String>) -> Self {
-        self.id = Some(id.into());
-        self
-    }
-
-    pub fn with_name(mut self, name: impl Into<String>) -> Self {
-        self.name = Some(name.into());
-        self
-    }
-
     pub fn with_value(mut self, value: impl Into<String>) -> Self {
         self.value = Some(value.into());
         self
@@ -170,11 +154,6 @@ impl SelectSpec {
 
     pub fn with_open(mut self, open: bool) -> Self {
         self.open = Some(open);
-        self
-    }
-
-    pub fn with_default_open(mut self, default_open: bool) -> Self {
-        self.default_open = default_open;
         self
     }
 
@@ -243,11 +222,6 @@ impl SelectSpec {
         self
     }
 
-    pub fn with_freeform(mut self, freeform: bool) -> Self {
-        self.freeform = freeform;
-        self
-    }
-
     pub fn with_empty_message(mut self, msg: impl Into<String>) -> Self {
         self.empty_message = msg.into();
         self
@@ -259,51 +233,9 @@ impl SelectSpec {
         self.searchable
     }
 
-    /// Returns true when the select must use a custom dropdown
-    /// (either explicitly requested or required by searchable).
-    pub fn requires_custom_dropdown(&self) -> bool {
-        match self.mode {
-            SelectMode::Custom => true,
-            SelectMode::Native => false,
-            SelectMode::Auto => self.searchable,
-        }
-    }
-
-    /// Set the visual variant (Default or Ghost).
-    pub fn with_variant(mut self, variant: SelectVariant) -> Self {
-        self.variant = variant;
-        self
-    }
-
-    /// Set the dropdown listbox minimum width (CSS length string).
-    pub fn with_menu_min_width(mut self, width: impl Into<String>) -> Self {
-        self.menu_min_width = Some(width.into());
-        self
-    }
-
     /// Enable the clear button when a value is selected.
     pub fn with_clearable(mut self, clearable: bool) -> Self {
         self.clearable = clearable;
-        self
-    }
-
-    pub fn with_required(mut self, is_required: bool) -> Self {
-        self.is_required = is_required;
-        self
-    }
-
-    pub fn with_validation_state(mut self, state: crate::types::ValidationState) -> Self {
-        self.validation_state = state;
-        self
-    }
-
-    pub fn with_value_label(mut self, label: impl Into<String>) -> Self {
-        self.value_label = Some(label.into());
-        self
-    }
-
-    pub fn with_load_key(mut self, key: impl Into<String>) -> Self {
-        self.load_key = Some(key.into());
         self
     }
 
@@ -313,11 +245,6 @@ impl SelectSpec {
         self.search_query = Some(query);
         self.search_selection_start = len;
         self.search_selection_end = len;
-        self
-    }
-
-    pub fn with_highlighted_value(mut self, value: impl Into<String>) -> Self {
-        self.highlighted_value = Some(value.into());
         self
     }
 
@@ -335,12 +262,6 @@ impl SelectSpec {
             self.search_selection_start.min(len),
             self.search_selection_end.min(len),
         )
-    }
-
-    /// Ordered `(start, end)` pair for paint and range replacement.
-    pub fn search_selection_range(&self) -> (usize, usize) {
-        let (a, b) = self.search_selection();
-        (a.min(b), a.max(b))
     }
 
     /// Apply one complete transition context. Hosts rebuild from this rather
@@ -423,11 +344,13 @@ mod tests {
         let uncontrolled = SelectSpec::new(fruit()).with_default_value("apple");
         assert_eq!(uncontrolled.current_value(), Some("apple"));
         assert!(!uncontrolled.current_open());
-        let controlled = SelectSpec::new(fruit())
-            .with_default_value("apple")
-            .with_value("banana")
-            .with_default_open(true)
-            .with_open(false);
+        let controlled = SelectSpec {
+            default_open: true,
+            ..SelectSpec::new(fruit())
+                .with_default_value("apple")
+                .with_value("banana")
+        }
+        .with_open(false);
         assert_eq!(controlled.current_value(), Some("banana"));
         assert!(!controlled.current_open());
     }

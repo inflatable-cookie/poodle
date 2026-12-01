@@ -917,11 +917,12 @@ fn media_picker_dialog_search_selection_and_dismissal_rebuild_the_host() {
                         }))
                     },
                 };
-                let spec = MediaPickerSpec::new("Select media")
-                    .with_open(open_now)
-                    .with_search_query(query_now)
-                    .with_search_selection(selection_now)
-                    .with_items(items.clone());
+                let spec = MediaPickerSpec {
+                    search_query: query_now.into(),
+                    search_selection: selection_now,
+                    items: items.clone(),
+                    ..MediaPickerSpec::new("Select media").with_open(open_now)
+                };
                 poodle_gpui_node_backend::to_gpui(&poodle_render::media_picker(
                     &spec,
                     &RenderContext::new(&theme_provider),
@@ -1005,9 +1006,10 @@ fn media_browse_panel_selection_and_media_thumbnail_content_reach_mounted_gpui()
     run_headless(|cx| {
         let theme_provider = theme();
         let payloads = Arc::new(Mutex::new(Vec::<String>::new()));
-        let item = MediaBrowseItem::new("clip", "Opening clip", "video")
-            .with_meta("2:14")
-            .with_thumbnail_url("fixture-media-preview.png");
+        let item = MediaBrowseItem {
+            thumbnail_url: Some("fixture-media-preview.png".into()),
+            ..MediaBrowseItem::new("clip", "Opening clip", "video").with_meta("2:14")
+        };
         let spec = MediaBrowsePanelSpec::new().with_items(vec![item]);
         let node =
             poodle_render::media_browse_panel(&spec, &RenderContext::new(&theme_provider), {
@@ -1035,13 +1037,10 @@ fn media_browse_panel_selection_and_media_thumbnail_content_reach_mounted_gpui()
             let payloads = Arc::clone(&payloads);
             Rc::new(move || {
                 poodle_gpui_node_backend::to_gpui(&poodle_render::media_browse_panel(
-                    &MediaBrowsePanelSpec::new().with_items(vec![MediaBrowseItem::new(
-                        "clip",
-                        "Opening clip",
-                        "video",
-                    )
-                    .with_meta("2:14")
-                    .with_thumbnail_url("fixture-media-preview.png")]),
+                    &MediaBrowsePanelSpec::new().with_items(vec![MediaBrowseItem {
+                        thumbnail_url: Some("fixture-media-preview.png".into()),
+                        ..MediaBrowseItem::new("clip", "Opening clip", "video").with_meta("2:14")
+                    }]),
                     &RenderContext::new(&theme_provider),
                     {
                         let payloads = Arc::clone(&payloads);
@@ -1172,11 +1171,13 @@ fn video_player_canvas_and_play_button_rebuild_the_mounted_host() {
         let is_playing = Arc::new(Mutex::new(false));
         let payloads = Arc::new(Mutex::new(Vec::<bool>::new()));
         let make_spec = |playing| {
-            VideoPlayerSpec::new("fixture-video.mp4")
-                .with_aria_label("Preview video")
-                .with_current_time(12.0)
-                .with_duration(90.0)
-                .with_playing(playing)
+            VideoPlayerSpec {
+                aria_label: Some("Preview video".into()),
+                ..VideoPlayerSpec::new("fixture-video.mp4")
+            }
+            .with_current_time(12.0)
+            .with_duration(90.0)
+            .with_playing(playing)
         };
         let build: Rc<dyn Fn() -> gpui::AnyElement> = {
             let theme_provider = theme_provider.clone();
@@ -1824,7 +1825,13 @@ fn text_and_code_wrap_match_svelte_line_feed_and_token_rows() {
             append(
                 &mut root,
                 id,
-                poodle_render::text(&TextSpec::new(content).with_wrap(wrap), &ctx),
+                poodle_render::text(
+                    &TextSpec {
+                        wrap: wrap,
+                        ..TextSpec::new(content)
+                    },
+                    &ctx,
+                ),
                 width,
             );
         }
@@ -7476,12 +7483,14 @@ fn tabs_show_tooltips_delay_and_hide_through_mounted_gpui() {
     }
 
     fn chrome_tabs(shows_tooltips: bool, items: Vec<TabDefinition>, value: &str) -> Node {
-        let spec = TabsSpec::new(items)
-            .with_value(value)
-            .with_size(ControlSize::Sm)
-            .with_density(ControlDensity::Compact)
-            .with_shows_tooltips(shows_tooltips)
-            .with_aria_label("Activity");
+        let spec = TabsSpec {
+            shows_tooltips: shows_tooltips,
+            ..TabsSpec::new(items)
+                .with_value(value)
+                .with_size(ControlSize::Sm)
+                .with_density(ControlDensity::Compact)
+        }
+        .with_aria_label("Activity");
         let mut node = poodle_render::tabs_with_handlers(
             &spec,
             &RenderContext::new(&theme()),
@@ -7811,10 +7820,11 @@ fn slider_axis_keyboard_and_disabled_rebuild_the_host_spec() {
     });
 
     run_headless(|cx| {
-        let mut spec = SliderSpec::new(0.0)
-            .with_bounds(0.0, 100.0)
-            .with_orientation(Orientation::Vertical)
-            .with_variant(poodle_specs::SliderVariant::Embedded);
+        let mut spec = SliderSpec {
+            orientation: Orientation::Vertical,
+            ..SliderSpec::new(0.0).with_bounds(0.0, 100.0)
+        }
+        .with_variant(poodle_specs::SliderVariant::Embedded);
         spec.step = 1.0;
         spec.aria_label = Some("Level".into());
         spec.value_text = Some("min".into());
@@ -7973,10 +7983,11 @@ fn block_slider_hit_rtl_and_terminal_on_the_mounted_host() {
     run_headless(|cx| {
         let live = Arc::new(Mutex::new((50.0f64, 50.0f64)));
         let sink = Arc::clone(&live);
-        let spec = RangeSliderSpec::new(50.0, 50.0)
-            .with_bounds(0.0, 100.0)
-            .with_size(ControlSize::Xs)
-            .with_aria_label("Range");
+        let spec = RangeSliderSpec {
+            size: Some(ControlSize::Xs),
+            ..RangeSliderSpec::new(50.0, 50.0).with_bounds(0.0, 100.0)
+        }
+        .with_aria_label("Range");
         let theme = theme();
         let layout_root = RenderContext::new(&theme);
         let ctx = layout_root.with_block_layout_width(160.0);
@@ -8076,10 +8087,12 @@ fn bounds_contain(outer: gpui::Bounds<Pixels>, inner: gpui::Bounds<Pixels>) -> b
 /// exact value keeps painting inside the capsule.
 #[test]
 fn block_slider_fit_uses_parent_width_and_shaped_advance() {
-    let label = SliderSpec::new(50.0)
-        .with_bounds(0.0, 100.0)
-        .with_visible_label("ABCDEFGH")
-        .with_visible_value_text("50");
+    let label = SliderSpec {
+        visible_value_text: Some("50".into()),
+        ..SliderSpec::new(50.0)
+            .with_bounds(0.0, 100.0)
+            .with_visible_label("ABCDEFGH")
+    };
     run_headless(|cx| {
         let _driver = mount_block_slider_host(cx, label.clone(), 80.0);
         assert!(
@@ -8142,10 +8155,12 @@ fn block_slider_fit_uses_parent_width_and_shaped_advance() {
     // floor(width - 2 * inset). Sizing the host so the whole-track span equals
     // the smaller need makes the two metrics disagree about the label.
     let width = available + 16.0;
-    let sample = SliderSpec::new(50.0)
-        .with_bounds(0.0, 100.0)
-        .with_visible_label("iii")
-        .with_visible_value_text("");
+    let sample = SliderSpec {
+        visible_value_text: Some("".into()),
+        ..SliderSpec::new(50.0)
+            .with_bounds(0.0, 100.0)
+            .with_visible_label("iii")
+    };
     let mut missed = false;
     run_headless(|cx| {
         let _driver = mount_block_slider_host(cx, sample, width);
@@ -8177,10 +8192,12 @@ fn block_capsule_is_rounded_square_while_the_thumb_stays_circular() {
     let root = RenderContext::new(&theme);
     let ctx = root.with_block_layout_width(240.0);
 
-    let spec = SliderSpec::new(25.0)
-        .with_bounds(0.0, 100.0)
-        .with_visible_label("Blur")
-        .with_visible_value_text("25");
+    let spec = SliderSpec {
+        visible_value_text: Some("25".into()),
+        ..SliderSpec::new(25.0)
+            .with_bounds(0.0, 100.0)
+            .with_visible_label("Blur")
+    };
     let node = poodle_render::slider(&spec, &ctx, &SliderHandlers::default());
     let capsule = &node
         .find(&|n| n.roles.get("part").map(String::as_str) == Some("block-surface"))
@@ -8240,10 +8257,12 @@ fn block_slider_text_layers_stay_fixed_while_the_boundary_moves() {
     }
     let mut journey: Vec<(f64, Journey)> = Vec::new();
     for value in [10.0f64, 50.0, 90.0] {
-        let spec = SliderSpec::new(value)
-            .with_bounds(0.0, 100.0)
-            .with_visible_label("Blur")
-            .with_visible_value_text("67");
+        let spec = SliderSpec {
+            visible_value_text: Some("67".into()),
+            ..SliderSpec::new(value)
+                .with_bounds(0.0, 100.0)
+                .with_visible_label("Blur")
+        };
         run_headless(|cx| {
             let mut driver = mount_block_slider_host(cx, spec, 240.0);
             let selected = poodle_gpui_node_backend::bounds_for("block-slider-clip-selected")
@@ -8301,11 +8320,13 @@ fn block_slider_text_layers_stay_fixed_while_the_boundary_moves() {
 /// (physical right) and the value the logical end (physical left).
 #[test]
 fn block_slider_rtl_mirrors_the_clip_geometry_and_keeps_logical_anchors() {
-    let spec = SliderSpec::new(30.0)
-        .with_bounds(0.0, 100.0)
-        .with_direction(SliderDirection::Rtl)
-        .with_visible_label("Blur")
-        .with_visible_value_text("67");
+    let spec = SliderSpec {
+        visible_value_text: Some("67".into()),
+        ..SliderSpec::new(30.0)
+            .with_bounds(0.0, 100.0)
+            .with_direction(SliderDirection::Rtl)
+            .with_visible_label("Blur")
+    };
     run_headless(|cx| {
         let mut driver = mount_block_slider_host(cx, spec, 240.0);
         let selected = poodle_gpui_node_backend::bounds_for("block-slider-clip-selected")
@@ -8353,10 +8374,12 @@ fn block_slider_rtl_mirrors_the_clip_geometry_and_keeps_logical_anchors() {
 /// surface height, with the following sibling never sitting under text.
 #[test]
 fn block_slider_production_host_height_matches_surface_and_range_suppresses_label_only() {
-    let slider = SliderSpec::new(50.0)
-        .with_bounds(0.0, 100.0)
-        .with_visible_label("ABCDEFGH")
-        .with_visible_value_text("50");
+    let slider = SliderSpec {
+        visible_value_text: Some("50".into()),
+        ..SliderSpec::new(50.0)
+            .with_bounds(0.0, 100.0)
+            .with_visible_label("ABCDEFGH")
+    };
     let range = RangeSliderSpec::new(20.0, 80.0)
         .with_bounds(0.0, 100.0)
         .with_visible_label("ABCDEFGH");
@@ -8534,10 +8557,11 @@ fn vertical_block_slider_geometry_on_the_mounted_host() {
     run_headless(|cx| {
         let live = Arc::new(Mutex::new(25.0f64));
         let sink = Arc::clone(&live);
-        let spec = SliderSpec::new(25.0)
-            .with_bounds(0.0, 100.0)
-            .with_orientation(Orientation::Vertical)
-            .with_size(ControlSize::Xs);
+        let spec = SliderSpec {
+            orientation: Orientation::Vertical,
+            ..SliderSpec::new(25.0).with_bounds(0.0, 100.0)
+        }
+        .with_size(ControlSize::Xs);
         let mut spec = spec;
         spec.aria_label = Some("Vertical".into());
         let theme = theme();
@@ -8633,11 +8657,13 @@ fn vertical_block_slider_geometry_on_the_mounted_host() {
 #[test]
 fn vertical_range_block_geometry_on_the_mounted_host() {
     run_headless(|cx| {
-        let spec = RangeSliderSpec::new(20.0, 80.0)
-            .with_bounds(0.0, 100.0)
-            .with_orientation(Orientation::Vertical)
-            .with_size(ControlSize::Xs)
-            .with_aria_label("Vertical range");
+        let spec = RangeSliderSpec {
+            size: Some(ControlSize::Xs),
+            ..RangeSliderSpec::new(20.0, 80.0)
+                .with_bounds(0.0, 100.0)
+                .with_orientation(Orientation::Vertical)
+        }
+        .with_aria_label("Vertical range");
         let theme = theme();
         let layout_root = RenderContext::new(&theme);
         let ctx = layout_root.with_block_layout_width(160.0);
@@ -8809,10 +8835,11 @@ fn block_anchor_layers_centre_the_hit_at_xl() {
 
     run_headless(|cx| {
         // Vertical xl: the same centring on the cross axis.
-        let spec = SliderSpec::new(50.0)
-            .with_bounds(0.0, 100.0)
-            .with_orientation(Orientation::Vertical)
-            .with_size(ControlSize::Xl);
+        let spec = SliderSpec {
+            orientation: Orientation::Vertical,
+            ..SliderSpec::new(50.0).with_bounds(0.0, 100.0)
+        }
+        .with_size(ControlSize::Xl);
         let mut spec = spec;
         spec.aria_label = Some("Tall".into());
         let theme = theme();
@@ -9785,12 +9812,14 @@ fn first_mounted_parity_time_zone_select() {
             TimeZoneOption::new("Europe/London", "London"),
         ];
         let witness = poodle_render::time_zone_select(
-            &TimeZoneSelectSpec::new()
-                .with_options(options.clone())
-                .with_value("Europe/London")
-                .with_open(true)
-                .with_search_query("lon")
-                .with_aria_label("Time zone"),
+            &TimeZoneSelectSpec {
+                aria_label: Some("Time zone".into()),
+                options: options.clone(),
+                ..TimeZoneSelectSpec::new()
+                    .with_value("Europe/London")
+                    .with_open(true)
+                    .with_search_query("lon")
+            },
             &ctx,
             TimeZoneSelectHandlers::new("timezone-witness"),
         );
@@ -9819,11 +9848,13 @@ fn first_mounted_parity_time_zone_select() {
                     let host = host.lock().expect("timezone host lock");
                     (host.open, host.value.clone(), host.query.clone())
                 };
-                let mut spec = TimeZoneSelectSpec::new()
-                    .with_options(options.clone())
-                    .with_open(open)
-                    .with_search_query(query)
-                    .with_aria_label("Time zone");
+                let mut spec = TimeZoneSelectSpec {
+                    aria_label: Some("Time zone".into()),
+                    options: options.clone(),
+                    ..TimeZoneSelectSpec::new()
+                        .with_open(open)
+                        .with_search_query(query)
+                };
                 if let Some(value) = value {
                     spec = spec.with_value(value);
                 }
@@ -11609,10 +11640,11 @@ fn nucleus_nested_element(host: &Arc<Mutex<NucleusNestedHost>>) -> gpui::AnyElem
     let theme = theme();
     let change = Arc::clone(host);
     crate::node_compat::Popover::from_spec(
-        PopoverSpec::new()
-            .with_open(open)
-            .with_offset(11.0)
-            .with_aria_label("Outer settings"),
+        PopoverSpec {
+            offset: 11.0,
+            ..PopoverSpec::new().with_open(open)
+        }
+        .with_aria_label("Outer settings"),
         &theme,
     )
     .with_instance_id("nested")
@@ -11675,10 +11707,11 @@ fn nucleus_popover_element(
     use gpui::IntoElement;
     let theme = theme();
     let change = Arc::clone(host);
-    let mut spec = PopoverSpec::new()
-        .with_open(open)
-        .with_offset(offset)
-        .with_initial_focus(initial_focus);
+    let mut spec = PopoverSpec {
+        offset: offset,
+        ..PopoverSpec::new().with_open(open)
+    }
+    .with_initial_focus(initial_focus);
     if disabled {
         spec = spec.with_disabled(true);
     }
@@ -11746,10 +11779,11 @@ fn a_nested_popover_paints_without_nesting_deferred_draws() {
             on_dismiss: Some(Arc::new(|_| {})),
             instance_id: Some("proof".to_owned()),
         };
-        let spec = PopoverSpec::new()
-            .with_open(true)
-            .with_offset(11.0)
-            .with_aria_label("Proof settings");
+        let spec = PopoverSpec {
+            offset: 11.0,
+            ..PopoverSpec::new().with_open(true)
+        }
+        .with_aria_label("Proof settings");
 
         let node = poodle_render::popover(
             &spec,
@@ -15615,10 +15649,12 @@ fn update_status_confirm_then_install_through_the_real_tree() {
         let install_sink = Arc::clone(&installs);
         let defer_sink = Arc::clone(&defers);
         let mut node = poodle_render::update_status(
-            &UpdateStatusSpec::new()
-                .with_status(UpdateControllerStatus::Ready)
-                .with_availability(offer())
-                .with_confirm_install(false),
+            &UpdateStatusSpec {
+                confirm_install: false,
+                ..UpdateStatusSpec::new()
+                    .with_status(UpdateControllerStatus::Ready)
+                    .with_availability(offer())
+            },
             &RenderContext::new(&theme()),
             poodle_render::UpdateStatusHandlers {
                 instance_id: Some("offer".to_string()),
@@ -16322,14 +16358,15 @@ fn two_composed_split_views_do_not_share_a_divider_focus_handle() {
         let ctx = RenderContext::new(&theme);
 
         // ── 1. Variant, Token & Structural Verification for SplitView ──────
-        let vertical_spec =
-            SplitViewSpec::new("workspace:vertical-probe", SplitOrientation::Vertical)
+        let vertical_spec = SplitViewSpec {
+            min_primary_size: Some(80.0),
+            min_secondary_size: Some(110.0),
+            ..SplitViewSpec::new("workspace:vertical-probe", SplitOrientation::Vertical)
                 .with_ratio(0.35)
-                .with_min_primary_size(80.0)
-                .with_min_secondary_size(110.0)
-                .with_show_collapse_primary(true)
-                .with_show_collapse_secondary(true)
-                .with_aria_label("Vertical split probe");
+        }
+        .with_show_collapse_primary(true)
+        .with_show_collapse_secondary(true)
+        .with_aria_label("Vertical split probe");
         let vertical_node = split_view(
             &vertical_spec,
             &ctx,
@@ -16398,18 +16435,20 @@ fn two_composed_split_views_do_not_share_a_divider_focus_handle() {
         }
 
         // ── 2. Two Composed Horizontal SplitViews Setup ────────────────────
-        let left_spec = SplitViewSpec::new("workspace:left", SplitOrientation::Horizontal)
-            .with_ratio(0.4)
-            .with_min_primary_size(100.0)
-            .with_min_secondary_size(120.0)
-            .with_show_collapse_primary(true)
-            .with_aria_label("Workspace split left");
+        let left_spec = SplitViewSpec {
+            min_primary_size: Some(100.0),
+            min_secondary_size: Some(120.0),
+            ..SplitViewSpec::new("workspace:left", SplitOrientation::Horizontal).with_ratio(0.4)
+        }
+        .with_show_collapse_primary(true)
+        .with_aria_label("Workspace split left");
 
-        let right_spec = SplitViewSpec::new("workspace:right", SplitOrientation::Horizontal)
-            .with_ratio(0.4)
-            .with_min_primary_size(100.0)
-            .with_min_secondary_size(120.0)
-            .with_aria_label("Workspace split right");
+        let right_spec = SplitViewSpec {
+            min_primary_size: Some(100.0),
+            min_secondary_size: Some(120.0),
+            ..SplitViewSpec::new("workspace:right", SplitOrientation::Horizontal).with_ratio(0.4)
+        }
+        .with_aria_label("Workspace split right");
 
         let left_id =
             resize_handle_focus_id(&ResizeHandleSpec::new(left_spec.divider_instance_id()));
@@ -21299,7 +21338,10 @@ fn composites_paint_focus_treatment_only_for_keyboard_origin() {
         (
             "HistoryCenter",
             poodle_render::history_center(
-                &HistoryCenterSpec::new().with_can_undo(true).with_open(true),
+                &HistoryCenterSpec {
+                    open: Some(true),
+                    ..HistoryCenterSpec::new().with_can_undo(true)
+                },
                 &ctx,
                 &history_view,
                 &history_handlers,
@@ -22772,9 +22814,10 @@ fn accordion_result_disclosure_focus_identity_and_disabled_paths() {
         root = root
             .child(marker("accordion-before", "Before"))
             .child(accordion_with_content(
-                &AccordionSpec::new(vec![
-                    AccordionItemSpec::new("locked", "Locked").with_disabled(true)
-                ])
+                &AccordionSpec::new(vec![AccordionItemSpec {
+                    is_disabled: true,
+                    ..AccordionItemSpec::new("locked", "Locked")
+                }])
                 .with_value(AccordionSelectionValue::Single(None)),
                 &RenderContext::new(&theme()),
                 &[],
@@ -23539,10 +23582,11 @@ fn switch_toggle_readonly_and_disabled_rebuild_the_host_spec() {
 
                 let ro_sink = Arc::clone(&readonly_payloads);
                 let readonly_el = crate::node_compat::Switch::from_spec(
-                    SwitchSpec::new()
-                        .with_checked(state.readonly_checked)
-                        .with_read_only(true)
-                        .with_label("Locked"),
+                    SwitchSpec {
+                        is_read_only: true,
+                        ..SwitchSpec::new().with_checked(state.readonly_checked)
+                    }
+                    .with_label("Locked"),
                     &theme_provider,
                 )
                 .with_id("readonly")
@@ -26075,13 +26119,15 @@ fn toggle_group_result_focus_identity_and_disabled_paths() {
         ) -> Node {
             let mount = Arc::clone(&mounted);
             let sink = Arc::clone(&payloads);
-            let spec = ToggleGroupSpec::new(vec![
-                ToggleGroupOption::new("grid", "Grid"),
-                ToggleGroupOption::new("list", "List"),
-                ToggleGroupOption::new("board", "Board"),
-            ])
-            .with_value(value)
-            .with_allow_deactivation(true);
+            let spec = ToggleGroupSpec {
+                allow_deactivation: true,
+                ..ToggleGroupSpec::new(vec![
+                    ToggleGroupOption::new("grid", "Grid"),
+                    ToggleGroupOption::new("list", "List"),
+                    ToggleGroupOption::new("board", "Board"),
+                ])
+                .with_value(value)
+            };
             let mut node = poodle_render::toggle_group(
                 &spec,
                 &RenderContext::new(&theme()),
@@ -26558,20 +26604,22 @@ fn text_input_controlled_editing_and_identity_rebuild_the_host_spec() {
 
     // ── 0. Production renderer composition (no mount) ──────────────────────
     {
-        let full_spec = TextInputSpec::new()
-            .with_id("proof")
-            .with_aria_label("Proof input")
-            .with_description_id("proof-help")
-            .with_placeholder("Enter query")
-            .with_value("banana")
-            .with_prefix("$")
-            .with_suffix("USD")
-            .with_leading_icon("search")
-            .with_trailing_icon("sparkle")
-            .with_show_char_count(true)
-            .with_max_length(10)
-            .with_required(true)
-            .with_validation_state(ValidationState::Invalid);
+        let full_spec = TextInputSpec {
+            is_required: true,
+            trailing_icon: Some("sparkle".into()),
+            ..TextInputSpec::new()
+                .with_id("proof")
+                .with_aria_label("Proof input")
+                .with_description_id("proof-help")
+                .with_placeholder("Enter query")
+                .with_value("banana")
+                .with_prefix("$")
+                .with_suffix("USD")
+                .with_leading_icon("search")
+                .with_show_char_count(true)
+                .with_max_length(10)
+        }
+        .with_validation_state(ValidationState::Invalid);
 
         let theme_provider = theme();
         let ctx = RenderContext::new(&theme_provider);
@@ -26736,7 +26784,9 @@ fn text_input_controlled_editing_and_identity_rebuild_the_host_spec() {
             compat_node.caret.as_ref().map(|c| c.showing_placeholder),
             Some(false)
         );
-        let body_size = ctx.theme().resolve_space(full_spec.body_size_token());
+        let body_size = ctx
+            .theme()
+            .resolve_space(poodle_tokens::semantic::TYPOGRAPHY_BODY_SIZE);
         let body_line_height = ctx
             .theme()
             .resolve_space(full_spec.body_line_height_token())
@@ -28417,20 +28467,14 @@ fn time_routing_tree(host: &Arc<TimeRouting>, mounted: &Arc<Mutex<Node>>) -> Nod
     let provider = theme();
     let ctx = RenderContext::new(&provider);
     let context = host.context.lock().expect("context").clone();
-    let spec = TimeInputSpec::new()
-        .with_aria_label("time")
-        .with_step(context.step as u32)
-        .with_disabled(context.disabled);
-    let mut spec = spec;
-    if let Some(value) = context.committed.as_deref() {
-        spec = spec.with_value(value);
-    }
-    if let Some(min) = context.min.as_deref() {
-        spec = spec.with_min(min);
-    }
-    if let Some(max) = context.max.as_deref() {
-        spec = spec.with_max(max);
-    }
+    let spec = TimeInputSpec {
+        aria_label: Some("time".into()),
+        is_disabled: context.disabled,
+        value: context.committed,
+        min: context.min,
+        max: context.max,
+        ..TimeInputSpec::new().with_step(context.step as u32)
+    };
 
     let change_host = Arc::clone(host);
     let change_mount = Arc::clone(mounted);
@@ -29011,15 +29055,17 @@ fn number_field_tree(host: &Arc<NumberFieldHost>, mounted: &Arc<Mutex<Node>>) ->
     column.style.descriptor.layout.width = LayoutSizing::Fixed(360.0);
 
     for state in &states {
-        let mut spec = poodle_specs::NumberInputSpec::new(state.value)
-            .with_id(&state.name)
-            .with_aria_label(&state.name)
-            .with_selection(state.selection.0, state.selection.1)
-            .with_focused(state.is_focused)
-            .with_disabled(state.is_disabled)
-            .with_read_only(state.is_read_only)
-            .with_steppers(state.show_steppers)
-            .with_validation_state(state.validation_state);
+        let mut spec = poodle_specs::NumberInputSpec {
+            is_read_only: state.is_read_only,
+            ..poodle_specs::NumberInputSpec::new(state.value)
+                .with_id(&state.name)
+                .with_aria_label(&state.name)
+                .with_selection(state.selection.0, state.selection.1)
+                .with_focused(state.is_focused)
+                .with_disabled(state.is_disabled)
+        }
+        .with_steppers(state.show_steppers)
+        .with_validation_state(state.validation_state);
         if let Some(draft) = &state.draft {
             spec = spec.with_draft_value(Some(draft.clone()));
         }
@@ -30899,7 +30945,10 @@ fn icon_button_activation_toggle_and_tooltip_through_mounted_pointer_and_keyboar
                 spec = spec.with_pressed(value);
             }
             if let Some(value) = default_pressed {
-                spec = spec.with_default_pressed(value);
+                spec = IconButtonSpec {
+                    default_pressed: Some(value),
+                    ..spec
+                };
             }
             let mut node = poodle_render::icon_button_with_handlers(
                 &spec,
@@ -31760,20 +31809,22 @@ fn pagination_navigation_limit_and_loading_through_mounted_pointer_and_keyboard(
         let size_host = Arc::clone(&host);
         let size_mount = Arc::clone(&mounted);
 
-        let mut spec = PaginationSpec::new()
-            .with_current_page(state.page)
-            .with_total_pages(state.total_pages)
-            .with_sibling_count(1)
-            .with_variant(state.variant)
-            .with_page_size(state.page_size)
-            .with_total_items(248)
-            .with_show_limit_selector(true)
-            .with_limit_options(vec![10, 25, 50])
-            .with_aria_label("Results pagination")
-            .with_loading(state.loading);
+        let mut spec = PaginationSpec {
+            is_loading: state.loading,
+            total_items: Some(248),
+            ..PaginationSpec::new()
+                .with_current_page(state.page)
+                .with_total_pages(state.total_pages)
+                .with_sibling_count(1)
+                .with_variant(state.variant)
+                .with_page_size(state.page_size)
+                .with_show_limit_selector(true)
+                .with_limit_options(vec![10, 25, 50])
+                .with_aria_label("Results pagination")
+        };
         if state.variant == PaginationVariant::Simple {
             // Simple summary uses item range; keep totals for the label.
-            spec = spec.with_show_info(false);
+            spec.show_info = false;
         }
 
         let mut node = poodle_render::pagination_with_handlers(
@@ -32718,12 +32769,14 @@ fn select_two_instances_search_pointer_and_dismiss_through_mounted_rebuilds() {
         let radius = ctx.theme().resolve_radius("radius.control");
         let surface_radius = ctx.theme().resolve_radius("radius.surface");
         let max_height = ctx.theme().resolve_space("size.menu.maxHeight");
-        let spec = SelectSpec::new(nucleus_select_fruit())
-            .with_open(true)
-            .with_value("banana")
-            .with_highlighted_value("apple")
-            .with_menu_min_width("12rem")
-            .with_aria_label("Proof fruit");
+        let spec = SelectSpec {
+            highlighted_value: Some("apple".into()),
+            menu_min_width: Some("12rem".into()),
+            ..SelectSpec::new(nucleus_select_fruit())
+                .with_open(true)
+                .with_value("banana")
+        }
+        .with_aria_label("Proof fruit");
         let node = select(&spec, &ctx, &SelectHandlers::new("proof"));
         let trigger = node
             .find(&|n| n.runtime_id.as_deref() == Some("select:proof:trigger"))
@@ -33001,11 +33054,13 @@ fn select_two_instances_search_pointer_and_dismiss_through_mounted_rebuilds() {
     // ── 4. Two-instance mounted adapter evidence ───────────────────────────
     run_headless(|cx| {
         let left = NucleusSelectInstance {
-            spec: SelectSpec::new(nucleus_select_fruit())
-                .with_placeholder("Left fruit")
-                .with_default_value("apple")
-                .with_clearable(true)
-                .with_menu_min_width("12rem"),
+            spec: SelectSpec {
+                menu_min_width: Some("12rem".into()),
+                ..SelectSpec::new(nucleus_select_fruit())
+                    .with_placeholder("Left fruit")
+                    .with_default_value("apple")
+                    .with_clearable(true)
+            },
             values: Vec::new(),
             queries: Vec::new(),
             opens: Vec::new(),
@@ -33013,10 +33068,12 @@ fn select_two_instances_search_pointer_and_dismiss_through_mounted_rebuilds() {
             transitions: 0,
         };
         let right = NucleusSelectInstance {
-            spec: SelectSpec::new(nucleus_select_fruit())
-                .with_placeholder("Right fruit")
-                .with_searchable(true)
-                .with_freeform(true),
+            spec: SelectSpec {
+                freeform: true,
+                ..SelectSpec::new(nucleus_select_fruit())
+                    .with_placeholder("Right fruit")
+                    .with_searchable(true)
+            },
             values: Vec::new(),
             queries: Vec::new(),
             opens: Vec::new(),
@@ -33301,7 +33358,13 @@ fn select_two_instances_search_pointer_and_dismiss_through_mounted_rebuilds() {
         {
             let host = host.lock().expect("host lock");
             assert_eq!(host.right.queries.last().map(String::as_str), Some("bxan"));
-            assert_eq!(host.right.spec.search_selection_range(), (2, 2));
+            assert_eq!(
+                (
+                    host.right.spec.search_selection_start,
+                    host.right.spec.search_selection_end
+                ),
+                (2, 2)
+            );
         }
         driver.dispatch_key_raw("backspace");
         {
@@ -33457,43 +33520,45 @@ fn model_picker_selection_and_identity_rebuild_through_mounted_input() {
     };
 
     fn spec(open: bool) -> ModelPickerSpec {
-        ModelPickerSpec::new()
-            .with_models(vec![
-                ModelOption::new("atlas", "Atlas 3")
-                    .with_group("Atlas")
-                    .with_description("Primary provider model")
-                    .with_badge("Featured")
-                    .with_icon("sparkles")
-                    .with_axes(vec!["effort".into(), "fast".into()]),
-                ModelOption::new("atlas-mini", "Atlas Mini")
-                    .with_group("Atlas")
-                    .with_axes(Vec::new()),
-                ModelOption::new("retired", "Retired Model")
-                    .with_group("Unavailable")
-                    .with_disabled(true),
-            ])
-            .with_axes(vec![
-                ModelCapabilityAxis::select(
-                    "effort",
-                    "Effort",
-                    vec![
-                        poodle_specs::ModelAxisOption::new("low", "Low"),
-                        poodle_specs::ModelAxisOption::new("high", "High"),
-                    ],
+        ModelPickerSpec {
+            dismiss_on_outside_interact: false,
+            ..ModelPickerSpec::new()
+                .with_models(vec![
+                    ModelOption::new("atlas", "Atlas 3")
+                        .with_group("Atlas")
+                        .with_description("Primary provider model")
+                        .with_badge("Featured")
+                        .with_icon("sparkles")
+                        .with_axes(vec!["effort".into(), "fast".into()]),
+                    ModelOption::new("atlas-mini", "Atlas Mini")
+                        .with_group("Atlas")
+                        .with_axes(Vec::new()),
+                    ModelOption::new("retired", "Retired Model")
+                        .with_group("Unavailable")
+                        .with_disabled(true),
+                ])
+                .with_axes(vec![
+                    ModelCapabilityAxis::select(
+                        "effort",
+                        "Effort",
+                        vec![
+                            poodle_specs::ModelAxisOption::new("low", "Low"),
+                            poodle_specs::ModelAxisOption::new("high", "High"),
+                        ],
+                    )
+                    .with_default_value(ModelAxisValue::Text("low".into())),
+                    ModelCapabilityAxis::toggle("fast", "Fast mode").with_labels("Fast", "Normal"),
+                ])
+                .with_value(
+                    ModelSelection::new("atlas")
+                        .with_axis("effort", ModelAxisValue::Text("high".into()))
+                        .with_axis("fast", ModelAxisValue::Flag(true)),
                 )
-                .with_default_value(ModelAxisValue::Text("low".into())),
-                ModelCapabilityAxis::toggle("fast", "Fast mode").with_labels("Fast", "Normal"),
-            ])
-            .with_value(
-                ModelSelection::new("atlas")
-                    .with_axis("effort", ModelAxisValue::Text("high".into()))
-                    .with_axis("fast", ModelAxisValue::Flag(true)),
-            )
-            .with_variant(ModelPickerVariant::Outlined)
-            .with_size(ControlSize::Sm)
-            .with_density(ControlDensity::Compact)
-            .with_dismiss_on_outside_interact(false)
-            .with_open(open)
+                .with_variant(ModelPickerVariant::Outlined)
+                .with_size(ControlSize::Sm)
+                .with_density(ControlDensity::Compact)
+        }
+        .with_open(open)
     }
 
     fn root_id(scope: &str) -> String {
@@ -33669,7 +33734,14 @@ fn model_picker_selection_and_identity_rebuild_through_mounted_input() {
                     } else {
                         panic!("unexpected ModelPicker callback value {next}");
                     }
-                    picker.value = picker.resolved_selection();
+                    picker.value.axes = picker
+                        .applicable_axes()
+                        .into_iter()
+                        .map(|axis| {
+                            let value = picker.axis_value(&axis);
+                            (axis.key, value)
+                        })
+                        .collect();
                 }))
                 .on_open_change(Arc::new(move |open| {
                     let mut host = open_host.lock().expect("picker host");
@@ -37701,10 +37773,11 @@ fn every_history_center_rejection_mounts_its_own_native_copy() {
         let mut mounted: Vec<String> = Vec::new();
 
         for (code, expected) in HISTORY_CENTER_REJECTION_COPY {
-            let spec = HistoryCenterSpec::new()
-                .with_can_undo(true)
-                .with_open(true)
-                .with_rejection(code);
+            let spec = HistoryCenterSpec {
+                open: Some(true),
+                ..HistoryCenterSpec::new().with_can_undo(true)
+            }
+            .with_rejection(code);
             let message = spec
                 .rejection_message()
                 .unwrap_or_else(|| panic!("{code:?} resolves component-owned copy"));
@@ -38379,10 +38452,11 @@ fn toast_host_exact_tones_composition_axes_and_focus_reach_mounted_paint() {
                 .size_full()
                 .child(
                     node_compat::ToastHost::from_spec(
-                        ToastHostSpec::new()
-                            .with_placement(ToastHostPlacement::TopStart)
-                            .with_size_role(SemanticControlSizeRole::Prominent)
-                            .with_density(ControlDensity::Comfortable),
+                        ToastHostSpec {
+                            size_role: SemanticControlSizeRole::Prominent,
+                            ..ToastHostSpec::new().with_placement(ToastHostPlacement::TopStart)
+                        }
+                        .with_density(ControlDensity::Comfortable),
                         &build_theme,
                     )
                     .with_instance_id("tokens")
@@ -44807,10 +44881,16 @@ fn tabs_pinned_partitions_refuse_crossing_through_mounted_gpui() {
     // themselves with the complete next order.
     fn definitions() -> Vec<TabDefinition> {
         vec![
-            TabDefinition::new("home", "Home").with_pinned(TabPin::Start),
+            TabDefinition {
+                pinned: Some(TabPin::Start),
+                ..TabDefinition::new("home", "Home")
+            },
             TabDefinition::new("mix", "Mix"),
             TabDefinition::new("master", "Master"),
-            TabDefinition::new("logs", "Logs").with_pinned(TabPin::End),
+            TabDefinition {
+                pinned: Some(TabPin::End),
+                ..TabDefinition::new("logs", "Logs")
+            },
         ]
     }
 
@@ -44964,11 +45044,19 @@ fn sidebar_end_label_spec() -> poodle_specs::SidebarNavSpec {
     SidebarNavSpec::new(vec![SidebarNavGroup::new(
         "library",
         vec![
-            SidebarNavItem::new("videos", "Videos").with_end_label("198"),
-            SidebarNavItem::new("long", "A very long saved navigation title").with_end_label("42"),
-            SidebarNavItem::new("images", "Images")
-                .with_end_label("7")
-                .with_disabled(true),
+            SidebarNavItem {
+                end_label: Some("198".into()),
+                ..SidebarNavItem::new("videos", "Videos")
+            },
+            SidebarNavItem {
+                end_label: Some("42".into()),
+                ..SidebarNavItem::new("long", "A very long saved navigation title")
+            },
+            SidebarNavItem {
+                end_label: Some("7".into()),
+                is_disabled: true,
+                ..SidebarNavItem::new("images", "Images")
+            },
             SidebarNavItem::new("notes", "Notes"),
         ],
     )
@@ -45104,8 +45192,14 @@ fn sidebar_nav_foo_and_foo_end_label_values_keep_distinct_ids() {
         let spec = SidebarNavSpec::new(vec![SidebarNavGroup::new(
             "adversarial",
             vec![
-                SidebarNavItem::new("foo", "Foo").with_end_label("198"),
-                SidebarNavItem::new("foo-end-label", "Foo end label").with_end_label("7"),
+                SidebarNavItem {
+                    end_label: Some("198".into()),
+                    ..SidebarNavItem::new("foo", "Foo")
+                },
+                SidebarNavItem {
+                    end_label: Some("7".into()),
+                    ..SidebarNavItem::new("foo-end-label", "Foo end label")
+                },
             ],
         )
         .with_label("Adversarial values")])
@@ -45185,15 +45279,21 @@ fn sidebar_menu_groups() -> Vec<poodle_specs::SidebarNavGroup> {
     vec![SidebarNavGroup::new(
         "saved",
         vec![
-            SidebarNavItem::new("q4", "Q4 close")
-                .with_href("/views/q4")
-                .with_context_menu_items(rows.clone())
-                .with_context_menu_aria_label("Q4 close actions"),
-            SidebarNavItem::new("cash", "Cash flow").with_context_menu_items(rows),
+            SidebarNavItem {
+                href: Some("/views/q4".into()),
+                context_menu_items: rows.clone(),
+                context_menu_aria_label: Some("Q4 close actions".into()),
+                ..SidebarNavItem::new("q4", "Q4 close")
+            },
+            SidebarNavItem {
+                context_menu_items: rows,
+                ..SidebarNavItem::new("cash", "Cash flow")
+            },
             SidebarNavItem::new("all", "All records"),
-            SidebarNavItem::new("archive", "Archive")
-                .with_context_menu_items(Vec::new())
-                .with_disabled(true),
+            SidebarNavItem {
+                is_disabled: true,
+                ..SidebarNavItem::new("archive", "Archive")
+            },
         ],
     )
     .with_label("Saved views")]
@@ -45334,7 +45434,11 @@ fn sidebar_menu_tree(me: &Arc<SidebarMenuHost>) -> Node {
         let actions_host = Arc::clone(me);
         let action_value = value.clone();
         let mut spec = ContextMenuSpec::new(item.context_menu_items.clone());
-        spec.menu.aria_label = Some(item.context_menu_aria_label_or_default().into());
+        spec.menu.aria_label = Some(
+            item.context_menu_aria_label
+                .clone()
+                .unwrap_or_else(|| format!("{} actions", item.label)),
+        );
         let mut menu = poodle_render::context_menu(
             &spec,
             &ctx,
@@ -45380,8 +45484,14 @@ fn sidebar_nav_vertical_tab_and_form_feed_values_encode_in_ids() {
         let spec = SidebarNavSpec::new(vec![SidebarNavGroup::new(
             "control",
             vec![
-                SidebarNavItem::new("vt\u{0B}view", "Vertical tab view").with_end_label("11"),
-                SidebarNavItem::new("ff\u{0C}view", "Form feed view").with_end_label("12"),
+                SidebarNavItem {
+                    end_label: Some("11".into()),
+                    ..SidebarNavItem::new("vt\u{0B}view", "Vertical tab view")
+                },
+                SidebarNavItem {
+                    end_label: Some("12".into()),
+                    ..SidebarNavItem::new("ff\u{0C}view", "Form feed view")
+                },
             ],
         )
         .with_label("Control whitespace")])
@@ -45450,9 +45560,11 @@ fn sidebar_nav_instance_scopes_keep_same_value_rows_distinct() {
             vec![SidebarNavGroup::new(
                 "saved",
                 vec![
-                    SidebarNavItem::new("q4", "Q4 close")
-                        .with_end_label("3")
-                        .with_context_menu_items(vec![MenuEntry::new("rename", "Rename")]),
+                    SidebarNavItem {
+                        end_label: Some("3".into()),
+                        context_menu_items: vec![MenuEntry::new("rename", "Rename")],
+                        ..SidebarNavItem::new("q4", "Q4 close")
+                    },
                     SidebarNavItem::new("all", "All records"),
                 ],
             )
@@ -45590,8 +45702,14 @@ fn sidebar_nav_end_label_counts_paint_tabular() {
         let spec = SidebarNavSpec::new(vec![SidebarNavGroup::new(
             "counts",
             vec![
-                SidebarNavItem::new("ones", "Ones").with_end_label("111"),
-                SidebarNavItem::new("nines", "Nines").with_end_label("999"),
+                SidebarNavItem {
+                    end_label: Some("111".into()),
+                    ..SidebarNavItem::new("ones", "Ones")
+                },
+                SidebarNavItem {
+                    end_label: Some("999".into()),
+                    ..SidebarNavItem::new("nines", "Nines")
+                },
             ],
         )
         .with_label("Counts")])
@@ -45932,10 +46050,12 @@ fn gpui_mounted_nav_card_link_button_actions_and_accessibility() {
         let link_payloads = Arc::clone(&payloads);
         let theme_provider = theme();
         let mut link = NavCard::from_spec(
-            NavCardSpec::new()
-                .with_title("Documentation")
-                .with_href("/docs")
-                .with_aria_label("Open documentation"),
+            NavCardSpec {
+                aria_label: Some("Open documentation".into()),
+                ..NavCardSpec::new()
+                    .with_title("Documentation")
+                    .with_href("/docs")
+            },
             &theme_provider,
         )
         .on_click(move || {
@@ -46124,12 +46244,13 @@ fn gpui_mounted_list_container_state_pagination_and_accessible_name() {
         let page_events = Arc::clone(&payloads);
         let theme_provider = theme();
         let mut ready = ListContainer::from_spec(
-            ListContainerSpec::new("Projects")
-                .with_subtitle("Team catalogue")
-                .with_current_page(1)
-                .with_total_pages(3)
-                .with_total_items(24)
-                .with_page_size(10),
+            ListContainerSpec {
+                current_page: 1,
+                ..ListContainerSpec::new("Projects").with_subtitle("Team catalogue")
+            }
+            .with_total_pages(3)
+            .with_total_items(24)
+            .with_page_size(10),
             &theme_provider,
             "list-container-proof",
         )
@@ -46150,7 +46271,10 @@ fn gpui_mounted_list_container_state_pagination_and_accessible_name() {
         assert_eq!(ready.a11y.label.as_deref(), Some("Projects"));
         {
             let mut explicit_empty = ListContainer::from_spec(
-                ListContainerSpec::new("Projects").with_aria_label(""),
+                ListContainerSpec {
+                    aria_label: Some("".into()),
+                    ..ListContainerSpec::new("Projects")
+                },
                 &theme_provider,
                 "list-container-empty-name",
             )
@@ -46192,10 +46316,11 @@ fn gpui_mounted_list_container_state_pagination_and_accessible_name() {
         assert!(error.has_text("Unable to load list"));
 
         let empty = ListContainer::from_spec(
-            ListContainerSpec::new("Projects")
-                .with_state(ListContainerState::Empty)
-                .with_empty_variant(EmptyStateVariant::FirstRun)
-                .with_empty_message("Create your first project."),
+            ListContainerSpec {
+                empty_variant: EmptyStateVariant::FirstRun,
+                ..ListContainerSpec::new("Projects").with_state(ListContainerState::Empty)
+            }
+            .with_empty_message("Create your first project."),
             &theme_provider,
             "list-container-empty",
         )
@@ -46268,24 +46393,26 @@ fn gpui_mounted_log_list_stream_audit_and_clear_filters() {
         let hrefs = Arc::new(Mutex::new(Vec::<String>::new()));
         let navigate_events = Arc::clone(&hrefs);
         let mut audit = LogList::from_spec(
-            LogListSpec::new()
-                .with_entries([LogEntry::Audit(
-                    AuditLogEntry::new("a1", "09:14:22", "user_login", "workspace", "w-1")
-                        .with_actor(
-                            LogActor::new("u-alice")
-                                .with_name("Alice Chen")
-                                .with_href("/users/alice"),
-                        )
-                        .with_resource_label("Acme")
-                        .with_resource_href("/workspaces/w-1"),
-                )])
-                .with_filter(
-                    LogFilter::select("action", "Action")
-                        .with_option("login", "Login")
-                        .with_option("logout", "Logout"),
-                )
-                .with_filter_value("action", "login")
-                .with_aria_label("Application logs"),
+            LogListSpec {
+                aria_label: Some("Application logs".into()),
+                ..LogListSpec::new()
+                    .with_entries([LogEntry::Audit(
+                        AuditLogEntry::new("a1", "09:14:22", "user_login", "workspace", "w-1")
+                            .with_actor(
+                                LogActor::new("u-alice")
+                                    .with_name("Alice Chen")
+                                    .with_href("/users/alice"),
+                            )
+                            .with_resource_label("Acme")
+                            .with_resource_href("/workspaces/w-1"),
+                    )])
+                    .with_filter(
+                        LogFilter::select("action", "Action")
+                            .with_option("login", "Login")
+                            .with_option("logout", "Logout"),
+                    )
+                    .with_filter_value("action", "login")
+            },
             &theme_provider,
             "log-list-audit",
         )
@@ -47092,10 +47219,16 @@ fn menubar_trigger_open_select_and_dismissal_through_mounted_backend() {
             spec = spec.with_value(value);
         }
         if let Some(value) = host.focused.lock().expect("focus read").clone() {
-            spec = spec.with_focused_value(value);
+            spec = MenubarSpec {
+                focused_value: Some(value.into()),
+                ..spec
+            };
         }
         if *host.refuse_outside.lock().expect("refuse read") {
-            spec = spec.with_dismiss_on_outside_interact(false);
+            spec = MenubarSpec {
+                dismiss_on_outside_interact: false,
+                ..spec
+            };
         }
         poodle_render::menubar(
             &spec,
@@ -47730,7 +47863,10 @@ fn navigation_menu_disclosure_viewport_roving_and_dismissal_through_mounted_back
             spec = spec.with_value(value);
         }
         if let Some(value) = host.focused.lock().expect("focus read").clone() {
-            spec = spec.with_focused_value(value);
+            spec = NavigationMenuSpec {
+                focused_value: Some(value.into()),
+                ..spec
+            };
         }
         poodle_render::navigation_menu(
             &spec,
@@ -48133,8 +48269,12 @@ fn split_button_halves_menu_keyboard_and_dismissal_through_mounted_backend() {
         vec![
             SplitMenuItem::action("save-as", "Save as…"),
             SplitMenuItem::action("save-copy", "Save a copy"),
-            SplitMenuItem::separator(),
-            SplitMenuItem::action("export", "Export").with_disabled(true),
+            SplitMenuItem::Separator,
+            SplitMenuItem::Action {
+                value: "export".into(),
+                label: "Export".into(),
+                is_disabled: true,
+            },
         ]
     }
 
@@ -48218,10 +48358,12 @@ fn split_button_halves_menu_keyboard_and_dismissal_through_mounted_backend() {
     }
 
     fn build_tree(host: &Arc<SplitHost>) -> Node {
-        let spec = SplitButtonSpec::new()
-            .with_label("Save")
-            .with_items(split_items())
-            .with_open(*host.open.lock().expect("open read"));
+        let spec = SplitButtonSpec {
+            is_open: *host.open.lock().expect("open read"),
+            ..SplitButtonSpec::new()
+                .with_label("Save")
+                .with_items(split_items())
+        };
         poodle_render::split_button(
             &spec,
             &RenderContext::new(&host.theme),
@@ -49894,10 +50036,12 @@ fn first_mounted_parity_relation_picker() {
         PickerItemSpec::new("beta", "Beta"),
     ];
     let make_spec = |selected: Vec<String>| {
-        RelationPickerSpec::new(items.clone())
-            .with_aria_label("Related records")
-            .with_selection_mode(SelectionMode::Single)
-            .with_selected_ids(selected)
+        RelationPickerSpec {
+            aria_label: Some("Related records".into()),
+            ..RelationPickerSpec::new(items.clone())
+        }
+        .with_selection_mode(SelectionMode::Single)
+        .with_selected_ids(selected)
     };
 
     let theme_provider = theme();
@@ -49933,10 +50077,12 @@ fn first_mounted_parity_relation_picker() {
         let items = items.clone();
         Rc::new(move || {
             let selected = host.lock().expect("relation host").selected.clone();
-            let spec = RelationPickerSpec::new(items.clone())
-                .with_aria_label("Related records")
-                .with_selection_mode(SelectionMode::Single)
-                .with_selected_ids(selected);
+            let spec = RelationPickerSpec {
+                aria_label: Some("Related records".into()),
+                ..RelationPickerSpec::new(items.clone())
+            }
+            .with_selection_mode(SelectionMode::Single)
+            .with_selected_ids(selected);
             let select_host = Arc::clone(&host);
             node_compat::RelationPicker::from_spec(spec, &theme_provider, ID)
                 .on_select(Arc::new(move |id| {
@@ -50279,7 +50425,10 @@ fn first_mounted_parity_hover_card() {
 
     let theme_provider = theme();
     let ctx = RenderContext::new(&theme_provider);
-    let spec = HoverCardSpec::new().with_aria_label("User preview");
+    let spec = HoverCardSpec {
+        aria_label: Some("User preview".into()),
+        ..HoverCardSpec::new()
+    };
     assert_eq!(spec.open_delay_ms, 180);
     assert_eq!(spec.close_delay_ms, 120);
 
@@ -50948,7 +51097,10 @@ fn first_mounted_parity_history_center() {
     assert!(rejected.has_text("Entry does not exist"));
 
     let loading = history_center(
-        &HistoryCenterSpec::new().with_status(HistoryCenterStatus::Loading),
+        &HistoryCenterSpec {
+            status: HistoryCenterStatus::Loading,
+            ..HistoryCenterSpec::new()
+        },
         &ctx,
         &HistoryCenterView {
             is_open: true,
@@ -52530,11 +52682,13 @@ fn first_mounted_parity_spinner() {
         }
 
         let mut grid = poodle_render::spinner(
-            &SpinnerSpec::new()
-                .with_variant(SpinnerVariant::Grid)
-                .with_size(SpinnerSize::Lg)
-                .with_tone(SpinnerTone::Accent)
-                .with_aria_label("Loading results"),
+            &SpinnerSpec {
+                aria_label: Some("Loading results".into()),
+                ..SpinnerSpec::new()
+                    .with_variant(SpinnerVariant::Grid)
+                    .with_size(SpinnerSize::Lg)
+                    .with_tone(SpinnerTone::Accent)
+            },
             &reduced,
         );
         grid.id = Some("spinner-grid".to_owned());
@@ -52554,9 +52708,10 @@ fn first_mounted_parity_spinner() {
         assert_eq!(decorative.a11y.hidden, Some(true));
 
         let mut animated = poodle_render::spinner(
-            &SpinnerSpec::new()
-                .with_variant(SpinnerVariant::Dots)
-                .with_aria_label("Loading"),
+            &SpinnerSpec {
+                aria_label: Some("Loading".into()),
+                ..SpinnerSpec::new().with_variant(SpinnerVariant::Dots)
+            },
             &full,
         );
         animated.id = Some("spinner-animated".to_owned());
@@ -52788,13 +52943,15 @@ fn first_mounted_parity_meter() {
         let theme_provider = theme();
         let ctx = RenderContext::new(&theme_provider);
         let mut linear = poodle_render::meter(
-            &MeterSpec::new()
-                .with_value(40.0)
-                .with_min(20.0)
-                .with_max(60.0)
-                .with_aria_label("Storage")
-                .with_value_text("40 of 60")
-                .with_show_value(true),
+            &MeterSpec {
+                value_text: Some("40 of 60".into()),
+                ..MeterSpec::new()
+                    .with_value(40.0)
+                    .with_min(20.0)
+                    .with_max(60.0)
+                    .with_aria_label("Storage")
+            }
+            .with_show_value(true),
             &ctx,
         );
         linear.id = Some("meter-linear".to_owned());
@@ -52989,9 +53146,10 @@ fn first_mounted_parity_meta_bar() {
         let theme_provider = theme();
         let ctx = RenderContext::new(&theme_provider);
         let id_spec = MetaItemSpec::new().with_label("ID");
-        let owner_spec = MetaItemSpec::new()
-            .with_label("Owner")
-            .with_separator(false);
+        let owner_spec = MetaItemSpec {
+            separator: false,
+            ..MetaItemSpec::new().with_label("Owner")
+        };
         let updated_spec = MetaItemSpec::new().with_label("Updated");
         let mut id = poodle_render::meta_item(&id_spec, &ctx, Some(Node::text("42")));
         id.id = Some("meta-item-id".to_owned());
@@ -53078,10 +53236,11 @@ fn first_mounted_parity_meta_item() {
         let mut value = Node::text("Clay");
         value.id = Some("meta-item-owner-value".to_owned());
         let mut labeled = poodle_render::meta_item(
-            &MetaItemSpec::new()
-                .with_label("Owner")
-                .with_aria_label("Project owner")
-                .with_typography(InlineTypographyMode::Inherit),
+            &MetaItemSpec {
+                aria_label: Some("Project owner".into()),
+                ..MetaItemSpec::new().with_label("Owner")
+            }
+            .with_typography(InlineTypographyMode::Inherit),
             &ctx,
             Some(value),
         );
@@ -53169,9 +53328,10 @@ fn first_mounted_parity_status_bar() {
         );
         assert_eq!(summary_only.style.descriptor.background, None);
         let explicit_label = poodle_render::shell_status_bar(
-            &ShellStatusBarSpec::new()
-                .with_summary("Ready")
-                .with_aria_label("Workspace status"),
+            &ShellStatusBarSpec {
+                aria_label: Some("Workspace status".into()),
+                ..ShellStatusBarSpec::new().with_summary("Ready")
+            },
             &ctx,
             vec![],
             vec![],
@@ -53202,11 +53362,13 @@ fn first_mounted_parity_status_bar() {
             Some(on_retry),
         );
         retry.id = Some("status-bar-retry".to_owned());
-        let spec = ShellStatusBarSpec::new()
-            .with_summary("Connection lost")
-            .with_chrome(true)
-            .with_size(ControlSize::Lg)
-            .with_density(ControlDensity::Compact);
+        let spec = ShellStatusBarSpec {
+            size: Some(ControlSize::Lg),
+            density: Some(ControlDensity::Compact),
+            ..ShellStatusBarSpec::new()
+                .with_summary("Connection lost")
+                .with_chrome(true)
+        };
         let mut status_bar = poodle_render::shell_status_bar(
             &spec,
             &ctx,
@@ -53375,13 +53537,22 @@ fn first_mounted_parity_page_loading() {
         "inline drops the overlay backdrop"
     );
     let named = poodle_render::page_loading(
-        &PageLoadingSpec::new().with_aria_label("Uploading"),
+        &PageLoadingSpec {
+            aria_label: Some("Uploading".into()),
+            ..PageLoadingSpec::new()
+        },
         &ctx,
         None,
     );
     assert_eq!(named.a11y.label.as_deref(), Some("Uploading"));
-    let hidden =
-        poodle_render::page_loading(&PageLoadingSpec::new().with_visible(false), &ctx, None);
+    let hidden = poodle_render::page_loading(
+        &PageLoadingSpec {
+            is_visible: false,
+            ..PageLoadingSpec::new()
+        },
+        &ctx,
+        None,
+    );
     assert_eq!(hidden.a11y.role, None, "hidden renders no status");
     assert!(hidden.texts().is_empty(), "hidden renders no copy");
 
@@ -53402,10 +53573,12 @@ fn first_mounted_parity_page_loading() {
             let visible = host.lock().expect("loading host").visible;
             let cancel_host = Arc::clone(&host);
             let mut node = poodle_render::page_loading(
-                &PageLoadingSpec::new()
-                    .with_visible(visible)
-                    .with_message("Uploading files...")
-                    .with_can_cancel(true),
+                &PageLoadingSpec {
+                    is_visible: visible,
+                    ..PageLoadingSpec::new()
+                }
+                .with_message("Uploading files...")
+                .with_can_cancel(true),
                 &RenderContext::new(&theme_provider),
                 Some(Arc::new(move || {
                     cancel_host.lock().expect("loading host").cancels += 1;
@@ -55256,16 +55429,18 @@ fn markdown_editor_mode_toolbar_and_edit_rebuild_the_host_spec() {
         let rebuild_value = Arc::clone(&rebuild);
         let rebuild_mode = rebuild;
         let mut node = poodle_render::markdown_editor_with_handlers(
-            &MarkdownEditorSpec::new()
-                .with_value(&current.value)
-                .with_mode(match current.mode.as_str() {
-                    "preview" => poodle_specs::MarkdownEditorMode::Preview,
-                    "split" => poodle_specs::MarkdownEditorMode::Split,
-                    _ => poodle_specs::MarkdownEditorMode::Edit,
-                })
-                .with_aria_label("Notes")
-                .with_size(ControlSize::Md)
-                .with_density(ControlDensity::Default),
+            &MarkdownEditorSpec {
+                aria_label: "Notes".into(),
+                ..MarkdownEditorSpec::new()
+                    .with_value(&current.value)
+                    .with_mode(match current.mode.as_str() {
+                        "preview" => poodle_specs::MarkdownEditorMode::Preview,
+                        "split" => poodle_specs::MarkdownEditorMode::Split,
+                        _ => poodle_specs::MarkdownEditorMode::Edit,
+                    })
+            }
+            .with_size(ControlSize::Md)
+            .with_density(ControlDensity::Default),
             &RenderContext::new(&theme()),
             poodle_render::MarkdownEditorHandlers {
                 on_change: Some(Arc::new(move |value: &str| {
@@ -55941,7 +56116,10 @@ fn first_mounted_parity_validation_summary() {
     assert!(link.style.focus_ring.is_some());
     assert_eq!(
         poodle_render::validation_summary(
-            &spec.clone().with_announce_mode(AnnouncementMode::Assertive),
+            &ValidationSummarySpec {
+                announce_mode: AnnouncementMode::Assertive,
+                ..spec.clone()
+            },
             &ctx,
         )
         .a11y
@@ -55950,7 +56128,10 @@ fn first_mounted_parity_validation_summary() {
     );
     assert_eq!(
         poodle_render::validation_summary(
-            &spec.clone().with_announce_mode(AnnouncementMode::None),
+            &ValidationSummarySpec {
+                announce_mode: AnnouncementMode::None,
+                ..spec.clone()
+            },
             &ctx,
         )
         .a11y
@@ -57501,10 +57682,12 @@ fn first_mounted_parity_page_header() {
         let ctx = RenderContext::new(&theme_provider);
         let activations = Arc::new(Mutex::new(Vec::<&'static str>::new()));
         let action_activations = Arc::clone(&activations);
-        let spec = PageHeaderSpec::new("Assets")
-            .with_subtitle("Shared files")
-            .with_count(12)
-            .with_level(3);
+        let spec = PageHeaderSpec {
+            level: 3.clamp(1, 6),
+            ..PageHeaderSpec::new("Assets")
+                .with_subtitle("Shared files")
+                .with_count(12)
+        };
         let mut header = poodle_render::page_header(
             &spec,
             &ctx,
@@ -58248,12 +58431,14 @@ fn first_mounted_parity_grid() {
             "visual Grid has no implicit grid role"
         );
 
-        let spec = GridSpec::new()
-            .with_columns("1fr 2fr")
-            .with_gap(PaddingScale::Md)
-            .with_padding(PaddingScale::Sm)
-            .with_role("region")
-            .with_aria_label("Cards");
+        let spec = GridSpec {
+            padding: PaddingScale::Sm,
+            role: Some("region".into()),
+            aria_label: Some("Cards".into()),
+            ..GridSpec::new()
+                .with_columns("1fr 2fr")
+                .with_gap(PaddingScale::Md)
+        };
         let mut node = poodle_render::grid(&spec, &ctx, vec![Node::text("one"), Node::text("two")]);
         node.id = Some("mounted-grid-region".to_owned());
         node.style.descriptor.layout.width = LayoutSizing::Fixed(320.0);
@@ -58316,18 +58501,22 @@ fn first_mounted_parity_stack() {
         poodle_gpui_node_backend::begin_probe_capture();
         let theme_provider = theme();
         let ctx = RenderContext::new(&theme_provider);
-        let spec = StackSpec::new()
-            .with_direction(StackDirection::Row)
-            .with_gap(PaddingScale::Sm)
-            .with_align(Alignment::Center)
-            .with_justify(LayoutJustify::Start)
-            .with_wrap(true)
-            .with_padding(PaddingScale::Md)
-            .with_box(Some("220px".into()), Some("80px".into()))
-            .with_min_box(Some("200px".into()), Some("60px".into()))
-            .with_overflow(Overflow::Hidden)
-            .with_role("region")
-            .with_aria_label("Toolbar");
+        let spec = StackSpec {
+            padding: PaddingScale::Md,
+            width: Some("220px".into()),
+            height: Some("80px".into()),
+            min_width: Some("200px".into()),
+            min_height: Some("60px".into()),
+            overflow: Some(Overflow::Hidden),
+            role: Some("region".into()),
+            aria_label: Some("Toolbar".into()),
+            ..StackSpec::new()
+                .with_direction(StackDirection::Row)
+                .with_gap(PaddingScale::Sm)
+                .with_align(Alignment::Center)
+                .with_justify(LayoutJustify::Start)
+                .with_wrap(true)
+        };
 
         let mut first_child = Node::container();
         first_child.id = Some("mounted-stack-first".to_owned());
@@ -58419,7 +58608,13 @@ fn first_mounted_parity_spacer() {
         before.id = Some("mounted-spacer-before".to_owned());
         before.style.descriptor.layout.width = LayoutSizing::Fixed(40.0);
         before.style.descriptor.layout.height = LayoutSizing::Fixed(20.0);
-        let mut spacer = poodle_render::spacer(&SpacerSpec::new().with_min_size(12.0), &ctx);
+        let mut spacer = poodle_render::spacer(
+            &SpacerSpec {
+                min_size: Some(12.0),
+                ..SpacerSpec::new()
+            },
+            &ctx,
+        );
         spacer.id = Some("mounted-spacer".to_owned());
         let mut after = Node::container();
         after.id = Some("mounted-spacer-after".to_owned());
@@ -59760,7 +59955,10 @@ fn first_mounted_parity_scroll_shell() {
         LayoutOverflow::Hidden
     );
     let focusable = poodle_render::scroll_shell(
-        &ScrollShellSpec::new().with_focusable(true),
+        &ScrollShellSpec {
+            is_focusable: true,
+            ..ScrollShellSpec::new()
+        },
         &ctx,
         vec![],
         None,
@@ -59786,10 +59984,12 @@ fn first_mounted_parity_scroll_shell() {
     );
     assert_eq!(ring.offset, rem_to_px(0.125));
     let named = poodle_render::scroll_shell(
-        &ScrollShellSpec::new()
-            .with_focusable(true)
-            .with_role(SurfaceRole::Group)
-            .with_label("Activity log"),
+        &ScrollShellSpec {
+            is_focusable: true,
+            role: Some(SurfaceRole::Group),
+            ..ScrollShellSpec::new()
+        }
+        .with_label("Activity log"),
         &ctx,
         vec![],
         None,
@@ -59835,9 +60035,11 @@ fn first_mounted_parity_scroll_shell() {
         let reports = Arc::new(Mutex::new(Vec::<(f32, f32)>::new()));
         let sink = Arc::clone(&reports);
         let mut shell = poodle_render::scroll_shell(
-            &ScrollShellSpec::new()
-                .with_focusable(true)
-                .with_label("Rows"),
+            &ScrollShellSpec {
+                is_focusable: true,
+                ..ScrollShellSpec::new()
+            }
+            .with_label("Rows"),
             &ctx,
             scroll_rows(12),
             Some(Arc::new(move |event: &NodeScrollEvent| {
@@ -59963,7 +60165,10 @@ fn first_mounted_parity_scroll_shell() {
         action.id = Some("scroll-action".into());
         rows.push(action);
         let mut shell = poodle_render::scroll_shell(
-            &ScrollShellSpec::new().with_focusable(true),
+            &ScrollShellSpec {
+                is_focusable: true,
+                ..ScrollShellSpec::new()
+            },
             &ctx,
             rows,
             None,
@@ -60001,7 +60206,10 @@ fn first_mounted_parity_scroll_shell() {
         let build = || {
             let sink = Arc::clone(&reports);
             let mut shell = poodle_render::scroll_shell(
-                &ScrollShellSpec::new().with_focusable(true),
+                &ScrollShellSpec {
+                    is_focusable: true,
+                    ..ScrollShellSpec::new()
+                },
                 &ctx,
                 scroll_rows(12),
                 Some(Arc::new(move |event: &NodeScrollEvent| {
@@ -60156,9 +60364,10 @@ fn first_mounted_parity_scroll_shell() {
     run_headless(|cx| {
         // Horizontal ownership: left/right scroll, up/down do not.
         let mut shell = poodle_render::scroll_shell(
-            &ScrollShellSpec::new()
-                .with_direction(Direction::Horizontal)
-                .with_focusable(true),
+            &ScrollShellSpec {
+                is_focusable: true,
+                ..ScrollShellSpec::new().with_direction(Direction::Horizontal)
+            },
             &ctx,
             (0..8)
                 .map(|index| {
@@ -60208,7 +60417,10 @@ fn gpui_node_scroll_shell_window_teardown_clears_only_closed_window() {
 
     let build = |viewport_id: &str| {
         let mut shell = poodle_render::scroll_shell(
-            &ScrollShellSpec::new().with_focusable(true),
+            &ScrollShellSpec {
+                is_focusable: true,
+                ..ScrollShellSpec::new()
+            },
             &ctx,
             scroll_rows(12),
             Some(Arc::new(|_: &NodeScrollEvent| {})),
@@ -61400,7 +61612,10 @@ fn first_mounted_parity_icon_provider() {
         );
         icon.id = Some("icon-provider-child".to_owned());
         let passed = poodle_render::icon_provider(
-            &IconProviderSpec::new().with_icon_set_name("app"),
+            &IconProviderSpec {
+                icon_set_name: Some("app".into()),
+                ..IconProviderSpec::new()
+            },
             &ctx,
             Some(icon),
         );
@@ -61538,7 +61753,10 @@ fn first_mounted_parity_metric_tile() {
         );
 
         let named = poodle_render::metric_tile(
-            &MetricTileSpec::new("Components", "85").with_aria_label("Total components"),
+            &MetricTileSpec {
+                aria_label: Some("Total components".into()),
+                ..MetricTileSpec::new("Components", "85")
+            },
             &ctx,
         );
         assert_eq!(named.a11y.label.as_deref(), Some("Total components"));
@@ -61700,14 +61918,16 @@ fn first_mounted_parity_media_preview() {
         let text_secondary = theme_provider.resolve_color("color.text.secondary");
 
         let mut preview = poodle_render::media_preview(
-            &MediaPreviewSpec::new(MediaKind::Image, "Hero banner")
-                .with_eyebrow("Image")
-                .with_description("Main landing page banner.")
-                .with_caption("Ships with the launch.")
-                .with_badge("Live")
-                .with_thumbnail_meta("PNG")
-                .with_metadata(vec!["1920 x 1080".to_owned(), "245 KB".to_owned()])
-                .with_aspect_ratio(AspectRatio::Landscape),
+            &MediaPreviewSpec {
+                thumbnail_meta: Some("PNG".into()),
+                caption: Some("Ships with the launch.".into()),
+                ..MediaPreviewSpec::new(MediaKind::Image, "Hero banner")
+                    .with_eyebrow("Image")
+                    .with_description("Main landing page banner.")
+                    .with_badge("Live")
+            }
+            .with_metadata(vec!["1920 x 1080".to_owned(), "245 KB".to_owned()])
+            .with_aspect_ratio(AspectRatio::Landscape),
             &ctx,
         );
         preview.id = Some("media-preview-hero".to_owned());
@@ -61948,7 +62168,10 @@ fn first_mounted_parity_list_grid() {
 
         // Removing the cap restores zero-basis growth from the bare floor.
         let uncapped = poodle_render::list_grid(
-            &ListGridSpec::new().with_uncapped_columns(),
+            &ListGridSpec {
+                max_columns: None,
+                ..ListGridSpec::new()
+            },
             &ctx,
             None,
             vec![Node::text("tile")],
@@ -61959,7 +62182,10 @@ fn first_mounted_parity_list_grid() {
 
         // A numeric gap resolves to px and moves the header with the tiles.
         let gapped = poodle_render::list_grid(
-            &ListGridSpec::new().with_gap_px(16.0),
+            &ListGridSpec {
+                gap_px: Some(16.0),
+                ..ListGridSpec::new()
+            },
             &ctx,
             Some(Node::text("Toolbar")),
             vec![Node::text("tile")],
@@ -62529,9 +62755,10 @@ fn tooltip_hover_focus_escape_and_bubble_reach_mounted_gpui() {
         let mut node = poodle_render::button(&ButtonSpec::new().with_label("Save"), &ctx, handler);
         node.id = Some(ANCHOR.to_owned());
         let tooltip_spec = match on_open_change {
-            Some(handler) => TooltipSpec::new()
-                .with_content("Save document")
-                .with_on_open_change(move |open| handler(open)),
+            Some(handler) => TooltipSpec {
+                on_open_change: Some(Arc::new(move |open| handler(open))),
+                ..TooltipSpec::new().with_content("Save document")
+            },
             None => TooltipSpec::new().with_content("Save document"),
         };
         poodle_render::tooltip::project_node_tooltip(&mut node, &tooltip_spec, &ctx);

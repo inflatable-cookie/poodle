@@ -27,11 +27,6 @@ impl MessageCenterItemProgress {
             indeterminate: true,
         }
     }
-
-    pub fn with_max(mut self, max: f64) -> Self {
-        self.max = max;
-        self
-    }
 }
 
 /// One durable message or live activity row displayed by [`MessageCenterSpec`].
@@ -99,28 +94,8 @@ impl MessageCenterItem {
         self
     }
 
-    pub fn with_icon(mut self, icon: impl Into<String>) -> Self {
-        self.icon = Some(icon.into());
-        self
-    }
-
     pub fn with_progress(mut self, progress: MessageCenterItemProgress) -> Self {
         self.progress = Some(progress);
-        self
-    }
-
-    pub fn with_selectable(mut self, selectable: bool) -> Self {
-        self.selectable = selectable;
-        self
-    }
-
-    pub fn with_removable(mut self, removable: bool) -> Self {
-        self.removable = removable;
-        self
-    }
-
-    pub fn with_read_control(mut self, read_control: bool) -> Self {
-        self.read_control = read_control;
         self
     }
 
@@ -196,21 +171,6 @@ impl MessageCenterSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = Some(label.into());
-        self
-    }
-
-    pub fn with_trigger_label(mut self, label: impl Into<String>) -> Self {
-        self.trigger_label = Some(label.into());
-        self
-    }
-
-    pub fn with_trigger_icon(mut self, icon: impl Into<String>) -> Self {
-        self.trigger_icon = icon.into();
-        self
-    }
-
     pub fn with_placement(mut self, placement: OverlayPlacement) -> Self {
         self.placement = placement;
         self
@@ -218,11 +178,6 @@ impl MessageCenterSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

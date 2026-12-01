@@ -131,11 +131,6 @@ impl PillSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn new() -> Self {
         Self::default()
     }
@@ -187,16 +182,6 @@ impl PillSpec {
 
     pub fn with_dismiss_label(mut self, dismiss_label: impl Into<String>) -> Self {
         self.dismiss_label = dismiss_label.into();
-        self
-    }
-
-    pub fn with_selected(mut self, is_selected: bool) -> Self {
-        self.is_selected = is_selected;
-        self
-    }
-
-    pub fn with_disabled(mut self, is_disabled: bool) -> Self {
-        self.is_disabled = is_disabled;
         self
     }
 

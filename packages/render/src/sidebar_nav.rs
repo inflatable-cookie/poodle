@@ -561,7 +561,10 @@ mod tests {
     fn end_label_renders_muted_metadata_and_the_description_link() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec = spec_with(vec![Item::new("videos", "Videos").with_end_label("198")]);
+        let spec = spec_with(vec![Item {
+            end_label: Some("198".into()),
+            ..Item::new("videos", "Videos")
+        }]);
         let node = sidebar_nav(&spec, &ctx, None);
 
         let item = find(&node, "sidebar-nav-videos").expect("item");
@@ -606,8 +609,14 @@ mod tests {
         // `foo-end-label` is exactly the suffix the end-label id used to be
         // spelled with; both items carry end labels so every id exists.
         let spec = spec_with(vec![
-            Item::new("foo", "Foo").with_end_label("198"),
-            Item::new("foo-end-label", "Foo end label").with_end_label("7"),
+            Item {
+                end_label: Some("198".into()),
+                ..Item::new("foo", "Foo")
+            },
+            Item {
+                end_label: Some("7".into()),
+                ..Item::new("foo-end-label", "Foo end label")
+            },
         ]);
         let node = sidebar_nav(&spec, &ctx, None);
 
@@ -677,8 +686,14 @@ mod tests {
                 format!("sidebar-nav-a{encoded}b~end-label")
             );
         }
-        let vt = Item::new("vt\u{0B}item", "Vertical tab").with_end_label("1");
-        let ff = Item::new("ff\u{0C}item", "Form feed").with_end_label("2");
+        let vt = Item {
+            end_label: Some("1".into()),
+            ..Item::new("vt\u{0B}item", "Vertical tab")
+        };
+        let ff = Item {
+            end_label: Some("2".into()),
+            ..Item::new("ff\u{0C}item", "Form feed")
+        };
         let node = sidebar_nav(&spec_with(vec![vt, ff]), &ctx, None);
         let vt_item =
             find(&node, "sidebar-nav-vt%0Bitem").expect("vt item id escapes the control byte");
@@ -696,12 +711,16 @@ mod tests {
         let requests: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&requests);
         let spec = spec_with(vec![
-            Item::new("q4", "Q4 close")
-                .with_context_menu_items(vec![MenuEntry::new("delete", "Delete")]),
+            Item {
+                context_menu_items: vec![MenuEntry::new("delete", "Delete")],
+                ..Item::new("q4", "Q4 close")
+            },
             Item::new("all", "All records"),
-            Item::new("archive", "Archive")
-                .with_context_menu_items(vec![MenuEntry::new("delete", "Delete")])
-                .with_disabled(true),
+            Item {
+                context_menu_items: vec![MenuEntry::new("delete", "Delete")],
+                is_disabled: true,
+                ..Item::new("archive", "Archive")
+            },
         ]);
         let node = sidebar_nav_with_handlers(
             &spec,
@@ -741,8 +760,10 @@ mod tests {
         let ctx = RenderContext::new(&theme);
         let requests: Arc<Mutex<Vec<(&'static str, bool)>>> = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&requests);
-        let spec = spec_with(vec![Item::new("q4", "Q4 close")
-            .with_context_menu_items(vec![MenuEntry::new("delete", "Delete")])]);
+        let spec = spec_with(vec![Item {
+            context_menu_items: vec![MenuEntry::new("delete", "Delete")],
+            ..Item::new("q4", "Q4 close")
+        }]);
         let node = sidebar_nav_with_handlers(
             &spec,
             &ctx,

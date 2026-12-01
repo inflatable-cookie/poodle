@@ -166,14 +166,6 @@ impl LicenceActivationSpec {
         }
     }
 
-    /// The trimmed committed label, or `None` — the value the host emits.
-    /// The `unnamed machine` empty-state copy is never emitted.
-    pub fn committed_label(&self) -> Option<String> {
-        self.machine_label
-            .as_deref()
-            .and_then(poodle_headless::licence::licence_machine_label)
-    }
-
     /// Whether a route switch control should render (account mode only).
     pub fn shows_route_switch(&self) -> bool {
         self.mode == LicenceActivationMode::Account
@@ -265,16 +257,6 @@ impl LicenceActivationSpec {
         self
     }
 
-    pub fn with_file(
-        mut self,
-        name: impl Into<String>,
-        contents_base64: impl Into<String>,
-    ) -> Self {
-        self.file_name = Some(name.into());
-        self.file_contents_base64 = Some(contents_base64.into());
-        self
-    }
-
     pub fn with_file_name(mut self, name: impl Into<String>) -> Self {
         self.file_name = Some(name.into());
         self
@@ -310,11 +292,6 @@ impl LicenceActivationSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
@@ -327,9 +304,11 @@ mod tests {
 
     #[test]
     fn debug_redacts_key_and_file_contents() {
-        let spec = LicenceActivationSpec::new()
-            .with_key_draft("secret-key")
-            .with_file("licence.txt", "secret-file");
+        let spec = LicenceActivationSpec {
+            file_name: Some("licence.txt".into()),
+            file_contents_base64: Some("secret-file".into()),
+            ..LicenceActivationSpec::new().with_key_draft("secret-key")
+        };
         let debug = format!("{spec:?}");
         assert!(debug.contains("[REDACTED]"));
         assert!(debug.contains("licence.txt"));

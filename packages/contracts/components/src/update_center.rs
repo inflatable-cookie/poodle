@@ -88,11 +88,6 @@ impl UpdateCenterSpec {
         }
     }
 
-    pub fn with_presence(mut self, presence: UpdatePresence) -> Self {
-        self.presence = presence;
-        self
-    }
-
     pub fn with_status(mut self, status: UpdateControllerStatus) -> Self {
         self.status = status;
         self
@@ -108,68 +103,8 @@ impl UpdateCenterSpec {
         self
     }
 
-    pub fn with_channel(mut self, channel: Channel) -> Self {
-        self.channel = Some(channel);
-        self
-    }
-
-    pub fn with_installed_version(mut self, version: impl Into<String>) -> Self {
-        self.installed_version = Some(version.into());
-        self
-    }
-
-    pub fn with_deferral(mut self, deferral: UpdateDeferral) -> Self {
-        self.deferral = Some(deferral);
-        self
-    }
-
-    pub fn with_last_rejection(mut self, code: UpdateRejectionCode) -> Self {
-        self.last_rejection = Some(code);
-        self
-    }
-
-    pub fn with_last_rejection_detail(mut self, detail: impl Into<String>) -> Self {
-        self.last_rejection_detail = Some(detail.into());
-        self
-    }
-
-    pub fn with_ahead_of_channel(mut self, ahead: UpdateAheadOfChannel) -> Self {
-        self.ahead_of_channel = Some(ahead);
-        self
-    }
-
-    pub fn with_pending(mut self, pending: bool) -> Self {
-        self.pending = pending;
-        self
-    }
-
     pub fn with_open(mut self, open: bool) -> Self {
         self.open = Some(open);
-        self
-    }
-
-    pub fn with_default_open(mut self, default_open: bool) -> Self {
-        self.default_open = default_open;
-        self
-    }
-
-    pub fn with_placement(mut self, placement: OverlayPlacement) -> Self {
-        self.placement = placement;
-        self
-    }
-
-    pub fn with_title(mut self, title: impl Into<String>) -> Self {
-        self.title = title.into();
-        self
-    }
-
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = Some(label.into());
-        self
-    }
-
-    pub fn with_trigger_label(mut self, label: impl Into<String>) -> Self {
-        self.trigger_label = Some(label.into());
         self
     }
 
@@ -178,48 +113,8 @@ impl UpdateCenterSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
-        self
-    }
-
-    pub fn with_install_label(mut self, label: impl Into<String>) -> Self {
-        self.install_label = label.into();
-        self
-    }
-
-    pub fn with_defer_label(mut self, label: impl Into<String>) -> Self {
-        self.defer_label = label.into();
-        self
-    }
-
-    pub fn with_check_label(mut self, label: impl Into<String>) -> Self {
-        self.check_label = label.into();
-        self
-    }
-
-    pub fn with_retry_label(mut self, label: impl Into<String>) -> Self {
-        self.retry_label = label.into();
-        self
-    }
-
-    pub fn with_download_again_label(mut self, label: impl Into<String>) -> Self {
-        self.download_again_label = label.into();
-        self
-    }
-
-    pub fn with_confirm_install(mut self, confirm_install: bool) -> Self {
-        self.confirm_install = confirm_install;
-        self
-    }
-
-    pub fn with_confirm_open(mut self, confirm_open: bool) -> Self {
-        self.confirm_open = confirm_open;
         self
     }
 
@@ -269,7 +164,10 @@ mod tests {
 
     #[test]
     fn hidden_presence_is_the_default_and_open_seeds_from_default_open() {
-        let spec = UpdateCenterSpec::new(UpdatePresence::Quiet).with_default_open(true);
+        let spec = UpdateCenterSpec {
+            default_open: true,
+            ..UpdateCenterSpec::new(UpdatePresence::Quiet)
+        };
         assert_eq!(spec.presence, UpdatePresence::Quiet);
         assert!(spec.current_open());
         assert_eq!(spec.effective_trigger_label(), "Updates");

@@ -38,18 +38,8 @@ impl ScrollShellSpec {
         self
     }
 
-    pub fn with_role(mut self, role: SurfaceRole) -> Self {
-        self.role = Some(role);
-        self
-    }
-
     pub fn with_label(mut self, label: impl Into<String>) -> Self {
         self.label = Some(label.into());
-        self
-    }
-
-    pub fn with_focusable(mut self, is_focusable: bool) -> Self {
-        self.is_focusable = is_focusable;
         self
     }
 

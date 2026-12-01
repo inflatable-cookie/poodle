@@ -105,13 +105,6 @@ impl ModelAxisValue {
             ModelAxisValue::Flag(_) => None,
         }
     }
-
-    pub fn as_flag(&self) -> Option<bool> {
-        match self {
-            ModelAxisValue::Flag(value) => Some(*value),
-            ModelAxisValue::Text(_) => None,
-        }
-    }
 }
 
 /// An image source for a model row — a provider logo, typically. `alt` defaults
@@ -134,10 +127,6 @@ impl ModelImage {
     pub fn with_alt(mut self, alt: impl Into<String>) -> Self {
         self.alt = Some(alt.into());
         self
-    }
-
-    pub fn alt_text(&self) -> &str {
-        self.alt.as_deref().unwrap_or("")
     }
 }
 
@@ -245,16 +234,6 @@ impl ModelAxisOption {
             is_disabled: false,
         }
     }
-
-    pub fn with_description(mut self, description: impl Into<String>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
-    pub fn with_disabled(mut self, disabled: bool) -> Self {
-        self.is_disabled = disabled;
-        self
-    }
 }
 
 /// A model's reference to a declared axis, overriding any part of it for that
@@ -289,11 +268,6 @@ impl ModelAxisBinding {
         self
     }
 
-    pub fn with_description(mut self, description: impl Into<String>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
     pub fn with_options(mut self, options: Vec<ModelAxisOption>) -> Self {
         self.options = options;
         self
@@ -306,26 +280,6 @@ impl ModelAxisBinding {
 
     pub fn with_default_value(mut self, value: ModelAxisValue) -> Self {
         self.default_value = Some(value);
-        self
-    }
-
-    pub fn with_labels(
-        mut self,
-        on_label: impl Into<String>,
-        off_label: impl Into<String>,
-    ) -> Self {
-        self.on_label = Some(on_label.into());
-        self.off_label = Some(off_label.into());
-        self
-    }
-
-    pub fn with_show_in_summary(mut self, show: bool) -> Self {
-        self.show_in_summary = Some(show);
-        self
-    }
-
-    pub fn with_disabled(mut self, disabled: bool) -> Self {
-        self.is_disabled = Some(disabled);
         self
     }
 }
@@ -424,11 +378,6 @@ impl ModelCapabilityAxis {
         self
     }
 
-    pub fn with_control(mut self, control: ModelAxisControl) -> Self {
-        self.control = control;
-        self
-    }
-
     /// Merge a binding over this definition. Only the fields the binding sets
     /// are overridden.
     pub fn with_binding(&self, binding: &ModelAxisBinding) -> Self {
@@ -494,16 +443,6 @@ impl ModelCapabilityAxis {
     ) -> Self {
         self.on_label = Some(on_label.into());
         self.off_label = Some(off_label.into());
-        self
-    }
-
-    pub fn with_show_in_summary(mut self, show: bool) -> Self {
-        self.show_in_summary = show;
-        self
-    }
-
-    pub fn with_disabled(mut self, disabled: bool) -> Self {
-        self.is_disabled = disabled;
         self
     }
 
@@ -658,11 +597,6 @@ impl ModelPickerSpec {
         self
     }
 
-    pub fn with_placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.placeholder = placeholder.into();
-        self
-    }
-
     pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
         self.aria_label = aria_label.into();
         self
@@ -714,11 +648,6 @@ impl ModelPickerSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
@@ -726,11 +655,6 @@ impl ModelPickerSpec {
 
     pub fn with_open(mut self, is_open: bool) -> Self {
         self.is_open = is_open;
-        self
-    }
-
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
         self
     }
 
@@ -794,17 +718,6 @@ impl ModelPickerSpec {
         }
     }
 
-    /// Contract §4: drop scoped-out axes, fill applicable ones with defaults.
-    pub fn resolved_selection(&self) -> ModelSelection {
-        let mut resolved = ModelSelection::new(self.value.model.clone());
-        for axis in self.applicable_axes() {
-            resolved
-                .axes
-                .push((axis.key.clone(), self.axis_value(&axis)));
-        }
-        resolved
-    }
-
     /// Trigger summary: applicable axis fragments joined with " · ".
     pub fn summary_text(&self) -> String {
         if !self.show_axis_summary || !self.has_selection() {
@@ -829,20 +742,6 @@ impl ModelPickerSpec {
             format!("{}: {}", self.aria_label, self.trigger_label())
         } else {
             format!("{}: {}, {}", self.aria_label, self.trigger_label(), summary)
-        }
-    }
-
-    /// Group heading to emit before this option, if it opens a new group.
-    pub fn group_heading_for(&self, index: usize) -> Option<&str> {
-        let group = self.models.get(index)?.group.as_deref()?;
-        let previous = index
-            .checked_sub(1)
-            .and_then(|prev| self.models.get(prev))
-            .and_then(|model| model.group.as_deref());
-        if previous == Some(group) {
-            None
-        } else {
-            Some(group)
         }
     }
 
@@ -888,16 +787,8 @@ impl ModelPickerSpec {
         semantic::COLOR_ACCENT_BASE
     }
 
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
-    }
-
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
     }
 }
 
@@ -953,14 +844,8 @@ mod tests {
             .collect();
         assert_eq!(keys, vec!["effort".to_string()]);
 
-        // A held value for a scoped-out axis never survives resolution.
-        spec.value = ModelSelection::new("small").with_axis("speed", ModelAxisValue::Flag(true));
-        let resolved = spec.resolved_selection();
-        assert!(resolved.axis("speed").is_none());
-        assert_eq!(
-            resolved.axis("effort"),
-            Some(&ModelAxisValue::Text("low".into()))
-        );
+        let effort = &spec.applicable_axes()[0];
+        assert_eq!(spec.axis_value(effort), ModelAxisValue::Text("low".into()));
     }
 
     #[test]
@@ -1008,10 +893,6 @@ mod tests {
             ModelSelection::new("openai").with_axis("effort", ModelAxisValue::Text("max".into())),
         );
         assert_eq!(openai.applicable_axes()[0].options.len(), 2);
-        assert_eq!(
-            openai.resolved_selection().axis("effort"),
-            Some(&ModelAxisValue::Text("minimal".into()))
-        );
         assert_eq!(openai.summary_text(), "Minimal");
     }
 
@@ -1062,14 +943,19 @@ mod tests {
 
         // The explicit hint wins in both directions.
         assert_eq!(
-            seven
-                .clone()
-                .with_control(ModelAxisControl::Segmented)
-                .control_kind(),
+            ModelCapabilityAxis {
+                control: ModelAxisControl::Segmented,
+                ..seven.clone()
+            }
+            .control_kind(),
             ModelAxisControlKind::Segmented
         );
         assert_eq!(
-            three.with_control(ModelAxisControl::List).control_kind(),
+            ModelCapabilityAxis {
+                control: ModelAxisControl::List,
+                ..three
+            }
+            .control_kind(),
             ModelAxisControlKind::List
         );
         // Toggles are never lists.
@@ -1085,7 +971,10 @@ mod tests {
             "effort",
             "Effort",
             vec![
-                ModelAxisOption::new("low", "Low").with_disabled(true),
+                ModelAxisOption {
+                    is_disabled: true,
+                    ..ModelAxisOption::new("low", "Low")
+                },
                 ModelAxisOption::new("high", "High"),
             ],
         );
@@ -1178,20 +1067,12 @@ mod tests {
         );
 
         let image = ModelImage::new("/logos/m.svg");
-        assert_eq!(image.alt_text(), "");
+        assert_eq!(image.alt.as_deref(), None);
         let both = icon_only.with_image(image.with_alt("M logo"));
         let Some(ModelOptionVisual::Image(image)) = both.leading_visual() else {
             panic!("expected the model image to take precedence over its icon");
         };
         assert_eq!(image.src, "/logos/m.svg");
-        assert_eq!(image.alt_text(), "M logo");
-    }
-
-    #[test]
-    fn group_headings_emit_once_per_run() {
-        let spec = sample();
-        assert_eq!(spec.group_heading_for(0), Some("Frontier"));
-        assert_eq!(spec.group_heading_for(1), None);
-        assert_eq!(spec.group_heading_for(2), Some("Archive"));
+        assert_eq!(image.alt.as_deref(), Some("M logo"));
     }
 }

@@ -493,16 +493,14 @@ mod tests {
         );
     }
 
-    /// The opt-in machine name renders only when supplied; a blank commit
-    /// emits `unnamed machine` copy but never the copy as the label.
+    /// The opt-in machine name renders only when supplied and shows fallback copy when blank.
     #[test]
-    fn machine_naming_is_opt_in_and_blank_emits_null() {
+    fn machine_naming_is_opt_in_and_blank_shows_fallback() {
         let spec = LicenceActivationSpec::new().with_mode(LicenceActivationMode::Key);
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = licence_activation(&spec, &ctx, LicenceActivationHandlers::default());
         assert!(!node.has_text("Machine name"));
-        assert_eq!(spec.committed_label(), None);
 
         let spec = LicenceActivationSpec::new()
             .with_mode(LicenceActivationMode::Key)
@@ -510,7 +508,6 @@ mod tests {
         let node = licence_activation(&spec, &ctx, LicenceActivationHandlers::default());
         assert!(node.has_text("Machine name"));
         assert!(node.has_text("unnamed machine"));
-        assert_eq!(spec.committed_label(), None);
     }
 
     /// The segmented key entry composes CodeInput with the licence specifics:
@@ -663,10 +660,13 @@ mod tests {
 
         let offline_submits = Arc::new(std::sync::Mutex::new(0usize));
         let sink = Arc::clone(&offline_submits);
-        let offline = LicenceActivationSpec::new()
-            .with_mode(LicenceActivationMode::Account)
-            .with_route(LicenceActivationRoute::LicenceFile)
-            .with_file("machine.lic", "c3R1ZmY=");
+        let offline = LicenceActivationSpec {
+            file_name: Some("machine.lic".into()),
+            file_contents_base64: Some("c3R1ZmY=".into()),
+            ..LicenceActivationSpec::new()
+                .with_mode(LicenceActivationMode::Account)
+                .with_route(LicenceActivationRoute::LicenceFile)
+        };
         let node = licence_activation(
             &offline,
             &ctx,

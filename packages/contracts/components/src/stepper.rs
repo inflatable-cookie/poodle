@@ -45,11 +45,6 @@ impl StepperStep {
         self.is_disabled = is_disabled;
         self
     }
-
-    pub fn with_description(mut self, description: impl Into<String>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -117,11 +112,6 @@ impl StepperSpec {
         self
     }
 
-    pub fn with_default_value(mut self, default_value: impl Into<String>) -> Self {
-        self.default_value = Some(default_value.into());
-        self
-    }
-
     pub fn with_disabled(mut self, is_disabled: bool) -> Self {
         self.is_disabled = is_disabled;
         self
@@ -132,11 +122,6 @@ impl StepperSpec {
         self
     }
 
-    pub fn with_rerun_label(mut self, rerun_label: impl Into<String>) -> Self {
-        self.rerun_label = rerun_label.into();
-        self
-    }
-
     pub fn with_show_rerun(mut self, show_rerun: bool) -> Self {
         self.show_rerun = show_rerun;
         self
@@ -144,11 +129,6 @@ impl StepperSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -169,11 +149,6 @@ impl StepperSpec {
 
     pub fn with_collapsed(mut self, is_collapsed: bool) -> Self {
         self.is_collapsed = Some(is_collapsed);
-        self
-    }
-
-    pub fn with_default_collapsed(mut self, default_collapsed: bool) -> Self {
-        self.default_collapsed = default_collapsed;
         self
     }
 

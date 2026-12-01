@@ -23,21 +23,6 @@ impl SplitMenuItem {
             is_disabled: false,
         }
     }
-
-    pub fn separator() -> Self {
-        Self::Separator
-    }
-
-    pub fn with_disabled(mut self, is_disabled: bool) -> Self {
-        if let Self::Action {
-            is_disabled: ref mut d,
-            ..
-        } = self
-        {
-            *d = is_disabled;
-        }
-        self
-    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -119,26 +104,6 @@ impl SplitButtonSpec {
         self
     }
 
-    pub fn with_open(mut self, is_open: bool) -> Self {
-        self.is_open = is_open;
-        self
-    }
-
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
-    pub fn with_menu_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.menu_aria_label = label.into();
-        self
-    }
-
     pub fn is_unavailable(&self) -> bool {
         self.is_disabled || self.is_loading
     }
@@ -167,8 +132,8 @@ impl SplitButtonSpec {
         semantic::ELEVATION_OVERLAY
     }
 
-    pub fn control_height_token(&self, size: ControlSize) -> &'static str {
-        size.control_height_token()
+    pub fn control_height_token(&self) -> &'static str {
+        semantic::SIZE_CONTROL_HEIGHT
     }
 
     pub fn radius_token(&self) -> &'static str {
@@ -177,11 +142,6 @@ impl SplitButtonSpec {
 
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
     }
 
     pub fn with_density(mut self, density: ControlDensity) -> Self {

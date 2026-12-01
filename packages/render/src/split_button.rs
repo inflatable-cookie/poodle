@@ -137,9 +137,7 @@ pub fn split_button(
     // layering. At base tokens (without axes) md/default
     // reproduces the old fixed values; under a preview axis the control now
     // follows the axis like Svelte does.
-    let height = ctx
-        .theme()
-        .resolve_space(spec.control_height_token(ctx.base_size(spec.size)))
+    let height = ctx.theme().resolve_space(spec.control_height_token())
         + rem_to_px(size_height_offset_rem(effective_size));
     let font_size = rem_to_px(size_font_rem(effective_size));
     let pad_x = ctx.theme().resolve_space("space.control.x")
@@ -598,8 +596,12 @@ mod tests {
     fn spec() -> SplitButtonSpec {
         SplitButtonSpec::new().with_label("Save").with_items(vec![
             SplitMenuItem::action("save-as", "Save As…"),
-            SplitMenuItem::separator(),
-            SplitMenuItem::action("export", "Export").with_disabled(true),
+            SplitMenuItem::Separator,
+            SplitMenuItem::Action {
+                value: "export".into(),
+                label: "Export".into(),
+                is_disabled: true,
+            },
         ])
     }
 
@@ -871,7 +873,10 @@ mod tests {
             })),
             on_dismiss: None,
         };
-        let spec = spec().with_open(true);
+        let spec = SplitButtonSpec {
+            is_open: true,
+            ..spec()
+        };
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = split_button(&spec, &ctx, handlers);
@@ -976,7 +981,10 @@ mod tests {
         let border_default = theme.resolve_color("color.border.default");
         let disabled_opacity = theme.resolve_opacity("state.opacity.disabled");
 
-        let spec = spec().with_open(true);
+        let spec = SplitButtonSpec {
+            is_open: true,
+            ..spec()
+        };
         let node = split_button(&spec, &ctx, SplitButtonHandlers::default());
         let menu = node
             .find(&|n| n.a11y.role == Some(NodeRole::Menu))
@@ -1045,7 +1053,10 @@ mod tests {
         let ctx = RenderContext::new(&theme);
         // Web default `true` + open: the menu surface carries no marker.
         let node = split_button(
-            &spec().with_open(true),
+            &SplitButtonSpec {
+                is_open: true,
+                ..spec()
+            },
             &ctx,
             SplitButtonHandlers::default(),
         );
@@ -1056,9 +1067,11 @@ mod tests {
 
         // Refusal: the open menu surface carries the inert activation marker
         // a host keys outside-dismissal on.
-        let refusing = spec()
-            .with_open(true)
-            .with_dismiss_on_outside_interact(false);
+        let refusing = SplitButtonSpec {
+            is_open: true,
+            dismiss_on_outside_interact: false,
+            ..spec()
+        };
         let node = split_button(&refusing, &ctx, SplitButtonHandlers::default());
         let menu_node = node
             .find(&|n| n.a11y.role == Some(NodeRole::Menu))

@@ -197,13 +197,6 @@ pub enum BrowseState {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum MinColumnWidth {
-    Sm,
-    Md,
-    Lg,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PickerVariant {
     Inline,
     Popover,

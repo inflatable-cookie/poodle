@@ -695,7 +695,13 @@ mod tests {
             Arc::clone(&sizes),
             false,
         );
-        let node = render(&numbered_spec().with_loading(true), &handlers);
+        let node = render(
+            &PaginationSpec {
+                is_loading: true,
+                ..numbered_spec()
+            },
+            &handlers,
+        );
 
         let trigger = limit_trigger(&node);
         assert!(
@@ -736,7 +742,13 @@ mod tests {
             Arc::clone(&sizes),
             true,
         );
-        let node = render(&numbered_spec().with_loading(true), &handlers);
+        let node = render(
+            &PaginationSpec {
+                is_loading: true,
+                ..numbered_spec()
+            },
+            &handlers,
+        );
 
         let trigger = limit_trigger(&node);
         assert!(trigger.interaction.disabled);
@@ -836,12 +848,14 @@ mod tests {
         let handlers = wired_handlers(pages.clone(), opens, sizes, false);
 
         let simple = render(
-            &PaginationSpec::new()
-                .with_current_page(3)
-                .with_total_pages(10)
-                .with_page_size(25)
-                .with_total_items(248)
-                .with_variant(PaginationVariant::Simple),
+            &PaginationSpec {
+                total_items: Some(248),
+                ..PaginationSpec::new()
+                    .with_current_page(3)
+                    .with_total_pages(10)
+                    .with_page_size(25)
+            }
+            .with_variant(PaginationVariant::Simple),
             &handlers,
         );
         assert!(simple.has_text("51–75 of 248"));
@@ -894,10 +908,12 @@ mod tests {
         let sizes = Arc::new(Mutex::new(Vec::new()));
         let handlers = wired_handlers(pages.clone(), opens, sizes, false);
         let node = render(
-            &PaginationSpec::new()
-                .with_current_page(10)
-                .with_page_size(10)
-                .with_total_items(25),
+            &PaginationSpec {
+                total_items: Some(25),
+                ..PaginationSpec::new()
+                    .with_current_page(10)
+                    .with_page_size(10)
+            },
             &handlers,
         );
 

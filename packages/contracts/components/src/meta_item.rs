@@ -39,18 +39,8 @@ impl MetaItemSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = Some(label.into());
-        self
-    }
-
     pub fn with_typography(mut self, typography: InlineTypographyMode) -> Self {
         self.typography = typography;
-        self
-    }
-
-    pub fn with_separator(mut self, separator: bool) -> Self {
-        self.separator = separator;
         self
     }
 
@@ -77,10 +67,6 @@ impl MetaItemSpec {
         }
     }
 
-    pub fn inherits_typography(&self) -> bool {
-        self.typography == InlineTypographyMode::Inherit
-    }
-
     // ── Token targets (contract §7) ──────────────────────────────
 
     /// Label color — `var(--poodle-color-text-secondary)`.
@@ -93,31 +79,10 @@ impl MetaItemSpec {
         semantic::COLOR_TEXT_PRIMARY
     }
 
-    /// Label font-family — `var(--poodle-typography-label-family)`.
-    pub fn label_family_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_LABEL_FAMILY
-    }
-
-    /// Value font-family — `var(--poodle-typography-body-family)`.
-    pub fn value_family_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_FAMILY
-    }
-
     /// Label font-weight — `var(--poodle-typography-label-weight)` (= 500).
     /// The numeric weight has no string-resolver channel, so callers read the
     /// typed constant directly (as Code reads the code adjustment ratio).
     pub fn label_font_weight(&self) -> u16 {
         poodle_tokens::typed::semantic::TYPOGRAPHY_LABEL_WEIGHT as u16
-    }
-
-    /// Label line-height — `1` (contract §7 `.meta-item__label`).
-    pub fn label_line_height(&self) -> f32 {
-        1.0
-    }
-
-    /// Value line-height — `1.4` (contract §7 `.meta-item__value`).
-    /// Under `typography="inherit"` the value inherits parent line-height.
-    pub fn value_line_height(&self) -> f32 {
-        1.4
     }
 }

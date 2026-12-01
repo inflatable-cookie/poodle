@@ -58,29 +58,6 @@ impl Default for StackSpec {
 }
 
 impl StackSpec {
-    /// The element's own box. Distinct from `gap` / `padding`, which describe
-    /// how it arranges its children.
-    pub fn with_box(mut self, width: Option<Dimension>, height: Option<Dimension>) -> Self {
-        self.width = width;
-        self.height = height;
-        self
-    }
-
-    pub fn with_min_box(
-        mut self,
-        min_width: Option<Dimension>,
-        min_height: Option<Dimension>,
-    ) -> Self {
-        self.min_width = min_width;
-        self.min_height = min_height;
-        self
-    }
-
-    pub fn with_overflow(mut self, overflow: Overflow) -> Self {
-        self.overflow = Some(overflow);
-        self
-    }
-
     pub fn new() -> Self {
         Self::default()
     }
@@ -105,19 +82,6 @@ impl StackSpec {
         self.wrap = wrap;
         self
     }
-    pub fn with_padding(mut self, padding: PaddingScale) -> Self {
-        self.padding = padding;
-        self
-    }
-    pub fn with_role(mut self, role: impl Into<String>) -> Self {
-        self.role = Some(role.into());
-        self
-    }
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = Some(label.into());
-        self
-    }
-
     pub fn resolved_gap(&self) -> Option<&'static str> {
         self.gap.space_scale_token()
     }

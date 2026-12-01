@@ -31,8 +31,7 @@ impl Default for GridSpec {
 pub enum GridTrack {
     /// A fractional track (`1fr`, `2fr`). The weight drives `flex-grow`.
     Fr(f32),
-    /// A fixed track in rem (`200px` is normalised to rem at parse time? no —
-    /// only rem is modelled). Width is the rem value.
+    /// A fixed track with its width expressed in rem.
     Rem(f32),
 }
 
@@ -56,28 +55,8 @@ impl GridSpec {
         self
     }
 
-    pub fn with_rows(mut self, rows: impl Into<Dimension>) -> Self {
-        self.rows = Some(rows.into());
-        self
-    }
-
     pub fn with_gap(mut self, gap: PaddingScale) -> Self {
         self.gap = gap;
-        self
-    }
-
-    pub fn with_padding(mut self, padding: PaddingScale) -> Self {
-        self.padding = padding;
-        self
-    }
-
-    pub fn with_role(mut self, role: impl Into<String>) -> Self {
-        self.role = Some(role.into());
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
         self
     }
 
@@ -210,15 +189,19 @@ mod tests {
 
     #[test]
     fn padding_resolves_contract_space_scale_both_axes() {
-        let inset = GridSpec::new()
-            .with_padding(PaddingScale::Md)
-            .resolved_padding();
+        let inset = GridSpec {
+            padding: PaddingScale::Md,
+            ..GridSpec::new()
+        }
+        .resolved_padding();
         assert_eq!(inset.horizontal, Some(semantic::SPACE_PANEL_Y));
         assert_eq!(inset.vertical, Some(semantic::SPACE_PANEL_Y));
 
-        let none = GridSpec::new()
-            .with_padding(PaddingScale::None)
-            .resolved_padding();
+        let none = GridSpec {
+            padding: PaddingScale::None,
+            ..GridSpec::new()
+        }
+        .resolved_padding();
         assert_eq!(none, Inset::none());
     }
 

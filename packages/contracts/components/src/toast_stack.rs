@@ -79,11 +79,6 @@ impl Default for ToastStackSpec {
 }
 
 impl ToastStackSpec {
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn new() -> Self {
         Self {
             toasts: Vec::new(),
@@ -100,16 +95,6 @@ impl ToastStackSpec {
         self
     }
 
-    pub fn add_toast(mut self, toast: Toast) -> Self {
-        self.toasts.push(toast);
-        self
-    }
-
-    pub fn with_position(mut self, position: ToastPosition) -> Self {
-        self.position = position;
-        self
-    }
-
     pub fn fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_ELEVATED
     }
@@ -120,10 +105,6 @@ impl ToastStackSpec {
 
     pub fn radius_token(&self) -> &'static str {
         semantic::RADIUS_SURFACE
-    }
-
-    pub fn shadow_token(&self) -> &'static str {
-        semantic::ELEVATION_OVERLAY
     }
 
     pub fn title_color_token(&self) -> &'static str {
@@ -153,20 +134,5 @@ impl ToastStackSpec {
             ToastTone::Warning => semantic::COLOR_STATUS_WARNING,
             ToastTone::Danger => semantic::COLOR_STATUS_DANGER,
         }
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
     }
 }

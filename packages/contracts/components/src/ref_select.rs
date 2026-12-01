@@ -22,14 +22,6 @@ pub enum RefKind {
 }
 
 impl RefKind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            RefKind::Branch => "branch",
-            RefKind::Tag => "tag",
-            RefKind::Commit => "commit",
-        }
-    }
-
     /// Default glyph per kind (contract §2).
     pub fn icon(self) -> &'static str {
         match self {
@@ -76,18 +68,8 @@ impl RefOption {
         self
     }
 
-    pub fn with_icon(mut self, icon: impl Into<String>) -> Self {
-        self.icon = Some(icon.into());
-        self
-    }
-
     pub fn with_group(mut self, group: impl Into<String>) -> Self {
         self.group = Some(group.into());
-        self
-    }
-
-    pub fn with_disabled(mut self, disabled: bool) -> Self {
-        self.is_disabled = disabled;
         self
     }
 
@@ -197,16 +179,6 @@ impl RefSelectSpec {
         self
     }
 
-    pub fn with_current_label(mut self, label: impl Into<String>) -> Self {
-        self.current_label = label.into();
-        self
-    }
-
-    pub fn with_placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.placeholder = placeholder.into();
-        self
-    }
-
     pub fn with_searchable(mut self, searchable: bool) -> Self {
         self.is_searchable = searchable;
         self
@@ -217,28 +189,8 @@ impl RefSelectSpec {
         self
     }
 
-    pub fn with_local_query(mut self, query: impl Into<String>) -> Self {
-        self.local_query = query.into();
-        self
-    }
-
     pub fn with_loading(mut self, loading: bool) -> Self {
         self.is_loading = loading;
-        self
-    }
-
-    pub fn with_loading_label(mut self, label: impl Into<String>) -> Self {
-        self.loading_label = label.into();
-        self
-    }
-
-    pub fn with_empty_label(mut self, label: impl Into<String>) -> Self {
-        self.empty_label = label.into();
-        self
-    }
-
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = label.into();
         self
     }
 
@@ -257,28 +209,8 @@ impl RefSelectSpec {
         self
     }
 
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
-    }
-
     pub fn with_open(mut self, is_open: bool) -> Self {
         self.is_open = is_open;
-        self
-    }
-
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
         self
     }
 
@@ -330,10 +262,6 @@ impl RefSelectSpec {
             Some(option) => option.resolved_icon().to_string(),
             None => RefKind::Branch.icon().to_string(),
         }
-    }
-
-    pub fn trigger_aria_label(&self) -> String {
-        format!("{}: {}", self.aria_label, self.trigger_label())
     }
 
     pub fn is_current(&self, option: &RefOption) -> bool {
@@ -444,14 +372,25 @@ mod tests {
 
     #[test]
     fn a_local_query_filters_the_rows() {
-        let spec = sample().with_local_query("tree");
+        let spec = RefSelectSpec {
+            local_query: "tree".into(),
+            ..sample()
+        };
         let values: Vec<&str> = spec.rows().iter().map(|r| r.value.as_str()).collect();
         assert_eq!(values, ["tree-component"]);
         assert!(!spec.show_empty());
-        assert!(sample().with_local_query("zzz").show_empty());
+        assert!(RefSelectSpec {
+            local_query: "zzz".into(),
+            ..sample()
+        }
+        .show_empty());
         // Filtering narrows the list only: the trigger still names the selection.
         assert_eq!(
-            spec.with_local_query("v1").trigger_label(),
+            RefSelectSpec {
+                local_query: "v1".into(),
+                ..spec
+            }
+            .trigger_label(),
             "tree-component"
         );
     }
@@ -460,7 +399,11 @@ mod tests {
     fn a_host_supplied_query_disables_local_filtering() {
         // The host already filtered: every passed ref renders, whatever either
         // query says, and the field shows the host's.
-        let spec = sample().with_local_query("tree").with_search_value("zzz");
+        let spec = RefSelectSpec {
+            local_query: "tree".into(),
+            ..sample()
+        }
+        .with_search_value("zzz");
         assert_eq!(spec.rows().len(), 3);
         assert_eq!(spec.query(), "zzz");
     }
@@ -487,7 +430,11 @@ mod tests {
             "tag"
         );
         assert_eq!(
-            RefOption::new("v1", "v1").with_icon("star").resolved_icon(),
+            RefOption {
+                icon: Some("star".into()),
+                ..RefOption::new("v1", "v1")
+            }
+            .resolved_icon(),
             "star"
         );
         // An unselected trigger still shows a ref glyph rather than nothing.

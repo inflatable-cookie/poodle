@@ -55,14 +55,9 @@ impl ThemeOption {
             swatch,
         }
     }
-
-    pub fn with_description(mut self, description: impl Into<String>) -> Self {
-        self.description = description.into();
-        self
-    }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ThemeSelectSpec {
     pub themes: Vec<ThemeOption>,
     pub value: String,
@@ -106,28 +101,8 @@ impl ThemeSelectSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = label.into();
-        self
-    }
-
     pub fn with_disabled(mut self, disabled: bool) -> Self {
         self.is_disabled = disabled;
-        self
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
         self
     }
 
@@ -143,11 +118,6 @@ impl ThemeSelectSpec {
 
     pub fn with_open(mut self, is_open: bool) -> Self {
         self.is_open = is_open;
-        self
-    }
-
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
         self
     }
 
@@ -207,10 +177,6 @@ impl ThemeSelectSpec {
 
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
     }
 }
 

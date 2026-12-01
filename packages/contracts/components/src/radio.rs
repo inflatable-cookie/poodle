@@ -49,11 +49,6 @@ impl RadioSpec {
         Self::default()
     }
 
-    pub fn with_id(mut self, id: impl Into<String>) -> Self {
-        self.id = Some(id.into());
-        self
-    }
-
     pub fn with_name(mut self, name: impl Into<String>) -> Self {
         self.name = Some(name.into());
         self
@@ -66,11 +61,6 @@ impl RadioSpec {
 
     pub fn with_checked(mut self, checked: bool) -> Self {
         self.checked = Some(checked);
-        self
-    }
-
-    pub fn with_default_checked(mut self, default_checked: bool) -> Self {
-        self.default_checked = default_checked;
         self
     }
 
@@ -89,16 +79,6 @@ impl RadioSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
-    pub fn with_description_id(mut self, description_id: impl Into<String>) -> Self {
-        self.description_id = Some(description_id.into());
-        self
-    }
-
     pub fn with_selected_color(mut self, color: impl Into<String>) -> Self {
         self.selected_color = Some(color.into());
         self
@@ -106,11 +86,6 @@ impl RadioSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -134,11 +109,17 @@ mod tests {
 
     #[test]
     fn controlled_checked_wins_over_the_uncontrolled_seed() {
-        let spec = RadioSpec::new()
-            .with_default_checked(true)
-            .with_checked(false);
+        let spec = RadioSpec {
+            default_checked: true,
+            ..RadioSpec::new()
+        }
+        .with_checked(false);
         assert!(!spec.is_checked());
-        assert!(RadioSpec::new().with_default_checked(true).is_checked());
+        assert!(RadioSpec {
+            default_checked: true,
+            ..RadioSpec::new()
+        }
+        .is_checked());
     }
 
     #[test]

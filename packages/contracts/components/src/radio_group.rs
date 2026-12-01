@@ -53,18 +53,8 @@ impl RadioGroupSpec {
         self
     }
 
-    pub fn with_default_value(mut self, default_value: impl Into<String>) -> Self {
-        self.default_value = Some(default_value.into());
-        self
-    }
-
     pub fn with_orientation(mut self, orientation: Orientation) -> Self {
         self.orientation = orientation;
-        self
-    }
-
-    pub fn with_name(mut self, name: impl Into<String>) -> Self {
-        self.name = Some(name.into());
         self
     }
 
@@ -77,11 +67,6 @@ impl RadioGroupSpec {
         self.value.as_deref().or(self.default_value.as_deref())
     }
 
-    pub fn selected_option(&self) -> Option<&ChoiceOption> {
-        let current = self.current_value()?;
-        self.options.iter().find(|option| option.value == current)
-    }
-
     pub fn option_gap_token(&self) -> &'static str {
         match self.orientation {
             Orientation::Horizontal => semantic::SPACE_INLINE_MD,
@@ -91,11 +76,6 @@ impl RadioGroupSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

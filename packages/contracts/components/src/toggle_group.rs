@@ -87,10 +87,6 @@ impl ToggleGroupSpec {
         self.selection_mode = mode;
         self
     }
-    pub fn with_allow_deactivation(mut self, allow: bool) -> Self {
-        self.allow_deactivation = allow;
-        self
-    }
     pub fn with_disabled(mut self, is_disabled: bool) -> Self {
         self.is_disabled = is_disabled;
         self
@@ -107,52 +103,8 @@ impl ToggleGroupSpec {
             .unwrap_or(&[])
     }
 
-    pub fn is_selected(&self, value: &str) -> bool {
-        self.selected_values().iter().any(|v| v == value)
-    }
-
-    /// Compute the next selection set when `value` is toggled, mirroring the
-    /// Svelte `toggle()` logic:
-    /// - multiple mode: add when absent, remove when present (independent toggle);
-    /// - single mode: select `value`, or clear to empty when `allow_deactivation`
-    ///   is set and `value` is already the active selection.
-    pub fn next_value_on_toggle(&self, value: &str) -> Vec<String> {
-        match self.selection_mode {
-            ToggleGroupSelectionMode::Multiple => {
-                let current = self.selected_values();
-                if current.iter().any(|v| v == value) {
-                    current
-                        .iter()
-                        .filter(|v| v.as_str() != value)
-                        .cloned()
-                        .collect()
-                } else {
-                    let mut next: Vec<String> = current.to_vec();
-                    next.push(value.to_string());
-                    next
-                }
-            }
-            ToggleGroupSelectionMode::Single => {
-                let already_active = self.selected_values() == [value.to_string()];
-                if self.allow_deactivation && already_active {
-                    Vec::new()
-                } else {
-                    vec![value.to_string()]
-                }
-            }
-        }
-    }
-
-    pub fn item_gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
-    }
-
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
     }
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
@@ -160,54 +112,8 @@ impl ToggleGroupSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn opts() -> Vec<ToggleGroupOption> {
-        vec![
-            ToggleGroupOption::new("grid", "Grid"),
-            ToggleGroupOption::new("list", "List"),
-            ToggleGroupOption::new("board", "Board"),
-        ]
-    }
-
-    #[test]
-    fn single_select_replaces_or_reselects_the_controlled_value() {
-        let spec = ToggleGroupSpec::new(opts())
-            .with_default_value(vec!["board".into()])
-            .with_value(vec!["grid".into()]);
-        assert_eq!(spec.selected_values(), ["grid"]);
-        assert_eq!(spec.next_value_on_toggle("list"), ["list"]);
-        assert_eq!(spec.next_value_on_toggle("grid"), ["grid"]);
-    }
-
-    #[test]
-    fn single_select_with_deactivation_clears_the_default_selection() {
-        let spec = ToggleGroupSpec::new(opts())
-            .with_default_value(vec!["grid".into()])
-            .with_allow_deactivation(true);
-        assert!(spec.next_value_on_toggle("grid").is_empty());
-    }
-
-    #[test]
-    fn multiple_select_adds_and_removes_independently() {
-        let spec = ToggleGroupSpec::new(opts())
-            .with_selection_mode(ToggleGroupSelectionMode::Multiple)
-            .with_value(vec!["grid".into(), "board".into()]);
-
-        assert_eq!(spec.next_value_on_toggle("list"), ["grid", "board", "list"]);
-        assert_eq!(spec.next_value_on_toggle("grid"), ["board"]);
     }
 }

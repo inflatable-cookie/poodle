@@ -29,16 +29,6 @@ pub enum MeterLevel {
     High,
 }
 
-impl MeterLevel {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            MeterLevel::Low => "low",
-            MeterLevel::Normal => "normal",
-            MeterLevel::High => "high",
-        }
-    }
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct MeterSpec {
     pub value: f64,
@@ -125,11 +115,6 @@ impl MeterSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_shape(mut self, shape: MeterShape) -> Self {
         self.shape = shape;
         self
@@ -142,11 +127,6 @@ impl MeterSpec {
 
     pub fn with_show_value(mut self, show_value: bool) -> Self {
         self.show_value = show_value;
-        self
-    }
-
-    pub fn with_value_text(mut self, value_text: impl Into<String>) -> Self {
-        self.value_text = Some(value_text.into());
         self
     }
 
@@ -266,12 +246,6 @@ impl MeterSpec {
         }
     }
 
-    /// Track height for the default (md) size. Retained for back-compat;
-    /// prefer `track_thickness_rem(size)` once a size is resolved.
-    pub fn track_height_rem(&self) -> f32 {
-        self.track_thickness_rem(ControlSize::Md)
-    }
-
     /// Contract §8 Size Variants: ring outer diameter in rem per size.
     ///
     /// | xs 0.875 | sm 1.125 | md 1.375 | lg 1.75 | xl 2.25 |
@@ -341,10 +315,11 @@ mod tests {
         let spec = MeterSpec::new().with_value(35.0);
         assert_eq!(spec.value_display_text(), "35%");
         assert_eq!(
-            MeterSpec::new()
-                .with_value(35.0)
-                .with_value_text("35k / 100k")
-                .value_display_text(),
+            MeterSpec {
+                value_text: Some("35k / 100k".into()),
+                ..MeterSpec::new().with_value(35.0)
+            }
+            .value_display_text(),
             "35k / 100k"
         );
     }

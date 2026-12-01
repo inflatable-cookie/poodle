@@ -1286,7 +1286,10 @@ mod tests {
     }
 
     fn open_spec() -> HistoryCenterSpec {
-        HistoryCenterSpec::new().with_open(true)
+        HistoryCenterSpec {
+            open: Some(true),
+            ..HistoryCenterSpec::new()
+        }
     }
 
     fn open_view() -> HistoryCenterView {
@@ -1423,10 +1426,11 @@ mod tests {
     /// not merely dimmed.
     #[test]
     fn busy_makes_both_triggers_inert() {
-        let spec = open_spec()
-            .with_can_undo(true)
-            .with_can_redo(true)
-            .with_busy(true);
+        let spec = HistoryCenterSpec {
+            can_redo: true,
+            is_busy: true,
+            ..open_spec().with_can_undo(true)
+        };
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = history_center(&spec, &ctx, &open_view(), &HistoryCenterHandlers::default());
@@ -1506,7 +1510,10 @@ mod tests {
     /// attributes do.
     #[test]
     fn token_roles_project_onto_the_root() {
-        let spec = open_spec().with_status(HistoryCenterStatus::Loading);
+        let spec = HistoryCenterSpec {
+            status: HistoryCenterStatus::Loading,
+            ..open_spec()
+        };
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = history_center(&spec, &ctx, &open_view(), &HistoryCenterHandlers::default());
@@ -1548,7 +1555,10 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = history_center(
-            &open_spec().with_can_undo(true).with_can_redo(true),
+            &HistoryCenterSpec {
+                can_redo: true,
+                ..open_spec().with_can_undo(true)
+            },
             &ctx,
             &view_for(&pages, &[]),
             &HistoryCenterHandlers::default(),
@@ -1811,9 +1821,11 @@ mod tests {
         let mut rendered: Vec<String> = Vec::new();
 
         for (code, expected) in REJECTION_COPY {
-            let spec = HistoryCenterSpec::new()
-                .with_open(true)
-                .with_rejection(code);
+            let spec = HistoryCenterSpec {
+                open: Some(true),
+                ..HistoryCenterSpec::new()
+            }
+            .with_rejection(code);
             let message = spec
                 .rejection_message()
                 .unwrap_or_else(|| panic!("{code:?} resolves component-owned copy"));

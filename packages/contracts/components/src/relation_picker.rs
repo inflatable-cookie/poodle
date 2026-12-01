@@ -48,16 +48,6 @@ impl PickerFilterConfig {
         }
     }
 
-    pub fn with_include_all(mut self, include_all: bool) -> Self {
-        self.include_all = include_all;
-        self
-    }
-
-    pub fn with_all_label(mut self, all_label: impl Into<String>) -> Self {
-        self.all_label = Some(all_label.into());
-        self
-    }
-
     /// Sentinel value used by the "All" option (matches Svelte `"__all__"`).
     pub const ALL_VALUE: &'static str = "__all__";
 
@@ -295,17 +285,8 @@ impl RelationPickerSpec {
         self
     }
 
-    pub fn is_drill_down(&self) -> bool {
-        self.drill_down.is_some()
-    }
-
     pub fn with_selected_ids(mut self, selected_ids: Vec<String>) -> Self {
         self.selected_ids = selected_ids;
-        self
-    }
-
-    pub fn with_query(mut self, query: impl Into<String>) -> Self {
-        self.query = query.into();
         self
     }
 
@@ -314,28 +295,8 @@ impl RelationPickerSpec {
         self
     }
 
-    pub fn with_variant(mut self, variant: PickerVariant) -> Self {
-        self.variant = variant;
-        self
-    }
-
     pub fn with_state(mut self, state: BrowseState) -> Self {
         self.state = state;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
-    pub fn with_confirm_label(mut self, confirm_label: impl Into<String>) -> Self {
-        self.confirm_label = confirm_label.into();
-        self
-    }
-
-    pub fn with_cancel_label(mut self, cancel_label: impl Into<String>) -> Self {
-        self.cancel_label = cancel_label.into();
         self
     }
 
@@ -380,10 +341,6 @@ impl RelationPickerSpec {
 
     pub fn selected_item_count(&self) -> usize {
         self.selected_ids.len()
-    }
-
-    pub fn current_query(&self) -> &str {
-        self.query.as_str()
     }
 
     /// The candidate items: the leaf group once drilled all the way down, else
@@ -512,12 +469,16 @@ mod tests {
 
     #[test]
     fn filter_include_all_false_and_custom_all_label() {
-        let no_all = PickerFilterConfig::new("k", "K", vec![PickerFilterOption::new("a", "A")])
-            .with_include_all(false);
+        let no_all = PickerFilterConfig {
+            include_all: false,
+            ..PickerFilterConfig::new("k", "K", vec![PickerFilterOption::new("a", "A")])
+        };
         assert_eq!(no_all.resolved_options().len(), 1);
 
-        let custom = PickerFilterConfig::new("k", "K", vec![PickerFilterOption::new("a", "A")])
-            .with_all_label("Any");
+        let custom = PickerFilterConfig {
+            all_label: Some("Any".into()),
+            ..PickerFilterConfig::new("k", "K", vec![PickerFilterOption::new("a", "A")])
+        };
         assert_eq!(custom.resolved_options()[0].1, "Any");
     }
 

@@ -1,3 +1,5 @@
+use poodle_tokens::semantic;
+
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole, StatusTone};
 use crate::InlineTypographyMode;
 
@@ -147,10 +149,6 @@ impl StatusIndicatorSpec {
 
     /// Contract: label color token.
     pub fn label_color_token(&self) -> &'static str {
-        "color.text.primary"
-    }
-
-    pub fn inherits_typography(&self) -> bool {
-        self.typography == InlineTypographyMode::Inherit
+        semantic::COLOR_TEXT_PRIMARY
     }
 }

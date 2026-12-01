@@ -81,11 +81,6 @@ impl ListContainerSpec {
         self.current_page.clamp(1, self.total_pages.max(1))
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn new(title: impl Into<String>) -> Self {
         Self {
             title: title.into(),
@@ -97,40 +92,16 @@ impl ListContainerSpec {
         self.subtitle = Some(v.into());
         self
     }
-    pub fn with_eyebrow(mut self, v: impl Into<String>) -> Self {
-        self.eyebrow = Some(v.into());
-        self
-    }
     pub fn with_state(mut self, v: ListContainerState) -> Self {
         self.state = v;
-        self
-    }
-    pub fn with_loading_message(mut self, v: impl Into<String>) -> Self {
-        self.loading_message = Some(v.into());
-        self
-    }
-    pub fn with_error_title(mut self, v: impl Into<String>) -> Self {
-        self.error_title = Some(v.into());
         self
     }
     pub fn with_error_message(mut self, v: impl Into<String>) -> Self {
         self.error_message = Some(v.into());
         self
     }
-    pub fn with_empty_title(mut self, v: impl Into<String>) -> Self {
-        self.empty_title = Some(v.into());
-        self
-    }
     pub fn with_empty_message(mut self, v: impl Into<String>) -> Self {
         self.empty_message = Some(v.into());
-        self
-    }
-    pub fn with_empty_variant(mut self, v: EmptyStateVariant) -> Self {
-        self.empty_variant = v;
-        self
-    }
-    pub fn with_current_page(mut self, v: usize) -> Self {
-        self.current_page = v;
         self
     }
     pub fn with_total_pages(mut self, v: usize) -> Self {
@@ -143,18 +114,6 @@ impl ListContainerSpec {
     }
     pub fn with_page_size(mut self, v: usize) -> Self {
         self.page_size = Some(v);
-        self
-    }
-    pub fn with_show_pagination_summary(mut self, v: bool) -> Self {
-        self.show_pagination_summary = v;
-        self
-    }
-    pub fn with_sibling_count(mut self, v: usize) -> Self {
-        self.sibling_count = v;
-        self
-    }
-    pub fn with_pagination_aria_label(mut self, v: impl Into<String>) -> Self {
-        self.pagination_aria_label = Some(v.into());
         self
     }
 }
@@ -177,8 +136,22 @@ mod tests {
     #[test]
     fn the_page_resolves_within_the_total() {
         let spec = ListContainerSpec::new("Items").with_total_pages(3);
-        assert_eq!(spec.clone().with_current_page(10).resolved_page(), 3);
-        assert_eq!(spec.with_current_page(0).resolved_page(), 1);
+        assert_eq!(
+            ListContainerSpec {
+                current_page: 10,
+                ..spec.clone()
+            }
+            .resolved_page(),
+            3
+        );
+        assert_eq!(
+            ListContainerSpec {
+                current_page: 0,
+                ..spec
+            }
+            .resolved_page(),
+            1
+        );
         assert_eq!(
             ListContainerSpec::new("Items")
                 .with_total_pages(0)

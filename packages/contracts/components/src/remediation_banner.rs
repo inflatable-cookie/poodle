@@ -49,11 +49,6 @@ impl RemediationBannerSpec {
         matches!(self.fill, ToneFill::Solid)
     }
 
-    pub fn with_announce_mode(mut self, announce_mode: AnnouncementMode) -> Self {
-        self.announce_mode = announce_mode;
-        self
-    }
-
     pub fn with_primary_action(mut self, action: RemediationAction) -> Self {
         self.primary_action = Some(action);
         self
@@ -69,20 +64,11 @@ impl RemediationBannerSpec {
         self
     }
 
-    pub fn with_dismiss_label(mut self, dismiss_label: impl Into<String>) -> Self {
-        self.dismiss_label = dismiss_label.into();
-        self
-    }
-
     pub fn action_count(&self) -> usize {
         [self.primary_action.as_ref(), self.secondary_action.as_ref()]
             .into_iter()
             .flatten()
             .count()
-    }
-
-    pub fn accessibility_role(&self) -> Option<&'static str> {
-        self.announce_mode.accessibility_role()
     }
 
     pub fn border_token(&self) -> &'static str {
@@ -116,11 +102,6 @@ impl RemediationBannerSpec {
     /// Message color (contract §2 Content: `<p>` body).
     pub fn message_color_token(&self) -> &'static str {
         semantic::COLOR_TEXT_SECONDARY
-    }
-
-    /// Disabled-action opacity (contract §3 `RemediationAction.is_disabled`).
-    pub fn disabled_opacity_token(&self) -> &'static str {
-        semantic::STATE_OPACITY_DISABLED
     }
 
     /// Tone → leading icon name (contract §2 Icon: tone-based default).

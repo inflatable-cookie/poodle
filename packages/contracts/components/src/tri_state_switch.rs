@@ -107,12 +107,6 @@ impl TriStateSwitchSpec {
         self.included_label.as_deref().unwrap_or("Include")
     }
 
-    /// Selected segment index (excluded 0, default 1, included 2). Drives the
-    /// sliding-capsule offset (`translateX(index * 100%)` in Svelte).
-    pub fn selected_index(&self) -> usize {
-        self.value.index()
-    }
-
     // ── Per-state semantic colors (contract §8 root custom props) ──
     //
     // excluded → status-danger, default → text-primary, included →
@@ -158,19 +152,6 @@ impl TriStateSwitchSpec {
 
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn label_size_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_LABEL_SIZE
-    }
-
-    pub fn label_weight_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_LABEL_WEIGHT
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
     }
 
     pub fn with_density(mut self, density: ControlDensity) -> Self {

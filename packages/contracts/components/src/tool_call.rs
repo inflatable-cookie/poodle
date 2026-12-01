@@ -65,10 +65,6 @@ impl ToolCallSpec {
         self.output = Some(output.into());
         self
     }
-    pub fn with_output_language(mut self, language: impl Into<String>) -> Self {
-        self.output_language = Some(language.into());
-        self
-    }
     pub fn with_expanded(mut self, expanded: bool) -> Self {
         self.is_expanded = expanded;
         self
@@ -86,10 +82,6 @@ impl ToolCallSpec {
     /// no chevron, no tab stop.
     pub fn has_output(&self) -> bool {
         self.output.as_ref().is_some_and(|o| !o.is_empty())
-    }
-
-    pub fn is_interactive(&self) -> bool {
-        self.has_output()
     }
 
     /// The icon for a kind of work, shared across every target so a "Ran
@@ -171,10 +163,6 @@ impl ToolCallSpec {
     pub fn focus_ring_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_FOCUS_RING
     }
-    pub fn focus_ring_width_token(&self) -> &'static str {
-        semantic::BORDER_WIDTH_FOCUS
-    }
-
     // ── Size: intrinsic dimensions ───────────────────────────
     pub fn row_height_rem(&self, size: ControlSize) -> f32 {
         match size {
@@ -235,18 +223,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_row_without_output_is_not_interactive() {
-        assert!(!ToolCallSpec::new("a", "Ran command").is_interactive());
+    fn a_row_with_output_has_details() {
+        assert!(!ToolCallSpec::new("a", "Ran command").has_output());
         assert!(ToolCallSpec::new("a", "Ran command")
             .with_output("ok")
-            .is_interactive());
+            .has_output());
     }
 
     #[test]
     fn empty_output_does_not_count_as_output() {
         assert!(!ToolCallSpec::new("a", "Ran command")
             .with_output("")
-            .is_interactive());
+            .has_output());
     }
 
     #[test]

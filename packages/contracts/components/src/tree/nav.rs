@@ -16,35 +16,12 @@ impl TreeSpec {
         self.selected_values.iter().any(|v| v == value)
     }
 
-    pub fn is_checked(&self, value: &str) -> bool {
-        self.checked_values.iter().any(|v| v == value)
-    }
-
     pub fn is_loading(&self, value: &str) -> bool {
         self.loading_values.iter().any(|v| v == value)
     }
 
     pub fn is_editing(&self, value: &str) -> bool {
         self.editing_value.as_deref() == Some(value)
-    }
-
-    pub fn is_drag_value(&self, value: &str) -> bool {
-        self.drag_value.as_deref() == Some(value)
-    }
-
-    pub fn is_drop_target(&self, value: &str) -> bool {
-        self.drop_target_value.as_deref() == Some(value)
-    }
-
-    /// The ordered sibling values of `value` (the children of its parent, or the
-    /// root values when it has no parent).
-    pub fn siblings_of(&self, value: &str) -> Vec<String> {
-        match self.parent_of(value) {
-            Some(parent) => find_node_ref(&self.nodes, &parent)
-                .map(|p| p.children.iter().map(|c| c.value.clone()).collect())
-                .unwrap_or_default(),
-            None => self.nodes.iter().map(|n| n.value.clone()).collect(),
-        }
     }
 
     /// The checkable atoms under `node`: the node itself when it has no children
@@ -70,36 +47,6 @@ impl TreeSpec {
     /// Whether the given node renders as a branch.
     pub fn is_branch(&self, node: &TreeNode) -> bool {
         node.renders_as_branch()
-    }
-
-    pub fn selected_count(&self) -> usize {
-        self.selected_values.len()
-    }
-
-    /// Total number of nodes in the tree (all depths).
-    pub fn total_node_count(&self) -> usize {
-        fn count(nodes: &[TreeNode]) -> usize {
-            nodes.iter().map(|n| 1 + count(&n.children)).sum()
-        }
-        count(&self.nodes)
-    }
-
-    /// Number of rows currently visible: a node is visible iff every ancestor
-    /// branch is expanded. Roots are always visible.
-    pub fn visible_node_count(&self) -> usize {
-        fn count(spec: &TreeSpec, nodes: &[TreeNode]) -> usize {
-            nodes
-                .iter()
-                .map(|n| {
-                    let mut c = 1;
-                    if spec.is_branch(n) && spec.is_expanded(&n.value) {
-                        c += count(spec, &n.children);
-                    }
-                    c
-                })
-                .sum()
-        }
-        count(self, &self.nodes)
     }
 
     // ── Keyboard navigation helpers ──────────────────────────────
@@ -140,24 +87,6 @@ impl TreeSpec {
         self.visible_rows().into_iter().map(|r| r.value).collect()
     }
 
-    /// The visible node after `value`, or `None` if it is the last/absent.
-    pub fn next_visible(&self, value: &str) -> Option<String> {
-        let order = self.visible_values_in_order();
-        let idx = order.iter().position(|v| v == value)?;
-        order.get(idx + 1).cloned()
-    }
-
-    /// The visible node before `value`, or `None` if it is the first/absent.
-    pub fn prev_visible(&self, value: &str) -> Option<String> {
-        let order = self.visible_values_in_order();
-        let idx = order.iter().position(|v| v == value)?;
-        if idx == 0 {
-            None
-        } else {
-            order.get(idx - 1).cloned()
-        }
-    }
-
     /// The parent value of `value` (search the full tree, not just visible).
     pub fn parent_of(&self, value: &str) -> Option<String> {
         fn walk(nodes: &[TreeNode], target: &str, parent: Option<&str>) -> Option<String> {
@@ -184,19 +113,10 @@ impl TreeSpec {
         semantic::COLOR_TEXT_PRIMARY
     }
 
-    pub fn row_hover_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_PRIMARY
-    }
-
     /// Accent base, tinted to 10% for the selected row fill (and the Svelte-only
     /// inset ring at 20%).
     pub fn selected_fill_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_BASE
-    }
-
-    /// Elevated background, tinted to 60% for the hover fill.
-    pub fn hover_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_ELEVATED
     }
 
     pub fn guide_color_token(&self) -> &'static str {

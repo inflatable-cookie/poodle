@@ -2,14 +2,14 @@ use poodle_tokens::semantic;
 
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ColumnAlign {
     #[default]
     Start,
     End,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TableColumn {
     pub id: String,
     pub label: String,
@@ -38,7 +38,7 @@ impl TableColumn {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TableRow {
     pub id: String,
     pub cells: Vec<(String, String)>,
@@ -53,7 +53,7 @@ impl TableRow {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TableSpec {
     pub columns: Vec<TableColumn>,
     pub rows: Vec<TableRow>,
@@ -124,18 +124,8 @@ impl TableSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
-        self
-    }
-
-    pub fn add_row(mut self, row: TableRow) -> Self {
-        self.rows.push(row);
         self
     }
 
@@ -151,10 +141,6 @@ impl TableSpec {
 
     pub fn shell_radius_token(&self) -> &'static str {
         semantic::RADIUS_SURFACE
-    }
-
-    pub fn header_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_ELEVATED
     }
 
     /// Base surface that mixes with text-primary to form the header background.

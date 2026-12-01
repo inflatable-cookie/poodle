@@ -82,7 +82,7 @@ impl RenderComponent<IconButtonSpec> for GpuiAdapter {
         let _icon_size = theme.resolve_space(spec.icon_size_token(size));
 
         // Resolve control height token
-        let _control_height = theme.resolve_space(spec.control_height_token(size));
+        let _control_height = theme.resolve_space(spec.control_height_token());
 
         // gpui_style is constructed for proof of style mapping
         let _ = &gpui_style;
@@ -458,7 +458,10 @@ mod tests {
     #[test]
     fn render_toolbar_with_separator() {
         let a = adapter();
-        let spec = ToolbarSpec::new().with_separator(true);
+        let spec = ToolbarSpec {
+            has_separator: true,
+            ..ToolbarSpec::new()
+        };
         let handle = a.render(&spec, &style(), &theme());
         assert_eq!(handle.element_id, "toolbar");
         assert_eq!(handle.spec_type, "ToolbarSpec");

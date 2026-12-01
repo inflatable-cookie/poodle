@@ -632,7 +632,10 @@ mod tests {
 
         // Refusal: the root — the surface a host hit-tests for the context
         // menu's outside clicks — carries the inert activation marker.
-        let refusing = ListCardSpec::default().with_dismiss_on_outside_interact(false);
+        let refusing = ListCardSpec {
+            dismiss_on_outside_interact: false,
+            ..ListCardSpec::default()
+        };
         let node = list_card(&refusing, &ctx, ListCardSlots::default(), None);
         assert!(node.interaction.on_activate.is_some());
 
@@ -640,7 +643,8 @@ mod tests {
         // slot; the marker yields to it (documented in the renderer).
         let interactive_click = ListCardSpec {
             is_interactive: true,
-            ..ListCardSpec::default().with_dismiss_on_outside_interact(false)
+            dismiss_on_outside_interact: false,
+            ..ListCardSpec::default()
         };
         let clicks = Arc::new(Mutex::new(0));
         let sink = Arc::clone(&clicks);

@@ -1590,16 +1590,18 @@ mod tests {
         let mut spinach = ChoiceOption::new("spinach", "Spinach");
         spinach.is_disabled = true;
         spinach.group = Some("Vegetables".to_owned());
-        let spec = SelectSpec::new(vec![
-            ChoiceOption::new("apple", "Apple"),
-            ChoiceOption::new("banana", "Banana"),
-            spinach,
-        ])
-        .with_open(true)
-        .with_value("banana")
-        .with_highlighted_value("apple")
-        .with_aria_label("Fruit")
-        .with_menu_min_width("12rem");
+        let spec = SelectSpec {
+            menu_min_width: Some("12rem".into()),
+            highlighted_value: Some("apple".into()),
+            ..SelectSpec::new(vec![
+                ChoiceOption::new("apple", "Apple"),
+                ChoiceOption::new("banana", "Banana"),
+                spinach,
+            ])
+            .with_open(true)
+            .with_value("banana")
+            .with_aria_label("Fruit")
+        };
         let node = select(&spec, &ctx, &SelectHandlers::new("proof"));
         let trigger = node
             .find(&|n| n.runtime_id.as_deref() == Some("select:proof:trigger"))
@@ -1671,9 +1673,10 @@ mod tests {
     fn highlighted_option_is_projected() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec = SelectSpec::new(fruit_options())
-            .with_open(true)
-            .with_highlighted_value("banana");
+        let spec = SelectSpec {
+            highlighted_value: Some("banana".into()),
+            ..SelectSpec::new(fruit_options()).with_open(true)
+        };
         let node = select(&spec, &ctx, &SelectHandlers::new("hl"));
         let banana = node
             .find(&|n| n.runtime_id.as_deref() == Some("select:hl:option:banana"))
@@ -1685,9 +1688,11 @@ mod tests {
     fn freeform_alone_does_not_show_search() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec = SelectSpec::new(fruit_options())
-            .with_freeform(true)
-            .with_open(true);
+        let spec = SelectSpec {
+            freeform: true,
+            ..SelectSpec::new(fruit_options())
+        }
+        .with_open(true);
         let node = select(&spec, &ctx, &SelectHandlers::new("ff"));
         assert!(!node.has_text("Search…"));
         assert!(!spec.shows_search_input());
@@ -1781,10 +1786,12 @@ mod tests {
 
     #[test]
     fn search_enter_commits_highlighted_and_escape_closes() {
-        let spec = SelectSpec::new(fruit_options())
-            .with_searchable(true)
-            .with_open(true)
-            .with_highlighted_value("banana");
+        let spec = SelectSpec {
+            highlighted_value: Some("banana".into()),
+            ..SelectSpec::new(fruit_options())
+                .with_searchable(true)
+                .with_open(true)
+        };
         let (node, seen) = select_with_sink(spec, "commit");
         let search = node
             .find(&|n| n.runtime_id.as_deref() == Some("select:commit:search"))
@@ -1825,9 +1832,10 @@ mod tests {
 
     #[test]
     fn open_non_searchable_keeps_focus_on_the_trigger() {
-        let spec = SelectSpec::new(fruit_options())
-            .with_open(true)
-            .with_highlighted_value("apple");
+        let spec = SelectSpec {
+            highlighted_value: Some("apple".into()),
+            ..SelectSpec::new(fruit_options()).with_open(true)
+        };
         let (node, seen) = select_with_sink(spec, "nav");
         let trigger = node
             .find(&|n| n.runtime_id.as_deref() == Some("select:nav:trigger"))
@@ -1868,11 +1876,12 @@ mod tests {
 
     #[test]
     fn control_blur_commits_freeform_only_when_allowed() {
-        let spec = SelectSpec::new(fruit_options())
-            .with_searchable(true)
-            .with_freeform(true)
-            .with_search_query("mango")
-            .with_open(true);
+        let spec = SelectSpec {
+            freeform: true,
+            ..SelectSpec::new(fruit_options()).with_searchable(true)
+        }
+        .with_search_query("mango")
+        .with_open(true);
         let (node, seen) = select_with_sink(spec, "blur");
         let search = node
             .find(&|n| n.runtime_id.as_deref() == Some("select:blur:search"))
@@ -1946,10 +1955,12 @@ mod tests {
 
     #[test]
     fn search_home_and_end_highlight_first_and_last_options() {
-        let spec = SelectSpec::new(fruit_options())
-            .with_searchable(true)
-            .with_open(true)
-            .with_highlighted_value("banana");
+        let spec = SelectSpec {
+            highlighted_value: Some("banana".into()),
+            ..SelectSpec::new(fruit_options())
+                .with_searchable(true)
+                .with_open(true)
+        };
         let (node, seen) = select_with_sink(spec, "jump");
         let search = node
             .find(&|n| n.runtime_id.as_deref() == Some("select:jump:search"))
@@ -1963,10 +1974,12 @@ mod tests {
             Some("cherry")
         );
         seen.lock().unwrap().clear();
-        let spec = SelectSpec::new(fruit_options())
-            .with_searchable(true)
-            .with_open(true)
-            .with_highlighted_value("banana");
+        let spec = SelectSpec {
+            highlighted_value: Some("banana".into()),
+            ..SelectSpec::new(fruit_options())
+                .with_searchable(true)
+                .with_open(true)
+        };
         let (node, seen) = select_with_sink(spec, "jump-home");
         let search = node
             .find(&|n| n.runtime_id.as_deref() == Some("select:jump-home:search"))

@@ -390,7 +390,10 @@ mod tests {
 
         // Refusal: the open panel carries the inert activation marker a host
         // keys outside-dismissal on.
-        let refusing = spec.with_dismiss_on_outside_interact(false);
+        let refusing = ThemeSelectSpec {
+            dismiss_on_outside_interact: false,
+            ..spec
+        };
         let node = theme_select(&refusing, &ctx, None);
         assert!(node
             .find(&|n| n.interaction.on_activate.is_some())

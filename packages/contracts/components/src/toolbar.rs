@@ -42,18 +42,8 @@ impl ToolbarSpec {
         Self::default()
     }
 
-    pub fn with_alignment(mut self, alignment: Alignment) -> Self {
-        self.alignment = alignment;
-        self
-    }
-
     pub fn with_orientation(mut self, orientation: Orientation) -> Self {
         self.orientation = orientation;
-        self
-    }
-
-    pub fn with_separator(mut self, has_separator: bool) -> Self {
-        self.has_separator = has_separator;
         self
     }
 
@@ -83,21 +73,12 @@ impl ToolbarSpec {
         semantic::RADIUS_SURFACE
     }
 
-    pub fn padding_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
-    }
-
     pub fn gap_token(&self) -> &'static str {
         semantic::SPACE_INLINE_SM
     }
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

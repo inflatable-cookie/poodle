@@ -108,15 +108,6 @@ impl PageHeaderSpec {
         self
     }
 
-    /// Set the heading level (1–6). Values outside that range are
-    /// clamped. Level 1 is the default and is used for primary page
-    /// titles; higher levels are for nested headings in stacked
-    /// layouts.
-    pub fn with_level(mut self, level: u8) -> Self {
-        self.level = level.clamp(1, 6);
-        self
-    }
-
     pub fn with_back(mut self, href: impl Into<String>, label: impl Into<String>) -> Self {
         self.back_href = Some(href.into());
         self.back_label = Some(label.into());
@@ -131,11 +122,6 @@ impl PageHeaderSpec {
     pub fn with_banner(mut self, message: impl Into<String>, tone: StatusTone) -> Self {
         self.banner_message = Some(message.into());
         self.banner_tone = tone;
-        self
-    }
-
-    pub fn with_posture(mut self, posture: PageHeaderPosture) -> Self {
-        self.posture = posture;
         self
     }
 
@@ -170,7 +156,7 @@ impl PageHeaderSpec {
     /// subtitle slot; otherwise the explicit subtitle is used.
     pub fn resolved_subtitle(&self) -> Option<String> {
         if self.is_entity_detail_posture() {
-            Some(self.title.clone()).or_else(|| self.subtitle.clone())
+            Some(self.title.clone())
         } else {
             self.subtitle.clone()
         }
@@ -190,32 +176,12 @@ impl PageHeaderSpec {
         .to_string()
     }
 
-    /// Resolve the back-link aria label: `"Back"` or `"Back to {label}"`.
-    pub fn back_aria_label(&self) -> String {
-        let display = self.back_display_label();
-        if display == "Back" {
-            "Back".to_string()
-        } else {
-            format!("Back to {display}")
-        }
-    }
-
     pub fn has_banner(&self) -> bool {
         self.banner_message.is_some()
     }
 
     pub fn banner_color_token(&self) -> &'static str {
         self.banner_tone.color_token()
-    }
-
-    pub fn with_align(mut self, align: PageHeaderAlign) -> Self {
-        self.align = align;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
     }
 
     pub fn title_color_token(&self) -> &'static str {
@@ -230,20 +196,12 @@ impl PageHeaderSpec {
         semantic::COLOR_TEXT_SECONDARY
     }
 
-    pub fn separator_color_token(&self) -> &'static str {
-        semantic::COLOR_BORDER_SUBTLE
-    }
-
     pub fn back_color_token(&self) -> &'static str {
         if self.back_is_contextual {
             semantic::COLOR_TEXT_SECONDARY
         } else {
             semantic::COLOR_ACCENT_TEXT
         }
-    }
-
-    pub fn count_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_SECONDARY
     }
 
     /// Color of the contextual back-link dot. Matches Svelte
@@ -297,11 +255,6 @@ impl PageHeaderSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -360,12 +313,18 @@ mod tests {
         assert_eq!(split.primary_title(), "Acme Ltd");
         assert_eq!(split.resolved_subtitle(), None);
 
-        let detail = split.with_posture(PageHeaderPosture::EntityDetail);
+        let detail = PageHeaderSpec {
+            posture: PageHeaderPosture::EntityDetail,
+            ..split
+        };
         assert!(detail.is_entity_detail_posture());
         assert_eq!(detail.primary_title(), "Client");
         assert_eq!(detail.resolved_subtitle().as_deref(), Some("Acme Ltd"));
 
-        let unsplit = PageHeaderSpec::new("Acme Ltd").with_posture(PageHeaderPosture::EntityDetail);
+        let unsplit = PageHeaderSpec {
+            posture: PageHeaderPosture::EntityDetail,
+            ..PageHeaderSpec::new("Acme Ltd")
+        };
         assert!(!unsplit.is_entity_detail_posture());
         assert_eq!(unsplit.primary_title(), "Acme Ltd");
     }

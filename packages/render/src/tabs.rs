@@ -1471,10 +1471,16 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let spec = TabsSpec::new(vec![
-            TabDefinition::new("home", "Home").with_pinned(TabPin::Start),
+            TabDefinition {
+                pinned: Some(TabPin::Start),
+                ..TabDefinition::new("home", "Home")
+            },
             TabDefinition::new("mix", "Mix"),
             TabDefinition::new("master", "Master"),
-            TabDefinition::new("logs", "Logs").with_pinned(TabPin::End),
+            TabDefinition {
+                pinned: Some(TabPin::End),
+                ..TabDefinition::new("logs", "Logs")
+            },
         ])
         .with_reorderable(true)
         .with_value("mix");
@@ -1821,15 +1827,17 @@ mod tests {
     fn show_tooltips_true_projects_each_tab_label() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec = TabsSpec::new(vec![
-            TabDefinition::new("explorer", "Explorer").with_icon("folder"),
-            TabDefinition::new("search", "Search").with_icon("search"),
-            TabDefinition::new("git", "Source")
-                .with_icon("git-branch")
-                .with_disabled(true),
-        ])
-        .with_value("explorer")
-        .with_shows_tooltips(true);
+        let spec = TabsSpec {
+            shows_tooltips: true,
+            ..TabsSpec::new(vec![
+                TabDefinition::new("explorer", "Explorer").with_icon("folder"),
+                TabDefinition::new("search", "Search").with_icon("search"),
+                TabDefinition::new("git", "Source")
+                    .with_icon("git-branch")
+                    .with_disabled(true),
+            ])
+            .with_value("explorer")
+        };
         let root = tabs(&spec, &ctx, None, None);
         assert_eq!(
             tab_of(&root, "explorer").tooltip.as_deref(),
@@ -1861,9 +1869,10 @@ mod tests {
     fn empty_tab_label_is_not_a_tooltip() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec = TabsSpec::new(vec![TabDefinition::new("blank", "   ")])
-            .with_value("blank")
-            .with_shows_tooltips(true);
+        let spec = TabsSpec {
+            shows_tooltips: true,
+            ..TabsSpec::new(vec![TabDefinition::new("blank", "   ")]).with_value("blank")
+        };
         let root = tabs(&spec, &ctx, None, None);
         assert!(tab_of(&root, "blank").tooltip.is_none());
     }
@@ -1877,10 +1886,12 @@ mod tests {
             TabDefinition::new("settings", "Settings"),
         ];
         for variant in [TabVariant::Pill, TabVariant::Block] {
-            let spec = TabsSpec::new(tabs_def.clone())
-                .with_variant(variant)
-                .with_value("home")
-                .with_shows_tooltips(true);
+            let spec = TabsSpec {
+                shows_tooltips: true,
+                ..TabsSpec::new(tabs_def.clone())
+                    .with_variant(variant)
+                    .with_value("home")
+            };
             let root = tabs(&spec, &ctx, None, None);
             assert_eq!(
                 tab_of(&root, "home").tooltip.as_deref(),

@@ -1,4 +1,3 @@
-use crate::StatusTone;
 use poodle_tokens::semantic;
 
 use crate::composite_types::{BrowseState, PickerVariant, SelectionMode};
@@ -94,15 +93,6 @@ impl PickerShellSpec {
         self
     }
 
-    pub fn with_status_id(mut self, status_id: impl Into<String>) -> Self {
-        self.status_id = Some(status_id.into());
-        self
-    }
-
-    pub fn is_modal_like(&self) -> bool {
-        matches!(self.variant, PickerVariant::Modal | PickerVariant::Popover)
-    }
-
     /// True only for the popover variant (overlay elevation, width clamp).
     pub fn is_popover(&self) -> bool {
         matches!(self.variant, PickerVariant::Popover)
@@ -118,16 +108,6 @@ impl PickerShellSpec {
     /// concern, so the Rust targets apply the `32rem` ceiling.
     pub fn popover_max_width_rem(&self) -> f32 {
         32.0
-    }
-
-    pub fn summary_tone(&self) -> StatusTone {
-        if self.state == BrowseState::Error {
-            StatusTone::Danger
-        } else if self.state == BrowseState::Loading {
-            StatusTone::Pending
-        } else {
-            StatusTone::Neutral
-        }
     }
 
     pub fn footer_gap_token(&self) -> &'static str {
@@ -188,13 +168,13 @@ mod tests {
     #[test]
     fn variant_predicates_are_exclusive() {
         let inline = PickerShellSpec::new("t");
-        assert!(!inline.is_popover() && !inline.is_modal() && !inline.is_modal_like());
+        assert!(!inline.is_popover() && !inline.is_modal());
 
         let popover = PickerShellSpec::new("t").with_variant(PickerVariant::Popover);
-        assert!(popover.is_popover() && !popover.is_modal() && popover.is_modal_like());
+        assert!(popover.is_popover() && !popover.is_modal());
 
         let modal = PickerShellSpec::new("t").with_variant(PickerVariant::Modal);
-        assert!(modal.is_modal() && !modal.is_popover() && modal.is_modal_like());
+        assert!(modal.is_modal() && !modal.is_popover());
     }
 
     #[test]

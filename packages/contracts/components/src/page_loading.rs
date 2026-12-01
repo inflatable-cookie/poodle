@@ -16,10 +16,6 @@ pub enum PageLoadingPresentation {
 }
 
 impl PageLoadingPresentation {
-    pub fn is_overlay(self) -> bool {
-        matches!(self, Self::Overlay)
-    }
-
     pub fn is_inline(self) -> bool {
         matches!(self, Self::Inline)
     }
@@ -49,11 +45,6 @@ impl Default for PageLoadingSpec {
 }
 
 impl PageLoadingSpec {
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn new() -> Self {
         Self {
             is_visible: true,
@@ -71,15 +62,6 @@ impl PageLoadingSpec {
 
     pub fn with_presentation(mut self, presentation: PageLoadingPresentation) -> Self {
         self.presentation = presentation;
-        self
-    }
-
-    pub fn is_inline(&self) -> bool {
-        self.presentation.is_inline()
-    }
-
-    pub fn with_visible(mut self, is_visible: bool) -> Self {
-        self.is_visible = is_visible;
         self
     }
 
@@ -107,22 +89,8 @@ impl PageLoadingSpec {
         semantic::COLOR_BACKGROUND_OVERLAY
     }
 
-    pub fn progress_fill_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
         self
     }
 }

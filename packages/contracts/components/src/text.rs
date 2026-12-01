@@ -1,3 +1,5 @@
+use poodle_tokens::semantic;
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum TextElement {
     #[default]
@@ -115,27 +117,22 @@ impl TextSpec {
         self
     }
 
-    pub fn with_wrap(mut self, wrap: TextWrap) -> Self {
-        self.wrap = wrap;
-        self
-    }
-
     /// Stack gap token for `spacing="compact"`, else `None`.
     /// Contract §3: compact renders a grid with `--poodle-space-stack-sm` gap.
     pub fn spacing_gap_token(&self) -> Option<&'static str> {
         match self.spacing {
             TextSpacing::None => None,
-            TextSpacing::Compact => Some(poodle_tokens::semantic::SPACE_STACK_SM),
+            TextSpacing::Compact => Some(semantic::SPACE_STACK_SM),
         }
     }
 
     pub fn color_token(&self) -> &'static str {
         match self.tone {
-            TextTone::Default => "color.text.primary",
-            TextTone::Secondary | TextTone::Muted => "color.text.secondary",
-            TextTone::Success => "color.status.success",
-            TextTone::Danger => "color.status.danger",
-            TextTone::Warning => "color.status.warning",
+            TextTone::Default => semantic::COLOR_TEXT_PRIMARY,
+            TextTone::Secondary | TextTone::Muted => semantic::COLOR_TEXT_SECONDARY,
+            TextTone::Success => semantic::COLOR_STATUS_SUCCESS,
+            TextTone::Danger => semantic::COLOR_STATUS_DANGER,
+            TextTone::Warning => semantic::COLOR_STATUS_WARNING,
         }
     }
 

@@ -112,58 +112,13 @@ impl UpdateStatusSpec {
         self
     }
 
-    pub fn with_ahead_of_channel(mut self, ahead: UpdateAheadOfChannel) -> Self {
-        self.ahead_of_channel = Some(ahead);
-        self
-    }
-
-    pub fn with_pending(mut self, pending: bool) -> Self {
-        self.pending = pending;
-        self
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
-        self
-    }
-
-    pub fn with_install_label(mut self, label: impl Into<String>) -> Self {
-        self.install_label = label.into();
-        self
-    }
-
-    pub fn with_defer_label(mut self, label: impl Into<String>) -> Self {
-        self.defer_label = label.into();
-        self
-    }
-
-    pub fn with_check_label(mut self, label: impl Into<String>) -> Self {
-        self.check_label = label.into();
-        self
-    }
-
-    pub fn with_retry_label(mut self, label: impl Into<String>) -> Self {
-        self.retry_label = label.into();
-        self
-    }
-
-    pub fn with_download_again_label(mut self, label: impl Into<String>) -> Self {
-        self.download_again_label = label.into();
-        self
-    }
-
-    pub fn with_confirm_install(mut self, confirm_install: bool) -> Self {
-        self.confirm_install = confirm_install;
         self
     }
 

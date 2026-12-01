@@ -248,7 +248,10 @@ mod tests {
     #[test]
     fn render_stack_produces_handle() {
         let a = adapter();
-        let spec = StackSpec::new().with_role("content");
+        let spec = StackSpec {
+            role: Some("content".into()),
+            ..StackSpec::new()
+        };
         let handle = a.render(&spec, &style(), &theme());
         assert_eq!(handle.element_id, "stack-content");
     }
@@ -271,7 +274,10 @@ mod tests {
     #[test]
     fn render_grid_with_role() {
         let a = adapter();
-        let spec = GridSpec::new().with_role("gallery");
+        let spec = GridSpec {
+            role: Some("gallery".into()),
+            ..GridSpec::new()
+        };
         let handle = a.render(&spec, &style(), &theme());
         assert_eq!(handle.element_id, "grid-gallery");
     }
@@ -294,9 +300,11 @@ mod tests {
     #[test]
     fn render_scroll_shell_with_focus_ring() {
         let a = adapter();
-        let spec = ScrollShellSpec::new()
-            .with_focusable(true)
-            .with_label("sidebar");
+        let spec = ScrollShellSpec {
+            is_focusable: true,
+            ..ScrollShellSpec::new()
+        }
+        .with_label("sidebar");
         let handle = a.render(&spec, &style(), &theme());
         assert_eq!(handle.element_id, "scroll-shell-sidebar");
     }

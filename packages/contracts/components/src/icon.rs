@@ -55,11 +55,6 @@ pub struct IconSpec {
 }
 
 impl IconSpec {
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn new(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
@@ -77,11 +72,6 @@ impl IconSpec {
     pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
         self.aria_label = Some(label.into());
         self
-    }
-
-    /// Whether this icon is decorative (no accessible name).
-    pub fn is_decorative(&self) -> bool {
-        self.aria_label.is_none()
     }
 }
 

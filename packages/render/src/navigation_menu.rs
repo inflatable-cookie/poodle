@@ -637,7 +637,10 @@ mod tests {
 
         // Refusal: the open viewport carries the inert activation marker a
         // host keys outside-dismissal on.
-        let refusing = spec.with_dismiss_on_outside_interact(false);
+        let refusing = NavigationMenuSpec {
+            dismiss_on_outside_interact: false,
+            ..spec
+        };
         let node = navigation_menu(&refusing, &ctx, NavigationMenuHandlers::default());
         assert!(node
             .find(&|n| n.interaction.on_activate.is_some())

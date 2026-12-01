@@ -621,7 +621,10 @@ mod tests {
 
         // Refusal: the open surface carries the inert activation marker a
         // host keys outside-dismissal on.
-        let refusing = spec.with_dismiss_on_outside_interact(false);
+        let refusing = ModelPickerSpec {
+            dismiss_on_outside_interact: false,
+            ..spec
+        };
         let node = model_picker(&refusing, &ctx, "test-refusing", None);
         assert!(node
             .find(&|n| n.interaction.on_activate.is_some())

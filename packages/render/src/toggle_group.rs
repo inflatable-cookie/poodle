@@ -740,9 +740,10 @@ mod tests {
         use std::sync::Mutex;
         let seen: Arc<Mutex<Vec<ToggleGroupValue>>> = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&seen);
-        let spec = ToggleGroupSpec::new(view_options())
-            .with_value(vec!["grid".into()])
-            .with_allow_deactivation(true);
+        let spec = ToggleGroupSpec {
+            allow_deactivation: true,
+            ..ToggleGroupSpec::new(view_options()).with_value(vec!["grid".into()])
+        };
         let node = render_with(
             &spec,
             ToggleGroupHandlers::new("view")

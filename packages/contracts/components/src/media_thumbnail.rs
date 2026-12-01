@@ -201,12 +201,6 @@ impl MediaThumbnailSpec {
         }
     }
 
-    /// True when the frame should follow the media's intrinsic ratio rather than a
-    /// fixed aspect (contract `data-aspect-ratio="auto"`).
-    pub fn is_auto(&self) -> bool {
-        matches!(self.aspect_ratio, AspectRatio::Auto)
-    }
-
     /// Frame height derived from a resolved frame width and the aspect ratio
     /// (contract §9 — CSS `aspect-ratio` applied to a token-driven width).
     pub fn frame_height_for_width(&self, width_px: f32) -> f32 {
@@ -230,13 +224,6 @@ impl MediaThumbnailSpec {
         self.state_message.as_deref()
     }
 
-    pub fn frame_fill_token(&self) -> &'static str {
-        // Contract §9 Frame: the frame fill is a panel-tinted gradient. The flat
-        // fallback fill (when a renderer can't paint the gradient) is the panel
-        // background; `frame_panel_token` is the preferred resolve target.
-        semantic::COLOR_BACKGROUND_SURFACE
-    }
-
     /// Frame background panel tint (contract §9 Frame background base layer).
     pub fn frame_panel_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_PANEL
@@ -245,11 +232,6 @@ impl MediaThumbnailSpec {
     /// Frame border (contract §9 Frame `border`).
     pub fn frame_border_token(&self) -> &'static str {
         semantic::COLOR_BORDER_SUBTLE
-    }
-
-    /// Frame radial-gradient accent tint (contract §9 Frame background).
-    pub fn frame_accent_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
     }
 
     /// Frame radius token (contract §9 Frame: `calc(radius.surface − 0.125rem)`).
@@ -264,11 +246,6 @@ impl MediaThumbnailSpec {
         0.125
     }
 
-    /// Badge background (contract §9 Badge: surface-mix; flat fallback = surface).
-    pub fn badge_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_SURFACE
-    }
-
     /// Badge text color (contract §9 Badge `color`).
     pub fn badge_text_token(&self) -> &'static str {
         semantic::COLOR_TEXT_PRIMARY
@@ -277,12 +254,6 @@ impl MediaThumbnailSpec {
     /// Badge radius (contract §9 Badge `border-radius`).
     pub fn badge_radius_token(&self) -> &'static str {
         semantic::RADIUS_CONTROL
-    }
-
-    /// Play-indicator background (contract §9 Play Indicator: elevated-mix;
-    /// flat fallback = elevated).
-    pub fn play_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_ELEVATED
     }
 
     /// Play-indicator icon/text color (contract §9 Play Indicator `color`).
@@ -306,17 +277,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn auto_aspect_ratio_resolves_and_flags() {
+    fn auto_aspect_ratio_resolves_from_media_dimensions() {
         // Contract `AspectRatio = "auto" | …` — Auto must resolve a placeholder pair
         // (landscape fallback, no real media) and report is_auto() for content-driven impls.
         let spec = MediaThumbnailSpec::new(MediaKind::Image).with_aspect_ratio(AspectRatio::Auto);
-        assert!(spec.is_auto());
         assert_eq!(spec.aspect_ratio_pair(), (16.0, 10.0));
         assert!(spec.frame_height_for_width(160.0) > 0.0);
 
         let fixed =
             MediaThumbnailSpec::new(MediaKind::Image).with_aspect_ratio(AspectRatio::Square);
-        assert!(!fixed.is_auto());
         assert_eq!(fixed.aspect_ratio_pair(), (1.0, 1.0));
     }
 }

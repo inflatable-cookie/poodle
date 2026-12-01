@@ -775,7 +775,10 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = number_input(
-            &NumberInputSpec::new(None).with_placeholder("n"),
+            &NumberInputSpec {
+                placeholder: Some("n".into()),
+                ..NumberInputSpec::new(None)
+            },
             &ctx,
             NumberInputHandlers::default(),
         );
@@ -803,7 +806,10 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = number_input(
-            &NumberInputSpec::new(Some(1.0)).with_read_only(true),
+            &NumberInputSpec {
+                is_read_only: true,
+                ..NumberInputSpec::new(Some(1.0))
+            },
             &ctx,
             NumberInputHandlers::default(),
         );

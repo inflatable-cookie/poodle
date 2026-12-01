@@ -70,11 +70,6 @@ impl IconButtonSpec {
         self
     }
 
-    pub fn with_tooltip_placement(mut self, placement: OverlayPlacement) -> Self {
-        self.tooltip_placement = placement;
-        self
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
         self
@@ -115,33 +110,6 @@ impl IconButtonSpec {
         self
     }
 
-    pub fn with_default_pressed(mut self, default_pressed: bool) -> Self {
-        self.default_pressed = Some(default_pressed);
-        self
-    }
-
-    pub fn activation_allowed(&self) -> bool {
-        !self.is_disabled && !self.is_loading
-    }
-
-    pub fn has_required_icon(&self) -> bool {
-        self.icon
-            .as_ref()
-            .map(|icon| !icon.trim().is_empty())
-            .unwrap_or(false)
-    }
-
-    pub fn has_required_accessible_name(&self) -> bool {
-        self.aria_label
-            .as_ref()
-            .map(|label| !label.trim().is_empty())
-            .unwrap_or(false)
-    }
-
-    pub fn uses_pressed_semantics(&self) -> bool {
-        self.is_toggle_mode()
-    }
-
     /// Toggle mode is active when either pressed input is present.
     pub fn is_toggle_mode(&self) -> bool {
         self.is_pressed.is_some() || self.default_pressed.is_some()
@@ -157,8 +125,8 @@ impl IconButtonSpec {
         size.icon_size_token()
     }
 
-    pub fn control_height_token(&self, size: ControlSize) -> &'static str {
-        size.control_height_token()
+    pub fn control_height_token(&self) -> &'static str {
+        poodle_tokens::semantic::SIZE_CONTROL_HEIGHT
     }
 
     pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {

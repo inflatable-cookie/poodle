@@ -143,28 +143,8 @@ impl PasswordRequirementsSpec {
         self
     }
 
-    pub fn with_title(mut self, title: impl Into<String>) -> Self {
-        self.title = title.into();
-        self
-    }
-
-    pub fn with_hint(mut self, hint: impl Into<String>) -> Self {
-        self.hint = Some(hint.into());
-        self
-    }
-
-    pub fn with_loading_label(mut self, label: impl Into<String>) -> Self {
-        self.loading_label = label.into();
-        self
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -206,35 +186,6 @@ impl PasswordRequirementsSpec {
                 self.password.chars().any(|c| !c.is_ascii_alphanumeric())
             }
             _ => true,
-        }
-    }
-
-    /// Whether all active requirements are satisfied.
-    pub fn all_met(&self) -> bool {
-        self.requirements.is_some()
-            && self.length_met()
-            && self.mixed_case_met()
-            && self.digit_met()
-            && self.special_met()
-    }
-
-    /// The number of individual requirement rules that are currently active.
-    pub fn active_rule_count(&self) -> usize {
-        match &self.requirements {
-            None => 0,
-            Some(policy) => {
-                let mut count = 1; // min_length is always active
-                if policy.require_mixed_case {
-                    count += 1;
-                }
-                if policy.require_digit {
-                    count += 1;
-                }
-                if policy.require_special {
-                    count += 1;
-                }
-                count
-            }
         }
     }
 
@@ -313,18 +264,6 @@ impl PasswordRequirementsSpec {
             ControlSize::Md => 0.875,
             ControlSize::Lg => 0.9375,
             ControlSize::Xl => 1.0,
-        }
-    }
-
-    /// List indent in rem (Svelte `--list-indent`): xs 1, sm 1.125,
-    /// md 1.25, lg 1.375, xl 1.5.
-    pub fn list_indent_rem(size: ControlSize) -> f32 {
-        match size {
-            ControlSize::Xs => 1.0,
-            ControlSize::Sm => 1.125,
-            ControlSize::Md => 1.25,
-            ControlSize::Lg => 1.375,
-            ControlSize::Xl => 1.5,
         }
     }
 

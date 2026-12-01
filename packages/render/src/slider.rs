@@ -1046,9 +1046,10 @@ mod tests {
 
     #[test]
     fn a_vertical_slider_declares_its_axis_and_uses_height_pct() {
-        let spec = SliderSpec::new(40.0)
-            .with_bounds(0.0, 100.0)
-            .with_orientation(Orientation::Vertical);
+        let spec = SliderSpec {
+            orientation: Orientation::Vertical,
+            ..SliderSpec::new(40.0).with_bounds(0.0, 100.0)
+        };
         let (node, _) = armed(spec);
         let scrub = find_scrub(&node).expect("scrub");
         assert_eq!(scrub.interaction.scrub_axis, ScrubAxis::Vertical);
@@ -1207,10 +1208,12 @@ mod tests {
 
     #[test]
     fn block_hit_is_forty_four_and_forced_colors_keep_roles() {
-        let spec = SliderSpec::new(50.0)
-            .with_bounds(0.0, 100.0)
-            .with_visible_label("Blur")
-            .with_visible_value_text("50");
+        let spec = SliderSpec {
+            visible_value_text: Some("50".into()),
+            ..SliderSpec::new(50.0)
+                .with_bounds(0.0, 100.0)
+                .with_visible_label("Blur")
+        };
         let (node, _) = armed(spec);
         let hit = block_hit_node(&node);
         assert_eq!(hit.style.descriptor.layout.width, LayoutSizing::Fixed(44.0));
@@ -1246,10 +1249,12 @@ mod tests {
 
     #[test]
     fn collision_suppresses_the_label_and_keeps_the_exact_value() {
-        let spec = SliderSpec::new(10.0)
-            .with_bounds(0.0, 100.0)
-            .with_visible_label("Compressor makeup gain")
-            .with_visible_value_text("10");
+        let spec = SliderSpec {
+            visible_value_text: Some("10".into()),
+            ..SliderSpec::new(10.0)
+                .with_bounds(0.0, 100.0)
+                .with_visible_label("Compressor makeup gain")
+        };
         let (node, _) = armed(spec);
         // 22-char label + 2-char value cannot coexist at the 160px context
         // span, so the optional label is suppressed while the exact value
@@ -1268,10 +1273,12 @@ mod tests {
 
     #[test]
     fn block_text_layers_split_at_the_fill_boundary() {
-        let spec = SliderSpec::new(25.0)
-            .with_bounds(0.0, 100.0)
-            .with_visible_label("Blur")
-            .with_visible_value_text("25");
+        let spec = SliderSpec {
+            visible_value_text: Some("25".into()),
+            ..SliderSpec::new(25.0)
+                .with_bounds(0.0, 100.0)
+                .with_visible_label("Blur")
+        };
         let (node, _) = armed(spec);
         let selected_clip = node
             .find(&|n| n.id.as_deref() == Some("block-slider-clip-selected"))
@@ -1373,10 +1380,12 @@ mod tests {
     #[test]
     fn block_fit_follows_context_span_and_measure() {
         let theme = theme();
-        let spec = SliderSpec::new(50.0)
-            .with_bounds(0.0, 100.0)
-            .with_visible_label("AB")
-            .with_visible_value_text("50");
+        let spec = SliderSpec {
+            visible_value_text: Some("50".into()),
+            ..SliderSpec::new(50.0)
+                .with_bounds(0.0, 100.0)
+                .with_visible_label("AB")
+        };
         let measure: crate::context::BlockTextMeasure =
             Arc::new(|text: &str, _font| text.chars().count() as f32 * 30.0);
         let root = RenderContext::new(&theme);
@@ -1420,11 +1429,13 @@ mod tests {
 
     #[test]
     fn vertical_block_keeps_upright_text_and_a_vertical_scrub() {
-        let spec = SliderSpec::new(40.0)
-            .with_bounds(0.0, 100.0)
-            .with_orientation(Orientation::Vertical)
-            .with_visible_label("Blur")
-            .with_visible_value_text("40");
+        let spec = SliderSpec {
+            visible_value_text: Some("40".into()),
+            orientation: Orientation::Vertical,
+            ..SliderSpec::new(40.0)
+                .with_bounds(0.0, 100.0)
+                .with_visible_label("Blur")
+        };
         let (node, seen) = armed(spec);
         let carrier = find_scrub(&node).unwrap();
         assert_eq!(carrier.interaction.scrub_axis, ScrubAxis::Vertical);

@@ -346,10 +346,10 @@ pub use command_palette::CommandPaletteSpec;
 pub use composite_types::{
     ActionDiscoverySection, AnnouncementMode, AspectRatio, BrowseState, CommandActionItem,
     DiscoveryState, DockEdge, EmptyStateVariant, FormActionLayout, FormFieldState, FormSectionSpec,
-    FormStatusSummary, MediaKind, MediaState, MinColumnWidth, PanelTabItem, ParsedEmbed,
-    PickerItemSpec, PickerVariant, RemediationAction, ScrollOwner, SelectionMode,
-    SelectionSummaryItem, SplitOrientation, SplitToggleVisibility, TableColumnSpec, TableFilter,
-    TablePagination, TableRowSpec, TableSortDirection, ValidationSummaryEntry,
+    FormStatusSummary, MediaKind, MediaState, PanelTabItem, ParsedEmbed, PickerItemSpec,
+    PickerVariant, RemediationAction, ScrollOwner, SelectionMode, SelectionSummaryItem,
+    SplitOrientation, SplitToggleVisibility, TableColumnSpec, TableFilter, TablePagination,
+    TableRowSpec, TableSortDirection, ValidationSummaryEntry,
 };
 pub use confirm_action::ConfirmActionSpec;
 pub use data_table::DataTableSpec;
@@ -420,17 +420,16 @@ mod tests {
     use super::{
         AccordionItemSpec, AccordionSelectionMode, AccordionSelectionValue, AccordionSpec,
         BadgeSpec, BadgeVariant, BoxSpec, ButtonSpec, ButtonVariant, CalendarMode, CalendarSpec,
-        CheckState, CheckboxSpec, ChoiceOption, CollapsibleSpec, ContextMenuSpec, ControlDensity,
-        ControlSize, DatePickerSpec, DateRangePickerSpec, DateRangeValue, DateTimePickerSpec,
+        CheckState, CheckboxSpec, ChoiceOption, CollapsibleSpec, ControlDensity, ControlSize,
+        DatePickerSpec, DateRangePickerSpec, DateRangeValue, DateTimePickerSpec,
         DateTimeRangePickerSpec, DateTimeRangeValue, DateTimeValue, DialogKind, DialogSpec,
         FieldSpec, FormActionAlign, FormActionDangerItem, FormActionsSpec, GridSpec,
-        IconButtonSpec, MenuEntry, MenuItemKind, MenuSpec, MenubarEntry, MenubarSpec,
-        NavigationMenuEntry, NavigationMenuSpec, Orientation, OverlayPlacement, PaddingScale,
-        ProgressSpec, RadioGroupSpec, ScrollShellSpec, SegmentedControlOption,
-        SegmentedControlSpec, SelectSpec, SeparatorSpec, SliderSpec, StackSpec,
-        StatusIndicatorSpec, StatusTone, SurfaceSpec, SurfaceTone, TabActivationMode,
-        TabDefinition, TabStripItem, TabStripSpec, TabsSpec, TextInputSpec, TimeInputSpec,
-        TooltipSpec, ValidationState,
+        IconButtonSpec, MenuEntry, MenubarEntry, MenubarSpec, NavigationMenuEntry,
+        NavigationMenuSpec, Orientation, OverlayPlacement, PaddingScale, ProgressSpec,
+        RadioGroupSpec, ScrollShellSpec, SegmentedControlOption, SegmentedControlSpec, SelectSpec,
+        SeparatorSpec, SliderSpec, StackSpec, StatusIndicatorSpec, StatusTone, SurfaceSpec,
+        SurfaceTone, TabActivationMode, TabDefinition, TabStripItem, TabStripSpec, TabsSpec,
+        TextInputSpec, TimeInputSpec, TooltipSpec, ValidationState,
     };
 
     use super::{
@@ -486,15 +485,12 @@ mod tests {
     }
 
     #[test]
-    fn elevated_surface_uses_elevated_background_and_surface_shadow() {
+    fn elevated_surface_uses_elevated_background() {
         let spec = SurfaceSpec::new().with_tone(SurfaceTone::Elevated);
         assert_eq!(
             spec.resolved_background_token(),
             semantic::COLOR_BACKGROUND_ELEVATED
         );
-        // Contract §8 elevated targets `--poodle-elevation-surface` (Svelte
-        // `Surface.svelte:86`), not the overlay elevation.
-        assert_eq!(spec.resolved_shadow_token(), semantic::ELEVATION_SURFACE);
     }
 
     #[test]
@@ -505,7 +501,10 @@ mod tests {
 
     #[test]
     fn scroll_shell_padding_is_uniform_and_focus_uses_focus_tokens() {
-        let spec = ScrollShellSpec::new().with_focusable(true);
+        let spec = ScrollShellSpec {
+            is_focusable: true,
+            ..ScrollShellSpec::new()
+        };
         for (padding, expected) in [
             (PaddingScale::None, None),
             (PaddingScale::Sm, Some(semantic::SPACE_INLINE_SM)),
@@ -537,27 +536,24 @@ mod tests {
     }
 
     #[test]
-    fn icon_button_requires_icon_and_accessible_name() {
+    fn icon_button_preserves_default_and_controlled_pressed_state() {
         let spec = IconButtonSpec::new()
             .with_variant(ButtonVariant::Ghost)
             .with_icon("close")
             .with_aria_label("Close panel")
             .with_pressed(true);
 
-        assert!(spec.has_required_icon());
-        assert!(spec.has_required_accessible_name());
-        assert!(spec.uses_pressed_semantics());
         assert!(spec.is_toggle_mode());
         assert!(spec.current_pressed());
-        assert_eq!(
-            spec.control_height_token(ControlSize::Md),
-            semantic::SIZE_CONTROL_HEIGHT
-        );
+        assert_eq!(spec.control_height_token(), semantic::SIZE_CONTROL_HEIGHT);
         assert_eq!(
             IconButtonSpec::new().tooltip_placement,
             OverlayPlacement::Top
         );
-        let seeded = IconButtonSpec::new().with_default_pressed(true);
+        let seeded = IconButtonSpec {
+            default_pressed: Some(true),
+            ..IconButtonSpec::new()
+        };
         assert!(seeded.is_toggle_mode());
         assert!(seeded.current_pressed());
         let controlled = seeded.with_pressed(false);
@@ -586,33 +582,29 @@ mod tests {
 
     #[test]
     fn text_input_combines_description_and_invalid_message() {
-        let spec = TextInputSpec::new()
-            .with_default_value("Aura mix review")
-            .with_description_id("project-title-description")
-            .with_error_message_id("project-title-error")
-            .with_validation_state(ValidationState::Invalid)
-            .with_submit_enabled(true)
-            .with_cancel_enabled(true);
+        let spec = TextInputSpec {
+            error_message_id: Some("project-title-error".into()),
+            ..TextInputSpec::new()
+                .with_default_value("Aura mix review")
+                .with_description_id("project-title-description")
+                .with_validation_state(ValidationState::Invalid)
+        };
 
-        assert!(!spec.is_controlled());
         assert_eq!(spec.current_value(), "Aura mix review");
         assert_eq!(
             spec.described_by().as_deref(),
             Some("project-title-description project-title-error")
         );
-        assert_eq!(spec.aria_invalid(), Some("true"));
         assert_eq!(spec.border_token(), semantic::COLOR_STATUS_DANGER);
     }
 
     #[test]
-    fn text_input_multiline_reports_pending_busy_state() {
+    fn text_input_pending_uses_accent_border() {
         let spec = TextInputSpec::new()
             .with_rows(4)
             .with_validation_state(ValidationState::Pending);
 
         assert_eq!(spec.rows, Some(4));
-        assert!(spec.is_multiline());
-        assert_eq!(spec.aria_busy(), Some("true"));
         assert_eq!(spec.border_token(), semantic::COLOR_ACCENT_LINE);
     }
 
@@ -633,21 +625,20 @@ mod tests {
         assert!(spec.danger_items.is_empty());
         assert!(!spec.has_danger_menu());
 
-        // Additive danger items, with value fallback to `index:label`.
+        // Additive danger items with optional explicit values.
         let spec = FormActionsSpec::new()
             .with_danger_item(FormActionDangerItem::new("Delete account"))
-            .with_danger_item(
-                FormActionDangerItem::new("Archive")
-                    .with_value("archive")
-                    .with_disabled(true),
-            );
+            .with_danger_item(FormActionDangerItem {
+                value: Some("archive".into()),
+                disabled: true,
+                ..FormActionDangerItem::new("Archive")
+            });
         assert!(spec.has_danger_menu());
         assert_eq!(spec.danger_items.len(), 2);
-        // First item has no explicit value -> `0:Delete account`.
-        assert_eq!(spec.danger_items[0].resolved_value(0), "0:Delete account");
+        assert_eq!(spec.danger_items[0].value, None);
         assert!(!spec.danger_items[0].disabled);
         // Second item keeps its explicit value and disabled flag.
-        assert_eq!(spec.danger_items[1].resolved_value(1), "archive");
+        assert_eq!(spec.danger_items[1].value.as_deref(), Some("archive"));
         assert!(spec.danger_items[1].disabled);
         assert_eq!(spec.gap_rem(ControlDensity::Default), None);
         assert_eq!(spec.gap_rem(ControlDensity::Compact), Some(0.5));
@@ -662,7 +653,6 @@ mod tests {
             .with_label("Select all");
 
         assert_eq!(spec.current_state(), CheckState::Mixed);
-        assert_eq!(spec.current_state().aria_checked(), "mixed");
         assert_eq!(spec.indicator_fill_token(), semantic::COLOR_ACCENT_BASE);
     }
 
@@ -672,10 +662,12 @@ mod tests {
             ChoiceOption::new("single", "Single"),
             ChoiceOption::new("multiple", "Multiple"),
         ];
-        let spec = RadioGroupSpec::new(options.clone()).with_default_value("multiple");
+        let spec = RadioGroupSpec {
+            default_value: Some("multiple".into()),
+            ..RadioGroupSpec::new(options)
+        };
 
         assert_eq!(spec.current_value(), Some("multiple"));
-        assert_eq!(spec.selected_option(), Some(&options[1]));
         assert_eq!(spec.option_gap_token(), semantic::SPACE_STACK_SM);
     }
 
@@ -713,13 +705,13 @@ mod tests {
     }
 
     #[test]
-    fn slider_normalizes_progress_within_bounds() {
-        let spec = SliderSpec::new(75.0)
-            .with_bounds(0.0, 100.0)
-            .with_orientation(Orientation::Horizontal);
+    fn slider_uses_accent_fill_within_bounds() {
+        let spec = SliderSpec {
+            orientation: Orientation::Horizontal,
+            ..SliderSpec::new(75.0).with_bounds(0.0, 100.0)
+        };
 
         assert_eq!(spec.clamped_value(), 75.0);
-        assert_eq!(spec.normalized_progress(), 0.75);
         assert_eq!(spec.range_fill_token(), semantic::COLOR_ACCENT_BASE);
     }
 
@@ -814,7 +806,14 @@ mod tests {
     fn time_and_date_time_inputs_prefer_controlled_values() {
         let time = TimeInputSpec::new().with_default_value("09:30");
         assert_eq!(time.current_value(), Some("09:30"));
-        assert_eq!(time.with_value("10:30").current_value(), Some("10:30"));
+        assert_eq!(
+            TimeInputSpec {
+                value: Some("10:30".into()),
+                ..time
+            }
+            .current_value(),
+            Some("10:30")
+        );
 
         let initial = DateTimeValue::new(Some("2026-03-12".into()), Some("09:30".into()));
         let selected = DateTimeValue::new(Some("2026-03-13".into()), Some("10:30".into()));
@@ -895,45 +894,25 @@ mod tests {
 
     #[test]
     fn tooltip_resolves_open_state_and_content() {
-        let tooltip = TooltipSpec::new()
-            .with_content("Open the command palette")
-            .with_default_open(true);
+        let tooltip = TooltipSpec {
+            default_open: true,
+            ..TooltipSpec::new().with_content("Open the command palette")
+        };
 
         assert!(tooltip.current_open());
         assert!(tooltip.has_content());
     }
 
     #[test]
-    fn menu_and_context_menu_report_actionable_entries() {
-        let items = vec![
-            MenuEntry::new("open", "Open"),
-            MenuEntry::new("autosave", "Autosave")
-                .with_kind(MenuItemKind::Checkbox)
-                .with_checked(true),
-            MenuEntry::new("divider", "").with_kind(MenuItemKind::Separator),
-            MenuEntry::new("danger", "Delete").with_disabled(true),
-        ];
-        let menu = MenuSpec::new(items.clone()).with_default_open(true);
-        let context_menu = ContextMenuSpec {
-            anchor_point: Some((200, 120)),
-            ..ContextMenuSpec::new(items).with_open(true)
-        };
-
-        assert!(menu.current_open());
-        assert_eq!(menu.actionable_item_count(), 2);
-        assert_eq!(menu.checked_item_count(), 1);
-        assert!(context_menu.current_open());
-        assert_eq!(context_menu.menu.actionable_item_count(), 2);
-    }
-
-    #[test]
     fn tabs_navigation_menu_menubar_and_tab_strip_surface_selection() {
-        let tabs = TabsSpec::new(vec![
-            TabDefinition::new("overview", "Overview"),
-            TabDefinition::new("activity", "Activity"),
-        ])
-        .with_activation_mode(TabActivationMode::Manual)
-        .with_default_value("activity");
+        let tabs = TabsSpec {
+            default_value: Some("activity".into()),
+            ..TabsSpec::new(vec![
+                TabDefinition::new("overview", "Overview"),
+                TabDefinition::new("activity", "Activity"),
+            ])
+            .with_activation_mode(TabActivationMode::Manual)
+        };
         let navigation = NavigationMenuSpec::new(vec![
             NavigationMenuEntry::new("docs", "Docs"),
             NavigationMenuEntry::new("contracts", "Contracts"),
@@ -946,15 +925,16 @@ mod tests {
             ),
             MenubarEntry::new("view", "View", vec![MenuEntry::new("zoom-in", "Zoom in")]),
         ]);
-        let tab_strip = TabStripSpec::new(vec![
-            TabStripItem::new("review", "Review").with_closable(true),
-            TabStripItem::new("history", "History"),
-        ])
-        .with_default_value("review")
+        let tab_strip = TabStripSpec {
+            default_value: Some("review".into()),
+            ..TabStripSpec::new(vec![
+                TabStripItem::new("review", "Review").with_closable(true),
+                TabStripItem::new("history", "History"),
+            ])
+        }
         .with_reorderable(true);
 
         assert_eq!(tabs.current_value(), Some("activity"));
-        assert!(tabs.uses_manual_activation());
         // Menus disclose nothing until the host opens one: Svelte defaults
         // both to no value (unlike tabs, which select the first enabled).
         assert_eq!(navigation.current_value(), None);
@@ -974,7 +954,6 @@ mod tests {
         assert_eq!(menubar_open.current_value(), Some("file"));
         assert!(menubar_open.current_menu().is_some());
         assert_eq!(tab_strip.current_value(), Some("review"));
-        assert_eq!(tab_strip.closable_item_count(), 1);
     }
 
     // Composite tests
@@ -1006,22 +985,24 @@ mod tests {
 
     #[test]
     fn validation_summary_filters_to_active_entries_and_exposes_alert_role() {
-        let spec = ValidationSummarySpec::new(vec![
-            ValidationSummaryEntry::new(
-                "title",
-                "Project title",
-                "Title is required.",
-                ValidationState::Invalid,
-            ),
-            ValidationSummaryEntry::new(
-                "search",
-                "Asset search",
-                "Checking references.",
-                ValidationState::Pending,
-            ),
-        ])
-        .with_title("Fix the following fields")
-        .with_announce_mode(AnnouncementMode::Assertive)
+        let spec = ValidationSummarySpec {
+            announce_mode: AnnouncementMode::Assertive,
+            ..ValidationSummarySpec::new(vec![
+                ValidationSummaryEntry::new(
+                    "title",
+                    "Project title",
+                    "Title is required.",
+                    ValidationState::Invalid,
+                ),
+                ValidationSummaryEntry::new(
+                    "search",
+                    "Asset search",
+                    "Checking references.",
+                    ValidationState::Pending,
+                ),
+            ])
+            .with_title("Fix the following fields")
+        }
         .with_include_pending(true);
 
         assert_eq!(spec.active_entries().len(), 2);
@@ -1032,12 +1013,14 @@ mod tests {
 
     #[test]
     fn remediation_banner_reports_actions_and_urgency() {
-        let spec = RemediationBannerSpec::new(
-            "Review attention needed",
-            "Resolve the blocking validation before publishing.",
-        )
-        .with_tone(StatusTone::Warning)
-        .with_announce_mode(AnnouncementMode::Polite)
+        let spec = RemediationBannerSpec {
+            announce_mode: AnnouncementMode::Polite,
+            ..RemediationBannerSpec::new(
+                "Review attention needed",
+                "Resolve the blocking validation before publishing.",
+            )
+            .with_tone(StatusTone::Warning)
+        }
         .with_primary_action(
             RemediationAction::new("resolve", "Resolve").with_variant(ButtonVariant::Primary),
         )
@@ -1045,7 +1028,6 @@ mod tests {
         .with_dismissible(true);
 
         assert_eq!(spec.action_count(), 2);
-        assert_eq!(spec.accessibility_role(), Some("status"));
         assert_eq!(spec.border_token(), semantic::COLOR_STATUS_WARNING);
         assert_eq!(spec.background_token(), semantic::COLOR_BACKGROUND_PANEL);
         // Additive dimension/color token methods (contract §6).
@@ -1130,7 +1112,6 @@ mod tests {
             .with_action(RemediationAction::new("jump", "Jump to field"));
 
         assert_eq!(spec.reference_count(), 2);
-        assert!(spec.is_actionable());
         assert_eq!(spec.border_token(), semantic::COLOR_STATUS_DANGER);
         assert_eq!(spec.gap_token(), semantic::SPACE_STACK_SM);
     }
@@ -1210,16 +1191,17 @@ mod tests {
             .with_query("stem")
             .with_result_count(3)
             .with_selected_count(2);
-        let relation = RelationPickerSpec::new(vec![
-            PickerItemSpec::new("a", "Approval still"),
-            PickerItemSpec::new("b", "Stem waveform"),
-        ])
-        .with_selected_ids(vec![String::from("b")])
-        .with_variant(PickerVariant::Popover)
+        let relation = RelationPickerSpec {
+            variant: PickerVariant::Popover,
+            ..RelationPickerSpec::new(vec![
+                PickerItemSpec::new("a", "Approval still"),
+                PickerItemSpec::new("b", "Stem waveform"),
+            ])
+            .with_selected_ids(vec![String::from("b")])
+        }
         .with_selection_mode(SelectionMode::Single);
 
-        assert!(picker.is_modal_like());
-        assert_eq!(picker.summary_tone(), StatusTone::Neutral);
+        assert!(picker.is_modal());
         assert_eq!(relation.selected_item_count(), 1);
         assert_eq!(relation.as_picker_shell().selected_count, 1);
     }
@@ -1237,20 +1219,22 @@ mod tests {
             .with_title("Approval still")
             .with_state_title("Preview unavailable")
             .with_state_message("This file cannot be previewed.");
-        let preview = MediaPreviewSpec::new(MediaKind::Audio, "Stem waveform")
-            .with_state(MediaState::Empty)
-            .with_aspect_ratio(AspectRatio::Landscape)
-            .with_badge("WIP")
-            .with_thumbnail_meta("Waveform")
-            .with_state_title("No preview")
-            .with_state_message("No audio render has been generated yet.")
-            .with_metadata(vec![String::from("01:42"), String::from("WAV")]);
+        let preview = MediaPreviewSpec {
+            thumbnail_meta: Some("Waveform".into()),
+            ..MediaPreviewSpec::new(MediaKind::Audio, "Stem waveform")
+                .with_state(MediaState::Empty)
+                .with_aspect_ratio(AspectRatio::Landscape)
+                .with_badge("WIP")
+        }
+        .with_state_title("No preview")
+        .with_state_message("No audio render has been generated yet.")
+        .with_metadata(vec![String::from("01:42"), String::from("WAV")]);
         let embed = EmbedInputSpec::new()
             .with_value("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
             .with_detected_parse();
 
-        assert_eq!(summary.selected_count(), 2);
-        assert!(summary.has_clear_action());
+        assert_eq!(summary.items.len(), 2);
+        assert!(summary.clear_action.is_some());
         assert!(thumbnail.shows_fallback_copy());
         assert!(thumbnail.caption_visible());
         assert_eq!(thumbnail.resolved_state_title(), "Preview unavailable");
@@ -1258,12 +1242,7 @@ mod tests {
             thumbnail.resolved_state_message(),
             Some("This file cannot be previewed.")
         );
-        assert_eq!(
-            thumbnail.frame_fill_token(),
-            semantic::COLOR_BACKGROUND_SURFACE
-        );
-        assert_eq!(preview.metadata_count(), 2);
-        assert!(preview.shows_fallback_copy());
+        assert_eq!(preview.metadata.len(), 2);
         assert_eq!(preview.badge.as_deref(), Some("WIP"));
         assert_eq!(
             embed.parsed.as_ref().map(|parsed| parsed.provider.as_str()),

@@ -24,14 +24,4 @@ impl SpacerSpec {
     pub fn new() -> Self {
         Self::default()
     }
-
-    pub fn with_grow(mut self, grow: f32) -> Self {
-        self.grow = grow;
-        self
-    }
-
-    pub fn with_min_size(mut self, min_size: f32) -> Self {
-        self.min_size = Some(min_size);
-        self
-    }
 }

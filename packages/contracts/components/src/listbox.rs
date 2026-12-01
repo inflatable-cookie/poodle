@@ -58,11 +58,6 @@ impl ListboxSpec {
         }
     }
 
-    pub fn with_items(mut self, items: Vec<ListboxItem>) -> Self {
-        self.items = items;
-        self
-    }
-
     pub fn with_selection_mode(mut self, mode: ListboxSelectionMode) -> Self {
         self.selection_mode = mode;
         self
@@ -83,16 +78,6 @@ impl ListboxSpec {
         self
     }
 
-    pub fn with_default_value(mut self, value: impl Into<String>) -> Self {
-        self.default_value = Some(value.into());
-        self
-    }
-
-    pub fn with_default_values(mut self, values: Vec<String>) -> Self {
-        self.default_values = values;
-        self
-    }
-
     pub fn with_disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
@@ -100,16 +85,6 @@ impl ListboxSpec {
 
     pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
         self.aria_label = Some(label.into());
-        self
-    }
-
-    pub fn with_aria_labelledby(mut self, id: impl Into<String>) -> Self {
-        self.aria_labelledby = Some(id.into());
-        self
-    }
-
-    pub fn with_focused_value(mut self, value: impl Into<String>) -> Self {
-        self.focused_value = Some(value.into());
         self
     }
 
@@ -135,20 +110,6 @@ impl ListboxSpec {
                 self.values.as_deref().unwrap_or(&self.default_values)
             }
         }
-    }
-
-    pub fn current_value(&self) -> Option<&str> {
-        self.current_values().first().map(String::as_str)
-    }
-
-    pub fn is_selected(&self, value: &str) -> bool {
-        self.current_values()
-            .iter()
-            .any(|selected| selected == value)
-    }
-
-    pub fn is_item_disabled(&self, item: &ListboxItem) -> bool {
-        self.disabled || item.disabled
     }
 
     /// An owned snapshot for the headless machine. It copies every item, so
@@ -189,7 +150,10 @@ mod tests {
 
     #[test]
     fn builders_preserve_controlled_and_default_selection_modes() {
-        let uncontrolled = ListboxSpec::new(items()).with_default_value("a");
+        let uncontrolled = ListboxSpec {
+            default_value: Some("a".into()),
+            ..ListboxSpec::new(items())
+        };
         assert_eq!(uncontrolled.current_values(), vec!["a"]);
         assert_eq!(
             uncontrolled.listbox_context().focused_value.as_deref(),
@@ -199,13 +163,15 @@ mod tests {
         let controlled_empty = uncontrolled.clone().with_value(None);
         assert!(controlled_empty.current_values().is_empty());
 
-        let multiple = ListboxSpec::new(items())
-            .with_selection_mode(ListboxSelectionMode::Multiple)
-            .with_default_values(vec!["a".into()])
-            .with_values(vec!["b".into(), "a".into()])
-            .with_orientation(ListboxOrientation::Horizontal)
-            .with_aria_label("Saved items")
-            .with_aria_labelledby("list-label");
+        let multiple = ListboxSpec {
+            aria_labelledby: Some("list-label".into()),
+            default_values: vec!["a".into()],
+            ..ListboxSpec::new(items())
+                .with_selection_mode(ListboxSelectionMode::Multiple)
+                .with_values(vec!["b".into(), "a".into()])
+                .with_orientation(ListboxOrientation::Horizontal)
+                .with_aria_label("Saved items")
+        };
         assert_eq!(multiple.current_values(), vec!["b", "a"]);
         assert_eq!(multiple.orientation, ListboxOrientation::Horizontal);
         assert_eq!(multiple.aria_label.as_deref(), Some("Saved items"));
@@ -216,23 +182,25 @@ mod tests {
     /// from both the controlled value and the default.
     #[test]
     fn current_values_borrow_the_resolved_selection() {
-        let single = ListboxSpec::new(items()).with_default_value("a");
+        let single = ListboxSpec {
+            default_value: Some("a".into()),
+            ..ListboxSpec::new(items())
+        };
         assert!(std::ptr::eq(
             single.current_values().as_ptr(),
             single.default_value.as_ref().expect("default")
         ));
         let controlled = single.with_value(Some("b".into()));
         assert_eq!(controlled.current_values(), ["b"]);
-        assert_eq!(controlled.current_value(), Some("b"));
 
-        let multiple = ListboxSpec::new(items())
-            .with_selection_mode(ListboxSelectionMode::Multiple)
-            .with_default_values(vec!["a".into()]);
+        let multiple = ListboxSpec {
+            default_values: vec!["a".into()],
+            ..ListboxSpec::new(items()).with_selection_mode(ListboxSelectionMode::Multiple)
+        };
         assert!(std::ptr::eq(
             multiple.current_values().as_ptr(),
             multiple.default_values.as_ptr()
         ));
-        assert_eq!(multiple.current_value(), Some("a"));
         assert!(multiple.with_values(Vec::new()).current_values().is_empty());
     }
 

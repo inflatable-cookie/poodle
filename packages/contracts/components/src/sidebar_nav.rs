@@ -36,44 +36,11 @@ impl SidebarNavItem {
         }
     }
 
-    pub fn with_href(mut self, href: impl Into<String>) -> Self {
-        self.href = Some(href.into());
-        self
-    }
-
-    pub fn with_disabled(mut self, is_disabled: bool) -> Self {
-        self.is_disabled = is_disabled;
-        self
-    }
-
-    pub fn with_end_label(mut self, end_label: impl Into<String>) -> Self {
-        self.end_label = Some(end_label.into());
-        self
-    }
-
-    pub fn with_context_menu_items(mut self, items: Vec<MenuEntry>) -> Self {
-        self.context_menu_items = items;
-        self
-    }
-
-    pub fn with_context_menu_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.context_menu_aria_label = Some(label.into());
-        self
-    }
-
     /// Whether the item hosts its built-in context menu: only a non-disabled
     /// item with at least one row does. Disabled items never open a menu,
     /// and unset or empty rows leave native item behaviour unchanged.
     pub fn has_context_menu(&self) -> bool {
         !self.is_disabled && !self.context_menu_items.is_empty()
-    }
-
-    /// The item's context-menu accessible name: the explicit override, else
-    /// the generated `{label} actions` default.
-    pub fn context_menu_aria_label_or_default(&self) -> String {
-        self.context_menu_aria_label
-            .clone()
-            .unwrap_or_else(|| format!("{} actions", self.label))
     }
 }
 
@@ -138,11 +105,6 @@ impl SidebarNavSpec {
         self.groups.iter().filter(|g| !g.items.is_empty()).collect()
     }
 
-    /// Total number of navigation items across all visible groups.
-    pub fn total_item_count(&self) -> usize {
-        self.visible_groups().iter().map(|g| g.items.len()).sum()
-    }
-
     /// Whether the given item value is currently active.
     pub fn is_active(&self, item_value: &str) -> bool {
         self.value.as_deref() == Some(item_value)
@@ -176,12 +138,8 @@ impl SidebarNavSpec {
         semantic::COLOR_BACKGROUND_ELEVATED
     }
 
-    pub fn active_fill_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
-    }
-
     pub fn disabled_opacity_token(&self) -> &'static str {
-        "state.opacity.disabled"
+        semantic::STATE_OPACITY_DISABLED
     }
 
     pub fn end_label_color_token(&self) -> &'static str {
@@ -197,15 +155,6 @@ impl SidebarNavSpec {
     /// Default caption-role size in rem, independent of item size.
     pub fn end_label_font_rem(&self, _size: ControlSize) -> f32 {
         0.75
-    }
-
-    /// Effective control size after resolving the semantic size role against
-    /// the presentation-resolved `size`. The sidebar's own size table keys off
-    /// the raw size (matching Svelte CSS `[data-size]` overrides), so this is
-    /// exposed for callers that need the inherited presentation size for
-    /// children, not the item geometry.
-    pub fn effective_size(&self, size: ControlSize) -> ControlSize {
-        resolve_semantic_size(size, self.size_role)
     }
 
     /// Item min-height in rem, by raw size (contract §8 Size Variants). Keyed off
@@ -254,15 +203,6 @@ impl SidebarNavSpec {
         }
     }
 
-    /// Item vertical padding in rem, by density (contract §8 Density Variants).
-    pub fn item_pad_block_rem(&self, density: ControlDensity) -> f32 {
-        match density {
-            ControlDensity::Compact => 0.3125,
-            ControlDensity::Default => 0.375,
-            ControlDensity::Comfortable => 0.4375,
-        }
-    }
-
     /// Gap between a group title and its list in rem, by density (contract §8).
     pub fn title_gap_rem(&self, density: ControlDensity) -> f32 {
         match density {
@@ -288,12 +228,6 @@ impl SidebarNavSpec {
     }
 }
 
-/// Resolve a semantic size role against a base size (chrome → one stop smaller,
-/// prominent → one stop larger). Mirrors `presentation::resolve_semantic_size`.
-fn resolve_semantic_size(size: ControlSize, role: SemanticControlSizeRole) -> ControlSize {
-    crate::types::resolve_semantic_control_size(size, role)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -308,7 +242,6 @@ mod tests {
     #[test]
     fn visible_groups_drops_empty() {
         assert_eq!(sample().visible_groups().len(), 1);
-        assert_eq!(sample().total_item_count(), 1);
     }
 
     #[test]
@@ -331,15 +264,8 @@ mod tests {
     fn density_spacing_tracks_table() {
         let spec = SidebarNavSpec::new(vec![]);
         assert_eq!(spec.group_gap_rem(ControlDensity::Compact), 0.625);
-        assert_eq!(spec.item_pad_block_rem(ControlDensity::Compact), 0.3125);
         assert_eq!(spec.item_pad_inline_rem(ControlDensity::Comfortable), 0.875);
         assert_eq!(spec.title_gap_rem(ControlDensity::Comfortable), 0.25);
-    }
-
-    #[test]
-    fn chrome_role_resolves_one_stop_smaller() {
-        let spec = SidebarNavSpec::new(vec![]).with_size_role(SemanticControlSizeRole::Chrome);
-        assert_eq!(spec.effective_size(ControlSize::Md), ControlSize::Sm);
     }
 
     #[test]
@@ -364,30 +290,22 @@ mod tests {
     fn context_menu_semantics_follow_the_contract() {
         let plain = SidebarNavItem::new("all", "All records");
         assert!(!plain.has_context_menu());
-        assert_eq!(
-            plain.context_menu_aria_label_or_default(),
-            "All records actions"
-        );
 
         let rows = vec![MenuEntry::new("rename", "Rename")];
-        let hosted = SidebarNavItem::new("q4", "Q4 close")
-            .with_context_menu_items(rows.clone())
-            .with_context_menu_aria_label("Q4 close actions");
+        let hosted = SidebarNavItem {
+            context_menu_items: rows.clone(),
+            context_menu_aria_label: Some("Q4 close actions".into()),
+            ..SidebarNavItem::new("q4", "Q4 close")
+        };
         assert!(hosted.has_context_menu());
-        assert_eq!(
-            hosted.context_menu_aria_label_or_default(),
-            "Q4 close actions"
-        );
 
         // A disabled item never hosts a menu, even with rows set.
-        let disabled = SidebarNavItem::new("archive", "Archive")
-            .with_context_menu_items(rows)
-            .with_disabled(true);
+        let disabled = SidebarNavItem {
+            context_menu_items: rows,
+            is_disabled: true,
+            ..SidebarNavItem::new("archive", "Archive")
+        };
         assert!(!disabled.has_context_menu());
         // And the generated default still names itself after the item.
-        assert_eq!(
-            disabled.context_menu_aria_label_or_default(),
-            "Archive actions"
-        );
     }
 }

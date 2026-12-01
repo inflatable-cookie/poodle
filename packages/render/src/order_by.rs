@@ -565,7 +565,10 @@ mod tests {
 
         // Refusal: the open surface carries the inert activation marker a
         // host keys outside-dismissal on.
-        let refusing = spec.with_dismiss_on_outside_interact(false);
+        let refusing = OrderBySpec {
+            dismiss_on_outside_interact: false,
+            ..spec
+        };
         let node = order_by(&refusing, &ctx, OrderByHandlers::new("order-by"));
         assert!(node
             .find(&|n| n.interaction.on_activate.is_some())
