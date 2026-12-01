@@ -13,7 +13,7 @@ pub enum ListContainerState {
     Empty,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct ListContainerSpec {
     pub title: String,
     pub subtitle: Option<String>,
@@ -24,6 +24,7 @@ pub struct ListContainerSpec {
     pub error_message: Option<String>,
     pub empty_title: Option<String>,
     pub empty_message: Option<String>,
+    /// The host's active page, 1-based. Read [`Self::resolved_page`].
     pub current_page: usize,
     pub total_pages: usize,
     pub total_items: Option<usize>,
@@ -47,7 +48,39 @@ pub struct ListContainerSpec {
     pub empty_variant: EmptyStateVariant,
 }
 
+impl Default for ListContainerSpec {
+    fn default() -> Self {
+        Self {
+            title: String::new(),
+            subtitle: None,
+            eyebrow: None,
+            state: ListContainerState::Ready,
+            loading_message: None,
+            error_title: None,
+            error_message: None,
+            empty_title: None,
+            empty_message: None,
+            current_page: 1,
+            total_pages: 1,
+            total_items: None,
+            page_size: None,
+            show_pagination: true,
+            show_pagination_summary: true,
+            sibling_count: 1,
+            pagination_aria_label: None,
+            aria_label: None,
+            empty_variant: EmptyStateVariant::Neutral,
+        }
+    }
+}
+
 impl ListContainerSpec {
+    /// Active page, kept within `1..=total_pages`, so the summary and the
+    /// pager of one container always describe the same page.
+    pub fn resolved_page(&self) -> usize {
+        self.current_page.clamp(1, self.total_pages.max(1))
+    }
+
     pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
         self.aria_label = Some(aria_label.into());
         self
@@ -56,11 +89,6 @@ impl ListContainerSpec {
     pub fn new(title: impl Into<String>) -> Self {
         Self {
             title: title.into(),
-            current_page: 1,
-            total_pages: 1,
-            show_pagination: true,
-            show_pagination_summary: true,
-            sibling_count: 1,
             ..Self::default()
         }
     }
@@ -128,5 +156,34 @@ impl ListContainerSpec {
     pub fn with_pagination_aria_label(mut self, v: impl Into<String>) -> Self {
         self.pagination_aria_label = Some(v.into());
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_agrees_with_new() {
+        let default = ListContainerSpec::default();
+        let new = ListContainerSpec::new("");
+        assert_eq!(format!("{default:?}"), format!("{new:?}"));
+        assert_eq!((default.current_page, default.total_pages), (1, 1));
+        assert!(default.show_pagination);
+        assert!(default.show_pagination_summary);
+        assert_eq!(default.sibling_count, 1);
+    }
+
+    #[test]
+    fn the_page_resolves_within_the_total() {
+        let spec = ListContainerSpec::new("Items").with_total_pages(3);
+        assert_eq!(spec.clone().with_current_page(10).resolved_page(), 3);
+        assert_eq!(spec.with_current_page(0).resolved_page(), 1);
+        assert_eq!(
+            ListContainerSpec::new("Items")
+                .with_total_pages(0)
+                .resolved_page(),
+            1
+        );
     }
 }

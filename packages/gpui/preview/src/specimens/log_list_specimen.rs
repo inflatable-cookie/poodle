@@ -6,7 +6,8 @@ use gpui::*;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_specs::EyebrowSpec;
 use poodle_specs::{
-    AuditLogEntry, LogActor, LogEntry, LogFilter, LogLevel, LogListSpec, StreamLogEntry,
+    AuditLogEntry, LogActor, LogEntry, LogFilter, LogLevel, LogListSpec, LogListVariant,
+    StreamLogEntry,
 };
 
 pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
@@ -172,7 +173,9 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                     theme,
                 ))
                 .child(LogList::from_spec(
-                    LogListSpec::new().with_loading(true),
+                    LogListSpec::new()
+                        .with_variant(LogListVariant::Audit)
+                        .with_loading(true),
                     theme,
                     "log-list-5",
                 )),
@@ -189,6 +192,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 ))
                 .child(LogList::from_spec(
                     LogListSpec::new()
+                        .with_variant(LogListVariant::Audit)
                         .with_error("Failed to load audit entries: request timed out"),
                     theme,
                     "log-list-6",

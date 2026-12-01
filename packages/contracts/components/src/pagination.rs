@@ -21,8 +21,12 @@ pub enum PaginationVariant {
 
 #[derive(Debug, Clone)]
 pub struct PaginationSpec {
+    /// The host's active page, 1-based. Read [`Self::resolved_page`], which
+    /// keeps it inside the resolved page range.
     pub current_page: usize,
-    pub total_pages: usize,
+    /// The host's stated page count. `None` derives it from `total_items` and
+    /// the page size; read [`Self::resolved_total_pages`].
+    pub total_pages: Option<usize>,
     pub sibling_count: usize,
     pub aria_label: Option<String>,
     pub variant: PaginationVariant,
@@ -32,9 +36,9 @@ pub struct PaginationSpec {
     /// and full variants. When None and show_info is true, a default
     /// is derived from total_items / page_size / current_page.
     pub info_text: Option<String>,
-    /// Total item count (not pages). Used with page_size to compute
-    /// totalPages if total_pages is not explicitly set, and for the
-    /// info row "Showing X of Y" text.
+    /// Total item count (not pages). Used with page_size to derive the page
+    /// count when `total_pages` is `None`, and for the info row
+    /// "Showing X to Y of Z" text.
     pub total_items: Option<usize>,
     /// Current page size (items per page) shown alongside the info
     /// text. None suppresses the page-size selector.
@@ -59,7 +63,7 @@ impl Default for PaginationSpec {
     fn default() -> Self {
         Self {
             current_page: 1,
-            total_pages: 1,
+            total_pages: None,
             sibling_count: 1,
             aria_label: None,
             variant: PaginationVariant::Numbered,
@@ -98,12 +102,12 @@ impl PaginationSpec {
     // Builder methods
 
     pub fn with_current_page(mut self, page: usize) -> Self {
-        self.current_page = page.max(1);
+        self.current_page = page;
         self
     }
 
     pub fn with_total_pages(mut self, total: usize) -> Self {
-        self.total_pages = total.max(1);
+        self.total_pages = Some(total);
         self
     }
 
@@ -175,44 +179,59 @@ impl PaginationSpec {
         self.page_size.unwrap_or(20).max(1)
     }
 
-    /// First item index shown on the current page (1-based). 0 when total is 0.
+    /// Page count, never below 1: the stated `total_pages`, else
+    /// `total_items` divided by the page size, else 1. Mirrors Svelte
+    /// `safeTotalPages`.
+    pub fn resolved_total_pages(&self) -> usize {
+        self.total_pages
+            .or_else(|| {
+                self.total_items
+                    .map(|total| total.div_ceil(self.effective_limit()))
+            })
+            .unwrap_or(1)
+            .max(1)
+    }
+
+    /// Active page, kept within `1..=resolved_total_pages()`. Mirrors Svelte
+    /// `safeCurrentPage`.
+    pub fn resolved_page(&self) -> usize {
+        self.current_page.clamp(1, self.resolved_total_pages())
+    }
+
+    /// First item index shown on the current page (1-based). 0 when total is
+    /// 0, and never past a known total.
     pub fn showing_from(&self) -> usize {
+        let first = (self.resolved_page() - 1)
+            .saturating_mul(self.effective_limit())
+            .saturating_add(1);
         match self.total_items {
-            Some(0) => 0,
-            _ => (self.current_page.saturating_sub(1)) * self.effective_limit() + 1,
+            Some(total) => first.min(total),
+            None => first,
         }
     }
 
     /// Last item index shown on the current page. Clamped to total when known.
     pub fn showing_to(&self) -> usize {
-        let raw = self.current_page * self.effective_limit();
+        let raw = self.resolved_page().saturating_mul(self.effective_limit());
         match self.total_items {
             Some(total) => raw.min(total),
             None => raw,
         }
     }
 
-    /// Info-row text — "Showing X to Y of Z" (or "Showing X to Y" when total
-    /// is unknown). `None` when total is 0 (the info row is hidden). Matches
-    /// the Svelte info block; an explicit `info_text` override takes precedence.
+    /// Info-row text — "Showing X to Y of Z". `None` when the total is unknown
+    /// or 0 (the info row is hidden), matching the Svelte info block. An
+    /// explicit `info_text` override takes precedence.
     pub fn info_string(&self) -> Option<String> {
-        if let Some(ref text) = self.info_text {
+        if let Some(text) = &self.info_text {
             return Some(text.clone());
         }
-        match self.total_items {
-            Some(0) => None,
-            Some(total) => Some(format!(
-                "Showing {} to {} of {}",
-                self.showing_from(),
-                self.showing_to(),
-                total
-            )),
-            None => Some(format!(
-                "Showing {} to {}",
-                self.showing_from(),
-                self.showing_to()
-            )),
-        }
+        let total = self.total_items.filter(|&total| total > 0)?;
+        Some(format!(
+            "Showing {} to {} of {total}",
+            self.showing_from(),
+            self.showing_to(),
+        ))
     }
 
     /// Simple-variant center summary — item range "X–Y of Z" (or "X–Y" when
@@ -226,7 +245,11 @@ impl PaginationSpec {
 
     /// Full-variant center summary — "Page X of Y". Matches Svelte full summary.
     pub fn full_summary(&self) -> String {
-        format!("Page {} of {}", self.current_page, self.total_pages)
+        format!(
+            "Page {} of {}",
+            self.resolved_page(),
+            self.resolved_total_pages()
+        )
     }
 
     // Token methods
@@ -274,26 +297,25 @@ impl PaginationSpec {
     // State helpers
 
     pub fn is_first_page(&self) -> bool {
-        self.current_page == 1
+        self.resolved_page() == 1
     }
 
     pub fn is_last_page(&self) -> bool {
-        self.current_page == self.total_pages
+        self.resolved_page() == self.resolved_total_pages()
     }
 
     /// Compute the visible page items: first, last, siblings around current,
     /// and ellipsis markers for gaps. Delegates to the poodle-headless
     /// window math (conformance-tested against the TS core).
     pub fn visible_pages(&self) -> Vec<PageItem> {
-        if self.total_pages <= 1 {
+        let total_pages = self.resolved_total_pages();
+        if total_pages == 1 {
             return vec![PageItem::Page(1)];
         }
 
-        let current = self.current_page.clamp(1, self.total_pages);
-
         poodle_headless::pagination::build_visible_pages(
-            current,
-            self.total_pages,
+            self.resolved_page(),
+            total_pages,
             self.sibling_count,
         )
         .into_iter()
@@ -379,6 +401,99 @@ mod tests {
             .with_total_items(0);
         assert_eq!(spec.info_string(), None);
         assert_eq!(spec.showing_from(), 0);
+    }
+
+    #[test]
+    fn info_hidden_without_a_total() {
+        let spec = PaginationSpec::new()
+            .with_current_page(2)
+            .with_total_pages(5);
+        assert_eq!(spec.info_string(), None);
+    }
+
+    #[test]
+    fn an_info_override_shows_without_a_total() {
+        let spec = PaginationSpec::new().with_info_text("31–40 shown");
+        assert_eq!(spec.info_string().as_deref(), Some("31–40 shown"));
+    }
+
+    #[test]
+    fn a_page_past_the_end_resolves_to_the_last_page() {
+        let spec = PaginationSpec::new()
+            .with_current_page(10)
+            .with_total_pages(3)
+            .with_page_size(10)
+            .with_total_items(25);
+        assert_eq!(spec.resolved_page(), 3);
+        assert_eq!(
+            spec.info_string().as_deref(),
+            Some("Showing 21 to 25 of 25")
+        );
+        assert_eq!(spec.full_summary(), "Page 3 of 3");
+        assert!(spec.is_last_page());
+        assert!(!spec.is_first_page());
+    }
+
+    #[test]
+    fn page_zero_resolves_to_the_first_page() {
+        let spec = PaginationSpec::new()
+            .with_current_page(0)
+            .with_total_pages(0);
+        assert_eq!(spec.resolved_page(), 1);
+        assert_eq!(spec.resolved_total_pages(), 1);
+        assert!(spec.is_first_page());
+        assert!(spec.is_last_page());
+        assert_eq!(spec.visible_pages(), vec![PageItem::Page(1)]);
+    }
+
+    #[test]
+    fn total_pages_derive_from_items_unless_stated() {
+        let derived = PaginationSpec::new()
+            .with_total_items(248)
+            .with_page_size(25);
+        assert_eq!(derived.resolved_total_pages(), 10);
+        // The default page size is 20, as in Svelte.
+        assert_eq!(
+            PaginationSpec::new()
+                .with_total_items(41)
+                .resolved_total_pages(),
+            3
+        );
+        assert_eq!(
+            derived.clone().with_total_pages(4).resolved_total_pages(),
+            4
+        );
+        assert_eq!(
+            PaginationSpec::new()
+                .with_total_items(0)
+                .resolved_total_pages(),
+            1
+        );
+    }
+
+    /// A stated page count larger than the items allow never prints a range
+    /// that starts past the end.
+    #[test]
+    fn the_range_never_starts_past_the_total() {
+        let spec = PaginationSpec::new()
+            .with_current_page(10)
+            .with_total_pages(10)
+            .with_page_size(10)
+            .with_total_items(25);
+        assert_eq!(
+            spec.info_string().as_deref(),
+            Some("Showing 25 to 25 of 25")
+        );
+    }
+
+    #[test]
+    fn item_range_saturates_on_huge_pages() {
+        let spec = PaginationSpec::new()
+            .with_current_page(usize::MAX)
+            .with_total_pages(usize::MAX)
+            .with_page_size(usize::MAX);
+        assert_eq!(spec.showing_from(), usize::MAX);
+        assert_eq!(spec.showing_to(), usize::MAX);
     }
 
     #[test]

@@ -141,7 +141,7 @@ fn render_browse_and_filter(a: &GpuiAdapter, t: &dyn ThemeProvider) -> DemoScree
         t,
     ));
     screen.push(a.render(&DataTableSpec::new(vec![], vec![]), &s, t));
-    screen.push(a.render(&PaginationSummarySpec::new(1, 25, 142), &s, t));
+    screen.push(a.render(&PaginationSummarySpec::new(1, 25, 142, 6), &s, t));
     screen.push(a.render(&EmptyStateSpec::new("No results found"), &s, t));
     screen.push(a.render(&SkeletonSpec::new(), &s, t));
     screen.push(a.render(&PageLoadingSpec::new(), &s, t));

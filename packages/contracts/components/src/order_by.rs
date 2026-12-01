@@ -1,5 +1,6 @@
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
 use poodle_tokens::semantic;
+use std::borrow::Cow;
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub enum SortDirection {
@@ -186,57 +187,50 @@ impl OrderBySpec {
         self
     }
 
-    pub fn normalized_fields(&self) -> Vec<SortField> {
+    /// Fields with a non-blank key, in declaration order.
+    pub fn normalized_fields(&self) -> impl Iterator<Item = &SortField> {
         self.fields
             .iter()
             .filter(|field| !field.resolved_key().trim().is_empty())
-            .cloned()
-            .collect()
     }
 
-    pub fn current_value(&self) -> Vec<OrderByField> {
-        if !self.value.is_empty() {
-            return self.value.clone();
+    /// The active ordering: `value`, else the single `active_sort`. Borrows
+    /// `value`; only the `active_sort` fallback allocates.
+    pub fn current_value(&self) -> Cow<'_, [OrderByField]> {
+        match &self.active_sort {
+            Some(active) if self.value.is_empty() => Cow::Owned(vec![OrderByField::new(
+                active.field.clone(),
+                active.direction.clone(),
+            )]),
+            _ => Cow::Borrowed(&self.value),
         }
-
-        self.active_sort
-            .as_ref()
-            .map(|active| {
-                vec![OrderByField::new(
-                    active.field.clone(),
-                    active.direction.clone(),
-                )]
-            })
-            .unwrap_or_default()
     }
 
     pub fn has_value(&self) -> bool {
-        !self.current_value().is_empty()
+        self.active_count() > 0
     }
 
     pub fn active_count(&self) -> usize {
-        self.current_value().len()
+        if self.value.is_empty() {
+            usize::from(self.active_sort.is_some())
+        } else {
+            self.value.len()
+        }
     }
 
-    pub fn available_fields(&self) -> Vec<SortField> {
-        let active_keys = self
-            .current_value()
-            .into_iter()
-            .map(|item| item.key)
-            .collect::<Vec<_>>();
-
+    /// Normalized fields that are not part of the active ordering.
+    pub fn available_fields(&self) -> Vec<&SortField> {
+        let active = self.current_value();
         self.normalized_fields()
-            .into_iter()
-            .filter(|field| !active_keys.iter().any(|key| key == field.resolved_key()))
+            .filter(|field| !active.iter().any(|item| item.key == field.resolved_key()))
             .collect()
     }
 
-    pub fn active_label(&self, key: &str) -> String {
+    /// The label of the field with `key`, or the key itself when none matches.
+    pub fn active_label<'a>(&'a self, key: &'a str) -> &'a str {
         self.normalized_fields()
-            .into_iter()
             .find(|field| field.resolved_key() == key)
-            .map(|field| field.label)
-            .unwrap_or_else(|| key.to_string())
+            .map_or(key, |field| &field.label)
     }
 
     pub fn active_direction(&self, key: &str) -> Option<SortDirection> {
@@ -252,23 +246,31 @@ impl OrderBySpec {
             return "Sort by...".to_string();
         }
 
-        let render_item = |item: &OrderByField| {
-            format!(
-                "{} {}",
-                self.active_label(&item.key),
-                match item.direction {
-                    SortDirection::Asc => "↑",
-                    SortDirection::Desc => "↓",
-                }
-            )
+        let shown = if self.compact && value.len() > 2 {
+            2
+        } else {
+            value.len()
         };
+        let head = value
+            .iter()
+            .take(shown)
+            .map(|item| {
+                format!(
+                    "{} {}",
+                    self.active_label(&item.key),
+                    match item.direction {
+                        SortDirection::Asc => "↑",
+                        SortDirection::Desc => "↓",
+                    }
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
 
-        if self.compact && value.len() > 2 {
-            let head = value.iter().take(2).map(render_item).collect::<Vec<_>>();
-            return format!("{} +{}", head.join(", "), value.len() - 2);
+        match value.len() - shown {
+            0 => head,
+            hidden => format!("{head} +{hidden}"),
         }
-
-        value.iter().map(render_item).collect::<Vec<_>>().join(", ")
     }
 
     pub fn label_color_token(&self) -> &'static str {
@@ -352,5 +354,71 @@ impl OrderBySpec {
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn spec() -> OrderBySpec {
+        OrderBySpec::new().with_fields(vec![
+            SortField::new("name", "Name"),
+            SortField::new("  ", "Blank key"),
+            SortField::new("created_at", "Created").with_key("created"),
+            SortField::new("size", "Size"),
+        ])
+    }
+
+    #[test]
+    fn the_stated_ordering_is_borrowed_and_wins_over_the_active_sort() {
+        let spec = spec()
+            .with_value(vec![OrderByField::new("size", SortDirection::Desc)])
+            .with_active_sort(ActiveSort::new("name", SortDirection::Asc));
+        let current = spec.current_value();
+        assert!(matches!(current, Cow::Borrowed(_)));
+        assert!(std::ptr::eq(current.as_ptr(), spec.value.as_ptr()));
+        assert_eq!(spec.active_count(), 1);
+        assert_eq!(spec.summary_text(), "Size ↓");
+    }
+
+    #[test]
+    fn the_active_sort_stands_in_for_an_empty_ordering() {
+        let spec = spec().with_active_sort(ActiveSort::new("name", SortDirection::Desc));
+        assert_eq!(
+            spec.current_value().as_ref(),
+            [OrderByField::new("name", SortDirection::Desc)]
+        );
+        assert!(spec.has_value());
+        assert_eq!(spec.active_count(), 1);
+        assert_eq!(spec.active_direction("name"), Some(SortDirection::Desc));
+
+        let empty = OrderBySpec::new();
+        assert!(!empty.has_value());
+        assert!(empty.current_value().is_empty());
+        assert_eq!(empty.summary_text(), "Sort by...");
+    }
+
+    #[test]
+    fn available_fields_borrow_what_is_neither_blank_nor_sorted() {
+        let spec = spec().with_value(vec![OrderByField::new("created", SortDirection::Asc)]);
+        let available = spec.available_fields();
+        let keys: Vec<&str> = available.iter().map(|field| field.resolved_key()).collect();
+        assert_eq!(keys, ["name", "size"]);
+        assert!(std::ptr::eq(available[0], &spec.fields[0]));
+        assert_eq!(spec.active_label("created"), "Created");
+        assert_eq!(spec.active_label("unknown"), "unknown");
+    }
+
+    #[test]
+    fn a_compact_summary_counts_the_hidden_clauses() {
+        let mut spec = spec().with_value(vec![
+            OrderByField::new("name", SortDirection::Asc),
+            OrderByField::new("created", SortDirection::Desc),
+            OrderByField::new("size", SortDirection::Asc),
+        ]);
+        assert_eq!(spec.summary_text(), "Name ↑, Created ↓, Size ↑");
+        spec = spec.with_compact(true);
+        assert_eq!(spec.summary_text(), "Name ↑, Created ↓ +1");
     }
 }

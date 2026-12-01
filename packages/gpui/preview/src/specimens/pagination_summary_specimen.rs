@@ -19,7 +19,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     theme,
                 ))
                 .child(PaginationSummary::from_spec(
-                    PaginationSummarySpec::new(1, 20, 156),
+                    PaginationSummarySpec::new(1, 20, 156, 8),
                     theme,
                 )),
         )
@@ -33,7 +33,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     theme,
                 ))
                 .child(PaginationSummary::from_spec(
-                    PaginationSummarySpec::new(1, 20, 12),
+                    PaginationSummarySpec::new(1, 20, 12, 1),
                     theme,
                 )),
         )
@@ -47,7 +47,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                     theme,
                 ))
                 .child(PaginationSummary::from_spec(
-                    PaginationSummarySpec::new(5, 20, 1000),
+                    PaginationSummarySpec::new(5, 20, 1000, 50),
                     theme,
                 )),
         )

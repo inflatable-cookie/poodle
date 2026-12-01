@@ -506,6 +506,7 @@ density), so density owns `th`/`td` `padding-block` here by design.
 
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
+| Out-of-range footer page | native keeps `pagination.page` within the page count in the footer copy and controls; Svelte prints it as given | allowed | web parity if a host hits it |
 
 ## 12. Specimen Definitions
 

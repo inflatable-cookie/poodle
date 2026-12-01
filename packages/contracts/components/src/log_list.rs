@@ -108,6 +108,17 @@ impl LogLevel {
     }
 }
 
+/// Which surface a [`LogListSpec`] renders. Matches Svelte `variant`
+/// (`"auto" | "stream" | "audit"`).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum LogListVariant {
+    /// Audit when any entry is an audit entry, otherwise stream.
+    #[default]
+    Auto,
+    Stream,
+    Audit,
+}
+
 /// The principal behind an audit entry (Svelte `LogActor`).
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct LogActor {
@@ -268,9 +279,10 @@ impl LogEntry {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LogListSpec {
-    /// Stream or audit rows (Svelte `entries`). The rendered variant is
-    /// inferred from these: any audit entry makes the list an audit list.
+    /// Stream or audit rows (Svelte `entries`).
     pub entries: Vec<LogEntry>,
+    /// Requested surface (Svelte `variant`). [`Self::is_audit`] resolves it.
+    pub variant: LogListVariant,
     pub max_entries: usize,
     pub auto_scroll: bool,
     pub filter_level: Option<LogLevel>,
@@ -313,6 +325,7 @@ impl LogListSpec {
     pub fn new() -> Self {
         Self {
             entries: Vec::new(),
+            variant: LogListVariant::Auto,
             max_entries: 500,
             auto_scroll: true,
             filter_level: None,
@@ -342,15 +355,25 @@ impl LogListSpec {
         self
     }
 
+    pub fn with_variant(mut self, variant: LogListVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
     /// How many rows the list holds (Svelte `entries.length`).
     pub fn entry_count(&self) -> usize {
         self.entries.len()
     }
 
-    /// Whether the list renders as an audit list. Contract §"resolvedVariant":
-    /// `auto` resolves to audit when any entry is an audit entry.
+    /// Whether the list renders as an audit list, otherwise as a stream.
+    /// Mirrors Svelte `resolvedVariant`: only `Auto` looks at the entries, and
+    /// loading, error, filter or pagination props never switch the surface.
     pub fn is_audit(&self) -> bool {
-        self.entries.iter().any(LogEntry::is_audit)
+        match self.variant {
+            LogListVariant::Auto => self.entries.iter().any(LogEntry::is_audit),
+            LogListVariant::Stream => false,
+            LogListVariant::Audit => true,
+        }
     }
 
     /// Audit rows only, in order.
@@ -492,6 +515,27 @@ impl LogListSpec {
         matches!(self.total, Some(total) if total > self.page_size)
     }
 
+    /// Active audit page, kept within `1..=total_pages()`.
+    pub fn resolved_page(&self) -> usize {
+        self.page.clamp(1, self.total_pages())
+    }
+
+    /// First and last row numbers (1-based) on the resolved page, for the
+    /// pagination copy. `(0, 0)` when there are no rows.
+    pub fn page_range(&self) -> (usize, usize) {
+        let total = self.total.unwrap_or(0);
+        if total == 0 {
+            return (0, 0);
+        }
+        let page = self.resolved_page();
+        let first = (page - 1)
+            .saturating_mul(self.page_size)
+            .saturating_add(1)
+            .min(total);
+        let last = page.saturating_mul(self.page_size).min(total);
+        (first, last)
+    }
+
     /// Current filter value for a field, or empty string.
     pub fn filter_value(&self, field: &str) -> &str {
         self.filter_values
@@ -532,6 +576,7 @@ mod tests {
     fn defaults_match_contract() {
         let spec = LogListSpec::new();
         assert_eq!(spec.entry_count(), 0);
+        assert_eq!(spec.variant, LogListVariant::Auto);
         assert_eq!(spec.max_entries, 500);
         assert!(spec.auto_scroll);
         assert_eq!(spec.filter_level, None);
@@ -638,6 +683,54 @@ mod tests {
             ))]);
         assert!(mixed.is_audit());
         assert_eq!(mixed.entry_count(), 2);
+    }
+
+    #[test]
+    fn an_explicit_variant_wins_over_the_entries() {
+        let audit_entry = LogEntry::Audit(AuditLogEntry::new(
+            "a1",
+            "2026-01-01T00:00:00Z",
+            "create",
+            "project",
+            "p-1",
+        ));
+        assert!(!LogListSpec::new()
+            .with_entries([audit_entry])
+            .with_variant(LogListVariant::Stream)
+            .is_audit());
+        assert!(LogListSpec::new()
+            .with_variant(LogListVariant::Audit)
+            .is_audit());
+    }
+
+    /// Svelte `auto` reads entry shape only, so audit-only props leave an
+    /// entry-less list on the stream surface.
+    #[test]
+    fn auto_ignores_audit_only_props() {
+        let spec = LogListSpec::new()
+            .with_loading(true)
+            .with_error("Request failed")
+            .with_filter(LogFilter::select("action", "Action"))
+            .with_total(500);
+        assert!(!spec.is_audit());
+    }
+
+    #[test]
+    fn the_audit_page_resolves_within_the_total() {
+        let spec = LogListSpec::new().with_page_size(10).with_total(25);
+        let past = spec.clone().with_page(10);
+        assert_eq!(past.resolved_page(), 3);
+        assert_eq!(past.page_range(), (21, 25));
+        assert_eq!(spec.with_page(0).page_range(), (1, 10));
+        assert_eq!(LogListSpec::new().page_range(), (0, 0));
+        assert_eq!(
+            LogListSpec::new()
+                .with_page(usize::MAX)
+                .with_page_size(1)
+                .with_total(usize::MAX)
+                .page_range(),
+            (usize::MAX, usize::MAX)
+        );
     }
 
     #[test]

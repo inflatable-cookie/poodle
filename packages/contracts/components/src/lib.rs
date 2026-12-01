@@ -376,7 +376,7 @@ pub use inline_remediation::InlineRemediationSpec;
 pub use list_container::{ListContainerSpec, ListContainerState};
 pub use log_list::{
     AuditLogEntry, LogActor, LogEntry, LogFilter, LogFilterKind, LogFilterOption, LogLevel,
-    LogListSpec, StreamLogEntry,
+    LogListSpec, LogListVariant, StreamLogEntry,
 };
 pub use markdown_editor::{MarkdownEditorMode, MarkdownEditorSpec};
 pub use media_browse_panel::{MediaBrowseItem, MediaBrowsePanelSpec};
@@ -1209,7 +1209,7 @@ mod tests {
             .with_summary_text("Showing 8 of 24 items, 2 filters active")
             .with_collapsible(true)
             .with_collapsed(false);
-        let summary = PaginationSummarySpec::new(2, 25, 67);
+        let summary = PaginationSummarySpec::new(2, 25, 67, 3);
 
         assert!(toolbar.is_grid_visible());
         // Default density resolves the contract §8 density-table root gap

@@ -121,14 +121,18 @@ pub fn list_container(
                     s.descriptor.layout.spacing.gap = region_gap;
                 }
 
+                // Resolved once so the summary and the controls agree.
+                let page = spec.resolved_page();
+
                 // PaginationSummary — only when summary enabled and totals known.
                 if spec.show_pagination_summary {
                     if let (Some(total_items), Some(page_size)) = (spec.total_items, spec.page_size)
                     {
                         let summary_spec = PaginationSummarySpec::new(
-                            spec.current_page.max(1),
-                            page_size.max(1),
+                            page,
+                            page_size,
                             total_items,
+                            spec.total_pages,
                         );
                         let mut summary = Node::container();
                         summary.style.descriptor.layout.direction = LayoutDirection::Row;
@@ -139,7 +143,7 @@ pub fn list_container(
                 }
 
                 let mut pagination_spec = PaginationSpec::new()
-                    .with_current_page(spec.current_page.max(1))
+                    .with_current_page(page)
                     .with_total_pages(spec.total_pages)
                     .with_sibling_count(spec.sibling_count);
                 pagination_spec = pagination_spec.with_aria_label(
@@ -269,6 +273,49 @@ mod tests {
         );
         assert_eq!(node.a11y.role, Some(NodeRole::Region));
         assert_eq!(node.a11y.label.as_deref(), Some("Items"));
+    }
+
+    #[test]
+    fn a_page_past_the_end_renders_one_consistent_pager() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = ListContainerSpec::new("Items")
+            .with_current_page(10)
+            .with_total_pages(3)
+            .with_total_items(25)
+            .with_page_size(10);
+        let pages = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink = Arc::clone(&pages);
+        let node = list_container(
+            &spec,
+            &ctx,
+            ListContainerSlots::default(),
+            "list-container",
+            Some(Arc::new(move |page| {
+                sink.lock().expect("page lock").push(page);
+            })),
+        );
+
+        let summary = node
+            .find(&|n| n.a11y.role == Some(NodeRole::Status))
+            .expect("summary");
+        assert_eq!(
+            summary.a11y.label.as_deref(),
+            Some("Showing 21-25 of 25 across 3 pages")
+        );
+        // The composed pager has no total of its own, so it draws no second
+        // "Showing X to Y" row.
+        assert!(node
+            .find(&|n| matches!(
+                &n.kind,
+                poodle_node::NodeKind::Text { content }
+                    if content.starts_with("Showing") && content.contains(" to ")
+            ))
+            .is_none());
+        node.find(&|n| n.a11y.label.as_deref() == Some("Previous page"))
+            .and_then(|n| n.interaction.on_activate.as_ref())
+            .expect("previous")();
+        assert_eq!(*pages.lock().expect("page lock"), [2]);
     }
 
     #[test]

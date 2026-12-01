@@ -559,6 +559,7 @@ The `xs`, `lg`, and `xl` font sizes are the defaults of
 |-------|-------------|-----------------|-----------|
 | Scroll targeting is web-only | GPUI has a different scroll model | allowed | platforms may implement equivalent scroll behavior |
 | color-mix formula rendering | GPUI may approximate color-mix | allowed | match visual result as closely as possible |
+| Item range past the total | when a stated page count outruns `total`, native starts the range at `total`; the web components print the computed start | allowed | web parity if a host hits it |
 | First/last button glyphs | Unicode vs icon is a rendering detail | allowed | visual result should match intent |
 | Responsive column stacking at 40rem | breakpoints are platform-specific | allowed | each platform handles narrow layout appropriately |
 

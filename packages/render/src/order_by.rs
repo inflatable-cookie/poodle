@@ -92,7 +92,7 @@ pub fn order_by(spec: &OrderBySpec, ctx: &RenderContext<'_>, handlers: OrderByHa
     let drag_scope = format!("order-by:{}", handlers.instance_id);
     let ordering = spec.current_value();
     let keys: Vec<String> = ordering.iter().map(|item| item.key.clone()).collect();
-    let reorder = reorder_emitter(ordering.clone(), Arc::clone(&handlers));
+    let reorder = reorder_emitter(ordering.to_vec(), Arc::clone(&handlers));
     let can_reorder = !spec.is_disabled && ordering.len() > 1;
     let effective_size = ctx.resolve_size(spec.size, spec.size_role);
 
@@ -256,7 +256,6 @@ pub fn order_by(spec: &OrderBySpec, ctx: &RenderContext<'_>, handlers: OrderByHa
 
     // ── Dialog surface (rendered inline when open) ───────────────────────────
     if spec.is_open {
-        let current_value = spec.current_value();
         // Contract: the open overlay panel is a `dialog`.
         let mut panel = Node::container();
         panel.a11y.role = Some(NodeRole::Dialog);
@@ -296,7 +295,7 @@ pub fn order_by(spec: &OrderBySpec, ctx: &RenderContext<'_>, handlers: OrderByHa
             panel = panel.child(header);
         }
 
-        if current_value.is_empty() {
+        if ordering.is_empty() {
             let mut empty = Node::text("No sort fields");
             empty.style.descriptor.text_color = Some(text_secondary);
             empty.style.text_size = Some(rem_to_px(0.75));
@@ -307,7 +306,7 @@ pub fn order_by(spec: &OrderBySpec, ctx: &RenderContext<'_>, handlers: OrderByHa
             list.a11y.role = Some(NodeRole::List);
             list.style.descriptor.layout.direction = LayoutDirection::Column;
             list.style.descriptor.layout.spacing.gap = list_gap;
-            for (index, item) in current_value.iter().enumerate() {
+            for (index, item) in ordering.iter().enumerate() {
                 let field_label = spec.active_label(&item.key);
                 let (dir_icon, dir_tooltip, dir_word) = match item.direction {
                     SortDirection::Asc => ("arrow-up", "Asc", "ascending"),
@@ -362,7 +361,7 @@ pub fn order_by(spec: &OrderBySpec, ctx: &RenderContext<'_>, handlers: OrderByHa
                 ));
                 if can_reorder {
                     let reorder = reorder.clone();
-                    let count = current_value.len();
+                    let count = ordering.len();
                     handle.interaction.on_key = Some(Arc::new(
                         move |key: NodeKey, modifiers: poodle_node::NodeModifiers| {
                             if !modifiers.alt {
@@ -380,12 +379,12 @@ pub fn order_by(spec: &OrderBySpec, ctx: &RenderContext<'_>, handlers: OrderByHa
                     attach_source(
                         &mut handle,
                         true,
-                        reorder_source(&drag_scope, &item.key, &field_label),
+                        reorder_source(&drag_scope, &item.key, field_label),
                     );
                 }
 
                 // Field label (single-line ellipsis).
-                let mut label = Node::text(&field_label);
+                let mut label = Node::text(field_label);
                 {
                     let s = &mut label.style;
                     s.descriptor.layout.width = LayoutSizing::Grow;
@@ -435,14 +434,14 @@ pub fn order_by(spec: &OrderBySpec, ctx: &RenderContext<'_>, handlers: OrderByHa
                     handlers.instance_id, item.key
                 ));
                 if can_reorder {
-                    let mut target = reorder_target(&drag_scope, &item.key, &field_label);
+                    let mut target = reorder_target(&drag_scope, &item.key, field_label);
                     // The documented result lands the clause *at* the row it
                     // was dropped on, which is a direction question, not a
                     // geometry one.
                     target.resolve_position = Some(arrival_band_resolver(keys.clone(), index));
                     let reorder = reorder.clone();
                     let keys = keys.clone();
-                    let count = current_value.len();
+                    let count = ordering.len();
                     target.on_drop = Some(Arc::new(move |event| {
                         let Some(from) = keys.iter().position(|key| *key == event.subject.id)
                         else {
@@ -476,9 +475,13 @@ pub fn order_by(spec: &OrderBySpec, ctx: &RenderContext<'_>, handlers: OrderByHa
             .max_fields
             .map(|max| spec.active_count() < max)
             .unwrap_or(true);
-        if can_add_more && !spec.available_fields().is_empty() {
-            let options: Vec<ChoiceOption> = spec
-                .available_fields()
+        let available = if can_add_more {
+            spec.available_fields()
+        } else {
+            Vec::new()
+        };
+        if !available.is_empty() {
+            let options: Vec<ChoiceOption> = available
                 .into_iter()
                 .map(|field| {
                     ChoiceOption::new(field.resolved_key().to_string(), field.label.clone())

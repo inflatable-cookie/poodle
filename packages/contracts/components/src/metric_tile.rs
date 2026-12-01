@@ -60,8 +60,6 @@ pub struct MetricTileSpec {
     pub density: Option<ControlDensity>,
 }
 
-impl Eq for MetricTileSpec {}
-
 impl MetricTileSpec {
     pub fn new(label: impl Into<String>, value: impl Into<String>) -> Self {
         Self {

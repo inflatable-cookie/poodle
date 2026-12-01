@@ -428,7 +428,9 @@ impl ListCardSpec {
             ControlSize::Xl,
         ];
         let base = LADDER.iter().position(|s| *s == size).unwrap_or(2) as i32;
-        let index = (base + self.leading_size_offset).clamp(0, LADDER.len() as i32 - 1);
+        let index = base
+            .saturating_add(self.leading_size_offset)
+            .clamp(0, LADDER.len() as i32 - 1);
         LADDER[index as usize]
     }
 
@@ -544,6 +546,21 @@ mod leading_size_tests {
         let past_the_bottom = ListCardSpec::new().with_leading_size_offset(-5);
         assert_eq!(
             past_the_bottom.resolved_leading_size(ControlSize::Xs),
+            ControlSize::Xs
+        );
+    }
+
+    #[test]
+    fn extreme_offsets_clamp_without_overflowing() {
+        let maximum = ListCardSpec::new().with_leading_size_offset(i32::MAX);
+        assert_eq!(
+            maximum.resolved_leading_size(ControlSize::Xl),
+            ControlSize::Xl
+        );
+
+        let minimum = ListCardSpec::new().with_leading_size_offset(i32::MIN);
+        assert_eq!(
+            minimum.resolved_leading_size(ControlSize::Xs),
             ControlSize::Xs
         );
     }

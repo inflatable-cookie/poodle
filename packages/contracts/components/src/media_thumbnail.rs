@@ -31,8 +31,6 @@ pub enum MediaFrameWidth {
     Px(f32),
 }
 
-impl Eq for MediaFrameWidth {}
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct MediaThumbnailSpec {
     pub kind: MediaKind,
@@ -52,8 +50,6 @@ pub struct MediaThumbnailSpec {
     pub frame_min_height: Option<f32>,
     pub frame_max_height: Option<f32>,
 }
-
-impl Eq for MediaThumbnailSpec {}
 
 impl MediaThumbnailSpec {
     pub fn new(kind: MediaKind) -> Self {

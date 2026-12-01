@@ -124,34 +124,21 @@ impl ListboxSpec {
 
     /// Selected values resolved from the current controlled value or the
     /// uncontrolled default for the active selection mode.
-    pub fn current_values(&self) -> Vec<String> {
+    pub fn current_values(&self) -> &[String] {
         match self.selection_mode {
             ListboxSelectionMode::Single => self
                 .value
-                .clone()
-                .unwrap_or_else(|| self.default_value.clone())
-                .into_iter()
-                .collect(),
-            ListboxSelectionMode::Multiple => self
-                .values
-                .clone()
-                .unwrap_or_else(|| self.default_values.clone()),
+                .as_ref()
+                .unwrap_or(&self.default_value)
+                .as_slice(),
+            ListboxSelectionMode::Multiple => {
+                self.values.as_deref().unwrap_or(&self.default_values)
+            }
         }
     }
 
     pub fn current_value(&self) -> Option<&str> {
-        match self.selection_mode {
-            ListboxSelectionMode::Single => match &self.value {
-                Some(value) => value.as_deref(),
-                None => self.default_value.as_deref(),
-            },
-            ListboxSelectionMode::Multiple => self
-                .values
-                .as_ref()
-                .unwrap_or(&self.default_values)
-                .first()
-                .map(String::as_str),
-        }
+        self.current_values().first().map(String::as_str)
     }
 
     pub fn is_selected(&self, value: &str) -> bool {
@@ -164,8 +151,10 @@ impl ListboxSpec {
         self.disabled || item.disabled
     }
 
+    /// An owned snapshot for the headless machine. It copies every item, so
+    /// build it once per render and share it rather than calling this per row.
     pub fn listbox_context(&self) -> ListboxContext {
-        let selected_values = self.current_values();
+        let selected_values = self.current_values().to_vec();
         let focused_value = if self.disabled {
             None
         } else {
@@ -221,6 +210,30 @@ mod tests {
         assert_eq!(multiple.orientation, ListboxOrientation::Horizontal);
         assert_eq!(multiple.aria_label.as_deref(), Some("Saved items"));
         assert_eq!(multiple.aria_labelledby.as_deref(), Some("list-label"));
+    }
+
+    /// Reading the selection borrows the spec's own storage in both modes and
+    /// from both the controlled value and the default.
+    #[test]
+    fn current_values_borrow_the_resolved_selection() {
+        let single = ListboxSpec::new(items()).with_default_value("a");
+        assert!(std::ptr::eq(
+            single.current_values().as_ptr(),
+            single.default_value.as_ref().expect("default")
+        ));
+        let controlled = single.with_value(Some("b".into()));
+        assert_eq!(controlled.current_values(), ["b"]);
+        assert_eq!(controlled.current_value(), Some("b"));
+
+        let multiple = ListboxSpec::new(items())
+            .with_selection_mode(ListboxSelectionMode::Multiple)
+            .with_default_values(vec!["a".into()]);
+        assert!(std::ptr::eq(
+            multiple.current_values().as_ptr(),
+            multiple.default_values.as_ptr()
+        ));
+        assert_eq!(multiple.current_value(), Some("a"));
+        assert!(multiple.with_values(Vec::new()).current_values().is_empty());
     }
 
     #[test]

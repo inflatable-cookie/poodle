@@ -127,7 +127,8 @@ None.
 ## 10. GPUI Notes
 
 - expected crate/module surface: `poodle_gpui::components::pagination_summary`
-- Spec struct: `PaginationSummarySpec` in primitives crate
+- Spec struct: `PaginationSummarySpec` in primitives crate; `new` takes
+  `totalPages` as well as the page, page size and total
 - Component struct: `PoodlePaginationSummary` in components crate
 - Range calculation is pure function
 - No interactive callback surface; this is a passive companion to `Pagination`
@@ -154,6 +155,7 @@ None.
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
 | Live region announcement | GPUI may use different accessibility announcement method | allowed | same functional result |
+| Out-of-range inputs | the native spec keeps `currentPage` within `1..totalPages`, never starts a range past `totalItems`, and treats `pageSize` and `totalPages` below 1 as 1; the web components print the inputs as given | allowed | web parity if a host hits it |
 
 ## 13. Specimen Definitions
 

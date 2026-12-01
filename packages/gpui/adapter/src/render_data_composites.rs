@@ -218,7 +218,7 @@ mod tests {
     #[test]
     fn pagination_summary() {
         assert_eq!(
-            a().render(&PaginationSummarySpec::new(1, 10, 50), &s(), &t())
+            a().render(&PaginationSummarySpec::new(1, 10, 50, 5), &s(), &t())
                 .spec_type,
             "PaginationSummarySpec"
         );

@@ -140,27 +140,79 @@ impl TablePagination {
         Self { page, limit, total }
     }
 
-    /// Total number of pages given the current `limit` and `total`.
+    /// Total number of pages given the current `limit` and `total`, never
+    /// below 1: an empty table is one empty page.
     pub fn total_pages(&self) -> u32 {
         if self.limit == 0 {
-            0
+            1
         } else {
-            self.total.div_ceil(self.limit)
+            self.total.div_ceil(self.limit).max(1)
         }
     }
 
-    /// 1-based first item index on the current page.
+    /// Active page, kept within `1..=total_pages()`.
+    pub fn resolved_page(&self) -> u32 {
+        self.page.clamp(1, self.total_pages())
+    }
+
+    /// 1-based first item index on the current page. 0 when there are no items.
     pub fn first_item(&self) -> u32 {
         if self.total == 0 {
             0
         } else {
-            (self.page - 1) * self.limit + 1
+            (self.resolved_page() - 1)
+                .saturating_mul(self.limit)
+                .saturating_add(1)
         }
     }
 
     /// 1-based last item index on the current page.
     pub fn last_item(&self) -> u32 {
-        (self.page * self.limit).min(self.total)
+        self.resolved_page()
+            .saturating_mul(self.limit)
+            .min(self.total)
+    }
+}
+
+#[cfg(test)]
+mod table_pagination_tests {
+    use super::TablePagination;
+
+    #[test]
+    fn an_empty_table_is_one_empty_page() {
+        let empty = TablePagination::new(1, 10, 0);
+        assert_eq!(empty.total_pages(), 1);
+        assert_eq!(empty.resolved_page(), 1);
+        assert_eq!((empty.first_item(), empty.last_item()), (0, 0));
+    }
+
+    #[test]
+    fn a_zero_limit_is_one_page() {
+        assert_eq!(TablePagination::new(3, 0, 10).total_pages(), 1);
+    }
+
+    #[test]
+    fn a_page_outside_the_range_is_clamped() {
+        let zero = TablePagination::new(0, 10, 25);
+        assert_eq!((zero.resolved_page(), zero.first_item()), (1, 1));
+        assert_eq!(zero.last_item(), 10);
+
+        let past = TablePagination::new(10, 10, 25);
+        assert_eq!(past.resolved_page(), 3);
+        assert_eq!((past.first_item(), past.last_item()), (21, 25));
+    }
+
+    #[test]
+    fn the_largest_page_does_not_overflow() {
+        let huge = TablePagination::new(u32::MAX, u32::MAX, u32::MAX);
+        assert_eq!(huge.total_pages(), 1);
+        assert_eq!((huge.first_item(), huge.last_item()), (1, u32::MAX));
+
+        let single = TablePagination::new(u32::MAX, 1, u32::MAX);
+        assert_eq!(
+            (single.first_item(), single.last_item()),
+            (u32::MAX, u32::MAX)
+        );
     }
 }
 
