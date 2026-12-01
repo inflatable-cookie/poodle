@@ -510,7 +510,7 @@
 
   [data-poodle-motion-policy="reduced"] .poodle-tabs__indicator,
   [data-poodle-motion-policy="frozen"] .poodle-tabs__indicator,
-  .poodle-tabs[data-indicator-snap="true"] .poodle-tabs__indicator {
+  .poodle-tabs[data-active-edge="underline"][data-indicator-snap="true"] .poodle-tabs__indicator {
     transition: none;
   }
 
