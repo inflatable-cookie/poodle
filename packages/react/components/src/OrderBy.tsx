@@ -146,7 +146,7 @@ export function OrderBy({
     }
     if (hasLegacyProp || (hasValueProp && activeSort !== undefined)) {
       onActiveSortChange?.(
-        nextValue.length > 0 ? { field: nextValue[0].key, direction: nextValue[0].direction } : null,
+        nextValue[0] ? { field: nextValue[0].key, direction: nextValue[0].direction } : null,
       );
     }
     onChange?.(nextValue);
@@ -230,6 +230,7 @@ export function OrderBy({
 
     const nextValue = [...effectiveValue];
     const [item] = nextValue.splice(from, 1);
+    if (!item) return { status: "rejected", reason: "missing field" };
     nextValue.splice(to, 0, item);
     sync(nextValue);
     return { status: "committed" };

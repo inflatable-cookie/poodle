@@ -157,7 +157,7 @@ export function DataTable({
   const columnCount = visibleColumns.length + (selectable ? 1 : 0) + (showActionsColumn ? 1 : 0);
 
   const getRowPrimaryLabel = (row: TableRow) =>
-    stringifyCellValue(row.cells[visibleColumns[0]?.id ?? "id"]) || row.id;
+    stringifyCellValue(row.cells[visibleColumns[0]?.id ?? "id"] ?? null) || row.id;
 
   function resolveRowActions(row: TableRow): TableRowAction[] {
     const resolved = typeof rowActions === "function" ? rowActions(row) : rowActions;
@@ -429,6 +429,7 @@ export function DataTable({
               const rowSelected = selectable && selectedRowIds.includes(row.id);
               const actions = hasRichRowActions ? resolveRowActions(row) : [];
               const actionableActions = actions.filter((action) => action.kind !== "separator");
+              const singleAction = actionableActions.length === 1 && actions.length === 1 ? actionableActions[0] : undefined;
               return [
                 <tr
                   key={row.id}
@@ -469,26 +470,26 @@ export function DataTable({
                   {showActionsColumn ? (
                     <td className="poodle-data-table__actions">
                       {hasRichRowActions ? (
-                        actionableActions.length === 1 && actions.length === 1 ? (
-                          actionableActions[0].href ? (
+                        singleAction ? (
+                          singleAction.href ? (
                             <a
-                              href={actionableActions[0].href ?? undefined}
-                              className={getActionButtonClass(actionableActions[0])}
-                              aria-label={`${actionableActions[0].label} ${getRowPrimaryLabel(row)}`}
+                              href={singleAction.href ?? undefined}
+                              className={getActionButtonClass(singleAction)}
+                              aria-label={`${singleAction.label} ${getRowPrimaryLabel(row)}`}
                             >
-                              {actionableActions[0].label}
+                              {singleAction.label}
                             </a>
                           ) : (
                             <button
                               type="button"
-                              className={getActionButtonClass(actionableActions[0])}
-                              aria-label={`${actionableActions[0].label} ${getRowPrimaryLabel(row)}`}
+                              className={getActionButtonClass(singleAction)}
+                              aria-label={`${singleAction.label} ${getRowPrimaryLabel(row)}`}
                               onClick={(event) => {
                                 event.stopPropagation();
-                                requestRowAction(row, actionableActions[0]);
+                                requestRowAction(row, singleAction);
                               }}
                             >
-                              {actionableActions[0].label}
+                              {singleAction.label}
                             </button>
                           )
                         ) : actions.length > 0 ? (

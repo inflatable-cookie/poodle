@@ -73,7 +73,7 @@ export interface BlockEditorProps {
 }
 
 function isBlockTypeGroupArray(value: BlockTypeItems): value is BlockTypeGroup[] {
-  return value.length > 0 && "options" in value[0];
+  return value[0] !== undefined && "options" in value[0];
 }
 
 function toSelectItems(source: BlockTypeItems): SelectItems {
@@ -100,7 +100,7 @@ function flattenSelectItems(items: SelectItems): SelectOption[] {
     return [];
   }
 
-  if ("options" in items[0]) {
+  if (items[0] && "options" in items[0]) {
     return (items as SelectOptionGroup[]).flatMap((group) => group.options);
   }
 
@@ -227,6 +227,7 @@ export function BlockEditor({
 
     const nextBlocks = [...blocks];
     const [moved] = nextBlocks.splice(from, 1);
+    if (!moved) return { status: "rejected", reason: "missing block" };
     nextBlocks.splice(to, 0, moved);
     emitChange(nextBlocks);
     return { status: "committed" };

@@ -106,7 +106,7 @@ export function ToastStack({
       initialPass.current = false;
       if (
         next.length === previous.length &&
-        next.every((visual, index) => visual.id === previous[index].id && visual.phase === previous[index].phase)
+        next.every((visual, index) => visual.id === previous[index]?.id && visual.phase === previous[index]?.phase)
       ) {
         return previous;
       }

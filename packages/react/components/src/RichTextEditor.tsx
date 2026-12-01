@@ -78,7 +78,7 @@ export interface RichTextEditorHandle {
 
 interface RichTextToolbarCluster {
   group: RichTextCommandGroup;
-  items: RichTextToolbarItem[];
+  items: [RichTextToolbarItem, ...RichTextToolbarItem[]];
 }
 
 /** Resolved toolbar items: every admitted heading command is projected as one

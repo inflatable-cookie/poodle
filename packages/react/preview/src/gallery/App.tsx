@@ -59,19 +59,17 @@ export function App() {
     () => (liveTheme ? liveThemeProperties(liveTheme) : null),
     [liveTheme],
   );
-  const liveSwatch = useMemo(
-    () =>
-      liveColors
-        ? {
-            canvas: liveColors["--poodle-color-background-canvas"],
-            surface: liveColors["--poodle-color-background-surface"],
-            accent: liveColors["--poodle-color-accent-base"],
-            text: liveColors["--poodle-color-text-primary"],
-            border: liveColors["--poodle-color-border-default"],
-          }
-        : undefined,
-    [liveColors],
-  );
+  const liveSwatch = useMemo(() => {
+    if (!liveColors) return undefined;
+    const canvas = liveColors["--poodle-color-background-canvas"];
+    const surface = liveColors["--poodle-color-background-surface"];
+    const accent = liveColors["--poodle-color-accent-base"];
+    const text = liveColors["--poodle-color-text-primary"];
+    const border = liveColors["--poodle-color-border-default"];
+    return canvas && surface && accent && text && border
+      ? { canvas, surface, accent, text, border }
+      : undefined;
+  }, [liveColors]);
 
   // ── Routing + initial query state ────────────────────────────────────
   useEffect(() => {

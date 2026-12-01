@@ -107,6 +107,7 @@ export function DockStackItem({
             : index;
         if (from === to) return { status: "rejected", reason: "same panel" };
         const [moved] = order.splice(from, 1);
+        if (moved === undefined) return { status: "rejected", reason: "unknown panel" };
         order.splice(to, 0, moved);
         onReorder?.(order);
         return { status: "committed" };

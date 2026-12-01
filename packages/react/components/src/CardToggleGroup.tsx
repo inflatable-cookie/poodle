@@ -78,8 +78,10 @@ export function CardToggleGroup({
   }
 
   function handleKeydown(event: ReactKeyboardEvent, index: number): void {
+    const currentItem = items[index];
+    if (!currentItem) return;
     const enabledItems = items.filter((item) => !item.disabled);
-    const currentEnabledIndex = enabledItems.findIndex((item) => item.value === items[index].value);
+    const currentEnabledIndex = enabledItems.findIndex((item) => item.value === currentItem.value);
 
     let nextItem: CardToggleItem | undefined;
 
@@ -91,7 +93,7 @@ export function CardToggleGroup({
       nextItem = enabledItems[menuListNavigate(enabledItems, currentEnabledIndex, "prev")];
     } else if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
-      select(items[index].value);
+      select(currentItem.value);
       return;
     }
 

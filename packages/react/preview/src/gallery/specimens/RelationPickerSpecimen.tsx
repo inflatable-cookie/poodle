@@ -72,7 +72,7 @@ const drillDown: DrillDownConfig = {
       label: "Subcategory",
       items: (_query, context) => {
         const catId = context.category;
-        const subs = subcategories[catId] ?? [];
+        const subs = catId ? (subcategories[catId] ?? []) : [];
         if (!_query.trim()) return subs;
         return subs.filter((s) => s.label.toLowerCase().includes(_query.trim().toLowerCase()));
       },
@@ -81,7 +81,7 @@ const drillDown: DrillDownConfig = {
   ],
   finalItems: (_query, context) => {
     const subId = context.subcategory;
-    const finalItems = drillItems[subId] ?? [];
+    const finalItems = subId ? (drillItems[subId] ?? []) : [];
     if (!_query.trim()) return finalItems;
     return finalItems.filter((item) => item.label.toLowerCase().includes(_query.trim().toLowerCase()));
   },

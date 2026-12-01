@@ -156,7 +156,7 @@ export function Select({
   const hasCurrentOption = flatOptions.some((entry) => entry.value === currentValue);
   const hasSelection = currentValue !== "" && currentValue !== placeholderValue;
   const showClear = clearable && hasSelection && !disabled;
-  const isGrouped = normalizedOptions.length > 0 && "options" in normalizedOptions[0];
+  const isGrouped = normalizedOptions[0] !== undefined && "options" in normalizedOptions[0];
   const normalizedGroups = isGrouped ? (normalizedOptions as SelectOptionGroup[]) : [];
   const selectedOption = flatOptions.find((entry) => entry.value === currentValue) ?? null;
   const searchInputValue = open ? query : hasSelection ? (selectedOption?.label ?? currentValue) : query;

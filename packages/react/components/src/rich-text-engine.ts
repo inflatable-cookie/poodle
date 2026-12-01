@@ -604,7 +604,7 @@ export function createRichTextEngine(
     const distinct = new Set(modes.map((mode) => (mode === null ? "normal" : `heading-${mode}`)));
     if (distinct.size > 1) return { kind: "mixed" };
     const only = modes[0];
-    return only === null ? { kind: "normal" } : { kind: "heading", level: only };
+    return only == null ? { kind: "normal" } : { kind: "heading", level: only };
   };
 
   const setHeadingMode = (level: number | null): void => {

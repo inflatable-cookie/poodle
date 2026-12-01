@@ -30,7 +30,7 @@ export function Breadcrumbs({
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;
   const visibleItems: BreadcrumbItem[] =
-    maxVisibleItems !== null && items.length > maxVisibleItems
+    maxVisibleItems !== null && items[0] !== undefined && items.length > maxVisibleItems
       ? [
           items[0],
           { value: "__ellipsis__", label: "…", current: false },
