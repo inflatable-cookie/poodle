@@ -1236,48 +1236,38 @@ fn validate_instance_bindings(
     }
 }
 
-fn scene_size_axis_values(model: &IrModel, scene: &crate::Scene) -> BTreeSet<String> {
+fn scene_size_axis_values<'model>(
+    model: &'model IrModel,
+    scene: &crate::Scene,
+) -> BTreeSet<&'model str> {
     const CONTROL_SIZE_SHARED: &str = "control-size";
 
-    let control_sizes: BTreeSet<String> = crate::tokens::control_size_names()
-        .into_iter()
-        .map(String::from)
-        .collect();
-
     let mut component_specific = BTreeSet::new();
-    let mut uses_control_size = false;
-
     for instance in &scene.instances {
         let Some(component) = model.component(instance.component.as_str()) else {
             continue;
         };
-        let Some(prop) = component
-            .props
-            .iter()
-            .find(|prop| prop.id.as_str() == "size")
-        else {
+        let Some(prop) = prop_by_id(component, "size") else {
             continue;
         };
-        if let Some(subset) = &prop.permitted_subset {
-            if subset.shared_type.as_str() == CONTROL_SIZE_SHARED {
-                uses_control_size = true;
-            } else {
-                for member in &subset.members {
-                    component_specific.insert(member.as_str().to_string());
-                }
-            }
+        let PropType::Shared(shared_id) = &prop.prop_type else {
+            continue;
+        };
+        if shared_id.as_str() == CONTROL_SIZE_SHARED {
+            continue;
+        }
+        if let Some(subset) = applicable_subset(prop) {
+            component_specific.extend(subset.members.iter().map(Identifier::as_str));
+        } else if let Some(shared) = model.shared_type(shared_id.as_str()) {
+            component_specific.extend(shared.members.iter().map(|member| member.id.as_str()));
         }
     }
 
-    if !component_specific.is_empty() {
-        return component_specific;
+    if component_specific.is_empty() {
+        crate::tokens::control_size_names().into_iter().collect()
+    } else {
+        component_specific
     }
-
-    if uses_control_size {
-        return control_sizes;
-    }
-
-    control_sizes
 }
 
 fn validate_scene_axes(model: &IrModel, scene: &crate::Scene, findings: &mut Vec<Finding>) {
@@ -1364,11 +1354,7 @@ fn validate_scene_axes(model: &IrModel, scene: &crate::Scene, findings: &mut Vec
                                 "size axis value '{}' is not in the scene's allowed size domain \
                                  [{}] (SHELL-02, CROSS-07)",
                                 value,
-                                sizes
-                                    .iter()
-                                    .map(String::as_str)
-                                    .collect::<Vec<_>>()
-                                    .join(", ")
+                                sizes.iter().copied().collect::<Vec<_>>().join(", ")
                             ),
                         ));
                     }
@@ -1548,8 +1534,8 @@ mod scene_size_axis_tests {
     use super::*;
     use crate::{
         Accessibility, Axes, AxisValues, ComponentDefinition, ComponentInstance, ContractRef,
-        Identifier, Layer, PermittedSubset, Prop, PropBinding, PropType, Scene, SceneAxis,
-        SceneAxisKind, SharedType, Value, IR_SCHEMA_VERSION,
+        Identifier, Layer, PermittedSubset, Prop, PropType, Scene, SceneAxis, SceneAxisKind,
+        SharedType, IR_SCHEMA_VERSION,
     };
 
     fn a11y() -> Accessibility {
@@ -1627,11 +1613,7 @@ mod scene_size_axis_tests {
             description: "fixture".to_owned(),
             instances: vec![ComponentInstance {
                 component: Identifier::new("empty-state"),
-                bindings: vec![PropBinding {
-                    prop: Identifier::new("title"),
-                    value: Value::string("No projects yet"),
-                    description: None,
-                }],
+                bindings: Vec::new(),
                 caption: Some("fixture".to_owned()),
                 group: None,
             }],
@@ -1661,12 +1643,15 @@ mod scene_size_axis_tests {
     fn empty_state_size_axis_accepts_default_and_compact() {
         let model = empty_state_model_with_size_axis(&["default", "compact"]);
         let findings = validate(&model);
-        assert!(
-            findings
-                .iter()
-                .all(|f| f.kind != FindingKind::InvalidReference),
-            "expected no invalid size axis refs: {findings:#?}"
-        );
+        assert!(findings.is_empty(), "{findings:#?}");
+    }
+
+    #[test]
+    fn unrestricted_empty_state_size_axis_accepts_default_and_compact() {
+        let mut model = empty_state_model_with_size_axis(&["default", "compact"]);
+        model.components[0].props[0].permitted_subset = None;
+        let findings = validate(&model);
+        assert!(findings.is_empty(), "{findings:#?}");
     }
 
     #[test]

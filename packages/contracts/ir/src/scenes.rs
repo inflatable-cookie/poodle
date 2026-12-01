@@ -125,8 +125,10 @@ pub enum SceneAxisKind {
 pub enum AxisValues {
     /// Named values — theme presets (`SHELL-01`), sizes (`SHELL-02`),
     /// densities (`SHELL-03`), orientations (`CROSS-11`). Theme names
-    /// resolve against `poodle-tokens` theme presets; sizes and densities
-    /// against the control-size/density registries.
+    /// and densities resolve against their `poodle-tokens` registries. Sizes
+    /// use the scene components' custom shared size domains, including any
+    /// declared subsets. Scenes without a custom domain use the standard
+    /// control-size registry.
     #[serde(rename = "named")]
     Named(Vec<Identifier>),
     /// A continuous range, e.g. the neutral-contrast axis (`CROSS-10`,
