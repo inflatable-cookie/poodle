@@ -320,7 +320,11 @@
     },
     "gpui_mounted_pagination_summary_range_live_name_and_geometry": {
       "outcome": "passed",
-      "body_sha256": "430ec931cd66231d33df84cf0f65f674feb21dc2afe46c5e1c8b31320b72ca5b"
+      "body_sha256": "222921fb6f896d6b33d27a757133014175ba1e7d9d19159d3969d741f7fc0abe",
+      "run_id": "poodle-261-named-9b66a110a",
+      "command": "effigy regressions:native gpui_mounted_pagination_summary_range_live_name_and_geometry -- --exact",
+      "source_commit": "9b66a110aa35ea667fc33f18806a2bc6e9f3044a",
+      "lockfile_sha256": "f0c5e3843b2a9d8e7844504dfb72ea745c91114a3d2f09f55eb63b84fdf76612"
     },
     "gpui_mounted_selection_summary_split_actions_and_accessible_names": {
       "outcome": "passed",
