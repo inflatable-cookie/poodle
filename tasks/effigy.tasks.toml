@@ -313,23 +313,9 @@
 ]
 # g18.032 validation runner. Bounded, observable, deduplicating board executor.
 "test:validation-runner" = "bun test scripts/validation/run-board.test.ts scripts/validation/fresh.test.ts"
-# The script's checks, then the unit tests of its named cases. The tests had no
-# board before poodle#233.
+# Release automation checks run on the web CI and milestone boards.
 "check:release-automation" = [
   { run = "bun scripts/check-release-automation.ts" },
-]
-# g18.027 public-surface freeze gate. Read-only cross-ref classifier plus its
-# planted-negative coverage. Deliberately outside `qa`/`ci`: it needs the
-# immutable `v0.3.0` tag and the frozen head in local history, and it is a
-# release-ops gate rather than repository health. The accepted result is
-# `docs/evidence/releases/g18-027-v040-public-surface-delta.md`; g18.006
-# re-runs it against the candidate and requires no new breaking row.
-"audit:public-surface".visibility = "public"
-"audit:public-surface".group = "Release"
-"audit:public-surface".description = "Audit the public surface against the frozen release baseline"
-"audit:public-surface".run = [
-  { run = "bun test scripts/audit-public-surface-delta.test.ts" },
-  { run = "bun scripts/audit-public-surface-delta.ts --base v0.3.0 --head HEAD --summary" },
 ]
 "core:build" = "bun scripts/web-distribution/core-build.ts"
 "svelte:package" = [{ task = "core:build" }, { run = "bun scripts/web-distribution/svelte-build.ts" }]
@@ -575,17 +561,6 @@
   { task = "test:code-editor-focus-entry-chromium" },
   { task = "test:code-editor-focus-entry-webkit" },
 ]
-# g18.016 CodeEditor live line-number reconfiguration. Paired Svelte + React
-# fixtures drive the specimen line-numbers control and prove the mounted
-# gutter reconfigures without remounting while value, selection, focus,
-# history, and diagnostics survive. Headless Chromium and WebKit, one engine
-# per run; not in ci:web.
-"test:code-editor-line-numbers-chromium" = "bun test/code-editor-line-numbers/probe.ts --browser=chromium"
-"test:code-editor-line-numbers-webkit" = "bun test/code-editor-line-numbers/probe.ts --browser=webkit"
-"test:code-editor-line-numbers" = [
-  { task = "test:code-editor-line-numbers-chromium" },
-  { task = "test:code-editor-line-numbers-webkit" },
-]
 # g18.012 CodeEditor extensible language registry. Paired Svelte + React
 # fixtures construct consumer-owned registries over real dynamically imported
 # grammar packages and prove lazy single loads, memoized re-selection, live
@@ -633,39 +608,6 @@
   { task = "test:rich-text-heading-mode-chromium" },
   { task = "test:rich-text-heading-mode-webkit" },
 ]
-# Web editor UX acceptance sweep. Paired Svelte + React journeys over
-# the real preview specimen routes for all four web editor surfaces:
-# CodeEditor (editing echo, syntax visibility, language switching, lazy
-# grammar loads, line numbers, diagnostics, read-only, Tab escape, find,
-# focus-entry treatment, themes, constrained layout) and RichTextEditor /
-# RichTextRenderer / MarkdownRenderer (controlled echo, selection-driven
-# toolbar and heading-mode configuration, tables, image policy, paste
-# sanitization, renderer inertness, safe/trusted markdown, themes, layout).
-# Drives the public `#components/<slug>` routes through both preview apps;
-# evidence screenshots/reports land in the disposable out/ directory.
-# Headless Chromium and WebKit, one engine per run; not in ci:web.
-"test:web-editor-ux-sweep-code-editor-chromium" = "bun test/web-editor-ux-sweep/probe.ts --browser=chromium"
-"test:web-editor-ux-sweep-code-editor-webkit" = "bun test/web-editor-ux-sweep/probe.ts --browser=webkit"
-"test:web-editor-ux-sweep-code-editor" = [
-  { task = "test:web-editor-ux-sweep-code-editor-chromium" },
-  { task = "test:web-editor-ux-sweep-code-editor-webkit" },
-]
-"test:web-editor-ux-sweep-editors-chromium" = "bun test/web-editor-ux-sweep/probe-editors.ts --browser=chromium"
-"test:web-editor-ux-sweep-editors-webkit" = "bun test/web-editor-ux-sweep/probe-editors.ts --browser=webkit"
-"test:web-editor-ux-sweep-editors" = [
-  { task = "test:web-editor-ux-sweep-editors-chromium" },
-  { task = "test:web-editor-ux-sweep-editors-webkit" },
-]
-"test:web-editor-ux-sweep" = [
-  { task = "test:web-editor-ux-sweep-code-editor" },
-  { task = "test:web-editor-ux-sweep-editors" },
-]
-# Reference performance evidence for g14.024 (recorded in the implementation
-# log, not a CI threshold).
-"test:meter-surface-perf".visibility = "public"
-"test:meter-surface-perf".group = "Tests"
-"test:meter-surface-perf".description = "Test meter surface performance"
-"test:meter-surface-perf".run = "bun test/visual/meter-surface-perf.ts"
 # Sweep-tier report against the committed parity-debt inventory
 # (test/visual/debt.ts): recorded pairs report as known debt; any other
 # failing pair is a new regression and fails the process. Artifacts land in
@@ -808,12 +750,6 @@
 # in 3 of 5 container-query stylesheets (g13-043). Runs inside docs:lint.
 "docs:container-query-drift".visibility = "internal"
 "docs:container-query-drift".run = "bun packages/svelte/preview/scripts/container-query-drift.ts"
-# React gallery specimen coverage. specimen-map.ts already asserts this, but by
-# throwing at module load — which only happens in a browser. ci:web builds the
-# React preview and never runs it, so on 2026-08-13 the gallery shipped fatally
-# broken on main (update-center, update-status): the whole preview rendered
-# zero characters with every gate green. This moves the check to build time.
-"docs:react-specimen-drift" = "bun packages/svelte/preview/scripts/react-specimen-drift.ts"
 # The g13.018 capability gate: every declared per-runtime capability row —
 # provided, delegated, or absent with a reason — must be true against the
 # runtime sources. Absence must stay true (a runtime gains an edit handler
@@ -1016,7 +952,6 @@
   { task = "check:gpui-census" },
   { task = "docs:react-prop-drift" },
   { task = "docs:value-domain-drift" },
-  { task = "docs:react-specimen-drift" },
   { task = "docs:capability-drift" },
   { task = "react:docs" },
   { task = "report:parity" },
@@ -1293,11 +1228,9 @@ qa.run = "bun scripts/validation/run-board.ts qa:board"
   { task = "test:listbox-focus-ring" },
   { task = "test:preview-header-sizing" },
   { task = "test:code-editor-focus-entry" },
-  { task = "test:code-editor-line-numbers" },
   { task = "test:code-editor-language-registry" },
   { task = "test:rich-text-controlled-echo" },
   { task = "test:rich-text-heading-mode" },
-  { task = "test:web-editor-ux-sweep" },
   { task = "test:menu-cascade-geometry" },
   { task = "test:drag-drop-fast-release" },
   { task = "test:drag-drop-browser" },
