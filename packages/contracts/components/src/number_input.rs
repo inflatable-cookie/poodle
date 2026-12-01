@@ -193,7 +193,7 @@ impl NumberInputSpec {
     }
 
     pub fn precision_f64(&self) -> Option<f64> {
-        self.precision.map(|p| f64::from(p))
+        self.precision.map(f64::from)
     }
 
     /// Committed display text from shared headless formatting. Empty when

@@ -11,7 +11,7 @@ use poodle_node::{
     CrossAxisAlignment, DismissReason, LayoutDirection, LayoutSizing, MainAxisAlignment, Node,
     NodePosition, NodeRole,
 };
-use poodle_specs::{DrawerEdge, DrawerSpec};
+use poodle_specs::{DrawerSpec, Edge};
 
 use crate::context::RenderContext;
 use crate::presentation::{
@@ -66,22 +66,22 @@ pub fn drawer(
         s.descriptor.shadow = Some(poodle_tokens::typed::semantic::ELEVATION_DIALOG);
         s.descriptor.border.color = border;
         match spec.edge {
-            DrawerEdge::Right => {
+            Edge::Right => {
                 s.fill_height = true;
                 s.descriptor.layout.width = LayoutSizing::Fixed(side_width);
                 s.border_left_width = Some(1.0);
             }
-            DrawerEdge::Left => {
+            Edge::Left => {
                 s.fill_height = true;
                 s.descriptor.layout.width = LayoutSizing::Fixed(side_width);
                 s.border_right_width = Some(1.0);
             }
-            DrawerEdge::Bottom => {
+            Edge::Bottom => {
                 s.fill_width = true;
                 s.descriptor.layout.height = LayoutSizing::Fixed(edge_height);
                 s.border_top_width = Some(1.0);
             }
-            DrawerEdge::Top => {
+            Edge::Top => {
                 s.fill_width = true;
                 s.descriptor.layout.height = LayoutSizing::Fixed(edge_height);
                 s.border_bottom_width = Some(1.0);
@@ -162,19 +162,19 @@ pub fn drawer(
             s.descriptor.background = Some(backdrop);
         }
         match spec.edge {
-            DrawerEdge::Right => {
+            Edge::Right => {
                 s.descriptor.layout.direction = LayoutDirection::Row;
                 s.descriptor.layout.alignment.main = MainAxisAlignment::End;
             }
-            DrawerEdge::Left => {
+            Edge::Left => {
                 s.descriptor.layout.direction = LayoutDirection::Row;
                 // justify_start is taffy's default: silence.
             }
-            DrawerEdge::Bottom => {
+            Edge::Bottom => {
                 s.descriptor.layout.direction = LayoutDirection::Column;
                 s.descriptor.layout.alignment.main = MainAxisAlignment::End;
             }
-            DrawerEdge::Top => {
+            Edge::Top => {
                 s.descriptor.layout.direction = LayoutDirection::Column;
             }
         }

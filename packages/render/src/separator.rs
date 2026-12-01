@@ -3,7 +3,7 @@
 //! Contract: `docs/contracts/components/separator.md`
 
 use poodle_node::{LayoutSizing, Node, NodeRole};
-use poodle_specs::{SeparatorOrientation, SeparatorSpec};
+use poodle_specs::{Orientation, SeparatorSpec};
 
 use crate::color::with_alpha;
 use crate::context::RenderContext;
@@ -26,11 +26,11 @@ pub fn separator(spec: &SeparatorSpec, ctx: &RenderContext<'_>) -> Node {
         s.descriptor.background = Some(color);
         s.flex_none = true; // contract: flex 0 0 auto
         match spec.orientation {
-            SeparatorOrientation::Horizontal => {
+            Orientation::Horizontal => {
                 s.min_height = Some(stroke);
                 s.self_stretch = true; // width 100%
             }
-            SeparatorOrientation::Vertical => {
+            Orientation::Vertical => {
                 s.descriptor.layout.width = LayoutSizing::Fixed(stroke);
                 s.fill_height = true; // min-height 100%
             }
@@ -42,8 +42,8 @@ pub fn separator(spec: &SeparatorSpec, ctx: &RenderContext<'_>) -> Node {
         // the orientation is what tells horizontal from vertical, matching
         // Svelte's `aria-orientation` on the semantic variant.
         el.a11y.orientation = Some(match spec.orientation {
-            SeparatorOrientation::Horizontal => poodle_node::NodeOrientation::Horizontal,
-            SeparatorOrientation::Vertical => poodle_node::NodeOrientation::Vertical,
+            Orientation::Horizontal => poodle_node::NodeOrientation::Horizontal,
+            Orientation::Vertical => poodle_node::NodeOrientation::Vertical,
         });
     }
     el
@@ -75,7 +75,7 @@ mod tests {
             separator(
                 &SeparatorSpec::new()
                     .with_decorative(false)
-                    .with_orientation(SeparatorOrientation::Vertical),
+                    .with_orientation(Orientation::Vertical),
                 &ctx
             )
             .a11y

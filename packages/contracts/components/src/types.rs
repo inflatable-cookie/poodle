@@ -150,15 +150,17 @@ mod absolute_length_tests {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum PaddingScale {
+/// A spacing preset shared by padding and gaps.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum SpaceScale {
     None,
     Sm,
+    #[default]
     Md,
     Lg,
 }
 
-impl PaddingScale {
+impl SpaceScale {
     /// Map the shared web `SpaceScale` to the same token on either axis.
     pub(crate) fn space_scale_token(self) -> Option<&'static str> {
         match self {
@@ -288,6 +290,33 @@ pub enum ControlDensity {
     #[default]
     Default,
     Comfortable,
+}
+
+/// ARIA live-region urgency for component announcements.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum AnnouncementMode {
+    #[default]
+    None,
+    Polite,
+    Assertive,
+}
+
+impl AnnouncementMode {
+    pub fn accessibility_role(self) -> Option<&'static str> {
+        match self {
+            Self::None => None,
+            Self::Polite => Some("status"),
+            Self::Assertive => Some("alert"),
+        }
+    }
+}
+
+/// Direction of a sort clause.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum SortDirection {
+    #[default]
+    Asc,
+    Desc,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -574,12 +603,6 @@ pub enum SurfaceRole {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SeparatorOrientation {
-    Horizontal,
-    Vertical,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RuleTone {
     Subtle,
     Default,
@@ -816,7 +839,7 @@ pub enum DialogWidth {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum DrawerEdge {
+pub enum Edge {
     Left,
     Right,
     Top,

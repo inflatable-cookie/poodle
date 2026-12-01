@@ -3,7 +3,7 @@ use crate::style_bridge::color_to_hsla;
 use gpui::*;
 use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
-use poodle_specs::{EyebrowSpec, RuleTone, SeparatorOrientation, SeparatorSpec};
+use poodle_specs::{EyebrowSpec, Orientation, RuleTone, SeparatorSpec};
 
 pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
     let text_secondary = theme.resolve_color("color.text.secondary");
@@ -62,12 +62,12 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 .h(px(32.0))
                 .child(body("Left"))
                 .child(Separator::from_spec(
-                    SeparatorSpec::new().with_orientation(SeparatorOrientation::Vertical),
+                    SeparatorSpec::new().with_orientation(Orientation::Vertical),
                     theme,
                 ))
                 .child(body("Center"))
                 .child(Separator::from_spec(
-                    SeparatorSpec::new().with_orientation(SeparatorOrientation::Vertical),
+                    SeparatorSpec::new().with_orientation(Orientation::Vertical),
                     theme,
                 ))
                 .child(body("Right")),
@@ -84,7 +84,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
                 .child(body("Left"))
                 .child(Separator::from_spec(
                     SeparatorSpec::new()
-                        .with_orientation(SeparatorOrientation::Vertical)
+                        .with_orientation(Orientation::Vertical)
                         .with_tone(RuleTone::Default),
                     theme,
                 ))

@@ -259,28 +259,21 @@ export function completeIconGeometry(
   key: string,
 ): GeometryRuntimeDecision {
   const clock = runtime.clock;
-  if (!clock || clock.key !== key || !runtime.plan) {
-    return {
-      key,
-      schedule: false,
-      interruption: "none",
-      remnant: "endpoint",
-      liveClock: false,
-      paintEndpoint: true,
-      accepted: runtime.plan !== null,
-      pairId: runtime.pairId,
-    };
+  if (clock?.key === key) {
+    if (runtime.plan) {
+      writeCurrentFrame(runtime, runtime.plan, clock.axisTo);
+    }
+    runtime.clock = null;
   }
-  writeCurrentFrame(runtime, runtime.plan, clock.axisTo);
-  runtime.clock = null;
+  const liveClock = runtime.clock !== null;
   return {
     key,
     schedule: false,
     interruption: "none",
     remnant: "endpoint",
-    liveClock: false,
-    paintEndpoint: true,
-    accepted: true,
+    liveClock,
+    paintEndpoint: !liveClock,
+    accepted: runtime.plan !== null,
     pairId: runtime.pairId,
   };
 }

@@ -264,7 +264,8 @@ Composite over PickerShell; owns query/selection plumbing. Behavior belongs to c
 - Parent expectations: inline containers, popovers, modal dialogs
 - Wraps children in `UiPresentationProvider` with resolved size and density
 - SelectionSummary item labels are cached from visited candidate and final-item
-  sets so drill navigation does not blank previously selected labels
+  sets so drill navigation preserves previously selected labels. A selected ID
+  without a known label appears as its ID and remains removable.
 
 ## 8. Token Usage — Exact Values
 

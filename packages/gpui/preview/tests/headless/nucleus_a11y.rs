@@ -18,13 +18,13 @@ use poodle_render::{
     RadioGroupHandlers, RenderContext, SelectHandlers, TabsHandlers, ToastStackHandlers,
 };
 use poodle_specs::{
-    AgentChatInputSpec, AgentPlanSpec, AgentQuestionSpec, AgentTranscriptSpec, AppHeaderSpec,
-    ButtonSpec, ButtonVariant, CallOutSpec, CalloutAnnounceMode, ChoiceOption, CommandActionItem,
+    AgentChatInputSpec, AgentPlanSpec, AgentQuestionSpec, AgentTranscriptSpec, AnnouncementMode,
+    AppHeaderSpec, ButtonSpec, ButtonVariant, CallOutSpec, ChoiceOption, CommandActionItem,
     CommandPaletteSpec, ControlDensity, ControlSize, DialogSpec, EditableLabelActivation,
     EditableLabelSpec, IconButtonSpec, IconProviderSpec, IconSize, IconSpec, MenuEntry, MenuSpec,
     MessageCenterItem, MessageCenterSpec, ModelOption, ModelPickerSpec, ModelPickerVariant,
-    ModelSelection, Orientation, PaddingScale, PopoverInitialFocus, PopoverSpec, RadioGroupSpec,
-    SegmentedControlOption, SegmentedControlSpec, SelectMode, SelectSpec, SplitOrientation,
+    ModelSelection, Orientation, PopoverInitialFocus, PopoverSpec, RadioGroupSpec,
+    SegmentedControlOption, SegmentedControlSpec, SelectMode, SelectSpec, SpaceScale,
     SplitViewSpec, StatusIndicatorSpec, StatusTone, SurfaceBorder, SurfaceRole, SurfaceSpec,
     SurfaceTone, SwitchSpec, TabActivationMode, TabDefinition, TabsSpec, TextElement,
     TextInputSpec, TextSize, TextSpec, TextTone, TextWeight, Toast, ToastHostPlacement,
@@ -323,10 +323,10 @@ fn button_variant(value: Option<&str>) -> ButtonVariant {
         other => panic!("unknown button variant {other}"),
     }
 }
-fn split_orientation(value: &str) -> SplitOrientation {
+fn split_orientation(value: &str) -> Orientation {
     match value {
-        "horizontal" => SplitOrientation::Horizontal,
-        "vertical" => SplitOrientation::Vertical,
+        "horizontal" => Orientation::Horizontal,
+        "vertical" => Orientation::Vertical,
         other => panic!("unknown split orientation {other}"),
     }
 }
@@ -430,9 +430,9 @@ fn np1_surface_a1_accessibility_projection_matches_svelte() {
                     other => panic!("unknown surface border {other}"),
                 })
                 .with_padding(match input.padding.as_deref().unwrap_or("md") {
-                    "sm" => PaddingScale::Sm,
-                    "md" => PaddingScale::Md,
-                    "lg" => PaddingScale::Lg,
+                    "sm" => SpaceScale::Sm,
+                    "md" => SpaceScale::Md,
+                    "lg" => SpaceScale::Lg,
                     other => panic!("unknown surface padding {other}"),
                 })
                 .with_role(match input.as_role.as_deref().expect("asRole") {
@@ -1990,9 +1990,9 @@ fn callout_a1_accessibility_projection_matches_svelte() {
     spec.title = input.title.clone();
     spec.content = input.message.clone();
     spec.announce_mode = match input.announce_mode.as_deref() {
-        None | Some("none") => CalloutAnnounceMode::None,
-        Some("polite") => CalloutAnnounceMode::Polite,
-        Some("assertive") => CalloutAnnounceMode::Assertive,
+        None | Some("none") => AnnouncementMode::None,
+        Some("polite") => AnnouncementMode::Polite,
+        Some("assertive") => AnnouncementMode::Assertive,
         Some(other) => panic!("unmapped callout announce mode `{other}`"),
     };
     if let Some(label) = &input.dismiss_label {

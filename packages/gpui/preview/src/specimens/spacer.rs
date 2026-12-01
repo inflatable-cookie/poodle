@@ -3,7 +3,7 @@ use gpui::*;
 use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_node::Node;
-use poodle_specs::{EyebrowSpec, PaddingScale, SurfaceBorder, SurfaceSpec, SurfaceTone};
+use poodle_specs::{EyebrowSpec, SpaceScale, SurfaceBorder, SurfaceSpec, SurfaceTone};
 
 pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
     let text_secondary = theme.resolve_color("color.text.secondary");
@@ -12,7 +12,7 @@ pub(crate) fn render(theme: &GpuiThemeProvider) -> Div {
         let spec = SurfaceSpec::new()
             .with_tone(SurfaceTone::Panel)
             .with_border(SurfaceBorder::Subtle)
-            .with_padding(PaddingScale::Sm);
+            .with_padding(SpaceScale::Sm);
         let mut content = Node::text(label);
         content.style.text_size = Some(14.0);
         content.style.descriptor.text_color = Some(text_secondary);

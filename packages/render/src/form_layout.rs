@@ -4,7 +4,7 @@
 //! Contract: `docs/contracts/components/form-layout.md`
 
 use poodle_node::{ColorValue, LayoutDirection, Node, NodeRole};
-use poodle_specs::{CallOutSpec, CalloutAnnounceMode, FormActionsSpec, FormLayoutSpec, StatusTone};
+use poodle_specs::{AnnouncementMode, CallOutSpec, FormActionsSpec, FormLayoutSpec, StatusTone};
 
 use crate::callout::{callout, CalloutHandlers};
 use crate::color::mix_srgb;
@@ -124,7 +124,7 @@ pub fn form_layout(
             &CallOutSpec::new()
                 .with_tone(StatusTone::Danger)
                 .with_content(error)
-                .with_announce_mode(CalloutAnnounceMode::Assertive),
+                .with_announce_mode(AnnouncementMode::Assertive),
             ctx,
             CalloutHandlers::default(),
         ));

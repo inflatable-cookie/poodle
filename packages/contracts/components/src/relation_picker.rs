@@ -370,12 +370,12 @@ impl RelationPickerSpec {
         }
     }
 
-    /// A summary entry per selected id found in `items` or any leaf group, in
-    /// selection order.
+    /// One entry per selected ID, in selection order. Missing items use their
+    /// ID as the label so the selection remains removable.
     pub fn selection_summary_items(&self) -> Vec<crate::composite_types::SelectionSummaryItem> {
         self.selected_ids
             .iter()
-            .filter_map(|selected_id| {
+            .map(|selected_id| {
                 let leaf_items = self
                     .drill_down
                     .iter()
@@ -385,15 +385,12 @@ impl RelationPickerSpec {
                     .items
                     .iter()
                     .chain(leaf_items)
-                    .find(|item| &item.id == selected_id)?;
-                let mut item = crate::composite_types::SelectionSummaryItem::new(
-                    selected_id.clone(),
-                    found.label.clone(),
-                );
-                if let Some(meta) = &found.meta {
-                    item = item.with_meta(meta.clone());
+                    .find(|item| &item.id == selected_id);
+                crate::composite_types::SelectionSummaryItem {
+                    id: selected_id.clone(),
+                    label: found.map_or(selected_id, |item| &item.label).clone(),
+                    meta: found.and_then(|item| item.meta.clone()),
                 }
-                Some(item)
             })
             .collect()
     }
@@ -525,9 +522,11 @@ mod tests {
             drilled(&[]).with_selected_ids(vec!["guide".into(), "missing".into(), "flat".into()]);
         let summary = spec.selection_summary_items();
         let ids: Vec<&str> = summary.iter().map(|item| item.id.as_str()).collect();
-        assert_eq!(ids, ["guide", "flat"]);
+        assert_eq!(ids, ["guide", "missing", "flat"]);
         assert_eq!(summary[0].meta.as_deref(), Some("PDF"));
+        assert_eq!(summary[1].label, "missing");
         assert_eq!(summary[1].meta, None);
+        assert_eq!(summary[2].label, "Flat");
     }
 
     #[test]

@@ -1,5 +1,5 @@
-use crate::composite_types::{SplitOrientation, SplitToggleVisibility};
 use crate::{ControlDensity, ControlSize, SemanticControlSizeRole};
+use crate::{Orientation, SplitToggleVisibility};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SplitViewSpec {
@@ -8,7 +8,7 @@ pub struct SplitViewSpec {
     /// this is where that identity enters, and the divider's scope is derived
     /// from it.
     pub instance_id: String,
-    pub orientation: SplitOrientation,
+    pub orientation: Orientation,
     pub ratio: Option<f32>,
     pub default_ratio: f32,
     pub min_primary_size: Option<f32>,
@@ -70,7 +70,7 @@ impl SplitViewSpec {
     /// The instance scope has no default, for the reason `ResizeHandleSpec`
     /// states: a derived or render-order key cannot tell two identical splits
     /// apart, and the divider they compose would share one focus handle.
-    pub fn new(instance_id: impl Into<String>, orientation: SplitOrientation) -> Self {
+    pub fn new(instance_id: impl Into<String>, orientation: Orientation) -> Self {
         Self {
             instance_id: instance_id.into(),
             orientation,
@@ -168,47 +168,45 @@ mod tests {
 
     #[test]
     fn divider_instance_id_derives_from_instance_scope() {
-        let spec = SplitViewSpec::new("editor:left", SplitOrientation::Horizontal);
+        let spec = SplitViewSpec::new("editor:left", Orientation::Horizontal);
         assert_eq!(spec.divider_instance_id(), "editor:left:divider");
     }
 
     #[test]
     fn current_ratio_resolves_and_clamps() {
-        let unconfigured = SplitViewSpec::new("split", SplitOrientation::Horizontal);
+        let unconfigured = SplitViewSpec::new("split", Orientation::Horizontal);
         assert_eq!(unconfigured.current_ratio(), 0.5);
 
-        let explicit = SplitViewSpec::new("split", SplitOrientation::Horizontal).with_ratio(0.35);
+        let explicit = SplitViewSpec::new("split", Orientation::Horizontal).with_ratio(0.35);
         assert_eq!(explicit.current_ratio(), 0.35);
 
-        let clamped_low =
-            SplitViewSpec::new("split", SplitOrientation::Horizontal).with_ratio(-0.5);
+        let clamped_low = SplitViewSpec::new("split", Orientation::Horizontal).with_ratio(-0.5);
         assert_eq!(clamped_low.current_ratio(), 0.0);
 
-        let clamped_high =
-            SplitViewSpec::new("split", SplitOrientation::Horizontal).with_ratio(1.5);
+        let clamped_high = SplitViewSpec::new("split", Orientation::Horizontal).with_ratio(1.5);
         assert_eq!(clamped_high.current_ratio(), 1.0);
     }
 
     #[test]
     fn toggles_hidden_until_hover_policy() {
-        let always = SplitViewSpec::new("split", SplitOrientation::Horizontal)
+        let always = SplitViewSpec::new("split", Orientation::Horizontal)
             .with_toggle_visibility(SplitToggleVisibility::Always);
         assert!(!always.toggles_hidden_until_hover());
 
-        let hover_open = SplitViewSpec::new("split", SplitOrientation::Horizontal)
+        let hover_open = SplitViewSpec::new("split", Orientation::Horizontal)
             .with_toggle_visibility(SplitToggleVisibility::Hover);
         assert!(hover_open.toggles_hidden_until_hover());
 
         let hover_primary_collapsed = SplitViewSpec {
             is_primary_collapsed: true,
-            ..SplitViewSpec::new("split", SplitOrientation::Horizontal)
+            ..SplitViewSpec::new("split", Orientation::Horizontal)
                 .with_toggle_visibility(SplitToggleVisibility::Hover)
         };
         assert!(!hover_primary_collapsed.toggles_hidden_until_hover());
 
         let hover_secondary_collapsed = SplitViewSpec {
             is_secondary_collapsed: true,
-            ..SplitViewSpec::new("split", SplitOrientation::Horizontal)
+            ..SplitViewSpec::new("split", Orientation::Horizontal)
                 .with_toggle_visibility(SplitToggleVisibility::Hover)
         };
         assert!(!hover_secondary_collapsed.toggles_hidden_until_hover());

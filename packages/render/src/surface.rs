@@ -95,7 +95,7 @@ pub fn surface(spec: &SurfaceSpec, ctx: &RenderContext<'_>, children: Vec<Node>)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use poodle_specs::{PaddingScale, SurfaceBorder, SurfaceRole, SurfaceTone};
+    use poodle_specs::{SpaceScale, SurfaceBorder, SurfaceRole, SurfaceTone};
     use poodle_tokens::semantic;
 
     use crate::test_support::test_theme as theme;
@@ -229,7 +229,7 @@ mod tests {
 
         // ── Exact Padding Scales (Panel Insets) ────────────────────────
         let pad_none = surface(
-            &SurfaceSpec::new().with_padding(PaddingScale::None),
+            &SurfaceSpec::new().with_padding(SpaceScale::None),
             &ctx,
             vec![],
         );
@@ -239,7 +239,7 @@ mod tests {
         assert_eq!(pad_none.style.descriptor.layout.spacing.padding.bottom, 0.0);
 
         let pad_sm = surface(
-            &SurfaceSpec::new().with_padding(PaddingScale::Sm),
+            &SurfaceSpec::new().with_padding(SpaceScale::Sm),
             &ctx,
             vec![],
         );
@@ -263,7 +263,7 @@ mod tests {
         );
 
         let pad_md = surface(
-            &SurfaceSpec::new().with_padding(PaddingScale::Md),
+            &SurfaceSpec::new().with_padding(SpaceScale::Md),
             &ctx,
             vec![],
         );
@@ -287,7 +287,7 @@ mod tests {
         );
 
         let pad_lg = surface(
-            &SurfaceSpec::new().with_padding(PaddingScale::Lg),
+            &SurfaceSpec::new().with_padding(SpaceScale::Lg),
             &ctx,
             vec![],
         );

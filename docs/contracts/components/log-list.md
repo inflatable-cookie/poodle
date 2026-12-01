@@ -61,10 +61,10 @@ count; the web components print it as given.
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `maxEntries` | `number` | `500` | Maximum number of stream entries rendered. |
+| `maxEntries` | `number` | `500` | Keeps the newest matching stream entries. Zero keeps all matches. |
 | `autoScroll` | `boolean` | `true` | Auto-scrolls to the latest entry unless the user has scrolled up. |
 | `filterLevel` | `LogLevel \| null` | `null` | Active level filter. |
-| `filterText` | `string` | `""` | Client-side text filter for stream entries. |
+| `filterText` | `string` | `""` | Case-insensitive message substring, including any supplied whitespace. |
 
 ### Audit mode
 

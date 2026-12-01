@@ -102,8 +102,9 @@ impl BreadcrumbsSpec {
     /// `first + ellipsis + last (max - 1)` to match the Svelte truncation rule.
     pub fn visible_items(&self) -> Vec<BreadcrumbItem> {
         match self.max_visible_items {
-            Some(max) if max >= 2 && self.items.len() > max => {
-                let mut visible = Vec::with_capacity(max + 1);
+            Some(max) if self.items.len() > max => {
+                let tail_count = max.saturating_sub(1);
+                let mut visible = Vec::with_capacity(tail_count + 2);
                 visible.push(self.items[0].clone());
                 visible.push(BreadcrumbItem {
                     value: ELLIPSIS_VALUE.to_string(),
@@ -115,9 +116,7 @@ impl BreadcrumbsSpec {
                     icon: None,
                     icon_only: false,
                 });
-                for item in self.items.iter().skip(self.items.len() - (max - 1)) {
-                    visible.push(item.clone());
-                }
+                visible.extend(self.items[self.items.len() - tail_count..].iter().cloned());
                 visible
             }
             _ => self.items.clone(),
@@ -132,7 +131,8 @@ impl BreadcrumbsSpec {
         if item.value == ELLIPSIS_VALUE {
             return false;
         }
-        item.is_current || (self.force_last_item_current && index + 1 == visible_len)
+        item.is_current
+            || (self.force_last_item_current && visible_len.checked_sub(1) == Some(index))
     }
 
     /// Spacing between an item's icon and its label, inside the crumb. Tighter
@@ -167,6 +167,26 @@ mod tests {
         let mut item = BreadcrumbItem::new("home", "Home");
         item.icon_only = true;
         assert!(item.shows_label());
+    }
+
+    #[test]
+    fn limits_below_two_keep_the_first_crumb_and_an_inert_ellipsis() {
+        for max in [0, 1] {
+            let spec = BreadcrumbsSpec::new(vec![
+                BreadcrumbItem::new("home", "Home"),
+                BreadcrumbItem::new("current", "Current"),
+            ])
+            .with_max_visible_items(max);
+            let visible = spec.visible_items();
+            assert_eq!(visible.len(), 2);
+            assert_eq!(visible[0].value, "home");
+            assert_eq!(visible[1].value, ELLIPSIS_VALUE);
+            assert!(!spec.is_current_at(&visible[1], 1, visible.len()));
+        }
+        assert!(BreadcrumbsSpec::new(vec![])
+            .with_max_visible_items(0)
+            .visible_items()
+            .is_empty());
     }
 
     #[test]

@@ -38,10 +38,6 @@
 //     prop (callbacks/objects are out of scope) and is skipped.
 //
 // Documented exceptions (accepted deviation, cited, not drift):
-//   - `ButtonVariant::Danger` (types.rs) — retained for backward compatibility
-//     only; equivalent to `Primary` + `danger` tone. Not part of the authored
-//     vocabulary per docs/contracts/004-shared-control-types.md. Filtered from
-//     the Rust `ButtonVariant` set so the three button contracts compare clean.
 //   - Snippet-typed props (`leading`, `trailing`, …) — framework slot idiom,
 //     excluded the same way `contract-prop-drift.ts` excludes them.
 
@@ -60,15 +56,6 @@ const docsRoot = path.join(repoRoot, "docs");
 
 const TYPES_TS = path.join(svelteDir, "types.ts");
 const SHARED_TYPES_CONTRACT = "docs/contracts/004-shared-control-types.md";
-
-/** Rust enum variants kept for backward compatibility but not part of the
- * authored vocabulary — filtered before comparison, with the doc citation. */
-const RUST_LEGACY_VARIANTS: Record<string, string[]> = {
-  // docs/contracts/004-shared-control-types.md: "ButtonVariant::Danger is
-  // retained in Rust for backward compatibility only and is equivalent to
-  // Primary + Danger tone. It is not part of the authored vocabulary…"
-  ButtonVariant: ["Danger"],
-};
 
 /** Framework-idiom function types that are not value domains. Snippet-typed
  * props are slot plumbing documented separately in contracts; excluded here the
@@ -585,19 +572,14 @@ function bareType(ty: string): string {
 function resolveRustSet(
   displayName: string,
   prop: string,
-): { set: Set<string>; enumName: string } | null {
+): Set<string> | null {
   const fields = specFields(displayName);
   if (!fields) return null;
   const field = fields[snake(prop)];
   if (!field) return null;
   const base = bareType(field);
   const variants = rustEnumMap.get(base);
-  if (!variants) return null;
-  const legacy = RUST_LEGACY_VARIANTS[base];
-  return {
-    set: new Set(variants.filter((v) => !legacy?.includes(v)).map(kebab)),
-    enumName: base,
-  };
+  return variants ? new Set(variants.map(kebab)) : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -685,11 +667,9 @@ export function contractValueDomainDrift(): {
   skippedTsUnresolvable: number;
   findings: ValueDomainFinding[];
   unresolved: UnresolvedTypeFinding[];
-  legacyApplied: { slug: string; prop: string; enumName: string; variants: string[] }[];
 } {
   const findings: ValueDomainFinding[] = [];
   const unresolved: UnresolvedTypeFinding[] = [];
-  const legacyApplied: { slug: string; prop: string; enumName: string; variants: string[] }[] = [];
   let checkedComponents = 0;
   let checkedProps = 0;
   let skippedNonEnum = 0;
@@ -757,13 +737,6 @@ export function contractValueDomainDrift(): {
       // Rust side
       const rRes = resolveRustSet(entry.displayName, prop);
       if (rRes === null) skippedNoRustSide++;
-      else if (RUST_LEGACY_VARIANTS[rRes.enumName])
-        legacyApplied.push({
-          slug: entry.slug,
-          prop,
-          enumName: rRes.enumName,
-          variants: RUST_LEGACY_VARIANTS[rRes.enumName],
-        });
 
       if (tsSet && !tsSkipped) {
         const onlyContract = [...contractRes.set].filter((v) => !tsSet!.has(v)).sort();
@@ -782,8 +755,8 @@ export function contractValueDomainDrift(): {
         }
       }
       if (rRes) {
-        const onlyContract = [...contractRes.set].filter((v) => !rRes.set.has(v)).sort();
-        const onlyImpl = [...rRes.set].filter((v) => !contractRes.set.has(v)).sort();
+        const onlyContract = [...contractRes.set].filter((v) => !rRes.has(v)).sort();
+        const onlyImpl = [...rRes].filter((v) => !contractRes.set.has(v)).sort();
         if (onlyContract.length > 0 || onlyImpl.length > 0) {
           findings.push({
             slug: entry.slug,
@@ -791,7 +764,7 @@ export function contractValueDomainDrift(): {
             side: "rust",
             classification: onlyContract.length > 0 ? "contract-wider" : "impl-wider",
             contract: [...contractRes.set].sort(),
-            impl: [...rRes.set].sort(),
+            impl: [...rRes].sort(),
             onlyContract,
             onlyImpl,
           });
@@ -809,7 +782,6 @@ export function contractValueDomainDrift(): {
     skippedTsUnresolvable,
     findings,
     unresolved,
-    legacyApplied,
   };
 }
 
@@ -827,21 +799,6 @@ if (import.meta.main) {
     );
     for (const f of r.unresolved)
       console.log(`  [${f.slug}] ${f.prop}: ${f.typeName}  (cell: \`${f.cell}\`)`);
-    console.log("");
-  }
-
-  if (r.legacyApplied.length > 0) {
-    const byEnum = new Map<string, string[]>();
-    for (const l of r.legacyApplied) {
-      if (!byEnum.has(l.enumName)) byEnum.set(l.enumName, []);
-      byEnum.get(l.enumName)!.push(`${l.slug}.${l.prop}`);
-    }
-    console.log("documented exceptions applied (not findings):");
-    for (const [enumName, props] of byEnum)
-      console.log(
-        `  ${enumName} variants ${JSON.stringify(RUST_LEGACY_VARIANTS[enumName])} dropped for ` +
-          `${props.join(", ")} — per docs/contracts/004-shared-control-types.md`,
-      );
     console.log("");
   }
 

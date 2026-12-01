@@ -82,11 +82,7 @@ export const REPORT_ROLES = ["fill", "border", "text", "shadow", "focus-ring"] a
  */
 export const SUPPORTED_CAPTURE_SCALES = [2] as const;
 
-/**
- * Portable Button contract domain. HTML form-only props never enter a fixture,
- * and the legacy Rust `ButtonVariant::Danger` compatibility arm is not one of
- * the contract's three variants.
- */
+/** Portable Button contract domain. Fixtures omit HTML form-only props. */
 export const VARIANTS = ["primary", "secondary", "ghost"] as const;
 export const TONES = ["default", "danger", "success", "warning"] as const;
 

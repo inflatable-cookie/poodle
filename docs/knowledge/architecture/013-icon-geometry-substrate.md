@@ -142,8 +142,8 @@ excluding notice text.
 - `@inflatable-cookie/poodle-core/icons/geometry-realize` is the narrow,
   compiled test-support route for private shell and sibling-host SVG parity.
 - `poodle-specs` owns the paired pure Rust normalizer and generated internal
-  Rust projection. The module stays `pub(crate)`; it is not a public component
-  API, even as `pub mod`.
+  Rust projection. The normalizer and registry stay crate-private.
+  A doc-hidden, feature-gated view supplies candidate data to `poodle-render`.
 - `scripts/build-default-icons.ts` owns deterministic source validation and
   paired projection generation.
 - `packages/core/src/icons/geometry-vectors.json` is the shared golden corpus
@@ -174,17 +174,18 @@ rebases from the sampled axis; pair swap cancels the old plan; a rejected or
 missing pair clears the frame.
 
 One runtime is one owner, one clock, one plan, one frame. A second owner on
-the same runtime retargets; sampling the old key returns null. Concurrent
-instances are separate runtimes and hosts.
+the same runtime retargets. Sampling the old key returns no frame. Completing
+the old key leaves the current clock and frame in place and returns
+`liveClock=true` and `paintEndpoint=false`. Concurrent instances are separate
+runtimes and hosts.
 
 The resolved node carries only compact quantized contours. No pair id, SVG
 string, or registry travels with the frame, so a backend cannot recover pair
 meaning. `NodeKind::Icon` stays a named static asset.
 
-Shared construction owns lookup, size, colour, and frame. It lives in
-`poodle-render`'s crate-private `icon_geometry` module; the
-`icon-geometry-internal` feature is a sealed host/test route, not a public
-consumer API. GPUI owns invalidation, scheduling, and teardown: a production
+`poodle-render`'s crate-private `icon_geometry` module owns lifecycle, lookup
+and resolved node construction. Hosts and probes use the sealed
+`icon-geometry-internal` feature to reach it. GPUI owns invalidation, scheduling, and teardown: a production
 host spawns a window task that ticks the 180 ms clock and writes the resolved
 frame in place. Web shells call `requestAnimationFrame` when the decision
 carries a live clock and cancel that handle on unmount. Controlled-progress

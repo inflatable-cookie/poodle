@@ -11,7 +11,7 @@ use poodle_node::{
     NodeKind, NodeRole, StylePatch,
 };
 use poodle_specs::{
-    CallOutSpec, CalloutAnnounceMode, ControlSize, IconSpec, SpinnerSize, SpinnerSpec, SpinnerTone,
+    AnnouncementMode, CallOutSpec, ControlSize, IconSpec, SpinnerSize, SpinnerSpec, SpinnerTone,
     SpinnerVariant, StatusTone,
 };
 
@@ -397,9 +397,9 @@ pub fn callout(spec: &CallOutSpec, ctx: &RenderContext<'_>, handlers: CalloutHan
         el.a11y.label = Some(label.to_string());
     }
     el.a11y.role = match spec.announce_mode {
-        CalloutAnnounceMode::None => None,
-        CalloutAnnounceMode::Polite => Some(NodeRole::Status),
-        CalloutAnnounceMode::Assertive => Some(NodeRole::Alert),
+        AnnouncementMode::None => None,
+        AnnouncementMode::Polite => Some(NodeRole::Status),
+        AnnouncementMode::Assertive => Some(NodeRole::Alert),
     };
     el
 }

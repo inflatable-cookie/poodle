@@ -16,7 +16,7 @@ use poodle_node::{
     MainAxisAlignment, Node, NodeRole, StylePatch,
 };
 use poodle_specs::{
-    DockCollapsedPosture, DockEdge, DockEmphasis, DockRegionSpec, DockSizing, DockTabsPlacement,
+    DockCollapsedPosture, DockEmphasis, DockRegionSpec, DockSizing, DockTabsPlacement, Edge,
 };
 
 use crate::color::{mix_srgb, with_alpha};
@@ -62,7 +62,7 @@ pub struct DockPanelDrop {
     pub panel_id: String,
     pub source_edge: String,
     pub source_zone: String,
-    pub target_edge: DockEdge,
+    pub target_edge: Edge,
     /// Insert index in the destination items. A drop on the region body appends.
     pub index: usize,
 }
@@ -125,7 +125,7 @@ pub fn dock_region(
     const ACTIVE_TAB_ACCENT_RATIO: f32 = 0.10;
     let active_bg = mix_srgb(accent, fill, ACTIVE_TAB_ACCENT_RATIO);
 
-    let is_side_edge = matches!(spec.edge, DockEdge::Left | DockEdge::Right);
+    let is_side_edge = matches!(spec.edge, Edge::Left | Edge::Right);
     let is_tabs_on_edge = spec.tabs_placement == DockTabsPlacement::Edge && is_side_edge;
     let active = spec.current_value().map(|s| s.to_string());
     // Svelte names the region `ariaLabel ?? "{edge} dock"`; an unnamed
@@ -156,10 +156,10 @@ pub fn dock_region(
         // box is drawn.
         s.descriptor.border.color = root_border;
         match spec.edge {
-            DockEdge::Left => s.border_right_width = Some(border_w),
-            DockEdge::Right => s.border_left_width = Some(border_w),
-            DockEdge::Top => s.border_bottom_width = Some(border_w),
-            DockEdge::Bottom => s.border_top_width = Some(border_w),
+            Edge::Left => s.border_right_width = Some(border_w),
+            Edge::Right => s.border_left_width = Some(border_w),
+            Edge::Top => s.border_bottom_width = Some(border_w),
+            Edge::Bottom => s.border_top_width = Some(border_w),
         }
         s.descriptor.background = Some(root_bg);
     };
@@ -361,8 +361,8 @@ pub fn dock_region(
     // Collapse toggle (only when collapsible).
     let build_toggle = |vertical: bool| -> Node {
         let glyph = match spec.edge {
-            DockEdge::Left | DockEdge::Top => "‹",
-            DockEdge::Right | DockEdge::Bottom => "›",
+            Edge::Left | Edge::Top => "‹",
+            Edge::Right | Edge::Bottom => "›",
         };
         let mut t = Node::button(glyph);
         t.id = Some("dock-collapse".to_string());
@@ -823,7 +823,7 @@ pub fn dock_region(
 
     // A right-edge dock keeps its strip against the shell edge, so the body
     // comes first.
-    let mut el = if is_tabs_on_edge && spec.edge == DockEdge::Right {
+    let mut el = if is_tabs_on_edge && spec.edge == Edge::Right {
         let el = match body {
             Some(b) => el.child(b),
             None => el,
@@ -948,11 +948,8 @@ mod tests {
             },
             ..DockRegionHandlers::default()
         };
-        let spec = DockRegionSpec::new(
-            DockEdge::Left,
-            vec![PanelTabItem::new("explorer", "Explorer")],
-        )
-        .with_can_accept_panel(true);
+        let spec = DockRegionSpec::new(Edge::Left, vec![PanelTabItem::new("explorer", "Explorer")])
+            .with_can_accept_panel(true);
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let root = dock_region(&spec, &ctx, None, handlers);
@@ -1014,7 +1011,7 @@ mod tests {
         assert_eq!(seen.len(), 1);
         assert_eq!(seen[0].panel_id, "inspector");
         assert_eq!(seen[0].source_zone, "right");
-        assert_eq!(seen[0].target_edge, DockEdge::Left);
+        assert_eq!(seen[0].target_edge, Edge::Left);
         assert_eq!(seen[0].index, 1);
 
         let tab = root
@@ -1068,11 +1065,8 @@ mod tests {
             accept_panel: Some(Arc::new(|panel_id: &str, _edge: &str| panel_id != "search")),
             ..DockRegionHandlers::default()
         };
-        let spec = DockRegionSpec::new(
-            DockEdge::Left,
-            vec![PanelTabItem::new("explorer", "Explorer")],
-        )
-        .with_can_accept_panel(true);
+        let spec = DockRegionSpec::new(Edge::Left, vec![PanelTabItem::new("explorer", "Explorer")])
+            .with_can_accept_panel(true);
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let root = dock_region(&spec, &ctx, None, handlers);
@@ -1131,7 +1125,7 @@ mod tests {
         ];
 
         let side = dock_region(
-            &DockRegionSpec::new(DockEdge::Left, items.clone())
+            &DockRegionSpec::new(Edge::Left, items.clone())
                 .with_sizing(DockSizing::Static)
                 .with_can_accept_panel(true),
             &ctx,
@@ -1172,7 +1166,7 @@ mod tests {
         );
 
         let top = dock_region(
-            &DockRegionSpec::new(DockEdge::Top, items)
+            &DockRegionSpec::new(Edge::Top, items)
                 .with_sizing(DockSizing::Static)
                 .with_can_accept_panel(true),
             &ctx,
@@ -1229,7 +1223,7 @@ mod tests {
             ..DockRegionHandlers::default()
         };
         let spec = DockRegionSpec::new(
-            DockEdge::Top,
+            Edge::Top,
             vec![
                 PanelTabItem::new("explorer", "Explorer"),
                 PanelTabItem::new("inspector", "Inspector"),
@@ -1294,7 +1288,7 @@ mod tests {
     use crate::test_support::test_theme as theme;
 
     fn spec() -> DockRegionSpec {
-        DockRegionSpec::new(DockEdge::Left, vec![PanelTabItem::new("search", "Search")])
+        DockRegionSpec::new(Edge::Left, vec![PanelTabItem::new("search", "Search")])
             .with_collapsible(true)
     }
 
@@ -1357,7 +1351,7 @@ mod tests {
     fn collapsed_icon_strips_nest_a_named_tablist_under_the_region() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        for edge in [DockEdge::Left, DockEdge::Top] {
+        for edge in [Edge::Left, Edge::Top] {
             let collapsed = dock_region(
                 &DockRegionSpec::new(edge, vec![PanelTabItem::new("search", "Search")])
                     .with_collapsible(true)
@@ -1397,7 +1391,7 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         assert!(
-            DockRegionSpec::new(DockEdge::Left, vec![]).show_tabs,
+            DockRegionSpec::new(Edge::Left, vec![]).show_tabs,
             "tabs default on"
         );
         let items = vec![
@@ -1445,7 +1439,7 @@ mod tests {
         let mut content = Node::container();
         content.id = Some("show-tabs-body-probe".to_string());
         let expanded = dock_region(
-            &DockRegionSpec::new(DockEdge::Left, items.clone())
+            &DockRegionSpec::new(Edge::Left, items.clone())
                 .with_collapsible(true)
                 .with_show_tabs(false),
             &ctx,
@@ -1456,7 +1450,7 @@ mod tests {
 
         // Collapsed icon-strip, side edge: bare strip with the toggle only.
         let side = dock_region(
-            &DockRegionSpec::new(DockEdge::Left, items.clone())
+            &DockRegionSpec::new(Edge::Left, items.clone())
                 .with_collapsed(true)
                 .with_collapsible(true)
                 .with_show_tabs(false),
@@ -1468,7 +1462,7 @@ mod tests {
 
         // Collapsed icon-strip, top edge: same on the horizontal strip.
         let top = dock_region(
-            &DockRegionSpec::new(DockEdge::Top, items)
+            &DockRegionSpec::new(Edge::Top, items)
                 .with_collapsed(true)
                 .with_collapsible(true)
                 .with_show_tabs(false),
@@ -1492,33 +1486,33 @@ mod tests {
             // Hidden posture.
             DockRegionSpec {
                 show_collapse_toggle: false,
-                ..DockRegionSpec::new(DockEdge::Left, items.clone()).with_collapsible(true)
+                ..DockRegionSpec::new(Edge::Left, items.clone()).with_collapsible(true)
             }
             .with_collapsed(true)
             .with_collapsed_posture(DockCollapsedPosture::Hidden),
             // Vertical icon-strip.
             DockRegionSpec {
                 show_collapse_toggle: false,
-                ..DockRegionSpec::new(DockEdge::Left, items.clone()).with_collapsible(true)
+                ..DockRegionSpec::new(Edge::Left, items.clone()).with_collapsible(true)
             }
             .with_collapsed(true)
             .with_collapsed_posture(DockCollapsedPosture::IconStrip),
             // Horizontal icon-strip.
             DockRegionSpec {
                 show_collapse_toggle: false,
-                ..DockRegionSpec::new(DockEdge::Top, items.clone()).with_collapsible(true)
+                ..DockRegionSpec::new(Edge::Top, items.clone()).with_collapsible(true)
             }
             .with_collapsed(true)
             .with_collapsed_posture(DockCollapsedPosture::IconStrip),
             // Expanded with tabs.
             DockRegionSpec {
                 show_collapse_toggle: false,
-                ..DockRegionSpec::new(DockEdge::Left, items.clone()).with_collapsible(true)
+                ..DockRegionSpec::new(Edge::Left, items.clone()).with_collapsible(true)
             },
             // Expanded without tabs.
             DockRegionSpec {
                 show_collapse_toggle: false,
-                ..DockRegionSpec::new(DockEdge::Left, items).with_collapsible(true)
+                ..DockRegionSpec::new(Edge::Left, items).with_collapsible(true)
             }
             .with_show_tabs(false),
         ];

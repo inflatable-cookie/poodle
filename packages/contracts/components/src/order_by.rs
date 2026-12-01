@@ -1,13 +1,6 @@
-use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
+use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole, SortDirection};
 use poodle_tokens::semantic;
 use std::borrow::Cow;
-
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub enum SortDirection {
-    #[default]
-    Asc,
-    Desc,
-}
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum OrderByTriggerVariant {
@@ -138,11 +131,11 @@ impl OrderBySpec {
         self
     }
 
-    /// Fields with a non-blank key, in declaration order.
-    pub fn normalized_fields(&self) -> impl Iterator<Item = &SortField> {
+    /// Fields with a nonempty key, in declaration order.
+    pub fn normalized_fields(&self) -> impl DoubleEndedIterator<Item = &SortField> {
         self.fields
             .iter()
-            .filter(|field| !field.resolved_key().trim().is_empty())
+            .filter(|field| !field.resolved_key().is_empty())
     }
 
     /// The active ordering: `value`, else the single `active_sort`. Borrows
@@ -151,7 +144,7 @@ impl OrderBySpec {
         match &self.active_sort {
             Some(active) if self.value.is_empty() => Cow::Owned(vec![OrderByField::new(
                 active.field.clone(),
-                active.direction.clone(),
+                active.direction,
             )]),
             _ => Cow::Borrowed(&self.value),
         }
@@ -180,7 +173,7 @@ impl OrderBySpec {
     /// The label of the field with `key`, or the key itself when none matches.
     pub fn active_label<'a>(&'a self, key: &'a str) -> &'a str {
         self.normalized_fields()
-            .find(|field| field.resolved_key() == key)
+            .rfind(|field| field.resolved_key() == key)
             .map_or(key, |field| &field.label)
     }
 
@@ -190,8 +183,8 @@ impl OrderBySpec {
             return "Sort by...".to_string();
         }
 
-        let shown = if self.compact && value.len() > 2 {
-            2
+        let shown = if self.compact {
+            value.len().min(2)
         } else {
             value.len()
         };
@@ -269,7 +262,7 @@ mod tests {
     fn spec() -> OrderBySpec {
         OrderBySpec::new().with_fields(vec![
             SortField::new("name", "Name"),
-            SortField::new("  ", "Blank key"),
+            SortField::new("", "Blank key"),
             SortField {
                 key: Some("created".into()),
                 ..SortField::new("created_at", "Created")
@@ -325,6 +318,20 @@ mod tests {
         assert!(std::ptr::eq(available[0], &spec.fields[0]));
         assert_eq!(spec.active_label("created"), "Created");
         assert_eq!(spec.active_label("unknown"), "unknown");
+    }
+
+    #[test]
+    fn summary_uses_the_last_definition_for_a_duplicate_key() {
+        let spec = OrderBySpec::new()
+            .with_fields(vec![
+                SortField::new("name", "Name"),
+                SortField::new("name", "Display name"),
+            ])
+            .with_value(vec![
+                OrderByField::new("name", SortDirection::Asc),
+                OrderByField::new("unknown", SortDirection::Desc),
+            ]);
+        assert_eq!(spec.summary_text(), "Display name ↑, unknown ↓");
     }
 
     #[test]

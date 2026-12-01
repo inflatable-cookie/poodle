@@ -178,6 +178,23 @@ describe("icon geometry runtime", () => {
       frameAt(plannedCandidateFixture(PAIR_B)!, 0.5).contours[0]?.points,
     );
 
+    const stale = completeIconGeometry(shared, first.key);
+    expect(stale).toMatchObject({
+      key: first.key,
+      pairId: PAIR_B,
+      accepted: true,
+      liveClock: true,
+      schedule: false,
+      paintEndpoint: false,
+    });
+    expect(liveGeometryClockCount(shared)).toBe(1);
+    expect(painted(currentIconGeometryFrame(shared))?.contours[0]?.points).toEqual(
+      frameAt(plannedCandidateFixture(PAIR_B)!, 0.5).contours[0]?.points,
+    );
+    const completed = completeIconGeometry(shared, second.key);
+    expect(completed).toMatchObject({ liveClock: false, paintEndpoint: true });
+    expect(liveGeometryClockCount(shared)).toBe(0);
+
     const runtimeA = createIconGeometryRuntime("full");
     const runtimeB = createIconGeometryRuntime("full");
     const keyA = activateIconGeometry(runtimeA, {

@@ -1,11 +1,11 @@
-use crate::types::{Dimension, Inset, PaddingScale};
+use crate::types::{Dimension, Inset, SpaceScale};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GridSpec {
     pub columns: Dimension,
     pub rows: Option<Dimension>,
-    pub gap: PaddingScale,
-    pub padding: PaddingScale,
+    pub gap: SpaceScale,
+    pub padding: SpaceScale,
     pub role: Option<String>,
     pub aria_label: Option<String>,
 }
@@ -15,8 +15,8 @@ impl Default for GridSpec {
         Self {
             columns: Dimension::from("1fr"),
             rows: None,
-            gap: PaddingScale::Md,
-            padding: PaddingScale::None,
+            gap: SpaceScale::Md,
+            padding: SpaceScale::None,
             role: None,
             aria_label: None,
         }
@@ -55,7 +55,7 @@ impl GridSpec {
         self
     }
 
-    pub fn with_gap(mut self, gap: PaddingScale) -> Self {
+    pub fn with_gap(mut self, gap: SpaceScale) -> Self {
         self.gap = gap;
         self
     }
@@ -97,60 +97,59 @@ impl GridSpec {
 pub const MAX_GRID_REPEAT_TRACKS: usize = 64;
 
 fn parse_columns(raw: &str) -> GridColumns {
-    let s = raw.trim();
+    let columns = raw.trim();
+    let tracks = if columns.starts_with("repeat(") {
+        if let Some(repeat) = parse_repeat(columns) {
+            return repeat;
+        }
+        Vec::new()
+    } else {
+        columns
+            .split_whitespace()
+            .map(|token| parse_track(token).unwrap_or(GridTrack::Fr(1.0)))
+            .collect()
+    };
+    GridColumns::Tracks(if tracks.is_empty() {
+        vec![GridTrack::Fr(1.0)]
+    } else {
+        tracks
+    })
+}
 
-    if let Some(rest) = s.strip_prefix("repeat(") {
-        let inner = rest.strip_suffix(')').unwrap_or(rest);
-        // Split on the first comma into count/keyword + track spec.
-        if let Some((head, tail)) = inner.split_once(',') {
-            let head = head.trim();
-            let tail = tail.trim();
-            if head == "auto-fit" || head == "auto-fill" {
-                if let Some(min_rem) = parse_minmax_min_rem(tail) {
-                    return GridColumns::AutoFit { min_rem };
+fn parse_repeat(columns: &str) -> Option<GridColumns> {
+    let inner = columns.strip_prefix("repeat(")?.strip_suffix(')')?;
+    let (count, track) = inner.split_once(',')?;
+    let track = track.trim();
+    match count.trim() {
+        "auto-fit" | "auto-fill" => {
+            let inner = track.strip_prefix("minmax(")?.strip_suffix(')')?;
+            let (min, max) = inner.split_once(',')?;
+            match (parse_track(min), parse_track(max)) {
+                (Some(GridTrack::Rem(min_rem)), Some(GridTrack::Fr(1.0))) => {
+                    Some(GridColumns::AutoFit { min_rem })
                 }
-            }
-            if let Ok(n) = head.parse::<usize>() {
-                if n > 0 {
-                    let count = n.min(MAX_GRID_REPEAT_TRACKS);
-                    let track = parse_track(tail).unwrap_or(GridTrack::Fr(1.0));
-                    return GridColumns::Tracks(vec![track; count]);
-                }
+                _ => None,
             }
         }
-        return GridColumns::Tracks(vec![GridTrack::Fr(1.0)]);
-    }
-
-    let tracks: Vec<GridTrack> = s
-        .split_whitespace()
-        .map(|t| parse_track(t).unwrap_or(GridTrack::Fr(1.0)))
-        .collect();
-
-    if tracks.is_empty() {
-        GridColumns::Tracks(vec![GridTrack::Fr(1.0)])
-    } else {
-        GridColumns::Tracks(tracks)
+        count => {
+            let count = count.parse::<usize>().ok()?.min(MAX_GRID_REPEAT_TRACKS);
+            let track = parse_track(track).unwrap_or(GridTrack::Fr(1.0));
+            (count > 0).then(|| GridColumns::Tracks(vec![track; count]))
+        }
     }
 }
 
-/// Parse the `<min>` of `minmax(<min>rem, 1fr)` → rem value.
-fn parse_minmax_min_rem(spec: &str) -> Option<f32> {
-    let inner = spec.strip_prefix("minmax(")?;
-    let inner = inner.strip_suffix(')').unwrap_or(inner);
-    let min = inner.split(',').next()?.trim();
-    min.strip_suffix("rem")?.trim().parse::<f32>().ok()
-}
-
-/// Parse a single track token: `1fr`/`2fr` → `Fr`, `8rem` → `Rem`.
-fn parse_track(tok: &str) -> Option<GridTrack> {
-    let tok = tok.trim();
-    if let Some(n) = tok.strip_suffix("fr") {
-        return n.trim().parse::<f32>().ok().map(GridTrack::Fr);
-    }
-    if let Some(n) = tok.strip_suffix("rem") {
-        return n.trim().parse::<f32>().ok().map(GridTrack::Rem);
-    }
-    None
+/// Parse a single non-negative, finite track.
+fn parse_track(token: &str) -> Option<GridTrack> {
+    let token = token.trim();
+    let (number, track): (&str, fn(f32) -> GridTrack) =
+        if let Some(number) = token.strip_suffix("fr") {
+            (number, GridTrack::Fr)
+        } else {
+            (token.strip_suffix("rem")?, GridTrack::Rem)
+        };
+    let value: f32 = number.parse().ok()?;
+    (value.is_finite() && value >= 0.0).then(|| track(value))
 }
 
 #[cfg(test)]
@@ -163,25 +162,25 @@ mod tests {
         // Contract §8: none→0, sm→inline-sm, md→panel-y, lg→panel-x.
         assert_eq!(
             GridSpec::new()
-                .with_gap(PaddingScale::None)
+                .with_gap(SpaceScale::None)
                 .resolved_column_gap(),
             None
         );
         assert_eq!(
             GridSpec::new()
-                .with_gap(PaddingScale::Sm)
+                .with_gap(SpaceScale::Sm)
                 .resolved_column_gap(),
             Some(semantic::SPACE_INLINE_SM)
         );
         assert_eq!(
             GridSpec::new()
-                .with_gap(PaddingScale::Md)
+                .with_gap(SpaceScale::Md)
                 .resolved_column_gap(),
             Some(semantic::SPACE_PANEL_Y)
         );
         assert_eq!(
             GridSpec::new()
-                .with_gap(PaddingScale::Lg)
+                .with_gap(SpaceScale::Lg)
                 .resolved_column_gap(),
             Some(semantic::SPACE_PANEL_X)
         );
@@ -190,7 +189,7 @@ mod tests {
     #[test]
     fn padding_resolves_contract_space_scale_both_axes() {
         let inset = GridSpec {
-            padding: PaddingScale::Md,
+            padding: SpaceScale::Md,
             ..GridSpec::new()
         }
         .resolved_padding();
@@ -198,7 +197,7 @@ mod tests {
         assert_eq!(inset.vertical, Some(semantic::SPACE_PANEL_Y));
 
         let none = GridSpec {
-            padding: PaddingScale::None,
+            padding: SpaceScale::None,
             ..GridSpec::new()
         }
         .resolved_padding();
@@ -260,6 +259,25 @@ mod tests {
     fn unrecognised_columns_fall_back_to_single_fr() {
         let cols = GridSpec::new().with_columns("auto").parsed_columns();
         assert_eq!(cols, GridColumns::Tracks(vec![GridTrack::Fr(1.0)]));
+    }
+
+    #[test]
+    fn malformed_or_non_finite_repeat_does_not_create_invalid_tracks() {
+        for columns in [
+            "repeat(3, 1fr",
+            "repeat(auto-fit, minmax(8rem))",
+            "repeat(auto-fit, minmax(8rem, 3fr))",
+            "repeat(auto-fill, minmax(NaNrem, 1fr))",
+            "repeat(auto-fit, minmax(-8rem, 1fr))",
+            "-8rem",
+            "inffr",
+        ] {
+            assert_eq!(
+                GridSpec::new().with_columns(columns).parsed_columns(),
+                GridColumns::Tracks(vec![GridTrack::Fr(1.0)]),
+                "{columns}"
+            );
+        }
     }
 
     #[test]

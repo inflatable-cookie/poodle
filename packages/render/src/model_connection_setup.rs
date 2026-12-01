@@ -27,7 +27,7 @@ use poodle_node::{
     StylePatch, TextChangeHandler,
 };
 use poodle_specs::{
-    ButtonSpec, ButtonVariant, CallOutSpec, CalloutAnnounceMode, ModelConnectionPickerSpec,
+    AnnouncementMode, ButtonSpec, ButtonVariant, CallOutSpec, ModelConnectionPickerSpec,
     ModelConnectionSetupSpec, SpinnerSize, SpinnerSpec, SpinnerTone, SpinnerVariant, StatusTone,
 };
 
@@ -273,7 +273,7 @@ pub fn model_connection_setup_with_slots(
                 &CallOutSpec::new()
                     .with_tone(StatusTone::Danger)
                     .with_content(error)
-                    .with_announce_mode(CalloutAnnounceMode::Assertive)
+                    .with_announce_mode(AnnouncementMode::Assertive)
                     .with_size(effective_size)
                     .with_density(density),
                 ctx,
@@ -285,7 +285,7 @@ pub fn model_connection_setup_with_slots(
                 &CallOutSpec::new()
                     .with_tone(StatusTone::Success)
                     .with_content(success)
-                    .with_announce_mode(CalloutAnnounceMode::Polite)
+                    .with_announce_mode(AnnouncementMode::Polite)
                     .with_size(effective_size)
                     .with_density(density),
                 ctx,

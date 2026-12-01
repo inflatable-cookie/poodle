@@ -37,17 +37,17 @@ use poodle_specs::{
     MarkdownEditorSpec, MediaBrowsePanelSpec, MediaPickerSpec, MediaPreviewSpec,
     MediaThumbnailSpec, MenuSpec, MenubarSpec, MessageCenterSpec, MetaBarSpec, MetaItemSpec,
     MeterSpec, MetricTileSpec, ModelPickerSpec, NavCardSpec, NavigationMenuSpec, NumberInputSpec,
-    OrderBySpec, OverlayPlacement, PageHeaderSpec, PageLoadingSpec, PaginationSpec,
+    OrderBySpec, Orientation, OverlayPlacement, PageHeaderSpec, PageLoadingSpec, PaginationSpec,
     PaginationSummarySpec, PasswordRequirementsSpec, PickerShellSpec, PillSpec, PopoverSpec,
     ProgressSpec, RadioGroupSpec, RadioSpec, RangeSliderSpec, RatingSpec, RefSelectSpec,
     RegionSpec, RelationPickerSpec, RemediationBannerSpec, ResizeHandleSpec, ScrollShellSpec,
     SelectSpec, SelectionSummarySpec, SeparatorSpec, ShellStatusBarSpec, SidebarNavSpec,
-    SkeletonSpec, SliderSpec, SpacerSpec, SpinnerSpec, SplitOrientation, SplitViewSpec, StackSpec,
-    StateTileSpec, StatusIndicatorSpec, StepperSpec, SurfaceSpec, SwitchSpec, TabStripSpec,
-    TableSpec, TabsSpec, TextInputSpec, TextLinkSpec, TextSpec, ThemeSelectSpec, TimeAgoSpec,
-    TimeInputSpec, TimeZoneSelectSpec, ToastHostSpec, ToastStackSpec, TokenInputSpec,
-    ToolCallGroupSpec, ToolCallSpec, ToolbarSpec, TooltipSpec, TreeSpec, TriStateSwitchSpec,
-    TriStateValue, ValidationSummarySpec, VideoPlayerSpec,
+    SkeletonSpec, SliderSpec, SpacerSpec, SpinnerSpec, SplitViewSpec, StackSpec, StateTileSpec,
+    StatusIndicatorSpec, StepperSpec, SurfaceSpec, SwitchSpec, TabStripSpec, TableSpec, TabsSpec,
+    TextInputSpec, TextLinkSpec, TextSpec, ThemeSelectSpec, TimeAgoSpec, TimeInputSpec,
+    TimeZoneSelectSpec, ToastHostSpec, ToastStackSpec, TokenInputSpec, ToolCallGroupSpec,
+    ToolCallSpec, ToolbarSpec, TooltipSpec, TreeSpec, TriStateSwitchSpec, TriStateValue,
+    ValidationSummarySpec, VideoPlayerSpec,
 };
 use poodle_tokens::typed::ColorValue;
 
@@ -9107,7 +9107,7 @@ impl SplitView {
 
         if let Some(on_ratio) = self.on_ratio_change {
             if !self.spec.is_disabled {
-                let is_horizontal = self.spec.orientation == SplitOrientation::Horizontal;
+                let is_horizontal = self.spec.orientation == Orientation::Horizontal;
                 let extent = self.extent_px;
                 // The gesture streams deltas, so the running ratio lives across
                 // frames next to the handler rather than in specimen state.

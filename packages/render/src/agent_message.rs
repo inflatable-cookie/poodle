@@ -12,7 +12,7 @@
 
 use poodle_markdown::{parse_markdown, MdBlock, MdInline};
 use poodle_node::{ColorValue, LayoutDirection, LayoutSizing, Node, NodeRole};
-use poodle_specs::{AgentMessageSpec, PaddingScale, SurfaceBorder, SurfaceSpec};
+use poodle_specs::{AgentMessageSpec, SpaceScale, SurfaceBorder, SurfaceSpec};
 
 use crate::context::RenderContext;
 use crate::presentation::rem_to_px;
@@ -219,7 +219,7 @@ pub fn agent_message(spec: &AgentMessageSpec, ctx: &RenderContext<'_>) -> Node {
         // message contract's exact fill, radius, and inset.
         let surface_spec = SurfaceSpec::new()
             .with_border(SurfaceBorder::None)
-            .with_padding(PaddingScale::None);
+            .with_padding(SpaceScale::None);
         let mut bubble = crate::surface::surface(&surface_spec, ctx, vec![root]);
         {
             let s = &mut bubble.style;

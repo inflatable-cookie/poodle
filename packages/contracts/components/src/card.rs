@@ -18,7 +18,7 @@ pub enum CardLayout {
     Compact,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct CardSpec {
     pub variant: CardVariant,
     pub layout: CardLayout,
@@ -31,20 +31,6 @@ pub struct CardSpec {
     /// Enables the media slot region (overflow-clipped, inset radius — contract §2/§8).
     pub has_media: bool,
     pub aria_label: Option<String>,
-}
-
-impl Default for CardSpec {
-    fn default() -> Self {
-        Self {
-            variant: CardVariant::default(),
-            layout: CardLayout::default(),
-            density: None,
-            is_interactive: false,
-            is_selected: false,
-            has_media: false,
-            aria_label: None,
-        }
-    }
 }
 
 impl CardSpec {

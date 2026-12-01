@@ -8,7 +8,7 @@ use poodle_adapter::ThemeProvider;
 use poodle_gpui::GpuiThemeProvider;
 use poodle_node::{CrossAxisAlignment, LayoutDirection, MainAxisAlignment, Node};
 use poodle_specs::EyebrowSpec;
-use poodle_specs::{SplitOrientation, SplitToggleVisibility, SplitViewSpec};
+use poodle_specs::{Orientation, SplitToggleVisibility, SplitViewSpec};
 
 /// The specimen frames are full-width inside the preview's content column, so
 /// this is the axis extent the divider's pixel deltas are measured against.
@@ -75,7 +75,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
         pct => pct,
     };
     let interactive = SplitView::from_spec(
-        SplitViewSpec::new("split-view:interactive", SplitOrientation::Horizontal)
+        SplitViewSpec::new("split-view:interactive", Orientation::Horizontal)
             .with_ratio(ratio_pct as f32 / 100.0),
         theme,
     )
@@ -125,11 +125,8 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 .child(
                     frame(160.0).child(
                         SplitView::from_spec(
-                            SplitViewSpec::new(
-                                "split-view:horizontal",
-                                SplitOrientation::Horizontal,
-                            )
-                            .with_default_ratio(0.5),
+                            SplitViewSpec::new("split-view:horizontal", Orientation::Horizontal)
+                                .with_default_ratio(0.5),
                             theme,
                         )
                         .with_primary(region("Sidebar", 220.0))
@@ -150,7 +147,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 .child(
                     frame(256.0).child(
                         SplitView::from_spec(
-                            SplitViewSpec::new("split-view:vertical", SplitOrientation::Vertical)
+                            SplitViewSpec::new("split-view:vertical", Orientation::Vertical)
                                 .with_default_ratio(0.5),
                             theme,
                         )
@@ -174,7 +171,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                         SplitView::from_spec(
                             SplitViewSpec::new(
                                 "split-view:collapse-horizontal",
-                                SplitOrientation::Horizontal,
+                                Orientation::Horizontal,
                             )
                             .with_default_ratio(0.35)
                             .with_show_collapse_primary(true)
@@ -190,7 +187,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                         SplitView::from_spec(
                             SplitViewSpec::new(
                                 "split-view:collapse-vertical",
-                                SplitOrientation::Vertical,
+                                Orientation::Vertical,
                             )
                             .with_default_ratio(0.6)
                             .with_show_collapse_primary(true)
@@ -215,14 +212,11 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 .child(
                     frame(160.0).child(
                         SplitView::from_spec(
-                            SplitViewSpec::new(
-                                "split-view:hover-toggles",
-                                SplitOrientation::Horizontal,
-                            )
-                            .with_default_ratio(0.35)
-                            .with_show_collapse_primary(true)
-                            .with_show_collapse_secondary(true)
-                            .with_toggle_visibility(SplitToggleVisibility::Hover),
+                            SplitViewSpec::new("split-view:hover-toggles", Orientation::Horizontal)
+                                .with_default_ratio(0.35)
+                                .with_show_collapse_primary(true)
+                                .with_show_collapse_secondary(true)
+                                .with_toggle_visibility(SplitToggleVisibility::Hover),
                             theme,
                         )
                         .with_primary(region("Primary", 220.0))
@@ -243,7 +237,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 .child(
                     frame(256.0).child(
                         SplitView::from_spec(
-                            SplitViewSpec::new("split-view:nested", SplitOrientation::Horizontal)
+                            SplitViewSpec::new("split-view:nested", Orientation::Horizontal)
                                 .with_default_ratio(0.25)
                                 .with_show_collapse_primary(true),
                             theme,
@@ -253,7 +247,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                             SplitView::from_spec(
                                 SplitViewSpec::new(
                                     "split-view:nested:inner",
-                                    SplitOrientation::Vertical,
+                                    Orientation::Vertical,
                                 )
                                 .with_default_ratio(0.65)
                                 .with_show_collapse_secondary(true),
@@ -278,7 +272,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 .child(
                     frame(160.0).child(
                         SplitView::from_spec(
-                            SplitViewSpec::new("split-view:disabled", SplitOrientation::Horizontal)
+                            SplitViewSpec::new("split-view:disabled", Orientation::Horizontal)
                                 .with_default_ratio(0.5)
                                 .with_disabled(true)
                                 .with_show_collapse_primary(true)
@@ -312,7 +306,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 SplitView::from_spec(
                     SplitViewSpec::new(
                         format!("split-view:sizes:{size:?}"),
-                        SplitOrientation::Horizontal,
+                        Orientation::Horizontal,
                     )
                     .with_ratio(0.4)
                     .with_size(size),
@@ -327,7 +321,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 SplitView::from_spec(
                     SplitViewSpec::new(
                         format!("split-view:densities:{density:?}"),
-                        SplitOrientation::Horizontal,
+                        Orientation::Horizontal,
                     )
                     .with_ratio(0.4)
                     .with_density(density),

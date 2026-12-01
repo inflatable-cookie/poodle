@@ -6,23 +6,6 @@
 
 use crate::{ButtonVariant, FormActionAlign, StatusTone, ValidationState};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum AnnouncementMode {
-    None,
-    Polite,
-    Assertive,
-}
-
-impl AnnouncementMode {
-    pub fn accessibility_role(self) -> Option<&'static str> {
-        match self {
-            Self::None => None,
-            Self::Polite => Some("status"),
-            Self::Assertive => Some("alert"),
-        }
-    }
-}
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FormFieldState {
     pub id: String,
@@ -182,12 +165,6 @@ impl FormActionLayout {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum TableSortDirection {
-    Asc,
-    Desc,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BrowseState {
     Ready,
     Empty,
@@ -283,19 +260,14 @@ impl ParsedEmbed {
 
         if trimmed.starts_with('<') && trimmed.contains("iframe") {
             let src = extract_attribute(trimmed, "src");
-            let width =
-                extract_attribute(trimmed, "width").and_then(|value| value.parse::<u32>().ok());
-            let height =
-                extract_attribute(trimmed, "height").and_then(|value| value.parse::<u32>().ok());
+            let width = extract_attribute(trimmed, "width").and_then(parse_dimension);
+            let height = extract_attribute(trimmed, "height").and_then(parse_dimension);
 
             return Some(
-                Self::new(
-                    "generic",
-                    src.clone().unwrap_or_else(|| trimmed.to_string()),
-                )
-                .with_dimensions(width, height)
-                .with_original_embed(trimmed)
-                .with_original_url_opt(src),
+                Self::new("generic", src.unwrap_or(trimmed))
+                    .with_dimensions(width, height)
+                    .with_original_embed(trimmed)
+                    .with_original_url_opt(src.map(str::to_owned)),
             );
         }
 
@@ -342,19 +314,29 @@ fn extract_digits_after(input: &str, needle: &str) -> Option<String> {
     }
 }
 
-fn extract_attribute(input: &str, attribute: &str) -> Option<String> {
+fn extract_attribute<'a>(input: &'a str, attribute: &str) -> Option<&'a str> {
     for quote in ['"', '\''] {
         let pattern = format!("{attribute}={quote}");
         if let Some(start) = input.find(&pattern) {
             let value_start = start + pattern.len();
             let suffix = &input[value_start..];
             if let Some(end) = suffix.find(quote) {
-                return Some(suffix[..end].to_string());
+                return Some(&suffix[..end]);
             }
         }
     }
 
     None
+}
+
+// Match the web integer prefix within the range of native dimensions.
+fn parse_dimension(value: &str) -> Option<u32> {
+    let value = value.trim_start();
+    let value = value.strip_prefix('+').unwrap_or(value);
+    let end = value
+        .find(|ch: char| !ch.is_ascii_digit())
+        .unwrap_or(value.len());
+    value[..end].parse().ok()
 }
 
 fn is_probably_url(input: &str) -> bool {

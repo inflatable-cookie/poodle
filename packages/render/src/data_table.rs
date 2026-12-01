@@ -19,7 +19,7 @@ use poodle_node::{
     ColorValue, CrossAxisAlignment, CursorHint, FocusRing, LayoutDirection, LayoutOverflow,
     LayoutSizing, MainAxisAlignment, Node, NodeRole, StylePatch, TextAlign,
 };
-use poodle_specs::{CheckState, CheckboxSpec, DataTableSpec, StatusTone, TableSortDirection};
+use poodle_specs::{CheckState, CheckboxSpec, DataTableSpec, SortDirection, StatusTone};
 
 use crate::checkbox::checkbox;
 use crate::color::{mix_srgb, with_alpha};
@@ -258,8 +258,8 @@ pub fn data_table(
         if col.is_sortable {
             if is_sorted {
                 let icon_name = match spec.sort_direction {
-                    TableSortDirection::Asc => "arrow-up",
-                    TableSortDirection::Desc => "arrow-down",
+                    SortDirection::Asc => "arrow-up",
+                    SortDirection::Desc => "arrow-down",
                 };
                 let mut arrow = Node::icon(icon_name, icon_sm);
                 arrow.style.descriptor.text_color = Some(accent_text);

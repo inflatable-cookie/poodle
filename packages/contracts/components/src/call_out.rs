@@ -5,20 +5,9 @@
 
 use poodle_tokens::semantic;
 
-use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole, StatusTone, ToneFill};
-
-/// ARIA live-region behavior for the callout (contract §3 `CalloutAnnounceMode`).
-///
-/// `None` — no role / aria-live (default).
-/// `Polite` — `role="status"`, `aria-live="polite"`.
-/// `Assertive` — `role="alert"`, `aria-live="assertive"`.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum CalloutAnnounceMode {
-    #[default]
-    None,
-    Polite,
-    Assertive,
-}
+use crate::types::{
+    AnnouncementMode, ControlDensity, ControlSize, SemanticControlSizeRole, StatusTone, ToneFill,
+};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CallOutSpec {
@@ -34,7 +23,7 @@ pub struct CallOutSpec {
     /// Accessible label for the dismiss button (contract §3 default).
     pub dismiss_label: String,
     /// ARIA live-region behavior (contract §3 / §6).
-    pub announce_mode: CalloutAnnounceMode,
+    pub announce_mode: AnnouncementMode,
     /// Optional accessible label for the callout region (contract §3).
     pub aria_label: Option<String>,
 }
@@ -51,7 +40,7 @@ impl Default for CallOutSpec {
             density: None,
             dismissible: false,
             dismiss_label: "Dismiss message".to_string(),
-            announce_mode: CalloutAnnounceMode::None,
+            announce_mode: AnnouncementMode::None,
             aria_label: None,
         }
     }
@@ -87,7 +76,7 @@ impl CallOutSpec {
         self
     }
 
-    pub fn with_announce_mode(mut self, mode: CalloutAnnounceMode) -> Self {
+    pub fn with_announce_mode(mut self, mode: AnnouncementMode) -> Self {
         self.announce_mode = mode;
         self
     }

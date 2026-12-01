@@ -1,7 +1,7 @@
-use crate::ValidationState;
 use poodle_tokens::semantic;
 
-use crate::composite_types::{AnnouncementMode, ValidationSummaryEntry};
+use crate::composite_types::ValidationSummaryEntry;
+use crate::{AnnouncementMode, ValidationState};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ValidationSummarySpec {

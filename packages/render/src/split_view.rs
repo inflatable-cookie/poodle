@@ -17,8 +17,7 @@ use poodle_node::{
     StylePatch,
 };
 use poodle_specs::{
-    CollapseDirection, CollapseToggleSpec, Orientation, ResizeHandleSpec, SplitOrientation,
-    SplitViewSpec,
+    CollapseDirection, CollapseToggleSpec, Orientation, ResizeHandleSpec, SplitViewSpec,
 };
 
 use crate::collapse_toggle::collapse_toggle;
@@ -45,7 +44,7 @@ pub fn split_view(
     handlers: SplitViewHandlers,
 ) -> Node {
     let ratio = spec.current_ratio();
-    let is_horizontal = spec.orientation == SplitOrientation::Horizontal;
+    let is_horizontal = spec.orientation == Orientation::Horizontal;
 
     // A pane base: min sizes zeroed on both axes so panes can actually shrink.
     // Explicit Row (see switch.rs) — the old tier's bare divs.
@@ -142,8 +141,8 @@ pub fn split_view(
     // does the inversion: horizontal orientation = left/right resize = a
     // vertical line.
     let handle_orientation = match spec.orientation {
-        SplitOrientation::Horizontal => Orientation::Horizontal,
-        SplitOrientation::Vertical => Orientation::Vertical,
+        Orientation::Horizontal => Orientation::Horizontal,
+        Orientation::Vertical => Orientation::Vertical,
     };
     // The divider's scope is the split's own, so two identical splits do not
     // hand the backend one focus handle for two dividers.
@@ -289,7 +288,7 @@ mod tests {
     use crate::test_support::test_theme as theme;
 
     fn toggling_spec() -> SplitViewSpec {
-        SplitViewSpec::new("split-view-test", SplitOrientation::Horizontal)
+        SplitViewSpec::new("split-view-test", Orientation::Horizontal)
             .with_show_collapse_primary(true)
             .with_show_collapse_secondary(true)
     }
@@ -364,7 +363,7 @@ mod tests {
 
     #[test]
     fn horizontal_and_vertical_root_and_pane_layout_postures() {
-        let horizontal_spec = SplitViewSpec::new("split-h", SplitOrientation::Horizontal)
+        let horizontal_spec = SplitViewSpec::new("split-h", Orientation::Horizontal)
             .with_ratio(0.35)
             .with_aria_label("Horizontal split");
         let h_node = render(&horizontal_spec);
@@ -406,8 +405,7 @@ mod tests {
         assert_eq!(s_pane.style.flex_grow, Some(1.0));
         assert!((s_pane.style.flex_basis_pct.unwrap() - 0.65).abs() < 1e-5);
 
-        let vertical_spec =
-            SplitViewSpec::new("split-v", SplitOrientation::Vertical).with_ratio(0.4);
+        let vertical_spec = SplitViewSpec::new("split-v", Orientation::Vertical).with_ratio(0.4);
         let v_node = render(&vertical_spec);
         assert_eq!(
             v_node.style.descriptor.layout.direction,
@@ -425,7 +423,7 @@ mod tests {
         let h_spec = SplitViewSpec {
             min_primary_size: Some(120.0),
             min_secondary_size: Some(180.0),
-            ..SplitViewSpec::new("split-min-h", SplitOrientation::Horizontal)
+            ..SplitViewSpec::new("split-min-h", Orientation::Horizontal)
         };
         let h_node = render(&h_spec);
         assert_eq!(h_node.children[0].style.min_width, Some(120.0));
@@ -434,7 +432,7 @@ mod tests {
         let v_spec = SplitViewSpec {
             min_primary_size: Some(100.0),
             min_secondary_size: Some(160.0),
-            ..SplitViewSpec::new("split-min-v", SplitOrientation::Vertical)
+            ..SplitViewSpec::new("split-min-v", Orientation::Vertical)
         };
         let v_node = render(&v_spec);
         assert_eq!(v_node.children[0].style.min_height, Some(100.0));
@@ -445,7 +443,7 @@ mod tests {
     fn fixed_pane_sizes_and_collapses() {
         let fixed_p = SplitViewSpec {
             primary_size: Some(240.0),
-            ..SplitViewSpec::new("fixed-p", SplitOrientation::Horizontal)
+            ..SplitViewSpec::new("fixed-p", Orientation::Horizontal)
         };
         let node_p = render(&fixed_p);
         assert_eq!(
@@ -456,7 +454,7 @@ mod tests {
 
         let fixed_s = SplitViewSpec {
             secondary_size: Some(300.0),
-            ..SplitViewSpec::new("fixed-s", SplitOrientation::Vertical)
+            ..SplitViewSpec::new("fixed-s", Orientation::Vertical)
         };
         let node_s = render(&fixed_s);
         assert_eq!(
@@ -467,7 +465,7 @@ mod tests {
 
         let collapsed_p = SplitViewSpec {
             is_primary_collapsed: true,
-            ..SplitViewSpec::new("collapsed-p", SplitOrientation::Horizontal)
+            ..SplitViewSpec::new("collapsed-p", Orientation::Horizontal)
         };
         let node_cp = render(&collapsed_p);
         assert_eq!(
@@ -477,7 +475,7 @@ mod tests {
 
         let collapsed_s = SplitViewSpec {
             is_secondary_collapsed: true,
-            ..SplitViewSpec::new("collapsed-s", SplitOrientation::Vertical)
+            ..SplitViewSpec::new("collapsed-s", Orientation::Vertical)
         };
         let node_cs = render(&collapsed_s);
         assert_eq!(
@@ -533,7 +531,7 @@ mod tests {
             _ => panic!("expected icon kind"),
         }
 
-        let v_spec = SplitViewSpec::new("split-v", SplitOrientation::Vertical)
+        let v_spec = SplitViewSpec::new("split-v", Orientation::Vertical)
             .with_show_collapse_primary(true)
             .with_show_collapse_secondary(true);
         let v_node = render(&v_spec);

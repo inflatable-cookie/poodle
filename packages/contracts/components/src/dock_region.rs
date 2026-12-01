@@ -1,6 +1,7 @@
 use poodle_tokens::semantic;
 
-use crate::composite_types::{DockEdge, PanelTabItem};
+use crate::composite_types::PanelTabItem;
+use crate::types::Edge;
 use crate::{ControlDensity, ControlSize, SemanticControlSizeRole};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -36,7 +37,7 @@ pub enum DockEmphasis {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DockRegionSpec {
-    pub edge: DockEdge,
+    pub edge: Edge,
     pub sizing: DockSizing,
     pub is_collapsed: bool,
     /// When true, renders the CollapseToggle; when false, no collapse affordance.
@@ -74,7 +75,7 @@ pub struct DockRegionSpec {
 }
 
 impl DockRegionSpec {
-    pub fn new(edge: DockEdge, items: Vec<PanelTabItem>) -> Self {
+    pub fn new(edge: Edge, items: Vec<PanelTabItem>) -> Self {
         Self {
             edge,
             sizing: DockSizing::Flexible,
@@ -179,23 +180,23 @@ mod tests {
             PanelTabItem::new("search", "Search"),
         ];
         assert_eq!(
-            DockRegionSpec::new(DockEdge::Left, items.clone()).current_value(),
+            DockRegionSpec::new(Edge::Left, items.clone()).current_value(),
             Some("explorer")
         );
         assert_eq!(
-            DockRegionSpec::new(DockEdge::Left, items.clone())
+            DockRegionSpec::new(Edge::Left, items.clone())
                 .with_value("search")
                 .current_value(),
             Some("search")
         );
         assert_eq!(
-            DockRegionSpec::new(DockEdge::Left, items)
+            DockRegionSpec::new(Edge::Left, items)
                 .with_value("removed-tab")
                 .current_value(),
             Some("explorer")
         );
         assert_eq!(
-            DockRegionSpec::new(DockEdge::Left, vec![])
+            DockRegionSpec::new(Edge::Left, vec![])
                 .with_value("removed-tab")
                 .current_value(),
             None
@@ -204,7 +205,7 @@ mod tests {
 
     #[test]
     fn shows_collapse_toggle_requires_both_collapsible_and_toggle_flag() {
-        let base = DockRegionSpec::new(DockEdge::Left, vec![]);
+        let base = DockRegionSpec::new(Edge::Left, vec![]);
         assert!(!base.shows_collapse_toggle());
         assert!(base.clone().with_collapsible(true).shows_collapse_toggle());
         let hidden = DockRegionSpec {

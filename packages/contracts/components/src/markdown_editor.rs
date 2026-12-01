@@ -228,7 +228,7 @@ impl MarkdownEditorSpec {
 
     /// Whether toolbar formatting tools are disabled (disabled prop or preview mode).
     pub fn tools_disabled(&self) -> bool {
-        self.is_disabled || self.mode == MarkdownEditorMode::Preview
+        self.is_disabled || !self.shows_editor()
     }
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
@@ -322,6 +322,13 @@ mod tests {
 
     #[test]
     fn tools_disabled_in_preview_or_when_disabled() {
+        assert!(!MarkdownEditorSpec::new()
+            .with_mode(MarkdownEditorMode::Split)
+            .tools_disabled());
+        assert!(MarkdownEditorSpec::new()
+            .with_mode(MarkdownEditorMode::Split)
+            .with_disabled(true)
+            .tools_disabled());
         assert!(MarkdownEditorSpec::new()
             .with_mode(MarkdownEditorMode::Preview)
             .tools_disabled());
