@@ -74,8 +74,10 @@ export function CardRadioGroup({
   }
 
   function handleKeydown(event: ReactKeyboardEvent, index: number): void {
+    const currentItem = items[index];
+    if (!currentItem) return;
     const enabledItems = items.filter((item) => !item.disabled);
-    const currentEnabledIndex = enabledItems.findIndex((item) => item.value === items[index].value);
+    const currentEnabledIndex = enabledItems.findIndex((item) => item.value === currentItem.value);
 
     let nextItem: CardRadioItem | undefined;
 

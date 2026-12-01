@@ -229,7 +229,8 @@ export function RelationPicker({
   function drillBack(): void {
     if (drillDepth <= 0 || !drillDown) return;
     const nextDepth = drillDepth - 1;
-    const levelKey = drillDown.levels[nextDepth].key;
+    const levelKey = drillDown.levels[nextDepth]?.key;
+    if (levelKey === undefined) return;
     setDrillSelections((prev) => {
       const next = { ...prev };
       delete next[levelKey];
@@ -244,8 +245,8 @@ export function RelationPicker({
     if (!drillDown) return;
     setDrillSelections((prev) => {
       const next = { ...prev };
-      for (let i = depth; i < drillDown.levels.length; i++) {
-        delete next[drillDown.levels[i].key];
+      for (const level of drillDown.levels.slice(depth)) {
+        delete next[level.key];
       }
       return next;
     });

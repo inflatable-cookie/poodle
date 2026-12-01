@@ -18,7 +18,7 @@ interface ErrorBoundaryState {
  * require a class component — the only one in the package.
  */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { currentError: null };
+  override state: ErrorBoundaryState = { currentError: null };
 
   static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
     return { currentError: error instanceof Error ? error : new Error(String(error)) };
@@ -28,7 +28,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     this.setState({ currentError: null });
   };
 
-  render(): ReactNode {
+  override render(): ReactNode {
     const { children, title = "Something went wrong", retryLabel = "Try again" } = this.props;
 
     if (this.state.currentError) {

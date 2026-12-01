@@ -14,8 +14,6 @@ import {
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";
 
-const [work, personal, codex, anthropic, ollama] = MODEL_CONNECTION_CARD_FIXTURES;
-
 const updateOffer = {
   status: { kind: "ready" },
   availability: {
@@ -46,6 +44,11 @@ function cardProps(fixture: (typeof MODEL_CONNECTION_CARD_FIXTURES)[number]) {
 }
 
 export function ModelConnectionCardSpecimen() {
+  const [work, personal, codex, anthropic, ollama] = MODEL_CONNECTION_CARD_FIXTURES;
+  if (!work || !personal || !codex || !anthropic || !ollama) {
+    throw new Error("Model connection card specimens require five fixtures");
+  }
+
   return (
     <SpecimenLayout showSizes={false} showDensities={false}>
       <div style={stackStyle}>

@@ -88,13 +88,14 @@ export function LogListSpecimen() {
   function addEntry() {
     counter.current += 1;
     const levels: Array<"info" | "warn" | "error"> = ["info", "info", "info", "warn", "error"];
-    const level = levels[Math.floor(Math.random() * levels.length)];
+    const level = levels[Math.floor(Math.random() * levels.length)]!;
     const msgs: Record<string, string[]> = {
       info: ["Request processed in 42ms", "Cache hit for /api/users", "Scheduled task completed"],
       warn: ["High latency detected (1.5s)", "Disk usage at 85%", "Rate limit approaching"],
       error: ["Connection timeout after 30s", "Invalid token received", "Out of memory in worker 3"],
     };
-    const message = msgs[level][Math.floor(Math.random() * msgs[level].length)];
+    const messages = msgs[level]!;
+    const message = messages[Math.floor(Math.random() * messages.length)]!;
     setEntries((prev) => [...prev, { id: String(counter.current), timestamp: new Date(), level, message }]);
   }
 

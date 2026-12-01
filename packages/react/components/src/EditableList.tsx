@@ -318,6 +318,7 @@ export function EditableList<T extends EditableListItemLike>({
 
     const { items: updated } = applyReorder(current, fromIndex, toIndex);
     const moved = updated[toIndex];
+    if (!moved) return;
     if (!isControlled) setUncontrolledItems(updated);
     onReorder?.(updated);
     onChange?.(updated);

@@ -124,7 +124,7 @@ export function AgentMessage({
                         the marker sits on the text line with inside
                         positioning, and a redundant <p> would push the content
                         below the marker. */}
-                    {item.length === 1 && item[0].type === "paragraph"
+                    {item.length === 1 && item[0]?.type === "paragraph"
                       ? renderInlines(item[0].children)
                       : renderBlocks(item)}
                   </li>
