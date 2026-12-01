@@ -252,6 +252,58 @@ describe("g16.062 Nucleus parity receipt contract", () => {
       ),
     ).toThrow(/not a rendered manifest entry/);
   });
+
+  it("rejects malformed manifest entry and resolution field types before narrowing", () => {
+    const manifest = loadNucleusManifest(root);
+    const first = manifest.components[0];
+    if (!first) {
+      throw new Error("Expected at least one manifest component.");
+    }
+    expect(() =>
+      validateNucleusManifest(
+        {
+          ...manifest,
+          components: [
+            { ...first, scenario_id: 42, direct_dependencies: "" },
+            ...manifest.components.slice(1),
+          ],
+        },
+        root,
+      ),
+    ).toThrow(/scenario_id must be a non-empty string[\s\S]*direct_dependencies must be an array/);
+    expect(() =>
+      validateNucleusManifest(
+        {
+          ...manifest,
+          components: [
+            { ...first, rendered: "yes", expected_test: 123 },
+            ...manifest.components.slice(1),
+          ],
+        },
+        root,
+      ),
+    ).toThrow(/rendered must be a boolean[\s\S]*expected_test must be a string or null/);
+    const firstLock = manifest.resolution.lock_resolution[0];
+    if (!firstLock) {
+      throw new Error("Expected at least one locked package.");
+    }
+    expect(() =>
+      validateNucleusManifest(
+        {
+          ...manifest,
+          resolution: {
+            ...manifest.resolution,
+            distribution: "git",
+            lock_resolution: [
+              { ...firstLock, source: "git" },
+              ...manifest.resolution.lock_resolution.slice(1),
+            ],
+          },
+        },
+        root,
+      ),
+    ).toThrow(/distribution must be workspace[\s\S]*source must be crates\.io or workspace/);
+  });
 });
 
 function loadCommittedA1Receipt(): NucleusReceipt {

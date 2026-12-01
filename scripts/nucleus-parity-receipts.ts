@@ -240,6 +240,87 @@ const ACCESSIBILITY_REQUIRED_KEYS = [
 ];
 const EXCLUSION_REQUIRED_KEYS = ["attribute", "reason"];
 
+function validateLockedPackageShape(
+  packageEntry: unknown,
+  label: string,
+  errors: Array<string>,
+): void {
+  if (
+    !assertExactObject(
+      packageEntry,
+      label,
+      LOCKED_PACKAGE_REQUIRED_KEYS,
+      LOCKED_PACKAGE_OPTIONAL_KEYS,
+      errors,
+    )
+  ) {
+    return;
+  }
+  assert(
+    typeof packageEntry.name === "string" && packageEntry.name.length > 0,
+    `${label} name must be a non-empty string`,
+    errors,
+  );
+  assert(
+    typeof packageEntry.version === "string" && packageEntry.version.length > 0,
+    `${label} version must be a non-empty string`,
+    errors,
+  );
+  assert(
+    packageEntry.source === "crates.io" || packageEntry.source === "workspace",
+    `${label} source must be crates.io or workspace`,
+    errors,
+  );
+  if (Object.hasOwn(packageEntry, "checksum")) {
+    assert(
+      typeof packageEntry.checksum === "string" && packageEntry.checksum.length > 0,
+      `${label} checksum must be a non-empty string`,
+      errors,
+    );
+  }
+}
+
+function validateManifestEntryShape(entry: unknown, label: string, errors: Array<string>): void {
+  if (!assertExactObject(entry, label, ENTRY_REQUIRED_KEYS, ENTRY_OPTIONAL_KEYS, errors)) {
+    return;
+  }
+  assert(
+    typeof entry.id === "string" && entry.id.length > 0,
+    `${label} id must be a non-empty string`,
+    errors,
+  );
+  assert(
+    typeof entry.name === "string" && entry.name.length > 0,
+    `${label} name must be a non-empty string`,
+    errors,
+  );
+  if (Object.hasOwn(entry, "rendered")) {
+    assert(typeof entry.rendered === "boolean", `${label} rendered must be a boolean`, errors);
+  }
+  assert(
+    typeof entry.scenario_id === "string" && entry.scenario_id.length > 0,
+    `${label} scenario_id must be a non-empty string`,
+    errors,
+  );
+  if (assertArray(entry.direct_dependencies, `${label} direct_dependencies`, errors)) {
+    assert(
+      entry.direct_dependencies.every((dep) => typeof dep === "string" && dep.length > 0),
+      `${label} direct_dependencies must be an array of non-empty strings`,
+      errors,
+    );
+  }
+  assert(
+    typeof entry.expected_selector === "string" && entry.expected_selector.length > 0,
+    `${label} expected_selector must be a non-empty string`,
+    errors,
+  );
+  assert(
+    entry.expected_test === null || typeof entry.expected_test === "string",
+    `${label} expected_test must be a string or null`,
+    errors,
+  );
+}
+
 function manifestShapeErrors(manifest: unknown): Array<string> {
   const errors: Array<string> = [];
   if (
@@ -262,6 +343,16 @@ function manifestShapeErrors(manifest: unknown): Array<string> {
     return errors;
   }
 
+  assert(typeof manifest.$schema === "string", "manifest $schema must be a string", errors);
+  assert(typeof manifest.schema === "string", "manifest schema must be a string", errors);
+  assert(typeof manifest.program === "string", "manifest program must be a string", errors);
+  assert(
+    typeof manifest.rendered_component_count === "number" &&
+      Number.isInteger(manifest.rendered_component_count),
+    "manifest rendered_component_count must be an integer",
+    errors,
+  );
+
   for (const [label, value] of [
     ["manifest prerequisites", manifest.prerequisites],
     ["manifest components", manifest.components],
@@ -270,13 +361,7 @@ function manifestShapeErrors(manifest: unknown): Array<string> {
       continue;
     }
     value.forEach((entry, index) =>
-      assertExactObject(
-        entry,
-        `${label}[${index}]`,
-        ENTRY_REQUIRED_KEYS,
-        ENTRY_OPTIONAL_KEYS,
-        errors,
-      ),
+      validateManifestEntryShape(entry, `${label}[${index}]`, errors),
     );
   }
   if (
@@ -288,6 +373,25 @@ function manifestShapeErrors(manifest: unknown): Array<string> {
       errors,
     )
   ) {
+    for (const key of [
+      "package",
+      "version",
+      "source_commit",
+      "lockfile",
+      "lockfile_sha256",
+    ] as const) {
+      const value = manifest.resolution[key];
+      assert(
+        typeof value === "string" && value.length > 0,
+        `manifest resolution ${key} must be a non-empty string`,
+        errors,
+      );
+    }
+    assert(
+      manifest.resolution.distribution === "workspace",
+      "manifest resolution distribution must be workspace",
+      errors,
+    );
     if (
       assertArray(
         manifest.resolution.lock_resolution,
@@ -296,11 +400,9 @@ function manifestShapeErrors(manifest: unknown): Array<string> {
       )
     ) {
       manifest.resolution.lock_resolution.forEach((packageEntry, index) =>
-        assertExactObject(
+        validateLockedPackageShape(
           packageEntry,
           `manifest resolution lock_resolution[${index}]`,
-          LOCKED_PACKAGE_REQUIRED_KEYS,
-          LOCKED_PACKAGE_OPTIONAL_KEYS,
           errors,
         ),
       );
@@ -319,24 +421,50 @@ function receiptShapeErrors(receipt: unknown): Array<string> {
   ) {
     return errors;
   }
+  for (const key of [
+    "schema",
+    "component",
+    "scenario_id",
+    "proof_level",
+    "runtime",
+    "command",
+    "package",
+    "package_version",
+    "source_commit",
+    "lockfile",
+    "lockfile_sha256",
+    "distribution",
+    "outcome",
+  ] as const) {
+    assert(typeof receipt[key] === "string", `receipt ${key} must be a string`, errors);
+  }
   if (assertArray(receipt.lock_resolution, "receipt lock_resolution", errors)) {
     receipt.lock_resolution.forEach((packageEntry, index) =>
-      assertExactObject(
-        packageEntry,
-        `receipt lock_resolution[${index}]`,
-        LOCKED_PACKAGE_REQUIRED_KEYS,
-        LOCKED_PACKAGE_OPTIONAL_KEYS,
-        errors,
-      ),
+      validateLockedPackageShape(packageEntry, `receipt lock_resolution[${index}]`, errors),
     );
   }
-  assertExactObject(
-    receipt.production_path_observation,
-    "receipt production_path_observation",
-    OBSERVATION_REQUIRED_KEYS,
-    [],
-    errors,
-  );
+  if (
+    assertExactObject(
+      receipt.production_path_observation,
+      "receipt production_path_observation",
+      OBSERVATION_REQUIRED_KEYS,
+      [],
+      errors,
+    )
+  ) {
+    assert(
+      typeof receipt.production_path_observation.observed === "boolean",
+      "receipt production_path_observation observed must be a boolean",
+      errors,
+    );
+    for (const key of ["mount", "render_path", "input_dispatch"] as const) {
+      assert(
+        typeof receipt.production_path_observation[key] === "string",
+        `receipt production_path_observation ${key} must be a string`,
+        errors,
+      );
+    }
+  }
   assertArray(receipt.actions, "receipt actions", errors);
   assertArray(receipt.assertions, "receipt assertions", errors);
   if (assertArray(receipt.artifact_paths, "receipt artifact_paths", errors)) {
@@ -360,6 +488,20 @@ function receiptShapeErrors(receipt: unknown): Array<string> {
         errors,
       )
     ) {
+      for (const key of [
+        "scenario_path",
+        "scenario_sha256",
+        "gpui_snapshot_path",
+        "gpui_snapshot_sha256",
+        "svelte_snapshot_path",
+        "svelte_snapshot_sha256",
+      ] as const) {
+        assert(
+          typeof receipt.accessibility[key] === "string",
+          `receipt accessibility ${key} must be a string`,
+          errors,
+        );
+      }
       if (
         assertArray(
           receipt.accessibility.web_only_exclusions,
@@ -367,15 +509,21 @@ function receiptShapeErrors(receipt: unknown): Array<string> {
           errors,
         )
       ) {
-        receipt.accessibility.web_only_exclusions.forEach((exclusion, index) =>
-          assertExactObject(
-            exclusion,
-            `receipt accessibility web_only_exclusions[${index}]`,
-            EXCLUSION_REQUIRED_KEYS,
-            [],
-            errors,
-          ),
-        );
+        receipt.accessibility.web_only_exclusions.forEach((exclusion, index) => {
+          const label = `receipt accessibility web_only_exclusions[${index}]`;
+          if (assertExactObject(exclusion, label, EXCLUSION_REQUIRED_KEYS, [], errors)) {
+            assert(
+              typeof exclusion.attribute === "string",
+              `${label} attribute must be a string`,
+              errors,
+            );
+            assert(
+              typeof exclusion.reason === "string",
+              `${label} reason must be a string`,
+              errors,
+            );
+          }
+        });
       }
       assertArray(receipt.accessibility.diff, "receipt accessibility diff", errors);
     }
