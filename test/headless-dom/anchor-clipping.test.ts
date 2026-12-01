@@ -7,6 +7,8 @@
  * rect for a trigger they cannot clip, so the surface was marked hidden and the
  * popover opened invisibly.
  */
+
+import { requireMountElement } from "../browser-probe/mount-element";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { collectClipAncestors, resolveClipRect } from "../../packages/core/src/dom/anchor";
@@ -14,11 +16,13 @@ import { collectClipAncestors, resolveClipRect } from "../../packages/core/src/d
 function build(html: string): HTMLElement {
   document.body.innerHTML = html;
   const anchor = document.querySelector<HTMLElement>("[data-anchor]");
-  if (!anchor) throw new Error("fixture has no [data-anchor]");
+  if (!anchor) {
+    throw new Error("fixture has no [data-anchor]");
+  }
   return anchor;
 }
 
-const ids = (elements: HTMLElement[]): string[] => elements.map((el) => el.id);
+const ids = (elements: Array<HTMLElement>): Array<string> => elements.map((el) => el.id);
 
 beforeEach(() => {
   document.body.innerHTML = "";
@@ -135,9 +139,8 @@ describe("resolveClipRect", () => {
       </div>
     `);
 
-    const app = document.getElementById("app") as HTMLElement;
-    app.getBoundingClientRect = () =>
-      ({ top: 0, right: 200, bottom: 100, left: 0 }) as DOMRect;
+    const app = requireMountElement("app");
+    app.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
 
     expect(resolveClipRect(anchor, viewport)).toEqual({
       top: 0,
@@ -154,9 +157,8 @@ describe("resolveClipRect", () => {
       </div>
     `);
 
-    const app = document.getElementById("app") as HTMLElement;
-    app.getBoundingClientRect = () =>
-      ({ top: 0, right: 200, bottom: 100, left: 0 }) as DOMRect;
+    const app = requireMountElement("app");
+    app.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
 
     expect(resolveClipRect(anchor, viewport)).toEqual({
       top: 0,

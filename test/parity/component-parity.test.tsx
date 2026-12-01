@@ -1,6 +1,10 @@
 import { cleanup as cleanupReact, render as renderReact } from "@testing-library/react";
 import { cleanup as cleanupSvelte, render as renderSvelte } from "@testing-library/svelte";
 import { createElement } from "react";
+import type { ComponentType } from "react";
+import type { SvelteFixture } from "../fixtures/render-types";
+import { requireValue } from "../fixtures/require-value";
+import { basename } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { COMPONENT_PROPS, PARITY_EXCLUDE } from "../fixtures/component-props";
@@ -17,31 +21,35 @@ import {
 // through the shared selection step, keyed by implementation file so an export
 // alias still covers its module.
 
-const svelteModules = import.meta.glob("../../packages/svelte/components/src/*.svelte", {
-  eager: true,
-}) as Record<string, { default: unknown }>;
+const svelteModules = import.meta.glob<{ default: SvelteFixture }>(
+  "../../packages/svelte/components/src/*.svelte",
+  {
+    eager: true,
+  },
+);
 
-const reactModules = import.meta.glob("../../packages/react/components/src/*.tsx", {
-  eager: true,
-}) as Record<string, Record<string, unknown>>;
-
-function basename(file: string, ext: string): string {
-  return file.split("/").pop()!.replace(ext, "");
-}
+const reactModules = import.meta.glob<Record<string, ComponentType<object>>>(
+  "../../packages/react/components/src/*.tsx",
+  {
+    eager: true,
+  },
+);
 
 // A plain function component, but also `forwardRef`/`memo`, which return
 // objects. Filtering on `typeof === "function"` silently dropped every
 // forwardRef component out of this sweep — TextInput among them, a g13 pilot
 // component — and the suite still exited 0 because fewer tests ran.
 function isReactComponent(comp: unknown): boolean {
-  if (typeof comp === "function") return true;
+  if (typeof comp === "function") {
+    return true;
+  }
   return typeof comp === "object" && comp !== null && "$$typeof" in comp;
 }
 
-const svelteByName = new Map<string, unknown>(
+const svelteByName = new Map(
   selectPublicSvelteEntries(svelteModules, sveltePublicComponentSources()),
 );
-const reactByName = new Map<string, unknown>(
+const reactByName = new Map(
   Object.entries(reactModules)
     .map(([f, m]) => {
       const name = basename(f, ".tsx");
@@ -64,13 +72,15 @@ const IGNORE = new Set(["poodle-ui-presentation-provider"]);
 // green while the debt stays visible. Closing one means deleting its entry.
 // Currently EMPTY — every shared component matches. Keep it that way: a new
 // entry is debt, not a fix.
-const KNOWN_DIVERGENCE: Record<string, string[]> = {};
+const KNOWN_DIVERGENCE: Record<string, Array<string>> = {};
 
-function anatomy(root: ParentNode): string[] {
+function anatomy(root: ParentNode): Array<string> {
   const set = new Set<string>();
   for (const el of root.querySelectorAll("*")) {
     for (const c of el.classList) {
-      if (c.startsWith("poodle-") && !IGNORE.has(c)) set.add(c);
+      if (c.startsWith("poodle-") && !IGNORE.has(c)) {
+        set.add(c);
+      }
     }
   }
   return [...set].sort();
@@ -85,7 +95,9 @@ describe("svelte <-> react anatomy parity", () => {
     expect(svelteByName.has("MenuSurface")).toBe(false);
     expect(shared).toContain("Button");
     expect(shared).not.toContain("MenuSurface");
-    for (const name of svelteByName.keys()) expect(sveltePublicSources.has(name)).toBe(true);
+    for (const name of svelteByName.keys()) {
+      expect(sveltePublicSources.has(name)).toBe(true);
+    }
     expect(shared.length).toBeGreaterThan(100);
   });
 
@@ -93,11 +105,16 @@ describe("svelte <-> react anatomy parity", () => {
     it(`${name} emits matching poodle- anatomy classes`, () => {
       const props = COMPONENT_PROPS[name] ?? {};
 
-      const svContainer = renderSvelte(svelteByName.get(name) as never, { props }).container;
+      const svContainer = renderSvelte(
+        requireValue(svelteByName.get(name), `Svelte fixture ${name}`).default,
+        { props },
+      ).container;
       const svClasses = anatomy(svContainer.parentNode ?? svContainer);
       cleanupSvelte();
 
-      const reContainer = renderReact(createElement(reactByName.get(name) as never, props)).container;
+      const reContainer = renderReact(
+        createElement(requireValue(reactByName.get(name), `React fixture ${name}`), props),
+      ).container;
       const reClasses = anatomy(reContainer.parentNode ?? reContainer);
       cleanupReact();
 

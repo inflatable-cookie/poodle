@@ -21,7 +21,8 @@ export type AllowlistEntry = {
  */
 export const DEFAULT_MAX_DIFF_RATIO = 0.0002;
 
-export const ALLOWLIST: Record<string, AllowlistEntry> = {
+type VisualAllowlist = Record<string, AllowlistEntry>;
+export const ALLOWLIST = {
   "scroll-shell": {
     maxDiffRatio: 0.001,
     reason:
@@ -33,4 +34,4 @@ export const ALLOWLIST: Record<string, AllowlistEntry> = {
       "a different device-pixel phase. Hiding all preview chrome moves the " +
       "number (0.044% -> 0.036%) without removing it. ~250 glyph-edge pixels.",
   },
-};
+} satisfies VisualAllowlist;

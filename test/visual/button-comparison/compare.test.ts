@@ -14,10 +14,8 @@ import { describe, expect, test } from "bun:test";
 
 import { PNG } from "pngjs";
 
-import {
-  loadButtonVisualInventory,
-  type ButtonFixture,
-} from "../fixtures/button-visual-inventory.ts";
+import { loadButtonVisualInventory } from "../fixtures/button-visual-inventory.ts";
+import type { ButtonFixture } from "../fixtures/button-visual-inventory.ts";
 import {
   CaptureIntegrityError,
   captureSetProblems,
@@ -25,16 +23,10 @@ import {
   PreviewTransportError,
   repeatMismatchProblem,
 } from "./capture-set.ts";
-import {
-  compareExactPair,
-  compareRendererAwarePair,
-  type CaptureEvidence,
-} from "./compare.ts";
-import {
-  classifyKnownDelta,
-  SUBPIXEL_EDGE_FIXTURES,
-  type Finding,
-} from "./policy.ts";
+import { compareExactPair, compareRendererAwarePair } from "./compare.ts";
+import type { CaptureEvidence } from "./compare.ts";
+import { classifyKnownDelta, SUBPIXEL_EDGE_FIXTURES } from "./policy.ts";
+import type { Finding } from "./policy.ts";
 import {
   deriveLeadingInsetCssInventory,
   loadCommittedLeadingInsetCssInventory,
@@ -45,17 +37,26 @@ import {
   ReceiptError,
   sha256Hex,
   verifyReceiptAgainstPng,
-  type ButtonCaptureReceipt,
-  type RuntimeName,
-  type Srgb,
+} from "./receipt.ts";
+import { requireValue } from "../../fixtures/require-value";
+import type {
+  ButtonCaptureReceipt,
+  ForegroundSample,
+  LandmarkBounds,
+  RuntimeName,
+  Srgb,
 } from "./receipt.ts";
 
 const inventory = loadButtonVisualInventory();
-const fixtures = new Map(inventory.fixtures.map((fixture) => [fixture.name, fixture]));
+const fixtures = new Map<string, ButtonFixture>(
+  inventory.fixtures.map((fixture) => [fixture.name, fixture]),
+);
 
 function fixture(name: string): ButtonFixture {
   const found = fixtures.get(name);
-  if (!found) throw new Error(`test setup: no fixture ${name}`);
+  if (!found) {
+    throw new Error(`test setup: no fixture ${name}`);
+  }
   return found;
 }
 
@@ -113,13 +114,18 @@ function environmentFor(runtime: RuntimeName): ButtonCaptureReceipt["environment
     : { kind: "chromium", version: "test-chromium" };
 }
 
+type RawReceipt = Omit<ButtonCaptureReceipt, "landmarks"> & {
+  props?: { variant: string };
+  landmarks: ButtonCaptureReceipt["landmarks"] & { root: LandmarkBounds; content: LandmarkBounds };
+};
+
 /** A valid synthetic receipt for the fixture, re-parsed through the verifier. */
 function makeReceipt(
   target: ButtonFixture,
   runtime: RuntimeName,
-  mutate?: (receipt: Record<string, unknown>) => void,
+  mutate?: (receipt: RawReceipt) => void,
 ): ButtonCaptureReceipt {
-  const landmarks: Record<string, unknown> = {
+  const landmarks: RawReceipt["landmarks"] = {
     root: { x: 16, y: 16, width: 80, height: 36 },
     content: { x: 42.5, y: 27, width: 21, height: 14 },
   };
@@ -129,7 +135,7 @@ function makeReceipt(
   if (target.landmarks.includes("spinner")) {
     landmarks.spinner = { x: 28, y: 28, width: 12, height: 12 };
   }
-  const raw: Record<string, unknown> = {
+  const raw: RawReceipt = {
     schema: "poodle.button-visual-capture.v3",
     fixture: target.name,
     runtime,
@@ -151,7 +157,12 @@ function makeReceipt(
   return parseButtonCaptureReceipt(raw, { fixture: target, runtime });
 }
 
-function evidence(target: ButtonFixture, runtime: RuntimeName, png: Buffer, sha: string): CaptureEvidence {
+function evidence(
+  target: ButtonFixture,
+  runtime: RuntimeName,
+  png: Buffer,
+  sha: string,
+): CaptureEvidence {
   return {
     receipt: makeReceipt(target, runtime, (raw) => {
       raw.pngSha256 = sha;
@@ -181,7 +192,7 @@ describe("receipt verification", () => {
   test("a missing landmark is rejected by exact fixture name", () => {
     expect(() =>
       makeReceipt(fixture("button/state-loading"), "gpui", (raw) => {
-        delete (raw.landmarks as Record<string, unknown>).spinner;
+        delete raw.landmarks.spinner;
       }),
     ).toThrow(/landmarks is missing 'spinner'/);
   });
@@ -189,7 +200,7 @@ describe("receipt verification", () => {
   test("an extra landmark is rejected by exact fixture name", () => {
     expect(() =>
       makeReceipt(fixture("button/rest-secondary"), "svelte", (raw) => {
-        (raw.landmarks as Record<string, unknown>).icon = { x: 1, y: 1, width: 4, height: 4 };
+        raw.landmarks.icon = { x: 1, y: 1, width: 4, height: 4 };
       }),
     ).toThrow(/landmarks has unknown key 'icon'/);
   });
@@ -197,10 +208,16 @@ describe("receipt verification", () => {
   test("a receipt naming another fixture or runtime is rejected", () => {
     const ghost = makeReceipt(fixture("button/variant-ghost"), "svelte");
     expect(() =>
-      parseButtonCaptureReceipt(ghost, { fixture: fixture("button/rest-secondary"), runtime: "svelte" }),
+      parseButtonCaptureReceipt(ghost, {
+        fixture: fixture("button/rest-secondary"),
+        runtime: "svelte",
+      }),
     ).toThrow(/fixture must be 'button\/rest-secondary'/);
     expect(() =>
-      parseButtonCaptureReceipt(ghost, { fixture: fixture("button/variant-ghost"), runtime: "react" }),
+      parseButtonCaptureReceipt(ghost, {
+        fixture: fixture("button/variant-ghost"),
+        runtime: "react",
+      }),
     ).toThrow(/runtime must be 'react'/);
   });
 
@@ -236,16 +253,30 @@ describe("receipt verification", () => {
 // the run that wrote it, so the verifier applies the same fail-closed rule
 // the producer does rather than taking its word.
 
-describe("foreground evidence (gpui)", () => {
-  const mutateForeground = (
-    change: (foreground: Record<string, unknown>) => void,
-  ): (() => ButtonCaptureReceipt) => {
-    return () =>
-      makeReceipt(fixture("button/rest-secondary"), "gpui", (raw) => {
-        change((raw.environment as Record<string, unknown>).foreground as Record<string, unknown>);
-      });
-  };
+type InvalidForeground = {
+  capturer_pid?: number;
+  baseline: Partial<ForegroundSample> | null;
+  observed: Array<ForegroundSample | string>;
+  samples: number;
+  failed_reads: number;
+  verdict: string | boolean | null | undefined;
+};
 
+function mutateForeground(
+  change: (foreground: InvalidForeground) => void,
+): () => ButtonCaptureReceipt {
+  return () =>
+    makeReceipt(fixture("button/rest-secondary"), "gpui", (raw) => {
+      if (raw.environment.kind !== "macos-window-server-nonactivating") {
+        throw new Error("test setup: expected the gpui environment");
+      }
+      const foreground: InvalidForeground = structuredClone(raw.environment.foreground);
+      change(foreground);
+      Object.assign(raw.environment, { foreground });
+    });
+}
+
+describe("foreground evidence (gpui)", () => {
   test("a proved receipt round-trips with unrelated transitions recorded", () => {
     const receipt = makeReceipt(fixture("button/rest-secondary"), "gpui");
     const environment = receipt.environment;
@@ -255,36 +286,46 @@ describe("foreground evidence (gpui)", () => {
     expect(environment.foreground.verdict).toBe("proved");
     // The operator switching to the browser is admissible, not a failure.
     expect(
-      environment.foreground.observed.some(
-        (sample) => sample.identity === "com.example.browser",
-      ),
+      environment.foreground.observed.some((sample) => sample.identity === "com.example.browser"),
     ).toBe(true);
   });
 
   test("a null baseline is rejected — watching nothing is not proof", () => {
-    expect(mutateForeground((f) => { f.baseline = null; })).toThrow(/baseline must name/);
+    expect(
+      mutateForeground((f) => {
+        f.baseline = null;
+      }),
+    ).toThrow(/baseline must name/);
   });
 
   test("an empty baseline identity is rejected", () => {
     expect(
-      mutateForeground((f) => { (f.baseline as Record<string, unknown>).identity = ""; }),
+      mutateForeground((f) => {
+        requireValue(f.baseline, "foreground baseline").identity = "";
+      }),
     ).toThrow(/identity must name/);
   });
 
   test("a baseline without a pid is rejected", () => {
     expect(
-      mutateForeground((f) => { delete (f.baseline as Record<string, unknown>).pid; }),
+      mutateForeground((f) => {
+        delete requireValue(f.baseline, "foreground baseline").pid;
+      }),
     ).toThrow(/missing 'pid'/);
   });
 
   test("no observations is rejected", () => {
-    expect(mutateForeground((f) => { f.observed = []; })).toThrow(/non-empty array/);
+    expect(
+      mutateForeground((f) => {
+        f.observed = [];
+      }),
+    ).toThrow(/non-empty array/);
   });
 
   test("a self-frontmost observation is rejected — the capture pid never appears", () => {
     expect(
       mutateForeground((f) => {
-        (f.observed as Record<string, unknown>[]).push({
+        f.observed.push({
           identity: "poodle-window-capture",
           pid: 4242,
         });
@@ -294,14 +335,16 @@ describe("foreground evidence (gpui)", () => {
 
   test("the pre-v3 string-only observed shape no longer validates", () => {
     expect(
-      mutateForeground((f) => { f.observed = ["com.example.editor"]; }),
+      mutateForeground((f) => {
+        f.observed = ["com.example.editor"];
+      }),
     ).toThrow(/identity and pid/);
   });
 
   test("a non-positive sample pid is rejected", () => {
     expect(
       mutateForeground((f) => {
-        (f.observed as Record<string, unknown>[])[0] = {
+        f.observed[0] = {
           identity: "com.example.editor",
           pid: -1,
         };
@@ -311,31 +354,49 @@ describe("foreground evidence (gpui)", () => {
 
   test("too few samples is rejected", () => {
     for (const samples of [0, 1, MIN_FOREGROUND_SAMPLES - 1]) {
-      expect(mutateForeground((f) => { f.samples = samples; })).toThrow(/at least/);
+      expect(
+        mutateForeground((f) => {
+          f.samples = samples;
+        }),
+      ).toThrow(/at least/);
     }
-    expect(mutateForeground((f) => { f.samples = MIN_FOREGROUND_SAMPLES; })).not.toThrow();
+    expect(
+      mutateForeground((f) => {
+        f.samples = MIN_FOREGROUND_SAMPLES;
+      }),
+    ).not.toThrow();
   });
 
   test("a failed required read is rejected", () => {
-    expect(mutateForeground((f) => { f.failed_reads = 1; })).toThrow(/failed_reads must be 0/);
+    expect(
+      mutateForeground((f) => {
+        f.failed_reads = 1;
+      }),
+    ).toThrow(/failed_reads must be 0/);
   });
 
   test("a missing capturer pid is rejected — the proof must name its process", () => {
-    expect(mutateForeground((f) => { delete f.capturer_pid; })).toThrow(
-      /capturer_pid must be a positive integer/,
-    );
+    expect(
+      mutateForeground((f) => {
+        delete f.capturer_pid;
+      }),
+    ).toThrow(/capturer_pid must be a positive integer/);
   });
 
   test("any verdict but 'proved' is rejected", () => {
     for (const verdict of ["changed", "selffrontmost", "unprovable", "ok", true, null, undefined]) {
-      expect(mutateForeground((f) => { f.verdict = verdict; })).toThrow(/verdict must be 'proved'/);
+      expect(
+        mutateForeground((f) => {
+          f.verdict = verdict;
+        }),
+      ).toThrow(/verdict must be 'proved'/);
     }
   });
 
   test("a receipt with no foreground evidence at all is rejected", () => {
     expect(() =>
       makeReceipt(fixture("button/rest-secondary"), "gpui", (raw) => {
-        delete (raw.environment as Record<string, unknown>).foreground;
+        Reflect.deleteProperty(raw.environment, "foreground");
       }),
     ).toThrow(ReceiptError);
   });
@@ -352,7 +413,10 @@ describe("capture set completeness and determinism", () => {
   test("a missing capture is named by fixture and runtime", () => {
     const present = inventory.fixtures
       .flatMap((target) =>
-        (["svelte", "react", "gpui"] as const).map((runtime) => ({ fixture: target.name, runtime })),
+        (["svelte", "react", "gpui"] as const).map((runtime) => ({
+          fixture: target.name,
+          runtime,
+        })),
       )
       .filter((entry) => !(entry.fixture === "button/tone-danger" && entry.runtime === "gpui"));
     const problems = captureSetProblems(inventory.fixtures, present);
@@ -426,7 +490,7 @@ describe("exact policy (svelte ↔ react)", () => {
     const a = evidence(target, "svelte", png, hashOf(png));
     const b: CaptureEvidence = {
       receipt: makeReceipt(target, "react", (raw) => {
-        (raw.landmarks as Record<string, { x: number }>).root.x = 18;
+        raw.landmarks.root.x = 18;
         raw.pngSha256 = hashOf(png);
       }),
       png,
@@ -434,7 +498,7 @@ describe("exact policy (svelte ↔ react)", () => {
     const { verdict } = compareExactPair(target, a, b);
     expect(verdict.ok).toBe(false);
     expect(verdict.channels.geometry.status).toBe("fail");
-    expect(verdict.channels.geometry.findings[0].detail).toContain("root.left");
+    expect(verdict.channels.geometry.findings[0]?.detail).toContain("root.left");
     // Channel independence: pixels still pass; they cannot lift geometry.
     expect(verdict.channels.pixels.status).toBe("pass");
     expect(verdict.channels.roles.status).toBe("pass");
@@ -445,14 +509,14 @@ describe("exact policy (svelte ↔ react)", () => {
     const a = evidence(target, "svelte", png, hashOf(png));
     const b: CaptureEvidence = {
       receipt: makeReceipt(target, "react", (raw) => {
-        (raw.roles as { fill: { color: Srgb } }).fill.color = [0.5, 0, 0, 1];
+        raw.roles.fill.color = [0.5, 0, 0, 1];
         raw.pngSha256 = hashOf(png);
       }),
       png,
     };
     const { verdict } = compareExactPair(target, a, b);
     expect(verdict.channels.roles.status).toBe("fail");
-    expect(verdict.channels.roles.findings[0].subject).toBe("fill");
+    expect(verdict.channels.roles.findings[0]?.subject).toBe("fill");
     expect(verdict.channels.pixels.status).toBe("pass");
   });
 
@@ -463,15 +527,21 @@ describe("exact policy (svelte ↔ react)", () => {
     const b = evidence(target, "react", shifted, hashOf(shifted));
     const { verdict, diffPng } = compareExactPair(target, a, b);
     expect(verdict.channels.pixels.status).toBe("fail");
-    expect(verdict.channels.pixels.findings[0].detail).toContain("1 pixels differ");
+    expect(verdict.channels.pixels.findings[0]?.detail).toContain("1 pixels differ");
     expect(diffPng).toBeDefined();
   });
 });
 
+const oneLayer = (raw: RawReceipt, blur: number) => {
+  raw.roles.shadow.layers = [
+    { inset: true, offsetX: 0, offsetY: 1, blur, spread: 0, color: [1, 1, 1, 0.08] },
+  ];
+};
+
 describe("renderer-aware policy (svelte ↔ gpui)", () => {
   const target = fixture("button/rest-secondary");
 
-  function gpuiEvidence(png: Buffer, mutate?: (raw: Record<string, unknown>) => void): CaptureEvidence {
+  function gpuiEvidence(png: Buffer, mutate?: (raw: RawReceipt) => void): CaptureEvidence {
     return {
       receipt: makeReceipt(target, "gpui", (raw) => {
         raw.pngSha256 = hashOf(png);
@@ -495,7 +565,7 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
       target,
       web,
       gpuiEvidence(png, (raw) => {
-        (raw.landmarks as Record<string, { x: number }>).root.x = 16.5;
+        raw.landmarks.root.x = 16.5;
       }),
     );
     expect(inside.verdict.channels.geometry.status).toBe("pass");
@@ -504,11 +574,11 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
       target,
       web,
       gpuiEvidence(png, (raw) => {
-        (raw.landmarks as Record<string, { x: number }>).root.x = 18;
+        raw.landmarks.root.x = 18;
       }),
     );
     expect(beyond.verdict.channels.geometry.status).toBe("fail");
-    expect(beyond.verdict.channels.geometry.findings[0].detail).toContain("root.left");
+    expect(beyond.verdict.channels.geometry.findings[0]?.detail).toContain("root.left");
   });
 
   test("content width beyond 2 logical px fails; icon centre beyond 1 fails", () => {
@@ -523,23 +593,23 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
     const wideContent = compareRendererAwarePair(target, web, {
       receipt: makeReceipt(withIcon, "gpui", (raw) => {
         raw.pngSha256 = hashOf(png);
-        (raw.landmarks as Record<string, { width: number; x: number }>).content.width = 24;
-        (raw.landmarks as Record<string, { width: number; x: number }>).content.x = 41;
+        raw.landmarks.content.width = 24;
+        raw.landmarks.content.x = 41;
       }),
       png,
     });
     expect(wideContent.verdict.channels.geometry.status).toBe("fail");
-    expect(wideContent.verdict.channels.geometry.findings[0].detail).toContain("content width");
+    expect(wideContent.verdict.channels.geometry.findings[0]?.detail).toContain("content width");
 
     const offCentreIcon = compareRendererAwarePair(target, web, {
       receipt: makeReceipt(withIcon, "gpui", (raw) => {
         raw.pngSha256 = hashOf(png);
-        (raw.landmarks as Record<string, { x: number }>).icon.x = 30;
+        requireValue(raw.landmarks.icon, "icon fixture landmark").x = 30;
       }),
       png,
     });
     expect(offCentreIcon.verdict.channels.geometry.status).toBe("fail");
-    expect(offCentreIcon.verdict.channels.geometry.findings[0].detail).toContain("icon centre.x");
+    expect(offCentreIcon.verdict.channels.geometry.findings[0]?.detail).toContain("icon centre.x");
   });
 
   test("a role colour beyond 1/255 fails roles", () => {
@@ -549,11 +619,11 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
       target,
       web,
       gpuiEvidence(png, (raw) => {
-        (raw.roles as { text: { color: Srgb } }).text.color = [1, 1, 1, 1 - 2 / 255];
+        raw.roles.text.color = [1, 1, 1, 1 - 2 / 255];
       }),
     );
     expect(verdict.channels.roles.status).toBe("fail");
-    expect(verdict.channels.roles.findings[0].subject).toBe("text");
+    expect(verdict.channels.roles.findings[0]?.subject).toBe("text");
     expect(verdict.channels.pixels.status).toBe("pass");
   });
 
@@ -562,7 +632,7 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
     const web: CaptureEvidence = {
       receipt: makeReceipt(target, "svelte", (raw) => {
         raw.pngSha256 = hashOf(png);
-        (raw.roles as { shadow: { layers: unknown[] } }).shadow.layers = [
+        raw.roles.shadow.layers = [
           { inset: true, offsetX: 0, offsetY: 1, blur: 0, spread: 0, color: [1, 1, 1, 0.08] },
         ];
       }),
@@ -574,7 +644,7 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
     const finding = verdict.channels.roles.findings.find((entry) => entry.subject === "shadow");
     expect(finding?.detail).toContain("layer count");
     expect(
-      classifyKnownDelta(finding!, {
+      classifyKnownDelta(requireValue(finding, "comparison finding"), {
         webShadowLayers: web.receipt.roles.shadow.layers.length,
         gpuiShadowLayers: gpui.receipt.roles.shadow.layers.length,
       }),
@@ -583,11 +653,7 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
 
   test("a shadow geometry delta between two non-empty layer sets stays a plain failure", () => {
     const png = solidPng(12, 34, 56);
-    const oneLayer = (raw: Record<string, unknown>, blur: number) => {
-      (raw.roles as { shadow: { layers: unknown[] } }).shadow.layers = [
-        { inset: true, offsetX: 0, offsetY: 1, blur, spread: 0, color: [1, 1, 1, 0.08] },
-      ];
-    };
+
     const web: CaptureEvidence = {
       receipt: makeReceipt(target, "svelte", (raw) => {
         raw.pngSha256 = hashOf(png);
@@ -600,7 +666,7 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
     const finding = verdict.channels.roles.findings.find((entry) => entry.subject === "shadow");
     expect(finding).toBeDefined();
     expect(
-      classifyKnownDelta(finding!, {
+      classifyKnownDelta(requireValue(finding, "comparison finding"), {
         webShadowLayers: 1,
         gpuiShadowLayers: 1,
       }),
@@ -612,19 +678,29 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
     const web = evidence(target, "svelte", png, hashOf(png));
     const baseline = gpuiEvidence(png);
     const content = baseline.receipt.landmarks.content;
-    if (!content) throw new Error("missing content landmark");
+    if (!content) {
+      throw new Error("missing content landmark");
+    }
 
-    for (const [shift, expected] of [[1, "pass"], [1.25, "fail"]] as const) {
+    for (const [shift, expected] of [
+      [1, "pass"],
+      [1.25, "fail"],
+    ] as const) {
       const gpui: CaptureEvidence = {
         ...baseline,
         receipt: {
           ...baseline.receipt,
-          landmarks: { ...baseline.receipt.landmarks, content: { ...content, x: content.x + shift } },
+          landmarks: {
+            ...baseline.receipt.landmarks,
+            content: { ...content, x: content.x + shift },
+          },
         },
       };
       const { geometry } = compareRendererAwarePair(target, web, gpui).verdict.channels;
       expect(geometry.status).toBe(expected);
-      if (expected === "fail") expect(geometry.findings[0]?.detail).toContain("content centre.x");
+      if (expected === "fail") {
+        expect(geometry.findings[0]?.detail).toContain("content centre.x");
+      }
     }
   });
 
@@ -658,7 +734,7 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
   test("the CSS leading-inset artifact is derived from button.css, density tokens, and the fixtures", () => {
     const live = deriveLeadingInsetCssInventory();
     const committed = loadCommittedLeadingInsetCssInventory();
-    expect(live).toEqual(committed);
+    expect(committed).toEqual(live);
     for (const row of live.fixtures) {
       console.log(
         `${row.fixture}: css pad_x=${row.padX} inset=${row.inset} pad_left=${row.padLeft} pad_right=${row.padRight} has_leading=${row.hasLeading}`,
@@ -687,7 +763,7 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
       const gpui: CaptureEvidence = {
         receipt: makeReceipt(leading, "gpui", (raw) => {
           raw.pngSha256 = hashOf(png);
-          (raw.landmarks as Record<string, { x: number }>).root.x = 17;
+          raw.landmarks.root.x = 17;
         }),
         png,
       };
@@ -696,7 +772,7 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
       const finding = verdict.channels.geometry.findings.find((entry) => entry.subject === "root");
       expect(finding?.detail).toContain("root.left");
       expect(
-        classifyKnownDelta(finding!, {
+        classifyKnownDelta(requireValue(finding, "comparison finding"), {
           webShadowLayers: 0,
           gpuiShadowLayers: 0,
           fixture: leading.name,
@@ -712,13 +788,13 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
       target,
       web,
       gpuiEvidence(png, (raw) => {
-        (raw.landmarks as Record<string, { x: number }>).root.x = 17;
+        raw.landmarks.root.x = 17;
       }),
     );
     const finding = verdict.channels.geometry.findings.find((entry) => entry.subject === "root");
     expect(finding).toBeDefined();
     expect(
-      classifyKnownDelta(finding!, {
+      classifyKnownDelta(requireValue(finding, "comparison finding"), {
         webShadowLayers: 0,
         gpuiShadowLayers: 0,
         fixture: target.name,
@@ -744,25 +820,29 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
     const top = compareRendererAwarePair(leading, web, {
       receipt: makeReceipt(leading, "gpui", (raw) => {
         raw.pngSha256 = hashOf(png);
-        (raw.landmarks as Record<string, { y: number }>).root.y = 17;
+        raw.landmarks.root.y = 17;
       }),
       png,
     });
-    const topFinding = top.verdict.channels.geometry.findings.find((entry) => entry.subject === "root");
+    const topFinding = top.verdict.channels.geometry.findings.find(
+      (entry) => entry.subject === "root",
+    );
     expect(topFinding?.detail).toContain("root.top");
-    expect(classifyKnownDelta(topFinding!, context)).toBeNull();
+    expect(classifyKnownDelta(requireValue(topFinding, "top finding"), context)).toBeNull();
 
     const wide = compareRendererAwarePair(leading, web, {
       receipt: makeReceipt(leading, "gpui", (raw) => {
         raw.pngSha256 = hashOf(png);
-        (raw.landmarks as Record<string, { x: number }>).root.x = 18;
+        raw.landmarks.root.x = 18;
       }),
       png,
     });
-    const wideFinding = wide.verdict.channels.geometry.findings.find((entry) => entry.subject === "root");
+    const wideFinding = wide.verdict.channels.geometry.findings.find(
+      (entry) => entry.subject === "root",
+    );
     expect(wideFinding?.detail).toContain("root.left");
     expect(wideFinding?.detail).toContain("delta 2");
-    expect(classifyKnownDelta(wideFinding!, context)).toBeNull();
+    expect(classifyKnownDelta(requireValue(wideFinding, "wide finding"), context)).toBeNull();
 
     const missingRoot: Finding = {
       channel: "geometry",
@@ -780,7 +860,7 @@ describe("renderer-aware policy (svelte ↔ gpui)", () => {
     const beyond = withWhiteRegion(png, Math.ceil(total * 0.04));
     const over = compareRendererAwarePair(target, web, gpuiEvidence(beyond));
     expect(over.verdict.channels.pixels.status).toBe("fail");
-    expect(over.verdict.channels.pixels.findings[0].detail).toContain("cap");
+    expect(over.verdict.channels.pixels.findings[0]?.detail).toContain("cap");
     expect(over.diffPng).toBeDefined();
 
     const within = withWhiteRegion(png, Math.floor(total * 0.01));

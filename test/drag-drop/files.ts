@@ -13,32 +13,40 @@
  * evidence.
  */
 
+import { requireValue } from "../fixtures/require-value";
+import { requireMountElement } from "../browser-probe/mount-element";
 import {
   createDragDropController,
   createInboundFileDataTransferBridge,
   INBOUND_FILE_SUBJECT_KIND,
-  type DragExportBridge,
-  type DragExportTerminal,
-  type DropCommitContext,
+} from "@inflatable-cookie/poodle-core";
+import type {
+  DragExportBridge,
+  PreparedFileExport,
+  DragExportTerminal,
+  DropCommitContext,
 } from "@inflatable-cookie/poodle-core";
 import "@inflatable-cookie/poodle-core/styles/drag-drop.css";
 
-const root = document.getElementById("root") as HTMLElement;
-const clipEl = document.getElementById("clip") as HTMLButtonElement;
-const zoneEl = document.getElementById("zone") as HTMLElement;
-const probe = document.getElementById("probe") as HTMLElement;
+const root = requireMountElement("root");
+const clipEl = requireValue(
+  document.querySelector<HTMLButtonElement>("#clip"),
+  "clipEl fixture button",
+);
+const zoneEl = requireMountElement("zone");
+const probe = requireMountElement("probe");
 
 /** The location only the host is allowed to know. */
 const HOST_PATH = "/var/tmp/poodle-42/take-01.wav";
 
 interface Log {
-  prepares: string[];
-  starts: string[];
-  stops: string[];
-  cancels: string[];
-  outcomes: string[];
-  drops: string[];
-  artifacts: string[];
+  prepares: Array<string>;
+  starts: Array<string>;
+  stops: Array<string>;
+  cancels: Array<string>;
+  outcomes: Array<string>;
+  drops: Array<string>;
+  artifacts: Array<string>;
 }
 
 const log: Log = {
@@ -51,9 +59,8 @@ const log: Log = {
   artifacts: [],
 };
 
-let settlePrepare: ((prepared: Parameters<typeof resolveNothing>[0]) => void) | null = null;
+let settlePrepare: ((prepared: PreparedFileExport | null) => void) | null = null;
 let terminalSink: ((terminal: DragExportTerminal) => void) | null = null;
-function resolveNothing(_value: unknown): void {}
 
 const exportBridge: DragExportBridge = {
   capabilities: { files: true, multipleFiles: false, promisedFiles: false, customDataTypes: [] },
@@ -64,7 +71,7 @@ const exportBridge: DragExportBridge = {
     log.artifacts.push(HOST_PATH);
     paint();
     return new Promise((resolve) => {
-      settlePrepare = resolve as (prepared: unknown) => void;
+      settlePrepare = resolve;
     });
   },
   start(prepared, onTerminal) {
@@ -103,7 +110,7 @@ controller.registerSource(clipEl, {
     log.outcomes.push(
       outcome.status === "committed"
         ? `committed:${outcome.intent.targetId}`
-        : `${outcome.status}:${"reason" in outcome ? outcome.reason ?? "" : ""}`,
+        : `${outcome.status}:${"reason" in outcome ? (outcome.reason ?? "") : ""}`,
     );
     paint();
   },
@@ -113,14 +120,12 @@ controller.registerTarget(zoneEl, {
   targetId: "library",
   acceptedKinds: [INBOUND_FILE_SUBJECT_KIND],
   label: "Sample library",
-  inboundFiles: { accept: "audio/*", maxFiles: 2, maxSize: 4_096 },
+  inboundFiles: { accept: "audio/*", maxFiles: 2, maxSize: 4096 },
   resolvePosition: () => "inside",
   canDrop: (intent) => ({ accepted: true, intent }),
   onDrop: (_intent, context: DropCommitContext) => {
     const batchId = context.inboundFiles?.batchId ?? "";
-    const projected = inboundBridge.resolve(batchId) as
-      | ReadonlyArray<{ name: string; size: number }>
-      | null;
+    const projected = inboundBridge.resolve(batchId);
     log.drops.push(
       (projected ?? []).map((file) => `${file.name}:${file.size}`).join("|") || "none",
     );
@@ -165,7 +170,7 @@ function fileDrag(
   return element.dispatchEvent(event);
 }
 
-function zonePoint(): { x: number; y: number } {
+function zonePoint() {
   const rect = zoneEl.getBoundingClientRect();
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
@@ -204,17 +209,17 @@ const host = {
     settle?.(
       receiptId === null
         ? null
-        : ({
+        : {
             receiptId,
             displayName: "take-01.wav",
             form: "materialized-file",
             fileCount,
-          } as never),
+          },
     );
   },
 
   /** Start the browser's own drag on the export source. */
-  startNativeDrag(): { prevented: boolean; types: string[] } {
+  startNativeDrag() {
     const dataTransfer = new DataTransfer();
     const event = new DragEvent("dragstart", { bubbles: true, cancelable: true, composed: true });
     Object.defineProperty(event, "dataTransfer", { value: dataTransfer, configurable: true });
@@ -227,11 +232,7 @@ const host = {
   },
 
   /** Hover the zone with real files. Returns whether the page claimed it. */
-  hoverFiles(files: Array<{ name: string; type: string; bytes: number }>): {
-    claimed: boolean;
-    types: string[];
-    kinds: string[];
-  } {
+  hoverFiles(files: Array<{ name: string; type: string; bytes: number }>) {
     const dataTransfer = transferWith(files);
     const point = zonePoint();
     fileDrag("dragenter", dataTransfer, point);
@@ -252,4 +253,4 @@ const host = {
   hostPath: () => HOST_PATH,
 };
 
-(window as unknown as { __poodleFiles: typeof host }).__poodleFiles = host;
+window.__poodleFiles = host;

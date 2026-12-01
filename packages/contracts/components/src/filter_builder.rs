@@ -7,6 +7,8 @@
 //! combinator. It never understands application vocabulary and never evaluates
 //! the expression — the host owns evaluation and serialization.
 
+use std::borrow::Cow;
+
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
 use poodle_tokens::semantic;
 
@@ -58,22 +60,6 @@ impl FilterOperand {
             FilterOperand::Boolean(_) => FilterOperandKind::Boolean,
             FilterOperand::Options(_) => FilterOperandKind::Options,
             FilterOperand::Range { .. } => FilterOperandKind::Range,
-        }
-    }
-
-    /// A blank operand of the given kind, used to seed a draft. Number uses NaN
-    /// as the unset sentinel so `0` remains a valid entered value.
-    pub fn empty(kind: FilterOperandKind) -> Self {
-        match kind {
-            FilterOperandKind::None => FilterOperand::None,
-            FilterOperandKind::Text => FilterOperand::Text(String::new()),
-            FilterOperandKind::Number => FilterOperand::Number(f64::NAN),
-            FilterOperandKind::Boolean => FilterOperand::Boolean(true),
-            FilterOperandKind::Options => FilterOperand::Options(Vec::new()),
-            FilterOperandKind::Range => FilterOperand::Range {
-                min: None,
-                max: None,
-            },
         }
     }
 
@@ -161,53 +147,31 @@ impl FilterFieldDefinition {
         self
     }
 
-    pub fn with_operators(mut self, operators: Vec<FilterOperatorDefinition>) -> Self {
-        self.operators = operators;
-        self
-    }
-
-    pub fn with_default_operator(mut self, key: impl Into<String>) -> Self {
-        self.default_operator = Some(key.into());
-        self
-    }
-
     pub fn with_allow_multiple(mut self, allow_multiple: bool) -> Self {
         self.allow_multiple = allow_multiple;
         self
     }
 
-    pub fn with_disabled(mut self, disabled: bool) -> Self {
-        self.is_disabled = disabled;
-        self
-    }
-
     /// Standard operator set for this field's kind, or the custom override.
-    pub fn resolved_operators(&self) -> Vec<FilterOperatorDefinition> {
+    pub fn resolved_operators(&self) -> Cow<'_, [FilterOperatorDefinition]> {
         if self.operators.is_empty() {
-            default_operators_for_kind(self.kind)
+            Cow::Owned(default_operators_for_kind(self.kind))
         } else {
-            self.operators.clone()
+            Cow::Borrowed(&self.operators)
         }
     }
 
-    /// The operator key a fresh draft should start on.
-    pub fn resolved_default_operator(&self) -> String {
-        let operators = self.resolved_operators();
-        if let Some(key) = &self.default_operator {
-            if operators.iter().any(|op| &op.key == key) {
-                return key.clone();
-            }
+    pub fn find_operator(&self, operator_key: &str) -> Option<Cow<'_, FilterOperatorDefinition>> {
+        match self.resolved_operators() {
+            Cow::Borrowed(operators) => operators
+                .iter()
+                .find(|op| op.key == operator_key)
+                .map(Cow::Borrowed),
+            Cow::Owned(operators) => operators
+                .into_iter()
+                .find(|op| op.key == operator_key)
+                .map(Cow::Owned),
         }
-        operators
-            .first()
-            .map(|op| op.key.clone())
-            .unwrap_or_default()
-    }
-
-    pub fn find_operator(&self, operator_key: &str) -> Option<FilterOperatorDefinition> {
-        self.resolved_operators()
-            .into_iter()
-            .find(|op| op.key == operator_key)
     }
 
     fn option_label(&self, value: &str) -> String {
@@ -307,21 +271,6 @@ pub struct FilterDraft {
 }
 
 impl FilterDraft {
-    /// Seed a draft for a field at its default operator with a blank operand.
-    pub fn adding(field: &FilterFieldDefinition) -> Self {
-        let operator = field.resolved_default_operator();
-        let operand_kind = field
-            .find_operator(&operator)
-            .map(|op| op.operand_kind)
-            .unwrap_or(FilterOperandKind::None);
-        Self {
-            key: field.key.clone(),
-            operator,
-            operand: FilterOperand::empty(operand_kind),
-            editing_id: None,
-        }
-    }
-
     /// Load an existing clause into a draft for editing.
     pub fn editing(clause: &FilterClause) -> Self {
         Self {
@@ -333,7 +282,7 @@ impl FilterDraft {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct FilterBuilderSpec {
     pub fields: Vec<FilterFieldDefinition>,
     pub value: FilterExpression,
@@ -404,48 +353,13 @@ impl FilterBuilderSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = label.into();
-        self
-    }
-
     pub fn with_disabled(mut self, disabled: bool) -> Self {
         self.is_disabled = disabled;
         self
     }
 
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
-    }
-
     pub fn with_max_clauses(mut self, max_clauses: usize) -> Self {
         self.max_clauses = Some(max_clauses);
-        self
-    }
-
-    pub fn with_compact(mut self, compact: bool) -> Self {
-        self.is_compact = compact;
-        self
-    }
-
-    pub fn with_show_clear_button(mut self, show: bool) -> Self {
-        self.show_clear_button = show;
-        self
-    }
-
-    pub fn with_show_pills(mut self, show: bool) -> Self {
-        self.show_pills = show;
         self
     }
 
@@ -456,11 +370,6 @@ impl FilterBuilderSpec {
 
     pub fn with_draft(mut self, draft: FilterDraft) -> Self {
         self.draft = Some(draft);
-        self
-    }
-
-    pub fn with_open_picker(mut self, picker: FilterBuilderPicker) -> Self {
-        self.open_picker = Some(picker);
         self
     }
 
@@ -494,11 +403,6 @@ impl FilterBuilderSpec {
 
     pub fn with_open(mut self, is_open: bool) -> Self {
         self.is_open = is_open;
-        self
-    }
-
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
         self
     }
 
@@ -575,10 +479,10 @@ impl FilterBuilderSpec {
                 .trim()
                 .to_string();
         };
-        let operator_label = field
-            .find_operator(&clause.operator)
-            .map(|op| op.label)
-            .unwrap_or_else(|| clause.operator.clone());
+        let operator = field.find_operator(&clause.operator);
+        let operator_label = operator
+            .as_deref()
+            .map_or(clause.operator.as_str(), |op| op.label.as_str());
         let value = self.operand_text(field, &clause.operand);
         if value.is_empty() {
             format!("{} {}", field.label, operator_label)
@@ -674,10 +578,6 @@ impl FilterBuilderSpec {
         semantic::COLOR_ACCENT_ON
     }
 
-    pub fn surface_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_ELEVATED
-    }
-
     pub fn surface_radius_token(&self) -> &'static str {
         semantic::RADIUS_SURFACE
     }
@@ -692,18 +592,6 @@ impl FilterBuilderSpec {
 
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
-    }
-
-    pub fn gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
-    }
-
-    pub fn reset_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_SECONDARY
     }
 }
 
@@ -826,6 +714,24 @@ mod tests {
     }
 
     #[test]
+    fn custom_operators_replace_the_field_defaults() {
+        let field = FilterFieldDefinition {
+            operators: vec![FilterOperatorDefinition::new(
+                "matches",
+                "matches exactly",
+                FilterOperandKind::Text,
+            )],
+            ..FilterFieldDefinition::new("name", "Name", FilterFieldKind::Text)
+        };
+        let spec = FilterBuilderSpec::new().with_fields(vec![field]);
+        let clause = FilterClause::new("c1", "name", "matches", FilterOperand::Text("A".into()));
+
+        assert!(spec.is_clause_complete(&clause.key, &clause.operator, &clause.operand));
+        assert!(!spec.is_clause_complete(&clause.key, "equals", &clause.operand));
+        assert_eq!(spec.clause_label(&clause), "Name matches exactly \"A\"");
+    }
+
+    #[test]
     fn clause_label_reads_naturally() {
         let spec = sample_spec();
         let clause = FilterClause::new(
@@ -921,8 +827,12 @@ mod tests {
         assert!(spec.show_add_row());
 
         // Adding a new clause → drafting, not editing; combinator stays.
-        let format = spec.field("format").unwrap().clone();
-        spec.draft = Some(FilterDraft::adding(&format));
+        spec.draft = Some(FilterDraft {
+            key: "format".into(),
+            operator: "any_of".into(),
+            operand: FilterOperand::Options(vec![]),
+            editing_id: None,
+        });
         assert!(spec.is_drafting() && !spec.is_editing());
         assert!(spec.combinator_visible());
         assert!(!spec.show_add_row());

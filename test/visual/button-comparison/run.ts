@@ -20,43 +20,31 @@ import { join, resolve } from "node:path";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
-import {
-  loadButtonVisualInventory,
-  type ButtonFixture,
-} from "../fixtures/button-visual-inventory.ts";
+import { loadButtonVisualInventory } from "../fixtures/button-visual-inventory.ts";
+import type { ButtonFixture } from "../fixtures/button-visual-inventory.ts";
 import { captureGpuiBatch, fixtureFileStem } from "./capture-gpui.ts";
-import { captureWebBatch, type WebCaptureRecord } from "./capture-web.ts";
+import { captureWebBatch } from "./capture-web.ts";
+import type { WebCaptureRecord } from "./capture-web.ts";
 import { captureSetProblems } from "./capture-set.ts";
-import {
-  compareExactPair,
-  compareRendererAwarePair,
-  type CaptureEvidence,
-} from "./compare.ts";
-import { renderContactSheet, type FixtureReport } from "./contact-sheet.ts";
-import {
-  GEOMETRY,
-  KNOWN_RENDERER_DELTAS,
-  PIXELS,
-  ROLES,
-  classifyKnownDelta,
-  type Channel,
-  type Finding,
-  type PairVerdict,
-} from "./policy.ts";
-import {
-  parseButtonCaptureReceipt,
-  verifyReceiptAgainstPng,
-  type RuntimeName,
-} from "./receipt.ts";
+import { compareExactPair, compareRendererAwarePair } from "./compare.ts";
+import type { CaptureEvidence } from "./compare.ts";
+import { renderContactSheet } from "./contact-sheet.ts";
+import type { FixtureReport } from "./contact-sheet.ts";
+import { GEOMETRY, KNOWN_RENDERER_DELTAS, PIXELS, ROLES, classifyKnownDelta } from "./policy.ts";
+import type { Finding, PairVerdict } from "./policy.ts";
+import { parseButtonCaptureReceipt, verifyReceiptAgainstPng } from "./receipt.ts";
+import type { RuntimeName } from "./receipt.ts";
 
 const DEFAULT_OUT = "test/visual/button-comparison/out";
 const MARKER = ".g15-047-output";
 
-function args(): { outDir: string } {
+function args() {
   const out = process.argv.find((value) => value.startsWith("--out="));
   const unknown = process.argv.slice(2).filter((value) => !value.startsWith("--out="));
   if (unknown.length > 0) {
-    throw new Error(`unknown arguments: ${unknown.join(" ")} — the batch is the fixed 18 fixtures, no subset mode`);
+    throw new Error(
+      `unknown arguments: ${unknown.join(" ")} — the batch is the fixed 18 fixtures, no subset mode`,
+    );
   }
   return { outDir: out ? out.slice("--out=".length) : DEFAULT_OUT };
 }
@@ -93,7 +81,9 @@ function loadEvidence(
   });
   const problems = verifyReceiptAgainstPng(receipt, png);
   if (problems.length > 0) {
-    throw new Error(`capture does not verify for ${fixture.name} [${runtime}]:\n  - ${problems.join("\n  - ")}`);
+    throw new Error(
+      `capture does not verify for ${fixture.name} [${runtime}]:\n  - ${problems.join("\n  - ")}`,
+    );
   }
   return { receipt, png };
 }
@@ -112,10 +102,14 @@ function renderDiffPng(a: Buffer, b: Buffer): Buffer {
 
 type AnnotatedPair = {
   verdict: PairVerdict;
-  knownDeltas: { pair: string; finding: Finding; deltaId: string }[];
+  knownDeltas: Array<{ pair: string; finding: Finding; deltaId: string }>;
 };
 
-function annotate(verdict: PairVerdict, web: CaptureEvidence, gpui: CaptureEvidence | null): AnnotatedPair {
+function annotate(
+  verdict: PairVerdict,
+  web: CaptureEvidence,
+  gpui: CaptureEvidence | null,
+): AnnotatedPair {
   const knownDeltas: AnnotatedPair["knownDeltas"] = [];
   if (verdict.pair === "svelte-gpui" && gpui !== null) {
     const context = {
@@ -126,14 +120,16 @@ function annotate(verdict: PairVerdict, web: CaptureEvidence, gpui: CaptureEvide
     for (const channelVerdict of Object.values(verdict.channels)) {
       for (const finding of channelVerdict.findings) {
         const deltaId = classifyKnownDelta(finding, context);
-        if (deltaId !== null) knownDeltas.push({ pair: verdict.pair, finding, deltaId });
+        if (deltaId !== null) {
+          knownDeltas.push({ pair: verdict.pair, finding, deltaId });
+        }
       }
     }
   }
   return { verdict, knownDeltas };
 }
 
-function pairBlockingFailures(annotated: AnnotatedPair): Finding[] {
+function pairBlockingFailures(annotated: AnnotatedPair): Array<Finding> {
   // Known-delta classification annotates a finding with its contract
   // citation; it never excuses it. Every fixed-policy finding blocks the run
   // — changing exit semantics is an orchestrator card decision, not something
@@ -155,13 +151,15 @@ async function main(): Promise<void> {
   const diffsDir = join(outDir, "diffs");
   mkdirSync(diffsDir, { recursive: true });
 
-  console.log(`g15.047 button visual comparison: ${fixtures.length} fixtures × 3 runtimes → ${outDir}`);
+  console.log(
+    `g15.047 button visual comparison: ${fixtures.length} fixtures × 3 runtimes → ${outDir}`,
+  );
 
   console.log("## capture: gpui (non-activating window batches, twice)");
   const gpuiRecords = captureGpuiBatch(fixtures, capturesDir);
 
   console.log("## capture: svelte + react (pinned headless Chromium, twice each)");
-  const webRecords: WebCaptureRecord[] = await captureWebBatch(fixtures, capturesDir);
+  const webRecords: Array<WebCaptureRecord> = await captureWebBatch(fixtures, capturesDir);
 
   const records = [...webRecords, ...gpuiRecords];
   const completeness = captureSetProblems(fixtures, records);
@@ -170,24 +168,45 @@ async function main(): Promise<void> {
   }
 
   console.log("## verify + compare");
-  const reports: FixtureReport[] = [];
-  const summaryFixtures: unknown[] = [];
+  const reports: Array<FixtureReport> = [];
+  const summaryFixtures: Array<unknown> = [];
   let blocking = 0;
   let knownDeltaCount = 0;
 
   for (const fixture of fixtures) {
     const stem = fixtureFileStem(fixture.name);
     const evidence: Record<RuntimeName, CaptureEvidence> = {
-      svelte: loadEvidence(fixture, "svelte", join(capturesDir, "svelte", `${stem}.png`), join(capturesDir, "svelte", `${stem}.json`)),
-      react: loadEvidence(fixture, "react", join(capturesDir, "react", `${stem}.png`), join(capturesDir, "react", `${stem}.json`)),
-      gpui: loadEvidence(fixture, "gpui", join(capturesDir, "gpui", `${stem}.png`), join(capturesDir, "gpui", `${stem}.json`)),
+      svelte: loadEvidence(
+        fixture,
+        "svelte",
+        join(capturesDir, "svelte", `${stem}.png`),
+        join(capturesDir, "svelte", `${stem}.json`),
+      ),
+      react: loadEvidence(
+        fixture,
+        "react",
+        join(capturesDir, "react", `${stem}.png`),
+        join(capturesDir, "react", `${stem}.json`),
+      ),
+      gpui: loadEvidence(
+        fixture,
+        "gpui",
+        join(capturesDir, "gpui", `${stem}.png`),
+        join(capturesDir, "gpui", `${stem}.json`),
+      ),
     };
 
     const exact = compareExactPair(fixture, evidence.svelte, evidence.react);
     const aware = compareRendererAwarePair(fixture, evidence.svelte, evidence.gpui);
 
-    writeFileSync(join(diffsDir, `${stem}--svelte-react.png`), exact.diffPng ?? renderDiffPng(evidence.svelte.png, evidence.react.png));
-    writeFileSync(join(diffsDir, `${stem}--svelte-gpui.png`), aware.diffPng ?? renderDiffPng(evidence.svelte.png, evidence.gpui.png));
+    writeFileSync(
+      join(diffsDir, `${stem}--svelte-react.png`),
+      exact.diffPng ?? renderDiffPng(evidence.svelte.png, evidence.react.png),
+    );
+    writeFileSync(
+      join(diffsDir, `${stem}--svelte-gpui.png`),
+      aware.diffPng ?? renderDiffPng(evidence.svelte.png, evidence.gpui.png),
+    );
 
     const annotatedExact = annotate(exact.verdict, evidence.svelte, null);
     const annotatedAware = annotate(aware.verdict, evidence.svelte, evidence.gpui);
@@ -204,9 +223,11 @@ async function main(): Promise<void> {
     });
 
     const line = (pair: AnnotatedPair): string => {
-      const channels = (Object.entries(pair.verdict.channels) as [Channel, PairVerdict["channels"][Channel]][])
+      const channels = Object.entries(pair.verdict.channels)
         .map(([name, channelVerdict]) => {
-          if (channelVerdict.status === "pass") return `${name}:pass`;
+          if (channelVerdict.status === "pass") {
+            return `${name}:pass`;
+          }
           const excused = new Set(pair.knownDeltas.map((entry) => entry.finding));
           return channelVerdict.findings.every((finding) => excused.has(finding))
             ? `${name}:known-delta`
@@ -231,48 +252,64 @@ async function main(): Promise<void> {
       fixture: fixture.name,
       group: fixture.group,
       captures: Object.fromEntries(
-        records
-          .filter((record) => record.fixture === fixture.name)
-          .map((record) => [
-            record.runtime,
-            {
-              png: `captures/${record.runtime}/${stem}.png`,
-              receipt: `captures/${record.runtime}/${stem}.json`,
-              sha256: record.sha256,
-              repeatSha256: record.repeatSha256,
-              repeatIdentical: record.sha256 === record.repeatSha256,
-            },
-          ]),
+        records.flatMap((record) =>
+          record.fixture !== fixture.name
+            ? []
+            : [
+                [
+                  record.runtime,
+                  {
+                    png: `captures/${record.runtime}/${stem}.png`,
+                    receipt: `captures/${record.runtime}/${stem}.json`,
+                    sha256: record.sha256,
+                    repeatSha256: record.repeatSha256,
+                    repeatIdentical: record.sha256 === record.repeatSha256,
+                  },
+                ],
+              ],
+        ),
       ),
       pairs: pairs.map((pair) => ({
         pair: pair.verdict.pair,
         ok: pair.verdict.ok,
         channels: Object.fromEntries(
-          (Object.entries(pair.verdict.channels) as [Channel, PairVerdict["channels"][Channel]][]).map(
-            ([name, channelVerdict]) => [
-              name,
-              {
-                status: channelVerdict.status,
-                metrics: channelVerdict.metrics ?? null,
-                findings: channelVerdict.findings.map((finding) => ({
-                  ...finding,
-                  knownDelta:
-                    pair.knownDeltas.find((entry) => entry.finding === finding)?.deltaId ?? null,
-                })),
-              },
-            ],
-          ),
+          Object.entries(pair.verdict.channels).map(([name, channelVerdict]) => [
+            name,
+            {
+              status: channelVerdict.status,
+              metrics: channelVerdict.metrics ?? null,
+              findings: channelVerdict.findings.map((finding) => ({
+                ...finding,
+                knownDelta:
+                  pair.knownDeltas.find((entry) => entry.finding === finding)?.deltaId ?? null,
+              })),
+            },
+          ]),
         ),
       })),
     });
   }
 
+  const [firstFixture] = fixtures;
+  if (!firstFixture) {
+    throw new Error("Missing Button capture fixtures");
+  }
+  const readEnvironment = (runtime: RuntimeName) => {
+    const receipt = readFileSync(
+      join(capturesDir, runtime, `${fixtureFileStem(firstFixture.name)}.json`),
+      "utf8",
+    );
+    return parseButtonCaptureReceipt(JSON.parse(receipt), { fixture: firstFixture, runtime })
+      .environment;
+  };
+  const web = readEnvironment("svelte");
+  const gpui = readEnvironment("gpui");
+  if (web.kind !== "chromium" || gpui.kind !== "macos-window-server-nonactivating") {
+    throw new Error("Unexpected Button capture environments");
+  }
   const environments = [
-    `chromium ${(JSON.parse(readFileSync(join(capturesDir, "svelte", `${fixtureFileStem(fixtures[0].name)}.json`), "utf8")) as { environment: { version: string } }).environment.version}`,
-    (() => {
-      const env = (JSON.parse(readFileSync(join(capturesDir, "gpui", `${fixtureFileStem(fixtures[0].name)}.json`), "utf8")) as { environment: { os: string; arch: string; gpuiSource: string; gpuiVersion: string; kind: string } }).environment;
-      return `gpui ${env.gpuiSource} ${env.gpuiVersion} (${env.os}/${env.arch}, ${env.kind})`;
-    })(),
+    `chromium ${web.version}`,
+    `gpui ${gpui.gpuiSource} ${gpui.gpuiVersion} (${gpui.os}/${gpui.arch}, ${gpui.kind})`,
   ];
 
   const summary = {
@@ -281,7 +318,8 @@ async function main(): Promise<void> {
     generated: "same-run evidence; no timestamps by design",
     environment: environments,
     policy: {
-      exact: "svelte↔react: identical dimensions, zero landmark edge delta, exact roles, zero differing pixels",
+      exact:
+        "svelte↔react: identical dimensions, zero landmark edge delta, exact roles, zero differing pixels",
       rendererAware: { geometry: GEOMETRY, roles: ROLES, pixels: PIXELS },
       knownRendererDeltas: KNOWN_RENDERER_DELTAS,
     },

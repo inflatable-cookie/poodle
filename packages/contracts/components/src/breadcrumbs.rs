@@ -1,7 +1,7 @@
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
 use poodle_tokens::semantic;
 
-#[derive(Clone)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BreadcrumbItem {
     pub value: String,
     pub label: String,
@@ -26,11 +26,6 @@ impl BreadcrumbItem {
             icon: None,
             icon_only: false,
         }
-    }
-
-    pub fn with_href(mut self, href: impl Into<String>) -> Self {
-        self.href = Some(href.into());
-        self
     }
 
     pub fn with_is_current(mut self, is_current: bool) -> Self {
@@ -97,18 +92,8 @@ impl BreadcrumbsSpec {
         }
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = aria_label.into();
-        self
-    }
-
     pub fn with_max_visible_items(mut self, max: usize) -> Self {
         self.max_visible_items = Some(max);
-        self
-    }
-
-    pub fn with_force_last_item_current(mut self, force: bool) -> Self {
-        self.force_last_item_current = force;
         self
     }
 
@@ -150,45 +135,10 @@ impl BreadcrumbsSpec {
         item.is_current || (self.force_last_item_current && index + 1 == visible_len)
     }
 
-    pub fn text_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_SECONDARY
-    }
-
-    pub fn current_text_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_PRIMARY
-    }
-
-    pub fn separator_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_SECONDARY
-    }
-
-    pub fn hover_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_TEXT
-    }
-
-    pub fn gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
-    }
-
     /// Spacing between an item's icon and its label, inside the crumb. Tighter
     /// than the crumb/separator gap so glyph and text read as one target.
     pub fn icon_gap_token(&self) -> &'static str {
         semantic::SPACE_INLINE_XS
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
     }
 }
 

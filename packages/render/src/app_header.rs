@@ -233,7 +233,10 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         app_header(
-            &AppHeaderSpec::new().with_title("Finch").with_center(center),
+            &AppHeaderSpec {
+                center,
+                ..AppHeaderSpec::new().with_title("Finch")
+            },
             &ctx,
             None,
             if center { text_slot("centre") } else { None },
@@ -333,10 +336,12 @@ mod tests {
     fn size_resolution_and_label_are_unchanged_by_the_centre_region() {
         // The centre region must not disturb the size/density ladders or the
         // aria-label fallback (ruling 3: no pixel shift without a centre).
-        let spec = AppHeaderSpec::new()
-            .with_title("Finch")
-            .with_size(ControlSize::Lg)
-            .with_center(true);
+        let spec = AppHeaderSpec {
+            center: true,
+            ..AppHeaderSpec::new()
+                .with_title("Finch")
+                .with_size(ControlSize::Lg)
+        };
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = app_header(&spec, &ctx, None, text_slot("centre"), None, None);

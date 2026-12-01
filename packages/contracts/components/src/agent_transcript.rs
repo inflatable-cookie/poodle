@@ -7,9 +7,7 @@
 //! `poodle-headless`, shared with the web target through JSON vectors.
 
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
-use poodle_headless::agent_transcript::{
-    group_transcript_items, transcript_window, TranscriptBlock, TranscriptItem, TranscriptWindow,
-};
+use poodle_headless::agent_transcript::{group_transcript_items, TranscriptBlock, TranscriptItem};
 use poodle_tokens::semantic;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -67,24 +65,8 @@ impl AgentTranscriptSpec {
         self.is_virtualized = virtualized;
         self
     }
-    pub fn with_estimated_block_height(mut self, height: f32) -> Self {
-        self.estimated_block_height = height;
-        self
-    }
-    pub fn with_overscan(mut self, overscan: usize) -> Self {
-        self.overscan = overscan;
-        self
-    }
-    pub fn with_auto_scroll(mut self, auto_scroll: bool) -> Self {
-        self.is_auto_scroll = auto_scroll;
-        self
-    }
     pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
         self.aria_label = label.into();
-        self
-    }
-    pub fn with_empty_label(mut self, label: impl Into<String>) -> Self {
-        self.empty_label = label.into();
         self
     }
     pub fn with_expanded_tool_runs(mut self, ids: Vec<String>) -> Self {
@@ -97,10 +79,6 @@ impl AgentTranscriptSpec {
     }
     pub fn with_expanded_changed_files(mut self, ids: Vec<String>) -> Self {
         self.expanded_changed_files = ids;
-        self
-    }
-    pub fn with_expanded_subagent_groups(mut self, ids: Vec<String>) -> Self {
-        self.expanded_subagent_groups = ids;
         self
     }
     pub fn with_size(mut self, size: ControlSize) -> Self {
@@ -121,38 +99,11 @@ impl AgentTranscriptSpec {
         group_transcript_items(&self.items)
     }
 
-    /// The activity footer is the last activity item, drawn outside the block
-    /// flow so it stays pinned under the transcript rather than scrolling as a
-    /// block of its own.
-    pub fn activity_label(&self) -> Option<&str> {
-        self.items.iter().rev().find_map(|item| match item {
-            TranscriptItem::Activity(activity) => Some(activity.label.as_str()),
-            _ => None,
-        })
-    }
-
     pub fn rendered_blocks(&self) -> Vec<TranscriptBlock> {
         self.blocks()
             .into_iter()
             .filter(|block| !matches!(block, TranscriptBlock::Activity(_)))
             .collect()
-    }
-
-    /// Only meaningful when the host drives a scroll position; the natives
-    /// render unwindowed by default.
-    pub fn window(
-        &self,
-        heights: &[f64],
-        scroll_top: f64,
-        viewport_height: f64,
-    ) -> TranscriptWindow {
-        transcript_window(
-            heights,
-            self.estimated_block_height as f64,
-            scroll_top,
-            viewport_height,
-            self.overscan,
-        )
     }
 
     // ── Tokens ────────────────────────────────────────────────
@@ -167,9 +118,6 @@ impl AgentTranscriptSpec {
     }
     pub fn jump_radius_token(&self) -> &'static str {
         semantic::RADIUS_PILL
-    }
-    pub fn jump_shadow_token(&self) -> &'static str {
-        semantic::ELEVATION_OVERLAY
     }
     pub fn jump_text_token(&self) -> &'static str {
         semantic::COLOR_TEXT_PRIMARY
@@ -229,7 +177,6 @@ mod tests {
             }),
         ]);
 
-        assert_eq!(spec.activity_label(), Some("Working for 1h 1m"));
         assert_eq!(spec.rendered_blocks().len(), 1);
     }
 

@@ -1,13 +1,18 @@
+import { findOwn } from "../fixtures/require-value";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
-import { chromium, type Browser } from "playwright";
+import { chromium } from "playwright";
+import type { Browser } from "playwright";
 
 import { ALLOWLIST, DEFAULT_MAX_DIFF_RATIO } from "./allowlist";
-import { DEBT, type VisualDebtEntry } from "./debt";
-import { captureSpecimen, type CaptureResult } from "./capture";
-import { SKIPPED, VIEWPORT, tierPlan, type Axis, type Tier } from "./config";
+import { DEBT } from "./debt";
+import type { VisualDebtEntry } from "./debt";
+import { captureSpecimen } from "./capture";
+import type { CaptureResult } from "./capture";
+import { SKIPPED, VIEWPORT, tierPlan } from "./config";
+import type { Axis } from "./config";
 import { startPreviews } from "./server";
 import { PageDeadlineError, captureSession } from "./session";
 
@@ -46,7 +51,7 @@ function arg(name: string, fallback?: string): string | undefined {
 }
 
 function maxDiffRatio(slug: string): number {
-  return ALLOWLIST[slug]?.maxDiffRatio ?? DEFAULT_MAX_DIFF_RATIO;
+  return findOwn(ALLOWLIST, slug)?.maxDiffRatio ?? DEFAULT_MAX_DIFF_RATIO;
 }
 
 /** The inventory entry that records this failing pair, if any. */
@@ -54,7 +59,7 @@ export function debtFor(
   slug: string,
   axis: string,
   kind: Failure["kind"],
-  debt: readonly VisualDebtEntry[] = DEBT,
+  debt: ReadonlyArray<VisualDebtEntry> = DEBT,
 ): VisualDebtEntry | undefined {
   return debt.find(
     (entry) => entry.slug === slug && entry.kind === kind && entry.axes.includes(axis),
@@ -64,14 +69,14 @@ export function debtFor(
 /** Debt entries whose pair ran in this sweep and no longer fails with that kind. */
 export function findStaleDebt(
   executedPairs: ReadonlySet<string>,
-  failures: readonly Failure[],
-  debt: readonly VisualDebtEntry[] = DEBT,
+  failures: ReadonlyArray<Failure>,
+  debt: ReadonlyArray<VisualDebtEntry> = DEBT,
   options?: {
     skipped?: Readonly<Record<string, string>>;
     knownSlugs?: ReadonlySet<string>;
   },
-): StaleDebt[] {
-  const stale: StaleDebt[] = [];
+): Array<StaleDebt> {
+  const stale: Array<StaleDebt> = [];
   for (const entry of debt) {
     if (options?.skipped?.[entry.slug]) {
       for (const axis of entry.axes) {
@@ -98,12 +103,14 @@ export function findStaleDebt(
 
     // Intermittent flippers pass on clean runs; never report them as stale
     // just because their executed axes happened to pass in this sweep.
-    if (entry.intermittent) continue;
+    if (entry.intermittent) {
+      continue;
+    }
 
-    const executedAxes = entry.axes.filter((axis) =>
-      executedPairs.has(`${entry.slug}::${axis}`),
-    );
-    if (executedAxes.length === 0) continue;
+    const executedAxes = entry.axes.filter((axis) => executedPairs.has(`${entry.slug}::${axis}`));
+    if (executedAxes.length === 0) {
+      continue;
+    }
 
     for (const axis of executedAxes) {
       const stillFails = failures.some(
@@ -149,14 +156,17 @@ async function diffPair(
 }
 
 async function main(): Promise<void> {
-  const tier = (arg("tier", "smoke") as Tier) ?? "smoke";
+  const tier = arg("tier", "smoke") ?? "smoke";
+  if (tier !== "smoke" && tier !== "axis" && tier !== "sweep") {
+    throw new Error(`Unknown visual tier: ${tier}`);
+  }
   const reportOnly = process.argv.includes("--report");
   const onlySlug = arg("slug");
 
   const plan = tierPlan(tier);
   const requested = onlySlug ? onlySlug.split(",") : plan.slugs;
-  const slugs = requested.filter((slug) => !SKIPPED[slug]);
-  const skipped = requested.filter((slug) => SKIPPED[slug]);
+  const slugs = requested.filter((slug) => !findOwn(SKIPPED, slug));
+  const skipped = requested.filter((slug) => findOwn(SKIPPED, slug));
 
   console.log(
     `visual gate: tier=${tier} slugs=${slugs.length} axes=${plan.axes.length} ` +
@@ -168,7 +178,7 @@ async function main(): Promise<void> {
 
   const servers = await startPreviews();
   let browser: Browser | undefined;
-  const failures: Failure[] = [];
+  const failures: Array<Failure> = [];
   const executedPairs = new Set<string>();
   let compared = 0;
 
@@ -203,10 +213,14 @@ async function main(): Promise<void> {
         // A per-page deadline poisons the page. Treat it like the other
         // infrastructure failures below and give the specimen one attempt on a
         // fresh page before the pair is reported as a capture failure.
-        if (!(error instanceof PageDeadlineError)) throw error;
+        if (!(error instanceof PageDeadlineError)) {
+          throw error;
+        }
         first = { ok: false, error: error.message };
       }
-      if (first.ok) return first;
+      if (first.ok) {
+        return first;
+      }
       // A preview can die mid-run (an externally started dev server outliving
       // its shell); restart it before blaming the specimen.
       if (await sessions[framework].recover(framework)) {
@@ -264,9 +278,7 @@ async function main(): Promise<void> {
           await writeFile(`${stem}-svelte.png`, svelte.png);
           await writeFile(`${stem}-react.png`, react.png);
           await writeFile(`${stem}-diff.png`, result.diff);
-          console.log(
-            `  ✗ ${slug} [${axis.id}] pixels — ${(result.diffRatio * 100).toFixed(3)}%`,
-          );
+          console.log(`  ✗ ${slug} [${axis.id}] pixels — ${(result.diffRatio * 100).toFixed(3)}%`);
         }
       }
     }
@@ -289,7 +301,7 @@ async function main(): Promise<void> {
     comparisons: compared,
     failures,
     staleDebt,
-    skipped: skipped.map((slug) => ({ slug, reason: SKIPPED[slug] })),
+    skipped: skipped.map((slug) => ({ slug, reason: findOwn(SKIPPED, slug) })),
     allowlisted: Object.entries(ALLOWLIST).map(([slug, entry]) => ({
       slug,
       ...entry,
@@ -300,7 +312,9 @@ async function main(): Promise<void> {
   console.log(`\ncompared ${compared} pairs, ${failures.length} failing`);
   if (skipped.length > 0) {
     console.log(`skipped (non-deterministic, not covered by this gate):`);
-    for (const slug of skipped) console.log(`  - ${slug}: ${SKIPPED[slug]}`);
+    for (const slug of skipped) {
+      console.log(`  - ${slug}: ${findOwn(SKIPPED, slug)}`);
+    }
   }
   if (Object.keys(ALLOWLIST).length > 0) {
     console.log(`allowlisted deltas:`);
@@ -313,7 +327,9 @@ async function main(): Promise<void> {
     if (debtFailures.length > 0) {
       console.log(`known visual debt (${debtFailures.length} pairs, see test/visual/debt.ts):`);
       for (const f of debtFailures) {
-        console.log(`  = ${f.slug} [${f.axis}] ${f.kind} — ${debtFor(f.slug, f.axis, f.kind)?.reason}`);
+        console.log(
+          `  = ${f.slug} [${f.axis}] ${f.kind} — ${debtFor(f.slug, f.axis, f.kind)?.reason}`,
+        );
       }
     }
     if (staleDebt.length > 0) {
@@ -333,11 +349,15 @@ async function main(): Promise<void> {
     if (staleDebt.length > 0 || regressions.length > 0) {
       process.exit(1);
     }
-    if (debtFailures.length === 0) console.log("no failures");
+    if (debtFailures.length === 0) {
+      console.log("no failures");
+    }
     return;
   }
 
-  if (failures.length > 0) process.exit(1);
+  if (failures.length > 0) {
+    process.exit(1);
+  }
 }
 
 if (import.meta.main) {

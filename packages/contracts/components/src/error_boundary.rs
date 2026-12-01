@@ -34,8 +34,4 @@ impl ErrorBoundarySpec {
         self.error_message = Some(error_message.into());
         self
     }
-
-    pub fn is_error(&self) -> bool {
-        self.error_message.is_some()
-    }
 }

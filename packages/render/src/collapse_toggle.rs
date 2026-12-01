@@ -118,9 +118,11 @@ mod tests {
         let inherited = collapse_toggle(&spec, &scope, None);
         assert_eq!(inherited.style.descriptor.layout.spacing.padding.top, 3.0);
 
-        let explicit = spec
-            .with_size(ControlSize::Md)
-            .with_size_role(SemanticControlSizeRole::Prominent);
+        let explicit = CollapseToggleSpec {
+            size: Some(ControlSize::Md),
+            size_role: SemanticControlSizeRole::Prominent,
+            ..spec
+        };
         let node = collapse_toggle(&explicit, &scope, None);
         assert_eq!(node.style.descriptor.layout.spacing.padding.top, 2.0);
         let icon = node

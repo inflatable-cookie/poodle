@@ -2,7 +2,7 @@ use crate::types::ControlDensity;
 use poodle_tokens::semantic;
 
 /// Layout direction for the label-value pair.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum DetailItemLayout {
     /// Label and value side by side (default).
     #[default]
@@ -30,7 +30,7 @@ pub enum DetailItemSpan {
     Half,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DetailItemSpec {
     pub label: String,
     pub description: Option<String>,
@@ -67,11 +67,6 @@ impl DetailItemSpec {
         }
     }
 
-    pub fn with_label(mut self, label: impl Into<String>) -> Self {
-        self.label = label.into();
-        self
-    }
-
     pub fn with_description(mut self, description: impl Into<String>) -> Self {
         self.description = Some(description.into());
         self
@@ -87,28 +82,13 @@ impl DetailItemSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn with_layout(mut self, layout: DetailItemLayout) -> Self {
         self.layout = layout;
         self
     }
 
-    pub fn with_empty_text(mut self, empty_text: impl Into<String>) -> Self {
-        self.empty_text = empty_text.into();
-        self
-    }
-
     pub fn with_presentation(mut self, presentation: DetailItemPresentation) -> Self {
         self.presentation = presentation;
-        self
-    }
-
-    pub fn with_span(mut self, span: DetailItemSpan) -> Self {
-        self.span = Some(span);
         self
     }
 
@@ -174,16 +154,6 @@ impl DetailItemSpec {
         }
     }
 
-    /// Returns the effective display value: the value if set, otherwise empty_text.
-    pub fn effective_value(&self) -> &str {
-        self.value.as_deref().unwrap_or(&self.empty_text)
-    }
-
-    /// Returns true when the item has no resolved value (falls back to empty_text).
-    pub fn is_empty(&self) -> bool {
-        self.value.is_none()
-    }
-
     pub fn label_color_token(&self) -> &'static str {
         semantic::COLOR_TEXT_SECONDARY
     }
@@ -223,17 +193,5 @@ impl DetailItemSpec {
 
     pub fn background_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_SURFACE
-    }
-
-    pub fn padding_x_token(&self) -> &'static str {
-        semantic::SPACE_PANEL_X
-    }
-
-    pub fn padding_y_token(&self) -> &'static str {
-        semantic::SPACE_PANEL_Y
-    }
-
-    pub fn gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_MD
     }
 }

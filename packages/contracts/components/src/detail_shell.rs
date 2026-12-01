@@ -45,18 +45,8 @@ impl DetailShellSpec {
         self
     }
 
-    pub fn with_scroll_owner(mut self, scroll_owner: ScrollOwner) -> Self {
-        self.scroll_owner = scroll_owner;
-        self
-    }
-
     pub fn with_state(mut self, state: DetailState) -> Self {
         self.state = state;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
         self
     }
 
@@ -68,19 +58,6 @@ impl DetailShellSpec {
     pub fn with_state_message(mut self, state_message: impl Into<String>) -> Self {
         self.state_message = Some(state_message.into());
         self
-    }
-
-    pub fn has_ready_content(&self) -> bool {
-        self.state == DetailState::Ready
-    }
-
-    /// The `data-scroll-mode` value the contract emits: `Shell` → "shell",
-    /// `Content` → "body".
-    pub fn scroll_mode_value(&self) -> &'static str {
-        match self.scroll_owner {
-            ScrollOwner::Shell => "shell",
-            ScrollOwner::Content => "body",
-        }
     }
 
     /// The effective state-region heading. Contract §4: falls back to
@@ -124,11 +101,6 @@ impl DetailShellSpec {
     }
     pub fn state_pad_x_token(&self) -> &'static str {
         semantic::SPACE_PANEL_X
-    }
-
-    /// State-region border (contract: `0.0625rem solid transparent`).
-    pub fn state_border_token(&self) -> &'static str {
-        semantic::COLOR_BORDER_SUBTLE
     }
 
     /// State-message body text color (contract §10: `text-secondary`).

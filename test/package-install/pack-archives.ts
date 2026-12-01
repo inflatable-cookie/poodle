@@ -20,8 +20,7 @@ export function resolvePackArchivePath(
     archivePath.startsWith("/") ? archivePath : join(destination, archivePath),
   );
   const destinationRoot = resolve(destination);
-  const inside =
-    resolved === destinationRoot || resolved.startsWith(`${destinationRoot}/`);
+  const inside = resolved === destinationRoot || resolved.startsWith(`${destinationRoot}/`);
   if (!inside) {
     throw new Error(
       `${packageName} pack reported an archive outside the temp destination:\n${resolved}`,

@@ -182,10 +182,6 @@ impl DataTableSpec {
         !self.filters.is_empty()
     }
 
-    pub fn has_pagination(&self) -> bool {
-        self.pagination.is_some()
-    }
-
     pub fn visible_row_count(&self) -> usize {
         self.rows.len()
     }
@@ -212,24 +208,12 @@ impl DataTableSpec {
         }
     }
 
-    pub fn sortable_column_count(&self) -> usize {
-        self.columns
-            .iter()
-            .filter(|column| column.is_sortable)
-            .count()
-    }
-
     pub fn header_fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_ELEVATED
     }
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

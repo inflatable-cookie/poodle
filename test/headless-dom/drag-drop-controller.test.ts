@@ -8,12 +8,16 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  createDragDropController,
-  type DragSourceRegistration,
-  type DropTargetRegistration,
-  type KeyboardDropTargetRegistration,
+import { createDragDropController } from "../../packages/core/src";
+import type {
+  DragSourceRegistration,
+  DropTargetRegistration,
+  KeyboardDropTargetRegistration,
 } from "../../packages/core/src";
+
+function missingResolution(): never {
+  throw new Error("Async drop was not started");
+}
 
 const SOURCE_BOX = { x: 10, y: 10, width: 80, height: 20 };
 const TARGET_BOX = { x: 10, y: 80, width: 80, height: 20 };
@@ -32,23 +36,25 @@ function asRect(box: { x: number; y: number; width: number; height: number }): D
     toJSON() {
       return this;
     },
-  } as DOMRect;
+  };
 }
 
 function layout<T extends Element>(
   element: T,
   box: { x: number; y: number; width: number; height: number },
 ): T {
-  (element as HTMLElement).getBoundingClientRect = () => asRect(box);
-  (element as HTMLElement).setPointerCapture = vi.fn();
-  (element as HTMLElement).releasePointerCapture = vi.fn();
+  element.getBoundingClientRect = () => asRect(box);
+  element.setPointerCapture = vi.fn();
+  element.releasePointerCapture = vi.fn();
   return element;
 }
 
 // happy-dom 21 drops this prefixed property. Preserve its independent inline
 // value in these controller tests; browser probes exercise drag selection.
+const property = (name: string) =>
+  name === "-webkit-user-select" ? "--test-webkit-user-select" : name;
+
 function supportWebkitUserSelect(style: CSSStyleDeclaration): void {
-  const property = (name: string) => name === "-webkit-user-select" ? "--test-webkit-user-select" : name;
   const set = style.setProperty.bind(style);
   const get = style.getPropertyValue.bind(style);
   const priority = style.getPropertyPriority.bind(style);
@@ -110,11 +116,18 @@ function keyboardTargetReg(
     resolvePosition: (input) =>
       input.direction === "previous" || input.direction === "first" ? "before" : "after",
     canDrop: (intent, subject) =>
-      subject.id === intent.targetId ? { accepted: false, reason: "self" } : { accepted: true, intent },
+      subject.id === intent.targetId
+        ? { accepted: false, reason: "self" }
+        : { accepted: true, intent },
     onDrop: () => ({ status: "committed" }),
     ...overrides,
   };
 }
+
+const rejectSelf =
+  (id: string): DropTargetRegistration["canDrop"] =>
+  (intent, subject) =>
+    subject.id === id ? { accepted: false, reason: "same" } : { accepted: true, intent };
 
 describe("createDragDropController", () => {
   let root: HTMLElement;
@@ -156,14 +169,26 @@ describe("createDragDropController", () => {
     const controller = createDragDropController();
     controller.connect(root);
     controller.registerSource(sourceEl, sourceReg());
-    const other = layout(document.createElement("button"), { x: 200, y: 10, width: 80, height: 20 });
+    const other = layout(document.createElement("button"), {
+      x: 200,
+      y: 10,
+      width: 80,
+      height: 20,
+    });
     root.append(other);
     expect(() => controller.registerSource(other, sourceReg())).toThrow(/Duplicate drag source id/);
 
     controller.registerTarget(targetEl, targetReg());
-    const otherTarget = layout(document.createElement("div"), { x: 200, y: 80, width: 80, height: 20 });
+    const otherTarget = layout(document.createElement("div"), {
+      x: 200,
+      y: 80,
+      width: 80,
+      height: 20,
+    });
     root.append(otherTarget);
-    expect(() => controller.registerTarget(otherTarget, targetReg())).toThrow(/Duplicate drop target id/);
+    expect(() => controller.registerTarget(otherTarget, targetReg())).toThrow(
+      /Duplicate drop target id/,
+    );
     controller.destroy();
   });
 
@@ -313,7 +338,9 @@ describe("createDragDropController", () => {
     );
     controller.registerTarget(targetEl, targetReg());
 
-    sourceEl.dispatchEvent(pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }));
+    sourceEl.dispatchEvent(
+      pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }),
+    );
     root.dispatchEvent(new Event("scroll", { bubbles: true }));
     vi.advanceTimersByTime(300);
     expect(onStart).not.toHaveBeenCalled();
@@ -335,8 +362,12 @@ describe("createDragDropController", () => {
     );
     controller.registerTarget(targetEl, targetReg());
 
-    sourceEl.dispatchEvent(pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }));
-    sourceEl.dispatchEvent(pointer("pointermove", { pointerType: "touch", clientX: 20, clientY: 40 }));
+    sourceEl.dispatchEvent(
+      pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }),
+    );
+    sourceEl.dispatchEvent(
+      pointer("pointermove", { pointerType: "touch", clientX: 20, clientY: 40 }),
+    );
     vi.advanceTimersByTime(300);
     expect(onStart).not.toHaveBeenCalled();
     expect(controller.getSnapshot().phase).toBe("idle");
@@ -354,8 +385,12 @@ describe("createDragDropController", () => {
     );
     controller.registerTarget(targetEl, targetReg());
 
-    sourceEl.dispatchEvent(pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }));
-    sourceEl.dispatchEvent(pointer("pointermove", { pointerType: "touch", clientX: 22, clientY: 21 }));
+    sourceEl.dispatchEvent(
+      pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }),
+    );
+    sourceEl.dispatchEvent(
+      pointer("pointermove", { pointerType: "touch", clientX: 22, clientY: 21 }),
+    );
     expect(controller.getSnapshot().phase).toBe("idle");
     vi.advanceTimersByTime(250);
     expect(controller.getSnapshot().phase).toBe("dragging");
@@ -415,9 +450,12 @@ describe("createDragDropController", () => {
       targetReg({
         targetId: id,
         label: id,
-        resolvePosition: (input) => (input.y < input.rect.top + input.rect.height / 2 ? "before" : "after"),
+        resolvePosition: (input) =>
+          input.y < input.rect.top + input.rect.height / 2 ? "before" : "after",
         canDrop: (intent, subject) =>
-          subject.id === intent.targetId ? { accepted: false, reason: "self" } : { accepted: true, intent },
+          subject.id === intent.targetId
+            ? { accepted: false, reason: "self" }
+            : { accepted: true, intent },
         onDrop,
       });
 
@@ -425,7 +463,12 @@ describe("createDragDropController", () => {
     controller.connect(root);
     controller.registerSource(
       rowB,
-      sourceReg({ sourceId: "b", subject: { kind: "item", id: "b" }, label: "Beta", keyboardOrder: 0 }),
+      sourceReg({
+        sourceId: "b",
+        subject: { kind: "item", id: "b" },
+        label: "Beta",
+        keyboardOrder: 0,
+      }),
     );
     controller.registerTarget(rowA, rowTarget("a"));
     controller.registerTarget(rowB, rowTarget("b"));
@@ -549,13 +592,24 @@ describe("createDragDropController", () => {
     controller.connect(root);
     controller.registerSource(
       rowB,
-      sourceReg({ sourceId: "b", subject: { kind: "item", id: "b" }, label: "Beta", keyboardOrder: 1 }),
+      sourceReg({
+        sourceId: "b",
+        subject: { kind: "item", id: "b" },
+        label: "Beta",
+        keyboardOrder: 1,
+      }),
     );
     controller.registerTarget(rowA, targetReg({ targetId: "a", label: "Alpha" }));
     controller.registerTarget(rowB, targetReg({ targetId: "b", label: "Beta" }));
-    controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "a", label: "Alpha", order: 0, onDrop }));
-    controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "b", label: "Beta", order: 1, onDrop }));
-    controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "c", label: "Gamma", order: 2, onDrop }));
+    controller.registerKeyboardTarget(
+      keyboardTargetReg({ targetId: "a", label: "Alpha", order: 0, onDrop }),
+    );
+    controller.registerKeyboardTarget(
+      keyboardTargetReg({ targetId: "b", label: "Beta", order: 1, onDrop }),
+    );
+    controller.registerKeyboardTarget(
+      keyboardTargetReg({ targetId: "c", label: "Gamma", order: 2, onDrop }),
+    );
     rowB.focus();
 
     rowB.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
@@ -586,7 +640,9 @@ describe("createDragDropController", () => {
     const controller = createDragDropController();
     controller.connect(root);
     controller.registerSource(sourceEl, sourceReg({ keyboardOrder: 0, onDragEnd: onEnd }));
-    const logical = controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "hidden", order: 1 }));
+    const logical = controller.registerKeyboardTarget(
+      keyboardTargetReg({ targetId: "hidden", order: 1 }),
+    );
     sourceEl.focus();
     sourceEl.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
     root.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
@@ -601,9 +657,9 @@ describe("createDragDropController", () => {
     controller.connect(root);
     controller.registerTarget(targetEl, targetReg({ targetId: "shared" }));
     controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "shared", order: 0 }));
-    expect(() => controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "shared", order: 1 }))).toThrow(
-      /Duplicate keyboard drop target id/,
-    );
+    expect(() =>
+      controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "shared", order: 1 })),
+    ).toThrow(/Duplicate keyboard drop target id/);
     controller.destroy();
   });
 
@@ -640,7 +696,9 @@ describe("createDragDropController", () => {
     controller.connect(root);
     controller.registerSource(sourceEl, sourceReg({ keyboardOrder: 0 }));
     controller.registerTarget(targetEl, targetReg({ targetId: "shared", label: "DOM List" }));
-    controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "shared", label: "Keyboard List", order: 0 }));
+    controller.registerKeyboardTarget(
+      keyboardTargetReg({ targetId: "shared", label: "Keyboard List", order: 0 }),
+    );
 
     sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
     document.dispatchEvent(pointer("pointermove", { clientX: 30, clientY: 20 }));
@@ -656,7 +714,9 @@ describe("createDragDropController", () => {
     controller.connect(root);
     controller.registerSource(sourceEl, sourceReg({ keyboardOrder: 0 }));
     controller.registerTarget(targetEl, targetReg({ targetId: "shared", label: "DOM List" }));
-    controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "shared", label: "Keyboard List", order: 1 }));
+    controller.registerKeyboardTarget(
+      keyboardTargetReg({ targetId: "shared", label: "Keyboard List", order: 1 }),
+    );
     sourceEl.focus();
 
     sourceEl.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
@@ -680,7 +740,12 @@ describe("createDragDropController", () => {
     root.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     expect(controller.getSnapshot().targetId).toBe("shared");
     controller.registerKeyboardTarget(
-      keyboardTargetReg({ targetId: "shared", label: "Keyboard List", order: 0, onDrop: onLogicalDrop }),
+      keyboardTargetReg({
+        targetId: "shared",
+        label: "Keyboard List",
+        order: 0,
+        onDrop: onLogicalDrop,
+      }),
     );
     root.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
     expect(onDomDrop).toHaveBeenCalledTimes(1);
@@ -689,7 +754,7 @@ describe("createDragDropController", () => {
   });
 
   it("keeps an async logical drop on the logical registry after acceptedKinds change", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -709,7 +774,14 @@ describe("createDragDropController", () => {
     root.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(controller.getSnapshot().phase).toBe("dropping");
 
-    logical.update(keyboardTargetReg({ targetId: "shared", acceptedKinds: ["clip"], order: 1, onDrop: () => pending }));
+    logical.update(
+      keyboardTargetReg({
+        targetId: "shared",
+        acceptedKinds: ["clip"],
+        order: 1,
+        onDrop: () => pending,
+      }),
+    );
     finish({ status: "committed" });
     await pending;
     await Promise.resolve();
@@ -800,12 +872,15 @@ describe("createDragDropController", () => {
     logical.update(keyboardTargetReg({ targetId: "hidden", order: 1, onDrop, disabled: true }));
     root.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
     expect(onDrop).not.toHaveBeenCalled();
-    expect(onEnd.mock.calls.at(-1)?.[0]).toEqual({ status: "rejected", reason: "target-unavailable" });
+    expect(onEnd.mock.calls.at(-1)?.[0]).toEqual({
+      status: "rejected",
+      reason: "target-unavailable",
+    });
     controller.destroy();
   });
 
   it("rejects an async logical drop when the target is disabled or unregistered before commit", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -823,8 +898,13 @@ describe("createDragDropController", () => {
     root.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(controller.getSnapshot().phase).toBe("dropping");
 
-    handle.update(keyboardTargetReg({ targetId: "hidden", order: 1, onDrop: () => pending, disabled: true }));
-    expect(onEnd.mock.calls.at(-1)?.[0]).toEqual({ status: "rejected", reason: "target-unavailable" });
+    handle.update(
+      keyboardTargetReg({ targetId: "hidden", order: 1, onDrop: () => pending, disabled: true }),
+    );
+    expect(onEnd.mock.calls.at(-1)?.[0]).toEqual({
+      status: "rejected",
+      reason: "target-unavailable",
+    });
     expect(controller.getSnapshot().phase).toBe("idle");
 
     finish({ status: "committed" });
@@ -833,7 +913,7 @@ describe("createDragDropController", () => {
     expect(controller.getSnapshot().phase).toBe("idle");
     controller.destroy();
 
-    let finishAgain: (value: { status: "committed" }) => void = () => {};
+    let finishAgain: (value: { status: "committed" }) => void = missingResolution;
     const pendingAgain = new Promise<{ status: "committed" }>((resolve) => {
       finishAgain = resolve;
     });
@@ -872,10 +952,14 @@ describe("createDragDropController", () => {
       sourceEl,
       sourceReg({ keyboardOrder: 0, onDragStart: onStart, onDragEnd: onEnd }),
     );
-    controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "dst", order: 1, onDrop, label: "List" }));
+    controller.registerKeyboardTarget(
+      keyboardTargetReg({ targetId: "dst", order: 1, onDrop, label: "List" }),
+    );
     sourceEl.focus();
 
-    expect(controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "after" })).toBe(true);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "after" }),
+    ).toBe(true);
     expect(onStart).toHaveBeenCalledTimes(1);
     expect(onDrop).toHaveBeenCalledWith(
       { targetId: "dst", position: "after", operation: "move" },
@@ -918,25 +1002,40 @@ describe("createDragDropController", () => {
     controller.registerSource(sourceEl, sourceReg({ keyboardOrder: 0, onDragEnd: onEnd }));
     controller.registerKeyboardTarget(keyboardTargetReg({ targetId: "dst", order: 1, onDrop }));
 
-    expect(controller.requestKeyboardDrop({ sourceId: "missing", targetId: "dst", position: "after" })).toBe(false);
-    expect(controller.requestKeyboardDrop({ sourceId: "src", targetId: "missing", position: "after" })).toBe(false);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "missing", targetId: "dst", position: "after" }),
+    ).toBe(false);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "src", targetId: "missing", position: "after" }),
+    ).toBe(false);
 
     const disabled = controller.registerSource(
       layout(document.createElement("button"), SOURCE_BOX),
-      sourceReg({ sourceId: "off", subject: { kind: "item", id: "off" }, label: "Off", disabled: true }),
+      sourceReg({
+        sourceId: "off",
+        subject: { kind: "item", id: "off" },
+        label: "Off",
+        disabled: true,
+      }),
     );
-    expect(controller.requestKeyboardDrop({ sourceId: "off", targetId: "dst", position: "after" })).toBe(false);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "off", targetId: "dst", position: "after" }),
+    ).toBe(false);
     disabled.unregister();
 
     controller.registerKeyboardTarget(
       keyboardTargetReg({ targetId: "other", acceptedKinds: ["file"], order: 2, onDrop }),
     );
-    expect(controller.requestKeyboardDrop({ sourceId: "src", targetId: "other", position: "after" })).toBe(false);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "src", targetId: "other", position: "after" }),
+    ).toBe(false);
 
     sourceEl.focus();
     sourceEl.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
     expect(controller.getSnapshot().phase).toBe("dragging");
-    expect(controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "after" })).toBe(false);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "after" }),
+    ).toBe(false);
     controller.cancel();
     expect(onDrop).not.toHaveBeenCalled();
     controller.destroy();
@@ -957,7 +1056,9 @@ describe("createDragDropController", () => {
       }),
     );
 
-    expect(controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "after" })).toBe(true);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "after" }),
+    ).toBe(true);
     expect(onDrop).not.toHaveBeenCalled();
     expect(onEnd).toHaveBeenCalledWith({ status: "rejected", reason: "blocked" });
     expect(controller.getSnapshot().phase).toBe("idle");
@@ -965,7 +1066,7 @@ describe("createDragDropController", () => {
   });
 
   it("requestKeyboardDrop rejects an async drop when the logical target is disabled or removed before commit", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -977,10 +1078,17 @@ describe("createDragDropController", () => {
       keyboardTargetReg({ targetId: "dst", order: 1, onDrop: () => pending }),
     );
 
-    expect(controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "after" })).toBe(true);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "after" }),
+    ).toBe(true);
     expect(controller.getSnapshot().phase).toBe("dropping");
-    handle.update(keyboardTargetReg({ targetId: "dst", order: 1, onDrop: () => pending, disabled: true }));
-    expect(onEnd.mock.calls.at(-1)?.[0]).toEqual({ status: "rejected", reason: "target-unavailable" });
+    handle.update(
+      keyboardTargetReg({ targetId: "dst", order: 1, onDrop: () => pending, disabled: true }),
+    );
+    expect(onEnd.mock.calls.at(-1)?.[0]).toEqual({
+      status: "rejected",
+      reason: "target-unavailable",
+    });
     expect(controller.getSnapshot().phase).toBe("idle");
 
     finish({ status: "committed" });
@@ -998,7 +1106,9 @@ describe("createDragDropController", () => {
     controller.registerSource(sourceEl, sourceReg({ onDragEnd: onEnd }));
     controller.registerTarget(targetEl, targetReg({ onDrop }));
 
-    expect(controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "after" })).toBe(true);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "after" }),
+    ).toBe(true);
     expect(onDrop).toHaveBeenCalledWith(
       { targetId: "dst", position: "after", operation: "move" },
       { subject: { kind: "item", id: "a" }, inboundFiles: null },
@@ -1016,19 +1126,23 @@ describe("createDragDropController", () => {
     controller.connect(root);
     controller.registerSource(sourceEl, sourceReg());
     controller.registerTarget(targetEl, targetReg({ onDrop, disabled: true }));
-    expect(controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "inside" })).toBe(false);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "inside" }),
+    ).toBe(false);
 
     const live = layout(document.createElement("div"), TARGET_BOX);
     live.setAttribute("aria-disabled", "true");
     root.append(live);
     controller.registerTarget(live, targetReg({ targetId: "aria", onDrop }));
-    expect(controller.requestKeyboardDrop({ sourceId: "src", targetId: "aria", position: "inside" })).toBe(false);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "src", targetId: "aria", position: "inside" }),
+    ).toBe(false);
     expect(onDrop).not.toHaveBeenCalled();
     controller.destroy();
   });
 
   it("requestKeyboardDrop rejects an async DOM drop when the target is disabled or unregistered before commit", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -1038,10 +1152,15 @@ describe("createDragDropController", () => {
     controller.registerSource(sourceEl, sourceReg({ onDragEnd: onEnd }));
     const handle = controller.registerTarget(targetEl, targetReg({ onDrop: () => pending }));
 
-    expect(controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "inside" })).toBe(true);
+    expect(
+      controller.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "inside" }),
+    ).toBe(true);
     expect(controller.getSnapshot().phase).toBe("dropping");
     handle.update(targetReg({ onDrop: () => pending, disabled: true }));
-    expect(onEnd.mock.calls.at(-1)?.[0]).toEqual({ status: "rejected", reason: "target-unavailable" });
+    expect(onEnd.mock.calls.at(-1)?.[0]).toEqual({
+      status: "rejected",
+      reason: "target-unavailable",
+    });
     expect(controller.getSnapshot().phase).toBe("idle");
 
     finish({ status: "committed" });
@@ -1050,7 +1169,7 @@ describe("createDragDropController", () => {
     expect(controller.getSnapshot().phase).toBe("idle");
     controller.destroy();
 
-    let finishAgain: (value: { status: "committed" }) => void = () => {};
+    let finishAgain: (value: { status: "committed" }) => void = missingResolution;
     const pendingAgain = new Promise<{ status: "committed" }>((resolve) => {
       finishAgain = resolve;
     });
@@ -1059,7 +1178,9 @@ describe("createDragDropController", () => {
     again.connect(root);
     again.registerSource(sourceEl, sourceReg({ onDragEnd: onEndAgain }));
     const live = again.registerTarget(targetEl, targetReg({ onDrop: () => pendingAgain }));
-    expect(again.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "inside" })).toBe(true);
+    expect(
+      again.requestKeyboardDrop({ sourceId: "src", targetId: "dst", position: "inside" }),
+    ).toBe(true);
     live.unregister();
     expect(onEndAgain.mock.calls.at(-1)?.[0]).toEqual({
       status: "rejected",
@@ -1121,7 +1242,7 @@ describe("createDragDropController", () => {
   });
 
   it("ignores a late async drop after the session was cancelled", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -1187,10 +1308,7 @@ describe("createDragDropController", () => {
     controller.connect(root);
     controller.registerSource(sourceEl, sourceReg());
     controller.registerTarget(targetEl, targetReg({ targetId: "outer", label: "Outer" }));
-    controller.registerTarget(
-      nested,
-      targetReg({ targetId: "inner", label: "Inner", onDrop }),
-    );
+    controller.registerTarget(nested, targetReg({ targetId: "inner", label: "Inner", onDrop }));
 
     sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
     document.dispatchEvent(pointer("pointermove", { clientX: 30, clientY: 95 }));
@@ -1209,7 +1327,9 @@ describe("createDragDropController", () => {
     const reconnect = controller.connect(root);
     reconnect();
     controller.destroy();
-    expect(() => controller.registerSource(sourceEl, sourceReg({ sourceId: "other" }))).toThrow(/destroyed/);
+    expect(() => controller.registerSource(sourceEl, sourceReg({ sourceId: "other" }))).toThrow(
+      /destroyed/,
+    );
   });
 
   it("destroy is idempotent and leaves no source attributes", () => {
@@ -1228,16 +1348,24 @@ describe("createDragDropController", () => {
     const controller = createDragDropController();
     controller.connect(root);
     const left = layout(document.createElement("button"), { x: 0, y: 0, width: 100, height: 30 });
-    const right = layout(document.createElement("button"), { x: 100, y: 0, width: 100, height: 30 });
+    const right = layout(document.createElement("button"), {
+      x: 100,
+      y: 0,
+      width: 100,
+      height: 30,
+    });
     left.textContent = "A";
     right.textContent = "B";
     root.append(left, right);
 
-    const rejectSelf = (id: string): DropTargetRegistration["canDrop"] => (intent, subject) =>
-      subject.id === id ? { accepted: false, reason: "same" } : { accepted: true, intent };
-
-    controller.registerSource(left, sourceReg({ sourceId: "src-a", subject: { kind: "item", id: "a" } }));
-    controller.registerSource(right, sourceReg({ sourceId: "src-b", subject: { kind: "item", id: "b" } }));
+    controller.registerSource(
+      left,
+      sourceReg({ sourceId: "src-a", subject: { kind: "item", id: "a" } }),
+    );
+    controller.registerSource(
+      right,
+      sourceReg({ sourceId: "src-b", subject: { kind: "item", id: "b" } }),
+    );
     controller.registerTarget(
       left,
       targetReg({
@@ -1318,7 +1446,9 @@ describe("createDragDropController", () => {
       const disconnect = controller.connect(root);
       const handle = controller.registerSource(sourceEl, sourceReg(touch));
       controller.registerTarget(targetEl, targetReg());
-      sourceEl.dispatchEvent(pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }));
+      sourceEl.dispatchEvent(
+        pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }),
+      );
       expect(controller.getSnapshot().phase).toBe("idle");
       return { controller, handle, disconnect };
     }
@@ -1353,7 +1483,10 @@ describe("createDragDropController", () => {
     vi.advanceTimersByTime(300);
     expect(onStart).not.toHaveBeenCalled();
     hidden.controller.destroy();
-    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "visible",
+    });
 
     const escaped = press();
     root.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -1364,7 +1497,7 @@ describe("createDragDropController", () => {
   });
 
   it("re-hit-tests the pointer-up coordinates, not a queued move", () => {
-    const queued: FrameRequestCallback[] = [];
+    const queued: Array<FrameRequestCallback> = [];
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       queued.push(callback);
       return queued.length;
@@ -1393,7 +1526,7 @@ describe("createDragDropController", () => {
   });
 
   it("rejects an async drop when the target is disabled or unregistered before commit", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -1409,7 +1542,10 @@ describe("createDragDropController", () => {
     expect(controller.getSnapshot().phase).toBe("dropping");
 
     handle.update(targetReg({ onDrop: () => pending, disabled: true }));
-    expect(onEnd.mock.calls.at(-1)?.[0]).toEqual({ status: "rejected", reason: "target-unavailable" });
+    expect(onEnd.mock.calls.at(-1)?.[0]).toEqual({
+      status: "rejected",
+      reason: "target-unavailable",
+    });
     expect(controller.getSnapshot().phase).toBe("idle");
 
     finish({ status: "committed" });
@@ -1418,7 +1554,7 @@ describe("createDragDropController", () => {
     expect(controller.getSnapshot().phase).toBe("idle");
     controller.destroy();
 
-    let finishAgain: (value: { status: "committed" }) => void = () => {};
+    let finishAgain: (value: { status: "committed" }) => void = missingResolution;
     const pendingAgain = new Promise<{ status: "committed" }>((resolve) => {
       finishAgain = resolve;
     });
@@ -1587,12 +1723,19 @@ describe("createDragDropController", () => {
     expect(() => sourceHandle.update(sourceReg({ sourceId: "renamed", onDragEnd: onEnd }))).toThrow(
       /immutable/,
     );
-    expect(() => targetHandle.update(targetReg({ targetId: "renamed", onDrop }))).toThrow(/immutable/);
+    expect(() => targetHandle.update(targetReg({ targetId: "renamed", onDrop }))).toThrow(
+      /immutable/,
+    );
 
     vi.useFakeTimers();
-    sourceEl.dispatchEvent(pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }));
+    sourceEl.dispatchEvent(
+      pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }),
+    );
     sourceHandle.unregister();
-    const afterCandidate = controller.registerSource(sourceEl, sourceReg({ sourceId: "renamed", onDragEnd: onEnd }));
+    const afterCandidate = controller.registerSource(
+      sourceEl,
+      sourceReg({ sourceId: "renamed", onDragEnd: onEnd }),
+    );
     vi.advanceTimersByTime(300);
     expect(controller.getSnapshot().phase).toBe("idle");
     expect(onEnd).not.toHaveBeenCalled();
@@ -1622,7 +1765,10 @@ describe("createDragDropController", () => {
     keyboard.unregister();
     expect(onEnd).toHaveBeenCalledWith({ status: "cancelled", reason: "source-lost" });
 
-    const next = controller.registerSource(sourceEl, sourceReg({ sourceId: "renamed", label: "Beta", onDragEnd: onEnd }));
+    const next = controller.registerSource(
+      sourceEl,
+      sourceReg({ sourceId: "renamed", label: "Beta", onDragEnd: onEnd }),
+    );
     sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
     document.dispatchEvent(pointer("pointermove", { clientX: 30, clientY: 90 }));
     document.dispatchEvent(pointer("pointerup", { clientX: 30, clientY: 90 }));
@@ -1713,8 +1859,11 @@ describe("createDragDropController", () => {
     controller.registerTarget(targetEl, targetReg());
 
     for (const authored of ["", "text", "all"] as const) {
-      if (authored === "") root.style.removeProperty("user-select");
-      else root.style.setProperty("user-select", authored);
+      if (authored === "") {
+        root.style.removeProperty("user-select");
+      } else {
+        root.style.setProperty("user-select", authored);
+      }
 
       sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
       expect(root.style.getPropertyValue("user-select")).toBe("none");
@@ -1823,7 +1972,9 @@ describe("createDragDropController", () => {
     const armed = createDragDropController();
     armed.connect(root);
     armed.registerSource(sourceEl, sourceReg());
-    sourceEl.dispatchEvent(pointer("pointerdown", { button: 2, buttons: 2, clientX: 20, clientY: 20 }));
+    sourceEl.dispatchEvent(
+      pointer("pointerdown", { button: 2, buttons: 2, clientX: 20, clientY: 20 }),
+    );
     expect(root.style.getPropertyValue("user-select")).toBe("");
     armed.destroy();
   });
@@ -1834,11 +1985,15 @@ describe("createDragDropController", () => {
     controller.registerSource(sourceEl, sourceReg());
     controller.registerTarget(targetEl, targetReg());
 
-    sourceEl.dispatchEvent(pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }));
+    sourceEl.dispatchEvent(
+      pointer("pointerdown", { pointerType: "touch", clientX: 20, clientY: 20 }),
+    );
     expect(root.style.getPropertyValue("user-select")).toBe("none");
     expect(controller.getSnapshot().phase).toBe("idle");
 
-    document.dispatchEvent(pointer("pointermove", { pointerType: "touch", clientX: 40, clientY: 20 }));
+    document.dispatchEvent(
+      pointer("pointermove", { pointerType: "touch", clientX: 40, clientY: 20 }),
+    );
     expect(root.style.getPropertyValue("user-select")).toBe("");
     expect(controller.getSnapshot().phase).toBe("idle");
     controller.destroy();
@@ -1853,10 +2008,26 @@ describe("createDragDropController", () => {
       onDrop: DropTargetRegistration["onDrop"];
       up: PointerEventInit;
     }> = [
-      { name: "committed", onDrop: () => ({ status: "committed" }), up: { clientX: 30, clientY: 90 } },
-      { name: "rejected", onDrop: () => ({ status: "rejected", reason: "occupied" }), up: { clientX: 30, clientY: 90 } },
-      { name: "failed", onDrop: () => ({ status: "failed", reason: "io" }), up: { clientX: 30, clientY: 90 } },
-      { name: "cancelled", onDrop: () => ({ status: "committed" }), up: { clientX: 30, clientY: 400 } },
+      {
+        name: "committed",
+        onDrop: () => ({ status: "committed" }),
+        up: { clientX: 30, clientY: 90 },
+      },
+      {
+        name: "rejected",
+        onDrop: () => ({ status: "rejected", reason: "occupied" }),
+        up: { clientX: 30, clientY: 90 },
+      },
+      {
+        name: "failed",
+        onDrop: () => ({ status: "failed", reason: "io" }),
+        up: { clientX: 30, clientY: 90 },
+      },
+      {
+        name: "cancelled",
+        onDrop: () => ({ status: "committed" }),
+        up: { clientX: 30, clientY: 400 },
+      },
     ];
 
     for (const outcome of outcomes) {
@@ -1949,7 +2120,9 @@ describe("createDragDropController", () => {
     sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
     sourceEl.dispatchEvent(pointer("pointermove", { clientX: 30, clientY: 20 }));
     document.dispatchEvent(pointer("pointerup", { clientX: 30, clientY: 90 }));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     sourceEl.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(saw).toHaveBeenCalledTimes(1);
     controller.destroy();
@@ -1986,10 +2159,7 @@ describe("createDragDropController", () => {
   });
 
   it("captures an SVG source after activation", () => {
-    const svg = layout(
-      document.createElementNS("http://www.w3.org/2000/svg", "rect"),
-      SOURCE_BOX,
-    );
+    const svg = layout(document.createElementNS("http://www.w3.org/2000/svg", "rect"), SOURCE_BOX);
     root.replaceChildren(svg, targetEl);
     const controller = createDragDropController();
     controller.connect(root);
@@ -1999,15 +2169,15 @@ describe("createDragDropController", () => {
     svg.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
     svg.dispatchEvent(pointer("pointermove", { clientX: 30, clientY: 20 }));
     expect(controller.getSnapshot().phase).toBe("dragging");
-    expect((svg as SVGRectElement).setPointerCapture).toHaveBeenCalledWith(1);
+    expect(svg.setPointerCapture).toHaveBeenCalledWith(1);
     controller.destroy();
   });
 
   it("re-hit-tests when ResizeObserver reports a target size change", () => {
-    let notify: ResizeObserverCallback | null = null;
-    class MockObserver {
+    let notify: (() => void) | undefined;
+    class MockObserver implements ResizeObserver {
       constructor(callback: ResizeObserverCallback) {
-        notify = callback;
+        notify = () => callback([], this);
       }
       observe(): void {}
       unobserve(): void {}
@@ -2025,13 +2195,16 @@ describe("createDragDropController", () => {
     expect(controller.getSnapshot().targetPosture).not.toBe("accepted");
 
     layout(targetEl, { x: 10, y: 40, width: 80, height: 20 });
-    notify?.([], {} as ResizeObserver);
+    if (!notify) {
+      throw new Error("Expected a ResizeObserver subscription");
+    }
+    notify();
     expect(controller.getSnapshot().targetPosture).toBe("accepted");
     controller.destroy();
   });
 
   it("auto-scrolls the nearest nested container and stops on cancel", () => {
-    const frames: FrameRequestCallback[] = [];
+    const frames: Array<FrameRequestCallback> = [];
     let now = 1000;
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       frames.push(callback);
@@ -2048,16 +2221,34 @@ describe("createDragDropController", () => {
     ): HTMLElement {
       element.style.overflow = "auto";
       layout(element, box);
-      Object.defineProperty(element, "scrollTop", { configurable: true, writable: true, value: values.scrollTop });
-      Object.defineProperty(element, "scrollHeight", { configurable: true, get: () => values.scrollHeight });
-      Object.defineProperty(element, "clientHeight", { configurable: true, get: () => values.clientHeight });
+      Object.defineProperty(element, "scrollTop", {
+        configurable: true,
+        writable: true,
+        value: values.scrollTop,
+      });
+      Object.defineProperty(element, "scrollHeight", {
+        configurable: true,
+        get: () => values.scrollHeight,
+      });
+      Object.defineProperty(element, "clientHeight", {
+        configurable: true,
+        get: () => values.clientHeight,
+      });
       return element;
     }
 
     const outerState = { scrollTop: 40, scrollHeight: 400, clientHeight: 100 };
     const innerState = { scrollTop: 40, scrollHeight: 300, clientHeight: 80 };
-    const outer = scroller(document.createElement("div"), { x: 0, y: 0, width: 200, height: 100 }, outerState);
-    const inner = scroller(document.createElement("div"), { x: 10, y: 10, width: 180, height: 80 }, innerState);
+    const outer = scroller(
+      document.createElement("div"),
+      { x: 0, y: 0, width: 200, height: 100 },
+      outerState,
+    );
+    const inner = scroller(
+      document.createElement("div"),
+      { x: 10, y: 10, width: 180, height: 80 },
+      innerState,
+    );
     Object.defineProperty(outer, "scrollTop", {
       configurable: true,
       get: () => outerState.scrollTop,
@@ -2149,8 +2340,14 @@ describe("createDragDropController", () => {
         innerState.scrollTop = value;
       },
     });
-    Object.defineProperty(inner, "scrollHeight", { configurable: true, get: () => innerState.scrollHeight });
-    Object.defineProperty(inner, "clientHeight", { configurable: true, get: () => innerState.clientHeight });
+    Object.defineProperty(inner, "scrollHeight", {
+      configurable: true,
+      get: () => innerState.scrollHeight,
+    });
+    Object.defineProperty(inner, "clientHeight", {
+      configurable: true,
+      get: () => innerState.clientHeight,
+    });
     inner.append(targetEl);
     root.append(inner);
     layout(targetEl, { x: 20, y: 20, width: 80, height: 20 });
@@ -2210,7 +2407,7 @@ describe("createDragDropController", () => {
   });
 
   it("does not auto-scroll an ancestor that already shows every source and target", () => {
-    const frames: FrameRequestCallback[] = [];
+    const frames: Array<FrameRequestCallback> = [];
     let now = 1000;
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       frames.push(callback);
@@ -2231,8 +2428,14 @@ describe("createDragDropController", () => {
         catalogState.scrollTop = value;
       },
     });
-    Object.defineProperty(catalog, "scrollHeight", { configurable: true, get: () => catalogState.scrollHeight });
-    Object.defineProperty(catalog, "clientHeight", { configurable: true, get: () => catalogState.clientHeight });
+    Object.defineProperty(catalog, "scrollHeight", {
+      configurable: true,
+      get: () => catalogState.scrollHeight,
+    });
+    Object.defineProperty(catalog, "clientHeight", {
+      configurable: true,
+      get: () => catalogState.clientHeight,
+    });
 
     const strip = document.createElement("div");
     // A focus-ring's worth of ink can poke 2px past the clip; that must not
@@ -2265,7 +2468,7 @@ describe("createDragDropController", () => {
   });
 
   it("does not vertically auto-scroll a horizontal-only tablist", () => {
-    const frames: FrameRequestCallback[] = [];
+    const frames: Array<FrameRequestCallback> = [];
     let now = 1000;
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       frames.push(callback);
@@ -2287,8 +2490,14 @@ describe("createDragDropController", () => {
         listState.scrollTop = value;
       },
     });
-    Object.defineProperty(list, "scrollHeight", { configurable: true, get: () => listState.scrollHeight });
-    Object.defineProperty(list, "clientHeight", { configurable: true, get: () => listState.clientHeight });
+    Object.defineProperty(list, "scrollHeight", {
+      configurable: true,
+      get: () => listState.scrollHeight,
+    });
+    Object.defineProperty(list, "clientHeight", {
+      configurable: true,
+      get: () => listState.clientHeight,
+    });
     layout(sourceEl, { x: 8, y: 4, width: 80, height: 36 });
     layout(targetEl, { x: 96, y: 4, width: 80, height: 36 });
     list.append(sourceEl, targetEl);

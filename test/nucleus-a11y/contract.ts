@@ -6,6 +6,8 @@
 // comparison law here is the same positional, field-by-field diff the Rust
 // side applies in `packages/gpui/preview/src/nucleus_receipts.rs`.
 
+import { isUnparsedObject, parseObject } from "../fixtures/json";
+import type { UnparsedObject } from "../fixtures/json";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -33,13 +35,20 @@ export const SVELTE_RUN_RECORD = {
 } as const;
 
 /// States the contract vocabulary allows a scenario to declare.
-export const A1_STATE_NAMES = ["checked", "expanded", "selected", "disabled", "invalid", "busy"] as const;
+export const A1_STATE_NAMES = [
+  "checked",
+  "expanded",
+  "selected",
+  "disabled",
+  "invalid",
+  "busy",
+] as const;
 export type A1StateName = (typeof A1_STATE_NAMES)[number];
 
 export type A1Target = { role?: string; name?: string };
 export type A1ProgrammaticAppendAction = {
   type: "programmatic_append";
-  item: Record<string, unknown>;
+  item: UnparsedObject;
 };
 export type A1Action =
   | { type: "pointer_activate"; target: A1Target }
@@ -61,12 +70,12 @@ export type A1Scenario = {
   schema: typeof A1_SCENARIO_SCHEMA;
   component: string;
   scenario_id: string;
-  props: Record<string, unknown>;
-  fixtures?: Record<string, unknown>;
-  actions: A1Action[];
-  declared_states: A1StateName[];
-  web_only_exclusions: A1Exclusion[];
-  roleRemaps?: A1RoleRemap[];
+  props: UnparsedObject;
+  fixtures?: UnparsedObject;
+  actions: Array<A1Action>;
+  declared_states: Array<A1StateName>;
+  web_only_exclusions: Array<A1Exclusion>;
+  roleRemaps?: Array<A1RoleRemap>;
   capture: A1Capture;
 };
 
@@ -76,7 +85,11 @@ export type SnapshotNode = {
   value: number | null;
   value_text: string | null;
   states: Record<string, boolean | "mixed" | null>;
-  relationships: { controls: number[]; labelled_by: number[]; described_by: number[] };
+  relationships: {
+    controls: Array<number>;
+    labelled_by: Array<number>;
+    described_by: Array<number>;
+  };
   level: number | null;
   orientation: string | null;
   focus_order: number | null;
@@ -91,7 +104,7 @@ export type SnapshotFile = {
   scenario_sha256: string;
   runtime: typeof A1_GPUI_RUNTIME | typeof A1_SVELTE_RUNTIME;
   run: typeof GPUI_RUN_RECORD | typeof SVELTE_RUN_RECORD;
-  nodes: SnapshotNode[];
+  nodes: Array<SnapshotNode>;
 };
 
 export type A1DiffEntry = { index: number; field: string; gpui: unknown; svelte: unknown };
@@ -102,31 +115,120 @@ export function sha256Hex(bytes: Uint8Array | string): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-export function listScenarioRows(root: string): string[] {
+export function listScenarioRows(root: string): Array<string> {
   const directory = path.join(root, A1_SCENARIO_DIR);
-  if (!existsSync(directory)) return [];
+  if (!existsSync(directory)) {
+    return [];
+  }
   return readdirSync(directory)
     .filter((file) => file.endsWith(".json"))
     .map((file) => file.slice(0, -".json".length))
     .sort();
 }
 
+function isAction(value: unknown): value is A1Action {
+  if (!isUnparsedObject(value)) {
+    return false;
+  }
+  if (value.type === "programmatic_append") {
+    return isUnparsedObject(value.item);
+  }
+  const { target } = value;
+  return (
+    isUnparsedObject(target) &&
+    (target.role === undefined || typeof target.role === "string") &&
+    (target.name === undefined || typeof target.name === "string") &&
+    (value.type === "pointer_activate" || (value.type === "key" && typeof value.key === "string"))
+  );
+}
+
+function isExclusion(value: unknown): value is A1Exclusion {
+  return (
+    isUnparsedObject(value) &&
+    typeof value.attribute === "string" &&
+    typeof value.reason === "string"
+  );
+}
+
+function isRoleRemap(value: unknown): value is A1RoleRemap {
+  return (
+    isUnparsedObject(value) &&
+    typeof value.index === "number" &&
+    typeof value.field === "string" &&
+    "gpui" in value &&
+    "svelte" in value &&
+    typeof value.reason === "string"
+  );
+}
+
 export function readScenario(root: string, row: string): LoadedScenario {
   const relative = `${A1_SCENARIO_DIR}/${row}.json`;
   const bytes = readFileSync(path.join(root, relative));
-  const scenario = JSON.parse(bytes.toString("utf8")) as A1Scenario;
-  if (scenario.schema !== A1_SCENARIO_SCHEMA) throw new Error(`${relative} schema is not ${A1_SCENARIO_SCHEMA}`);
+  const scenario = parseObject(bytes.toString("utf8"), relative);
+  if (scenario.schema !== A1_SCENARIO_SCHEMA) {
+    throw new Error(`${relative} schema is not ${A1_SCENARIO_SCHEMA}`);
+  }
   const capture = scenario.capture;
-  if (!capture || typeof capture !== "object") throw new Error(`${relative} capture is required`);
+  if (!isUnparsedObject(capture)) {
+    throw new Error(`${relative} capture is required`);
+  }
   const captureKeys = Object.keys(capture).sort();
-  if (captureKeys.join(",") !== "height,width") throw new Error(`${relative} capture must contain only width and height`);
-  if (!Number.isInteger(capture.width) || capture.width <= 0 || !Number.isInteger(capture.height) || capture.height <= 0) {
+  if (captureKeys.join(",") !== "height,width") {
+    throw new Error(`${relative} capture must contain only width and height`);
+  }
+  if (
+    typeof capture.width !== "number" ||
+    !Number.isInteger(capture.width) ||
+    capture.width <= 0 ||
+    typeof capture.height !== "number" ||
+    !Number.isInteger(capture.height) ||
+    capture.height <= 0
+  ) {
     throw new Error(`${relative} capture dimensions must be positive integers`);
   }
-  for (const state of scenario.declared_states) {
-    if (!A1_STATE_NAMES.includes(state)) throw new Error(`${relative} declares an unknown state ${state}`);
+  if (!Array.isArray(scenario.declared_states)) {
+    throw new Error(`${relative} declared_states must be an array`);
   }
-  return { row, path: relative, sha256: sha256Hex(bytes), scenario };
+  const declaredStates: Array<A1StateName> = [];
+  for (const state of scenario.declared_states) {
+    const recognized = A1_STATE_NAMES.find((name) => name === state);
+    if (recognized === undefined) {
+      throw new Error(`${relative} declares an unknown state ${state}`);
+    }
+    declaredStates.push(recognized);
+  }
+  const { component, scenario_id, props, fixtures, actions, web_only_exclusions, roleRemaps } =
+    scenario;
+  if (
+    typeof component !== "string" ||
+    typeof scenario_id !== "string" ||
+    !isUnparsedObject(props) ||
+    (fixtures !== undefined && !isUnparsedObject(fixtures)) ||
+    !Array.isArray(actions) ||
+    !actions.every(isAction) ||
+    !Array.isArray(web_only_exclusions) ||
+    !web_only_exclusions.every(isExclusion) ||
+    (roleRemaps !== undefined && (!Array.isArray(roleRemaps) || !roleRemaps.every(isRoleRemap)))
+  ) {
+    throw new Error(`${relative} has malformed scenario fields`);
+  }
+  return {
+    row,
+    path: relative,
+    sha256: sha256Hex(bytes),
+    scenario: {
+      schema: A1_SCENARIO_SCHEMA,
+      component,
+      scenario_id,
+      props,
+      fixtures,
+      actions,
+      declared_states: declaredStates,
+      web_only_exclusions,
+      roleRemaps,
+      capture: { width: capture.width, height: capture.height },
+    },
+  };
 }
 
 export function snapshotPath(row: string, runtime: "gpui" | "svelte"): string {
@@ -138,9 +240,9 @@ export function serializeSnapshot(file: SnapshotFile): string {
 }
 
 function canonical(value: unknown): string {
-  return JSON.stringify(value, (_key, inner) =>
-    inner !== null && typeof inner === "object" && !Array.isArray(inner)
-      ? Object.fromEntries(Object.entries(inner as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+  return JSON.stringify(value, (_key, inner: unknown) =>
+    isUnparsedObject(inner)
+      ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => a.localeCompare(b)))
       : inner,
   );
 }
@@ -148,11 +250,11 @@ function canonical(value: unknown): string {
 /// Positional, field-by-field comparison. An extra node on either side is
 /// reported against `role` with `null` on the side that lacks it.
 export function diffSnapshotNodes(
-  gpui: SnapshotNode[],
-  svelte: SnapshotNode[],
-  remaps: A1RoleRemap[] = [],
-): A1DiffEntry[] {
-  const diff: A1DiffEntry[] = [];
+  gpui: Array<UnparsedObject>,
+  svelte: Array<SnapshotNode>,
+  remaps: Array<A1RoleRemap> = [],
+): Array<A1DiffEntry> {
+  const diff: Array<A1DiffEntry> = [];
   const length = Math.max(gpui.length, svelte.length);
   for (let index = 0; index < length; index += 1) {
     const left = gpui[index];
@@ -161,11 +263,15 @@ export function diffSnapshotNodes(
       diff.push({ index, field: "role", gpui: left?.role ?? null, svelte: right?.role ?? null });
       continue;
     }
-    const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort();
+    const svelteFields: UnparsedObject = right;
+    const keys = [...new Set([...Object.keys(left), ...Object.keys(svelteFields)])].sort();
     for (const key of keys) {
-      const leftValue = (left as Record<string, unknown>)[key] ?? null;
-      const rightValue = (right as Record<string, unknown>)[key] ?? null;
-      if (canonical(leftValue) !== canonical(rightValue) && !remapCovers(remaps, index, key, leftValue, rightValue)) {
+      const leftValue = left[key] ?? null;
+      const rightValue = svelteFields[key] ?? null;
+      if (
+        canonical(leftValue) !== canonical(rightValue) &&
+        !remapCovers(remaps, index, key, leftValue, rightValue)
+      ) {
         diff.push({ index, field: key, gpui: leftValue, svelte: rightValue });
       }
     }
@@ -177,7 +283,7 @@ export function diffSnapshotNodes(
  * same node, same field, and both runtimes' exact declared values with a
  * recorded reason. Anything else stays a divergence. */
 export function remapCovers(
-  remaps: A1RoleRemap[],
+  remaps: Array<A1RoleRemap>,
   index: number,
   field: string,
   gpui: unknown,

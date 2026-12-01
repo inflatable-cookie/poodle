@@ -10,14 +10,18 @@
  * anything is written.
  */
 
+import { errorMessage } from "../../fixtures/json";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { chromium, type Browser, type Page } from "playwright";
+import { chromium } from "playwright";
+import type { Browser, Page } from "playwright";
 
 import type { ButtonFixture } from "../fixtures/button-visual-inventory.ts";
-import { startPreviews, type PreviewServers } from "../server.ts";
-import { captureSession, type CaptureSession } from "../session.ts";
+import { startPreviews } from "../server.ts";
+import type { PreviewServers } from "../server.ts";
+import { captureSession } from "../session.ts";
+import type { CaptureSession } from "../session.ts";
 import {
   CaptureIntegrityError,
   isRecoverableTransportError,
@@ -28,10 +32,8 @@ import {
   RECEIPT_SCHEMA,
   sha256Hex,
   verifyReceiptAgainstPng,
-  type ButtonCaptureReceipt,
-  type RoleEvidence,
-  type Srgb,
 } from "./receipt.ts";
+import type { ButtonCaptureReceipt, RoleEvidence, Srgb } from "./receipt.ts";
 
 export type WebCaptureRecord = {
   fixture: string;
@@ -97,66 +99,84 @@ type MeasuredScene = {
 function measureScene(): MeasuredScene {
   type Bounds = { x: number; y: number; width: number; height: number };
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
   function boundsOf(element: Element): Bounds {
     const rect = element.getBoundingClientRect();
     return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
   }
 
   /** Standard OKLab → sRGB (IEC 61966-2-1) conversion, clamped to gamut. */
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
   function oklabToSrgb(L: number, a: number, b: number): [number, number, number] {
     const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
     const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-    const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+    const s_ = L - 0.0894841775 * a - 1.291485548 * b;
     const l = l_ ** 3;
     const m = m_ ** 3;
     const s = s_ ** 3;
-    const linear = [
-      +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-      -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
-    ];
-    return linear.map((channel) => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
+    const encodeChannel = (channel: number): number => {
       const clamped = Math.min(Math.max(channel, 0), 1);
       return clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055;
-    }) as [number, number, number];
+    };
+    return [
+      encodeChannel(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+      encodeChannel(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+      encodeChannel(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+    ];
   }
 
   function parseColor(value: string): Srgb {
     const rgb = value.match(/^rgba?\(([^)]+)\)$/);
-    if (rgb) {
+    if (rgb?.[1]) {
       // Legacy comma serialization: `rgb(255, 0, 0)` / `rgba(255, 0, 0, 0.5)`.
-      const parts = rgb[1].split(",").map((part) => part.trim());
+      const [red, green, blue, opacity] = rgb[1].split(",").map((part) => part.trim());
+      if (!red || !green || !blue) {
+        throw new Error(`incomplete computed RGB color ${value}`);
+      }
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
       const channel = (part: string): number =>
-        part.endsWith("%") ? parseFloat(part) / 100 : parseFloat(part) / 255;
+        part.endsWith("%") ? Number.parseFloat(part) / 100 : Number.parseFloat(part) / 255;
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
       const alpha = (part: string | undefined): number => {
-        if (part === undefined) return 1;
-        return part.endsWith("%") ? parseFloat(part) / 100 : parseFloat(part);
+        if (part === undefined) {
+          return 1;
+        }
+        return part.endsWith("%") ? Number.parseFloat(part) / 100 : Number.parseFloat(part);
       };
-      return [channel(parts[0]), channel(parts[1]), channel(parts[2]), alpha(parts[3])];
+      return [channel(red), channel(green), channel(blue), alpha(opacity)];
     }
     // Chromium serializes computed oklch-specified colors in OKLab/OKLCH:
     // `oklab(0.454 -0.004 -0.009)` or `oklch(0.454 0.01 250 / 0.8)`.
     const ok = value.match(/^ok(lab|lch)\(([^)]+)\)$/);
-    if (ok) {
+    if (ok?.[2]) {
       const [componentsPart, alphaPart] = ok[2].split("/").map((part) => part.trim());
-      const components = componentsPart.split(/\s+/);
+      const [light, second, third] = componentsPart?.split(/\s+/) ?? [];
+      if (!light || !second || !third) {
+        throw new Error(`incomplete computed OKLab/OKLCH color ${value}`);
+      }
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
       const scaled = (part: string, percentScale: number): number =>
-        part.endsWith("%") ? (parseFloat(part) / 100) * percentScale : parseFloat(part);
-      const lightness = scaled(components[0], 1);
+        part.endsWith("%")
+          ? (Number.parseFloat(part) / 100) * percentScale
+          : Number.parseFloat(part);
+      const lightness = scaled(light, 1);
       let a: number;
       let b: number;
       if (ok[1] === "lab") {
-        a = scaled(components[1], 0.4);
-        b = scaled(components[2], 0.4);
+        a = scaled(second, 0.4);
+        b = scaled(third, 0.4);
       } else {
-        const chroma = scaled(components[1], 0.4);
-        const hue = (parseFloat(components[2]) * Math.PI) / 180;
+        const chroma = scaled(second, 0.4);
+        const hue = (Number.parseFloat(third) * Math.PI) / 180;
         a = chroma * Math.cos(hue);
         b = chroma * Math.sin(hue);
       }
       let alpha = 1;
       if (alphaPart !== undefined) {
-        alpha = alphaPart.endsWith("%") ? parseFloat(alphaPart) / 100 : parseFloat(alphaPart);
+        alpha = alphaPart.endsWith("%")
+          ? Number.parseFloat(alphaPart) / 100
+          : Number.parseFloat(alphaPart);
       }
       const [r, g, blue] = oklabToSrgb(lightness, a, b);
       return [r, g, blue, alpha];
@@ -165,13 +185,20 @@ function measureScene(): MeasuredScene {
     const colorFn = value.match(
       /^color\(srgb\s+([^\s/]+)\s+([^\s/]+)\s+([^\s/]+?)(?:\s*\/\s*([^\s%)]+)(%)?)?\)$/,
     );
-    if (colorFn) {
+    if (colorFn?.[1] && colorFn[2] && colorFn[3]) {
       let alpha = 1;
       if (colorFn[4] !== undefined) {
-        alpha = parseFloat(colorFn[4]);
-        if (colorFn[5] === "%") alpha /= 100;
+        alpha = Number.parseFloat(colorFn[4]);
+        if (colorFn[5] === "%") {
+          alpha /= 100;
+        }
       }
-      return [parseFloat(colorFn[1]), parseFloat(colorFn[2]), parseFloat(colorFn[3]), alpha];
+      return [
+        Number.parseFloat(colorFn[1]),
+        Number.parseFloat(colorFn[2]),
+        Number.parseFloat(colorFn[3]),
+        alpha,
+      ];
     }
     throw new Error(`unrecognized computed color '${value}'`);
   }
@@ -188,13 +215,14 @@ function measureScene(): MeasuredScene {
     if (probe.style.color === "") {
       throw new Error(`focus-ring color token '${raw}' is not a usable CSS color`);
     }
-    document.body.appendChild(probe);
+    document.body.append(probe);
     const resolved = getComputedStyle(probe).color;
     probe.remove();
     return parseColor(resolved);
   }
 
   /** Resolve a raw length token (px, rem, var(...)) to a px float. */
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
   function resolveLength(raw: string): number {
     const probe = document.createElement("div");
     probe.style.position = "absolute";
@@ -202,8 +230,8 @@ function measureScene(): MeasuredScene {
     if (probe.style.width === "") {
       throw new Error(`focus-ring width token '${raw}' is not a usable CSS length`);
     }
-    document.body.appendChild(probe);
-    const px = parseFloat(getComputedStyle(probe).width);
+    document.body.append(probe);
+    const px = Number.parseFloat(getComputedStyle(probe).width);
     probe.remove();
     if (!Number.isFinite(px)) {
       throw new Error(`focus-ring width token '${raw}' did not resolve to a px length`);
@@ -212,14 +240,20 @@ function measureScene(): MeasuredScene {
   }
 
   function parseShadowLayers(value: string): RoleEvidence["shadow"]["layers"] {
-    if (value === "none") return [];
+    if (value === "none") {
+      return [];
+    }
     // Split layers on commas that are not inside a color function's parens.
-    const layers: string[] = [];
+    const layers: Array<string> = [];
     let depth = 0;
     let current = "";
     for (const char of value) {
-      if (char === "(") depth += 1;
-      if (char === ")") depth -= 1;
+      if (char === "(") {
+        depth += 1;
+      }
+      if (char === ")") {
+        depth -= 1;
+      }
       if (char === "," && depth === 0) {
         layers.push(current);
         current = "";
@@ -231,7 +265,9 @@ function measureScene(): MeasuredScene {
 
     return layers.map((layer) => {
       const colorMatch = layer.match(/rgba?\([^)]*\)|color\([^)]*\)/);
-      if (!colorMatch) throw new Error(`shadow layer '${layer}' has no color`);
+      if (!colorMatch) {
+        throw new Error(`shadow layer '${layer}' has no color`);
+      }
       const rest = `${layer.slice(0, colorMatch.index)} ${layer.slice((colorMatch.index ?? 0) + colorMatch[0].length)}`;
       const tokens = rest.trim().split(/\s+/).filter(Boolean);
       const inset = tokens.includes("inset");
@@ -241,8 +277,10 @@ function measureScene(): MeasuredScene {
     });
   }
 
-  const button = document.querySelector(".poodle-button");
-  if (!button) throw new Error("no .poodle-button in the fixture host");
+  const button = document.querySelector<HTMLButtonElement>(".poodle-button");
+  if (!button) {
+    throw new Error("no .poodle-button in the fixture host");
+  }
 
   // Landmarks measure the rendered parts, not web-only scaffolding: the icon
   // landmark is the glyph (`svg`), the spinner landmark is the spinner host —
@@ -254,10 +292,17 @@ function measureScene(): MeasuredScene {
   const icon = button.querySelector(".poodle-button__icon svg");
   const spinner = button.querySelector(".poodle-button__spinner .poodle-spinner");
   // Icon-only rule: with no label, content reuses the icon bounds.
-  if (label) landmarks.content = boundsOf(label);
-  else if (icon) landmarks.content = boundsOf(icon);
-  if (icon) landmarks.icon = boundsOf(icon);
-  if (spinner) landmarks.spinner = boundsOf(spinner);
+  if (label) {
+    landmarks.content = boundsOf(label);
+  } else if (icon) {
+    landmarks.content = boundsOf(icon);
+  }
+  if (icon) {
+    landmarks.icon = boundsOf(icon);
+  }
+  if (spinner) {
+    landmarks.spinner = boundsOf(spinner);
+  }
 
   const styles = getComputedStyle(button);
   const focusRingColorRaw = styles.getPropertyValue("--poodle-color-accent-focusRing").trim();
@@ -267,13 +312,13 @@ function measureScene(): MeasuredScene {
   // unfocusable in HTML (loading implies disabled on this component), so no
   // ring can ever paint for it and the control declares none — even though
   // getComputedStyle still resolves the unreachable :focus-visible tokens.
-  const focusable = !(button as HTMLButtonElement).disabled;
+  const focusable = !button.disabled;
 
   const roles: RoleEvidence = {
     fill: { color: parseColor(styles.backgroundColor) },
     border: {
       color: parseColor(styles.borderColor),
-      width: parseFloat(styles.borderTopWidth),
+      width: Number.parseFloat(styles.borderTopWidth),
     },
     text: { color: parseColor(styles.color) },
     shadow: { layers: parseShadowLayers(styles.boxShadow) },
@@ -311,7 +356,7 @@ async function captureOnce(page: Page, url: string): Promise<CapturedScene> {
     await page.waitForSelector("[data-fixture-error], [data-fixture-ready]", { timeout: 60_000 });
   } catch (error) {
     throw new PreviewTransportError(
-      `preview navigation failed for ${url}: ${(error as Error).message}`,
+      `preview navigation failed for ${url}: ${errorMessage(error)}`,
       error,
     );
   }
@@ -330,7 +375,10 @@ async function captureOnce(page: Page, url: string): Promise<CapturedScene> {
   // One frame past the freeze stylesheet so in-flight transitions snap to
   // their end state before measurement and capture.
   await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
 
   const scene = await page.evaluate(measureScene);
@@ -384,7 +432,9 @@ async function captureFixtureRuntime(
   const parsedReceipt = parseButtonCaptureReceipt(receipt, { fixture, runtime });
   const problems = verifyReceiptAgainstPng(parsedReceipt, first.png);
   if (problems.length > 0) {
-    throw new CaptureIntegrityError(`web receipt does not verify for ${id}:\n  - ${problems.join("\n  - ")}`);
+    throw new CaptureIntegrityError(
+      `web receipt does not verify for ${id}:\n  - ${problems.join("\n  - ")}`,
+    );
   }
 
   const dir = join(outDir, runtime);
@@ -399,12 +449,14 @@ async function captureFixtureRuntime(
 }
 
 export async function captureWebBatch(
-  fixtures: ButtonFixture[],
+  fixtures: Array<ButtonFixture>,
   outDir: string,
-): Promise<WebCaptureRecord[]> {
-  if (fixtures.length === 0) return [];
-  const viewport = fixtures[0].viewport;
-  const scale = fixtures[0].scale;
+): Promise<Array<WebCaptureRecord>> {
+  const [firstFixture] = fixtures;
+  if (firstFixture === undefined) {
+    return [];
+  }
+  const { viewport, scale } = firstFixture;
   for (const fixture of fixtures) {
     if (
       fixture.viewport.width !== viewport.width ||
@@ -441,28 +493,50 @@ export async function captureWebBatch(
     // inside captureFixtureRuntime can never reach this branch.
     const session = captureSession({ context, recycleAfter: 12 });
 
-    const records: WebCaptureRecord[] = [];
+    const records: Array<WebCaptureRecord> = [];
     for (const fixture of fixtures) {
       for (const runtime of WEB_RUNTIMES) {
         try {
           records.push(
-            await captureFixtureRuntime(session, browser, servers.urls[runtime], fixture, runtime, outDir),
+            await captureFixtureRuntime(
+              session,
+              browser,
+              servers.urls[runtime],
+              fixture,
+              runtime,
+              outDir,
+            ),
           );
         } catch (error) {
-          if (!isRecoverableTransportError(error)) throw error;
+          if (!isRecoverableTransportError(error)) {
+            throw error;
+          }
           if (servers && (await session.recover(runtime))) {
             console.log(`  restarted ${runtime} preview after capture failure`);
           }
           records.push(
-            await captureFixtureRuntime(session, browser, servers.urls[runtime], fixture, runtime, outDir),
+            await captureFixtureRuntime(
+              session,
+              browser,
+              servers.urls[runtime],
+              fixture,
+              runtime,
+              outDir,
+            ),
           );
-          console.log(`  recovered ${fixture.name} [${runtime}] after: ${(error as Error).message.split("\n")[0]}`);
+          console.log(
+            `  recovered ${fixture.name} [${runtime}] after: ${errorMessage(error).split("\n")[0]}`,
+          );
         }
       }
     }
     return records;
   } finally {
-    if (browser) await browser.close();
-    if (servers) await servers.stop();
+    if (browser) {
+      await browser.close();
+    }
+    if (servers) {
+      await servers.stop();
+    }
   }
 }

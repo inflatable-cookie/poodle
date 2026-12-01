@@ -1,5 +1,4 @@
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
-use poodle_tokens::semantic;
 
 use crate::composite_types::ParsedEmbed;
 
@@ -33,11 +32,6 @@ impl EmbedInputSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
@@ -59,11 +53,6 @@ impl EmbedInputSpec {
         }
     }
 
-    pub fn with_id(mut self, id: impl Into<String>) -> Self {
-        self.id = id.into();
-        self
-    }
-
     pub fn with_value(mut self, value: impl Into<String>) -> Self {
         self.value = value.into();
         self
@@ -76,11 +65,6 @@ impl EmbedInputSpec {
 
     pub fn with_parsed(mut self, parsed: ParsedEmbed) -> Self {
         self.parsed = Some(parsed);
-        self
-    }
-
-    pub fn with_parse_debounce(mut self, parse_debounce_ms: u32) -> Self {
-        self.parse_debounce_ms = parse_debounce_ms;
         self
     }
 
@@ -134,31 +118,5 @@ impl EmbedInputSpec {
         self.parsed = parsed;
         self.error = error;
         self
-    }
-
-    pub fn status_text_color_token(&self) -> &'static str {
-        let (parsed, error) = self.resolved_parse_state();
-        if error.is_some() {
-            semantic::COLOR_STATUS_DANGER
-        } else if parsed.is_some() {
-            semantic::COLOR_STATUS_SUCCESS
-        } else {
-            semantic::COLOR_TEXT_SECONDARY
-        }
-    }
-
-    pub fn border_token(&self) -> &'static str {
-        let (parsed, error) = self.resolved_parse_state();
-        if error.is_some() {
-            semantic::COLOR_STATUS_DANGER
-        } else if parsed.is_some() {
-            semantic::COLOR_STATUS_SUCCESS
-        } else {
-            semantic::COLOR_BORDER_DEFAULT
-        }
-    }
-
-    pub fn fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_SURFACE
     }
 }

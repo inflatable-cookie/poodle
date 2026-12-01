@@ -52,46 +52,7 @@ impl ContextMenuSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.menu = self.menu.with_aria_label(aria_label);
-        self
-    }
-
-    pub fn with_anchor_point(mut self, x: i32, y: i32) -> Self {
-        self.anchor_point = Some((x, y));
-        self
-    }
-
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
-        self
-    }
-
     pub fn current_open(&self) -> bool {
         self.menu.current_open()
-    }
-
-    pub fn actionable_item_count(&self) -> usize {
-        self.menu.actionable_item_count()
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
-    }
-
-    pub fn with_trigger(mut self, trigger: bool) -> Self {
-        self.trigger = trigger;
-        self
     }
 }

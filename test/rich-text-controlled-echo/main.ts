@@ -5,6 +5,7 @@ import "../../packages/tokens/artifacts/css/poodle-control-size-md.css";
 
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
+import { requireMountElement } from "../browser-probe/mount-element";
 import { mount } from "svelte";
 
 import Harness from "./Harness.svelte";
@@ -14,5 +15,5 @@ document.documentElement.dataset.theme = "eclipse";
 document.documentElement.dataset.density = "default";
 document.documentElement.dataset.controlSize = "md";
 
-mount(Harness, { target: document.getElementById("svelte-mount") as HTMLElement });
-createRoot(document.getElementById("react-mount") as HTMLElement).render(createElement(ReactHarness));
+mount(Harness, { target: requireMountElement("svelte-mount") });
+createRoot(requireMountElement("react-mount")).render(createElement(ReactHarness));

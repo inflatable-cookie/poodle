@@ -65,7 +65,8 @@ export const FIXED_TIME = new Date("2026-06-15T12:00:00.000Z");
  * media surfaces, randomised placeholder content). Skipped rather than silently
  * passed; the run summary lists every one.
  */
-export const SKIPPED: Record<string, string> = {
+type SkippedSpecimens = Record<string, string>;
+export const SKIPPED = {
   spinner: "continuous rotation animation",
   skeleton: "shimmer animation loop",
   progress: "indeterminate variant animates",
@@ -75,7 +76,7 @@ export const SKIPPED: Record<string, string> = {
   "media-thumbnail": "remote/media-decode dependent paint",
   "meter-surface": "live canvas meter animation loop",
   "embed-preview": "remote Vimeo iframe paint timing",
-};
+} satisfies SkippedSpecimens;
 
 /**
  * Axis tier: the components where size/density/contrast bugs actually surface.
@@ -104,12 +105,7 @@ export const AXIS_TIER_SLUGS = [
 const SIZES = ["xs", "sm", "md", "lg", "xl"];
 const DENSITIES = ["compact", "comfortable"];
 
-function axis(
-  theme: string,
-  density: string,
-  controlSize: string,
-  contrast = 0.75,
-): Axis {
+function axis(theme: string, density: string, controlSize: string, contrast = 0.75): Axis {
   const contrastId = contrast === 0.75 ? "" : `-c${contrast}`;
   return {
     id: `${theme}-${density}-${controlSize}${contrastId}`,
@@ -121,33 +117,33 @@ function axis(
 }
 
 /** Wave 1 proving axis: one theme, one size, one density. */
-export const SMOKE_AXES: Axis[] = [axis("eclipse", "compact", "md")];
+export const SMOKE_AXES: [Axis] = [axis("eclipse", "compact", "md")];
 
 /** Wave 2: every size stop, both densities, plus the contrast extremes. */
-export const AXIS_TIER_AXES: Axis[] = [
-  ...SIZES.flatMap((size) =>
-    DENSITIES.map((density) => axis("eclipse", density, size)),
-  ),
+export const AXIS_TIER_AXES: Array<Axis> = [
+  ...SIZES.flatMap((size) => DENSITIES.map((density) => axis("eclipse", density, size))),
   axis("eclipse", "compact", "md", 0.9),
   axis("iceberg", "compact", "md", 0.1),
 ];
 
 /** Wave 3: every slug, both reference themes, default size/density. */
-export const SWEEP_AXES: Axis[] = [
+export const SWEEP_AXES: Array<Axis> = [
   axis("eclipse", "compact", "md"),
   axis("iceberg", "compact", "md"),
 ];
 
-export function sweepSlugs(): string[] {
-  return allComponents
-    .filter((entry) => entry.hasSpecimen)
-    .map((entry) => entry.slug);
+export function sweepSlugs(): Array<string> {
+  return allComponents.filter((entry) => entry.hasSpecimen).map((entry) => entry.slug);
 }
 
 export type Tier = "smoke" | "axis" | "sweep";
 
-export function tierPlan(tier: Tier): { slugs: string[]; axes: Axis[] } {
-  if (tier === "smoke") return { slugs: AXIS_TIER_SLUGS, axes: SMOKE_AXES };
-  if (tier === "axis") return { slugs: AXIS_TIER_SLUGS, axes: AXIS_TIER_AXES };
+export function tierPlan(tier: Tier) {
+  if (tier === "smoke") {
+    return { slugs: AXIS_TIER_SLUGS, axes: SMOKE_AXES };
+  }
+  if (tier === "axis") {
+    return { slugs: AXIS_TIER_SLUGS, axes: AXIS_TIER_AXES };
+  }
   return { slugs: sweepSlugs(), axes: SWEEP_AXES };
 }

@@ -10,7 +10,6 @@ pub struct DialogSpec {
     pub description: Option<String>,
     /// ARIA role for the dialog element. Use `DialogKind::AlertDialog`
     /// for alert dialogs that require an immediate response.
-    /// Matches Svelte `role` prop. The legacy field name `kind` is deprecated.
     pub role: DialogKind,
     pub dismiss_on_escape: bool,
     pub dismiss_on_backdrop: bool,
@@ -102,11 +101,6 @@ impl DialogSpec {
         self
     }
 
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
-        self
-    }
-
     pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
         self.aria_label = Some(aria_label.into());
         self
@@ -145,40 +139,9 @@ impl DialogSpec {
         }
     }
 
-    pub fn is_full_width(&self) -> bool {
-        matches!(self.width, DialogWidth::Full)
-    }
-
-    pub fn current_open(&self) -> bool {
-        self.open.unwrap_or(self.default_open)
-    }
-
-    pub fn is_alert_dialog(&self) -> bool {
-        self.role == DialogKind::AlertDialog
-    }
-
-    /// Whether a backdrop click should dismiss.
-    ///
-    /// The role does **not** enter into it. This used to read
-    /// `dismiss_on_backdrop && !is_alert_dialog()`, which contradicted the
-    /// Svelte reference: `AlertDialog.svelte` passes
-    /// `dismissOnBackdrop={!working}`, so an alert dialog dismisses on backdrop
-    /// exactly like any other dialog and stops only while its confirm is in
-    /// flight. The carve-out made every native alert dialog undismissable.
+    /// Whether a backdrop click should dismiss, regardless of dialog role.
     pub fn effective_dismiss_on_backdrop(&self) -> bool {
         self.dismiss_on_backdrop
-    }
-
-    pub fn requires_accessible_name(&self) -> bool {
-        self.title
-            .as_ref()
-            .map(|title| title.trim().is_empty())
-            .unwrap_or(true)
-            && self
-                .aria_label
-                .as_ref()
-                .map(|label| label.trim().is_empty())
-                .unwrap_or(true)
     }
 
     pub fn surface_fill_token(&self) -> &'static str {
@@ -187,10 +150,6 @@ impl DialogSpec {
 
     pub fn backdrop_fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_OVERLAY
-    }
-
-    pub fn shadow_token(&self) -> &'static str {
-        semantic::ELEVATION_DIALOG
     }
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
@@ -214,7 +173,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn defaults_and_accessible_alert_behavior() {
+    fn defaults_and_alert_backdrop_behavior() {
         let default_spec = DialogSpec::default();
         assert_eq!(default_spec.open, None);
         assert!(!default_spec.default_open);
@@ -234,22 +193,13 @@ mod tests {
         assert_eq!(default_spec.density, None);
 
         assert_eq!(default_spec.surface_width_rem(), 34.0);
-        assert!(!default_spec.is_full_width());
-        assert!(!default_spec.current_open());
-        assert!(!default_spec.is_alert_dialog());
         assert!(default_spec.effective_dismiss_on_backdrop());
-        assert!(default_spec.requires_accessible_name());
 
         let built = DialogSpec::new()
-            .with_open(true)
             .with_role(DialogKind::AlertDialog)
-            .with_dismiss_on_backdrop(false)
-            .with_aria_label("Delete confirmation");
+            .with_dismiss_on_backdrop(false);
 
-        assert!(built.current_open());
-        assert!(built.is_alert_dialog());
         assert!(!built.effective_dismiss_on_backdrop());
-        assert!(!built.requires_accessible_name());
     }
 
     #[test]
@@ -278,9 +228,12 @@ mod tests {
                 .surface_width_rem(),
             64.0
         );
-        assert!(DialogSpec::new()
-            .with_width(DialogWidth::Full)
-            .is_full_width());
+        assert_eq!(
+            DialogSpec::new()
+                .with_width(DialogWidth::Full)
+                .surface_width_rem(),
+            f32::INFINITY
+        );
     }
 
     #[test]

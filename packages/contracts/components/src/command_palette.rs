@@ -10,8 +10,7 @@ pub struct CommandPaletteSpec {
     pub state: DiscoveryState,
     pub active_action_id: Option<String>,
     pub placement: OverlayPlacement,
-    /// Visibility state. Matches Svelte `open` prop — when false the
-    /// palette surface is not rendered.
+    /// Show the palette surface. Defaults to true.
     pub is_open: bool,
     /// Optional header title shown above the query field.
     pub title: Option<String>,
@@ -33,11 +32,6 @@ impl Default for CommandPaletteSpec {
             state: DiscoveryState::Ready,
             active_action_id: None,
             placement: OverlayPlacement::BottomStart,
-            // Palette defaults to visible so existing consumers that
-            // never touched `is_open` still render. Set to false
-            // explicitly to hide (Svelte `open` is `null`-default but
-            // we can't distinguish a tri-state in Rust without
-            // Option).
             is_open: true,
             title: None,
             description: None,
@@ -67,11 +61,6 @@ impl CommandPaletteSpec {
         self
     }
 
-    pub fn with_active_action_id(mut self, active_action_id: impl Into<String>) -> Self {
-        self.active_action_id = Some(active_action_id.into());
-        self
-    }
-
     pub fn with_open(mut self, is_open: bool) -> Self {
         self.is_open = is_open;
         self
@@ -92,29 +81,12 @@ impl CommandPaletteSpec {
         self
     }
 
-    pub fn active_action(&self) -> Option<&CommandActionItem> {
-        let id = self.active_action_id.as_deref()?;
-        self.actions.iter().find(|action| action.id == id)
-    }
-
-    pub fn grouped_action_count(&self) -> usize {
-        self.actions
-            .iter()
-            .filter(|action| action.group.is_some())
-            .count()
-    }
-
     pub fn results_fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_ELEVATED
     }
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

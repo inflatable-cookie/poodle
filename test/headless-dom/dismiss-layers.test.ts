@@ -7,7 +7,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { registerDismissLayer, resolveDismiss, type DismissLayer } from "../../packages/core/src/dom/dismiss";
+import { registerDismissLayer, resolveDismiss } from "../../packages/core/src/dom/dismiss";
+import type { DismissLayer } from "../../packages/core/src/dom/dismiss";
 
 interface LayerHost {
   root: HTMLElement;
@@ -22,14 +23,13 @@ function popoverLayer(label: string, mountIn: HTMLElement): LayerHost {
   root.textContent = label;
   const surface = document.createElement("div");
   surface.textContent = `${label} surface`;
-  root.appendChild(surface);
-  mountIn.appendChild(root);
+  root.append(surface);
+  mountIn.append(root);
   // The surface portals out of the root to the body — siblings with every
   // other portalled surface, never nested by DOM position.
-  document.body.appendChild(surface);
+  document.body.append(surface);
   const layer: DismissLayer = {
-    contains: (target) =>
-      root.contains(target as Node) || surface.contains(target as Node),
+    contains: (target) => root.contains(target) || surface.contains(target),
     onDismiss: () => {},
     dismissOnOutsideInteract: true,
     hostElement: root,
@@ -37,7 +37,7 @@ function popoverLayer(label: string, mountIn: HTMLElement): LayerHost {
   return { root, surface, layer };
 }
 
-function cleanup(...hosts: LayerHost[]): void {
+function cleanup(...hosts: Array<LayerHost>): void {
   for (const host of hosts) {
     host.root.remove();
     host.surface.remove();
@@ -47,7 +47,7 @@ function cleanup(...hosts: LayerHost[]): void {
 describe("registerDismissLayer ancestry", () => {
   it("registered peers get no parent and dismiss independently", () => {
     const stage = document.createElement("div");
-    document.body.appendChild(stage);
+    document.body.append(stage);
     const a = popoverLayer("A", stage);
     const b = popoverLayer("B", stage);
 
@@ -68,7 +68,7 @@ describe("registerDismissLayer ancestry", () => {
 
   it("a layer opened around an earlier one inserts below it (innermost first)", () => {
     const stage = document.createElement("div");
-    document.body.appendChild(stage);
+    document.body.append(stage);
     // The inner popover's root lives INSIDE the outer's surface; its own
     // surface portals to body as a sibling of the outer's.
     const outer = popoverLayer("Outer", stage);
@@ -87,7 +87,7 @@ describe("registerDismissLayer ancestry", () => {
     // A press inside the outer's surface but outside the inner's spares the
     // outer (its layer contains the target) and dismisses the inner.
     const outsideInner = document.createElement("div");
-    outer.surface.appendChild(outsideInner);
+    outer.surface.append(outsideInner);
     expect(resolveDismiss([outer.layer, inner.layer], "outside", outsideInner)).toEqual([
       inner.layer,
     ]);

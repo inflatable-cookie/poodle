@@ -11,10 +11,7 @@
 //! shows the badge, not the controls.
 
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
-use poodle_headless::agent_plan::{
-    can_decide_plan, decide_plan, plan_status_label, AgentPlanDecision, AgentPlanSettledStatus,
-    AgentPlanStatus,
-};
+use poodle_headless::agent_plan::{can_decide_plan, plan_status_label, AgentPlanStatus};
 use poodle_tokens::semantic;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -72,18 +69,10 @@ impl AgentPlanSpec {
         can_decide_plan(self.status)
     }
 
-    pub fn decide(&self, next: AgentPlanSettledStatus) -> Option<AgentPlanDecision> {
-        decide_plan(self.status, next, None)
-    }
-
     pub fn status_label(&self) -> &'static str {
         plan_status_label(self.status)
     }
 
-    // ── Tokens ────────────────────────────────────────────────
-    pub fn plan_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_PRIMARY
-    }
     pub fn accent_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_BASE
     }
@@ -100,10 +89,6 @@ impl AgentPlanSpec {
     pub fn primary_action_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_ON
     }
-    pub fn badge_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_SECONDARY
-    }
-
     // ── Size ─────────────────────────────────────────────────
     pub fn font_size_rem(&self, size: ControlSize) -> f32 {
         match size {
@@ -140,13 +125,8 @@ mod tests {
     fn a_pending_plan_can_be_decided_and_a_settled_one_cannot() {
         let spec = AgentPlanSpec::new("Ship it.");
         assert!(spec.can_decide());
-        let decision = spec
-            .decide(AgentPlanSettledStatus::Accepted)
-            .expect("a decision");
-        assert_eq!(decision.status, AgentPlanSettledStatus::Accepted);
 
         let settled = spec.with_status(AgentPlanStatus::Accepted);
         assert!(!settled.can_decide());
-        assert!(settled.decide(AgentPlanSettledStatus::Dismissed).is_none());
     }
 }

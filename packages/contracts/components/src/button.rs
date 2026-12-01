@@ -10,8 +10,6 @@
 
 use poodle_tokens::semantic;
 
-use crate::types::ButtonTone;
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Default)]
 pub enum ButtonFit {
     #[default]
@@ -115,24 +113,12 @@ impl ButtonSpec {
         self.chevron = value;
         self
     }
-    pub fn with_truncate(mut self, value: bool) -> Self {
-        self.truncate = value;
-        self
-    }
     pub fn with_fit(mut self, value: ButtonFit) -> Self {
         self.fit = value;
         self
     }
-    pub fn with_max_width(mut self, value: impl Into<crate::types::Dimension>) -> Self {
-        self.max_width = Some(value.into());
-        self
-    }
     pub fn with_pressed(mut self, value: bool) -> Self {
         self.pressed = Some(value);
-        self
-    }
-    pub fn with_default_pressed(mut self, value: bool) -> Self {
-        self.default_pressed = Some(value);
         self
     }
     pub fn with_label(mut self, value: impl Into<String>) -> Self {
@@ -147,39 +133,9 @@ impl ButtonSpec {
         self.aria_expanded = Some(value);
         self
     }
-    pub fn with_controls(mut self, value: impl Into<String>) -> Self {
-        self.controls = Some(value.into());
-        self
-    }
-    pub fn with_described_by(mut self, value: impl Into<String>) -> Self {
-        self.described_by = Some(value.into());
-        self
-    }
 }
 
 impl ButtonSpec {
-    pub fn with_danger(mut self) -> Self {
-        self.tone = ButtonTone::Danger;
-        self
-    }
-
-    /// Clear disclosure state so `aria-expanded` is not surfaced.
-    pub fn without_aria_expanded(mut self) -> Self {
-        self.aria_expanded = None;
-        self
-    }
-
-    pub fn activation_allowed(&self) -> bool {
-        !self.is_disabled && !self.is_loading
-    }
-
-    pub fn requires_aria_label(&self) -> bool {
-        self.label
-            .as_ref()
-            .map(|label| label.trim().is_empty())
-            .unwrap_or(true)
-    }
-
     /// Fill token for the current variant and tone.
     pub fn resolved_fill_token(&self) -> &'static str {
         self.variant.fill_token(self.tone)
@@ -193,14 +149,6 @@ impl ButtonSpec {
         self.variant.text_token(self.tone)
     }
 
-    pub fn control_height_token(&self, size: crate::types::ControlSize) -> &'static str {
-        size.control_height_token()
-    }
-
-    pub fn control_min_width_token(&self, size: crate::types::ControlSize) -> &'static str {
-        size.control_min_width_token()
-    }
-
     /// Icon size token — always sm in buttons per contract.
     pub fn icon_size_token(&self) -> &'static str {
         semantic::SIZE_ICON_SM
@@ -211,17 +159,8 @@ impl ButtonSpec {
         semantic::SPACE_BUTTON_GAP
     }
 
-    /// Padding reduction on the icon side (contract §8: `0.125rem`).
-    pub fn icon_side_inset_token() -> &'static str {
-        semantic::SPACE_BUTTON_ICON_INSET
-    }
-
     pub fn horizontal_padding_token(&self) -> &'static str {
         semantic::SPACE_CONTROL_X
-    }
-
-    pub fn vertical_padding_token(&self) -> &'static str {
-        semantic::SPACE_CONTROL_Y
     }
 
     pub fn focus_ring_color_token(&self) -> &'static str {

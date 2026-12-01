@@ -1490,32 +1490,37 @@ mod tests {
 
         let postures = [
             // Hidden posture.
-            DockRegionSpec::new(DockEdge::Left, items.clone())
-                .with_collapsible(true)
-                .with_show_collapse_toggle(false)
-                .with_collapsed(true)
-                .with_collapsed_posture(DockCollapsedPosture::Hidden),
+            DockRegionSpec {
+                show_collapse_toggle: false,
+                ..DockRegionSpec::new(DockEdge::Left, items.clone()).with_collapsible(true)
+            }
+            .with_collapsed(true)
+            .with_collapsed_posture(DockCollapsedPosture::Hidden),
             // Vertical icon-strip.
-            DockRegionSpec::new(DockEdge::Left, items.clone())
-                .with_collapsible(true)
-                .with_show_collapse_toggle(false)
-                .with_collapsed(true)
-                .with_collapsed_posture(DockCollapsedPosture::IconStrip),
+            DockRegionSpec {
+                show_collapse_toggle: false,
+                ..DockRegionSpec::new(DockEdge::Left, items.clone()).with_collapsible(true)
+            }
+            .with_collapsed(true)
+            .with_collapsed_posture(DockCollapsedPosture::IconStrip),
             // Horizontal icon-strip.
-            DockRegionSpec::new(DockEdge::Top, items.clone())
-                .with_collapsible(true)
-                .with_show_collapse_toggle(false)
-                .with_collapsed(true)
-                .with_collapsed_posture(DockCollapsedPosture::IconStrip),
+            DockRegionSpec {
+                show_collapse_toggle: false,
+                ..DockRegionSpec::new(DockEdge::Top, items.clone()).with_collapsible(true)
+            }
+            .with_collapsed(true)
+            .with_collapsed_posture(DockCollapsedPosture::IconStrip),
             // Expanded with tabs.
-            DockRegionSpec::new(DockEdge::Left, items.clone())
-                .with_collapsible(true)
-                .with_show_collapse_toggle(false),
+            DockRegionSpec {
+                show_collapse_toggle: false,
+                ..DockRegionSpec::new(DockEdge::Left, items.clone()).with_collapsible(true)
+            },
             // Expanded without tabs.
-            DockRegionSpec::new(DockEdge::Left, items)
-                .with_collapsible(true)
-                .with_show_collapse_toggle(false)
-                .with_show_tabs(false),
+            DockRegionSpec {
+                show_collapse_toggle: false,
+                ..DockRegionSpec::new(DockEdge::Left, items).with_collapsible(true)
+            }
+            .with_show_tabs(false),
         ];
 
         for spec in &postures {

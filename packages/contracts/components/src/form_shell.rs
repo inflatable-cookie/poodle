@@ -137,11 +137,6 @@ impl FormShellSpec {
         semantic::TYPOGRAPHY_LABEL_SIZE
     }
 
-    /// Status-summary supporting text size (contract §6).
-    pub fn status_size_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_LABEL_SIZE
-    }
-
     /// Opacity applied to the whole shell when disabled (contract §4 —
     /// `state.opacity.disabled`).
     pub fn disabled_opacity_token(&self) -> &'static str {

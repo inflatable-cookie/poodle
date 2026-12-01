@@ -26,11 +26,6 @@ impl CardToggleOption {
         self
     }
 
-    pub fn with_count(mut self, count: impl Into<String>) -> Self {
-        self.count = Some(count.into());
-        self
-    }
-
     pub fn with_disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
@@ -98,28 +93,8 @@ impl CardToggleGroupSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
-        self
-    }
-
-    pub fn with_columns(mut self, columns: u32) -> Self {
-        self.columns = columns;
-        self
-    }
-
-    pub fn with_allow_deactivation(mut self, allow_deactivation: bool) -> Self {
-        self.allow_deactivation = allow_deactivation;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
         self
     }
 

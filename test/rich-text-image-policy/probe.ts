@@ -1,3 +1,5 @@
+import { isUnparsedObject, parseObject } from "../fixtures/json";
+import { requireValue } from "../fixtures/require-value";
 import type { BrowserType, Page } from "playwright";
 
 import {
@@ -11,7 +13,8 @@ import {
   withPreviews,
 } from "../browser-probe";
 import { specimenUrl } from "../visual/capture";
-import { SMOKE_AXES, type Framework } from "../visual/config";
+import { SMOKE_AXES } from "../visual/config";
+import type { Framework } from "../visual/config";
 
 /**
  * Headless Chromium + WebKit proof for the RichTextEditor Image Policy
@@ -41,10 +44,12 @@ interface Geometry {
   src: string | null;
 }
 
-async function readImages(page: Page): Promise<Geometry[]> {
+async function readImages(page: Page): Promise<Array<Geometry>> {
   return page.evaluate(() => {
     const frame = document.querySelector("[data-part='image-policy-editor']");
-    if (!frame) return [];
+    if (!frame) {
+      return [];
+    }
     return [...frame.querySelectorAll("img")].map((image) => {
       const rect = image.getBoundingClientRect();
       return {
@@ -65,18 +70,41 @@ function describe(image: Geometry): string {
 }
 
 function loaded(image: Geometry): boolean {
-  return image.complete && image.naturalWidth > 0 && image.naturalHeight > 0 && image.width > 0 && image.height > 0;
+  return (
+    image.complete &&
+    image.naturalWidth > 0 &&
+    image.naturalHeight > 0 &&
+    image.width > 0 &&
+    image.height > 0
+  );
 }
 
-async function hostDocument(page: Page): Promise<{ content?: Array<Record<string, unknown>> }> {
+async function hostNodes(page: Page) {
   const text = await page.evaluate(
     () => document.querySelector("[data-part='image-host-document']")?.textContent ?? "",
   );
-  return JSON.parse(text) as { content?: Array<Record<string, unknown>> };
+  const { content } = parseObject(text, "image-policy host document");
+  if (!Array.isArray(content) || !content.every(isUnparsedObject)) {
+    throw new Error("Image-policy host document has invalid content");
+  }
+  return content;
+}
+
+function paragraphText(value: unknown): string {
+  if (!Array.isArray(value)) {
+    return "";
+  }
+  return value
+    .map((node: unknown) =>
+      isUnparsedObject(node) && typeof node.text === "string" ? node.text : "",
+    )
+    .join("");
 }
 
 function isExternal(url: string, base: string): boolean {
-  if (url.startsWith(base) || url.startsWith("data:") || url.startsWith("blob:")) return false;
+  if (url.startsWith(base) || url.startsWith("data:") || url.startsWith("blob:")) {
+    return false;
+  }
   try {
     const parsed = new URL(url);
     return !["127.0.0.1", "localhost", "[::1]"].includes(parsed.hostname);
@@ -87,11 +115,13 @@ function isExternal(url: string, base: string): boolean {
 
 async function runSpecimen(page: Page, base: string, framework: Framework): Promise<void> {
   console.log(`\n${framework}`);
-  const requests: string[] = [];
-  const imageRequests: string[] = [];
+  const requests: Array<string> = [];
+  const imageRequests: Array<string> = [];
   page.on("request", (request) => {
     requests.push(request.url());
-    if (request.resourceType() === "image") imageRequests.push(request.url());
+    if (request.resourceType() === "image") {
+      imageRequests.push(request.url());
+    }
   });
 
   await page.goto(specimenUrl(base, "rich-text-editor", SMOKE_AXES[0]), { waitUntil: "load" });
@@ -104,17 +134,26 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
   await toggle.click();
   await frame.locator("img").first().waitFor({ state: "visible", timeout: 30_000 });
   const seeded = await readImages(page);
-  check(`${framework}: exactly one seeded image is mounted`, seeded.length === 1, `${seeded.length}`);
-  check(`${framework}: seeded fixture decodes`, seeded.length === 1 && loaded(seeded[0]!), describe(seeded[0]!));
+  const seededImage = requireValue(seeded[0], "seeded image");
+  check(
+    `${framework}: exactly one seeded image is mounted`,
+    seeded.length === 1,
+    `${seeded.length}`,
+  );
+  check(
+    `${framework}: seeded fixture decodes`,
+    seeded.length === 1 && loaded(seededImage),
+    describe(seededImage),
+  );
   check(
     `${framework}: seeded fixture is the 96x48 offline raster`,
-    seeded.length === 1 && seeded[0]!.naturalWidth === 96 && seeded[0]!.naturalHeight === 48,
-    describe(seeded[0]!),
+    seeded.length === 1 && seededImage.naturalWidth === 96 && seededImage.naturalHeight === 48,
+    describe(seededImage),
   );
   check(
     `${framework}: seeded fixture matches the host document`,
-    seeded.length === 1 && seeded[0]!.alt === "Revenue chart",
-    describe(seeded[0]!),
+    seeded.length === 1 && seededImage.alt === "Revenue chart",
+    describe(seededImage),
   );
   const insert = frame.locator("[data-command='insert-image'] button");
   check(`${framework}: images on admits the Insert image command`, (await insert.count()) === 1);
@@ -126,18 +165,20 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
   const paragraphCount = await paragraphs.count();
   await paragraphs.nth(paragraphCount - 1).click();
   await page.keyboard.press("End");
-  const planted = await hostDocument(page);
-  const targetIndex = planted.content!.length - 1;
-  const targetText = ((planted.content![targetIndex]!.content as Array<{ text?: string }> | undefined) ?? [])
-    .map((node) => node.text ?? "")
-    .join("");
+  const planted = await hostNodes(page);
+  const targetIndex = planted.length - 1;
+  const targetText = paragraphText(
+    requireValue(planted[targetIndex], "selection paragraph").content,
+  );
 
   await insert.click();
   const pending = await page
     .waitForFunction(
-      () => document.querySelector("[data-command='insert-image'] button")?.hasAttribute("disabled") === true,
+      () =>
+        document.querySelector("[data-command='insert-image'] button")?.hasAttribute("disabled") ===
+        true,
       undefined,
-      { timeout: 5_000, polling: 16 },
+      { timeout: 5000, polling: 16 },
     )
     .then(() => true)
     .catch(() => false);
@@ -153,12 +194,18 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
     .catch(() => {});
 
   const inserted = await readImages(page);
-  check(`${framework}: one click inserts exactly one more image`, inserted.length === 2, `${inserted.length}`);
-  const picked = inserted[1]!;
+  check(
+    `${framework}: one click inserts exactly one more image`,
+    inserted.length === 2,
+    `${inserted.length}`,
+  );
+  const picked = requireValue(inserted[1], "host-picked image");
   check(`${framework}: inserted fixture decodes`, loaded(picked), describe(picked));
   check(
     `${framework}: inserted fixture is the host-picked 96x48 raster`,
-    picked.naturalWidth === 96 && picked.naturalHeight === 48 && picked.alt === "Revenue chart (host pick)",
+    picked.naturalWidth === 96 &&
+      picked.naturalHeight === 48 &&
+      picked.alt === "Revenue chart (host pick)",
     describe(picked),
   );
   check(
@@ -166,14 +213,19 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
     picked.src !== seeded[0]?.src,
   );
 
-  const after = await hostDocument(page);
-  const nodes = after.content ?? [];
-  const imageIndexes = nodes.map((node, index) => (node.type === "image" ? index : -1)).filter((index) => index >= 0);
-  check(`${framework}: the host document carries exactly two image nodes`, imageIndexes.length === 2, `${imageIndexes.length}`);
+  const nodes = await hostNodes(page);
+  const imageIndexes = nodes
+    .map((node, index) => (node.type === "image" ? index : -1))
+    .filter((index) => index >= 0);
+  check(
+    `${framework}: the host document carries exactly two image nodes`,
+    imageIndexes.length === 2,
+    `${imageIndexes.length}`,
+  );
   const insertedIndex = imageIndexes[1] ?? -1;
   check(
     `${framework}: insertion lands after the seeded image, not at the fallback start`,
-    insertedIndex > imageIndexes[0]!,
+    insertedIndex > requireValue(imageIndexes[0], "seeded image index"),
     `indexes=${imageIndexes.join(",")}`,
   );
   const beforeInsert = nodes[insertedIndex - 1];
@@ -184,15 +236,15 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
   );
   check(
     `${framework}: the planted paragraph text is intact`,
-    ((nodes[targetIndex]?.content as Array<{ text?: string }> | undefined) ?? [])
-      .map((node) => node.text ?? "")
-      .join("") === targetText && targetText.length > 0,
+    paragraphText(nodes[targetIndex]?.content) === targetText && targetText.length > 0,
     targetText,
   );
-  const insertedAttrs = (nodes[insertedIndex]?.attrs ?? {}) as Record<string, unknown>;
+  const rawAttrs = nodes[insertedIndex]?.attrs;
+  const insertedAttrs = isUnparsedObject(rawAttrs) ? rawAttrs : {};
   check(
     `${framework}: the host document carries the callback's exact attributes`,
-    insertedAttrs.alt === "Revenue chart (host pick)" && String(insertedAttrs.src).startsWith("data:image/png;base64,"),
+    insertedAttrs.alt === "Revenue chart (host pick)" &&
+      String(insertedAttrs.src).startsWith("data:image/png;base64,"),
     JSON.stringify(insertedAttrs.alt),
   );
 
@@ -225,8 +277,16 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
 
   // Offline proof: the fixture must not resolve through DNS or any host.
   const external = requests.filter((url) => isExternal(url, base));
-  check(`${framework}: makes no external request`, external.length === 0, external.slice(0, 3).join(", "));
-  check(`${framework}: issues no image request at all for the inline raster`, imageRequests.length === 0, imageRequests.slice(0, 3).join(", "));
+  check(
+    `${framework}: makes no external request`,
+    external.length === 0,
+    external.slice(0, 3).join(", "),
+  );
+  check(
+    `${framework}: issues no image request at all for the inline raster`,
+    imageRequests.length === 0,
+    imageRequests.slice(0, 3).join(", "),
+  );
 }
 
 async function runSection(
@@ -242,20 +302,28 @@ async function runSection(
       await withBrowser(browserType, async (browser) => {
         const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
         const page = await context.newPage();
-        await deadline(180_000, "section watchdog: no completion within 180s", runSpecimen(page, base, framework));
+        await deadline(
+          180_000,
+          "section watchdog: no completion within 180s",
+          runSpecimen(page, base, framework),
+        );
       });
       return;
     } catch (error) {
-      if (attempt === attempts) throw error;
+      if (attempt === attempts) {
+        throw error;
+      }
       rewindFailures(failuresBefore);
-      console.log(`  retrying ${browserName}/${framework} on a fresh browser after: ${String(error).slice(0, 140)}`);
+      console.log(
+        `  retrying ${browserName}/${framework} on a fresh browser after: ${String(error).slice(0, 140)}`,
+      );
     }
   }
 }
 
 await withPreviews(async (urls) => {
   for (const [browserName, browserType] of engines) {
-    for (const framework of ["svelte", "react"] as Framework[]) {
+    for (const framework of ["svelte", "react"] as Array<Framework>) {
       await runSection(browserType, browserName, framework, urls[framework]);
     }
   }

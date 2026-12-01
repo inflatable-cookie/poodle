@@ -8,7 +8,13 @@ import { RelationPicker, MediaPreview } from "../../packages/react/components/sr
 
 const cls = (r: ParentNode) => {
   const s = new Set<string>();
-  for (const el of r.querySelectorAll("*")) for (const c of el.classList) if (c.startsWith("poodle-")) s.add(c);
+  for (const el of r.querySelectorAll("*")) {
+    for (const c of el.classList) {
+      if (c.startsWith("poodle-")) {
+        s.add(c);
+      }
+    }
+  }
   return s;
 };
 
@@ -23,9 +29,9 @@ describe("populated-state parity", () => {
       selectedIds: ["a"],
       selectedItems: [{ id: "a", label: "Alpha" }],
     };
-    const sv = cls(renderSvelte(SvRelationPicker as never, { props }).container);
+    const sv = cls(renderSvelte(SvRelationPicker, { props }).container);
     cleanupSvelte();
-    const re = cls(renderReact(createElement(RelationPicker as never, props)).container);
+    const re = cls(renderReact(createElement(RelationPicker, props)).container);
     cleanupReact();
     expect(sv.has("poodle-picker-shell__selection")).toBe(true);
     expect(re.has("poodle-picker-shell__selection")).toBe(true);
@@ -33,9 +39,9 @@ describe("populated-state parity", () => {
 
   it("MediaPreview WITHOUT media shows the placeholder in both", () => {
     const props = { title: "T" };
-    const sv = cls(renderSvelte(SvMediaPreview as never, { props }).container);
+    const sv = cls(renderSvelte(SvMediaPreview, { props }).container);
     cleanupSvelte();
-    const re = cls(renderReact(createElement(MediaPreview as never, props)).container);
+    const re = cls(renderReact(createElement(MediaPreview, props)).container);
     cleanupReact();
     expect(sv.has("poodle-media-thumbnail__placeholder")).toBe(true);
     expect(re.has("poodle-media-thumbnail__placeholder")).toBe(true);

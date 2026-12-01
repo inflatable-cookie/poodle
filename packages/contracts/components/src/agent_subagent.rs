@@ -10,9 +10,7 @@
 //! control. There is no stop, cancel or steer affordance.
 
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
-use poodle_headless::agent_subagent::{
-    is_terminal_subagent_status, subagent_status_label, subagent_status_spins, AgentSubagentItem,
-};
+use poodle_headless::agent_subagent::{subagent_status_label, AgentSubagentItem};
 use poodle_tokens::semantic;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -59,10 +57,6 @@ impl AgentSubagentSpec {
         self.detail_lines = lines;
         self
     }
-    pub fn with_open_child_label(mut self, label: impl Into<String>) -> Self {
-        self.open_child_label = label.into();
-        self
-    }
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
         self
@@ -70,16 +64,6 @@ impl AgentSubagentSpec {
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
-    }
-
-    /// Whether the child's work has ended; `summary` renders only then.
-    pub fn is_terminal(&self) -> bool {
-        is_terminal_subagent_status(self.item.status)
-    }
-
-    /// Whether the running indicator (spinner) is shown.
-    pub fn spins(&self) -> bool {
-        subagent_status_spins(self.item.status)
     }
 
     /// The badge wording, pinned by the shared headless core.
@@ -90,15 +74,6 @@ impl AgentSubagentSpec {
     /// The disclosure is pointless without anything to reveal.
     pub fn shows_toggle(&self) -> bool {
         !self.detail_lines.is_empty()
-    }
-
-    /// The disclosure label reflects the next state, like the record's.
-    pub fn toggle_label(&self) -> &str {
-        if self.is_expanded {
-            &self.collapse_label
-        } else {
-            &self.expand_label
-        }
     }
 
     // ── Tokens ────────────────────────────────────────────────
@@ -184,10 +159,5 @@ mod tests {
 
         let with_detail = bare.clone().with_detail_lines(vec!["line one".to_string()]);
         assert!(with_detail.shows_toggle());
-        assert_eq!(with_detail.toggle_label(), "Show activity");
-        assert_eq!(
-            with_detail.with_expanded(true).toggle_label(),
-            "Hide activity"
-        );
     }
 }

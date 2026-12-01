@@ -32,7 +32,6 @@ export function readNativeSpecimenSource({
   /** File stem for a GPUI-local specimen with a nonstandard filename. */
   gpui?: string;
 }): string {
-  const path =
-    SHARED_SPECIMEN_SOURCES.get(slug) ?? `gpui/preview/src/specimens/${gpui}.rs`;
+  const path = SHARED_SPECIMEN_SOURCES.get(slug) ?? `gpui/preview/src/specimens/${gpui}.rs`;
   return readFileSync(join(PACKAGES, path), "utf8");
 }

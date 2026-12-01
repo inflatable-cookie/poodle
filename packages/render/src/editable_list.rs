@@ -555,11 +555,13 @@ mod tests {
         let render = |spec: &EditableListSpec| {
             editable_list(spec, &ctx, EditableListHandlers::new("settings"))
         };
-        let mut spec = EditableListSpec::new()
-            .with_editable(true)
-            .with_max_items(2)
-            .with_long_list_threshold(1)
-            .with_long_list_warning_text("Review the order before saving");
+        let mut spec = EditableListSpec {
+            is_editable: true,
+            max_items: Some(2),
+            long_list_threshold: Some(1),
+            long_list_warning_text: Some("Review the order before saving".into()),
+            ..EditableListSpec::new()
+        };
         spec.items = vec![
             EditableListItem::new("first"),
             EditableListItem::new("second"),
@@ -591,12 +593,18 @@ mod tests {
         let spec = EditableListSpec::new();
         assert!(editable_list(&spec, &ctx, handlers()).has_text("Save Order"));
 
-        let dirty = spec.with_dirty(true);
+        let dirty = EditableListSpec {
+            is_dirty: true,
+            ..spec
+        };
         assert!(
             !editable_list(&dirty, &ctx, EditableListHandlers::new("settings"))
                 .has_text("Save Order")
         );
-        let hidden = dirty.with_workflow_chrome(false);
+        let hidden = EditableListSpec {
+            shows_workflow_chrome: false,
+            ..dirty
+        };
         assert!(!editable_list(&hidden, &ctx, handlers()).has_text("Save Order"));
     }
 }

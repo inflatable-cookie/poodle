@@ -502,27 +502,31 @@ mod tests {
         let danger = theme.resolve_color("color.status.danger");
         let default_border = theme.resolve_color("color.border.default");
 
-        let under = DurationInputSpec::new()
-            .with_segments(0, 0, 59)
-            .with_min_total_seconds(60);
+        let under = DurationInputSpec {
+            min_total_seconds: 60,
+            ..DurationInputSpec::new().with_segments(0, 0, 59)
+        };
         let (node, _) = armed(&under);
         assert_eq!(node.style.descriptor.border.color, danger);
 
-        let at_min = DurationInputSpec::new()
-            .with_segments(0, 1, 0)
-            .with_min_total_seconds(60);
+        let at_min = DurationInputSpec {
+            min_total_seconds: 60,
+            ..DurationInputSpec::new().with_segments(0, 1, 0)
+        };
         let (node, _) = armed(&at_min);
         assert_eq!(node.style.descriptor.border.color, default_border);
 
-        let over = DurationInputSpec::new()
-            .with_segments(1, 0, 1)
-            .with_max_total_seconds(3600);
+        let over = DurationInputSpec {
+            max_total_seconds: Some(3600),
+            ..DurationInputSpec::new().with_segments(1, 0, 1)
+        };
         let (node, _) = armed(&over);
         assert_eq!(node.style.descriptor.border.color, danger);
 
-        let at_max = DurationInputSpec::new()
-            .with_segments(1, 0, 0)
-            .with_max_total_seconds(3600);
+        let at_max = DurationInputSpec {
+            max_total_seconds: Some(3600),
+            ..DurationInputSpec::new().with_segments(1, 0, 0)
+        };
         let (node, _) = armed(&at_max);
         assert_eq!(node.style.descriptor.border.color, default_border);
     }
@@ -530,11 +534,10 @@ mod tests {
     #[test]
     fn a_large_hours_total_is_reported_as_u64() {
         // 1_200_000h * 3600 overflows u32. The callback has to carry u64.
-        let (node, seen) = armed(
-            &DurationInputSpec::new()
-                .with_segments(1_200_000, 0, 0)
-                .with_max_hours(2_000_000),
-        );
+        let (node, seen) = armed(&DurationInputSpec {
+            max_hours: 2_000_000,
+            ..DurationInputSpec::new().with_segments(1_200_000, 0, 0)
+        });
         let hours = segments(&node)[0];
         (hours.interaction.on_edit_key.as_ref().unwrap())(
             "up",

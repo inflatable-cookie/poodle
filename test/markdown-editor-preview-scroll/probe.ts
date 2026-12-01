@@ -10,14 +10,7 @@
 
 import type { Page } from "playwright";
 
-import {
-  check,
-  finish,
-  frames,
-  selectedEngines,
-  withBrowser,
-  withFixture,
-} from "../browser-probe";
+import { check, finish, frames, selectedEngines, withBrowser, withFixture } from "../browser-probe";
 
 const engines = selectedEngines();
 
@@ -36,13 +29,30 @@ type CaseSnapshot = {
 async function snapshot(page: Page, framework: string, caseName: string): Promise<CaseSnapshot> {
   return page.evaluate(
     ({ framework, caseName }) => {
-      const section = document.querySelector(`[data-framework="${framework}"]`) as HTMLElement;
-      const host = section.querySelector(`[data-case="${caseName}"]`) as HTMLElement;
-      const editor = host.querySelector(".poodle-md-editor") as HTMLElement;
-      const preview = editor.querySelector(".poodle-md-editor__preview") as HTMLElement;
-      const body = editor.querySelector(".poodle-md-editor__body") as HTMLElement;
-      const textarea = editor.querySelector("textarea.poodle-md-editor__textarea") as HTMLTextAreaElement | null;
-      const sibling = section.querySelector(`[data-sibling="${caseName}"]`) as HTMLElement | null;
+      const section = document.querySelector<HTMLElement>(`[data-framework="${framework}"]`);
+      if (!section) {
+        throw new Error("Missing fixture element: section");
+      }
+      const host = section.querySelector<HTMLElement>(`[data-case="${caseName}"]`);
+      if (!host) {
+        throw new Error("Missing fixture element: host");
+      }
+      const editor = host.querySelector<HTMLElement>(".poodle-md-editor");
+      if (!editor) {
+        throw new Error("Missing fixture element: editor");
+      }
+      const preview = editor.querySelector<HTMLElement>(".poodle-md-editor__preview");
+      if (!preview) {
+        throw new Error("Missing fixture element: preview");
+      }
+      const body = editor.querySelector<HTMLElement>(".poodle-md-editor__body");
+      if (!body) {
+        throw new Error("Missing fixture element: body");
+      }
+      const textarea = editor.querySelector<HTMLTextAreaElement>(
+        "textarea.poodle-md-editor__textarea",
+      );
+      const sibling = section.querySelector<HTMLElement>(`[data-sibling="${caseName}"]`);
       return {
         hostHeight: host.getBoundingClientRect().height,
         editorHeight: editor.getBoundingClientRect().height,
@@ -59,11 +69,20 @@ async function snapshot(page: Page, framework: string, caseName: string): Promis
   );
 }
 
-async function scrollPreview(page: Page, framework: string, caseName: string, top: number): Promise<number> {
+async function scrollPreview(
+  page: Page,
+  framework: string,
+  caseName: string,
+  top: number,
+): Promise<number> {
   return page.evaluate(
     ({ framework, caseName, top }) => {
-      const preview = document
-        .querySelector(`[data-framework="${framework}"] [data-case="${caseName}"] .poodle-md-editor__preview`) as HTMLElement;
+      const preview = document.querySelector<HTMLElement>(
+        `[data-framework="${framework}"] [data-case="${caseName}"] .poodle-md-editor__preview`,
+      );
+      if (!preview) {
+        throw new Error("Missing fixture element: preview");
+      }
       preview.scrollTop = top;
       return preview.scrollTop;
     },

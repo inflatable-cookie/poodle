@@ -27,11 +27,6 @@ impl BadgeSpec {
         Self::default()
     }
 
-    pub fn with_variant(mut self, variant: BadgeVariant) -> Self {
-        self.variant = variant;
-        self
-    }
-
     pub fn fill_token(&self) -> &'static str {
         match self.variant {
             BadgeVariant::Accent => semantic::COLOR_ACCENT_BASE,

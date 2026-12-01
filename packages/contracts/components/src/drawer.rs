@@ -53,16 +53,6 @@ impl DrawerSpec {
         Self::default()
     }
 
-    pub fn with_open(mut self, open: bool) -> Self {
-        self.open = Some(open);
-        self
-    }
-
-    pub fn with_default_open(mut self, default_open: bool) -> Self {
-        self.default_open = default_open;
-        self
-    }
-
     pub fn with_title(mut self, title: impl Into<String>) -> Self {
         self.title = Some(title.into());
         self
@@ -78,39 +68,6 @@ impl DrawerSpec {
         self
     }
 
-    pub fn with_modal(mut self, is_modal: bool) -> Self {
-        self.is_modal = is_modal;
-        self
-    }
-
-    pub fn with_dismiss_on_escape(mut self, dismiss_on_escape: bool) -> Self {
-        self.dismiss_on_escape = dismiss_on_escape;
-        self
-    }
-
-    pub fn with_dismiss_on_backdrop(mut self, dismiss_on_backdrop: bool) -> Self {
-        self.dismiss_on_backdrop = dismiss_on_backdrop;
-        self
-    }
-
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
-    pub fn current_open(&self) -> bool {
-        self.open.unwrap_or(self.default_open)
-    }
-
-    pub fn shows_backdrop(&self) -> bool {
-        self.is_modal && self.current_open()
-    }
-
     pub fn surface_fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_ELEVATED
     }
@@ -119,17 +76,8 @@ impl DrawerSpec {
         semantic::COLOR_BACKGROUND_OVERLAY
     }
 
-    pub fn shadow_token(&self) -> &'static str {
-        semantic::ELEVATION_DIALOG
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

@@ -48,57 +48,59 @@ const REACT_NON_COMPONENT_ROOT_EXPORTS = [
 ] as const;
 
 export type FrameworkRoster = {
-  componentNames: string[];
-  rootRuntimeNames: string[];
-  nonComponentRootNames: string[];
-  sourceMissingNames: string[];
-  sourceExtraNames: string[];
+  componentNames: Array<string>;
+  rootRuntimeNames: Array<string>;
+  nonComponentRootNames: Array<string>;
+  sourceMissingNames: Array<string>;
+  sourceExtraNames: Array<string>;
 };
 
 export type WebPackageRoster = {
-  frozenNames: string[];
+  frozenNames: Array<string>;
   svelte: FrameworkRoster;
   react: FrameworkRoster;
 };
 
-function sortedUnique(names: Iterable<string>): string[] {
+function sortedUnique(names: Iterable<string>): Array<string> {
   return [...new Set(names)].sort();
 }
 
-function difference(left: Iterable<string>, right: Iterable<string>): string[] {
+function difference(left: Iterable<string>, right: Iterable<string>): Array<string> {
   const rightSet = new Set(right);
   return sortedUnique([...left].filter((name) => !rightSet.has(name)));
 }
 
-function duplicateNames(names: string[]): string[] {
-  return sortedUnique(
-    names.filter((name, index) => names.indexOf(name) !== index),
-  );
+function duplicateNames(names: Array<string>): Array<string> {
+  return sortedUnique(names.filter((name, index) => names.indexOf(name) !== index));
 }
 
-function parseExplicitRootExports(source: string): string[] {
-  const names: string[] = [];
+function parseExplicitRootExports(source: string): Array<string> {
+  const names: Array<string> = [];
   const exportBlocks = /export\s*\{([\s\S]*?)\}\s*from\s+"[^"]+"/g;
 
   for (const match of source.matchAll(exportBlocks)) {
     const block = match[1];
-    if (block === undefined) continue;
+    if (block === undefined) {
+      continue;
+    }
     for (const rawSpecifier of block.split(",")) {
       const specifier = rawSpecifier.trim();
-      if (!specifier || specifier.startsWith("type ")) continue;
+      if (!specifier || specifier.startsWith("type ")) {
+        continue;
+      }
 
-      const alias = specifier.match(
-        /(?:default|[A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/,
-      );
+      const alias = specifier.match(/(?:default|[A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
       const name = alias?.[1] ?? specifier.split(/\s+/)[0];
-      if (name) names.push(name);
+      if (name) {
+        names.push(name);
+      }
     }
   }
 
   return sortedUnique(names);
 }
 
-function parseFrozenNames(rosterMarkdown: string): string[] {
+function parseFrozenNames(rosterMarkdown: string): Array<string> {
   const start = rosterMarkdown.indexOf("## Svelte Denominator Surfaces");
   const end = rosterMarkdown.indexOf("## Cross-Runtime Surfaces", start);
   if (start < 0 || end < 0) {
@@ -107,32 +109,26 @@ function parseFrozenNames(rosterMarkdown: string): string[] {
     );
   }
 
-  return [
-    ...rosterMarkdown
-      .slice(start, end)
-      .matchAll(/^\| `([^`]+)` \|/gm),
-  ]
+  return [...rosterMarkdown.slice(start, end).matchAll(/^\| `([^`]+)` \|/gm)]
     .flatMap((match) => (match[1] !== undefined ? [match[1]] : []))
     .sort();
 }
 
-function parseSvelteComponentExports(source: string): string[] {
+function parseSvelteComponentExports(source: string): Array<string> {
   return [
-    ...source.matchAll(
-      /export\s*\{\s*default as\s+(\w+)\s*\}\s*from\s+"\.\/[^"\n]+\.svelte"/g,
-    ),
+    ...source.matchAll(/export\s*\{\s*default as\s+(\w+)\s*\}\s*from\s+"\.\/[^"\n]+\.svelte"/g),
   ].flatMap((match) => (match[1] !== undefined ? [match[1]] : []));
 }
 
-function rootComponentNames(frozenNames: string[]): string[] {
+function rootComponentNames(frozenNames: Array<string>): Array<string> {
   const markdown = new Set<string>(MARKDOWN_COMPONENT_NAMES);
   return frozenNames.filter((name) => !markdown.has(name));
 }
 
 function buildFrameworkRoster(
-  frozenNames: string[],
-  sourceComponentNames: string[],
-  rootRuntimeNames: string[],
+  frozenNames: Array<string>,
+  sourceComponentNames: Array<string>,
+  rootRuntimeNames: Array<string>,
   nonComponentRootNames = difference(rootRuntimeNames, frozenNames),
 ): FrameworkRoster {
   const componentNames = rootComponentNames(frozenNames);
@@ -145,15 +141,13 @@ function buildFrameworkRoster(
   };
 }
 
-function validateFrozenNames(frozenNames: string[]): void {
+function validateFrozenNames(frozenNames: Array<string>): void {
   if (frozenNames.length !== FROZEN_ROSTER_COUNT) {
     throw new Error(
       `Frozen roster denominator changed: expected ${FROZEN_ROSTER_COUNT}, found ${frozenNames.length}`,
     );
   }
-  const missingMarkdown = MARKDOWN_COMPONENT_NAMES.filter(
-    (name) => !frozenNames.includes(name),
-  );
+  const missingMarkdown = MARKDOWN_COMPONENT_NAMES.filter((name) => !frozenNames.includes(name));
   if (missingMarkdown.length > 0) {
     throw new Error(
       `Frozen roster is missing markdown component(s): ${missingMarkdown.join(", ")}`,
@@ -166,9 +160,7 @@ function validateFrozenNames(frozenNames: string[]): void {
   }
   const duplicates = duplicateNames(frozenNames);
   if (duplicates.length > 0) {
-    throw new Error(
-      `Frozen roster contains duplicate component name(s): ${duplicates.join(", ")}`,
-    );
+    throw new Error(`Frozen roster contains duplicate component name(s): ${duplicates.join(", ")}`);
   }
 }
 
@@ -186,7 +178,7 @@ function validateMarkdownBarrels(svelteMarkdown: string, reactMarkdown: string):
 }
 
 export function buildWebPackageRoster(
-  frozenNames: string[],
+  frozenNames: Array<string>,
   svelteSource: string,
   reactSource: string,
 ): WebPackageRoster {
@@ -195,30 +187,18 @@ export function buildWebPackageRoster(
   const svelteSourceNames = parseSvelteComponentExports(svelteSource);
   const svelteRootNames = parseExplicitRootExports(svelteSource);
   const reactRootNames = parseExplicitRootExports(reactSource);
-  const reactNonComponentRootNames = [
-    ...REACT_NON_COMPONENT_ROOT_EXPORTS,
-  ];
-  const missingReactNonComponentRootNames = difference(
-    reactNonComponentRootNames,
-    reactRootNames,
-  );
+  const reactNonComponentRootNames = [...REACT_NON_COMPONENT_ROOT_EXPORTS];
+  const missingReactNonComponentRootNames = difference(reactNonComponentRootNames, reactRootNames);
   if (missingReactNonComponentRootNames.length > 0) {
     throw new Error(
       `React non-component root export authority references missing name(s): ${missingReactNonComponentRootNames.join(", ")}`,
     );
   }
-  const reactSourceNames = difference(
-    reactRootNames,
-    reactNonComponentRootNames,
-  );
+  const reactSourceNames = difference(reactRootNames, reactNonComponentRootNames);
 
   const roster = {
     frozenNames,
-    svelte: buildFrameworkRoster(
-      frozenNames,
-      svelteSourceNames,
-      svelteRootNames,
-    ),
+    svelte: buildFrameworkRoster(frozenNames, svelteSourceNames, svelteRootNames),
     react: buildFrameworkRoster(
       frozenNames,
       reactSourceNames,
@@ -249,10 +229,7 @@ export function buildWebPackageRoster(
 
 export function readWebPackageRoster(repoRoot: string): WebPackageRoster {
   const frozenNames = parseFrozenNames(
-    readFileSync(
-      join(repoRoot, "docs/evidence/releases/web-package-roster.md"),
-      "utf8",
-    ),
+    readFileSync(join(repoRoot, "docs/evidence/releases/web-package-roster.md"), "utf8"),
   );
   const svelteSource = readFileSync(
     join(repoRoot, "packages/svelte/components/src/index.ts"),

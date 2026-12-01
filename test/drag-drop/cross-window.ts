@@ -12,28 +12,35 @@
  * projections and commits. Two isolated browser contexts run one of each.
  */
 
+import { requireValue } from "../fixtures/require-value";
+import { requireMountElement } from "../browser-probe/mount-element";
 import {
   createDragDropController,
   CROSS_WINDOW_DRAG_MIME_TYPE,
-  type CrossWindowDragCapabilities,
-  type CrossWindowDragProjection,
-  type CrossWindowDragReceipt,
-  type CrossWindowDragSourceBridge,
-  type CrossWindowDragTargetBridge,
-  type CrossWindowDragTargetEvent,
-  type DragCancelReason,
-  type DragDropCommitResult,
+} from "@inflatable-cookie/poodle-core";
+import type {
+  CrossWindowDragCapabilities,
+  CrossWindowDragProjection,
+  CrossWindowDragReceipt,
+  CrossWindowDragSourceBridge,
+  CrossWindowDragTargetBridge,
+  CrossWindowDragTargetEvent,
+  DragCancelReason,
+  DragDropCommitResult,
 } from "@inflatable-cookie/poodle-core";
 import "@inflatable-cookie/poodle-core/styles/drag-drop.css";
 
 const params = new URLSearchParams(window.location.search);
 const role = params.get("role") === "target" ? "target" : "source";
 
-const root = document.getElementById("root") as HTMLElement;
-const sourceEl = document.getElementById("source") as HTMLButtonElement;
-const targetEl = document.getElementById("target") as HTMLElement;
-const otherEl = document.getElementById("other") as HTMLElement;
-const probe = document.getElementById("probe") as HTMLElement;
+const root = requireMountElement("root");
+const sourceEl = requireValue(
+  document.querySelector<HTMLButtonElement>("#source"),
+  "sourceEl fixture button",
+);
+const targetEl = requireMountElement("target");
+const otherEl = requireMountElement("other");
+const probe = requireMountElement("probe");
 
 const capabilities: CrossWindowDragCapabilities = {
   pointer: true,
@@ -42,13 +49,13 @@ const capabilities: CrossWindowDragCapabilities = {
 };
 
 interface HostLog {
-  prepares: string[];
-  starts: string[];
-  stops: string[];
-  cancels: string[];
-  outcomes: string[];
-  commits: string[];
-  written: string[];
+  prepares: Array<string>;
+  starts: Array<string>;
+  stops: Array<string>;
+  cancels: Array<string>;
+  outcomes: Array<string>;
+  commits: Array<string>;
+  written: Array<string>;
 }
 
 const log: HostLog = {
@@ -123,7 +130,7 @@ if (role === "source") {
       log.outcomes.push(
         outcome.status === "committed"
           ? `committed:${outcome.intent.targetId}`
-          : `${outcome.status}:${"reason" in outcome ? outcome.reason ?? "" : ""}`,
+          : `${outcome.status}:${"reason" in outcome ? (outcome.reason ?? "") : ""}`,
       );
       paint();
     },
@@ -208,7 +215,7 @@ const host = {
    * Start the browser's own drag on the source. Returns the envelope the
    * controller wrote, so the probe can assert the wire carries nothing else.
    */
-  startNativeDrag(): { prevented: boolean; types: string[]; body: string } {
+  startNativeDrag() {
     const dataTransfer = new DataTransfer();
     const proceeded = dispatchDrag(sourceEl, "dragstart", dataTransfer);
     return {
@@ -258,7 +265,9 @@ const host = {
     const rect = element.getBoundingClientRect();
     const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     const dataTransfer = new DataTransfer();
-    if (body !== null) dataTransfer.setData(CROSS_WINDOW_DRAG_MIME_TYPE, body);
+    if (body !== null) {
+      dataTransfer.setData(CROSS_WINDOW_DRAG_MIME_TYPE, body);
+    }
     dispatchDrag(element, "dragover", dataTransfer, point);
     dispatchDrag(element, "drop", dataTransfer, point);
   },
@@ -269,9 +278,11 @@ const host = {
     const rect = element.getBoundingClientRect();
     const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     const dataTransfer = new DataTransfer();
-    if (body !== null) dataTransfer.setData(CROSS_WINDOW_DRAG_MIME_TYPE, body);
+    if (body !== null) {
+      dataTransfer.setData(CROSS_WINDOW_DRAG_MIME_TYPE, body);
+    }
     return !dispatchDrag(element, "dragover", dataTransfer, point);
   },
 };
 
-(window as unknown as { __poodleHost: typeof host }).__poodleHost = host;
+window.__poodleHost = host;

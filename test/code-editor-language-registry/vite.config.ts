@@ -6,7 +6,9 @@ const coreStyles = fileURLToPath(new URL("../../packages/core/src/styles", impor
 // The fixture consumer — like the specimen previews — owns its grammar
 // packages. Poodle itself declares none, so the fixture resolves the two
 // grammars its registry names from the preview app that installs them.
-const previewModules = fileURLToPath(new URL("../../packages/svelte/preview/node_modules", import.meta.url));
+const previewModules = fileURLToPath(
+  new URL("../../packages/svelte/preview/node_modules", import.meta.url),
+);
 
 export default {
   root: fileURLToPath(new URL(".", import.meta.url)),

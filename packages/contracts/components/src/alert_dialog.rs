@@ -91,11 +91,6 @@ impl AlertDialogSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = Some(label.into());
-        self
-    }
-
     /// Highlighted detail-item row (`itemLabel`/`itemValue`) rendered ahead of
     /// the body content (contract §2/§8). Both halves are required to render.
     pub fn with_item_detail(mut self, label: impl Into<String>, value: impl Into<String>) -> Self {
@@ -106,22 +101,6 @@ impl AlertDialogSpec {
 
     // Token methods
 
-    pub fn backdrop_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_OVERLAY
-    }
-
-    pub fn dialog_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_ELEVATED
-    }
-
-    pub fn dialog_radius_token(&self) -> &'static str {
-        semantic::RADIUS_SURFACE
-    }
-
-    pub fn dialog_shadow_token(&self) -> &'static str {
-        semantic::ELEVATION_DIALOG
-    }
-
     pub fn title_color_token(&self) -> &'static str {
         semantic::COLOR_TEXT_PRIMARY
     }
@@ -130,50 +109,8 @@ impl AlertDialogSpec {
         semantic::COLOR_TEXT_SECONDARY
     }
 
-    pub fn confirm_fill_token(&self) -> &'static str {
-        match self.tone {
-            AlertDialogTone::Danger => semantic::COLOR_STATUS_DANGER_SOLID,
-            AlertDialogTone::Warning => semantic::COLOR_ACCENT_BASE,
-        }
-    }
-
-    pub fn confirm_text_color_token(&self) -> &'static str {
-        match self.tone {
-            AlertDialogTone::Danger => semantic::COLOR_STATUS_DANGER_ON,
-            AlertDialogTone::Warning => semantic::COLOR_ACCENT_ON,
-        }
-    }
-
-    pub fn cancel_text_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_PRIMARY
-    }
-
-    pub fn content_gap_token(&self) -> &'static str {
-        semantic::SPACE_STACK_MD
-    }
-
     pub fn actions_gap_token(&self) -> &'static str {
         semantic::SPACE_INLINE_SM
-    }
-
-    pub fn padding_x_token(&self) -> &'static str {
-        semantic::SPACE_PANEL_X
-    }
-
-    pub fn padding_y_token(&self) -> &'static str {
-        semantic::SPACE_PANEL_Y
-    }
-
-    pub fn border_token(&self) -> &'static str {
-        semantic::COLOR_BORDER_SUBTLE
-    }
-
-    pub fn button_radius_token(&self) -> &'static str {
-        semantic::RADIUS_CONTROL
-    }
-
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
     }
 
     pub fn with_size(mut self, size: ControlSize) -> Self {

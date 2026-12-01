@@ -412,7 +412,10 @@ mod tests {
     fn aria_label_names_the_trigger_when_title_is_absent() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec = CollapsibleSpec::new().with_aria_label("Hidden section");
+        let spec = CollapsibleSpec {
+            aria_label: Some("Hidden section".into()),
+            ..CollapsibleSpec::new()
+        };
         let node = collapsible(&spec, &ctx, None, None);
         assert_eq!(trigger(&node).a11y.label.as_deref(), Some("Hidden section"));
     }

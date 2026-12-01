@@ -10,12 +10,11 @@ import "@inflatable-cookie/poodle-core/styles/drag-drop.css";
 
 import { mount } from "svelte";
 import { createRoot } from "react-dom/client";
+import { requireMountElement } from "../browser-probe/mount-element";
 import { createElement } from "react";
 
 import ComponentsHarness from "./ComponentsHarness.svelte";
 import { ComponentsHarness as ReactComponentsHarness } from "./components-react";
 
-mount(ComponentsHarness, { target: document.getElementById("svelte-mount") as HTMLElement });
-createRoot(document.getElementById("react-mount") as HTMLElement).render(
-  createElement(ReactComponentsHarness),
-);
+mount(ComponentsHarness, { target: requireMountElement("svelte-mount") });
+createRoot(requireMountElement("react-mount")).render(createElement(ReactComponentsHarness));

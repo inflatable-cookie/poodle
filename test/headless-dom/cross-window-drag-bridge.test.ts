@@ -22,16 +22,18 @@ import {
   createDragDropController,
   CROSS_WINDOW_DRAG_MIME_TYPE,
   CROSS_WINDOW_DRAG_PROTOCOL_VERSION,
-  type CrossWindowDragCapabilities,
-  type CrossWindowDragProjection,
-  type CrossWindowDragReceipt,
-  type CrossWindowDragSourceBridge,
-  type CrossWindowDragTargetBridge,
-  type CrossWindowDragTargetEvent,
-  type DragDropCommitResult,
-  type DragSourceRegistration,
-  type DragTerminalOutcome,
-  type DropTargetRegistration,
+} from "../../packages/core/src";
+import type {
+  CrossWindowDragCapabilities,
+  CrossWindowDragProjection,
+  CrossWindowDragReceipt,
+  CrossWindowDragSourceBridge,
+  CrossWindowDragTargetBridge,
+  CrossWindowDragTargetEvent,
+  DragDropCommitResult,
+  DragSourceRegistration,
+  DragTerminalOutcome,
+  DropTargetRegistration,
 } from "../../packages/core/src";
 
 const SOURCE_BOX = { x: 10, y: 10, width: 80, height: 20 };
@@ -50,16 +52,16 @@ function asRect(box: { x: number; y: number; width: number; height: number }): D
     toJSON() {
       return this;
     },
-  } as DOMRect;
+  };
 }
 
 function layout<T extends Element>(
   element: T,
   box: { x: number; y: number; width: number; height: number },
 ): T {
-  (element as HTMLElement).getBoundingClientRect = () => asRect(box);
-  (element as HTMLElement).setPointerCapture = vi.fn();
-  (element as HTMLElement).releasePointerCapture = vi.fn();
+  element.getBoundingClientRect = () => asRect(box);
+  element.setPointerCapture = vi.fn();
+  element.releasePointerCapture = vi.fn();
   return element;
 }
 
@@ -113,11 +115,11 @@ function createHost(options: HostOptions = {}) {
   const commits: Array<{ receipt: CrossWindowDragReceipt; intent: unknown }> = [];
   const cancels: Array<{ token: string; reason: string }> = [];
   const starts: Array<{ token: string; transport: string }> = [];
-  const stops: string[] = [];
-  const prepares: string[] = [];
+  const stops: Array<string> = [];
+  const prepares: Array<string> = [];
   const pending: Array<(receipt: CrossWindowDragReceipt | null) => void> = [];
   const declines: Array<() => void> = [];
-  const signals: AbortSignal[] = [];
+  const signals: Array<AbortSignal> = [];
   let listener: ((event: CrossWindowDragTargetEvent) => void) | null = null;
   let terminal: ((outcome: DragTerminalOutcome) => void) | null = null;
   let issued = 0;
@@ -128,14 +130,20 @@ function createHost(options: HostOptions = {}) {
     prepare(request, signal) {
       prepares.push(request.sessionId);
       signals.push(signal);
-      if (options.throwPrepare) throw new Error("host unavailable");
+      if (options.throwPrepare) {
+        throw new Error("host unavailable");
+      }
       issued += 1;
       const receipt: CrossWindowDragReceipt = {
         protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION,
         token: `lease-${issued}`,
       };
-      if (options.decline) return Promise.resolve(null);
-      if (!options.deferPrepare) return Promise.resolve(receipt);
+      if (options.decline) {
+        return Promise.resolve(null);
+      }
+      if (!options.deferPrepare) {
+        return Promise.resolve(receipt);
+      }
       return new Promise((resolve) => {
         pending.push(() => resolve(receipt));
         declines.push(() => resolve(null));
@@ -166,10 +174,10 @@ function createHost(options: HostOptions = {}) {
       commits.push({ receipt: request.receipt, intent: request.intent });
       return Promise.resolve(options.commit ?? { status: "committed" });
     },
-    ...(capabilities.keyboardTargetPicker
-      ? { pickTarget: () => Promise.resolve(pickResult) }
-      : {}),
   };
+  if (capabilities.keyboardTargetPicker) {
+    target.pickTarget = () => Promise.resolve(pickResult);
+  }
 
   return {
     source,
@@ -352,7 +360,7 @@ describe("cross-window drag bridge", () => {
 
   it("ends rejected from the host result when a native end reports a move", async () => {
     const host = createHost();
-    const outcomes: DragTerminalOutcome[] = [];
+    const outcomes: Array<DragTerminalOutcome> = [];
     const controller = createDragDropController();
     const disconnect = controller.connect(sendingRoot);
     controller.registerSource(
@@ -384,7 +392,10 @@ describe("cross-window drag bridge", () => {
     expect(host.stops).toEqual(["lease-1"]);
 
     // A repeat is inert.
-    host.reportTerminal({ status: "committed", intent: { targetId: "dst", position: "inside", operation: "move" } });
+    host.reportTerminal({
+      status: "committed",
+      intent: { targetId: "dst", position: "inside", operation: "move" },
+    });
     expect(outcomes).toHaveLength(1);
 
     disconnect();
@@ -393,7 +404,7 @@ describe("cross-window drag bridge", () => {
 
   it("cancels a superseded preparation once and never arms its successor", async () => {
     const host = createHost({ deferPrepare: true });
-    const outcomes: DragTerminalOutcome[] = [];
+    const outcomes: Array<DragTerminalOutcome> = [];
     const controller = createDragDropController();
     const disconnect = controller.connect(sendingRoot);
     controller.registerSource(
@@ -428,10 +439,10 @@ describe("cross-window drag bridge", () => {
 
   it("keeps local reorder working when the host declines the transfer", async () => {
     const host = createHost({ decline: true });
-    const drops: unknown[] = [];
-    const starts: string[] = [];
-    const outcomes: DragTerminalOutcome[] = [];
-    const announcements: string[] = [];
+    const drops: Array<unknown> = [];
+    const starts: Array<string> = [];
+    const outcomes: Array<DragTerminalOutcome> = [];
+    const announcements: Array<string> = [];
     const controller = createDragDropController({
       describeAnnouncement: (event) => (announcements.push(event.kind), event.kind),
     });
@@ -482,13 +493,16 @@ describe("cross-window drag bridge", () => {
 
   it("activates at once when the decline lands after the pointer passed its threshold", async () => {
     const host = createHost({ deferPrepare: true });
-    const outcomes: DragTerminalOutcome[] = [];
+    const outcomes: Array<DragTerminalOutcome> = [];
     const controller = createDragDropController();
     const disconnect = controller.connect(sendingRoot);
     sendingRoot.append(targetEl);
     controller.registerSource(
       sourceEl,
-      sourceReg({ crossWindowSourceBridge: host.source, onDragEnd: (outcome) => outcomes.push(outcome) }),
+      sourceReg({
+        crossWindowSourceBridge: host.source,
+        onDragEnd: (outcome) => outcomes.push(outcome),
+      }),
     );
     controller.registerTarget(targetEl, targetReg());
 
@@ -514,12 +528,15 @@ describe("cross-window drag bridge", () => {
 
   it("cancels once on a release that beats the decline, which then changes nothing", async () => {
     const host = createHost({ deferPrepare: true });
-    const outcomes: DragTerminalOutcome[] = [];
+    const outcomes: Array<DragTerminalOutcome> = [];
     const controller = createDragDropController();
     const disconnect = controller.connect(sendingRoot);
     controller.registerSource(
       sourceEl,
-      sourceReg({ crossWindowSourceBridge: host.source, onDragEnd: (outcome) => outcomes.push(outcome) }),
+      sourceReg({
+        crossWindowSourceBridge: host.source,
+        onDragEnd: (outcome) => outcomes.push(outcome),
+      }),
     );
 
     sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
@@ -569,12 +586,15 @@ describe("cross-window drag bridge", () => {
         capabilities: { pointer: true, touch: true, keyboardTargetPicker: false },
         throwPrepare: true,
       });
-      const outcomes: DragTerminalOutcome[] = [];
+      const outcomes: Array<DragTerminalOutcome> = [];
       const controller = createDragDropController();
       const disconnect = controller.connect(sendingRoot);
       controller.registerSource(
         sourceEl,
-        sourceReg({ crossWindowSourceBridge: host.source, onDragEnd: (outcome) => outcomes.push(outcome) }),
+        sourceReg({
+          crossWindowSourceBridge: host.source,
+          onDragEnd: (outcome) => outcomes.push(outcome),
+        }),
       );
 
       sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20, pointerType }));
@@ -598,7 +618,7 @@ describe("cross-window drag bridge", () => {
       capabilities: { pointer: true, touch: false, keyboardTargetPicker: true },
       decline: true,
     });
-    const outcomes: DragTerminalOutcome[] = [];
+    const outcomes: Array<DragTerminalOutcome> = [];
     const controller = createDragDropController();
     const disconnect = controller.connect(sendingRoot);
     controller.registerSource(
@@ -624,7 +644,7 @@ describe("cross-window drag bridge", () => {
 
   it("cancels a decline for a source that was disabled while the host was deciding", async () => {
     const host = createHost({ deferPrepare: true });
-    const outcomes: DragTerminalOutcome[] = [];
+    const outcomes: Array<DragTerminalOutcome> = [];
     const controller = createDragDropController();
     const disconnect = controller.connect(sendingRoot);
     const registration = sourceReg({
@@ -688,7 +708,10 @@ describe("cross-window drag bridge", () => {
     expect(controller.getSnapshot().phase).toBe("idle");
 
     // Late host chatter after the terminal changes nothing.
-    host.reportTerminal({ status: "committed", intent: { targetId: "dst", position: "inside", operation: "move" } });
+    host.reportTerminal({
+      status: "committed",
+      intent: { targetId: "dst", position: "inside", operation: "move" },
+    });
     expect(host.cancels).toHaveLength(1);
 
     Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
@@ -761,10 +784,14 @@ describe("cross-window drag bridge", () => {
     const disconnect = controller.connect(receivingRoot);
     controller.registerTarget(targetEl, targetReg());
 
-    host.project({ receipt: { protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION, token: "lease-1" } });
+    host.project({
+      receipt: { protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION, token: "lease-1" },
+    });
     expect(controller.getSnapshot().targetPosture).toBe("accepted");
 
-    targetEl.dispatchEvent(drag("drop", envelope("someone-elses-lease"), { clientX: 40, clientY: 90 }));
+    targetEl.dispatchEvent(
+      drag("drop", envelope("someone-elses-lease"), { clientX: 40, clientY: 90 }),
+    );
     await settle();
 
     expect(host.commits).toEqual([]);
@@ -772,7 +799,9 @@ describe("cross-window drag bridge", () => {
 
     // The valid envelope still works afterwards; the refusal was about the
     // receipt, not about the window.
-    host.project({ receipt: { protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION, token: "lease-1" } });
+    host.project({
+      receipt: { protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION, token: "lease-1" },
+    });
     targetEl.dispatchEvent(drag("drop", envelope("lease-1"), { clientX: 40, clientY: 90 }));
     await settle();
     expect(host.commits).toHaveLength(1);
@@ -783,7 +812,7 @@ describe("cross-window drag bridge", () => {
 
   it("follows host geometry with no local pointer input, and a stale position cannot commit", async () => {
     const host = createHost();
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     const controller = createDragDropController({ crossWindowTargetBridge: host.target });
     const disconnect = controller.connect(receivingRoot);
     controller.registerTarget(
@@ -888,7 +917,11 @@ describe("cross-window drag bridge", () => {
 
     expect(host.commits).toHaveLength(1);
     expect(host.commits[0]?.receipt).toEqual(validReceipt);
-    expect(host.commits[0]?.intent).toMatchObject({ targetId: "dst", position: "inside", operation: "move" });
+    expect(host.commits[0]?.intent).toMatchObject({
+      targetId: "dst",
+      position: "inside",
+      operation: "move",
+    });
     expect(controller.getSnapshot().phase).toBe("idle");
 
     const staleReceipt = { protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION, token: "lease-2" };
@@ -940,7 +973,9 @@ describe("cross-window drag bridge", () => {
     const local = controller.getSnapshot().session?.sessionId;
     expect(controller.getSnapshot().phase).toBe("dragging");
 
-    host.project({ receipt: { protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION, token: "lease-1" } });
+    host.project({
+      receipt: { protocolVersion: CROSS_WINDOW_DRAG_PROTOCOL_VERSION, token: "lease-1" },
+    });
 
     expect(controller.getSnapshot().session?.sessionId).toBe(local);
     expect(controller.getSnapshot().sourceId).toBe("src");

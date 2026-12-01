@@ -27,35 +27,6 @@ impl Default for BannerSpec {
 }
 
 impl BannerSpec {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn with_tone(mut self, tone: StatusTone) -> Self {
-        self.tone = tone;
-        self
-    }
-
-    pub fn with_title(mut self, title: impl Into<String>) -> Self {
-        self.title = Some(title.into());
-        self
-    }
-
-    pub fn with_message(mut self, message: impl Into<String>) -> Self {
-        self.message = Some(message.into());
-        self
-    }
-
-    pub fn with_icon(mut self, has_icon: bool) -> Self {
-        self.has_icon = has_icon;
-        self
-    }
-
-    pub fn with_dismissible(mut self, is_dismissible: bool) -> Self {
-        self.is_dismissible = is_dismissible;
-        self
-    }
-
     /// Token controlling the background tint fill color.
     pub fn fill_token(&self) -> &'static str {
         self.tone.color_token()

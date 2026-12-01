@@ -16,14 +16,7 @@
 
 import type { Browser } from "playwright";
 
-import {
-  check,
-  finish,
-  frames,
-  selectedEngines,
-  withBrowser,
-  withFixture,
-} from "../browser-probe";
+import { check, finish, frames, selectedEngines, withBrowser, withFixture } from "../browser-probe";
 
 const engines = selectedEngines();
 
@@ -35,7 +28,7 @@ async function runFastReleases(name: string, browser: Browser, origin: string): 
   await page.goto(`${origin}/components.html`, { waitUntil: "load" });
   await page.locator("#svelte-probe").waitFor({ state: "attached" });
 
-  const order = async (): Promise<string[]> =>
+  const order = async (): Promise<Array<string>> =>
     page.$$eval("#svelte-mce-a [data-model-catalogue-id]", (nodes) =>
       nodes.map((node) => node.getAttribute("data-model-catalogue-id") ?? ""),
     );
@@ -45,16 +38,25 @@ async function runFastReleases(name: string, browser: Browser, origin: string): 
   const at = async (selector: string, fraction = 0.5): Promise<Box> => {
     const locator = page.locator(selector).first();
     const rect = await locator.boundingBox();
-    if (!rect) throw new Error(`no box for ${selector}`);
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height * fraction, width: rect.width, height: rect.height };
+    if (!rect) {
+      throw new Error(`no box for ${selector}`);
+    }
+    return {
+      x: rect.x + rect.width / 2,
+      y: rect.y + rect.height * fraction,
+      width: rect.width,
+      height: rect.height,
+    };
   };
 
   // ── Twenty real fast releases, each off the handle and onto another row ──
   let committed = 0;
   for (let iteration = 0; iteration < 20; iteration += 1) {
     const before = await order();
-    const handle = await at(`#svelte-mce-a [data-model-catalogue-id="${before[0]}"] [data-reorder-handle]`);
-    const destination = await at(`#svelte-mce-a [data-model-catalogue-id="${before[before.length - 1]}"]`);
+    const handle = await at(
+      `#svelte-mce-a [data-model-catalogue-id="${before[0]}"] [data-reorder-handle]`,
+    );
+    const destination = await at(`#svelte-mce-a [data-model-catalogue-id="${before.at(-1)}"]`);
 
     await page.mouse.move(handle.x, handle.y);
     await page.mouse.down();
@@ -66,9 +68,11 @@ async function runFastReleases(name: string, browser: Browser, origin: string): 
     const after = await order();
     const moved =
       after.length === before.length &&
-      after[after.length - 1] === before[0] &&
+      after.at(-1) === before[0] &&
       [...before].sort().join(",") === [...after].sort().join(",");
-    if (moved) committed += 1;
+    if (moved) {
+      committed += 1;
+    }
   }
   check(
     `${name}: svelte ModelCatalogueEditor reorders on 20 fast off-handle releases`,
@@ -82,11 +86,11 @@ async function runFastReleases(name: string, browser: Browser, origin: string): 
   await page.reload({ waitUntil: "load" });
   await page.locator("#svelte-probe").waitFor({ state: "attached" });
   await page.evaluate(() => {
-    (window as unknown as Record<string, unknown>).__poodlePointerId = null;
+    window.__poodlePointerId = null;
     document.addEventListener(
       "pointerdown",
       (event) => {
-        (window as unknown as Record<string, unknown>).__poodlePointerId = (event as PointerEvent).pointerId;
+        window.__poodlePointerId = event.pointerId;
       },
       true,
     );
@@ -100,13 +104,13 @@ async function runFastReleases(name: string, browser: Browser, origin: string): 
   await page.evaluate(
     ({ x, y }) => {
       const node = document.elementFromPoint(x, y) ?? document.body;
-      const pointerId = (window as unknown as Record<string, unknown>).__poodlePointerId ?? 1;
+      const pointerId = window.__poodlePointerId ?? 1;
       node.dispatchEvent(
         new PointerEvent("lostpointercapture", {
           bubbles: true,
           cancelable: true,
           composed: true,
-          pointerId: pointerId as number,
+          pointerId,
           pointerType: "mouse",
           isPrimary: true,
           button: 0,

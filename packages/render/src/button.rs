@@ -507,11 +507,12 @@ mod tests {
     #[test]
     fn constrained_button_ellipsises_the_label_and_preserves_accessibility() {
         let theme = theme();
-        let spec = ButtonSpec::new()
-            .with_label("Open advanced settings")
-            .with_truncate(true)
-            .with_max_width("40px")
-            .with_described_by("settings-hint");
+        let spec = ButtonSpec {
+            truncate: true,
+            max_width: Some("40px".into()),
+            described_by: Some("settings-hint".into()),
+            ..ButtonSpec::new().with_label("Open advanced settings")
+        };
         let node = button(&spec, &RenderContext::new(&theme), None);
         assert_eq!(node.style.max_width, Some(40.0));
         assert!(node.style.min_width.is_some_and(|width| width <= 40.0));
@@ -1153,9 +1154,10 @@ mod tests {
         assert_eq!(plain.a11y.controls, None);
 
         let node = button(
-            &ButtonSpec::new()
-                .with_label("Details")
-                .with_controls("details"),
+            &ButtonSpec {
+                controls: Some("details".into()),
+                ..ButtonSpec::new().with_label("Details")
+            },
             &ctx,
             None,
         );
