@@ -10,17 +10,15 @@
 //! paths are validated against the actual generated semantic constants, so a
 //! token rename or removal breaks validation, not silently the fixture.
 
+use std::sync::LazyLock;
+
 use serde::{Deserialize, Serialize};
 
-/// A declared semantic token reference (`CROSS-09`). `path` must resolve
-/// against the `poodle-tokens` semantic registry
-/// ([`semantic_token_paths`]) or validation reports an `InvalidToken`
-/// finding with the offending path.
+/// A token reference (`CROSS-09`). Validation resolves `path` within `group`
+/// and reports an `InvalidReference` finding when it is missing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TokenRef {
-    /// Token path as authored in `poodle-tokens`, e.g. `color.accent.base`,
-    /// `radius.control`, `typography.label.size` (`BTN-22`, `RNG-21`,
-    /// `TXT-27`).
+    /// Lookup key for the declared [`TokenGroup`], e.g. `color.accent.base`.
     pub path: String,
     /// Token group the path belongs to.
     pub group: TokenGroup,
@@ -35,7 +33,8 @@ pub enum TokenGroup {
     /// `color.accent.base` (`CROSS-09`).
     #[serde(rename = "semantic")]
     Semantic,
-    /// Typed primitive value (`poodle_tokens::typed::*`).
+    /// Generated typed primitive constant name, e.g. `COLOR_NEUTRAL_0`
+    /// (`poodle_tokens::typed::primitives`).
     #[serde(rename = "primitive")]
     Primitive,
     /// Theme preset (`poodle_tokens::themes::*`), e.g. `clay`, `cobalt`
@@ -46,7 +45,8 @@ pub enum TokenGroup {
     /// e.g. `compact`, `xs` (`CROSS-08`, `SHELL-03`).
     #[serde(rename = "density")]
     Density,
-    /// Token metadata (`poodle_tokens::metadata::*`).
+    /// Generated metadata constant name, e.g. `ALIASES`
+    /// (`poodle_tokens::metadata`).
     #[serde(rename = "metadata")]
     Metadata,
 }
@@ -115,106 +115,41 @@ pub enum MetricValue {
     Text(String),
 }
 
-/// Registry of valid semantic token paths, transcribed from the generated
-/// `poodle-tokens` semantic constants. Used by
-/// [`validate`](crate::validate) to resolve [`TokenRef`] paths (`CROSS-09`
-/// "typed, resolved against `poodle-tokens`"). Compile-checked: a token
-/// constant rename breaks this crate.
+// The generated Rust sources are the registry of record. Semantic constants
+// store paths, while the primitive and metadata modules expose names.
+const SEMANTIC: &str = include_str!("../../tokens/src/generated/semantic.rs");
+const PRIMITIVES: &str = include_str!("../../tokens/src/generated/typed/primitives.rs");
+const METADATA: &str = include_str!("../../tokens/src/generated/metadata.rs");
+
+fn constants(source: &str) -> impl Iterator<Item = (&str, &str)> {
+    source.lines().filter_map(|line| {
+        let (name, declaration) = line.trim().strip_prefix("pub const ")?.split_once(':')?;
+        let (_, value) = declaration.split_once(" = ")?;
+        Some((name, value))
+    })
+}
+
+static SEMANTIC_PATHS: LazyLock<Vec<&str>> = LazyLock::new(|| {
+    constants(SEMANTIC)
+        .filter_map(|(_, value)| value.strip_prefix('"')?.strip_suffix("\";"))
+        .collect()
+});
+
+/// All semantic token paths from the generated `poodle-tokens` registry.
 pub fn semantic_token_paths() -> Vec<&'static str> {
-    vec![
-        poodle_tokens::semantic::BORDER_WIDTH_DEFAULT,
-        poodle_tokens::semantic::BORDER_WIDTH_FOCUS,
-        poodle_tokens::semantic::COLOR_BACKGROUND_CANVAS,
-        poodle_tokens::semantic::COLOR_BACKGROUND_SURFACE,
-        poodle_tokens::semantic::COLOR_BACKGROUND_PANEL,
-        poodle_tokens::semantic::COLOR_BACKGROUND_ELEVATED,
-        poodle_tokens::semantic::COLOR_BACKGROUND_OVERLAY,
-        poodle_tokens::semantic::COLOR_TEXT_PRIMARY,
-        poodle_tokens::semantic::COLOR_TEXT_SECONDARY,
-        poodle_tokens::semantic::COLOR_TEXT_TERTIARY,
-        poodle_tokens::semantic::COLOR_TEXT_INVERSE,
-        poodle_tokens::semantic::COLOR_BORDER_SUBTLE,
-        poodle_tokens::semantic::COLOR_BORDER_DEFAULT,
-        poodle_tokens::semantic::COLOR_BORDER_STRONG,
-        poodle_tokens::semantic::COLOR_ACCENT_BASE,
-        poodle_tokens::semantic::COLOR_ACCENT_HOVER,
-        poodle_tokens::semantic::COLOR_ACCENT_FOCUS_RING,
-        poodle_tokens::semantic::COLOR_STATUS_SUCCESS,
-        poodle_tokens::semantic::COLOR_STATUS_WARNING,
-        poodle_tokens::semantic::COLOR_STATUS_DANGER,
-        poodle_tokens::semantic::COLOR_STATUS_INFO,
-        poodle_tokens::semantic::COLOR_ICON_PRIMARY,
-        poodle_tokens::semantic::COLOR_ICON_MUTED,
-        poodle_tokens::semantic::ELEVATION_SURFACE,
-        poodle_tokens::semantic::ELEVATION_OVERLAY,
-        poodle_tokens::semantic::ELEVATION_DIALOG,
-        poodle_tokens::semantic::ICON_SIZE_DEFAULT,
-        poodle_tokens::semantic::ICON_STROKE_DEFAULT,
-        poodle_tokens::semantic::MOTION_DURATION_INTERACTION,
-        poodle_tokens::semantic::MOTION_DURATION_OVERLAY,
-        poodle_tokens::semantic::MOTION_EASING_STANDARD,
-        poodle_tokens::semantic::MOTION_EASING_EMPHASIZED,
-        poodle_tokens::semantic::OVERLAY_Z_MENU,
-        poodle_tokens::semantic::OVERLAY_Z_DIALOG,
-        poodle_tokens::semantic::OVERLAY_Z_TOAST,
-        poodle_tokens::semantic::OVERLAY_SCRIM_OPACITY,
-        poodle_tokens::semantic::RADIUS_CONTROL,
-        poodle_tokens::semantic::RADIUS_SURFACE,
-        poodle_tokens::semantic::RADIUS_PILL,
-        poodle_tokens::semantic::SIZE_CONTROL_HEIGHT,
-        poodle_tokens::semantic::SIZE_CONTROL_MIN_WIDTH,
-        poodle_tokens::semantic::SIZE_ICON_XS,
-        poodle_tokens::semantic::SIZE_ICON_SM,
-        poodle_tokens::semantic::SIZE_ICON_MD,
-        poodle_tokens::semantic::SIZE_ICON_LG,
-        poodle_tokens::semantic::SIZE_ICON_XL,
-        poodle_tokens::semantic::SIZE_PANEL_HEADER,
-        poodle_tokens::semantic::SIZE_LIST_GRID_MIN_ITEM_WIDTH,
-        poodle_tokens::semantic::SIZE_MENU_MAX_HEIGHT,
-        poodle_tokens::semantic::SIZE_MENU_MIN_WIDTH,
-        poodle_tokens::semantic::SIZE_POPOVER_MAX_WIDTH,
-        poodle_tokens::semantic::SIZE_HOVER_CARD_MAX_WIDTH,
-        poodle_tokens::semantic::SIZE_SELECT_MIN_WIDTH,
-        poodle_tokens::semantic::SIZE_DATE_TIME_RANGE_PICKER_MIN_WIDTH,
-        poodle_tokens::semantic::SIZE_FILE_UPLOAD_DROP_ZONE_MIN_HEIGHT,
-        poodle_tokens::semantic::SPACE_STACK_SM,
-        poodle_tokens::semantic::SPACE_STACK_MD,
-        poodle_tokens::semantic::SPACE_STACK_LG,
-        poodle_tokens::semantic::SPACE_INLINE_XS,
-        poodle_tokens::semantic::SPACE_INLINE_SM,
-        poodle_tokens::semantic::SPACE_INLINE_MD,
-        poodle_tokens::semantic::SPACE_INLINE_LG,
-        poodle_tokens::semantic::SPACE_PANEL_X,
-        poodle_tokens::semantic::SPACE_PANEL_Y,
-        poodle_tokens::semantic::SPACE_CONTROL_X,
-        poodle_tokens::semantic::SPACE_CONTROL_Y,
-        poodle_tokens::semantic::SPACE_BUTTON_GAP,
-        poodle_tokens::semantic::SPACE_BUTTON_ICON_INSET,
-        poodle_tokens::semantic::STATE_OPACITY_DISABLED,
-        poodle_tokens::semantic::STATE_OPACITY_MUTED,
-        poodle_tokens::semantic::TYPOGRAPHY_BODY_FAMILY,
-        poodle_tokens::semantic::TYPOGRAPHY_BODY_SIZE,
-        poodle_tokens::semantic::TYPOGRAPHY_BODY_LINE_HEIGHT,
-        poodle_tokens::semantic::TYPOGRAPHY_BODY_WEIGHT,
-        poodle_tokens::semantic::TYPOGRAPHY_LABEL_FAMILY,
-        poodle_tokens::semantic::TYPOGRAPHY_LABEL_SIZE,
-        poodle_tokens::semantic::TYPOGRAPHY_LABEL_LINE_HEIGHT,
-        poodle_tokens::semantic::TYPOGRAPHY_LABEL_WEIGHT,
-        poodle_tokens::semantic::TYPOGRAPHY_COUNTER_SIZE,
-        poodle_tokens::semantic::TYPOGRAPHY_CAPTION_FAMILY,
-        poodle_tokens::semantic::TYPOGRAPHY_CAPTION_SIZE,
-        poodle_tokens::semantic::TYPOGRAPHY_CAPTION_LINE_HEIGHT,
-        poodle_tokens::semantic::TYPOGRAPHY_CAPTION_WEIGHT,
-        poodle_tokens::semantic::TYPOGRAPHY_HEADING_FAMILY,
-        poodle_tokens::semantic::TYPOGRAPHY_HEADING_SIZE,
-        poodle_tokens::semantic::TYPOGRAPHY_HEADING_LINE_HEIGHT,
-        poodle_tokens::semantic::TYPOGRAPHY_HEADING_WEIGHT,
-        poodle_tokens::semantic::TYPOGRAPHY_CODE_FAMILY,
-        poodle_tokens::semantic::TYPOGRAPHY_CODE_ADJUSTMENT_RATIO,
-        poodle_tokens::semantic::TYPOGRAPHY_CODE_SIZE,
-        poodle_tokens::semantic::TYPOGRAPHY_CODE_LINE_HEIGHT,
-        poodle_tokens::semantic::TYPOGRAPHY_CODE_WEIGHT,
-    ]
+    SEMANTIC_PATHS.clone()
+}
+
+pub(crate) fn resolves_token(group: TokenGroup, path: &str) -> bool {
+    match group {
+        TokenGroup::Semantic => SEMANTIC_PATHS.contains(&path),
+        TokenGroup::Primitive => constants(PRIMITIVES).any(|(name, _)| name == path),
+        TokenGroup::Theme => theme_names().contains(&path),
+        TokenGroup::Density => {
+            density_names().contains(&path) || control_size_names().contains(&path)
+        }
+        TokenGroup::Metadata => constants(METADATA).any(|(name, _)| name == path),
+    }
 }
 
 /// Registry of valid theme preset names, from the generated

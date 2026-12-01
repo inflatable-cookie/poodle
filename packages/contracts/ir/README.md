@@ -13,7 +13,7 @@ and depends on no framework, DOM, GPUI, or `poodle-node` types.
 
 Governing references:
 
-- `docs/knowledge/specs/063-rust-authored-component-and-scene-ir.md` (IR-01–IR-12)
+- [Rust-authored component and scene IR](../../../docs/knowledge/specs/archive/063-rust-authored-component-and-scene-ir.md) (IR-01–IR-12)
 - the g13 `pilot-expressiveness-corpus` record (129 requirements;
   `CROSS-*`, `BTN-*`, `RNG-*`, `TXT-*`, `SHELL-*`, `NEG-*`; Git history)
 - g13 batch card 011 (Git history)
@@ -21,3 +21,7 @@ Governing references:
 This crate is a pre-1.0 source preview and is not yet published to crates.io.
 Its only in-repo dependency is `poodle-tokens`, used to resolve token
 references; serialization is serde.
+
+Validation reports all findings with scoped identifiers. Shared enum members
+must resolve in defaults and scene bindings, including inside pairs and lists.
+A direct shared prop can narrow its accepted members with a permitted subset.

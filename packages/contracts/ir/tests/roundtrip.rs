@@ -576,9 +576,6 @@ fn json_round_trip_preserves_meaning_and_ordering() {
     assert!(
         first.starts_with(&format!(
             "{{\n  \"schema_version\": {IR_SCHEMA_VERSION},\n  \"shared_types\":"
-        )) || first.starts_with(&format!(
-            "{{\n  \"schema_version\": {},\n  \"shared_types\":",
-            IR_SCHEMA_VERSION
         )),
         "schema_version must be the first serialized key, got: {}",
         first.lines().take(4).collect::<Vec<_>>().join("\n")
@@ -603,6 +600,7 @@ fn rejects_duplicate_ids() {
     let mut duplicate = model.shared_types[0].clone();
     duplicate.id = Identifier::new("control-tone");
     model.shared_types.push(duplicate);
+    model.components.push(model.components[0].clone());
 
     let findings = validate(&model);
     let duplicate_findings: Vec<_> = findings
@@ -613,12 +611,32 @@ fn rejects_duplicate_ids() {
         !duplicate_findings.is_empty(),
         "expected a DuplicateId finding"
     );
-    assert!(
-        duplicate_findings
-            .iter()
-            .any(|f| f.identifier == "control-tone" && f.message.contains("duplicate")),
-        "finding must carry the offending identifier and an actionable message: {duplicate_findings:#?}"
-    );
+    for id in ["control-tone", "sample-button"] {
+        assert!(
+            duplicate_findings
+                .iter()
+                .any(|f| f.identifier == id && f.message.contains("duplicate")),
+            "missing duplicate finding for {id}: {duplicate_findings:#?}"
+        );
+    }
+}
+
+#[test]
+fn invalid_ids_distinguish_component_namespaces() {
+    let mut model = sample_model();
+    let component = &mut model.components[0];
+    component.props[0].id = Identifier::new("../tone");
+    component.events[0].id = Identifier::new("../tone");
+
+    let findings = validate(&model);
+    for id in ["sample-button.prop.../tone", "sample-button.event.../tone"] {
+        assert!(
+            findings
+                .iter()
+                .any(|f| f.kind == FindingKind::InvalidIdentifier && f.identifier == id),
+            "missing finding for {id}: {findings:#?}"
+        );
+    }
 }
 
 #[test]
@@ -773,6 +791,94 @@ fn rejects_unresolvable_token_reference() {
 }
 
 #[test]
+fn resolves_generated_tokens_by_group_and_validates_recipe_links() {
+    let mut model = sample_model();
+    let component = &mut model.components[0];
+    component.tokens[0].path = "color.accent.on".to_owned();
+    for (path, group) in [
+        ("COLOR_NEUTRAL_0", TokenGroup::Primitive),
+        ("clay", TokenGroup::Theme),
+        ("compact", TokenGroup::Density),
+        ("xs", TokenGroup::Density),
+        ("ALIASES", TokenGroup::Metadata),
+    ] {
+        component.tokens.push(TokenRef {
+            path: path.to_owned(),
+            group,
+            description: String::new(),
+        });
+    }
+    component.recipe_hooks[0].chain[1].target = "color.accent.on".to_owned();
+    assert_eq!(validate(&model), []);
+
+    model.components[0].tokens[0].group = TokenGroup::Theme;
+    model.components[0].recipe_hooks[0].chain[1].target = "color.unknown".to_owned();
+    let findings = validate(&model);
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    assert!(findings
+        .iter()
+        .all(|f| f.kind == FindingKind::InvalidReference));
+    assert!(findings
+        .iter()
+        .any(|f| f.message.contains("color.accent.on") && f.message.contains("Theme")));
+    assert!(findings
+        .iter()
+        .any(|f| f.message.contains("color.unknown") && f.identifier.contains(".recipe-hook.")));
+}
+
+#[test]
+fn rejects_event_ordering_cycles_across_declarations() {
+    let mut model = sample_model();
+    model.components[0].events[1]
+        .timing
+        .ordering
+        .push(OrderingConstraint {
+            before: Identifier::new("activation"),
+            after: Identifier::new("pressed-change"),
+            reason: "Opposes the first event's ordering".to_owned(),
+        });
+    let findings = validate(&model);
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.kind == FindingKind::Cycle && f.message.contains("event ordering")),
+        "{findings:#?}"
+    );
+}
+
+#[test]
+fn rejects_wrong_axis_value_kinds_and_invalid_parity_defaults() {
+    let mut model = sample_model();
+    let scene = &mut model.scenes[0];
+    scene.axes[0].values = AxisValues::Continuous {
+        min: 0.0,
+        max: 1.0,
+        default: 0.5,
+    };
+    scene.axes.push(SceneAxis {
+        kind: SceneAxisKind::Orientation,
+        values: AxisValues::Named(vec![Identifier::new("diagonal")]),
+        description: String::new(),
+    });
+    let parity = &mut scene.parity.as_mut().expect("parity harness").defaults;
+    parity.density = Some(Identifier::new("loose"));
+    parity.contrast = Some(4.0);
+    let findings = validate(&model);
+    for location in [
+        "axis.Theme",
+        "axis.orientation.diagonal",
+        "parity.defaults.density",
+        "parity.defaults.contrast",
+    ] {
+        let identifier = format!("sample-scene.{location}");
+        assert!(
+            findings.iter().any(|f| f.identifier == identifier),
+            "missing {identifier}: {findings:#?}"
+        );
+    }
+}
+
+#[test]
 fn rejects_do_not_mix_controlled_pair() {
     let mut model = sample_model();
     model.scenes[0].instances[0].bindings.push(PropBinding {
@@ -785,18 +891,19 @@ fn rejects_do_not_mix_controlled_pair() {
         value: Value::Bool(true),
         description: None,
     });
+    model.scenes[0].instances[0].bindings.push(PropBinding {
+        prop: Identifier::new("formaction"),
+        value: Value::string("/submit"),
+        description: None,
+    });
 
     let findings = validate(&model);
     let impossible: Vec<_> = findings
         .iter()
         .filter(|f| f.kind == FindingKind::ImpossibleBinding)
         .collect();
-    assert!(
-        impossible
-            .iter()
-            .any(|f| f.message.contains("mutually exclusive")),
-        "expected a do-not-mix finding: {impossible:#?}"
-    );
+    assert_eq!(impossible.len(), 1, "{impossible:#?}");
+    assert!(impossible[0].message.contains("mutually exclusive"));
 }
 
 // ---------------------------------------------------------------------------
@@ -845,6 +952,65 @@ fn rejects_default_outside_permitted_subset() {
             .any(|f| f.kind == FindingKind::PermittedSubsetViolation),
         "a default outside the permitted subset must be rejected: {findings:#?}"
     );
+}
+
+#[test]
+fn rejects_subset_from_a_different_shared_type() {
+    let mut model = sample_model();
+    model.components[0].props[0].permitted_subset =
+        Some(PermittedSubset::new("polarity", ["bipolar"]));
+    let findings = validate(&model);
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.kind == FindingKind::InvalidReference
+                && f.message.contains("polarity")
+                && f.message.contains("control-tone")),
+        "{findings:#?}"
+    );
+}
+
+#[test]
+fn validates_shared_members_without_a_subset_even_inside_pairs_and_lists() {
+    let mut model = sample_model();
+    let prop = &mut model.components[0].props[0];
+    prop.permitted_subset = None;
+    model.scenes[0].instances[0].bindings[0].value = Value::member("missing");
+    let findings = validate(&model);
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.kind == FindingKind::InvalidReference
+                && f.identifier.ends_with(".binding.tone")),
+        "{findings:#?}"
+    );
+
+    let prop = &mut model.components[0].props[0];
+    prop.prop_type = PropType::List(Box::new(PropType::Pair(Box::new(prop.prop_type.clone()))));
+    let nested = |member| {
+        Value::List(vec![Value::Pair(
+            Box::new(Value::member("success")),
+            Box::new(Value::member(member)),
+        )])
+    };
+    prop.default = Some(nested("missing"));
+    model.scenes[0].instances[0].bindings[0].value = nested("missing");
+
+    let findings = validate(&model);
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    for location in ["prop.tone.default", "binding.tone"] {
+        assert!(
+            findings
+                .iter()
+                .any(|f| f.kind == FindingKind::InvalidReference
+                    && f.identifier.ends_with(&format!(".{location}[0][1]"))
+                    && f.message.contains("missing")),
+            "{findings:#?}"
+        );
+    }
+    model.components[0].props[0].default = Some(nested("default"));
+    model.scenes[0].instances[0].bindings[0].value = nested("warning");
+    assert_eq!(validate(&model), []);
 }
 
 #[test]

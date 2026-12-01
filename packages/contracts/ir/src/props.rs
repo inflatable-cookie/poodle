@@ -40,9 +40,8 @@ pub struct Prop {
     /// What the prop means, citing the contract section it transcribes.
     pub description: String,
     /// Permitted subset of a shared enumerated type for this prop's values
-    /// (g13-b003 R6.2). Must be present iff `prop_type` is a `Shared`
-    /// reference; every member value (default or binding) is subset-checked
-    /// by [`validate`](crate::validate).
+    /// (g13-b003 R6.2). Only a direct `Shared` prop can declare a subset.
+    /// Without one, every member of the referenced shared type is allowed.
     pub permitted_subset: Option<PermittedSubset>,
 }
 
@@ -78,6 +77,15 @@ pub enum PropType {
 }
 
 impl PropType {
+    /// Returns the referenced shared type, including through lists and pairs.
+    pub fn shared_type_id(&self) -> Option<&Identifier> {
+        match self {
+            Self::Shared(id) => Some(id),
+            Self::Pair(inner) | Self::List(inner) => inner.shared_type_id(),
+            Self::String | Self::Number | Self::Bool | Self::Opaque => None,
+        }
+    }
+
     /// Whether this type references a first-class shared enumerated type
     /// (g13-b003 R6.1). Permitted subsets are only meaningful on shared-typed
     /// props.
@@ -130,11 +138,6 @@ impl Value {
     /// Builds a shared-member literal.
     pub fn member(value: impl Into<Identifier>) -> Self {
         Self::Member(value.into())
-    }
-
-    /// Whether this value is a shared enumerated member.
-    pub fn is_member(&self) -> bool {
-        matches!(self, Self::Member(_))
     }
 
     /// The shared member id, if this is a member literal.

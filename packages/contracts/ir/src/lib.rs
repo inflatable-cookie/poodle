@@ -1,6 +1,6 @@
 //! Versioned Rust-authored component and scene IR — data and validation only.
 //!
-//! Serves [`docs/knowledge/specs/063-rust-authored-component-and-scene-ir.md`] (`IR-01`
+//! Serves archived spec 063, "Rust-authored component and scene IR" (`IR-01`
 //! Rust authority, `IR-02` serializable boundary, `IR-04` semantic authoring
 //! layer above `poodle-node`, `IR-06` VisualState purity, `IR-07` deterministic
 //! and versioned artifacts). Public types and fields doc-comment the

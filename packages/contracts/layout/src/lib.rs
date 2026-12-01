@@ -7,25 +7,21 @@
 ///
 /// Maps to:
 /// - GPUI: `FlexDirection::Row` / `FlexDirection::Column`
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LayoutDirection {
     Row,
+    #[default]
     Column,
-}
-
-impl Default for LayoutDirection {
-    fn default() -> Self {
-        Self::Column
-    }
 }
 
 /// How a child element sizes along a given axis.
 ///
 /// Maps to:
 /// - GPUI: `Length::Auto`, `Length::Definite`, `flex_grow`/`flex_shrink`
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Default, Debug, Clone, Copy, PartialEq)]
 pub enum LayoutSizing {
     /// Size to fit content (intrinsic size).
+    #[default]
     Fit,
     /// Fill available space (flex-grow equivalent).
     Grow,
@@ -33,12 +29,6 @@ pub enum LayoutSizing {
     Fixed(f32),
     /// Fill available space with min/max constraints.
     Constrained { min: Option<f32>, max: Option<f32> },
-}
-
-impl Default for LayoutSizing {
-    fn default() -> Self {
-        Self::Fit
-    }
 }
 
 /// Edge insets (padding, margin) in pixels.
@@ -97,37 +87,27 @@ pub struct LayoutSpacing {
 ///
 /// Maps to:
 /// - GPUI: `JustifyContent::*`
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MainAxisAlignment {
+    #[default]
     Start,
     Center,
     End,
     SpaceBetween,
 }
 
-impl Default for MainAxisAlignment {
-    fn default() -> Self {
-        Self::Start
-    }
-}
-
 /// Alignment along the cross axis (align-items equivalent).
 ///
 /// Maps to:
 /// - GPUI: `AlignItems::*`
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CrossAxisAlignment {
     Start,
     Center,
     End,
     Baseline,
+    #[default]
     Stretch,
-}
-
-impl Default for CrossAxisAlignment {
-    fn default() -> Self {
-        Self::Stretch
-    }
 }
 
 /// Combined alignment for both axes.
@@ -141,17 +121,12 @@ pub struct LayoutAlignment {
 ///
 /// Maps to:
 /// - GPUI: `Overflow::Visible` / `Overflow::Hidden` / `Overflow::Scroll`
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LayoutOverflow {
+    #[default]
     Visible,
     Hidden,
     Scroll,
-}
-
-impl Default for LayoutOverflow {
-    fn default() -> Self {
-        Self::Visible
-    }
 }
 
 /// Complete layout intent for a single element.
@@ -198,11 +173,6 @@ impl LayoutIntent {
 
     pub fn with_padding(mut self, padding: LayoutEdges) -> Self {
         self.spacing.padding = padding;
-        self
-    }
-
-    pub fn with_margin(mut self, margin: LayoutEdges) -> Self {
-        self.spacing.margin = margin;
         self
     }
 

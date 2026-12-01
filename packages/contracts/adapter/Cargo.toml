@@ -16,7 +16,6 @@ path = "src/lib.rs"
 
 [dependencies]
 poodle-events = { version = "0.5.3", path = "../events" }
-poodle-layout = { version = "0.5.3", path = "../layout" }
 poodle-style = { version = "0.5.3", path = "../style" }
 poodle-tokens = { version = "0.5.3", path = "../tokens" }
 
@@ -24,3 +23,11 @@ poodle-tokens = { version = "0.5.3", path = "../tokens" }
 public-intent = true
 channel = "preview"
 stability = "pre-release"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"

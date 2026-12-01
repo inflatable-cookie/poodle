@@ -14,12 +14,13 @@
 //! Validation is pure data inspection — no code generation, no emission,
 //! no framework involvement (`NEG-01`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Axes, Identifier, IrModel, PartKind, PermittedSubset, Prop, PropType, SceneAxisKind, Value,
+    Axes, AxisValues, Identifier, IrModel, PartKind, PermittedSubset, Prop, PropType,
+    RecipeLinkKind, SceneAxisKind, SharedType, TokenGroup, Value,
 };
 
 /// A validation finding — one violation, with the offending identifier and
@@ -41,6 +42,9 @@ pub enum FindingKind {
     /// Serialization schema version mismatch (IR-07).
     #[serde(rename = "schema-version")]
     SchemaVersion,
+    /// A declaration identifier has an invalid format.
+    #[serde(rename = "invalid-identifier")]
+    InvalidIdentifier,
     /// A duplicate identifier in a scope that requires uniqueness.
     #[serde(rename = "duplicate-id")]
     DuplicateId,
@@ -52,7 +56,7 @@ pub enum FindingKind {
     /// do-not-mix controlled pair (`CROSS-04`).
     #[serde(rename = "impossible-binding")]
     ImpossibleBinding,
-    /// A parent/child cycle among anatomy parts (`CROSS-12`).
+    /// A cycle among anatomy parents or declared event ordering constraints.
     #[serde(rename = "cycle")]
     Cycle,
     /// Required accessibility data missing (`CROSS-15`; `BTN-21`).
@@ -103,13 +107,32 @@ pub fn validate(model: &IrModel) -> Vec<Finding> {
     validate_schema_version(model, &mut findings);
     validate_shared_types(model, &mut findings);
     validate_conformance_vectors(model, &mut findings);
+    let mut components = BTreeSet::new();
     for component in &model.components {
+        validate_identifier(&component.id, component.id.as_str(), &mut findings);
+        if !components.insert(&component.id) {
+            findings.push(Finding::new(
+                FindingKind::DuplicateId,
+                component.id.as_str(),
+                "duplicate component id; component references must resolve unambiguously (CROSS-01)",
+            ));
+        }
         validate_component(model, component, &mut findings);
     }
     validate_scenes(model, &mut findings);
     validate_registry(model, &mut findings);
 
     findings
+}
+
+fn validate_identifier(id: &Identifier, location: &str, findings: &mut Vec<Finding>) {
+    if !Identifier::has_valid_format(id.as_str()) {
+        findings.push(Finding::new(
+            FindingKind::InvalidIdentifier,
+            location,
+            format!("invalid id '{id}'; start with an ASCII letter and use alphanumeric segments separated by hyphens"),
+        ));
+    }
 }
 
 fn validate_schema_version(model: &IrModel, findings: &mut Vec<Finding>) {
@@ -131,7 +154,8 @@ fn validate_schema_version(model: &IrModel, findings: &mut Vec<Finding>) {
 fn validate_shared_types(model: &IrModel, findings: &mut Vec<Finding>) {
     let mut seen = BTreeSet::new();
     for shared in &model.shared_types {
-        if !seen.insert(shared.id.clone()) {
+        validate_identifier(&shared.id, shared.id.as_str(), findings);
+        if !seen.insert(&shared.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
                 shared.id.as_str(),
@@ -141,7 +165,12 @@ fn validate_shared_types(model: &IrModel, findings: &mut Vec<Finding>) {
         }
         let mut members = BTreeSet::new();
         for member in &shared.members {
-            if !members.insert(member.id.clone()) {
+            validate_identifier(
+                &member.id,
+                &format!("{}.member.{}", shared.id, member.id),
+                findings,
+            );
+            if !members.insert(&member.id) {
                 findings.push(Finding::new(
                     FindingKind::DuplicateId,
                     member.id.as_str(),
@@ -167,7 +196,8 @@ fn validate_shared_types(model: &IrModel, findings: &mut Vec<Finding>) {
 fn validate_conformance_vectors(model: &IrModel, findings: &mut Vec<Finding>) {
     let mut seen = BTreeSet::new();
     for vector in &model.conformance_vectors {
-        if !seen.insert(vector.id.clone()) {
+        validate_identifier(&vector.id, vector.id.as_str(), findings);
+        if !seen.insert(&vector.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
                 vector.id.as_str(),
@@ -176,7 +206,12 @@ fn validate_conformance_vectors(model: &IrModel, findings: &mut Vec<Finding>) {
         }
         let mut steps = BTreeSet::new();
         for step in &vector.steps {
-            if !steps.insert(step.id.clone()) {
+            validate_identifier(
+                &step.id,
+                &format!("{}.step.{}", vector.id, step.id),
+                findings,
+            );
+            if !steps.insert(&step.id) {
                 findings.push(Finding::new(
                     FindingKind::DuplicateId,
                     step.id.as_str(),
@@ -203,7 +238,7 @@ fn validate_component(
     component: &crate::ComponentDefinition,
     findings: &mut Vec<Finding>,
 ) {
-    let scope = |_what: &str, id: &Identifier| format!("{}.{}", component.id, id);
+    let scope = |kind: &str, id: &Identifier| format!("{}.{kind}.{id}", component.id);
 
     validate_component_props(model, component, findings, &scope);
     validate_component_controlled_state(component, findings, &scope);
@@ -224,27 +259,59 @@ fn prop_by_id<'a>(component: &'a crate::ComponentDefinition, id: &str) -> Option
     component.props.iter().find(|p| p.id.as_str() == id)
 }
 
-fn shared_member_ids(shared: &crate::SharedType) -> BTreeSet<String> {
-    shared.members.iter().map(|m| m.id.to_string()).collect()
-}
-
-fn value_matches_type(value: &Value, prop_type: &PropType) -> bool {
+fn validate_prop_value(
+    value: &Value,
+    prop_type: &PropType,
+    shared: Option<&SharedType>,
+    subset: Option<&PermittedSubset>,
+    location: &str,
+    findings: &mut Vec<Finding>,
+) {
     match (value, prop_type) {
-        (Value::String(_), PropType::String | PropType::Opaque) => true,
-        (Value::Number(_), PropType::Number) => true,
-        (Value::Bool(_), PropType::Bool) => true,
-        (Value::Member(_), PropType::Shared(_)) => true,
-        (Value::Pair(a, b), PropType::Pair(inner)) => {
-            value_matches_type(a, inner) && value_matches_type(b, inner)
+        (Value::String(_), PropType::String | PropType::Opaque)
+        | (Value::Number(_), PropType::Number)
+        | (Value::Bool(_), PropType::Bool)
+        // Null also represents a controlled empty state (TXT-02).
+        | (Value::Null, PropType::String | PropType::Number | PropType::Bool | PropType::Opaque) => {}
+        (Value::Member(member), PropType::Shared(_)) => {
+            let Some(shared) = shared else {
+                // The prop declaration reports the missing shared type.
+                return;
+            };
+            if !shared.members.iter().any(|entry| &entry.id == member) {
+                findings.push(Finding::new(
+                    FindingKind::InvalidReference,
+                    location,
+                    format!("'{member}' is not a member of shared type '{}'", shared.id),
+                ));
+            } else if let Some(subset) = subset.filter(|subset| !subset.members.contains(member)) {
+                let allowed: Vec<_> = subset.members.iter().map(Identifier::as_str).collect();
+                findings.push(Finding::new(
+                    FindingKind::PermittedSubsetViolation,
+                    location,
+                    format!(
+                        "member '{member}' is outside the permitted subset of '{}'; permitted members are [{}] (g13-b003 R6.2)",
+                        shared.id,
+                        allowed.join(", ")
+                    ),
+                ));
+            }
+        }
+        (Value::Pair(first, second), PropType::Pair(inner)) => {
+            for (index, value) in [first, second].into_iter().enumerate() {
+                validate_prop_value(value, inner, shared, None, &format!("{location}[{index}]"), findings);
+            }
         }
         (Value::List(items), PropType::List(inner)) => {
-            items.iter().all(|v| value_matches_type(v, inner))
+            for (index, value) in items.iter().enumerate() {
+                validate_prop_value(value, inner, shared, None, &format!("{location}[{index}]"), findings);
+            }
         }
-        (Value::Null, PropType::Opaque) => true,
-        // Null is a valid controlled empty state for any value-carrying prop
-        // (TXT-02 "null is a valid controlled empty state").
-        (Value::Null, PropType::String | PropType::Number | PropType::Bool) => true,
-        _ => false,
+        _ => findings.push(Finding::new(
+            FindingKind::ImpossibleBinding,
+            location,
+            format!("value does not match its declared type '{prop_type:?}' (CROSS-02)"),
+        )),
     }
 }
 
@@ -256,159 +323,88 @@ fn validate_component_props(
 ) {
     let mut seen = BTreeSet::new();
     for prop in &component.props {
-        if !seen.insert(prop.id.clone()) {
+        let prop_id = scope("prop", &prop.id);
+        validate_identifier(&prop.id, &prop_id, findings);
+        if !seen.insert(&prop.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
-                scope("prop", &prop.id),
-                "duplicate prop id; each prop must be uniquely identifiable so bindings and \
-                 defaults resolve (CROSS-02)",
+                &prop_id,
+                "duplicate prop id; each prop must resolve unambiguously (CROSS-02)",
             ));
         }
-        // Shared-type references resolve (g13-b003 R6.1).
-        let shared_id = match &prop.prop_type {
-            PropType::Shared(id) => Some(id.to_string()),
-            _ => None,
-        };
-        if let Some(ref_id) = &shared_id {
-            if model.shared_type(ref_id).is_none() {
+        let shared = prop.prop_type.shared_type_id().and_then(|id| {
+            let shared = model.shared_type(id.as_str());
+            if shared.is_none() {
                 findings.push(Finding::new(
                     FindingKind::InvalidReference,
-                    scope("prop", &prop.id),
-                    format!(
-                        "prop references shared type '{ref_id}' which is not defined; define it \
-                         in the model's shared_types (g13-b003 R6.1)"
-                    ),
+                    &prop_id,
+                    format!("prop references undefined shared type '{id}'; define it in shared_types (g13-b003 R6.1)"),
                 ));
             }
-        }
-        // Permitted subset is only meaningful on shared-typed props and must
-        // resolve (g13-b003 R6.2).
+            shared
+        });
         if let Some(subset) = &prop.permitted_subset {
-            if !prop.prop_type.is_shared() {
-                findings.push(Finding::new(
-                    FindingKind::InvalidReference,
-                    scope("prop", &prop.id),
-                    format!(
-                        "permitted subset on non-shared prop '{}'; a subset constrains a shared \
-                         enumerated type, so the prop type must be Shared (g13-b003 R6.2)",
-                        prop.id
-                    ),
-                ));
-            }
-            validate_subset(model, subset, &scope("prop", &prop.id), findings);
-        }
-        // Default value checks: member defaults resolve against the shared
-        // type and stay inside the permitted subset.
-        if let Some(default) = &prop.default {
-            let member = match default {
-                Value::Member(id) => Some(id.to_string()),
-                _ => None,
-            };
-            if let (Some(shared_id), Some(member_id)) = (&shared_id, &member) {
-                let shared = model.shared_type(shared_id);
-                match shared {
-                    None => {
-                        findings.push(Finding::new(
-                            FindingKind::InvalidReference,
-                            scope("prop", &prop.id),
-                            format!(
-                                "default member '{member_id}' references undefined shared type \
-                                 '{shared_id}' (g13-b003 R6.1)"
-                            ),
-                        ));
-                    }
-                    Some(shared) => {
-                        let ids = shared_member_ids(shared);
-                        if !ids.contains(member_id) {
-                            findings.push(Finding::new(
-                                FindingKind::InvalidReference,
-                                scope("prop", &prop.id),
-                                format!(
-                                    "default member '{member_id}' is not a member of shared type \
-                                     '{shared_id}'; add it to the shared type or fix the default"
-                                ),
-                            ));
-                        }
-                        if let Some(subset) = &prop.permitted_subset {
-                            if !subset.permits(member_id) {
-                                findings.push(Finding::new(
-                                    FindingKind::PermittedSubsetViolation,
-                                    scope("prop", &prop.id),
-                                    format!(
-                                        "default member '{member_id}' is outside the permitted \
-                                         subset of '{shared_id}' for prop '{}'; permitted \
-                                         members are [{}] (g13-b003 R6.2)",
-                                        prop.id,
-                                        subset
-                                            .members
-                                            .iter()
-                                            .map(|m| m.to_string())
-                                            .collect::<Vec<_>>()
-                                            .join(", ")
-                                    ),
-                                ));
-                            }
-                        }
+            match &prop.prop_type {
+                PropType::Shared(id) if id == &subset.shared_type => {
+                    if let Some(shared) = shared {
+                        validate_subset(shared, subset, &prop_id, findings);
                     }
                 }
-            } else if !value_matches_type(default, &prop.prop_type) {
-                findings.push(Finding::new(
-                    FindingKind::ImpossibleBinding,
-                    scope("prop", &prop.id),
-                    format!(
-                        "default value does not match prop type; give '{}' a value of the \
-                         declared type (CROSS-02)",
-                        prop.id
-                    ),
-                ));
+                PropType::Shared(id) => findings.push(Finding::new(
+                    FindingKind::InvalidReference,
+                    &prop_id,
+                    format!("permitted subset names shared type '{}'; this prop references '{id}' (g13-b003 R6.2)", subset.shared_type),
+                )),
+                _ => findings.push(Finding::new(
+                    FindingKind::InvalidReference,
+                    &prop_id,
+                    "a permitted subset requires a direct Shared prop type (g13-b003 R6.2)",
+                )),
             }
         }
-        // Web-only props mark the web surface excluded from the portable spec
-        // (CROSS-03) — no validation rule needed beyond existence.
+        if let Some(default) = &prop.default {
+            validate_prop_value(
+                default,
+                &prop.prop_type,
+                shared,
+                applicable_subset(prop),
+                &format!("{prop_id}.default"),
+                findings,
+            );
+        }
     }
 }
 
+fn applicable_subset(prop: &Prop) -> Option<&PermittedSubset> {
+    prop.permitted_subset.as_ref().filter(
+        |subset| matches!(&prop.prop_type, PropType::Shared(id) if *id == subset.shared_type),
+    )
+}
+
 fn validate_subset(
-    model: &IrModel,
+    shared: &SharedType,
     subset: &PermittedSubset,
     where_id: &str,
     findings: &mut Vec<Finding>,
 ) {
-    let shared = model.shared_type(subset.shared_type.as_str());
-    let Some(shared) = shared else {
-        findings.push(Finding::new(
-            FindingKind::InvalidReference,
-            where_id.to_owned(),
-            format!(
-                "permitted subset references shared type '{}' which is not defined; define it \
-                 first (g13-b003 R6.2)",
-                subset.shared_type
-            ),
-        ));
-        return;
-    };
     if subset.members.is_empty() {
         findings.push(Finding::new(
             FindingKind::InvalidReference,
-            where_id.to_owned(),
+            where_id,
             format!(
-                "permitted subset of '{}' is empty; an empty subset permits nothing — declare \
-                 at least one member (g13-b003 R6.2)",
-                subset.shared_type
+                "permitted subset of '{}' is empty; declare at least one member (g13-b003 R6.2)",
+                shared.id
             ),
         ));
     }
-    let ids = shared_member_ids(shared);
     for member in &subset.members {
-        if !ids.contains(&member.to_string()) {
+        if !shared.members.iter().any(|entry| &entry.id == member) {
             findings.push(Finding::new(
                 FindingKind::InvalidReference,
-                where_id.to_owned(),
+                where_id,
                 format!(
-                    "permitted subset member '{member}' is not a member of shared type '{}'; \
-                     members are [{}]",
-                    subset.shared_type,
-                    ids.iter().cloned().collect::<Vec<_>>().join(", ")
+                    "permitted subset member '{member}' is not a member of shared type '{}'",
+                    shared.id
                 ),
             ));
         }
@@ -422,7 +418,8 @@ fn validate_component_controlled_state(
 ) {
     let mut seen = BTreeSet::new();
     for state in &component.controlled_state {
-        if !seen.insert(state.id.clone()) {
+        validate_identifier(&state.id, &scope("controlled-state", &state.id), findings);
+        if !seen.insert(&state.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
                 scope("controlled-state", &state.id),
@@ -461,34 +458,68 @@ fn validate_component_events(
     findings: &mut Vec<Finding>,
     scope: &dyn Fn(&str, &Identifier) -> String,
 ) {
+    let mut incoming: BTreeMap<_, usize> = component
+        .events
+        .iter()
+        .map(|event| (&event.id, 0))
+        .collect();
+    let mut outgoing: BTreeMap<_, Vec<_>> = BTreeMap::new();
     let mut seen = BTreeSet::new();
     for event in &component.events {
-        if !seen.insert(event.id.clone()) {
+        let event_id = scope("event", &event.id);
+        validate_identifier(&event.id, &event_id, findings);
+        if !seen.insert(&event.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
-                scope("event", &event.id),
+                &event_id,
                 "duplicate event id; each event must be uniquely identifiable (CROSS-05)",
             ));
         }
         for ordering in &event.timing.ordering {
-            let events = component
-                .events
-                .iter()
-                .map(|e| e.id.to_string())
-                .collect::<BTreeSet<_>>();
+            let mut resolves = true;
             for (ref_id, label) in [(&ordering.before, "before"), (&ordering.after, "after")] {
-                if !events.contains(&ref_id.to_string()) {
+                if !incoming.contains_key(ref_id) {
+                    resolves = false;
                     findings.push(Finding::new(
                         FindingKind::InvalidReference,
-                        scope("event", &event.id),
-                        format!(
-                            "ordering constraint names '{ref_id}' as {label}, but no sibling \
-                             event has that id; fix the ordering reference (CROSS-06)"
-                        ),
+                        &event_id,
+                        format!("ordering constraint names '{ref_id}' as {label}, but no sibling event has that id (CROSS-06)"),
                     ));
                 }
             }
+            if resolves {
+                outgoing
+                    .entry(&ordering.before)
+                    .or_default()
+                    .push(&ordering.after);
+                *incoming.entry(&ordering.after).or_default() += 1;
+            }
         }
+    }
+
+    // Consume the constraints in topological order. A cycle leaves at least
+    // one edge outstanding, including when an event orders itself.
+    let mut ready: Vec<_> = incoming
+        .iter()
+        .filter(|(_, count)| **count == 0)
+        .map(|(&id, _)| id)
+        .collect();
+    while let Some(id) = ready.pop() {
+        for after in outgoing.remove(id).into_iter().flatten() {
+            incoming.entry(after).and_modify(|count| {
+                *count -= 1;
+                if *count == 0 {
+                    ready.push(after);
+                }
+            });
+        }
+    }
+    if let Some((id, _)) = incoming.into_iter().find(|(_, count)| *count > 0) {
+        findings.push(Finding::new(
+            FindingKind::Cycle,
+            scope("event", id),
+            format!("an event ordering cycle blocks '{id}'; remove a conflicting ordering constraint (CROSS-06)"),
+        ));
     }
 }
 
@@ -500,7 +531,8 @@ fn validate_component_parts(
     let mut seen = BTreeSet::new();
     let mut part_ids: BTreeSet<String> = BTreeSet::new();
     for part in &component.parts {
-        if !seen.insert(part.id.clone()) {
+        validate_identifier(&part.id, &scope("part", &part.id), findings);
+        if !seen.insert(&part.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
                 scope("part", &part.id),
@@ -664,7 +696,15 @@ fn validate_component_attributes(
             .map(|field| field.id.to_string()),
     );
     for attribute in &component.attributes {
-        if !seen.insert(attribute.id.clone()) {
+        if !attribute
+            .id
+            .as_str()
+            .strip_prefix("--")
+            .is_some_and(Identifier::has_valid_format)
+        {
+            validate_identifier(&attribute.id, &scope("attribute", &attribute.id), findings);
+        }
+        if !seen.insert(&attribute.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
                 scope("attribute", &attribute.id),
@@ -759,16 +799,16 @@ fn validate_component_tokens(
     findings: &mut Vec<Finding>,
     scope: &dyn Fn(&str, &Identifier) -> String,
 ) {
-    let semantic: BTreeSet<&str> = crate::tokens::semantic_token_paths().into_iter().collect();
+    use crate::tokens::resolves_token;
+
     for token in &component.tokens {
-        if !semantic.contains(token.path.as_str()) {
+        if !resolves_token(token.group, &token.path) {
             findings.push(Finding::new(
                 FindingKind::InvalidReference,
                 scope("token", &Identifier::new(token.path.clone())),
                 format!(
-                    "token path '{}' does not resolve against poodle-tokens; use a path from the \
-                     generated semantic registry, e.g. 'color.accent.base' (CROSS-09)",
-                    token.path
+                    "token path '{}' does not resolve in the {:?} group of poodle-tokens (CROSS-09)",
+                    token.path, token.group
                 ),
             ));
         }
@@ -786,6 +826,20 @@ fn validate_component_tokens(
                     hook.hook
                 ),
             ));
+        }
+        for link in &hook.chain {
+            if link.kind == RecipeLinkKind::Token
+                && !resolves_token(TokenGroup::Semantic, &link.target)
+            {
+                findings.push(Finding::new(
+                    FindingKind::InvalidReference,
+                    scope("recipe-hook", &Identifier::new(&hook.hook)),
+                    format!(
+                        "recipe token '{}' does not resolve in the semantic registry (CROSS-09)",
+                        link.target
+                    ),
+                ));
+            }
         }
     }
 }
@@ -963,7 +1017,8 @@ fn validate_component_keyboard(
 ) {
     let mut seen = BTreeSet::new();
     for command in &component.keyboard {
-        if !seen.insert(command.id.clone()) {
+        validate_identifier(&command.id, &scope("keyboard", &command.id), findings);
+        if !seen.insert(&command.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
                 scope("keyboard", &command.id),
@@ -991,7 +1046,8 @@ fn validate_component_visual_state(
 ) {
     let mut seen = BTreeSet::new();
     for state in &component.visual_state {
-        if !seen.insert(state.id.clone()) {
+        validate_identifier(&state.id, &scope("visual-state", &state.id), findings);
+        if !seen.insert(&state.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
                 scope("visual-state", &state.id),
@@ -1000,10 +1056,12 @@ fn validate_component_visual_state(
         }
         let mut fields = BTreeSet::new();
         for field in &state.fields {
-            if !fields.insert(field.id.clone()) {
+            let field_id = format!("{}.field.{}", scope("visual-state", &state.id), field.id);
+            validate_identifier(&field.id, &field_id, findings);
+            if !fields.insert(&field.id) {
                 findings.push(Finding::new(
                     FindingKind::DuplicateId,
-                    scope("visual-state-field", &field.id),
+                    field_id,
                     format!(
                         "duplicate field id '{}' in visual state '{}'; projection fields must be \
                          unique (CROSS-14)",
@@ -1042,7 +1100,8 @@ fn validate_component_extensions(
 ) {
     let mut seen = BTreeSet::new();
     for extension in &component.extensions {
-        if !seen.insert(extension.id.clone()) {
+        validate_identifier(&extension.id, &scope("extension", &extension.id), findings);
+        if !seen.insert(&extension.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
                 scope("extension", &extension.id),
@@ -1055,7 +1114,8 @@ fn validate_component_extensions(
 fn validate_scenes(model: &IrModel, findings: &mut Vec<Finding>) {
     let mut seen_scenes = BTreeSet::new();
     for scene in &model.scenes {
-        if !seen_scenes.insert(scene.id.clone()) {
+        validate_identifier(&scene.id, scene.id.as_str(), findings);
+        if !seen_scenes.insert(&scene.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
                 scene.id.to_string(),
@@ -1091,7 +1151,22 @@ fn validate_scenes(model: &IrModel, findings: &mut Vec<Finding>) {
         validate_scene_axes(model, scene, findings);
         validate_scene_layout(model, scene, findings);
         if let Some(preview) = &scene.preview_state {
-            validate_preview_state(scene, preview, findings);
+            validate_preview_state(scene, preview, "preview-state", findings);
+        }
+        if let Some(parity) = &scene.parity {
+            validate_preview_state(scene, &parity.defaults, "parity.defaults", findings);
+        }
+        let mut captures = BTreeSet::new();
+        for capture in &scene.captures {
+            let id = format!("{}.capture.{capture}", scene.id);
+            validate_identifier(capture, &id, findings);
+            if !captures.insert(capture) {
+                findings.push(Finding::new(
+                    FindingKind::DuplicateId,
+                    id,
+                    "duplicate capture id in scene",
+                ));
+            }
         }
     }
 }
@@ -1106,7 +1181,7 @@ fn validate_instance_bindings(
 ) {
     let mut bound = BTreeSet::new();
     for binding in &instance.bindings {
-        let binding_id = format!("{instance_id}.{}", binding.prop);
+        let binding_id = format!("{instance_id}.binding.{}", binding.prop);
         let Some(prop) = prop_by_id(component, binding.prop.as_str()) else {
             findings.push(Finding::new(
                 FindingKind::ImpossibleBinding,
@@ -1119,7 +1194,7 @@ fn validate_instance_bindings(
             ));
             continue;
         };
-        if !bound.insert(binding.prop.clone()) {
+        if !bound.insert(&binding.prop) {
             findings.push(Finding::new(
                 FindingKind::ImpossibleBinding,
                 binding_id.clone(),
@@ -1130,117 +1205,69 @@ fn validate_instance_bindings(
                 ),
             ));
         }
-        // Value/type match (impossible prop bindings).
-        if !value_matches_type(&binding.value, &prop.prop_type) {
+        let shared = prop
+            .prop_type
+            .shared_type_id()
+            .and_then(|id| model.shared_type(id.as_str()));
+        validate_prop_value(
+            &binding.value,
+            &prop.prop_type,
+            shared,
+            applicable_subset(prop),
+            &binding_id,
+            findings,
+        );
+    }
+    for state in &component.controlled_state {
+        if state.controlled != state.seed
+            && bound.contains(&state.controlled)
+            && bound.contains(&state.seed)
+        {
             findings.push(Finding::new(
                 FindingKind::ImpossibleBinding,
-                binding_id.clone(),
+                format!("{instance_id}.controlled-state.{}", state.id),
                 format!(
-                    "binding value for prop '{}' does not match its declared type '{:?}'; give \
-                     the binding a value of the declared type (CROSS-02)",
-                    prop.id, prop.prop_type
+                    "scene '{}' binds both '{}' and '{}' of controlled state '{}'; these are \
+                     mutually exclusive (do-not-mix modes, CROSS-04; T §3)",
+                    scene.id, state.controlled, state.seed, state.id
                 ),
             ));
-            continue;
-        }
-        // Permitted-subset check on member values — the R6.2 rule.
-        if let (Some(subset), Some(member)) = (&prop.permitted_subset, binding.value.as_member()) {
-            if !subset.permits(member) {
-                let shared = model.shared_type(subset.shared_type.as_str());
-                let expected = shared
-                    .map(|s| {
-                        s.members
-                            .iter()
-                            .filter(|m| subset.permits(m.id.as_str()))
-                            .map(|m| m.id.to_string())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    })
-                    .unwrap_or_default();
-                findings.push(Finding::new(
-                    FindingKind::PermittedSubsetViolation,
-                    binding_id.clone(),
-                    format!(
-                        "value '{member}' is outside the permitted subset of '{}' for prop '{}' \
-                         in scene '{}'; permitted members are [{}] (g13-b003 R6.2)",
-                        subset.shared_type,
-                        prop.id,
-                        scene.id,
-                        if expected.is_empty() {
-                            subset
-                                .members
-                                .iter()
-                                .map(|m| m.to_string())
-                                .collect::<Vec<_>>()
-                                .join(", ")
-                        } else {
-                            expected
-                        }
-                    ),
-                ));
-            }
-        }
-        // Do-not-mix rule: binding both halves of a controlled pair
-        // (CROSS-04, T §3).
-        for state in &component.controlled_state {
-            let both = bound.contains(&state.controlled) && bound.contains(&state.seed);
-            if both {
-                findings.push(Finding::new(
-                    FindingKind::ImpossibleBinding,
-                    binding_id.clone(),
-                    format!(
-                        "scene '{}' binds both '{}' and '{}' of controlled state '{}'; these are \
-                         mutually exclusive (do-not-mix modes, CROSS-04; T §3)",
-                        scene.id, state.controlled, state.seed, state.id
-                    ),
-                ));
-            }
         }
     }
 }
 
-fn scene_size_axis_values(model: &IrModel, scene: &crate::Scene) -> BTreeSet<String> {
+fn scene_size_axis_values<'model>(
+    model: &'model IrModel,
+    scene: &crate::Scene,
+) -> BTreeSet<&'model str> {
     const CONTROL_SIZE_SHARED: &str = "control-size";
 
-    let control_sizes: BTreeSet<String> = crate::tokens::control_size_names()
-        .into_iter()
-        .map(String::from)
-        .collect();
-
     let mut component_specific = BTreeSet::new();
-    let mut uses_control_size = false;
-
     for instance in &scene.instances {
         let Some(component) = model.component(instance.component.as_str()) else {
             continue;
         };
-        let Some(prop) = component
-            .props
-            .iter()
-            .find(|prop| prop.id.as_str() == "size")
-        else {
+        let Some(prop) = prop_by_id(component, "size") else {
             continue;
         };
-        if let Some(subset) = &prop.permitted_subset {
-            if subset.shared_type.as_str() == CONTROL_SIZE_SHARED {
-                uses_control_size = true;
-            } else {
-                for member in &subset.members {
-                    component_specific.insert(member.as_str().to_string());
-                }
-            }
+        let PropType::Shared(shared_id) = &prop.prop_type else {
+            continue;
+        };
+        if shared_id.as_str() == CONTROL_SIZE_SHARED {
+            continue;
+        }
+        if let Some(subset) = applicable_subset(prop) {
+            component_specific.extend(subset.members.iter().map(Identifier::as_str));
+        } else if let Some(shared) = model.shared_type(shared_id.as_str()) {
+            component_specific.extend(shared.members.iter().map(|member| member.id.as_str()));
         }
     }
 
-    if !component_specific.is_empty() {
-        return component_specific;
+    if component_specific.is_empty() {
+        crate::tokens::control_size_names().into_iter().collect()
+    } else {
+        component_specific
     }
-
-    if uses_control_size {
-        return control_sizes;
-    }
-
-    control_sizes
 }
 
 fn validate_scene_axes(model: &IrModel, scene: &crate::Scene, findings: &mut Vec<Finding>) {
@@ -1258,7 +1285,18 @@ fn validate_scene_axes(model: &IrModel, scene: &crate::Scene, findings: &mut Vec
             ));
         }
         match (&axis.kind, &axis.values) {
-            (SceneAxisKind::Contrast, crate::AxisValues::Continuous { min, max, default }) => {
+            (SceneAxisKind::Contrast, AxisValues::Continuous { min, max, default }) => {
+                if ![min, max, default]
+                    .into_iter()
+                    .all(|value| value.is_finite())
+                {
+                    findings.push(Finding::new(
+                        FindingKind::ImpossibleBinding,
+                        format!("{}.axis.contrast", scene.id),
+                        "contrast axis bounds and default must be finite (CROSS-10, SHELL-04)",
+                    ));
+                    continue;
+                }
                 if min > max {
                     findings.push(Finding::new(
                         FindingKind::ImpossibleBinding,
@@ -1280,7 +1318,7 @@ fn validate_scene_axes(model: &IrModel, scene: &crate::Scene, findings: &mut Vec
                     ));
                 }
             }
-            (SceneAxisKind::Contrast, crate::AxisValues::Named(_)) => {
+            (SceneAxisKind::Contrast, AxisValues::Named(_)) => {
                 findings.push(Finding::new(
                     FindingKind::ImpossibleBinding,
                     format!("{}.axis.contrast", scene.id),
@@ -1288,7 +1326,7 @@ fn validate_scene_axes(model: &IrModel, scene: &crate::Scene, findings: &mut Vec
                      continuous values, not named values (SHELL-04)",
                 ));
             }
-            (SceneAxisKind::Theme, crate::AxisValues::Named(values)) => {
+            (SceneAxisKind::Theme, AxisValues::Named(values)) => {
                 let themes: BTreeSet<&str> = crate::tokens::theme_names().into_iter().collect();
                 for value in values {
                     if !themes.contains(value.as_str()) {
@@ -1305,7 +1343,7 @@ fn validate_scene_axes(model: &IrModel, scene: &crate::Scene, findings: &mut Vec
                     }
                 }
             }
-            (SceneAxisKind::Size, crate::AxisValues::Named(values)) => {
+            (SceneAxisKind::Size, AxisValues::Named(values)) => {
                 let sizes = scene_size_axis_values(model, scene);
                 for value in values {
                     if !sizes.contains(value.as_str()) {
@@ -1316,17 +1354,13 @@ fn validate_scene_axes(model: &IrModel, scene: &crate::Scene, findings: &mut Vec
                                 "size axis value '{}' is not in the scene's allowed size domain \
                                  [{}] (SHELL-02, CROSS-07)",
                                 value,
-                                sizes
-                                    .iter()
-                                    .map(String::as_str)
-                                    .collect::<Vec<_>>()
-                                    .join(", ")
+                                sizes.iter().copied().collect::<Vec<_>>().join(", ")
                             ),
                         ));
                     }
                 }
             }
-            (SceneAxisKind::Density, crate::AxisValues::Named(values)) => {
+            (SceneAxisKind::Density, AxisValues::Named(values)) => {
                 let densities: BTreeSet<&str> =
                     crate::tokens::density_names().into_iter().collect();
                 for value in values {
@@ -1344,7 +1378,30 @@ fn validate_scene_axes(model: &IrModel, scene: &crate::Scene, findings: &mut Vec
                     }
                 }
             }
-            _ => {}
+            (SceneAxisKind::Orientation, AxisValues::Named(values)) => {
+                for value in values {
+                    if !matches!(value.as_str(), "horizontal" | "vertical") {
+                        findings.push(Finding::new(
+                            FindingKind::InvalidReference,
+                            format!("{}.axis.orientation.{value}", scene.id),
+                            "orientation axis values must be horizontal or vertical (CROSS-11)",
+                        ));
+                    }
+                }
+            }
+            (
+                kind @ (SceneAxisKind::Theme
+                | SceneAxisKind::Size
+                | SceneAxisKind::Density
+                | SceneAxisKind::Orientation),
+                AxisValues::Continuous { .. },
+            ) => {
+                findings.push(Finding::new(
+                    FindingKind::ImpossibleBinding,
+                    format!("{}.axis.{kind:?}", scene.id),
+                    format!("the {kind:?} axis requires named values (spec 063 Scene IR)"),
+                ));
+            }
         }
     }
 }
@@ -1373,9 +1430,10 @@ fn validate_scene_layout(model: &IrModel, scene: &crate::Scene, findings: &mut V
 fn validate_preview_state(
     scene: &crate::Scene,
     preview: &crate::PreviewState,
+    field: &str,
     findings: &mut Vec<Finding>,
 ) {
-    let id = |name: &str| format!("{}.preview-state.{}", scene.id, name);
+    let id = |name: &str| format!("{}.{field}.{name}", scene.id);
     if let Some(theme) = &preview.theme {
         let themes: BTreeSet<&str> = crate::tokens::theme_names().into_iter().collect();
         if !themes.contains(theme.as_str()) {
@@ -1411,6 +1469,24 @@ fn validate_preview_state(
             ));
         }
     }
+    if let Some(contrast) = preview.contrast {
+        let bounds = scene
+            .axes
+            .iter()
+            .find_map(|axis| match (&axis.kind, &axis.values) {
+                (SceneAxisKind::Contrast, AxisValues::Continuous { min, max, .. }) => {
+                    Some(*min..=*max)
+                }
+                _ => None,
+            });
+        if !contrast.is_finite() || bounds.is_some_and(|range| !range.contains(&contrast)) {
+            findings.push(Finding::new(
+                FindingKind::ImpossibleBinding,
+                id("contrast"),
+                format!("contrast {contrast} must be finite and within the scene's contrast range (SHELL-04)"),
+            ));
+        }
+    }
 }
 
 fn validate_registry(model: &IrModel, findings: &mut Vec<Finding>) {
@@ -1419,7 +1495,8 @@ fn validate_registry(model: &IrModel, findings: &mut Vec<Finding>) {
     };
     let mut seen = BTreeSet::new();
     for entry in &registry.entries {
-        if !seen.insert(entry.id.clone()) {
+        validate_identifier(&entry.id, entry.id.as_str(), findings);
+        if !seen.insert(&entry.id) {
             findings.push(Finding::new(
                 FindingKind::DuplicateId,
                 entry.id.to_string(),
@@ -1457,8 +1534,8 @@ mod scene_size_axis_tests {
     use super::*;
     use crate::{
         Accessibility, Axes, AxisValues, ComponentDefinition, ComponentInstance, ContractRef,
-        Identifier, Layer, PermittedSubset, Prop, PropBinding, PropType, Scene, SceneAxis,
-        SceneAxisKind, SharedType, Value, IR_SCHEMA_VERSION,
+        Identifier, Layer, PermittedSubset, Prop, PropType, Scene, SceneAxis, SceneAxisKind,
+        SharedType, IR_SCHEMA_VERSION,
     };
 
     fn a11y() -> Accessibility {
@@ -1536,11 +1613,7 @@ mod scene_size_axis_tests {
             description: "fixture".to_owned(),
             instances: vec![ComponentInstance {
                 component: Identifier::new("empty-state"),
-                bindings: vec![PropBinding {
-                    prop: Identifier::new("title"),
-                    value: Value::string("No projects yet"),
-                    description: None,
-                }],
+                bindings: Vec::new(),
                 caption: Some("fixture".to_owned()),
                 group: None,
             }],
@@ -1570,12 +1643,15 @@ mod scene_size_axis_tests {
     fn empty_state_size_axis_accepts_default_and_compact() {
         let model = empty_state_model_with_size_axis(&["default", "compact"]);
         let findings = validate(&model);
-        assert!(
-            findings
-                .iter()
-                .all(|f| f.kind != FindingKind::InvalidReference),
-            "expected no invalid size axis refs: {findings:#?}"
-        );
+        assert!(findings.is_empty(), "{findings:#?}");
+    }
+
+    #[test]
+    fn unrestricted_empty_state_size_axis_accepts_default_and_compact() {
+        let mut model = empty_state_model_with_size_axis(&["default", "compact"]);
+        model.components[0].props[0].permitted_subset = None;
+        let findings = validate(&model);
+        assert!(findings.is_empty(), "{findings:#?}");
     }
 
     #[test]

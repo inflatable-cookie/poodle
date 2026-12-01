@@ -106,7 +106,7 @@ fn component_document(
 
     for prop in &component.props {
         props.push(prop_json(prop));
-        if let PropType::Shared(id) = &prop.prop_type {
+        if let Some(id) = prop.prop_type.shared_type_id() {
             let shared = shared_type(model, id)?;
             match shared_refs
                 .iter_mut()

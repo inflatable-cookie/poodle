@@ -17,7 +17,7 @@
 //! — component ids, capability inventory order, axis struct order, shared
 //! type ids — never model-array iteration order.
 
-use poodle_ir::{ComponentDefinition, IrModel, PropType};
+use poodle_ir::{ComponentDefinition, Identifier, IrModel};
 
 use crate::emit::{sort_by_id, EmitTarget, GeneratedFile};
 use crate::error::Result;
@@ -75,10 +75,8 @@ fn component_entry(component: &ComponentDefinition) -> serde_json::Value {
     let mut shared_types: Vec<&str> = component
         .props
         .iter()
-        .filter_map(|prop| match &prop.prop_type {
-            PropType::Shared(id) => Some(id.as_str()),
-            _ => None,
-        })
+        .filter_map(|prop| prop.prop_type.shared_type_id())
+        .map(Identifier::as_str)
         .collect();
     shared_types.sort_unstable();
     shared_types.dedup();

@@ -13,9 +13,11 @@ use serde::{Deserialize, Serialize};
 /// identifiers"). Identifiers are the citation surface for every generated
 /// artifact and for validation findings.
 ///
-/// Serializes transparently as a plain string. Uniqueness and format are
-/// enforced by [`validate`](crate::validate), not by construction, so
-/// hand-authored and machine-read definitions share one rule set.
+/// Serializes transparently as a plain string. [`validate`](crate::validate)
+/// checks declaration IDs and their uniqueness within each namespace. An ID
+/// consists of non-empty ASCII alphanumeric segments separated by hyphens,
+/// with a letter at the start. Both `range-slider` and `defaultValue` are valid.
+/// Attribute IDs for CSS custom properties can also begin with `--`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Identifier(String);
@@ -31,9 +33,11 @@ impl Identifier {
         &self.0
     }
 
-    /// Returns the identifier string.
-    pub fn into_string(self) -> String {
-        self.0
+    pub(crate) fn has_valid_format(value: &str) -> bool {
+        value.starts_with(|ch: char| ch.is_ascii_alphabetic())
+            && value.split('-').all(|segment| {
+                !segment.is_empty() && segment.bytes().all(|byte| byte.is_ascii_alphanumeric())
+            })
     }
 }
 
