@@ -603,7 +603,7 @@ pub fn dock_region(
             s.descriptor.layout.alignment.cross = CrossAxisAlignment::Center;
             s.descriptor.layout.alignment.main = MainAxisAlignment::Center;
         }
-        if spec.is_collapsible {
+        if spec.shows_collapse_toggle() {
             let mut toggle = build_toggle(false);
             toggle.style.descriptor.layout.spacing.padding.top = space_y;
             toggle.style.descriptor.layout.spacing.padding.bottom = space_y;
@@ -633,7 +633,7 @@ pub fn dock_region(
                 apply_edge_border(s);
             }
             let mut strip = strip;
-            if spec.is_collapsible {
+            if spec.shows_collapse_toggle() {
                 strip = strip.child(build_toggle(true));
             }
             if spec.show_tabs {
@@ -703,7 +703,7 @@ pub fn dock_region(
                 }
                 strip = strip.child(tab_list);
             }
-            if spec.is_collapsible {
+            if spec.shows_collapse_toggle() {
                 strip = strip.child(build_toggle(false));
             }
             strip.a11y.role = Some(NodeRole::Region);
@@ -738,7 +738,7 @@ pub fn dock_region(
     // nodes and registers no tab interactions — and the toggle stands alone
     // in the strip's place.
     let strip: Option<Node> = if !spec.show_tabs {
-        if spec.is_collapsible {
+        if spec.shows_collapse_toggle() {
             Some(build_toggle(is_tabs_on_edge))
         } else {
             None
@@ -802,7 +802,7 @@ pub fn dock_region(
             ));
         }
         let mut tab_bar = tab_bar.child(tab_list);
-        if spec.is_collapsible {
+        if spec.shows_collapse_toggle() {
             tab_bar = tab_bar.child(build_toggle(is_tabs_on_edge));
         }
         Some(tab_bar)
@@ -1477,5 +1477,54 @@ mod tests {
             DockRegionHandlers::default(),
         );
         assert_tabless(&top, false);
+    }
+
+    #[test]
+    fn show_collapse_toggle_false_omits_toggle_in_every_posture() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let items = vec![
+            PanelTabItem::new("explorer", "Explorer"),
+            PanelTabItem::new("search", "Search"),
+        ];
+
+        let postures = [
+            // Hidden posture.
+            DockRegionSpec::new(DockEdge::Left, items.clone())
+                .with_collapsible(true)
+                .with_show_collapse_toggle(false)
+                .with_collapsed(true)
+                .with_collapsed_posture(DockCollapsedPosture::Hidden),
+            // Vertical icon-strip.
+            DockRegionSpec::new(DockEdge::Left, items.clone())
+                .with_collapsible(true)
+                .with_show_collapse_toggle(false)
+                .with_collapsed(true)
+                .with_collapsed_posture(DockCollapsedPosture::IconStrip),
+            // Horizontal icon-strip.
+            DockRegionSpec::new(DockEdge::Top, items.clone())
+                .with_collapsible(true)
+                .with_show_collapse_toggle(false)
+                .with_collapsed(true)
+                .with_collapsed_posture(DockCollapsedPosture::IconStrip),
+            // Expanded with tabs.
+            DockRegionSpec::new(DockEdge::Left, items.clone())
+                .with_collapsible(true)
+                .with_show_collapse_toggle(false),
+            // Expanded without tabs.
+            DockRegionSpec::new(DockEdge::Left, items)
+                .with_collapsible(true)
+                .with_show_collapse_toggle(false)
+                .with_show_tabs(false),
+        ];
+
+        for spec in &postures {
+            let root = dock_region(spec, &ctx, None, DockRegionHandlers::default());
+            assert!(
+                root.find(&|n| n.id.as_deref() == Some("dock-collapse"))
+                    .is_none(),
+                "dock-collapse should be omitted when show_collapse_toggle is false"
+            );
+        }
     }
 }

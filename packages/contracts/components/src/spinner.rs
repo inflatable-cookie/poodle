@@ -108,13 +108,7 @@ impl SpinnerSpec {
     }
 
     pub fn size_px(&self) -> f32 {
-        match self.resolved_size() {
-            SpinnerSize::Xs => 10.0,
-            SpinnerSize::Sm => 12.0,
-            SpinnerSize::Md => 16.0,
-            SpinnerSize::Lg => 24.0,
-            SpinnerSize::Xl => 32.0,
-        }
+        self.ring_size_rem() * 16.0
     }
 
     /// Ring diameter in rem (contract §7 ring sizes). `size_px()` returns the
@@ -226,5 +220,20 @@ mod size_role_tests {
             .with_size(SpinnerSize::Md)
             .with_size_role(SemanticControlSizeRole::Prominent);
         assert_eq!(prominent.resolved_size(), SpinnerSize::Lg);
+    }
+
+    #[test]
+    fn size_px_matches_ring_size_rem_at_16px_root() {
+        for (size, expected_px) in [
+            (SpinnerSize::Xs, 10.0),
+            (SpinnerSize::Sm, 12.0),
+            (SpinnerSize::Md, 16.0),
+            (SpinnerSize::Lg, 24.0),
+            (SpinnerSize::Xl, 30.0),
+        ] {
+            let spec = SpinnerSpec::new().with_size(size);
+            assert_eq!(spec.size_px(), expected_px, "{size:?}");
+            assert_eq!(spec.size_px(), spec.ring_size_rem() * 16.0, "{size:?}");
+        }
     }
 }

@@ -173,7 +173,6 @@ pub fn model_connection_picker_with_slots(
         .with_state(browse_state(shell_state))
         .with_query(spec.query.clone())
         .with_selected_count(usize::from(spec.value.is_some()))
-        .with_selection_count(usize::from(spec.value.is_some()))
         .with_state_title(state_copy.title.clone())
         .with_aria_label(spec.effective_aria_label().to_string());
     if shell_state == ModelConnectionPickerShellState::Ready {

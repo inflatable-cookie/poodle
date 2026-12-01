@@ -18,8 +18,8 @@ pub struct FilterToolbarSpec {
     /// grid can be hidden. Matches Svelte default (`true`).
     pub collapsible: bool,
     /// Current collapsed state. When `collapsible` is true and this is
-    /// true the grid of filter children is hidden. Defaults to collapsed
-    /// to match the Svelte default.
+    /// true the grid of filter children is hidden. Defaults to `false`
+    /// (expanded) to match the Svelte default.
     pub collapsed: bool,
     /// Target number of grid columns when there is sufficient width.
     /// The actual column count is clamped by `min_item_width_rem`.
@@ -44,7 +44,7 @@ impl Default for FilterToolbarSpec {
             aria_label: String::from("Filters"),
             summary_text: None,
             collapsible: true,
-            collapsed: true,
+            collapsed: false,
             columns: 4,
             min_item_width_rem: 10.0,
             sticky: false,
@@ -125,17 +125,16 @@ impl FilterToolbarSpec {
         semantic::RADIUS_SURFACE
     }
 
-    /// Base root gap token for the resolved density. Density
-    /// `compact`/`comfortable` override this via `density_gap_rem` /
-    /// `density_controls_gap_rem` below; `default` density uses
-    /// `space.inline.sm` (contract §8 density table), the un-scoped base
-    /// rule uses `space.stack.sm`.
+    /// Base root gap token for the resolved density. Compact overrides this
+    /// with a literal `0.25rem` via `density_gap_rem`; default uses
+    /// `space.inline.sm` and comfortable uses `space.inline.md` (contract §8
+    /// density table).
     pub fn gap_token(&self, density: ControlDensity) -> &'static str {
         match density {
-            ControlDensity::Default => semantic::SPACE_INLINE_SM,
-            // Compact/comfortable resolve a literal rem via `density_gap_rem`;
-            // this token is the fallback only.
-            _ => semantic::SPACE_STACK_SM,
+            ControlDensity::Comfortable => semantic::SPACE_INLINE_MD,
+            // Compact resolves a literal rem via `density_gap_rem`; this token
+            // is the default-density value and fallback.
+            ControlDensity::Default | ControlDensity::Compact => semantic::SPACE_INLINE_SM,
         }
     }
 
@@ -253,5 +252,25 @@ impl FilterToolbarSpec {
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_expanded_and_uses_contract_density_gap_tokens() {
+        let spec = FilterToolbarSpec::new();
+        assert!(!spec.collapsed);
+        assert!(spec.is_grid_visible());
+        assert_eq!(
+            spec.gap_token(ControlDensity::Default),
+            semantic::SPACE_INLINE_SM
+        );
+        assert_eq!(
+            spec.gap_token(ControlDensity::Comfortable),
+            semantic::SPACE_INLINE_MD
+        );
     }
 }

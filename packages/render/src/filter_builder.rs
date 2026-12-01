@@ -340,7 +340,7 @@ pub fn filter_builder(
     let mut opener = row(trigger_gap);
     if !spec.is_compact {
         let mut label = Node::text(spec.opener_label());
-        label.style.descriptor.text_color = Some(if spec.combinator_visible() {
+        label.style.descriptor.text_color = Some(if spec.combinator_active() {
             text_primary
         } else {
             text_secondary
@@ -731,5 +731,42 @@ mod tests {
         assert!(node
             .find(&|n| n.interaction.on_activate.is_some())
             .is_some());
+    }
+
+    #[test]
+    fn opener_keeps_combinator_label_and_color_while_editing_chip() {
+        use poodle_adapter::ThemeProvider;
+        use poodle_specs::{
+            FilterClause, FilterDraft, FilterFieldDefinition, FilterFieldKind, FilterOperand,
+        };
+
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let text_primary = theme.resolve_color("color.text.primary");
+
+        let mut spec = FilterBuilderSpec::new()
+            .with_fields(vec![
+                FilterFieldDefinition::new("hidden", "Hidden", FilterFieldKind::Boolean),
+                FilterFieldDefinition::new("count", "Count", FilterFieldKind::Number),
+            ])
+            .with_show_combinator(true)
+            .with_open(true);
+        let first = FilterClause::new("c1", "hidden", "is", FilterOperand::Boolean(true));
+        let second = FilterClause::new("c2", "count", "gte", FilterOperand::Number(1.0));
+        spec.value.clauses.push(first.clone());
+        spec.value.clauses.push(second);
+        spec.draft = Some(FilterDraft::editing(&first));
+
+        let node = filter_builder(&spec, &ctx, "edit-chip", &FilterBuilderHandlers::default());
+        let opener_label = node
+            .find(
+                &|n| matches!(&n.kind, poodle_node::NodeKind::Text { content } if content == "All"),
+            )
+            .expect("opener keeps 'All' label while editing a chip");
+        assert_eq!(opener_label.style.descriptor.text_color, Some(text_primary));
+        // The in-panel combinator switch ("Match all" / "Match any") stays hidden while editing.
+        assert!(node
+            .find(&|n| matches!(&n.kind, poodle_node::NodeKind::Text { content } if content == "Match all"))
+            .is_none());
     }
 }

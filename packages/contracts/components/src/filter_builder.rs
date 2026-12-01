@@ -540,10 +540,17 @@ impl FilterBuilderSpec {
             .collect()
     }
 
+    /// Whether the combinator is in effect (opted in + 2+ clauses), regardless
+    /// of whether a chip is currently being edited. Drives the always-shown
+    /// opener label and its active colour.
+    pub fn combinator_active(&self) -> bool {
+        self.show_combinator && self.value.clauses.len() >= 2
+    }
+
     pub fn combinator_visible(&self) -> bool {
         // Hidden while editing a chip — the combinator combines the whole stack,
         // not one clause (matches the Svelte/React `editingId === null` gate).
-        self.show_combinator && self.value.clauses.len() >= 2 && !self.is_editing()
+        self.combinator_active() && !self.is_editing()
     }
 
     /// Whether a draft clause is complete: valid operator whose operand kind
@@ -621,7 +628,7 @@ impl FilterBuilderSpec {
     /// reflects the match mode — "All" / "Any" — so the mode is visible in the
     /// always-shown trigger; otherwise the static "Filter".
     pub fn opener_label(&self) -> &'static str {
-        if self.combinator_visible() {
+        if self.combinator_active() {
             match self.value.combinator {
                 FilterCombinator::And => "All",
                 FilterCombinator::Or => "Any",
@@ -708,11 +715,8 @@ impl Default for FilterBuilderSpec {
 
 /// Render a number without a trailing `.0` for integral values.
 fn format_number(value: f64) -> String {
-    if value.fract() == 0.0 && value.is_finite() {
-        format!("{}", value as i64)
-    } else {
-        format!("{value}")
-    }
+    let value = if value == 0.0 { 0.0 } else { value };
+    format!("{value}")
 }
 
 #[cfg(test)]
@@ -842,6 +846,25 @@ mod tests {
             FilterOperand::Number(3.0),
         );
         assert_eq!(spec.clause_label(&number), "Tag count at least 3");
+
+        let large = FilterClause::new(
+            "tag-count-2",
+            "tag-count",
+            "eq",
+            FilterOperand::Number(1e20),
+        );
+        assert_eq!(
+            spec.clause_label(&large),
+            "Tag count equals 100000000000000000000"
+        );
+
+        let neg_zero = FilterClause::new(
+            "tag-count-3",
+            "tag-count",
+            "eq",
+            FilterOperand::Number(-0.0),
+        );
+        assert_eq!(spec.clause_label(&neg_zero), "Tag count equals 0");
     }
 
     #[test]
@@ -906,11 +929,16 @@ mod tests {
         // Fresh multi-enum draft has no selected options → not valid yet.
         assert!(!spec.is_draft_valid());
 
-        // Editing an existing clause → combinator hidden.
+        // Editing an existing clause → combinator switch hidden, opener keeps
+        // the live combinator label.
         let clause = spec.value.clauses[1].clone();
         spec.draft = Some(FilterDraft::editing(&clause));
         assert!(spec.is_editing());
+        assert!(spec.combinator_active());
         assert!(!spec.combinator_visible());
+        assert_eq!(spec.opener_label(), "All");
+        spec.value.combinator = FilterCombinator::Or;
+        assert_eq!(spec.opener_label(), "Any");
         assert_eq!(spec.draft_field().map(|f| f.key.as_str()), Some("hidden"));
         // Boolean operand is always valid.
         assert!(spec.is_draft_valid());

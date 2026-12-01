@@ -126,6 +126,16 @@ impl DockRegionSpec {
         self
     }
 
+    pub fn with_show_collapse_toggle(mut self, show_collapse_toggle: bool) -> Self {
+        self.show_collapse_toggle = show_collapse_toggle;
+        self
+    }
+
+    /// Whether the strip renders its own CollapseToggle.
+    pub fn shows_collapse_toggle(&self) -> bool {
+        self.is_collapsible && self.show_collapse_toggle
+    }
+
     pub fn with_show_tabs(mut self, show_tabs: bool) -> Self {
         self.show_tabs = show_tabs;
         self
@@ -149,6 +159,7 @@ impl DockRegionSpec {
     pub fn current_value(&self) -> Option<&str> {
         self.value
             .as_deref()
+            .filter(|value| self.items.iter().any(|item| item.value == *value))
             .or_else(|| self.items.first().map(|item| item.value.as_str()))
     }
 
@@ -178,5 +189,51 @@ impl DockRegionSpec {
     pub fn with_drag_zone_id(mut self, drag_zone_id: impl Into<String>) -> Self {
         self.drag_zone_id = Some(drag_zone_id.into());
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn current_value_falls_back_to_first_item_on_stale_id() {
+        let items = vec![
+            PanelTabItem::new("explorer", "Explorer"),
+            PanelTabItem::new("search", "Search"),
+        ];
+        assert_eq!(
+            DockRegionSpec::new(DockEdge::Left, items.clone()).current_value(),
+            Some("explorer")
+        );
+        assert_eq!(
+            DockRegionSpec::new(DockEdge::Left, items.clone())
+                .with_value("search")
+                .current_value(),
+            Some("search")
+        );
+        assert_eq!(
+            DockRegionSpec::new(DockEdge::Left, items)
+                .with_value("removed-tab")
+                .current_value(),
+            Some("explorer")
+        );
+        assert_eq!(
+            DockRegionSpec::new(DockEdge::Left, vec![])
+                .with_value("removed-tab")
+                .current_value(),
+            None
+        );
+    }
+
+    #[test]
+    fn shows_collapse_toggle_requires_both_collapsible_and_toggle_flag() {
+        let base = DockRegionSpec::new(DockEdge::Left, vec![]);
+        assert!(!base.shows_collapse_toggle());
+        assert!(base.clone().with_collapsible(true).shows_collapse_toggle());
+        assert!(!base
+            .with_collapsible(true)
+            .with_show_collapse_toggle(false)
+            .shows_collapse_toggle());
     }
 }
