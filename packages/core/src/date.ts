@@ -113,7 +113,10 @@ export function startOfMonth(date: Date): Date {
 
 export function monthAnchorIso(value: string | null | undefined): string {
   const date = parseIsoDate(value) ?? parseIsoDate(todayIsoDate());
-  return (date && formatIsoDate(startOfMonth(date))) ?? todayIsoDate();
+  if (!date) {
+    return todayIsoDate();
+  }
+  return formatIsoDate(startOfMonth(date)) ?? todayIsoDate();
 }
 
 export function compareIsoDate(

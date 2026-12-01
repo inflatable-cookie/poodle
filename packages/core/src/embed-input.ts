@@ -237,26 +237,21 @@ export async function lookupMeta(
       return null;
     }
 
-    const data: unknown = await response.json();
-    if (data === null || typeof data !== "object") {
-      return null;
-    }
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Preserve provider fields as received by the existing oEmbed mapping.
+    const data = (await response.json()) as {
+      title?: string;
+      description?: string;
+      duration?: number;
+      thumbnail_url?: string;
+      author_name?: string;
+    };
 
     return {
-      title: "title" in data && typeof data.title === "string" ? data.title : undefined,
-      description:
-        "description" in data && typeof data.description === "string"
-          ? data.description
-          : undefined,
-      duration: "duration" in data && typeof data.duration === "number" ? data.duration : undefined,
-      thumbnailUrl:
-        "thumbnail_url" in data && typeof data.thumbnail_url === "string"
-          ? data.thumbnail_url
-          : undefined,
-      authorName:
-        "author_name" in data && typeof data.author_name === "string"
-          ? data.author_name
-          : undefined,
+      title: data.title,
+      description: data.description,
+      duration: data.duration,
+      thumbnailUrl: data.thumbnail_url,
+      authorName: data.author_name,
     };
   } catch {
     return null;

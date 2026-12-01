@@ -20,6 +20,11 @@ function fixed(value: number, places: number): string {
 }
 
 const NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"] as const;
+const NATURAL_NOTE_OFFSETS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+function isNaturalNote(value: string): value is keyof typeof NATURAL_NOTE_OFFSETS {
+  return Object.hasOwn(NATURAL_NOTE_OFFSETS, value);
+}
 
 export function formatAudioValue(
   value: number,
@@ -68,18 +73,13 @@ export function parseAudioValue(
     if (!match) {
       return parseNumber(text);
     }
-    const naturals = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
     const letter = match[1]?.toUpperCase();
     if (!letter || !isNaturalNote(letter)) {
       return null;
     }
     const accidental =
       match[2] === "#" || match[2] === "♯" ? 1 : match[2] === "b" || match[2] === "♭" ? -1 : 0;
-    return (Number(match[3]) + 1) * 12 + naturals[letter] + accidental;
-
-    function isNaturalNote(value: string): value is keyof typeof naturals {
-      return Object.hasOwn(naturals, value);
-    }
+    return (Number(match[3]) + 1) * 12 + NATURAL_NOTE_OFFSETS[letter] + accidental;
   }
 
   const value = parseNumber(text);
