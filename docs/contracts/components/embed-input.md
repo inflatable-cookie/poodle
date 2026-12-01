@@ -107,6 +107,9 @@ Detection order matters: YouTube short, YouTube watch, YouTube embed, Vimeo, Aud
 | empty or whitespace only | `parsed=null` (success, no error) |
 | non-matching text | `parsed=null`, `error="Could not parse embed source"` |
 
+Native iframe dimensions use the leading integer in the unsigned 32-bit
+range. A negative or out-of-range dimension is omitted.
+
 Provider restriction runs after detection. If `providers` is non-empty and the
 detected provider is not listed, `parsed` resolves to `null` and `error`
 becomes `Provider "{provider}" is not allowed`. When the resolver disallows

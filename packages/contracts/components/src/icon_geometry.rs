@@ -1443,3 +1443,6 @@ pub fn candidate_geometry_pairs() -> impl Iterator<Item = &'static GeneratedIcon
         .iter()
         .filter(|pair| pair.status == GeneratedPairStatus::Candidate)
 }
+
+#[cfg(test)]
+mod tests;

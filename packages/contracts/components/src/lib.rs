@@ -41,7 +41,7 @@ mod history_center;
 mod hover_card;
 mod icon;
 mod icon_button;
-#[cfg(feature = "icon-geometry-internal")]
+#[cfg(any(test, feature = "icon-geometry-internal"))]
 #[allow(dead_code)] // The generated projection carries audit metadata alongside runtime data.
 pub(crate) mod icon_geometry;
 

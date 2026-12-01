@@ -40,8 +40,8 @@ pub enum GridTrack {
 pub enum GridColumns {
     /// Explicit ordered tracks, e.g. `1fr 2fr` → `[Fr(1.0), Fr(2.0)]`.
     Tracks(Vec<GridTrack>),
-    /// `repeat(auto-fit | auto-fill, minmax(<min>rem, 1fr))` — children wrap,
-    /// each at least `min_rem` wide and growing to fill the row.
+    /// A wrapping grid whose children use the `minmax()` minimum as their
+    /// track basis and grow to fill the row.
     AutoFit { min_rem: f32 },
 }
 
@@ -124,10 +124,12 @@ fn parse_repeat(columns: &str) -> Option<GridColumns> {
         "auto-fit" | "auto-fill" => {
             let inner = track.strip_prefix("minmax(")?.strip_suffix(')')?;
             let (min, max) = inner.split_once(',')?;
-            match (parse_track(min), parse_track(max)) {
-                (Some(GridTrack::Rem(min_rem)), Some(GridTrack::Fr(1.0))) => {
-                    Some(GridColumns::AutoFit { min_rem })
-                }
+            if max.trim().is_empty() {
+                return None;
+            }
+            // Native wrapping uses the minimum for any CSS maximum.
+            match parse_track(min) {
+                Some(GridTrack::Rem(min_rem)) => Some(GridColumns::AutoFit { min_rem }),
                 _ => None,
             }
         }
@@ -243,10 +245,18 @@ mod tests {
 
     #[test]
     fn parses_auto_fit_minmax() {
-        let cols = GridSpec::new()
-            .with_columns("repeat(auto-fit, minmax(8rem, 1fr))")
-            .parsed_columns();
-        assert_eq!(cols, GridColumns::AutoFit { min_rem: 8.0 });
+        for columns in [
+            "repeat(auto-fit, minmax(8rem, 1fr))",
+            "repeat(auto-fit, minmax(8rem, 3fr))",
+            "repeat(auto-fill, minmax(8rem, 2.5fr))",
+            "repeat(auto-fill, minmax(8rem, 16rem))",
+        ] {
+            assert_eq!(
+                GridSpec::new().with_columns(columns).parsed_columns(),
+                GridColumns::AutoFit { min_rem: 8.0 },
+                "{columns}"
+            );
+        }
     }
 
     #[test]
@@ -266,7 +276,7 @@ mod tests {
         for columns in [
             "repeat(3, 1fr",
             "repeat(auto-fit, minmax(8rem))",
-            "repeat(auto-fit, minmax(8rem, 3fr))",
+            "repeat(auto-fit, minmax(8rem, ))",
             "repeat(auto-fill, minmax(NaNrem, 1fr))",
             "repeat(auto-fit, minmax(-8rem, 1fr))",
             "-8rem",
