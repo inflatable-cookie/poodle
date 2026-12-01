@@ -11,7 +11,6 @@
   const zap = catalogue.zap;
   const circleCheck = catalogue["circle-check"];
   const info = catalogue.info;
-  const triangleAlert = catalogue["triangle-alert"];
   const star = catalogue.star;
   const search = catalogue.search;
   const pencil = catalogue.pencil;
@@ -81,7 +80,7 @@
         <Icon icon={zap} /> Accent
       </span>
       <span class="poodle-color-demo" style="color: var(--poodle-color-status-danger)">
-        <Icon icon={triangleAlert} /> Danger
+        <Icon icon="triangle-alert" /> Danger
       </span>
     </div>
   </SpecimenGroup>
