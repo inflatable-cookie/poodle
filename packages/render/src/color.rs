@@ -227,6 +227,7 @@ mod tests {
             &themes::NORD,
             &themes::ROSE,
             &themes::SOLARIZED,
+            &themes::SOLARIZED_LIGHT,
         ];
         let tone_tokens = [
             "color.status.info",

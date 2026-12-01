@@ -253,7 +253,7 @@ function cssColors(file: string, selector: string): Record<string, string> {
 
 function rustColors(name: string): Record<string, string> {
   const source = fs.readFileSync(path.join(tokensDir, "../contracts/tokens/src/generated/themes.rs"), "utf8");
-  const start = source.indexOf(`pub const ${name.toUpperCase()}: ThemeDefinition`);
+  const start = source.indexOf(`pub const ${name.replace(/[^a-zA-Z0-9]+/g, "_").toUpperCase()}: ThemeDefinition`);
   expect(start, name).toBeGreaterThanOrEqual(0);
   const block = source.slice(start, source.indexOf("\n};", start));
   return Object.fromEntries(
@@ -268,7 +268,7 @@ function flatten(node: object, prefix: string): [string, string][] {
 }
 
 test("every theme literal equals themeTokens(resolve(preset)) in TypeScript, CSS and Rust", () => {
-  expect(Object.keys(themes)).toHaveLength(12);
+  expect(Object.keys(themes)).toHaveLength(13);
   for (const [name, theme] of Object.entries(themes)) {
     const expected = resolvedPreset(name);
     expect<Record<string, string>>(theme.overrides, name).toEqual(expected);

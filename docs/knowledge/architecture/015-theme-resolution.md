@@ -81,9 +81,9 @@ No theme colour is authored. The semantic token schema declares each colour
 token, and the token build resolves a preset through `themeTokens` to give its
 value. Each theme named in
 [`themes.json`](../../../packages/tokens/schema/metadata/themes.json) paints
-the preset of the same id, and the unthemed `:root` paints Iceberg. The Rust
-typed constants are the same Iceberg literals. `solarized-light` is a preset
-without a built-in theme.
+the preset of the same id (all 13 presets, including `solarized-light`), and
+the unthemed `:root` paints Iceberg. The Rust typed constants are the same
+Iceberg literals.
 
 Every value is a hex literal, derived tokens included, because the native
 providers cannot read `color-mix()`. So derived tokens do not follow a run-time

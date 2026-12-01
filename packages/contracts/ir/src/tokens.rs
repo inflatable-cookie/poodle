@@ -234,6 +234,7 @@ pub fn theme_names() -> Vec<&'static str> {
         poodle_tokens::themes::NORD.name,
         poodle_tokens::themes::ROSE.name,
         poodle_tokens::themes::SOLARIZED.name,
+        poodle_tokens::themes::SOLARIZED_LIGHT.name,
     ]
 }
 

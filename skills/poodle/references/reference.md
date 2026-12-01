@@ -277,6 +277,7 @@ Import subpaths present in the published package manifests.
 - `@inflatable-cookie/poodle-core/tokens/theme-midnight.css`
 - `@inflatable-cookie/poodle-core/tokens/theme-nord.css`
 - `@inflatable-cookie/poodle-core/tokens/theme-rose.css`
+- `@inflatable-cookie/poodle-core/tokens/theme-solarized-light.css`
 - `@inflatable-cookie/poodle-core/tokens/theme-solarized.css`
 - `@inflatable-cookie/poodle-core/tokens/themes`
 - `@inflatable-cookie/poodle-core/tokens/themes.css`

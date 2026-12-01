@@ -85,7 +85,7 @@ pub static PREVIEW_SHELL: ShellScene = ShellScene {
     name: "Preview shell",
     description: "The shared preview shell of g13.004: theme/size/density/contrast axes (SHELL-01-04), navigation (SHELL-05), search (SHELL-06), specimen tabs (SHELL-07), preview state (SHELL-08), and parity vocabulary (SHELL-09). Rendered by all three runtimes.",
     controls: &[
-        ShellControl { kind: "theme", label: "Theme", values: Some(&["clay", "cobalt", "eclipse", "forest", "graphite", "hornet", "iceberg", "meadow", "midnight", "nord", "rose", "solarized"]), min: None, max: None, default_value: None, placeholder: None },
+        ShellControl { kind: "theme", label: "Theme", values: Some(&["clay", "cobalt", "eclipse", "forest", "graphite", "hornet", "iceberg", "meadow", "midnight", "nord", "rose", "solarized", "solarized-light"]), min: None, max: None, default_value: None, placeholder: None },
         ShellControl { kind: "size", label: "Size", values: Some(&["xs", "sm", "md", "lg", "xl"]), min: None, max: None, default_value: None, placeholder: None },
         ShellControl { kind: "density", label: "Density", values: Some(&["compact", "default", "comfortable"]), min: None, max: None, default_value: None, placeholder: None },
         ShellControl { kind: "contrast", label: "Contrast", values: None, min: Some(0.4), max: Some(1.6), default_value: Some(0.75), placeholder: None },

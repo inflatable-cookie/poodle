@@ -385,7 +385,8 @@ below. CSS rows stay strings.
 | `./tokens/control-size-<name>.css` | `./dist/tokens/generated/css/poodle-control-size-<name>.css` |
 
 Theme names, sorted: `clay`, `cobalt`, `eclipse`, `forest`, `graphite`,
-`hornet`, `iceberg`, `meadow`, `midnight`, `nord`, `rose`, `solarized`.
+`hornet`, `iceberg`, `meadow`, `midnight`, `nord`, `rose`, `solarized`,
+`solarized-light`.
 Densities: `comfortable`, `compact`, `default`. Control sizes: `lg`, `md`,
 `sm`, `xl`, `xs`.
 

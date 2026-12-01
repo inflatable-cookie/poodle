@@ -291,15 +291,15 @@ style explicitly. The same subtree can inherit or set its own `data-theme`.
 
 ### Themes
 
-Twelve generated themes are activated via `data-theme`:
+Thirteen generated themes are activated via `data-theme`:
 
 | Theme | Description |
 |-------|-------------|
 | `iceberg` | Cool light theme |
 | `eclipse` | Neutral dark theme |
 | `graphite` | Graphite neutral theme |
-| `midnight`, `nord`, `rose`, `forest` | Additional authored palettes |
-| `solarized`, `hornet`, `cobalt`, `clay`, `meadow` | Additional authored palettes |
+| `midnight`, `nord`, `rose`, `forest` | Additional theme presets |
+| `solarized`, `solarized-light`, `hornet`, `cobalt`, `clay`, `meadow` | Additional theme presets |
 
 Three density modes via `data-density`:
 
