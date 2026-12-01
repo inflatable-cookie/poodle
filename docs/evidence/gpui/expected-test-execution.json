@@ -360,7 +360,11 @@
     },
     "first_mounted_parity_alert_dialog": {
       "outcome": "passed",
-      "body_sha256": "0a28721592e1792216b5d4bd0f7389e037ce7e2836867a91fcc4e31b1b109dad"
+      "body_sha256": "3d270024e1360760519c8a239a1eeed8e227a9f61d3a67a2f5a46c00a5f8f925",
+      "run_id": "task-t-b03759c11976660c342c2311830e050e-run-1",
+      "command": "effigy regressions:native first_mounted_parity_alert_dialog -- --exact",
+      "source_commit": "2b433d3023368cc38ee6c193cd4d0bd7bf48395c",
+      "lockfile_sha256": "f0c5e3843b2a9d8e7844504dfb72ea745c91114a3d2f09f55eb63b84fdf76612"
     },
     "first_mounted_parity_form_dialog": {
       "outcome": "passed",
@@ -604,7 +608,11 @@
     },
     "first_mounted_parity_detail_section_group": {
       "outcome": "passed",
-      "body_sha256": "20474f57adbc1b842148f4fab62e9ceb1061f72c2768eaa34e017df38dba4c43"
+      "body_sha256": "0040c1e5eba21fca16919caae6ce836fcc50027481aac58b8f333223222cdba8",
+      "run_id": "task-t-b03759c11976660c342c2311830e050e-run-1",
+      "command": "effigy regressions:native first_mounted_parity_detail_section_group -- --exact",
+      "source_commit": "2b433d3023368cc38ee6c193cd4d0bd7bf48395c",
+      "lockfile_sha256": "f0c5e3843b2a9d8e7844504dfb72ea745c91114a3d2f09f55eb63b84fdf76612"
     },
     "first_mounted_parity_page_header": {
       "outcome": "passed",
