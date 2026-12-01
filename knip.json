@@ -1,0 +1,26 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": [
+    "**/generated/**",
+    "packages/core/src/tokens/**",
+    "packages/tokens/artifacts/**",
+    "test/package-install/fixture/**"
+  ],
+  "ignoreBinaries": ["effigy"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.ts", "test/**/*.{ts,tsx}"],
+      "project": ["scripts/**/*.ts", "test/**/*.{ts,tsx,svelte}"]
+    },
+    "packages/core": {
+      "entry": [
+        "src/index.ts",
+        "src/icons/index.ts",
+        "src/icons/build.mjs",
+        "src/icons/geometry-realize.ts",
+        "test/**/*.ts"
+      ],
+      "project": ["src/**/*.{ts,mjs}", "test/**/*.ts"]
+    }
+  }
+}
