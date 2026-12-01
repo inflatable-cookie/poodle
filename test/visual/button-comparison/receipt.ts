@@ -14,16 +14,16 @@
  * g15.047 log, the same posture as the inventory loaders.
  */
 
+import { errorMessage } from "../../fixtures/json";
+import type { UnparsedObject } from "../../fixtures/json";
+import { isUnparsedObject as isPlainObject } from "../../fixtures/json";
 import { createHash } from "node:crypto";
 
 import { PNG } from "pngjs";
 
-import {
-  BUTTON_FIXTURE_NAMES,
-  LANDMARKS,
-  type ButtonFixture,
-  type Landmark,
-} from "../fixtures/button-visual-inventory.ts";
+import type { BUTTON_FIXTURE_NAMES } from "../fixtures/button-visual-inventory.ts";
+import { LANDMARKS } from "../fixtures/button-visual-inventory.ts";
+import type { ButtonFixture, Landmark } from "../fixtures/button-visual-inventory.ts";
 
 // v2 (g16.005): the GPUI environment changed shape when the fork-only
 // offscreen readback was replaced by a real non-activating window. It now
@@ -56,7 +56,7 @@ export type RoleEvidence = {
   fill: { color: Srgb };
   border: { color: Srgb; width: number };
   text: { color: Srgb };
-  shadow: { layers: ShadowLayer[] };
+  shadow: { layers: Array<ShadowLayer> };
   /**
    * No fixture in this batch captures a focused frame, so the focus ring is
    * dormant declared evidence: the values the runtime would paint on keyboard
@@ -95,7 +95,7 @@ export type ForegroundVerdict = "proved" | "selffrontmost" | "unprovable";
 export type ForegroundEvidence = {
   capturer_pid: number;
   baseline: ForegroundSample;
-  observed: ForegroundSample[];
+  observed: Array<ForegroundSample>;
   samples: number;
   failed_reads: number;
   verdict: "proved";
@@ -132,9 +132,9 @@ export type ButtonCaptureReceipt = {
 };
 
 export class ReceiptError extends Error {
-  readonly problems: string[];
+  readonly problems: Array<string>;
 
-  constructor(problems: string[]) {
+  constructor(problems: Array<string>) {
     super(`button capture receipt is invalid:\n  - ${problems.join("\n  - ")}`);
     this.name = "ReceiptError";
     this.problems = problems;
@@ -170,22 +170,22 @@ const FOREGROUND_KEYS = [
 const FOREGROUND_SAMPLE_KEYS = ["identity", "pid"] as const;
 export const GPUI_TRANSPORT = "macos-window-server-nonactivating";
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function keyProblems(
-  problems: string[],
+  problems: Array<string>,
   where: string,
-  value: Record<string, unknown>,
-  expected: readonly string[],
+  value: UnparsedObject,
+  expected: ReadonlyArray<string>,
 ): void {
   const actual = Object.keys(value);
   for (const key of expected) {
-    if (!actual.includes(key)) problems.push(`${where} is missing '${key}'`);
+    if (!actual.includes(key)) {
+      problems.push(`${where} is missing '${key}'`);
+    }
   }
   for (const key of actual) {
-    if (!expected.includes(key)) problems.push(`${where} has unknown key '${key}'`);
+    if (!expected.includes(key)) {
+      problems.push(`${where} has unknown key '${key}'`);
+    }
   }
 }
 
@@ -193,9 +193,11 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-function checkSrgb(problems: string[], where: string, value: unknown): void {
+function checkSrgb(problems: Array<string>, where: string, value: unknown): void {
   if (!Array.isArray(value) || value.length !== 4) {
-    problems.push(`${where} must be a 4-channel normalized sRGB array, got ${JSON.stringify(value)}`);
+    problems.push(
+      `${where} must be a 4-channel normalized sRGB array, got ${JSON.stringify(value)}`,
+    );
     return;
   }
   for (const [index, channel] of value.entries()) {
@@ -207,7 +209,7 @@ function checkSrgb(problems: string[], where: string, value: unknown): void {
   }
 }
 
-function checkBounds(problems: string[], where: string, value: unknown): void {
+function checkBounds(problems: Array<string>, where: string, value: unknown): void {
   if (!isPlainObject(value)) {
     problems.push(`${where} must be an object, got ${JSON.stringify(value)}`);
     return;
@@ -215,7 +217,9 @@ function checkBounds(problems: string[], where: string, value: unknown): void {
   keyProblems(problems, where, value, BOUNDS_KEYS);
   for (const key of BOUNDS_KEYS) {
     const side = value[key];
-    if (side === undefined) continue;
+    if (side === undefined) {
+      continue;
+    }
     if (!isFiniteNumber(side)) {
       problems.push(`${where}.${key} must be a finite number, got ${JSON.stringify(side)}`);
     }
@@ -228,7 +232,7 @@ function checkBounds(problems: string[], where: string, value: unknown): void {
   }
 }
 
-function checkShadow(problems: string[], where: string, value: unknown): void {
+function checkShadow(problems: Array<string>, where: string, value: unknown): void {
   if (!isPlainObject(value)) {
     problems.push(`${where} must be an object, got ${JSON.stringify(value)}`);
     return;
@@ -250,14 +254,18 @@ function checkShadow(problems: string[], where: string, value: unknown): void {
     }
     for (const key of ["offsetX", "offsetY", "blur", "spread"] as const) {
       if (layer[key] !== undefined && !isFiniteNumber(layer[key])) {
-        problems.push(`${layerWhere}.${key} must be a finite number, got ${JSON.stringify(layer[key])}`);
+        problems.push(
+          `${layerWhere}.${key} must be a finite number, got ${JSON.stringify(layer[key])}`,
+        );
       }
     }
-    if (layer.color !== undefined) checkSrgb(problems, `${layerWhere}.color`, layer.color);
+    if (layer.color !== undefined) {
+      checkSrgb(problems, `${layerWhere}.color`, layer.color);
+    }
   }
 }
 
-function checkRoles(problems: string[], value: unknown): void {
+function checkRoles(problems: Array<string>, value: unknown): void {
   const where = "receipt roles";
   if (!isPlainObject(value)) {
     problems.push(`${where} must be an object, got ${JSON.stringify(value)}`);
@@ -289,7 +297,9 @@ function checkRoles(problems: string[], value: unknown): void {
     problems.push(`${where} text must be an object`);
   }
 
-  if (value.shadow !== undefined) checkShadow(problems, `${where} shadow`, value.shadow);
+  if (value.shadow !== undefined) {
+    checkShadow(problems, `${where} shadow`, value.shadow);
+  }
 
   const ring = value["focus-ring"];
   if (isPlainObject(ring)) {
@@ -299,7 +309,9 @@ function checkRoles(problems: string[], value: unknown): void {
         `${where} focus-ring.status must be 'dormant' — no fixture in this batch captures focus, got ${JSON.stringify(ring.status)}`,
       );
     }
-    if (ring.color !== null) checkSrgb(problems, `${where} focus-ring.color`, ring.color);
+    if (ring.color !== null) {
+      checkSrgb(problems, `${where} focus-ring.color`, ring.color);
+    }
     if (ring.width !== null && (!isFiniteNumber(ring.width) || ring.width < 0)) {
       problems.push(`${where} focus-ring.width must be null or a finite non-negative number`);
     }
@@ -308,11 +320,9 @@ function checkRoles(problems: string[], value: unknown): void {
   }
 }
 
-function checkForegroundSample(problems: string[], where: string, value: unknown): void {
+function checkForegroundSample(problems: Array<string>, where: string, value: unknown): void {
   if (!isPlainObject(value)) {
-    problems.push(
-      `${where} must be an object with identity and pid, got ${JSON.stringify(value)}`,
-    );
+    problems.push(`${where} must be an object with identity and pid, got ${JSON.stringify(value)}`);
     return;
   }
   keyProblems(problems, where, value, FOREGROUND_SAMPLE_KEYS);
@@ -324,7 +334,7 @@ function checkForegroundSample(problems: string[], where: string, value: unknown
   }
 }
 
-function checkForeground(problems: string[], where: string, value: unknown): void {
+function checkForeground(problems: Array<string>, where: string, value: unknown): void {
   if (!isPlainObject(value)) {
     problems.push(`${where} must be an object, got ${JSON.stringify(value)}`);
     return;
@@ -368,9 +378,7 @@ function checkForeground(problems: string[], where: string, value: unknown): voi
     if (isFiniteNumber(value.capturer_pid)) {
       const selfSamples = observed.filter(
         (sample) =>
-          isPlainObject(sample) &&
-          isFiniteNumber(sample.pid) &&
-          sample.pid === value.capturer_pid,
+          isPlainObject(sample) && isFiniteNumber(sample.pid) && sample.pid === value.capturer_pid,
       );
       if (selfSamples.length > 0) {
         problems.push(
@@ -406,7 +414,7 @@ function checkForeground(problems: string[], where: string, value: unknown): voi
   }
 }
 
-function checkEnvironment(problems: string[], runtime: RuntimeName, value: unknown): void {
+function checkEnvironment(problems: Array<string>, runtime: RuntimeName, value: unknown): void {
   const where = "receipt environment";
   if (!isPlainObject(value)) {
     problems.push(`${where} must be an object, got ${JSON.stringify(value)}`);
@@ -415,7 +423,9 @@ function checkEnvironment(problems: string[], runtime: RuntimeName, value: unkno
   if (runtime === "gpui") {
     keyProblems(problems, where, value, GPUI_ENV_KEYS);
     if (value.kind !== GPUI_TRANSPORT) {
-      problems.push(`${where}.kind must be '${GPUI_TRANSPORT}' for gpui, got ${JSON.stringify(value.kind)}`);
+      problems.push(
+        `${where}.kind must be '${GPUI_TRANSPORT}' for gpui, got ${JSON.stringify(value.kind)}`,
+      );
     }
     if (typeof value.os !== "string" || value.os.length === 0) {
       problems.push(`${where}.os must be a non-empty string`);
@@ -426,7 +436,9 @@ function checkEnvironment(problems: string[], runtime: RuntimeName, value: unkno
     // The public source boundary, asserted rather than assumed: a receipt
     // produced against a forked GPUI is not evidence about what consumers get.
     if (value.gpuiSource !== "crates.io") {
-      problems.push(`${where}.gpuiSource must be 'crates.io', got ${JSON.stringify(value.gpuiSource)}`);
+      problems.push(
+        `${where}.gpuiSource must be 'crates.io', got ${JSON.stringify(value.gpuiSource)}`,
+      );
     }
     if (typeof value.gpuiVersion !== "string" || !/^\d+\.\d+\.\d+$/.test(value.gpuiVersion)) {
       problems.push(`${where}.gpuiVersion must be a published semver version`);
@@ -435,7 +447,9 @@ function checkEnvironment(problems: string[], runtime: RuntimeName, value: unkno
   } else {
     keyProblems(problems, where, value, WEB_ENV_KEYS);
     if (value.kind !== "chromium") {
-      problems.push(`${where}.kind must be 'chromium' for ${runtime}, got ${JSON.stringify(value.kind)}`);
+      problems.push(
+        `${where}.kind must be 'chromium' for ${runtime}, got ${JSON.stringify(value.kind)}`,
+      );
     }
     if (typeof value.version !== "string" || value.version.length === 0) {
       problems.push(`${where}.version must be a non-empty string`);
@@ -454,20 +468,25 @@ function checkEnvironment(problems: string[], runtime: RuntimeName, value: unkno
  * landmark set must be exactly the fixture's declared set — a missing icon or
  * spinner landmark is as much a failure as an extra one.
  */
-export function parseButtonCaptureReceipt(
+type ExpectedCapture = { fixture: ButtonFixture; runtime: RuntimeName };
+
+function checkCapture(
   raw: unknown,
-  expected: { fixture: ButtonFixture; runtime: RuntimeName },
-): ButtonCaptureReceipt {
-  const problems: string[] = [];
+  expected: ExpectedCapture,
+  problems: Array<string>,
+): raw is ButtonCaptureReceipt {
   const where = `receipt for ${expected.fixture.name} [${expected.runtime}]`;
 
   if (!isPlainObject(raw)) {
-    throw new ReceiptError([`${where} must be an object, got ${JSON.stringify(raw)}`]);
+    problems.push(`${where} must be an object, got ${JSON.stringify(raw)}`);
+    return false;
   }
   keyProblems(problems, where, raw, RECEIPT_KEYS);
 
   if (raw.schema !== RECEIPT_SCHEMA) {
-    problems.push(`${where}: schema must be '${RECEIPT_SCHEMA}', got ${JSON.stringify(raw.schema)}`);
+    problems.push(
+      `${where}: schema must be '${RECEIPT_SCHEMA}', got ${JSON.stringify(raw.schema)}`,
+    );
   }
   if (raw.fixture !== expected.fixture.name) {
     problems.push(
@@ -497,7 +516,9 @@ export function parseButtonCaptureReceipt(
   }
 
   if (raw.scale !== expected.fixture.scale) {
-    problems.push(`${where}: scale must be ${expected.fixture.scale}, got ${JSON.stringify(raw.scale)}`);
+    problems.push(
+      `${where}: scale must be ${expected.fixture.scale}, got ${JSON.stringify(raw.scale)}`,
+    );
   }
 
   if (isPlainObject(raw.deviceDimensions)) {
@@ -522,24 +543,41 @@ export function parseButtonCaptureReceipt(
     problems.push(`${where}: pngSha256 must be a 64-character lowercase hex digest`);
   }
 
-  if (raw.environment !== undefined && (raw.runtime === "svelte" || raw.runtime === "react" || raw.runtime === "gpui")) {
-    checkEnvironment(problems, raw.runtime as RuntimeName, raw.environment);
+  if (
+    raw.environment !== undefined &&
+    (raw.runtime === "svelte" || raw.runtime === "react" || raw.runtime === "gpui")
+  ) {
+    checkEnvironment(problems, raw.runtime, raw.environment);
   }
 
   if (isPlainObject(raw.landmarks)) {
     keyProblems(problems, `${where} landmarks`, raw.landmarks, expected.fixture.landmarks);
     for (const landmark of LANDMARKS) {
       const bounds = raw.landmarks[landmark];
-      if (bounds !== undefined) checkBounds(problems, `${where} landmarks.${landmark}`, bounds);
+      if (bounds !== undefined) {
+        checkBounds(problems, `${where} landmarks.${landmark}`, bounds);
+      }
     }
   } else if (raw.landmarks !== undefined) {
     problems.push(`${where}: landmarks must be an object`);
   }
 
-  if (raw.roles !== undefined) checkRoles(problems, raw.roles);
+  if (raw.roles !== undefined) {
+    checkRoles(problems, raw.roles);
+  }
 
-  if (problems.length > 0) throw new ReceiptError(problems);
-  return raw as unknown as ButtonCaptureReceipt;
+  return problems.length === 0;
+}
+
+export function parseButtonCaptureReceipt(
+  raw: unknown,
+  expected: ExpectedCapture,
+): ButtonCaptureReceipt {
+  const problems: Array<string> = [];
+  if (!checkCapture(raw, expected, problems)) {
+    throw new ReceiptError(problems);
+  }
+  return raw;
 }
 
 export function sha256Hex(bytes: Buffer): string {
@@ -552,8 +590,8 @@ export function sha256Hex(bytes: Buffer): string {
  * dimensions. A tampered, truncated, or swapped PNG fails here before any
  * pair comparison sees it.
  */
-export function verifyReceiptAgainstPng(receipt: ButtonCaptureReceipt, png: Buffer): string[] {
-  const problems: string[] = [];
+export function verifyReceiptAgainstPng(receipt: ButtonCaptureReceipt, png: Buffer): Array<string> {
+  const problems: Array<string> = [];
   const digest = sha256Hex(png);
   if (digest !== receipt.pngSha256) {
     problems.push(
@@ -564,10 +602,13 @@ export function verifyReceiptAgainstPng(receipt: ButtonCaptureReceipt, png: Buff
   try {
     decoded = PNG.sync.read(png);
   } catch (error) {
-    problems.push(`PNG does not decode: ${(error as Error).message}`);
+    problems.push(`PNG does not decode: ${errorMessage(error)}`);
     return problems;
   }
-  if (decoded.width !== receipt.deviceDimensions.width || decoded.height !== receipt.deviceDimensions.height) {
+  if (
+    decoded.width !== receipt.deviceDimensions.width ||
+    decoded.height !== receipt.deviceDimensions.height
+  ) {
     problems.push(
       `PNG is ${decoded.width}x${decoded.height}, receipt declares ${receipt.deviceDimensions.width}x${receipt.deviceDimensions.height} (${receipt.fixture} [${receipt.runtime}])`,
     );

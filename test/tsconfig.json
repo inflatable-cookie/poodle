@@ -1,0 +1,32 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true,
+    "types": ["node", "bun", "svelte", "vite/client"],
+    "typeRoots": [
+      "../node_modules/@types",
+      "../packages/core/node_modules/@types",
+      "../node_modules"
+    ],
+    "paths": {
+      "@poodle/svelte-preview/*": ["../packages/svelte/preview/src/*"],
+      "@inflatable-cookie/poodle-core": ["../packages/core/dist/index.d.ts"],
+      "@inflatable-cookie/poodle-svelte": ["../packages/svelte/components/dist/index.d.ts"],
+      "@codemirror/lang-javascript": ["../packages/svelte/preview/node_modules/@codemirror/lang-javascript"],
+      "@codemirror/lang-json": ["../packages/svelte/preview/node_modules/@codemirror/lang-json"],
+      "react": ["../packages/react/components/node_modules/@types/react/index.d.ts"],
+      "react/*": ["../packages/react/components/node_modules/@types/react/*"],
+      "react-dom": ["../packages/react/components/node_modules/@types/react-dom/index.d.ts"],
+      "react-dom/*": ["../packages/react/components/node_modules/@types/react-dom/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["package-install/fixture/**"]
+}

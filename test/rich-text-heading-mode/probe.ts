@@ -11,13 +11,7 @@
 
 import type { Page } from "playwright";
 
-import {
-  check,
-  finish,
-  selectedEngines,
-  withBrowser,
-  withFixture,
-} from "../browser-probe";
+import { check, finish, selectedEngines, withBrowser, withFixture } from "../browser-probe";
 
 const engines = selectedEngines();
 
@@ -56,9 +50,10 @@ async function triggerState(
       return {
         mode: value?.getAttribute("data-heading-mode") ?? null,
         label: value?.textContent?.trim() ?? "",
-        ariaLabel: root
-          ?.querySelector('[data-command="heading-select"] button.poodle-select__trigger')
-          ?.getAttribute("aria-label") ?? null,
+        ariaLabel:
+          root
+            ?.querySelector('[data-command="heading-select"] button.poodle-select__trigger')
+            ?.getAttribute("aria-label") ?? null,
       };
     },
     { framework, part },
@@ -69,17 +64,15 @@ async function listboxOpen(page: Page): Promise<boolean> {
   return page.evaluate(() => document.querySelector(".poodle-select__listbox") !== null);
 }
 
-async function blockTagOf(
-  page: Page,
-  framework: string,
-  text: string,
-): Promise<string | null> {
+async function blockTagOf(page: Page, framework: string, text: string): Promise<string | null> {
   return page.evaluate(
     (payload) => {
       const surface = document.querySelector(
         `[data-framework="${payload.framework}"] [data-part="heading-editor"] .ProseMirror`,
       );
-      if (!surface) return null;
+      if (!surface) {
+        return null;
+      }
       const block = [...surface.querySelectorAll("h1,h2,h3,h4,h5,h6,p")].find(
         (element) => element.textContent === payload.text,
       );
@@ -160,14 +153,10 @@ async function runFramework(page: Page, framework: string, browserName: string):
   // 2. Geometry: stable trigger height, bounded option rows, no page overflow.
   await page.locator(`${headingEditor} .ProseMirror p`).click();
   await settle(page);
-  const normalTrigger = await page
-    .locator(triggerOf(framework, "heading-editor"))
-    .boundingBox();
+  const normalTrigger = await page.locator(triggerOf(framework, "heading-editor")).boundingBox();
   await page.locator(`${headingEditor} .ProseMirror h2`).click();
   await settle(page);
-  const headingTrigger = await page
-    .locator(triggerOf(framework, "heading-editor"))
-    .boundingBox();
+  const headingTrigger = await page.locator(triggerOf(framework, "heading-editor")).boundingBox();
   check(
     `${browserName} ${framework} the trigger height is stable across text modes`,
     normalTrigger !== null &&
@@ -184,7 +173,9 @@ async function runFramework(page: Page, framework: string, browserName: string):
     const heading = rows.find((row) => row.getAttribute("data-value") === "heading-1");
     const normalLabel = normal?.querySelector(".poodle-rich-text-editor__heading-option-label");
     const headingLabel = heading?.querySelector(".poodle-rich-text-editor__heading-option-label");
-    if (!normal || !normalLabel || !headingLabel) throw new Error("missing heading menu previews");
+    if (!normal || !normalLabel || !headingLabel) {
+      throw new Error("missing heading menu previews");
+    }
     return {
       maxRow: Math.max(...rows.map((row) => row.getBoundingClientRect().height)),
       normalRow: normal.getBoundingClientRect().height,
@@ -236,7 +227,10 @@ async function runFramework(page: Page, framework: string, browserName: string):
     );
     const selection = window.getSelection();
     const anchor = selection?.anchorNode ?? null;
-    const element = anchor instanceof Element ? anchor : anchor?.parentElement ?? null;
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes the page callback and its local helper.
+    const isElement = (node: Node | null | undefined): node is Element =>
+      node?.nodeType === Node.ELEMENT_NODE;
+    const element = isElement(anchor) ? anchor : anchor?.parentElement;
     const block = element?.closest("h1,h2,h3,h4,h5,h6,p") ?? null;
     return {
       focused: document.activeElement === surface,
@@ -305,7 +299,10 @@ async function runFramework(page: Page, framework: string, browserName: string):
   await settle(page);
   const highlightedOpen = await page.evaluate(() => ({
     focusedTrigger: document.activeElement?.classList.contains("poodle-select__trigger") ?? false,
-    highlighted: document.querySelector('.poodle-select__option[data-highlighted="true"]')?.getAttribute("data-value") ?? null,
+    highlighted:
+      document
+        .querySelector('.poodle-select__option[data-highlighted="true"]')
+        ?.getAttribute("data-value") ?? null,
   }));
   check(
     `${browserName} ${framework} ArrowDown highlights inside the listbox without stealing focus`,
@@ -346,10 +343,7 @@ async function runFramework(page: Page, framework: string, browserName: string):
   );
   await page.keyboard.press("Escape");
   await settle(page);
-  check(
-    `${browserName} ${framework} Escape closes the listbox`,
-    !(await listboxOpen(page)),
-  );
+  check(`${browserName} ${framework} Escape closes the listbox`, !(await listboxOpen(page)));
   await page.keyboard.press("ArrowRight");
   await settle(page);
   const rovedAfterClose = await page.evaluate(

@@ -1,3 +1,5 @@
+import { parseObject } from "../fixtures/json";
+import type { UnparsedObject } from "../fixtures/json";
 import { afterAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -6,15 +8,19 @@ import { join } from "node:path";
 
 import { declaredPackageNames, lockedTransitiveOverrides } from "./consumer-lock";
 
-const roots: string[] = [];
+const roots: Array<string> = [];
 const servers: Array<{ stop: () => void }> = [];
 
 afterAll(() => {
-  for (const server of servers) server.stop();
-  for (const dir of roots) rmSync(dir, { recursive: true, force: true });
+  for (const server of servers) {
+    server.stop();
+  }
+  for (const dir of roots) {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
-function packNpmTarball(name: string, version: string, extra: Record<string, unknown> = {}): Uint8Array {
+function packNpmTarball(name: string, version: string, extra: UnparsedObject = {}): Uint8Array {
   const staging = mkdtempSync(join(tmpdir(), "poodle-consumer-lock-pack-"));
   roots.push(staging);
   mkdirSync(join(staging, "package"), { recursive: true });
@@ -24,7 +30,9 @@ function packNpmTarball(name: string, version: string, extra: Record<string, unk
   );
   const tarball = join(staging, `${name}-${version}.tgz`);
   const child = Bun.spawnSync(["tar", "-czf", tarball, "-C", staging, "package"]);
-  if (child.exitCode !== 0) throw new Error(child.stderr.toString());
+  if (child.exitCode !== 0) {
+    throw new Error(child.stderr.toString());
+  }
   return new Uint8Array(readFileSync(tarball));
 }
 
@@ -60,7 +68,9 @@ function startRegistry(
       const path = decodeURIComponent(url.pathname);
       const tarball = tarballs.get(path);
       if (tarball) {
-        return new Response(tarball, { headers: { "content-type": "application/octet-stream" } });
+        return new Response(new Uint8Array(tarball), {
+          headers: { "content-type": "application/octet-stream" },
+        });
       }
       const name = path.replace(/^\//, "");
       const packument = packuments.get(name);
@@ -79,7 +89,9 @@ function startRegistry(
     const versions: Record<string, PackumentVersion> = {};
     for (const [version, bytes] of Object.entries(spec.versions)) {
       const tarballPath = `/${name}/-/${name}-${version}.tgz`;
-      if (bytes !== "missing") tarballs.set(tarballPath, bytes);
+      if (bytes !== "missing") {
+        tarballs.set(tarballPath, bytes);
+      }
       versions[version] = {
         name,
         version,
@@ -96,7 +108,10 @@ function startRegistry(
   return origin;
 }
 
-async function bunInstall(cwd: string, registry: string): Promise<{ exitCode: number; output: string }> {
+async function bunInstall(
+  cwd: string,
+  registry: string,
+): Promise<{ exitCode: number; output: string }> {
   const child = Bun.spawn(["bun", "install", "--ignore-scripts"], {
     cwd,
     stdout: "pipe",
@@ -201,10 +216,13 @@ describe("packed consumer install against a planted registry", () => {
     );
     writeFileSync(join(root, ".npmrc"), `registry=${registry}\n`);
     const result = await bunInstall(root, registry);
-    if (result.exitCode !== 0) throw new Error(result.output);
-    const installed = JSON.parse(
+    if (result.exitCode !== 0) {
+      throw new Error(result.output);
+    }
+    const installed = parseObject(
       readFileSync(join(root, "node_modules", "poodle-plant-leaf", "package.json"), "utf8"),
-    ) as { version: string };
+      "installed fixture manifest",
+    );
     expect(installed.version).toBe("1.0.0");
   });
 
@@ -246,10 +264,13 @@ describe("packed consumer install against a planted registry", () => {
     );
     writeFileSync(join(root, ".npmrc"), `registry=${registry}\n`);
     const result = await bunInstall(root, registry);
-    if (result.exitCode !== 0) throw new Error(result.output);
-    const installed = JSON.parse(
+    if (result.exitCode !== 0) {
+      throw new Error(result.output);
+    }
+    const installed = parseObject(
       readFileSync(join(root, "node_modules", "poodle-plant-ctx-leaf", "package.json"), "utf8"),
-    ) as { version: string };
+      "installed fixture manifest",
+    );
     expect(installed.version).toBe("0.30.21");
   });
 
@@ -281,17 +302,22 @@ describe("packed consumer install against a planted registry", () => {
       lockText,
       declaredNames: declaredPackageNames(dependencies),
     });
-    expect(overrides["poodle-plant-ctx-404-host"]).toEqual({ "poodle-plant-ctx-404-leaf": "0.30.21" });
+    expect(overrides["poodle-plant-ctx-404-host"]).toEqual({
+      "poodle-plant-ctx-404-leaf": "0.30.21",
+    });
     writeFileSync(
       join(root, "package.json"),
       `${JSON.stringify({ name: "poodle-plant-consumer", private: true, dependencies, overrides }, null, 2)}\n`,
     );
     writeFileSync(join(root, ".npmrc"), `registry=${registry}\n`);
     const result = await bunInstall(root, registry);
-    if (result.exitCode !== 0) throw new Error(result.output);
-    const installed = JSON.parse(
+    if (result.exitCode !== 0) {
+      throw new Error(result.output);
+    }
+    const installed = parseObject(
       readFileSync(join(root, "node_modules", "poodle-plant-ctx-404-leaf", "package.json"), "utf8"),
-    ) as { version: string };
+      "installed fixture manifest",
+    );
     expect(installed.version).toBe("0.30.21");
   });
 });

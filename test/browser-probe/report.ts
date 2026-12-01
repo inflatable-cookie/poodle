@@ -3,7 +3,9 @@
 let failures = 0;
 
 export function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) failures += 1;
+  if (!ok) {
+    failures += 1;
+  }
   console.log(`${ok ? "  ok  " : "  FAIL"}  ${label}${detail ? `  — ${detail}` : ""}`);
 }
 

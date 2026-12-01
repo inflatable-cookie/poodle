@@ -1,3 +1,5 @@
+import type { ComponentFixtures, FixtureExclusions } from "./render-types";
+
 // Minimum viable props per component, derived from the "Required" column of each
 // contract's Public Props table. Components not listed here mount with no props.
 //
@@ -17,7 +19,7 @@ const menuItems = [
   { value: "b", label: "Beta" },
 ];
 
-export const COMPONENT_PROPS: Record<string, Record<string, unknown>> = {
+export const COMPONENT_PROPS: ComponentFixtures = {
   Accordion: { items: [{ value: "a", label: "Alpha" }] },
   AudioMeter: { ariaLabel: "Audio level" },
   AudioSwitch: { ariaLabel: "Audio switch" },
@@ -25,7 +27,14 @@ export const COMPONENT_PROPS: Record<string, Record<string, unknown>> = {
   EnvelopeEditor: { ariaLabel: "Envelope" },
   Fader: { ariaLabel: "Fader value" },
   GainReductionMeter: { ariaLabel: "Gain reduction" },
-  Keyboard: { firstNote: 60, lastNote: 72, orientation: "vertical", keyLayout: "equal-rows", rowHeightPx: 12, scrollOffsetPx: 5 },
+  Keyboard: {
+    firstNote: 60,
+    lastNote: 72,
+    orientation: "vertical",
+    keyLayout: "equal-rows",
+    rowHeightPx: 12,
+    scrollOffsetPx: 5,
+  },
   Knob: { ariaLabel: "Knob value" },
   XYPad: { ariaLabel: "XY position" },
   // Agent transcript set. AgentMessage and ChangedFiles both render nothing
@@ -93,7 +102,13 @@ export const COMPONENT_PROPS: Record<string, Record<string, unknown>> = {
   ToolCallGroup: {
     id: "run",
     calls: [
-      { kind: "tool-call", id: "c1", label: "Ran command", detail: "cargo check", status: "success" },
+      {
+        kind: "tool-call",
+        id: "c1",
+        label: "Ran command",
+        detail: "cargo check",
+        status: "success",
+      },
       { kind: "tool-call", id: "c2", label: "Ran command", detail: "bun test", status: "success" },
     ],
   },
@@ -166,7 +181,7 @@ export const COMPONENT_PROPS: Record<string, Record<string, unknown>> = {
     store: {
       // Minimal store protocol: `toasts` is subscribable, plus `dismiss`.
       toasts: {
-        subscribe: (run: (v: unknown[]) => void) => {
+        subscribe: (run: (v: Array<unknown>) => void) => {
           run([{ id: "t1", message: "Saved" }]);
           return () => {};
         },
@@ -319,7 +334,7 @@ export const COMPONENT_PROPS: Record<string, Record<string, unknown>> = {
 // Components excluded from the auto-scaling smoke sweep, with the reason. Keep
 // this list short and justified — it is the inverse of coverage.
 // React-only exclusions (the Svelte counterpart does render its own anatomy).
-export const SMOKE_EXCLUDE_REACT: Record<string, string> = {
+export const SMOKE_EXCLUDE_REACT: FixtureExclusions = {
   // Returns `children` unchanged in the happy path, so it emits no DOM of its
   // own. Svelte's version renders an EmptyState fallback, so it stays covered.
   ErrorBoundary: "passthrough — renders children only in the non-error path",
@@ -330,7 +345,7 @@ export const SMOKE_EXCLUDE_REACT: Record<string, string> = {
 };
 
 // Components excluded from the Svelte<->React parity gate, with the reason.
-export const PARITY_EXCLUDE: Record<string, string> = {
+export const PARITY_EXCLUDE: FixtureExclusions = {
   // Rendered with no children (the symmetric default), Svelte's boundary catches
   // the missing-children error and renders its EmptyState fallback while React
   // returns children unchanged. That is correct behaviour on both sides, so the
@@ -338,7 +353,7 @@ export const PARITY_EXCLUDE: Record<string, string> = {
   ErrorBoundary: "asymmetric no-children behaviour — not an anatomy divergence",
 };
 
-export const SMOKE_EXCLUDE: Record<string, string> = {
+export const SMOKE_EXCLUDE: FixtureExclusions = {
   // Pure context providers: they render only their children and never emit a
   // poodle-* element of their own, so the anatomy assertion does not apply.
   IconProvider: "context provider — renders children only, no DOM of its own",
@@ -352,4 +367,4 @@ export const A11Y_EXCLUDE: Record<string, string> = {};
 // from the consumer are given snippet fixtures in test/a11y/ rather than being
 // excluded, so they are genuinely asserted. Never add an entry without a reason
 // in the commit — an entry here is debt, not a fix.
-export const A11Y_BASELINE: Record<string, string[]> = {};
+export const A11Y_BASELINE: Record<string, Array<string>> = {};

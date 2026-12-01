@@ -19,14 +19,7 @@
 
 import type { Page } from "playwright";
 
-import {
-  check,
-  finish,
-  selectedEngines,
-  settle,
-  withBrowser,
-  withFixture,
-} from "../browser-probe";
+import { check, finish, selectedEngines, settle, withBrowser, withFixture } from "../browser-probe";
 
 const engines = selectedEngines();
 
@@ -44,7 +37,6 @@ export function audit(entry: Ledger): boolean {
   return entry.balance > 0;
 }
 `;
-const INVALID_DOC = `${DOC}### oops ###\nconst broken = ;\n`;
 
 const SYNTAX_ROLES = [
   "comment",
@@ -61,7 +53,14 @@ const SYNTAX_ROLES = [
 type SyntaxRole = (typeof SYNTAX_ROLES)[number];
 
 /** Chromatic roles: the perceptual-variety floor is measured across these. */
-const CHROMATIC_ROLES: SyntaxRole[] = ["keyword", "string", "literal", "type", "callable", "property"];
+const CHROMATIC_ROLES: Array<SyntaxRole> = [
+  "keyword",
+  "string",
+  "literal",
+  "type",
+  "callable",
+  "property",
+];
 
 /** Every named Poodle theme; the sweep proves AA contrast for each panel. */
 const ALL_THEMES = [
@@ -82,35 +81,46 @@ const ALL_THEMES = [
 
 type Counters = { typescript: number; json: number; broken: number };
 
+declare global {
+  interface Window {
+    __registryCounters?: Record<string, Counters>;
+    __rejections: Array<string>;
+  }
+}
+
 /**
  * g18.023: computed reference colours for the semantic syntax roles the
  * private highlight style consumes. Captured live so theme switches are
  * compared against the variables the mounted editor actually resolves.
  */
-async function roleColors(page: Page): Promise<Record<SyntaxRole, string>> {
-  return page.evaluate((roles) => {
-    const probe = document.createElement("span");
-    probe.setAttribute(
-      "style",
-      "position:absolute;visibility:hidden;pointer-events:none",
-    );
-    document.body.appendChild(probe);
-    const out: Partial<Record<SyntaxRole, string>> = {};
-    for (const role of roles) {
-      probe.style.color = `var(--poodle-color-syntax-${role})`;
-      out[role as SyntaxRole] = getComputedStyle(probe).color;
-    }
-    probe.remove();
-    return out as Record<SyntaxRole, string>;
-  }, [...SYNTAX_ROLES]);
+async function roleColors(page: Page): Promise<Partial<Record<SyntaxRole, string>>> {
+  return page.evaluate(
+    (roles) => {
+      const probe = document.createElement("span");
+      probe.setAttribute("style", "position:absolute;visibility:hidden;pointer-events:none");
+      document.body.append(probe);
+      const out: Partial<Record<SyntaxRole, string>> = {};
+      for (const role of roles) {
+        probe.style.color = `var(--poodle-color-syntax-${role})`;
+        out[role] = getComputedStyle(probe).color;
+      }
+      probe.remove();
+      return out;
+    },
+    [...SYNTAX_ROLES],
+  );
 }
 
 /** Alpha of a computed rgba()/color(srgb ... / a) value; 1 when opaque. */
 function overlayAlpha(background: string): number {
   const comma = background.match(/,\s*([\d.]+)\s*\)$/);
-  if (comma) return parseFloat(comma[1]);
+  if (comma?.[1] !== undefined) {
+    return Number.parseFloat(comma[1]);
+  }
   const slash = background.match(/\/\s*([\d.]+)\s*\)$/);
-  if (slash) return parseFloat(slash[1]);
+  if (slash?.[1] !== undefined) {
+    return Number.parseFloat(slash[1]);
+  }
   return 1;
 }
 
@@ -122,17 +132,21 @@ type StyledSpan = {
 };
 
 /** Every span inside the editor content that carries non-default colour. */
-async function styledSpans(page: Page, framework: string): Promise<StyledSpan[]> {
+async function styledSpans(page: Page, framework: string): Promise<Array<StyledSpan>> {
   return page.evaluate((fw) => {
     const frame = document.querySelector(`[data-framework="${fw}"] [data-part='main-editor']`);
-    const content = frame?.querySelector(".cm-content");
-    if (!(content instanceof HTMLElement)) throw new Error(`missing ${fw} editor content`);
+    const content = frame?.querySelector<HTMLElement>(".cm-content");
+    if (!content) {
+      throw new Error(`missing ${fw} editor content`);
+    }
     const base = getComputedStyle(content).color;
     const lines = [...content.querySelectorAll(":scope > .cm-line")];
     return [...content.querySelectorAll("span")].flatMap((span) => {
       const color = getComputedStyle(span).color;
       const invalid = span.classList.contains("poodle-code-editor__syntax-invalid");
-      if (color === base && !invalid) return [];
+      if (color === base && !invalid) {
+        return [];
+      }
       const line = lines.findIndex((line) => line.contains(span));
       return [{ text: span.textContent ?? "", color, invalid, line }];
     });
@@ -147,21 +161,25 @@ async function styledSpansOnLine(
   page: Page,
   framework: string,
   lineText: string,
-): Promise<string[]> {
+): Promise<Array<string>> {
   return page.evaluate(
     ([fw, needle]) => {
-      const content = document.querySelector(
+      const content = document.querySelector<HTMLElement>(
         `[data-framework="${fw}"] [data-part='main-editor'] .cm-content`,
       );
-      if (!(content instanceof HTMLElement)) throw new Error(`missing ${fw} editor content`);
+      if (!content) {
+        throw new Error(`missing ${fw} editor content`);
+      }
       const base = getComputedStyle(content).color;
-      const line = [...content.querySelectorAll(":scope > .cm-line")].find(
+      const line = [...content.querySelectorAll<HTMLElement>(":scope > .cm-line")].find(
         (candidate) => (candidate.textContent ?? "") === needle,
       );
-      if (!(line instanceof HTMLElement)) throw new Error(`missing line ${JSON.stringify(needle)}`);
-      return [...line.querySelectorAll("span")]
-        .filter((span) => getComputedStyle(span).color !== base)
-        .map((span) => span.textContent ?? "");
+      if (!line) {
+        throw new Error(`missing line ${JSON.stringify(needle)}`);
+      }
+      return [...line.querySelectorAll("span")].flatMap((span) =>
+        getComputedStyle(span).color === base ? [] : [span.textContent ?? ""],
+      );
     },
     [framework, lineText] as const,
   );
@@ -170,59 +188,76 @@ async function styledSpansOnLine(
 /** The resolved background colour of the mounted editor panel. */
 async function panelColor(page: Page, framework: string): Promise<string> {
   return page.evaluate((fw) => {
-    const editor = document.querySelector(
+    const editor = document.querySelector<HTMLElement>(
       `[data-framework="${fw}"] [data-part='main-editor'] .poodle-code-editor`,
     );
-    if (!(editor instanceof HTMLElement)) throw new Error(`missing ${fw} editor panel`);
+    if (!editor) {
+      throw new Error(`missing ${fw} editor panel`);
+    }
     return getComputedStyle(editor).backgroundColor;
   }, framework);
 }
 
 /** Per-role WCAG contrast of the syntax roles against the editor panel. */
 async function roleContrasts(page: Page, framework: string) {
-  const [roles, panel] = await Promise.all([
-    roleColors(page),
-    panelColor(page, framework),
-  ]);
-  const contrasts = await page.evaluate(({ roles, panel, names }) => {
-    // Read rendered sRGB channels so the check works across CSS color spaces.
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 1;
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (!context || !CSS.supports("color", panel)) throw new Error(`unreadable editor panel: ${panel}`);
-    const linearize = (channel: number) => {
-      const srgb = channel / 255;
-      return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
-    };
-    const luminance = (pixels: Uint8ClampedArray) =>
-      0.2126 * linearize(pixels[0]) + 0.7152 * linearize(pixels[1]) + 0.0722 * linearize(pixels[2]);
-    const paintPanel = () => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = panel;
-      context.fillRect(0, 0, 1, 1);
-    };
-    paintPanel();
-    const background = context.getImageData(0, 0, 1, 1).data;
-    if (background[3] !== 255) throw new Error(`opaque editor panel expected: ${panel}`);
-    const bg = luminance(background);
-    return names.map((role) => {
-      const color = roles[role];
-      if (!CSS.supports("color", color)) throw new Error(`unreadable syntax color for ${role}: ${color}`);
+  const [roles, panel] = await Promise.all([roleColors(page), panelColor(page, framework)]);
+  const contrasts = await page.evaluate(
+    ({ roles, panel, names }) => {
+      // Read rendered sRGB channels so the check works across CSS color spaces.
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context || !CSS.supports("color", panel)) {
+        throw new Error(`unreadable editor panel: ${panel}`);
+      }
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
+      const linearize = (channel: number) => {
+        const srgb = channel / 255;
+        return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+      };
+      const luminance = ([red, green, blue]: Uint8ClampedArray) => {
+        if (red === undefined || green === undefined || blue === undefined) {
+          throw new Error("Canvas pixel has no RGB channels");
+        }
+        return 0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue);
+      };
+      const paintPanel = () => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = panel;
+        context.fillRect(0, 0, 1, 1);
+      };
       paintPanel();
-      context.fillStyle = color;
-      context.fillRect(0, 0, 1, 1);
-      const fg = luminance(context.getImageData(0, 0, 1, 1).data);
-      return { role, ratio: (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05) };
-    });
-  }, { roles, panel, names: [...SYNTAX_ROLES] });
+      const background = context.getImageData(0, 0, 1, 1).data;
+      if (background[3] !== 255) {
+        throw new Error(`opaque editor panel expected: ${panel}`);
+      }
+      const bg = luminance(background);
+      return names.map((role) => {
+        const color = roles[role];
+        if (color === undefined || !CSS.supports("color", color)) {
+          throw new Error(`unreadable syntax color for ${role}: ${color}`);
+        }
+        paintPanel();
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        const fg = luminance(context.getImageData(0, 0, 1, 1).data);
+        return { role, ratio: (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05) };
+      });
+    },
+    { roles, panel, names: [...SYNTAX_ROLES] },
+  );
   return { contrasts, panel };
 }
 
 async function clickPart(page: Page, framework: string, part: string): Promise<void> {
   await page.evaluate(
     ([fw, id]) => {
-      const button = document.querySelector(`[data-framework="${fw}"] [data-part='${id}']`);
-      if (!(button instanceof HTMLElement)) throw new Error(`missing ${fw} ${id} button`);
+      const button = document.querySelector<HTMLElement>(
+        `[data-framework="${fw}"] [data-part='${id}']`,
+      );
+      if (!button) {
+        throw new Error(`missing ${fw} ${id} button`);
+      }
       button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     },
     [framework, part],
@@ -237,8 +272,11 @@ async function setTheme(page: Page, theme: string): Promise<void> {
 
 async function counters(page: Page, framework: string): Promise<Counters> {
   return page.evaluate((fw) => {
-    const all = (window as unknown as { __registryCounters: Record<string, Counters> }).__registryCounters;
-    return { ...all[fw] };
+    const counters = window.__registryCounters?.[fw];
+    if (!counters) {
+      throw new Error(`Missing registry counters for ${fw}`);
+    }
+    return { ...counters };
   }, framework);
 }
 
@@ -246,22 +284,27 @@ async function selectLanguage(page: Page, framework: string, language: string): 
   await clickPart(page, framework, `language-${language}`);
 }
 
-async function readEditor(page: Page, framework: string): Promise<{
+async function readEditor(
+  page: Page,
+  framework: string,
+): Promise<{
   doc: string;
   marked: boolean;
   focused: boolean;
 }> {
   return page.evaluate((fw) => {
-    const section = document.querySelector(`[data-framework="${fw}"]`);
-    if (!(section instanceof HTMLElement)) throw new Error(`missing ${fw} section`);
+    const section = document.querySelector<HTMLElement>(`[data-framework="${fw}"]`);
+    if (!section) {
+      throw new Error(`missing ${fw} section`);
+    }
     const frame = section.querySelector("[data-part='main-editor']");
-    const editor = frame?.querySelector(".cm-editor");
-    const content = frame?.querySelector(".cm-content");
+    const editor = frame?.querySelector<HTMLElement>(".cm-editor");
+    const content = frame?.querySelector<HTMLElement>(".cm-content");
     return {
       doc: content
         ? [...content.querySelectorAll(".cm-line")].map((line) => line.textContent ?? "").join("\n")
         : "",
-      marked: editor != null && editor.hasAttribute("data-probe-id"),
+      marked: editor !== undefined && editor !== null && editor.hasAttribute("data-probe-id"),
       focused: content !== null && document.activeElement === content,
     };
   }, framework);
@@ -269,17 +312,21 @@ async function readEditor(page: Page, framework: string): Promise<{
 
 async function markEditor(page: Page, framework: string): Promise<void> {
   await page.evaluate((fw) => {
-    const editor = document.querySelector(
+    const editor = document.querySelector<HTMLElement>(
       `[data-framework="${fw}"] [data-part='main-editor'] .cm-editor`,
     );
-    if (!(editor instanceof HTMLElement)) throw new Error(`missing ${fw} editor`);
+    if (!editor) {
+      throw new Error(`missing ${fw} editor`);
+    }
     editor.setAttribute("data-probe-id", "mounted");
   }, framework);
 }
 
 /** Focus the editor and park the caret at the exact end of the document. */
 async function typeText(page: Page, framework: string, text: string): Promise<void> {
-  await page.locator(`[data-framework="${framework}"] [data-part='main-editor'] .cm-content`).click();
+  await page
+    .locator(`[data-framework="${framework}"] [data-part='main-editor'] .cm-content`)
+    .click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(text);
   await settle(page, 200);
@@ -299,7 +346,9 @@ async function selectWord(page: Page, framework: string, word: string): Promise<
 async function undoUntil(page: Page, framework: string, doc: string): Promise<boolean> {
   for (let steps = 0; steps < 20; steps += 1) {
     const current = await readEditor(page, framework);
-    if (current.doc === doc) return true;
+    if (current.doc === doc) {
+      return true;
+    }
     await page.keyboard.press("ControlOrMeta+z");
     await settle(page, 200);
   }
@@ -312,7 +361,7 @@ async function runFramework(page: Page, framework: string, browserName: string):
 
   // Collect unhandled rejections so a rejected load is observable in-page.
   await page.evaluate(() => {
-    const w = window as unknown as { __rejections: string[] };
+    const w = window;
     w.__rejections = [];
     window.addEventListener("unhandledrejection", (event) => {
       w.__rejections.push(
@@ -326,7 +375,11 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const initialCounters = await counters(page, framework);
   check(
     `${browserName} ${framework} initial mount loads exactly the selected language`,
-    initial.doc === DOC && initial.marked && initialCounters.typescript === 1 && initialCounters.json === 0 && initialCounters.broken === 0,
+    initial.doc === DOC &&
+      initial.marked &&
+      initialCounters.typescript === 1 &&
+      initialCounters.json === 0 &&
+      initialCounters.broken === 0,
     `doc=${JSON.stringify(initial.doc)} counters=${JSON.stringify(initialCounters)}`,
   );
 
@@ -365,9 +418,10 @@ async function runFramework(page: Page, framework: string, browserName: string):
   // Perceptual variety: at least five distinct chromatic roles where the
   // grammar exposes them — no accent/white field.
   const distinctChromaticTs = new Set(
-    CHROMATIC_ROLES.map((role) =>
-      tsSpans.some((span) => span.color === eclipseRefs[role]) ? eclipseRefs[role] : null,
-    ).filter(Boolean),
+    CHROMATIC_ROLES.flatMap((role) => {
+      const color = eclipseRefs[role];
+      return color && tsSpans.some((span) => span.color === color) ? [color] : [];
+    }),
   );
   check(
     `${browserName} ${framework} typescript renders at least five distinct chromatic roles`,
@@ -394,7 +448,10 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const jsonCounters = await counters(page, framework);
   check(
     `${browserName} ${framework} switching loads the second language once on the same editor`,
-    jsonState.doc === DOC && jsonState.marked && jsonCounters.typescript === 1 && jsonCounters.json === 1,
+    jsonState.doc === DOC &&
+      jsonState.marked &&
+      jsonCounters.typescript === 1 &&
+      jsonCounters.json === 1,
     `counters=${JSON.stringify(jsonCounters)} marked=${jsonState.marked}`,
   );
 
@@ -405,7 +462,10 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const backCounters = await counters(page, framework);
   check(
     `${browserName} ${framework} re-selection reuses the memoized load`,
-    backState.doc === DOC && backState.marked && backCounters.typescript === 1 && backCounters.json === 1,
+    backState.doc === DOC &&
+      backState.marked &&
+      backCounters.typescript === 1 &&
+      backCounters.json === 1,
     `counters=${JSON.stringify(backCounters)}`,
   );
 
@@ -432,9 +492,10 @@ async function runFramework(page: Page, framework: string, browserName: string):
     );
   }
   const distinctChromaticJson = new Set(
-    CHROMATIC_ROLES.map((role) =>
-      jsonSampleSpans.some((span) => span.color === eclipseRefs[role]) ? eclipseRefs[role] : null,
-    ).filter(Boolean),
+    CHROMATIC_ROLES.flatMap((role) => {
+      const color = eclipseRefs[role];
+      return color && jsonSampleSpans.some((span) => span.color === color) ? [color] : [];
+    }),
   );
   check(
     `${browserName} ${framework} json renders its chromatic roles distinctly`,
@@ -457,7 +518,11 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const plainCounters = await counters(page, framework);
   check(
     `${browserName} ${framework} plain-text switches without consulting the registry`,
-    plainState.doc === DOC && plainState.marked && plainCounters.typescript === 1 && plainCounters.json === 1 && plainCounters.broken === 0,
+    plainState.doc === DOC &&
+      plainState.marked &&
+      plainCounters.typescript === 1 &&
+      plainCounters.json === 1 &&
+      plainCounters.broken === 0,
     `counters=${JSON.stringify(plainCounters)}`,
   );
   const plainLanguageSpans = await styledSpans(page, framework);
@@ -503,7 +568,7 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const brokenState = await readEditor(page, framework);
   const brokenCounters = await counters(page, framework);
   const rejections = await page.evaluate(() => {
-    const w = window as unknown as { __rejections: string[] };
+    const w = window;
     return [...w.__rejections];
   });
   check(
@@ -513,7 +578,9 @@ async function runFramework(page: Page, framework: string, browserName: string):
   );
   check(
     `${browserName} ${framework} the failed switch loads only the broken loader and keeps the editor`,
-    brokenCounters.broken === beforeBroken.broken + 1 && brokenState.marked && brokenState.doc === DOC,
+    brokenCounters.broken === beforeBroken.broken + 1 &&
+      brokenState.marked &&
+      brokenState.doc === DOC,
     `counters=${JSON.stringify(brokenCounters)} marked=${brokenState.marked}`,
   );
 
@@ -525,23 +592,29 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const recoveredCounters = await counters(page, framework);
   check(
     `${browserName} ${framework} the editor recovers through the memoized registry after a failed load`,
-    recovered.marked && recoveredCounters.typescript === 1 && recoveredCounters.broken === beforeBroken.broken + 1,
+    recovered.marked &&
+      recoveredCounters.typescript === 1 &&
+      recoveredCounters.broken === beforeBroken.broken + 1,
     `counters=${JSON.stringify(recoveredCounters)}`,
   );
 
   // 7. A mounted unknown id is refused, never silently downgraded to plain
   //    text: the boundary catches the real mount error and no editor mounts.
   await page.evaluate((fw) => {
-    const button = document.querySelector(
+    const button = document.querySelector<HTMLElement>(
       `[data-framework="${fw}"] [data-part='mount-invalid']`,
     );
-    if (!(button instanceof HTMLElement)) throw new Error(`missing ${fw} mount-invalid button`);
+    if (!button) {
+      throw new Error(`missing ${fw} mount-invalid button`);
+    }
     button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   }, framework);
   await settle(page, 200);
   const refusal = await page.evaluate((fw) => {
-    const scope = document.querySelector(`[data-framework="${fw}"]`);
-    if (!(scope instanceof HTMLElement)) throw new Error(`missing ${fw} section`);
+    const scope = document.querySelector<HTMLElement>(`[data-framework="${fw}"]`);
+    if (!scope) {
+      throw new Error(`missing ${fw} section`);
+    }
     return {
       message: scope.querySelector("[data-part='mount-refusal']")?.textContent ?? "",
       mounted: scope.querySelectorAll("[data-part='refusal-editor'] .cm-editor").length,
@@ -588,8 +661,10 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const restoredKeyword = restoredModeSpans.find((span) => span.text.trim() === "const");
   check(
     `${browserName} ${framework} returning to full mode reinstates token presentation without remounting`,
-    restoredModeState.doc === DOC && restoredModeState.marked &&
-      Boolean(restoredKeyword) && restoredKeyword?.color === eclipseRefs["keyword"],
+    restoredModeState.doc === DOC &&
+      restoredModeState.marked &&
+      Boolean(restoredKeyword) &&
+      restoredKeyword?.color === eclipseRefs["keyword"],
     `color=${restoredKeyword?.color} expected=${eclipseRefs["keyword"]} marked=${restoredModeState.marked}`,
   );
 
@@ -604,7 +679,8 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const invalidMarks = invalidSpans.filter((span) => span.invalid);
   check(
     `${browserName} ${framework} parser error nodes receive the invalid syntax role`,
-    invalidState.marked && invalidMarks.length > 0 &&
+    invalidState.marked &&
+      invalidMarks.length > 0 &&
       invalidMarks.every((span) => span.color === invalidRefs["invalid"]),
     JSON.stringify(invalidMarks.slice(0, 5)),
   );
@@ -612,17 +688,22 @@ async function runFramework(page: Page, framework: string, browserName: string):
     const mark = document.querySelector(
       `[data-framework="${fw}"] [data-part='main-editor'] .poodle-code-editor__syntax-invalid`,
     );
-    if (!mark) return null;
+    if (!mark) {
+      return null;
+    }
     const style = getComputedStyle(mark);
     return { decoration: style.textDecorationLine, style: style.textDecorationStyle };
   }, framework);
   check(
     `${browserName} ${framework} invalid syntax keeps a non-colour wavy cue`,
-    invalidCue !== null && invalidCue.decoration.includes("underline") && invalidCue.style === "wavy",
+    invalidCue !== null &&
+      invalidCue.decoration.includes("underline") &&
+      invalidCue.style === "wavy",
     JSON.stringify(invalidCue),
   );
-  const invalidContrast = (await roleContrasts(page, framework)).contrasts
-    .find(({ role }) => role === "invalid")?.ratio ?? 0;
+  const invalidContrast =
+    (await roleContrasts(page, framework)).contrasts.find(({ role }) => role === "invalid")
+      ?.ratio ?? 0;
   check(
     `${browserName} ${framework} the invalid role itself meets AA on the panel`,
     invalidContrast >= 4.5,
@@ -647,19 +728,31 @@ async function runFramework(page: Page, framework: string, browserName: string):
       `[data-framework="${fw}"] [data-part='main-editor'] .cm-editor`,
     );
     const overlay = root?.querySelector(".cm-selectionBackground");
-    if (overlay) return getComputedStyle(overlay).backgroundColor;
+    if (overlay) {
+      return getComputedStyle(overlay).backgroundColor;
+    }
     const selection = window.getSelection();
     const anchor = selection?.anchorNode;
-    const element = anchor instanceof Element ? anchor : anchor?.parentElement;
-    if (!element || !root?.contains(element) || selection?.isCollapsed) return null;
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes the page callback and its local helper.
+    const isElement = (node: Node | null | undefined): node is Element =>
+      node?.nodeType === Node.ELEMENT_NODE;
+    const element = isElement(anchor) ? anchor : anchor?.parentElement;
+    if (!element || !root?.contains(element) || selection?.isCollapsed) {
+      return null;
+    }
     return getComputedStyle(element, "::selection").backgroundColor;
   }, framework);
   const selectedProperty = selectionSpans.find((span) => span.text.trim() === "balance");
   check(
     `${browserName} ${framework} the selection overlay keeps token text at its role colour`,
-    Boolean(selectedProperty) && selectedProperty?.color === eclipseRefs["property"] &&
-      selectionSpans.some((span) => span.text.trim() === "const" && span.color === eclipseRefs["keyword"]),
-    JSON.stringify(selectionSpans.filter((span) => ["balance", "const"].includes(span.text.trim()))),
+    Boolean(selectedProperty) &&
+      selectedProperty?.color === eclipseRefs["property"] &&
+      selectionSpans.some(
+        (span) => span.text.trim() === "const" && span.color === eclipseRefs["keyword"],
+      ),
+    JSON.stringify(
+      selectionSpans.filter((span) => ["balance", "const"].includes(span.text.trim())),
+    ),
   );
   const selectionAlpha = selectionOverlay === null ? 0 : overlayAlpha(selectionOverlay);
   check(
@@ -673,7 +766,7 @@ async function runFramework(page: Page, framework: string, browserName: string):
   await page.keyboard.press("Enter");
   await settle(page, 200);
   const searchOverlay = await page.evaluate((fw) => {
-    const content = document.querySelector(
+    const content = document.querySelector<HTMLElement>(
       `[data-framework="${fw}"] [data-part='main-editor'] .cm-content`,
     );
     const match = content?.querySelector(".cm-searchMatch");
@@ -683,7 +776,9 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const searchedProperty = searchSpans.find((span) => span.text.trim() === "balance");
   check(
     `${browserName} ${framework} the search-match overlay keeps token text at its role colour`,
-    searchOverlay !== null && Boolean(searchedProperty) && searchedProperty?.color === eclipseRefs["property"],
+    searchOverlay !== null &&
+      Boolean(searchedProperty) &&
+      searchedProperty?.color === eclipseRefs["property"],
     `background=${searchOverlay} spans=${JSON.stringify(searchSpans.filter((span) => span.text.trim() === "balance"))}`,
   );
   check(
@@ -699,11 +794,13 @@ async function runFramework(page: Page, framework: string, browserName: string):
   //     live — no remount, no grammar reload, no document, selection, or
   //     history change.
   await page.evaluate((fw) => {
-    const editor = document.querySelector(
+    const editor = document.querySelector<HTMLElement>(
       `[data-framework="${fw}"] [data-part='main-editor'] .cm-editor`,
     );
-    if (!(editor instanceof HTMLElement)) throw new Error(`missing ${fw} editor`);
-    (editor as unknown as { __probeMounted?: boolean }).__probeMounted = true;
+    if (!editor) {
+      throw new Error(`missing ${fw} editor`);
+    }
+    editor.setAttribute("data-probe-mounted", "");
   }, framework);
   await selectWord(page, framework, "Ledger");
   const selectionText = await page.evaluate(() => document.getSelection()?.toString() ?? "");
@@ -721,20 +818,23 @@ async function runFramework(page: Page, framework: string, browserName: string):
     const spans = await styledSpans(page, framework);
     const keyword = spans.find((span) => span.text.trim() === "const");
     const identity = await page.evaluate((fw) => {
-      const editor = document.querySelector(
+      const editor = document.querySelector<HTMLElement>(
         `[data-framework="${fw}"] [data-part='main-editor'] .cm-editor`,
       );
       return (
         editor !== null &&
-        (editor as unknown as { __probeMounted?: boolean }).__probeMounted === true &&
+        editor.hasAttribute("data-probe-mounted") &&
         editor.hasAttribute("data-probe-id")
       );
     }, framework);
     const docStill = await readEditor(page, framework);
     check(
       `${browserName} ${framework} ${theme}: theme switch restyles the same mounted editor`,
-      identity && docStill.doc === DOC && docStill.marked &&
-        Boolean(keyword) && keyword?.color === refs["keyword"],
+      identity &&
+        docStill.doc === DOC &&
+        docStill.marked &&
+        Boolean(keyword) &&
+        keyword?.color === refs["keyword"],
       `keyword=${keyword?.color} identity=${identity} doc=${docStill.doc === DOC}`,
     );
     check(
@@ -759,19 +859,19 @@ async function runFramework(page: Page, framework: string, browserName: string):
   await page.emulateMedia({ forcedColors: "active" });
   await settle(page, 200);
   const forced = await page.evaluate((fw) => {
-    const content = document.querySelector(
+    const content = document.querySelector<HTMLElement>(
       `[data-framework="${fw}"] [data-part='main-editor'] .cm-content`,
     );
-    const editor = document.querySelector(
+    const editor = document.querySelector<HTMLElement>(
       `[data-framework="${fw}"] [data-part='main-editor'] .cm-editor`,
     );
-    if (!(content instanceof HTMLElement) || !(editor instanceof HTMLElement)) {
+    if (!content || !editor) {
       return { present: false, mounted: false, color: "", visible: false };
     }
     const style = getComputedStyle(content);
     return {
       present: true,
-      mounted: (editor as unknown as { __probeMounted?: boolean }).__probeMounted === true,
+      mounted: editor.hasAttribute("data-probe-mounted"),
       color: style.color,
       visible: style.visibility === "visible" && style.display !== "none",
     };
@@ -797,8 +897,12 @@ await withFixture(import.meta.url, async (origin) => {
     await withBrowser(browserType, async (browser) => {
       const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
       await page.goto(`${origin}/`, { waitUntil: "networkidle" });
-      await page.waitForSelector('[data-framework="svelte"] [data-part="main-editor"] .poodle-code-editor');
-      await page.waitForSelector('[data-framework="react"] [data-part="main-editor"] .poodle-code-editor');
+      await page.waitForSelector(
+        '[data-framework="svelte"] [data-part="main-editor"] .poodle-code-editor',
+      );
+      await page.waitForSelector(
+        '[data-framework="react"] [data-part="main-editor"] .poodle-code-editor',
+      );
       await runFramework(page, "svelte", browserName);
       await runFramework(page, "react", browserName);
     });

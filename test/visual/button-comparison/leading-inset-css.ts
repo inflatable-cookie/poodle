@@ -11,16 +11,14 @@
  * node inventory consumes.
  */
 
+import committedLeadingInset from "./leading-inset-css.json" with { type: "json" };
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-import {
-  loadButtonVisualInventory,
-  type ButtonFixture,
-} from "../fixtures/button-visual-inventory.ts";
+import { loadButtonVisualInventory } from "../fixtures/button-visual-inventory.ts";
+import type { ButtonFixture } from "../fixtures/button-visual-inventory.ts";
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 const repoRoot = join(here, "../../..");
 
 export const LEADING_INSET_CSS_SCHEMA = "poodle.button-leading-inset-css.v1";
@@ -54,7 +52,7 @@ export type LeadingInsetCssInventory = {
     densityCss: string;
     inventory: string;
   };
-  fixtures: LeadingInsetCssRow[];
+  fixtures: Array<LeadingInsetCssRow>;
 };
 
 const BUTTON_CSS_PATH = "packages/core/src/styles/button.css";
@@ -71,16 +69,18 @@ function remToPx(rem: number): number {
 
 function parseRem(value: string): number {
   const match = value.trim().match(/^(-?[\d.]+)rem$/);
-  if (!match) {
+  if (match?.[1] === undefined) {
     throw new Error(`expected a rem length, got '${value}'`);
   }
   return Number(match[1]);
 }
 
 function cssCustomProperty(css: string, name: string): string {
-  const pattern = new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*:\\s*([^;]+);`);
+  const pattern = new RegExp(
+    `${name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}\\s*:\\s*([^;]+);`,
+  );
   const match = css.match(pattern);
-  if (!match) {
+  if (match?.[1] === undefined) {
     throw new Error(`missing custom property ${name}`);
   }
   return match[1].trim();
@@ -93,67 +93,79 @@ function controlXPx(density: string): number {
 }
 
 function escapeSelector(selector: string): string {
-  return selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return selector.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 function ruleBody(css: string, selector: string): string | null {
   const match = css.match(new RegExp(`${escapeSelector(selector)}\\s*\\{([^}]+)\\}`));
-  return match ? match[1] : null;
+  return match?.[1] ?? null;
 }
 
 function declaration(body: string, property: string): string | null {
   const match = body.match(new RegExp(`${property}\\s*:\\s*([^;]+);`));
-  return match ? match[1].trim() : null;
+  return match?.[1]?.trim() ?? null;
 }
 
 function evalLength(expr: string, controlX: number): number {
   const value = expr.trim();
-  if (value === "var(--poodle-space-control-x)") return controlX;
-  if (value === "0") return 0;
+  if (value === "var(--poodle-space-control-x)") {
+    return controlX;
+  }
+  if (value === "0") {
+    return 0;
+  }
   const calc = value.match(
     /^calc\(\s*var\(--poodle-space-control-x\)\s*([+-])\s*(-?[\d.]+)rem\s*\)$/,
   );
-  if (calc) {
+  if (calc?.[2] !== undefined) {
     const delta = remToPx(Number(calc[2]));
     return calc[1] === "-" ? controlX - delta : controlX + delta;
   }
   throw new Error(`cannot evaluate CSS length '${expr}'`);
 }
 
-function evalHorizontalPadding(expr: string, controlX: number): { left: number; right: number } {
+function evalHorizontalPadding(expr: string, controlX: number) {
   const parts = expr.trim().split(/\s+/);
-  if (parts.length === 1) {
+  if (parts.length === 1 && parts[0] !== undefined) {
     const px = evalLength(parts[0], controlX);
     return { left: px, right: px };
   }
-  if (parts.length === 2 && parts[0] === "0") {
+  if (parts.length === 2 && parts[0] === "0" && parts[1] !== undefined) {
     const px = evalLength(parts[1], controlX);
     return { left: px, right: px };
   }
   throw new Error(`cannot evaluate CSS padding '${expr}'`);
 }
 
-function sizePadding(buttonCss: string, size: string, controlX: number): { left: number; right: number } {
-  const sizeBody = ruleBody(buttonCss, `.poodle-button[data-size="${size}"]`);
-  const rootBody = ruleBody(buttonCss, ".poodle-button");
-  const body = sizeBody ?? rootBody;
-  if (!body) throw new Error("missing .poodle-button padding rule");
-  const padding = declaration(body, "padding");
-  if (!padding) throw new Error(`missing padding on size '${size}'`);
-  return evalHorizontalPadding(padding, controlX);
-}
-
-function leadingPaddingLeft(
+function sizePadding(
   buttonCss: string,
   size: string,
   controlX: number,
-): number {
+): { left: number; right: number } {
+  const sizeBody = ruleBody(buttonCss, `.poodle-button[data-size="${size}"]`);
+  const rootBody = ruleBody(buttonCss, ".poodle-button");
+  const body = sizeBody ?? rootBody;
+  if (!body) {
+    throw new Error("missing .poodle-button padding rule");
+  }
+  const padding = declaration(body, "padding");
+  if (!padding) {
+    throw new Error(`missing padding on size '${size}'`);
+  }
+  return evalHorizontalPadding(padding, controlX);
+}
+
+function leadingPaddingLeft(buttonCss: string, size: string, controlX: number): number {
   const specific = ruleBody(buttonCss, `.poodle-button[data-has-leading][data-size="${size}"]`);
   const generic = ruleBody(buttonCss, ".poodle-button[data-has-leading]");
   const body = specific ?? generic;
-  if (!body) throw new Error("missing [data-has-leading] padding-left rule");
+  if (!body) {
+    throw new Error("missing [data-has-leading] padding-left rule");
+  }
   const value = declaration(body, "padding-left");
-  if (!value) throw new Error("missing padding-left on [data-has-leading]");
+  if (!value) {
+    throw new Error("missing padding-left on [data-has-leading]");
+  }
   return evalLength(value, controlX);
 }
 
@@ -164,9 +176,11 @@ function fixtureHasLeading(fixture: ButtonFixture): boolean {
 export function deriveLeadingInsetCssInventory(): LeadingInsetCssInventory {
   const buttonCss = readRepo(BUTTON_CSS_PATH);
   const inventory = loadButtonVisualInventory();
-  const fixtures: LeadingInsetCssRow[] = LEADING_INSET_CSS_FIXTURES.map((name) => {
+  const fixtures: Array<LeadingInsetCssRow> = LEADING_INSET_CSS_FIXTURES.map((name) => {
     const fixture = inventory.fixtures.find((row) => row.name === name);
-    if (!fixture) throw new Error(`fixture '${name}' is not in the visual inventory`);
+    if (!fixture) {
+      throw new Error(`fixture '${name}' is not in the visual inventory`);
+    }
     const padX = controlXPx(fixture.density);
     const hasLeading = fixtureHasLeading(fixture);
     const base = sizePadding(buttonCss, fixture.size, padX);
@@ -195,6 +209,6 @@ export function deriveLeadingInsetCssInventory(): LeadingInsetCssInventory {
   };
 }
 
-export function loadCommittedLeadingInsetCssInventory(): LeadingInsetCssInventory {
-  return JSON.parse(readFileSync(join(here, "leading-inset-css.json"), "utf8")) as LeadingInsetCssInventory;
+export function loadCommittedLeadingInsetCssInventory() {
+  return committedLeadingInset;
 }

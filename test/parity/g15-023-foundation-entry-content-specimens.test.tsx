@@ -1,3 +1,4 @@
+import { requireValue } from "../fixtures/require-value";
 import {
   cleanup as cleanupReact,
   fireEvent as fireEventReact,
@@ -10,11 +11,12 @@ import {
   render as renderSvelte,
   waitFor as waitForSvelte,
 } from "@testing-library/svelte";
-import iconNodes from "lucide-static/icon-nodes.json";
-import { createElement, type ComponentType } from "react";
+import { parityIcons } from "../fixtures/parity-icons";
+import { createElement } from "react";
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 
-import { IconProvider, type IconSet } from "../../packages/react/components/src";
+import { IconProvider } from "../../packages/react/components/src";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
@@ -29,12 +31,12 @@ import { readNativeSpecimenSource } from "./native-specimen-source";
 interface Page {
   slug: string;
   gpui?: string;
-  expected: string[];
+  expected: Array<string>;
   /** GPUI may shorten a no-op caption; omit when it matches `expected`. */
-  gpuiExpected?: string[];
+  gpuiExpected?: Array<string>;
 }
 
-const PAGES: Page[] = [
+const PAGES: Array<Page> = [
   {
     slug: "card",
     gpui: "card_specimen",
@@ -84,7 +86,12 @@ const PAGES: Page[] = [
   {
     slug: "eyebrow",
     gpui: "eyebrow",
-    expected: ["Above a page title", "Primitive category", "Composite category", "Semantic heading"],
+    expected: [
+      "Above a page title",
+      "Primitive category",
+      "Composite category",
+      "Semantic heading",
+    ],
   },
   {
     slug: "meter",
@@ -145,16 +152,14 @@ const PAGES: Page[] = [
   },
 ];
 
-function collect(source: string, pattern: RegExp): string[] {
+function collect(source: string, pattern: RegExp): Array<string> {
   return [...source.matchAll(pattern)].map((match) => match[1]!);
 }
 
-function gpuiCaptions(page: Page): string[] {
+function gpuiCaptions(page: Page): Array<string> {
   const source = readNativeSpecimenSource(page);
   if (page.slug === "drag-number-field") {
-    const block = source.match(
-      /fn drag_number_field_examples[\s\S]*?fn envelope/,
-    )?.[0];
+    const block = source.match(/fn drag_number_field_examples[\s\S]*?fn envelope/)?.[0];
     expect(block, "drag_number_field_examples not found").toBeTruthy();
     return collect(block!, /\(\s*"([^"]+)",\s*vec!\[/g);
   }
@@ -166,22 +171,75 @@ function gpuiCaptions(page: Page): string[] {
     examples,
     /\bgroup(?:_block)?\(\s*(?:(?:&?theme|state)[^,]*,\s*)?"([^"]+)"/g,
   );
-  if (grouped.length > 0) return grouped;
+  if (grouped.length > 0) {
+    return grouped;
+  }
 
   const sections = collect(examples, /\bsection\(\s*"([^"]+)"/g);
-  if (sections.length > 0) return sections;
+  if (sections.length > 0) {
+    return sections;
+  }
 
   return collect(examples, /EyebrowSpec::new\(\)\s*\.with_content\("([^"]+)"\)/g);
 }
 
-function renderReactSpecimen(Specimen: ComponentType, props?: Record<string, unknown>) {
+function renderReactSpecimen(
+  Specimen: ComponentType<{ slug?: string }>,
+  props?: { slug?: string },
+) {
   return renderReact(
-    createElement(
-      IconProvider,
-      { icons: iconNodes as unknown as IconSet },
-      createElement(Specimen, props),
-    ),
+    createElement(IconProvider, { icons: parityIcons }, createElement(Specimen, props)),
   );
+}
+
+function groupByCaption(caption: string): HTMLElement {
+  const group = [...document.querySelectorAll<HTMLElement>(".poodle-specimen-group")].find(
+    (candidate) =>
+      (candidate.querySelector("[class*=eyebrow]")?.textContent ?? "").trim() === caption,
+  );
+  expect(group, `no specimen group captioned "${caption}"`).toBeTruthy();
+  return requireValue(group, `specimen group ${caption}`);
+}
+
+async function assertSlugAvailability(runtime: "svelte" | "react"): Promise<void> {
+  const validation = groupByCaption("Validation and async availability");
+  expect(validation.textContent).toContain("Please enter a valid email address.");
+  const email = validation.querySelector<HTMLInputElement>("#email-field");
+  if (!email) {
+    throw new Error("Missing fixture element: email");
+  }
+  expect(email, `${runtime} email field`).toBeTruthy();
+  if (runtime === "svelte") {
+    await fireEventSvelte.input(email, { target: { value: "you@example.com" } });
+  } else {
+    fireEventReact.change(email, { target: { value: "you@example.com" } });
+  }
+  expect(validation.textContent).not.toContain("Please enter a valid email address.");
+
+  const slug = validation.querySelector<HTMLInputElement>("#slug-field");
+  if (!slug) {
+    throw new Error("Missing fixture element: slug");
+  }
+  expect(slug, `${runtime} async slug field`).toBeTruthy();
+  const slugRoot = slug.closest<HTMLElement>(".poodle-text-input");
+  if (!slugRoot) {
+    throw new Error("Missing fixture element: slugRoot");
+  }
+  expect(slugRoot, `${runtime} slug root`).toBeTruthy();
+  expect(slugRoot.querySelector(".poodle-text-input__affix--prefix")).toBeNull();
+
+  if (runtime === "svelte") {
+    await fireEventSvelte.input(slug, { target: { value: "northstar" } });
+  } else {
+    fireEventReact.change(slug, { target: { value: "northstar" } });
+  }
+  expect(slugRoot.getAttribute("data-validation-state")).toBe("pending");
+
+  const waitFor = runtime === "svelte" ? waitForSvelte : waitForReact;
+  await waitFor(() => {
+    expect(slugRoot.getAttribute("data-validation-state")).toBe("invalid");
+  });
+  expect(validation.textContent).toMatch(/already in use|not available/i);
 }
 
 describe("g15.023 foundation entry, content, and status specimens", () => {
@@ -193,18 +251,9 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
     });
   }
 
-  function groupByCaption(caption: string): HTMLElement {
-    const group = [...document.querySelectorAll(".poodle-specimen-group")].find(
-      (candidate) =>
-        (candidate.querySelector("[class*=eyebrow]")?.textContent ?? "").trim() === caption,
-    );
-    expect(group, `no specimen group captioned "${caption}"`).toBeTruthy();
-    return group as HTMLElement;
-  }
-
   it("teaches Eyebrow's four semantic uses", () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap.eyebrow as never },
+      props: { specimen: requireValue(svelteMap.eyebrow, "Svelte specimen registration") },
     });
     const composite = groupByCaption("Composite category");
     expect(composite.textContent).toContain("Composite");
@@ -215,9 +264,9 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
     cleanupSvelte();
   });
 
-  it("pairs Meter thresholds, keeps ring teaching, and uses a ring Sizes pane", () => {
+  it("pairs Meter thresholds, keeps ring teaching, and uses a ring Sizes pane", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap.meter as never },
+      props: { specimen: requireValue(svelteMap.meter, "Svelte specimen registration") },
     });
     const thresholds = groupByCaption("Threshold states");
     expect(thresholds.querySelectorAll(".poodle-meter").length).toBe(2);
@@ -230,19 +279,19 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
     expect(rings.length).toBe(3);
     expect([...rings].some((meter) => meter.getAttribute("data-level") === "high")).toBe(true);
     expect(
-      [...rings].some((meter) => meter.querySelector(".poodle-meter__value") || meter.textContent?.includes("64")),
+      [...rings].some(
+        (meter) => meter.querySelector(".poodle-meter__value") || meter.textContent?.includes("64"),
+      ),
     ).toBe(true);
 
-    const tones = groupByCaption("Ring tones").querySelectorAll(
-      '.poodle-meter[data-shape="ring"]',
-    );
+    const tones = groupByCaption("Ring tones").querySelectorAll('.poodle-meter[data-shape="ring"]');
     expect(tones.length).toBe(5);
 
-    const sizesTab = [...document.querySelectorAll("button, [role='tab']")].find((tab) =>
-      /sizes/i.test(tab.textContent ?? ""),
-    ) as HTMLButtonElement | undefined;
+    const sizesTab = [...document.querySelectorAll<HTMLButtonElement>("button, [role='tab']")].find(
+      (tab) => /sizes/i.test(tab.textContent ?? ""),
+    );
     expect(sizesTab, "Meter Sizes tab").toBeTruthy();
-    fireEventSvelte.click(sizesTab!);
+    await fireEventSvelte.click(sizesTab!);
     const sizeRings = document.querySelectorAll('.poodle-meter[data-shape="ring"]');
     expect(sizeRings.length).toBeGreaterThanOrEqual(5);
     cleanupSvelte();
@@ -256,7 +305,7 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
 
   it("keeps RefSelect host-driven search and selection states live", () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["ref-select"] as never },
+      props: { specimen: requireValue(svelteMap["ref-select"], "Svelte specimen registration") },
     });
     const search = groupByCaption("Search and no matches");
     expect(search.textContent).toMatch(/Query:/);
@@ -264,80 +313,61 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
     const branch = groupByCaption("Branch and tag selection");
     expect(branch.textContent).toMatch(/Selected:/);
     const selection = groupByCaption("Selection states");
-    expect(selection.querySelectorAll("[aria-disabled='true'], [disabled]").length).toBeGreaterThan(0);
+    expect(selection.querySelectorAll("[aria-disabled='true'], [disabled]").length).toBeGreaterThan(
+      0,
+    );
     cleanupSvelte();
   });
 
   it("keeps Select's retained modes live", () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap.select as never },
+      props: { specimen: requireValue(svelteMap.select, "Svelte specimen registration") },
     });
     const native = groupByCaption("Native select");
-    const trigger = native.querySelector("select, button, [role='combobox']") as HTMLElement;
+    const trigger = native.querySelector<HTMLElement>("select, button, [role='combobox']");
+    if (!trigger) {
+      throw new Error("Missing fixture element: trigger");
+    }
     expect(trigger, "native select trigger").toBeTruthy();
     const search = groupByCaption("Search and freeform entry");
-    expect(search.querySelectorAll("button, [role='combobox'], input").length).toBeGreaterThanOrEqual(2);
+    expect(
+      search.querySelectorAll("button, [role='combobox'], input").length,
+    ).toBeGreaterThanOrEqual(2);
     const rich = groupByCaption("Rich and grouped options");
     expect(rich.textContent).toMatch(/Choose a food|Custom country/);
     cleanupSvelte();
   });
 
-  it("updates SplitButton last-action feedback in both web runtimes", () => {
+  it("updates SplitButton last-action feedback in both web runtimes", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["split-button"] as never },
+      props: { specimen: requireValue(svelteMap["split-button"], "Svelte specimen registration") },
     });
-    const save = groupByCaption("Save split action").querySelector(
+    const save = groupByCaption("Save split action").querySelector<HTMLButtonElement>(
       ".poodle-split-button__primary, .poodle-button",
-    ) as HTMLButtonElement;
+    );
+    if (!save) {
+      throw new Error("Missing fixture element: save");
+    }
     expect(save, "save primary").toBeTruthy();
-    fireEventSvelte.click(save);
+    await fireEventSvelte.click(save);
     expect(document.body.textContent).toContain("Last action: Save");
     cleanupSvelte();
 
-    renderReactSpecimen(reactMap["split-button"] as ComponentType);
-    const reactSave = groupByCaption("Save split action").querySelector(
+    renderReactSpecimen(requireValue(reactMap["split-button"], "React specimen registration"));
+    const reactSave = groupByCaption("Save split action").querySelector<HTMLButtonElement>(
       ".poodle-split-button__primary, .poodle-button",
-    ) as HTMLButtonElement;
+    );
+    if (!reactSave) {
+      throw new Error("Missing fixture element: reactSave");
+    }
     fireEventReact.click(reactSave);
     expect(document.body.textContent).toContain("Last action: Save");
     cleanupReact();
   });
 
-  async function assertSlugAvailability(runtime: "svelte" | "react"): Promise<void> {
-    const validation = groupByCaption("Validation and async availability");
-    expect(validation.textContent).toContain("Please enter a valid email address.");
-    const email = validation.querySelector("#email-field") as HTMLInputElement;
-    expect(email, `${runtime} email field`).toBeTruthy();
-    if (runtime === "svelte") {
-      await fireEventSvelte.input(email, { target: { value: "you@example.com" } });
-    } else {
-      await fireEventReact.change(email, { target: { value: "you@example.com" } });
-    }
-    expect(validation.textContent).not.toContain("Please enter a valid email address.");
-
-    const slug = validation.querySelector("#slug-field") as HTMLInputElement;
-    expect(slug, `${runtime} async slug field`).toBeTruthy();
-    const slugRoot = slug.closest(".poodle-text-input") as HTMLElement;
-    expect(slugRoot, `${runtime} slug root`).toBeTruthy();
-    expect(slugRoot.querySelector(".poodle-text-input__affix--prefix")).toBeNull();
-
-    if (runtime === "svelte") {
-      await fireEventSvelte.input(slug, { target: { value: "northstar" } });
-    } else {
-      await fireEventReact.change(slug, { target: { value: "northstar" } });
-    }
-    expect(slugRoot.getAttribute("data-validation-state")).toBe("pending");
-
-    const waitFor = runtime === "svelte" ? waitForSvelte : waitForReact;
-    await waitFor(() => {
-      expect(slugRoot.getAttribute("data-validation-state")).toBe("invalid");
-    });
-    expect(validation.textContent).toMatch(/already in use|not available/i);
-  }
-
   it("keeps TextInput invalid, valid, pending, search, affix, multiline, and disabled evidence", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["text-input"] as never },
+      props: { specimen: requireValue(svelteMap["text-input"], "Svelte specimen registration") },
     });
     await assertSlugAvailability("svelte");
     expect(groupByCaption("Search input").querySelector('input[type="search"]')).toBeTruthy();
@@ -350,7 +380,7 @@ describe("g15.023 foundation entry, content, and status specimens", () => {
     ).toBeTruthy();
     cleanupSvelte();
 
-    renderReactSpecimen(reactMap["text-input"] as ComponentType);
+    renderReactSpecimen(requireValue(reactMap["text-input"], "React specimen registration"));
     await assertSlugAvailability("react");
     cleanupReact();
   });

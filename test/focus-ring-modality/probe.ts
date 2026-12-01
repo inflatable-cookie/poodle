@@ -8,14 +8,7 @@
 
 import type { Page } from "playwright";
 
-import {
-  check,
-  finish,
-  selectedEngines,
-  settle,
-  withBrowser,
-  withFixture,
-} from "../browser-probe";
+import { check, finish, selectedEngines, settle, withBrowser, withFixture } from "../browser-probe";
 
 const engines = selectedEngines();
 
@@ -31,13 +24,19 @@ function formatChrome(chrome: Chrome): string {
 }
 
 function chromeEqual(a: Chrome, b: Chrome): boolean {
-  return a.boxShadow === b.boxShadow && a.borderColor === b.borderColor && a.backgroundColor === b.backgroundColor;
+  return (
+    a.boxShadow === b.boxShadow &&
+    a.borderColor === b.borderColor &&
+    a.backgroundColor === b.backgroundColor
+  );
 }
 
 async function readChrome(page: Page, framework: "svelte" | "react"): Promise<Chrome> {
   return page.evaluate((fw) => {
-    const root = document.querySelector(`[data-framework="${fw}"] .poodle-token-input`);
-    if (!(root instanceof HTMLElement)) {
+    const root = document.querySelector<HTMLElement>(
+      `[data-framework="${fw}"] .poodle-token-input`,
+    );
+    if (!root) {
       throw new Error(`missing ${fw} TokenInput root`);
     }
     const style = getComputedStyle(root);
@@ -50,7 +49,11 @@ async function readChrome(page: Page, framework: "svelte" | "react"): Promise<Ch
   }, framework);
 }
 
-async function runFramework(page: Page, framework: "svelte" | "react", browserName: string): Promise<void> {
+async function runFramework(
+  page: Page,
+  framework: "svelte" | "react",
+  browserName: string,
+): Promise<void> {
   const section = `[data-framework="${framework}"]`;
   const input = page.locator(`${section} .poodle-token-input__control`);
   const before = page.locator(`${section} [data-before]`);

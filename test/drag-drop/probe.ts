@@ -15,24 +15,22 @@
 
 import type { Browser, CDPSession, Page } from "playwright";
 
-import {
-  check,
-  finish,
-  frames,
-  selectedEngines,
-  withBrowser,
-  withFixture,
-} from "../browser-probe";
+import { check, finish, frames, selectedEngines, withBrowser, withFixture } from "../browser-probe";
 
 const engines = selectedEngines();
 
-async function box(page: Page, selector: string): Promise<{ x: number; y: number; width: number; height: number }> {
+async function box(
+  page: Page,
+  selector: string,
+): Promise<{ x: number; y: number; width: number; height: number }> {
   const handle = await page.locator(selector).boundingBox();
-  if (!handle) throw new Error(`no box for ${selector}`);
+  if (!handle) {
+    throw new Error(`no box for ${selector}`);
+  }
   return handle;
 }
 
-function center(rect: { x: number; y: number; width: number; height: number }): { x: number; y: number } {
+function center(rect: { x: number; y: number; width: number; height: number }) {
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 }
 
@@ -40,10 +38,16 @@ async function probeAttr(page: Page, name: string): Promise<string> {
   return (await page.locator("#probe").getAttribute(`data-${name}`)) ?? "";
 }
 
-async function waitProbe(page: Page, name: string, expected: string, timeout = 2_000): Promise<string> {
+async function waitProbe(
+  page: Page,
+  name: string,
+  expected: string,
+  timeout = 2000,
+): Promise<string> {
   try {
     await page.waitForFunction(
-      ({ name, expected }) => document.querySelector("#probe")?.getAttribute(`data-${name}`) === expected,
+      ({ name, expected }) =>
+        document.querySelector("#probe")?.getAttribute(`data-${name}`) === expected,
       { name, expected },
       { timeout },
     );
@@ -100,9 +104,13 @@ async function touchAt(
   }
   const pointerType = "touch";
   const pointerId = 7;
-  if (type === "touchStart") await dispatchAtPoint(page, "pointerdown", x, y, pointerType, pointerId);
-  else if (type === "touchMove") await dispatchAtPoint(page, "pointermove", x, y, pointerType, pointerId);
-  else await dispatchAtPoint(page, "pointerup", x, y, pointerType, pointerId);
+  if (type === "touchStart") {
+    await dispatchAtPoint(page, "pointerdown", x, y, pointerType, pointerId);
+  } else if (type === "touchMove") {
+    await dispatchAtPoint(page, "pointermove", x, y, pointerType, pointerId);
+  } else {
+    await dispatchAtPoint(page, "pointerup", x, y, pointerType, pointerId);
+  }
 }
 
 async function run(page: Page, name: string, cdp: CDPSession | null, base: string): Promise<void> {
@@ -162,7 +170,10 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   await page.locator("#source").waitFor();
   const origin = center(await box(page, "#source"));
   const targetBox = await box(page, "#target");
-  const miss = { x: targetBox.x + targetBox.width + 48, y: targetBox.y + Math.min(12, targetBox.height / 2) };
+  const miss = {
+    x: targetBox.x + targetBox.width + 48,
+    y: targetBox.y + Math.min(12, targetBox.height / 2),
+  };
   await page.mouse.move(origin.x, origin.y);
   await page.mouse.down();
   await page.mouse.move(origin.x + 28, origin.y, { steps: 6 });
@@ -170,10 +181,15 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   await page.mouse.move(miss.x, miss.y, { steps: 8 });
   await frames(page, 2);
   const missed = await probeAttr(page, "posture");
-  await page.evaluate((width) => {
-    const node = document.getElementById("target");
-    if (node) node.style.width = `${width}px`;
-  }, miss.x - targetBox.x + 40);
+  await page.evaluate(
+    (width) => {
+      const node = document.getElementById("target");
+      if (node) {
+        node.style.width = `${width}px`;
+      }
+    },
+    miss.x - targetBox.x + 40,
+  );
   await frames(page, 6);
   const afterResize = await probeAttr(page, "posture");
   const targetCenter = center(await box(page, "#target"));
@@ -182,7 +198,9 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   await waitProbe(page, "posture", "accepted");
   await page.evaluate(() => {
     const scroller = document.getElementById("scroller");
-    if (!scroller) return;
+    if (!scroller) {
+      return;
+    }
     scroller.scrollTop += 220;
   });
   await frames(page, 6);
@@ -198,7 +216,7 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   await page.locator("#source").waitFor();
   const start = center(await box(page, "#source"));
   if (cdp) {
-    const beforeScroll = await page.locator("#scroller").evaluate((node) => (node as HTMLElement).scrollTop);
+    const beforeScroll = await page.locator("#scroller").evaluate((node) => node.scrollTop);
     await touchAt(page, cdp, "touchStart", start.x, start.y);
     await cdp.send("Input.synthesizeScrollGesture", {
       x: start.x,
@@ -207,7 +225,7 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
       yDistance: -160,
     });
     await page.waitForTimeout(350);
-    const afterScroll = await page.locator("#scroller").evaluate((node) => (node as HTMLElement).scrollTop);
+    const afterScroll = await page.locator("#scroller").evaluate((node) => node.scrollTop);
     const touchPhase = await probeAttr(page, "phase");
     const touchCaptured = await probeAttr(page, "captured");
     await touchAt(page, cdp, "touchEnd", start.x, start.y);
@@ -234,7 +252,9 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   // Keep the hold probe's drop point inside the scroller so this case tests
   // touch routing without also crossing the auto-scroll edge.
   await page.locator("#scroller").evaluate((node) => {
-    if (node instanceof HTMLElement) node.style.height = "420px";
+    if ("style" in node) {
+      node.setAttribute("style", `${node.getAttribute("style") ?? ""}; height: 420px`);
+    }
   });
   const hold = center(await box(page, "#source"));
   const drop = center(await box(page, "#target"));
@@ -309,15 +329,15 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   await page.goto(`${base}/`, { waitUntil: "load" });
   await page.locator("#nested-source").waitFor();
   await page.locator("#inner-scroll").evaluate((node) => {
-    (node as HTMLElement).scrollTop = 80;
+    node.scrollTop = 80;
   });
   await page.locator("#outer-scroll").evaluate((node) => {
-    (node as HTMLElement).scrollTop = 40;
+    node.scrollTop = 40;
   });
   const nestedStart = center(await box(page, "#nested-source"));
   const innerBox = await box(page, "#inner-scroll");
   const readScroll = async (id: string): Promise<number> =>
-    page.locator(id).evaluate((node) => (node as HTMLElement).scrollTop);
+    page.locator(id).evaluate((node) => node.scrollTop);
   const innerBefore = await readScroll("#inner-scroll");
   const outerBefore = await readScroll("#outer-scroll");
   await page.mouse.move(nestedStart.x, nestedStart.y);
@@ -330,8 +350,7 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   const innerDuring = await readScroll("#inner-scroll");
   const outerDuring = await readScroll("#outer-scroll");
   await page.locator("#inner-scroll").evaluate((node) => {
-    const el = node as HTMLElement;
-    el.scrollTop = 0;
+    node.scrollTop = 0;
   });
   await frames(page, 12);
   const outerAfterInnerStop = await readScroll("#outer-scroll");
@@ -352,7 +371,6 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   );
 }
 
-
 // ---------------------------------------------------------------------------
 // Cross-window host bridge (g16.026).
 //
@@ -362,11 +380,19 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
 // ---------------------------------------------------------------------------
 
 type HostBridge = {
-  state(): { prepares: string[]; starts: string[]; stops: string[]; cancels: string[]; outcomes: string[]; commits: string[]; phase: string };
+  state(): {
+    prepares: Array<string>;
+    starts: Array<string>;
+    stops: Array<string>;
+    cancels: Array<string>;
+    outcomes: Array<string>;
+    commits: Array<string>;
+    phase: string;
+  };
   probe(): { phase: string; posture: string; target: string; position: string; draggable: string };
   arm(token: string | null): void;
-  startNativeDrag(): { prevented: boolean; types: string[]; body: string };
-  project(projection: Record<string, unknown> & { token: string }): void;
+  startNativeDrag(): { prevented: boolean; types: Array<string>; body: string };
+  project(projection: { token: string }): void;
   left(token: string): void;
   cancelled(token: string, reason: string): void;
   setCommit(answer: unknown): void;
@@ -432,7 +458,9 @@ async function runCrossWindow(name: string, browser: Browser, base: string): Pro
     const projected = await b.evaluate(() => window.__poodleHost.probe());
     check(
       `${name}: the receiving window projects the host target through its own gates`,
-      projected.phase === "dragging" && projected.posture === "accepted" && projected.target === "list",
+      projected.phase === "dragging" &&
+        projected.posture === "accepted" &&
+        projected.target === "list",
       `phase=${projected.phase} posture=${projected.posture} target=${projected.target}`,
     );
 
@@ -452,7 +480,11 @@ async function runCrossWindow(name: string, browser: Browser, base: string): Pro
     );
 
     await b.evaluate((body) => window.__poodleHost.dropEnvelope(body), envelope("lease-1"));
-    await b.waitForFunction(() => window.__poodleHost.state().commits.length > 0, undefined, { timeout: 2_000 }).catch(() => {});
+    await b
+      .waitForFunction(() => window.__poodleHost.state().commits.length > 0, undefined, {
+        timeout: 2000,
+      })
+      .catch(() => {});
     const committed = await b.evaluate(() => window.__poodleHost.state());
     check(
       `${name}: the host bridge commits once and no local drop callback runs`,
@@ -483,13 +515,13 @@ async function runCrossWindow(name: string, browser: Browser, base: string): Pro
 
 type FileHost = {
   state(): {
-    prepares: string[];
-    starts: string[];
-    stops: string[];
-    cancels: string[];
-    outcomes: string[];
-    drops: string[];
-    artifacts: string[];
+    prepares: Array<string>;
+    starts: Array<string>;
+    stops: Array<string>;
+    cancels: Array<string>;
+    outcomes: Array<string>;
+    drops: Array<string>;
+    artifacts: Array<string>;
     phase: string;
   };
   probe(): {
@@ -503,15 +535,15 @@ type FileHost = {
     names: string;
   };
   arm(receiptId: string | null, fileCount?: number): void;
-  startNativeDrag(): { prevented: boolean; types: string[] };
+  startNativeDrag(): { prevented: boolean; types: Array<string> };
   reportExport(terminal: { status: "ended" }): void;
   hoverFiles(files: Array<{ name: string; type: string; bytes: number }>): {
     claimed: boolean;
-    types: string[];
-    kinds: string[];
+    types: Array<string>;
+    kinds: Array<string>;
   };
   dropFiles(files: Array<{ name: string; type: string; bytes: number }>): void;
-  heldBatches(): string[];
+  heldBatches(): ReadonlyArray<string>;
   hostPath(): string;
 };
 
@@ -532,10 +564,7 @@ async function runExternalFiles(name: string, browser: Browser, base: string): P
     await page.locator("#zone").waitFor();
 
     // ── inbound: hover discloses types, the drop discloses everything ────
-    const hover = await page.evaluate(
-      (file) => window.__poodleFiles.hoverFiles([file]),
-      WAV,
-    );
+    const hover = await page.evaluate((file) => window.__poodleFiles.hoverFiles([file]), WAV);
     const hovering = await page.evaluate(() => window.__poodleFiles.probe());
     check(
       `${name}: a real file drag is claimed and hovers on declared types alone`,
@@ -566,14 +595,14 @@ async function runExternalFiles(name: string, browser: Browser, base: string): P
     await page.reload({ waitUntil: "load" });
     await page.locator("#zone").waitFor();
     const refusedHover = await page.evaluate(() =>
-      window.__poodleFiles.hoverFiles([
-        { name: "notes.txt", type: "text/plain", bytes: 8 },
-      ]),
+      window.__poodleFiles.hoverFiles([{ name: "notes.txt", type: "text/plain", bytes: 8 }]),
     );
     const refused = await page.evaluate(() => window.__poodleFiles.probe());
     check(
       `${name}: a declared type the target refuses is rejected at hover`,
-      refusedHover.claimed && refused.posture === "rejected" && refused.reason === "unsupported-type",
+      refusedHover.claimed &&
+        refused.posture === "rejected" &&
+        refused.reason === "unsupported-type",
       `claimed=${refusedHover.claimed} posture=${refused.posture} reason=${refused.reason}`,
     );
 
@@ -585,12 +614,14 @@ async function runExternalFiles(name: string, browser: Browser, base: string): P
     );
     const acceptedHover = await page.evaluate(() => window.__poodleFiles.probe());
     await page.evaluate(() =>
-      window.__poodleFiles.dropFiles([{ name: "big.wav", type: "audio/wav", bytes: 9_000 }]),
+      window.__poodleFiles.dropFiles([{ name: "big.wav", type: "audio/wav", bytes: 9000 }]),
     );
     const oversized = await page.evaluate(() => window.__poodleFiles.state());
     check(
       `${name}: an oversized file is refused at drop, not on hover acceptance`,
-      acceptedHover.posture === "accepted" && oversized.drops.length === 0 && oversized.phase === "idle",
+      acceptedHover.posture === "accepted" &&
+        oversized.drops.length === 0 &&
+        oversized.phase === "idle",
       `hover=${acceptedHover.posture} drops=${oversized.drops.join(",")} phase=${oversized.phase}`,
     );
 
@@ -657,7 +688,9 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
     const locator = page.locator(selector).first();
     await locator.scrollIntoViewIfNeeded();
     const rect = await locator.boundingBox();
-    if (!rect) throw new Error(`no box for ${selector}`);
+    if (!rect) {
+      throw new Error(`no box for ${selector}`);
+    }
     return center(rect);
   };
 
@@ -674,7 +707,9 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
     const locator = page.locator(selector).first();
     await locator.scrollIntoViewIfNeeded();
     const rect = await locator.boundingBox();
-    if (!rect) throw new Error(`no box for ${selector}`);
+    if (!rect) {
+      throw new Error(`no box for ${selector}`);
+    }
     await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height * yFraction, { steps: 8 });
     await frames(page, 2);
   };
@@ -685,7 +720,9 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       return { text: sel?.toString() ?? "", collapsed: sel?.isCollapsed ?? true };
     });
 
-  const dragAcrossTreeLabels = async (treeId: string): Promise<{
+  const dragAcrossTreeLabels = async (
+    treeId: string,
+  ): Promise<{
     pre: { text: string; collapsed: boolean };
     crossed: { text: string; collapsed: boolean };
   }> => {
@@ -694,13 +731,17 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
     await first.scrollIntoViewIfNeeded();
     const start = await first.boundingBox();
     const end = await last.boundingBox();
-    if (!start || !end) throw new Error(`no label box in ${treeId}`);
+    if (!start || !end) {
+      throw new Error(`no label box in ${treeId}`);
+    }
     await page.mouse.move(start.x + 12, start.y + start.height / 2);
     await page.mouse.down();
     await page.mouse.move(start.x + 13, start.y + start.height / 2 + 2);
     await frames(page, 2);
     const pre = await selectionState();
-    await page.mouse.move(end.x + Math.min(24, end.width - 4), end.y + end.height / 2, { steps: 24 });
+    await page.mouse.move(end.x + Math.min(24, end.width - 4), end.y + end.height / 2, {
+      steps: 24,
+    });
     await frames(page, 2);
     const crossed = await selectionState();
     await page.mouse.up();
@@ -715,9 +756,7 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       // ── Two instances, the same ids, one provider ──
       await press(`#${fw}-mce-a [data-model-catalogue-id="alpha"] [data-reorder-handle]`);
       await hover(`#${fw}-mce-b [data-model-catalogue-id="gamma"]`);
-      const foreignPosture = await page
-        .locator(`#${fw}-mce-b [data-drop-target="true"]`)
-        .count();
+      const foreignPosture = await page.locator(`#${fw}-mce-b [data-drop-target="true"]`).count();
       await page.mouse.up();
       await frames(page, 2);
       check(
@@ -741,7 +780,9 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       );
 
       // ── A row's own controls still work, and never start a drag ──
-      await page.locator(`#${fw}-mce-a [data-model-catalogue-id="beta"] [aria-label="Hide Beta"]`).click();
+      await page
+        .locator(`#${fw}-mce-a [data-model-catalogue-id="beta"] [aria-label="Hide Beta"]`)
+        .click();
       await frames(page, 2);
       check(
         `${name}: ${fw} ModelCatalogueEditor row controls survive the reorder sensor`,
@@ -755,9 +796,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await press(`#${fw}-mce-a [data-model-catalogue-id="alpha"] [data-reorder-handle]`);
       await hover(`#${fw}-mce-a [data-model-catalogue-id="gamma"]`);
       await page.evaluate((framework) => {
-        const fixture = (window as unknown as Record<string, { removeCatalogueItem(id: string): void }>)[
-          `__${framework}Fixture`
-        ];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.removeCatalogueItem("gamma");
       }, fw);
       await frames(page, 2);
@@ -780,9 +822,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await press(`#${fw}-mce-a [data-model-catalogue-id="alpha"] [data-reorder-handle]`);
       await hover(`#${fw}-mce-a [data-model-catalogue-id="gamma"]`);
       await page.evaluate((framework) => {
-        const fixture = (window as unknown as Record<string, { replaceCatalogue(ids: string[]): void }>)[
-          `__${framework}Fixture`
-        ];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.replaceCatalogue(["gamma", "beta", "alpha"]);
       }, fw);
       await frames(page, 2);
@@ -804,9 +847,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await press(`#${fw}-mce-a [data-model-catalogue-id="alpha"] [data-reorder-handle]`);
       await hover(`#${fw}-mce-a [data-model-catalogue-id="gamma"]`);
       await page.evaluate((framework) => {
-        const fixture = (window as unknown as Record<string, { lockCatalogue(): void }>)[
-          `__${framework}Fixture`
-        ];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.lockCatalogue();
       }, fw);
       await frames(page, 2);
@@ -834,7 +878,9 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       // ── BlockEditor: the grip is the handle ──
       await page.reload({ waitUntil: "load" });
       await page.locator(`#${fw}-probe`).waitFor({ state: "attached" });
-      await press(`#${fw}-blocks .poodle-block-editor__block:nth-of-type(1) .poodle-block-editor__drag-grip`);
+      await press(
+        `#${fw}-blocks .poodle-block-editor__block:nth-of-type(1) .poodle-block-editor__drag-grip`,
+      );
       await hover(`#${fw}-blocks .poodle-block-editor__block:nth-of-type(3)`, 0.9);
       await page.mouse.up();
       await frames(page, 2);
@@ -858,13 +904,14 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
         `region="${blockRegion}" dragging=${blockDragging} dragOver=${blockDragOver}`,
       );
 
-
       // ── BlockEditor: only the grip is a handle ──
       //
       // The press point is the toolbar's own gap — plain, non-interactive
       // chrome the pointer sensor does not skip on its own. Only the
       // registration's handle constraint keeps it from starting a drag.
-      await press(`#${fw}-blocks .poodle-block-editor__block:nth-of-type(1) .poodle-block-editor__toolbar`);
+      await press(
+        `#${fw}-blocks .poodle-block-editor__block:nth-of-type(1) .poodle-block-editor__toolbar`,
+      );
       await hover(`#${fw}-blocks .poodle-block-editor__block:nth-of-type(3)`, 0.9);
       const draggingFromChrome = await page.locator(`#${fw}-blocks .poodle-dragging`).count();
       await page.mouse.up();
@@ -894,11 +941,17 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       // inside the block that moved, which is the part the terminal rule is
       // about — nothing is left on `body`. Returning focus to the control
       // itself is a BlockEditor focus decision this card did not take.
-      await page.locator(`#${fw}-blocks .poodle-block-editor__block:nth-of-type(2) button[aria-label="Move up"]`).click();
+      await page
+        .locator(
+          `#${fw}-blocks .poodle-block-editor__block:nth-of-type(2) button[aria-label="Move up"]`,
+        )
+        .click();
       await frames(page, 2);
       const blockFocusInside = await page.evaluate((framework) => {
         const active = document.activeElement;
-        if (!active || active === document.body) return "body";
+        if (!active || active === document.body) {
+          return "body";
+        }
         const moved = document.querySelector(
           `#${framework}-blocks .poodle-block-editor__block:nth-of-type(1)`,
         );
@@ -928,21 +981,22 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       const providerRegions = await page.evaluate(
         (framework) =>
           [...document.querySelectorAll(".poodle-drag-live-region")]
-            .map((node) => node.textContent?.trim() ?? "")
-            .filter((text) => text.length > 0)
+            .flatMap((node) => {
+              const text = node.textContent?.trim();
+              return text ? [text] : [];
+            })
             .join("|") + `:${framework}`,
         fw,
       );
       check(
         `${name}: ${fw} ModelCatalogueEditor announces its move once, in its own region`,
-        ownRegion === "Moved Alpha to position 3 of 3." &&
-          providerRegions === `:${fw}`,
+        ownRegion === "Moved Alpha to position 3 of 3." && providerRegions === `:${fw}`,
         `own="${ownRegion}" provider="${providerRegions}"`,
       );
 
       // ── Focus follows the moved model to its new position ──
       const focusedLabel = await page.evaluate(
-        () => (document.activeElement as HTMLElement | null)?.getAttribute("aria-label") ?? "",
+        () => document.activeElement?.getAttribute("aria-label") ?? "",
       );
       check(
         `${name}: ${fw} ModelCatalogueEditor returns focus to the moved model's handle`,
@@ -956,9 +1010,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await press(`#${fw}-mce-a [data-model-catalogue-id="alpha"] [data-reorder-handle]`);
       await hover(`#${fw}-mce-a [data-model-catalogue-id="gamma"]`);
       await page.evaluate((framework) => {
-        const fixture = (window as unknown as Record<string, { removeCatalogueItem(id: string): void }>)[
-          `__${framework}Fixture`
-        ];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.removeCatalogueItem("alpha");
       }, fw);
       await frames(page, 2);
@@ -968,9 +1023,7 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       const strandedTarget = await page.locator(`#${fw}-mce-a [data-drop-target="true"]`).count();
       check(
         `${name}: ${fw} ModelCatalogueEditor source unmount ends the session cleanly`,
-        (await attr(fw, "order-a-count")) === "0" &&
-          strandedSource === 0 &&
-          strandedTarget === 0,
+        (await attr(fw, "order-a-count")) === "0" && strandedSource === 0 && strandedTarget === 0,
         `count=${await attr(fw, "order-a-count")} source=${strandedSource} target=${strandedTarget}`,
       );
 
@@ -985,7 +1038,9 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("Space");
       await frames(page, 2);
-      const listGrabbed = await page.locator(`#${fw}-list .poodle-editable-list__item--grabbed`).count();
+      const listGrabbed = await page
+        .locator(`#${fw}-list .poodle-editable-list__item--grabbed`)
+        .count();
       check(
         `${name}: ${fw} EditableList keyboard pickup commits and leaves no posture`,
         (await attr(fw, "rows")) === "r2,r1,r3" &&
@@ -1025,9 +1080,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await page.reload({ waitUntil: "load" });
       await page.locator(`#${fw}-probe`).waitFor({ state: "attached" });
       await page.evaluate((framework) => {
-        const fixture = (window as unknown as Record<string, { disableDragC(): void }>)[
-          `__${framework}Fixture`
-        ];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.disableDragC();
       }, fw);
       await frames(page, 2);
@@ -1038,7 +1094,9 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await frames(page, 2);
       const afterInertDrag = await attr(fw, "order-c-count");
 
-      await page.locator(`#${fw}-mce-c [data-model-catalogue-id="alpha"] [data-reorder-handle]`).focus();
+      await page
+        .locator(`#${fw}-mce-c [data-model-catalogue-id="alpha"] [data-reorder-handle]`)
+        .focus();
       await page.keyboard.press("Space");
       await page.keyboard.press("ArrowDown");
       await frames(page, 2);
@@ -1072,17 +1130,17 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       const orderDropTarget = await page.locator(".poodle-order-by__item--drop-target").count();
       check(
         `${name}: ${fw} OrderBy terminal announces once and strands no posture`,
-        orderRegion === "Dropped Title on Size" &&
-          orderDragging === 0 &&
-          orderDropTarget === 0,
+        orderRegion === "Dropped Title on Size" && orderDragging === 0 && orderDropTarget === 0,
         `region="${orderRegion}" dragging=${orderDragging} dropTarget=${orderDropTarget}`,
       );
 
-      await page.locator(".poodle-order-by__item:nth-of-type(2) .poodle-order-by__drag-handle").focus();
+      await page
+        .locator(".poodle-order-by__item:nth-of-type(2) .poodle-order-by__drag-handle")
+        .focus();
       await page.keyboard.press("Alt+ArrowUp");
       await frames(page, 2);
       const orderFocus = await page.evaluate(
-        () => (document.activeElement as HTMLElement | null)?.getAttribute("aria-label") ?? "",
+        () => document.activeElement?.getAttribute("aria-label") ?? "",
       );
       check(
         `${name}: ${fw} OrderBy Alt+Arrow commits through the same session`,
@@ -1099,9 +1157,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await page.reload({ waitUntil: "load" });
       await page.locator(`#${fw}-probe`).waitFor({ state: "attached" });
       await page.evaluate((framework) => {
-        const fixture = (window as unknown as Record<string, { selectTree(values: string[]): void }>)[
-          `__${framework}Fixture`
-        ];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.selectTree(["a.ts", "b.ts"]);
       }, fw);
       await frames(page, 2);
@@ -1121,9 +1180,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await page.reload({ waitUntil: "load" });
       await page.locator(`#${fw}-probe`).waitFor({ state: "attached" });
       await page.evaluate((framework) => {
-        const fixture = (window as unknown as Record<string, { refuseTree(): void }>)[
-          `__${framework}Fixture`
-        ];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.refuseTree();
       }, fw);
       await frames(page, 2);
@@ -1200,7 +1260,7 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       const dock = `#${fw}-dock`;
       await page.locator(dock).waitFor({ state: "attached" });
       const listBefore = await page.evaluate((root) => {
-        const list = document.querySelector(`${root} .poodle-tabs__list`) as HTMLElement | null;
+        const list = document.querySelector<HTMLElement>(`${root} .poodle-tabs__list`);
         return list ? { scrollWidth: list.scrollWidth, clientWidth: list.clientWidth } : null;
       }, dock);
       await press(`${dock} [role="tab"]`);
@@ -1208,10 +1268,14 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       const chrome = await page.evaluate(
         ({ root, before }) => {
           const host = document.querySelector(root);
-          if (!host) return null;
-          const item = host.querySelector(".poodle-tabs__item") as HTMLElement | null;
-          const list = host.querySelector(".poodle-tabs__list") as HTMLElement | null;
-          if (!item || !list || !before) return null;
+          if (!host) {
+            return null;
+          }
+          const item = host.querySelector<HTMLElement>(".poodle-tabs__item");
+          const list = host.querySelector<HTMLElement>(".poodle-tabs__list");
+          if (!item || !list || !before) {
+            return null;
+          }
           const itemStyle = getComputedStyle(item);
           const listStyle = getComputedStyle(list);
           return {
@@ -1220,7 +1284,8 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
             overflowX: listStyle.overflowX,
             overflowY: listStyle.overflowY,
             scrollGrew: list.scrollWidth > before.scrollWidth,
-            dragging: item.hasAttribute("data-drag-source") || item.hasAttribute("data-poodle-drag-source"),
+            dragging:
+              item.hasAttribute("data-drag-source") || item.hasAttribute("data-poodle-drag-source"),
           };
         },
         { root: dock, before: listBefore },
@@ -1256,7 +1321,9 @@ await withFixture(import.meta.url, async (base) => {
         });
         const page = await context.newPage();
         let cdp: CDPSession | null = null;
-        if (name === "chromium") cdp = await context.newCDPSession(page);
+        if (name === "chromium") {
+          cdp = await context.newCDPSession(page);
+        }
         await run(page, name, cdp, base);
         await runCrossWindow(name, browser, base);
         await runExternalFiles(name, browser, base);

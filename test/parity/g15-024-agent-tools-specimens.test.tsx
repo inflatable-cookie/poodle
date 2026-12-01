@@ -1,3 +1,4 @@
+import { requireValue } from "../fixtures/require-value";
 import {
   cleanup as cleanupReact,
   fireEvent as fireEventReact,
@@ -8,11 +9,12 @@ import {
   fireEvent as fireEventSvelte,
   render as renderSvelte,
 } from "@testing-library/svelte";
-import iconNodes from "lucide-static/icon-nodes.json";
-import { createElement, type ComponentType } from "react";
+import { parityIcons } from "../fixtures/parity-icons";
+import { createElement } from "react";
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 
-import { IconProvider, type IconSet } from "../../packages/react/components/src";
+import { IconProvider } from "../../packages/react/components/src";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
@@ -27,10 +29,10 @@ import { readNativeSpecimenSource } from "./native-specimen-source";
 interface Page {
   slug: string;
   gpui: string;
-  expected: string[];
+  expected: Array<string>;
 }
 
-const PAGES: Page[] = [
+const PAGES: Array<Page> = [
   {
     slug: "agent-chat-input",
     gpui: "agent_chat_input_specimen",
@@ -89,11 +91,11 @@ const PAGES: Page[] = [
   },
 ];
 
-function collect(source: string, pattern: RegExp): string[] {
+function collect(source: string, pattern: RegExp): Array<string> {
   return [...source.matchAll(pattern)].map((match) => match[1]!);
 }
 
-function gpuiCaptions(page: Page): string[] {
+function gpuiCaptions(page: Page): Array<string> {
   const source = readNativeSpecimenSource(page);
   const examplesMatch = source.match(/\n\s*specimen_layout\(/);
   const examples = examplesMatch ? source.slice(0, examplesMatch.index) : source;
@@ -102,22 +104,29 @@ function gpuiCaptions(page: Page): string[] {
     examples,
     /\bgroup(?:_block)?\(\s*(?:(?:&?theme|state)[^,]*,\s*)?"([^"]+)"/g,
   );
-  if (grouped.length > 0) return grouped;
+  if (grouped.length > 0) {
+    return grouped;
+  }
 
   const sections = collect(examples, /\bsection\(\s*"([^"]+)"/g);
-  if (sections.length > 0) return sections;
+  if (sections.length > 0) {
+    return sections;
+  }
 
   return collect(examples, /EyebrowSpec::new\(\)\s*\.with_content\("([^"]+)"\)/g);
 }
 
 function renderReactSpecimen(Specimen: ComponentType) {
-  return renderReact(
-    createElement(
-      IconProvider,
-      { icons: iconNodes as unknown as IconSet },
-      createElement(Specimen),
-    ),
+  return renderReact(createElement(IconProvider, { icons: parityIcons }, createElement(Specimen)));
+}
+
+function groupByCaption(caption: string): HTMLElement {
+  const group = [...document.querySelectorAll<HTMLElement>(".poodle-specimen-group")].find(
+    (candidate) =>
+      (candidate.querySelector("[class*=eyebrow]")?.textContent ?? "").trim() === caption,
   );
+  expect(group, `no specimen group captioned "${caption}"`).toBeTruthy();
+  return requireValue(group, `specimen group ${caption}`);
 }
 
 describe("g15.024 agent and tools specimens", () => {
@@ -129,18 +138,9 @@ describe("g15.024 agent and tools specimens", () => {
     });
   }
 
-  function groupByCaption(caption: string): HTMLElement {
-    const group = [...document.querySelectorAll(".poodle-specimen-group")].find(
-      (candidate) =>
-        (candidate.querySelector("[class*=eyebrow]")?.textContent ?? "").trim() === caption,
-    );
-    expect(group, `no specimen group captioned "${caption}"`).toBeTruthy();
-    return group as HTMLElement;
-  }
-
   it("teaches AgentMessage roles, heading levels, lists, fallback, and the streaming caret", () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["agent-message"] as never },
+      props: { specimen: requireValue(svelteMap["agent-message"], "Svelte specimen registration") },
     });
 
     const roles = groupByCaption("Assistant and user messages");
@@ -157,7 +157,9 @@ describe("g15.024 agent and tools specimens", () => {
     expect(formatting.querySelector("code, a, em, strong, del, s")).toBeTruthy();
 
     expect(groupByCaption("Code blocks").querySelectorAll("pre").length).toBeGreaterThanOrEqual(2);
-    expect(groupByCaption("List structures").querySelectorAll("ul, ol").length).toBeGreaterThanOrEqual(4);
+    expect(
+      groupByCaption("List structures").querySelectorAll("ul, ol").length,
+    ).toBeGreaterThanOrEqual(4);
 
     const fallback = groupByCaption("Quotes, rules and fallback");
     expect(fallback.querySelector("blockquote")).toBeTruthy();
@@ -170,30 +172,40 @@ describe("g15.024 agent and tools specimens", () => {
     cleanupSvelte();
   });
 
-  it("keeps AgentQuestion hosted override, choice modes, batch, dismissal, and shortcut limits live", () => {
+  it("keeps AgentQuestion hosted override, choice modes, batch, dismissal, and shortcut limits live", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["agent-question"] as never },
+      props: {
+        specimen: requireValue(svelteMap["agent-question"], "Svelte specimen registration"),
+      },
     });
 
     const hosted = groupByCaption("Hosted by the composer");
     expect(hosted.querySelector(".poodle-agent-chat-input")).toBeTruthy();
-    const hostedOption = hosted.querySelector(
-      ".poodle-agent-question__option",
-    ) as HTMLButtonElement;
+    const hostedOption = hosted.querySelector<HTMLButtonElement>(".poodle-agent-question__option");
+    if (!hostedOption) {
+      throw new Error("Missing fixture element: hostedOption");
+    }
     expect(hostedOption, "hosted option").toBeTruthy();
-    fireEventSvelte.click(hostedOption);
+    await fireEventSvelte.click(hostedOption);
     expect(hosted.textContent).toMatch(/answered: selected/);
     expect(hosted.querySelector('.poodle-agent-question__option[data-selected="true"]')).toBeNull();
-    const hostedEditor = hosted.querySelector("textarea, input") as HTMLTextAreaElement;
+    const hostedEditor = hosted.querySelector<HTMLTextAreaElement>("textarea, input");
+    if (!hostedEditor) {
+      throw new Error("Missing fixture element: hostedEditor");
+    }
     expect(hostedEditor, "hosted composer editor").toBeTruthy();
     expect(hostedEditor.value).toBe("");
-    fireEventSvelte.input(hostedEditor, { target: { value: "Neither — put it in the sidebar." } });
+    await fireEventSvelte.input(hostedEditor, {
+      target: { value: "Neither — put it in the sidebar." },
+    });
     expect(hosted.querySelector('.poodle-agent-question__option[data-selected="true"]')).toBeNull();
 
     const choices = groupByCaption("Choice modes");
     expect(choices.querySelectorAll(".poodle-agent-question").length).toBe(3);
     expect(choices.querySelectorAll(".poodle-checkbox").length).toBeGreaterThan(0);
-    expect(choices.querySelector('.poodle-agent-question__option[data-selected="true"]')).toBeTruthy();
+    expect(
+      choices.querySelector('.poodle-agent-question__option[data-selected="true"]'),
+    ).toBeTruthy();
     expect(choices.textContent).toMatch(/A block in the conversation/);
 
     const batch = groupByCaption("Batch progress");
@@ -208,27 +220,41 @@ describe("g15.024 agent and tools specimens", () => {
     const shortcuts = groupByCaption("Shortcut limits");
     const questions = [...shortcuts.querySelectorAll(".poodle-agent-question")];
     expect(questions.length).toBe(2);
-    expect(questions[0]!.querySelectorAll(".poodle-agent-question__option-shortcut").length).toBe(9);
+    expect(questions[0]!.querySelectorAll(".poodle-agent-question__option-shortcut").length).toBe(
+      9,
+    );
     expect(questions[0]!.querySelectorAll(".poodle-agent-question__option").length).toBe(12);
-    expect(questions[1]!.querySelectorAll(".poodle-agent-question__option-shortcut").length).toBe(0);
+    expect(questions[1]!.querySelectorAll(".poodle-agent-question__option-shortcut").length).toBe(
+      0,
+    );
     cleanupSvelte();
 
-    renderReactSpecimen(reactMap["agent-question"] as ComponentType);
+    renderReactSpecimen(requireValue(reactMap["agent-question"], "React specimen registration"));
     const reactHosted = groupByCaption("Hosted by the composer");
-    const reactOption = reactHosted.querySelector(
+    const reactOption = reactHosted.querySelector<HTMLButtonElement>(
       ".poodle-agent-question__option",
-    ) as HTMLButtonElement;
+    );
+    if (!reactOption) {
+      throw new Error("Missing fixture element: reactOption");
+    }
     fireEventReact.click(reactOption);
     expect(reactHosted.textContent).toMatch(/answered: selected/);
-    expect(reactHosted.querySelector('.poodle-agent-question__option[data-selected="true"]')).toBeNull();
-    const reactEditor = reactHosted.querySelector("textarea, input") as HTMLTextAreaElement;
+    expect(
+      reactHosted.querySelector('.poodle-agent-question__option[data-selected="true"]'),
+    ).toBeNull();
+    const reactEditor = reactHosted.querySelector<HTMLTextAreaElement>("textarea, input");
+    if (!reactEditor) {
+      throw new Error("Missing fixture element: reactEditor");
+    }
     expect(reactEditor.value).toBe("");
     cleanupReact();
   });
 
   it("keeps AgentQuestionRecord selected, override, declined, and presentation variants", () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["agent-question-record"] as never },
+      props: {
+        specimen: requireValue(svelteMap["agent-question-record"], "Svelte specimen registration"),
+      },
     });
     const selected = groupByCaption("Selected answers");
     expect(selected.querySelectorAll(".poodle-agent-question-record").length).toBe(2);
@@ -247,50 +273,66 @@ describe("g15.024 agent and tools specimens", () => {
     cleanupSvelte();
   });
 
-  it("updates AgentChatInput submit, stop, and attachment removal in both web runtimes", () => {
+  it("updates AgentChatInput submit, stop, and attachment removal in both web runtimes", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["agent-chat-input"] as never },
+      props: {
+        specimen: requireValue(svelteMap["agent-chat-input"], "Svelte specimen registration"),
+      },
     });
     const composer = groupByCaption("Default composer");
-    const send = [...composer.querySelectorAll("button")].find(
+    const send = [...composer.querySelectorAll<HTMLButtonElement>("button")].find(
       (button) => button.getAttribute("aria-label") === "Send",
-    ) as HTMLButtonElement;
+    );
+    if (!send) {
+      throw new Error("Missing fixture element: send");
+    }
     expect(send, "default send").toBeTruthy();
     expect(send.disabled).toBe(false);
-    fireEventSvelte.click(send);
-    expect(composer.textContent).toContain("Last submitted: Summarise the release notes and open a PR");
+    await fireEventSvelte.click(send);
+    expect(composer.textContent).toContain(
+      "Last submitted: Summarise the release notes and open a PR",
+    );
 
     const busy = groupByCaption("Busy and unavailable");
-    const stop = [...busy.querySelectorAll("button")].find(
-      (button) => /stop/i.test(button.getAttribute("aria-label") ?? ""),
-    ) as HTMLButtonElement;
+    const stop = [...busy.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+      /stop/i.test(button.getAttribute("aria-label") ?? ""),
+    );
+    if (!stop) {
+      throw new Error("Missing fixture element: stop");
+    }
     expect(stop, "busy stop").toBeTruthy();
-    fireEventSvelte.click(stop);
+    await fireEventSvelte.click(stop);
     expect(busy.textContent).toMatch(/Stop pressed 1 time/);
 
     const attachments = groupByCaption("Attachments and footer");
     expect(attachments.querySelectorAll(".poodle-agent-chat-input__attachment").length).toBe(2);
-    const remove = [...attachments.querySelectorAll("button")].find((button) =>
+    const remove = [...attachments.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
       /Remove architecture/.test(button.getAttribute("aria-label") ?? ""),
-    ) as HTMLButtonElement;
+    );
+    if (!remove) {
+      throw new Error("Missing fixture element: remove");
+    }
     expect(remove, "remove architecture.png").toBeTruthy();
-    fireEventSvelte.click(remove);
+    await fireEventSvelte.click(remove);
     expect(attachments.querySelectorAll(".poodle-agent-chat-input__attachment").length).toBe(1);
 
     const rules = groupByCaption("Submission rules");
     const sends = [...rules.querySelectorAll("button")].filter(
       (button) => button.getAttribute("aria-label") === "Send",
-    ) as HTMLButtonElement[];
+    );
     expect(sends.length).toBeGreaterThanOrEqual(2);
     expect(sends[0]!.disabled).toBe(true);
     expect(sends[1]!.disabled).toBe(false);
     cleanupSvelte();
 
-    renderReactSpecimen(reactMap["agent-chat-input"] as ComponentType);
+    renderReactSpecimen(requireValue(reactMap["agent-chat-input"], "React specimen registration"));
     const reactComposer = groupByCaption("Default composer");
-    const reactSend = [...reactComposer.querySelectorAll("button")].find(
+    const reactSend = [...reactComposer.querySelectorAll<HTMLButtonElement>("button")].find(
       (button) => button.getAttribute("aria-label") === "Send",
-    ) as HTMLButtonElement;
+    );
+    if (!reactSend) {
+      throw new Error("Missing fixture element: reactSend");
+    }
     fireEventReact.click(reactSend);
     expect(reactComposer.textContent).toContain(
       "Last submitted: Summarise the release notes and open a PR",
@@ -298,9 +340,11 @@ describe("g15.024 agent and tools specimens", () => {
     cleanupReact();
   });
 
-  it("keeps AgentTranscript worked-turn, thirty-call, streaming, windowed, and empty evidence", () => {
+  it("keeps AgentTranscript worked-turn, thirty-call, streaming, windowed, and empty evidence", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["agent-transcript"] as never },
+      props: {
+        specimen: requireValue(svelteMap["agent-transcript"], "Svelte specimen registration"),
+      },
     });
     const turn = groupByCaption("A worked turn");
     expect(turn.querySelector(".poodle-changed-files")).toBeTruthy();
@@ -316,13 +360,16 @@ describe("g15.024 agent and tools specimens", () => {
     expect(caret!.getAttribute("aria-hidden")).toBe("true");
     const streamingTranscripts = streaming.querySelectorAll(".poodle-agent-transcript");
     expect(streamingTranscripts.length).toBe(2);
-    const detachedViewport = streamingTranscripts[1]!.querySelector(
+    const detachedViewport = streamingTranscripts[1]!.querySelector<HTMLElement>(
       ".poodle-agent-transcript__viewport",
-    ) as HTMLElement;
+    );
+    if (!detachedViewport) {
+      throw new Error("Missing fixture element: detachedViewport");
+    }
     Object.defineProperty(detachedViewport, "scrollHeight", { configurable: true, value: 2000 });
     Object.defineProperty(detachedViewport, "clientHeight", { configurable: true, value: 200 });
     detachedViewport.scrollTop = 0;
-    fireEventSvelte.scroll(detachedViewport);
+    await fireEventSvelte.scroll(detachedViewport);
     expect(streamingTranscripts[1]!.querySelector(".poodle-agent-transcript__jump")).toBeTruthy();
 
     const long = groupByCaption("Long transcript rendering");
@@ -336,16 +383,19 @@ describe("g15.024 agent and tools specimens", () => {
     cleanupSvelte();
   });
 
-  it("keeps ChangedFiles disclosure, scopes, overflow, and withheld diff action live", () => {
+  it("keeps ChangedFiles disclosure, scopes, overflow, and withheld diff action live", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["changed-files"] as never },
+      props: { specimen: requireValue(svelteMap["changed-files"], "Svelte specimen registration") },
     });
     const worked = groupByCaption("Worked change set");
     expect(worked.querySelectorAll(".poodle-changed-files").length).toBe(2);
-    const toggle = worked.querySelector(".poodle-changed-files__toggle") as HTMLButtonElement;
+    const toggle = worked.querySelector<HTMLButtonElement>(".poodle-changed-files__toggle");
+    if (!toggle) {
+      throw new Error("Missing fixture element: toggle");
+    }
     expect(toggle, "worked toggle").toBeTruthy();
     expect(worked.querySelector(".poodle-changed-files__tree")).toBeTruthy();
-    fireEventSvelte.click(toggle);
+    await fireEventSvelte.click(toggle);
     expect(worked.querySelectorAll(".poodle-changed-files__tree").length).toBe(2);
 
     const paths = groupByCaption("Paths and scopes");
@@ -353,10 +403,16 @@ describe("g15.024 agent and tools specimens", () => {
     expect(paths.textContent).toMatch(/packages/);
 
     const overflow = groupByCaption("Overflow and actions");
-    const overflowing = overflow.querySelectorAll(".poodle-changed-files")[0] as HTMLElement;
+    const overflowing = overflow.querySelectorAll<HTMLElement>(".poodle-changed-files")[0];
+    if (!overflowing) {
+      throw new Error("Missing fixture element: overflowing");
+    }
     expect(overflowing.querySelectorAll(".poodle-changed-files__chip").length).toBe(2);
     expect(overflow.textContent).toMatch(/Show all/);
-    const noDiff = overflow.querySelectorAll(".poodle-changed-files")[1] as HTMLElement;
+    const noDiff = overflow.querySelectorAll<HTMLElement>(".poodle-changed-files")[1];
+    if (!noDiff) {
+      throw new Error("Missing fixture element: noDiff");
+    }
     expect(noDiff.textContent).not.toMatch(/Open diff/);
     cleanupSvelte();
   });

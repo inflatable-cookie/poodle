@@ -11,16 +11,13 @@
  * `refs/remotes/*` or FETCH_HEAD.
  */
 
-async function run(command: string[], cwd: string): Promise<void> {
+async function run(command: Array<string>, cwd: string): Promise<void> {
   const child = Bun.spawn(command, {
     cwd,
     stdout: "ignore",
     stderr: "pipe",
   });
-  const [stderr, exitCode] = await Promise.all([
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
+  const [stderr, exitCode] = await Promise.all([new Response(child.stderr).text(), child.exited]);
   if (exitCode !== 0) {
     throw new Error(`Command failed (${exitCode}): ${command.join(" ")}\n${stderr.trim()}`);
   }

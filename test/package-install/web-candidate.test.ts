@@ -3,14 +3,14 @@
 // lockstep transition are admitted, while partial, stale, source, workflow,
 // registry and uncoordinated Cargo changes fail closed before any build.
 
+import type { FixtureFiles } from "./fixture-files";
+import { expectRejection } from "../fixtures/expect-rejection";
 import { afterAll, describe, expect, test, setDefaultTimeout } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import {
-  SVELTE_SMOKE_LOCK_PATH,
-} from "../../scripts/release-versioning";
+import { SVELTE_SMOKE_LOCK_PATH } from "../../scripts/release-versioning";
 import {
   internalJsDependencyRange,
   LOCKSTEP_CARGO_LOCK_PATHS,
@@ -26,7 +26,7 @@ import {
   WEB_CANDIDATE_MODE,
 } from "./web-candidate";
 
-const plantRoots: string[] = [];
+const plantRoots: Array<string> = [];
 let gitTemplate: string | undefined;
 const plantTemplates = new Map<
   string,
@@ -47,7 +47,9 @@ const plantTemplates = new Map<
 setDefaultTimeout(20_000);
 
 afterAll(() => {
-  for (const root of plantRoots) rmSync(root, { recursive: true, force: true });
+  for (const root of plantRoots) {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 const GIT_IDENTITY = {
@@ -57,7 +59,7 @@ const GIT_IDENTITY = {
   GIT_COMMITTER_EMAIL: "poodle-certification@example.invalid",
 };
 
-async function runGit(cwd: string, args: string[]): Promise<string> {
+async function runGit(cwd: string, args: Array<string>): Promise<string> {
   const child = Bun.spawn(["git", ...args], {
     cwd,
     stdout: "pipe",
@@ -69,14 +71,18 @@ async function runGit(cwd: string, args: string[]): Promise<string> {
     new Response(child.stderr).text(),
     child.exited,
   ]);
-  if (exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${stderr.trim()}`);
+  if (exitCode !== 0) {
+    throw new Error(`git ${args.join(" ")} failed: ${stderr.trim()}`);
+  }
   return stdout;
 }
 
 async function writeFiles(root: string, files: Record<string, string>): Promise<void> {
   for (const [path, contents] of Object.entries(files)) {
     const parts = path.split("/");
-    if (parts.length > 1) mkdirSync(join(root, ...parts.slice(0, -1)), { recursive: true });
+    if (parts.length > 1) {
+      mkdirSync(join(root, ...parts.slice(0, -1)), { recursive: true });
+    }
     await Bun.write(join(root, path), contents);
   }
 }
@@ -114,10 +120,15 @@ async function clonePlant(source: {
   frozen: string;
   head: string;
 }): Promise<{ root: string; base: string; frozen: string; head: string }> {
-  return { root: await cloneRepo(source.root), base: source.base, frozen: source.frozen, head: source.head };
+  return {
+    root: await cloneRepo(source.root),
+    base: source.base,
+    frozen: source.frozen,
+    head: source.head,
+  };
 }
 
-function jsManifests(version: string): Record<string, string> {
+function jsManifests(version: string): FixtureFiles {
   const coreRequirement = internalJsDependencyRange(version);
   return {
     "package.json": `${JSON.stringify({ name: "poodle", version, private: true }, null, 2)}\n`,
@@ -156,7 +167,9 @@ function changelog(version: string | null): string {
     "",
     "## [Unreleased]",
     "",
-    ...(version ? [`## [${version}] - 2026-09-13`, "", "### Added", "", `- ${version} entry.`, ""] : []),
+    ...(version
+      ? [`## [${version}] - 2026-09-13`, "", "### Added", "", `- ${version} entry.`, ""]
+      : []),
     "[Unreleased]: https://github.com/inflatable-cookie/poodle/commits/main",
     ...(version ? [`[${version}]: docs/release-notes/${version}.md`] : []),
     "",
@@ -220,7 +233,7 @@ function smokeLock(version: string): string {
   )}\n`;
 }
 
-const CARGO_CRATE_NAMES: Record<string, string> = {
+const CARGO_CRATE_NAMES: FixtureFiles = {
   "packages/codegen/Cargo.toml": "poodle-codegen",
   "packages/contracts/adapter/Cargo.toml": "poodle-adapter",
   "packages/contracts/components/Cargo.toml": "poodle-specs",
@@ -262,7 +275,7 @@ function cargoManifests(version: string): Record<string, string> {
   );
 }
 
-function cargoLock(version: string, localPackages: string[]): string {
+function cargoLock(version: string, localPackages: Array<string>): string {
   return [
     "# generated fixture Cargo lock",
     "version = 4",
@@ -285,14 +298,17 @@ function cargoLock(version: string, localPackages: string[]): string {
   ].join("\n");
 }
 
-function cargoLocks(version: string): Record<string, string> {
+function cargoLocks(version: string): FixtureFiles {
   return {
     [LOCKSTEP_CARGO_LOCK_PATHS[0]]: cargoLock(version, ["poodle-gpui-node-backend", "poodle-node"]),
-    [LOCKSTEP_CARGO_LOCK_PATHS[1]]: cargoLock(version, ["poodle-gpui-preview", "poodle-gpui-node-backend"]),
+    [LOCKSTEP_CARGO_LOCK_PATHS[1]]: cargoLock(version, [
+      "poodle-gpui-preview",
+      "poodle-gpui-node-backend",
+    ]),
   };
 }
 
-function baseFiles(): Record<string, string> {
+function baseFiles(): FixtureFiles {
   return {
     ...jsManifests("0.4.0"),
     "bun.lock": bunLock("0.4.0"),
@@ -305,7 +321,7 @@ function baseFiles(): Record<string, string> {
   };
 }
 
-function frozenFiles(target: string): Record<string, string> {
+function frozenFiles(target: string): FixtureFiles {
   return {
     ...jsManifests(target),
     "bun.lock": bunLock(target),
@@ -320,19 +336,30 @@ function frozenFiles(target: string): Record<string, string> {
 
 async function plantCandidate(
   target: string,
-  options: { frozenExtra?: Record<string, string>; evidenceExtra?: Record<string, string>; deleteFragment?: boolean } = {},
+  options: {
+    frozenExtra?: Record<string, string>;
+    evidenceExtra?: Record<string, string>;
+    deleteFragment?: boolean;
+  } = {},
 ): Promise<{ root: string; base: string; frozen: string; head: string }> {
-  const extras = options.frozenExtra !== undefined || options.evidenceExtra !== undefined || options.deleteFragment === true;
+  const extras =
+    options.frozenExtra !== undefined ||
+    options.evidenceExtra !== undefined ||
+    options.deleteFragment === true;
   if (!extras) {
     const cached = plantTemplates.get(target);
-    if (cached) return clonePlant(cached);
+    if (cached) {
+      return clonePlant(cached);
+    }
   }
 
   const root = await initPlant();
   await writeFiles(root, baseFiles());
   const base = await commitAll(root, "candidate base");
   await writeFiles(root, { ...frozenFiles(target), ...(options.frozenExtra ?? {}) });
-  if (options.deleteFragment) rmSync(join(root, "changelog.d/existing.md"));
+  if (options.deleteFragment) {
+    rmSync(join(root, "changelog.d/existing.md"));
+  }
   const frozen = await commitAll(root, `frozen ${target} release inputs`);
   await writeFiles(root, {
     "docs/evidence/nucleus/planted.json": `${JSON.stringify({ source_commit: frozen })}\n`,
@@ -340,7 +367,9 @@ async function plantCandidate(
   });
   const head = await commitAll(root, "candidate evidence");
   const planted = { root, base, frozen, head };
-  if (!extras) plantTemplates.set(target, planted);
+  if (!extras) {
+    plantTemplates.set(target, planted);
+  }
   return extras ? planted : clonePlant(planted);
 }
 
@@ -355,7 +384,8 @@ describe("web candidate versions", () => {
 
   test("reject a non-increasing target and a post-1.0 target", async () => {
     const same = await plantCandidate("0.4.0");
-    await expect(deriveWebCandidateVersions(same.root, same.base, same.head)).rejects.toThrow(
+    await expectRejection(
+      deriveWebCandidateVersions(same.root, same.base, same.head),
       /target version to exceed the base version/,
     );
 
@@ -366,16 +396,22 @@ describe("web candidate versions", () => {
       "package.json": `${JSON.stringify({ name: "poodle", version: "1.0.0", private: true }, null, 2)}\n`,
     });
     const head = await commitAll(postOne, "post-1.0 target");
-    await expect(deriveWebCandidateVersions(postOne, base, head)).rejects.toThrow(
+    await expectRejection(
+      deriveWebCandidateVersions(postOne, base, head),
       /rejected target version 1\.0\.0: expected a pre-1\.0 semantic version/,
     );
   });
 });
 
+const withDevRequirement = (manifest: string, version: string): string =>
+  `${manifest}[dev-dependencies]\npoodle-node = { version = "${version}", path = "../contracts/node" }\n`;
+
 describe("web candidate admission", () => {
   test("admits folded fragment deletion and walks back over the freeze commit", async () => {
     const { root, base, head } = await plantCandidate("0.4.1", { deleteFragment: true });
-    expect((await assertWebCandidateScope(root, base, head)).changedPaths).toContain("changelog.d/existing.md");
+    expect((await assertWebCandidateScope(root, base, head)).changedPaths).toContain(
+      "changelog.d/existing.md",
+    );
     await runGit(root, ["branch", "-f", "integration", head]);
     expect(await deriveWebCandidateBase(root, head, "integration")).toBe(base);
   });
@@ -384,8 +420,13 @@ describe("web candidate admission", () => {
     ["addition", "changelog.d/new.md"],
     ["edit", "changelog.d/existing.md"],
   ])("rejects fragment %s in the freeze commit", async (_change, path) => {
-    const { root, base, head } = await plantCandidate("0.4.1", { frozenExtra: { [path]: "Changed fragment\n" } });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(/only admits fragment deletions/);
+    const { root, base, head } = await plantCandidate("0.4.1", {
+      frozenExtra: { [path]: "Changed fragment\n" },
+    });
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
+      /only admits fragment deletions/,
+    );
   });
 
   test("rejects fragment deletion after the freeze commit", async () => {
@@ -393,7 +434,10 @@ describe("web candidate admission", () => {
     rmSync(join(root, "changelog.d/existing.md"));
     const head = await commitAll(root, "late fragment deletion");
     expect(head).not.toBe(previous);
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(/only admits fragment deletions/);
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
+      /only admits fragment deletions/,
+    );
   });
 
   test("ordinary installed-package CI routes a planted 0.4.1 candidate through generic admission", async () => {
@@ -433,7 +477,8 @@ describe("web candidate admission", () => {
         )}\n`,
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /internal JS dependency .* >=0\.4\.0 <0\.5 -> >=0\.4\.5 <0\.5, found >=0\.4\.0 <0\.5 -> 0\.4\.5/,
     );
   });
@@ -453,7 +498,8 @@ describe("web candidate admission", () => {
         )}\n`,
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /internal JS dependency .* >=0\.4\.0 <0\.5 -> >=0\.4\.5 <0\.5, found >=0\.4\.0 <0\.5 -> >=0\.4\.4 <0\.5/,
     );
   });
@@ -468,9 +514,7 @@ describe("web candidate admission", () => {
         )}\n`,
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
-      /carry version 0.5.0/,
-    );
+    await expectRejection(assertWebCandidateScope(root, base, head), /carry version 0.5.0/);
   });
 
   test("reject a stale internal web dependency requirement", async () => {
@@ -488,16 +532,15 @@ describe("web candidate admission", () => {
         )}\n`,
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
-      /internal JS dependency/,
-    );
+    await expectRejection(assertWebCandidateScope(root, base, head), /internal JS dependency/);
   });
 
   test("reject arbitrary source that rides the bump", async () => {
     const { root, base, head } = await plantCandidate("0.5.0", {
       evidenceExtra: { "packages/core/src/unauthorized.ts": "export const planted = true;\n" },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /paths outside the release-input and evidence surfaces/,
     );
   });
@@ -506,7 +549,8 @@ describe("web candidate admission", () => {
     const { root, base, head } = await plantCandidate("0.5.0", {
       evidenceExtra: { ".github/workflows/release.yml": "name: Release\n" },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /paths outside the release-input and evidence surfaces/,
     );
   });
@@ -515,7 +559,8 @@ describe("web candidate admission", () => {
     const { root, base, head } = await plantCandidate("0.5.0", {
       evidenceExtra: { ".npmrc": "registry=https://example.invalid\n" },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /paths outside the release-input and evidence surfaces/,
     );
   });
@@ -523,13 +568,13 @@ describe("web candidate admission", () => {
   test("reject an uncoordinated Cargo publication change in the frozen bump", async () => {
     const { root, base, head } = await plantCandidate("0.5.0", {
       frozenExtra: {
-        "packages/render/Cargo.toml": cargoManifests("0.5.0")["packages/render/Cargo.toml"]!.replace(
-          "publish = false",
-          "publish = true",
-        ),
+        "packages/render/Cargo.toml": cargoManifests("0.5.0")[
+          "packages/render/Cargo.toml"
+        ]!.replace("publish = false", "publish = true"),
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /Cargo publication\/registry\/source content/,
     );
   });
@@ -537,13 +582,13 @@ describe("web candidate admission", () => {
   test("reject a retargeted intra-repository Cargo dependency path", async () => {
     const { root, base, head } = await plantCandidate("0.5.0", {
       frozenExtra: {
-        "packages/render/Cargo.toml": cargoManifests("0.5.0")["packages/render/Cargo.toml"]!.replace(
-          'path = "../contracts/node"',
-          'path = "../contracts/evil"',
-        ),
+        "packages/render/Cargo.toml": cargoManifests("0.5.0")[
+          "packages/render/Cargo.toml"
+        ]!.replace('path = "../contracts/node"', 'path = "../contracts/evil"'),
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /candidate scope rejected unauthorized Cargo manifest change in packages\/render\/Cargo\.toml/,
     );
   });
@@ -551,21 +596,23 @@ describe("web candidate admission", () => {
   test("reject an unchanged stale intra-repository Cargo requirement", async () => {
     const { root, base, head } = await plantCandidate("0.5.0", {
       frozenExtra: {
-        "packages/render/Cargo.toml": cargoManifests("0.5.0")["packages/render/Cargo.toml"]!.replace(
+        "packages/render/Cargo.toml": cargoManifests("0.5.0")[
+          "packages/render/Cargo.toml"
+        ]!.replace(
           'poodle-node = { version = "0.5.0", path = "../contracts/node" }',
           'poodle-node = { version = "0.4.0", path = "../contracts/node" }',
         ),
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /requires intra-repository Cargo requirement poodle-node in \[dependencies\] of packages\/render\/Cargo\.toml to move 0\.4\.0 -> 0\.5\.0, found 0\.4\.0 -> 0\.4\.0/,
     );
   });
 
   test("validate duplicate-section Cargo requirements independently", async () => {
     const renderPath = "packages/render/Cargo.toml";
-    const withDevRequirement = (manifest: string, version: string): string =>
-      `${manifest}[dev-dependencies]\npoodle-node = { version = "${version}", path = "../contracts/node" }\n`;
+
     const root = await initPlant();
     await writeFiles(root, {
       ...baseFiles(),
@@ -587,7 +634,8 @@ describe("web candidate admission", () => {
       "docs/evidence/nucleus/planted.json": `${JSON.stringify({ source_commit: frozen })}\n`,
     });
     const head = await commitAll(root, "candidate evidence");
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /requires intra-repository Cargo requirement poodle-node in \[dependencies\] of packages\/render\/Cargo\.toml to move 0\.4\.0 -> 0\.5\.0, found 0\.4\.0 -> 0\.4\.0/,
     );
   });
@@ -601,7 +649,8 @@ describe("web candidate admission", () => {
         ),
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /contains changes beyond local Poodle version entries/,
     );
   });
@@ -612,7 +661,8 @@ describe("web candidate admission", () => {
         [SVELTE_SMOKE_LOCK_PATH]: smokeLock("0.5.0").replace("sha512-unchanged", "sha512-drifted"),
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /changes beyond the poodle-core range/,
     );
   });
@@ -623,7 +673,8 @@ describe("web candidate admission", () => {
         [SVELTE_SMOKE_LOCK_PATH]: smokeLock("0.4.0"),
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /missing:.*packages\/svelte\/install-smoke\/bun\.lock/,
     );
   });
@@ -637,7 +688,8 @@ describe("web candidate admission", () => {
         ),
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /changes beyond the poodle-core range/,
     );
   });
@@ -651,7 +703,8 @@ describe("web candidate admission", () => {
     const base = await commitAll(root, "candidate base with stale smoke lock");
     await writeFiles(root, frozenFiles("0.5.0"));
     const head = await commitAll(root, "frozen 0.5.0 release inputs");
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /must record poodle-core as >=0\.4\.0 <0\.5/,
     );
   });
@@ -664,9 +717,8 @@ describe("web candidate admission", () => {
     delete frozenWithoutNote["docs/release-notes/0.5.0.md"];
     await writeFiles(missingNoteRoot, frozenWithoutNote);
     const missingNoteHead = await commitAll(missingNoteRoot, "frozen without release note");
-    await expect(
+    await expectRejection(
       assertWebCandidateScope(missingNoteRoot, missingNoteBase, missingNoteHead),
-    ).rejects.toThrow(
       /requires the complete 0\.5\.0 release-input set; missing: docs\/release-notes\/0\.5\.0\.md/,
     );
 
@@ -680,9 +732,8 @@ describe("web candidate admission", () => {
       missingManifestRoot,
       "frozen without core manifest",
     );
-    await expect(
+    await expectRejection(
       assertWebCandidateScope(missingManifestRoot, missingManifestBase, missingManifestHead),
-    ).rejects.toThrow(
       /requires the complete 0\.5\.0 release-input set; missing: packages\/core\/package\.json/,
     );
   });
@@ -693,7 +744,8 @@ describe("web candidate admission", () => {
         "docs/evidence/nucleus/misbound.json": `${JSON.stringify({ source_commit: "1".repeat(40) })}\n`,
       },
     });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /instead of the frozen release-input commit/,
     );
   });
@@ -705,7 +757,8 @@ describe("web candidate admission", () => {
       "docs/release-notes/README.md": "# Release notes\n\n- [0.5.0]\n- later index edit\n",
     });
     const head = await commitAll(root, "later release-input drift");
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+    await expectRejection(
+      assertWebCandidateScope(root, base, head),
       /exactly one frozen release-input commit/,
     );
   });
@@ -714,7 +767,9 @@ describe("web candidate admission", () => {
 describe("web candidate evidence families", () => {
   test("generated and evidence families are admitted", () => {
     expect(isWebCandidateEvidencePath("packages/core/src/generated/machines/hover.ts")).toBe(true);
-    expect(isWebCandidateEvidencePath("packages/svelte/preview/src/generated/catalogue/catalogue.ts")).toBe(true);
+    expect(
+      isWebCandidateEvidencePath("packages/svelte/preview/src/generated/catalogue/catalogue.ts"),
+    ).toBe(true);
     expect(isWebCandidateEvidencePath("docs/evidence/gpui/census.json")).toBe(true);
     expect(isWebCandidateEvidencePath("packages/core/src/index.ts")).toBe(false);
   });
@@ -743,7 +798,8 @@ describe("web candidate base", () => {
     const later = await commitAll(root, "feature after release");
     await runGit(root, ["branch", "-f", "integration", later]);
     expect(head).not.toBe(later);
-    await expect(deriveWebCandidateBase(root, later, "integration")).rejects.toThrow(
+    await expectRejection(
+      deriveWebCandidateBase(root, later, "integration"),
       /already on integration but is not a release-input or evidence commit/,
     );
   });

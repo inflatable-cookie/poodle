@@ -11,6 +11,8 @@
  * - density never inflates the block axis;
  * - the ≥44×44 hit rectangle stays measurable, interactive, and out of layout.
  */
+
+import { findOwn, requireValue } from "../fixtures/require-value";
 import type { Page } from "playwright";
 
 import { check, finish, selectedEngines, withBrowser, withFixture } from "../browser-probe";
@@ -18,7 +20,8 @@ import { check, finish, selectedEngines, withBrowser, withFixture } from "../bro
 const engines = selectedEngines();
 
 // The shared control-size ladder, in px.
-const LADDER: Record<string, number> = { xs: 24, sm: 28, md: 36, lg: 44, xl: 52 };
+type SizeHeights = Record<string, number>;
+const LADDER = { xs: 24, sm: 28, md: 36, lg: 44, xl: 52 } satisfies SizeHeights;
 
 type Geometry = {
   root: DOMRect;
@@ -34,19 +37,35 @@ type Geometry = {
 async function measureRow(page: Page, caseSel: string, hitSel: string): Promise<Geometry> {
   return page.evaluate(
     ({ caseSel, hitSel }) => {
-      const root = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider`)!;
-      const capsule = root.querySelector<HTMLElement>(".poodle-slider__capsule")!;
-      const hit = root.querySelector<HTMLElement>(hitSel)!;
-      const button = document.querySelector<HTMLElement>(`${caseSel} .poodle-button`)!;
-      const input = document.querySelector<HTMLElement>(`${caseSel} .poodle-text-input`)!;
+      const root = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider`);
+      if (!root) {
+        throw new Error("Missing fixture element: root");
+      }
+      const capsule = root.querySelector<HTMLElement>(".poodle-slider__capsule");
+      if (!capsule) {
+        throw new Error("Missing fixture element: capsule");
+      }
+      const hit = root.querySelector<HTMLElement>(hitSel);
+      if (!hit) {
+        throw new Error("Missing fixture element: hit");
+      }
+      const button = document.querySelector<HTMLElement>(`${caseSel} .poodle-button`);
+      if (!button) {
+        throw new Error("Missing fixture element: button");
+      }
+      const input = document.querySelector<HTMLElement>(`${caseSel} .poodle-text-input`);
+      if (!input) {
+        throw new Error("Missing fixture element: input");
+      }
       const hitBox = hit.getBoundingClientRect();
       const capsuleBox = capsule.getBoundingClientRect();
       // Probe a point inside the hit but outside the capsule footprint, so a
       // passing click proves the hit is interactive without adding layout.
       const x = hitBox.left + hitBox.width / 2;
-      const y = hitBox.top < capsuleBox.top
-        ? hitBox.top + 2
-        : Math.min(hitBox.bottom - 2, capsuleBox.bottom + 4);
+      const y =
+        hitBox.top < capsuleBox.top
+          ? hitBox.top + 2
+          : Math.min(hitBox.bottom - 2, capsuleBox.bottom + 4);
       const target = document.elementFromPoint(x, y);
       return {
         root: root.getBoundingClientRect(),
@@ -77,10 +96,22 @@ async function probeRow(
   const prefix = `${engine} ${framework} ${size} row`;
   await page.locator(caseSel).scrollIntoViewIfNeeded();
   const m = await measureRow(page, caseSel, ".poodle-slider__hit");
-  const expected = LADDER[size]!;
-  check(`${prefix} root height is the shared ${expected}px ladder size`, near(m.root.height, expected), `${m.root.height}`);
-  check(`${prefix} capsule height equals the root layout box`, near(m.capsule.height, m.root.height), `${m.capsule.height} vs ${m.root.height}`);
-  check(`${prefix} slider top aligns with same-size Button`, near(m.root.top, m.button.top) && near(m.root.bottom, m.button.bottom), `slider ${m.root.top}..${m.root.bottom} button ${m.button.top}..${m.button.bottom}`);
+  const expected = requireValue(findOwn(LADDER, size), `slider size ${size}`);
+  check(
+    `${prefix} root height is the shared ${expected}px ladder size`,
+    near(m.root.height, expected),
+    `${m.root.height}`,
+  );
+  check(
+    `${prefix} capsule height equals the root layout box`,
+    near(m.capsule.height, m.root.height),
+    `${m.capsule.height} vs ${m.root.height}`,
+  );
+  check(
+    `${prefix} slider top aligns with same-size Button`,
+    near(m.root.top, m.button.top) && near(m.root.bottom, m.button.bottom),
+    `slider ${m.root.top}..${m.root.bottom} button ${m.button.top}..${m.button.bottom}`,
+  );
   // TextInput draws its own 1px border outside the shared ladder (a
   // TextInput-owned trait), so its edges sit 1px outside the Slider's.
   check(
@@ -88,18 +119,33 @@ async function probeRow(
     near(m.root.top, m.input.top, 2) && near(m.root.bottom, m.input.bottom, 2),
     `slider ${m.root.top}..${m.root.bottom} input ${m.input.top}..${m.input.bottom}`,
   );
-  check(`${prefix} hit is a 44×44 rectangle`, near(m.hit.width, 44) && near(m.hit.height, 44), `${m.hit.width}x${m.hit.height}`);
+  check(
+    `${prefix} hit is a 44×44 rectangle`,
+    near(m.hit.width, 44) && near(m.hit.height, 44),
+    `${m.hit.width}x${m.hit.height}`,
+  );
   check(`${prefix} hit accepts pointer events`, m.pointerEvents === "auto", m.pointerEvents);
   if (expected < 44) {
-    check(`${prefix} hit overflows the capsule without adding layout`, m.hit.height > m.root.height + 4, `hit ${m.hit.height} root ${m.root.height}`);
+    check(
+      `${prefix} hit overflows the capsule without adding layout`,
+      m.hit.height > m.root.height + 4,
+      `hit ${m.hit.height} root ${m.root.height}`,
+    );
   }
   check(`${prefix} overflow point resolves into the hit`, m.hitIsTarget, `y=${m.probe.y}`);
   // The row sliders have no trace node; prove dispatch through the value
   // moving when the click lands off the thumb's exact center.
-  const before = await page.locator(caseSel).locator(".poodle-slider").getAttribute("aria-valuenow");
+  const before = await page
+    .locator(caseSel)
+    .locator(".poodle-slider")
+    .getAttribute("aria-valuenow");
   await page.mouse.click(m.hit.right - 2, m.hit.top + m.hit.height / 2);
   const after = await page.locator(caseSel).locator(".poodle-slider").getAttribute("aria-valuenow");
-  check(`${prefix} pointer outside the capsule dispatches`, after !== null && after !== before, `aria-valuenow ${before}->${after}`);
+  check(
+    `${prefix} pointer outside the capsule dispatches`,
+    after !== null && after !== before,
+    `aria-valuenow ${before}->${after}`,
+  );
 }
 
 async function probeSimpleCase(
@@ -116,15 +162,25 @@ async function probeSimpleCase(
   await page.locator(caseSel).scrollIntoViewIfNeeded();
   const metrics = await page.evaluate(
     ({ caseSel, hitSel, rootSel, capsuleSel }) => {
-      const root = document.querySelector<HTMLElement>(`${caseSel} ${rootSel}`)!;
-      const hit = document.querySelector<HTMLElement>(`${caseSel} ${hitSel}`)!;
-      const capsule = document.querySelector<HTMLElement>(`${caseSel} ${capsuleSel}`)!;
+      const root = document.querySelector<HTMLElement>(`${caseSel} ${rootSel}`);
+      if (!root) {
+        throw new Error("Missing fixture element: root");
+      }
+      const hit = document.querySelector<HTMLElement>(`${caseSel} ${hitSel}`);
+      if (!hit) {
+        throw new Error("Missing fixture element: hit");
+      }
+      const capsule = document.querySelector<HTMLElement>(`${caseSel} ${capsuleSel}`);
+      if (!capsule) {
+        throw new Error("Missing fixture element: capsule");
+      }
       const hitBox = hit.getBoundingClientRect();
       const capsuleBox = capsule.getBoundingClientRect();
       const x = hitBox.left + hitBox.width / 2;
-      const y = hitBox.top < capsuleBox.top
-        ? hitBox.top + 2
-        : Math.min(hitBox.bottom - 2, capsuleBox.bottom + 4);
+      const y =
+        hitBox.top < capsuleBox.top
+          ? hitBox.top + 2
+          : Math.min(hitBox.bottom - 2, capsuleBox.bottom + 4);
       const target = document.elementFromPoint(x, y);
       return {
         rootHeight: root.getBoundingClientRect().height,
@@ -139,10 +195,26 @@ async function probeSimpleCase(
     },
     { caseSel, hitSel, rootSel, capsuleSel },
   );
-  check(`${prefix} root layout box stays at the 24px xs capsule`, near(metrics.rootHeight, 24), `${metrics.rootHeight}`);
-  check(`${prefix} capsule equals the root layout box`, near(metrics.capsuleHeight, metrics.rootHeight), `${metrics.capsuleHeight}`);
-  check(`${prefix} hit is a 44×44 rectangle`, near(metrics.hitWidth, 44) && near(metrics.hitHeight, 44), `${metrics.hitWidth}x${metrics.hitHeight}`);
-  check(`${prefix} hit accepts pointer events`, metrics.pointerEvents === "auto", metrics.pointerEvents);
+  check(
+    `${prefix} root layout box stays at the 24px xs capsule`,
+    near(metrics.rootHeight, 24),
+    `${metrics.rootHeight}`,
+  );
+  check(
+    `${prefix} capsule equals the root layout box`,
+    near(metrics.capsuleHeight, metrics.rootHeight),
+    `${metrics.capsuleHeight}`,
+  );
+  check(
+    `${prefix} hit is a 44×44 rectangle`,
+    near(metrics.hitWidth, 44) && near(metrics.hitHeight, 44),
+    `${metrics.hitWidth}x${metrics.hitHeight}`,
+  );
+  check(
+    `${prefix} hit accepts pointer events`,
+    metrics.pointerEvents === "auto",
+    metrics.pointerEvents,
+  );
   check(`${prefix} overflow point is inside the hit`, metrics.hitIsTarget, `y=${metrics.y}`);
   const traceSel = `${caseSel} [data-testid="trace"]`;
   const hitsBefore = Number(await page.locator(traceSel).getAttribute("data-hits"));
@@ -162,16 +234,46 @@ async function probe(page: Page, engine: string, origin: string): Promise<void> 
   for (const framework of ["svelte", "react"]) {
     const base = `[data-framework="${framework}"]`;
     // Density never inflates the block axis: compact matches default.
-    const plain = await page.locator(`${base} [data-case="slider-xs"] .poodle-slider`).boundingBox();
-    const compact = await page.locator(`${base} [data-case="slider-xs-compact"] .poodle-slider`).boundingBox();
+    const plain = await page
+      .locator(`${base} [data-case="slider-xs"] .poodle-slider`)
+      .boundingBox();
+    const compact = await page
+      .locator(`${base} [data-case="slider-xs-compact"] .poodle-slider`)
+      .boundingBox();
+    const plainHeight = requireValue(plain, "plain slider box").height;
+    const compactHeight = requireValue(compact, "compact slider box").height;
     check(
       `${engine} ${framework} compact density keeps the 24px block height`,
-      near(plain!.height, compact!.height) && near(plain!.height, 24),
-      `default ${plain!.height} compact ${compact!.height}`,
+      near(plainHeight, compactHeight) && near(plainHeight, 24),
+      `default ${plainHeight} compact ${compactHeight}`,
     );
-    await probeSimpleCase(page, engine, framework, "slider-xs", ".poodle-slider__hit", ".poodle-slider", ".poodle-slider__capsule");
-    await probeSimpleCase(page, engine, framework, "range-xs", ".poodle-range-slider__hit--lower", ".poodle-range-slider", ".poodle-range-slider__capsule");
-    await probeSimpleCase(page, engine, framework, "range-xs", ".poodle-range-slider__hit--upper", ".poodle-range-slider", ".poodle-range-slider__capsule");
+    await probeSimpleCase(
+      page,
+      engine,
+      framework,
+      "slider-xs",
+      ".poodle-slider__hit",
+      ".poodle-slider",
+      ".poodle-slider__capsule",
+    );
+    await probeSimpleCase(
+      page,
+      engine,
+      framework,
+      "range-xs",
+      ".poodle-range-slider__hit--lower",
+      ".poodle-range-slider",
+      ".poodle-range-slider__capsule",
+    );
+    await probeSimpleCase(
+      page,
+      engine,
+      framework,
+      "range-xs",
+      ".poodle-range-slider__hit--upper",
+      ".poodle-range-slider",
+      ".poodle-range-slider__capsule",
+    );
     for (const size of ["xs", "sm", "md", "lg", "xl"] as const) {
       await probeRow(page, engine, framework, size);
     }

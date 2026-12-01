@@ -11,13 +11,7 @@
 
 import type { Page } from "playwright";
 
-import {
-  check,
-  finish,
-  selectedEngines,
-  withBrowser,
-  withFixture,
-} from "../browser-probe";
+import { check, finish, selectedEngines, withBrowser, withFixture } from "../browser-probe";
 
 const engines = selectedEngines();
 
@@ -40,9 +34,11 @@ interface EditorState {
 
 async function readState(page: Page, framework: string): Promise<EditorState> {
   return page.evaluate((fw) => {
-    const section = document.querySelector(`[data-framework="${fw}"]`);
-    if (!(section instanceof HTMLElement)) throw new Error(`missing ${fw} section`);
-    const surface = section.querySelector(".ProseMirror");
+    const section = document.querySelector<HTMLElement>(`[data-framework="${fw}"]`);
+    if (!section) {
+      throw new Error(`missing ${fw} section`);
+    }
+    const surface = section.querySelector<HTMLElement>(".ProseMirror");
     const paragraph = surface?.querySelector("p");
     const selection = window.getSelection();
     return {
@@ -75,12 +71,18 @@ async function placeCaret(
 ): Promise<void> {
   await page.evaluate(
     (payload) => {
-      const surface = document.querySelector(`[data-framework="${payload.framework}"] .ProseMirror`);
-      if (!(surface instanceof HTMLElement)) throw new Error("missing editing surface");
+      const surface = document.querySelector<HTMLElement>(
+        `[data-framework="${payload.framework}"] .ProseMirror`,
+      );
+      if (!surface) {
+        throw new Error("missing editing surface");
+      }
       surface.focus();
       const paragraph = surface.querySelector("p");
       const textNode = paragraph?.firstChild;
-      if (!textNode) throw new Error("missing paragraph text node");
+      if (!textNode) {
+        throw new Error("missing paragraph text node");
+      }
       const range = document.createRange();
       range.setStart(textNode, payload.from);
       range.setEnd(textNode, payload.to);
@@ -91,6 +93,10 @@ async function placeCaret(
     { framework, from, to },
   );
   await settle(page);
+}
+
+function containsCaret(cell: Element): boolean {
+  return cell.contains(window.getSelection()?.anchorNode ?? null);
 }
 
 async function runFramework(page: Page, framework: string, browserName: string): Promise<void> {
@@ -182,7 +188,6 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const surface = page.locator(`${section} .ProseMirror`);
   const firstCell = surface.getByRole("columnheader", { name: "Name", exact: true });
   const nextCell = surface.getByRole("columnheader", { name: "Status", exact: true });
-  const containsCaret = (cell: Element) => cell.contains(window.getSelection()?.anchorNode ?? null);
   await firstCell.click();
   await settle(page);
   check(
@@ -200,9 +205,12 @@ async function runFramework(page: Page, framework: string, browserName: string):
   await page.keyboard.press("Tab");
   check(
     `${browserName} ${framework} Escape then Tab moves focus outside the editor`,
-    await page.locator(`${section} [data-part="controlled-editor"]`).evaluate(
-      (element) => document.activeElement !== document.body && !element.contains(document.activeElement),
-    ),
+    await page
+      .locator(`${section} [data-part="controlled-editor"]`)
+      .evaluate(
+        (element) =>
+          document.activeElement !== document.body && !element.contains(document.activeElement),
+      ),
   );
 }
 

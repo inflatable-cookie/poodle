@@ -10,14 +10,15 @@
  */
 
 import type { ButtonFixture } from "../fixtures/button-visual-inventory.ts";
-import { KNOWN_RENDERER_DELTAS, type Channel, type Finding, type PairVerdict } from "./policy.ts";
+import { KNOWN_RENDERER_DELTAS } from "./policy.ts";
+import type { Channel, Finding, PairVerdict } from "./policy.ts";
 import { fixtureFileStem } from "./capture-gpui.ts";
 
 export type FixtureReport = {
   fixture: ButtonFixture;
-  pairs: PairVerdict[];
+  pairs: Array<PairVerdict>;
   /** Finding → known-delta id, for findings the current contract already decides. */
-  knownDeltas: { pair: string; finding: Finding; deltaId: string }[];
+  knownDeltas: Array<{ pair: string; finding: Finding; deltaId: string }>;
 };
 
 function escapeHtml(text: string): string {
@@ -30,7 +31,9 @@ function escapeHtml(text: string): string {
 
 function channelStatus(pair: PairVerdict, channel: Channel, known: Set<Finding>): string {
   const verdict = pair.channels[channel];
-  if (verdict.status === "pass") return "pass";
+  if (verdict.status === "pass") {
+    return "pass";
+  }
   return verdict.findings.every((finding) => known.has(finding)) ? "known-delta" : "FAIL";
 }
 
@@ -65,7 +68,10 @@ function pairBlock(report: FixtureReport, pair: PairVerdict, stem: string): stri
  * Render the full review sheet. `capturesDir`/`diffsDir` are paths relative to
  * the sheet's location used in `src` attributes.
  */
-export function renderContactSheet(reports: FixtureReport[], environment: string[]): string {
+export function renderContactSheet(
+  reports: Array<FixtureReport>,
+  environment: Array<string>,
+): string {
   const sections = reports
     .map((report) => {
       const stem = fixtureFileStem(report.fixture.name);

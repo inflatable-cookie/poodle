@@ -1,16 +1,12 @@
-import {
-  cleanup as cleanupReact,
-  render as renderReact,
-} from "@testing-library/react";
-import {
-  cleanup as cleanupSvelte,
-  render as renderSvelte,
-} from "@testing-library/svelte";
-import iconNodes from "lucide-static/icon-nodes.json";
-import { createElement, type ComponentType } from "react";
+import { requireValue } from "../fixtures/require-value";
+import { cleanup as cleanupReact, render as renderReact } from "@testing-library/react";
+import { cleanup as cleanupSvelte, render as renderSvelte } from "@testing-library/svelte";
+import { parityIcons } from "../fixtures/parity-icons";
+import { createElement } from "react";
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 
-import { IconProvider, type IconSet } from "../../packages/react/components/src";
+import { IconProvider } from "../../packages/react/components/src";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
@@ -27,8 +23,8 @@ import { readNativeSpecimenSource } from "./native-specimen-source";
  */
 
 /** Captions a reader can actually see on the Examples tab, in DOM order. */
-function captions(): string[] {
-  return [...document.querySelectorAll(".poodle-specimen-group")].map((group) =>
+function captions(): Array<string> {
+  return [...document.querySelectorAll<HTMLElement>(".poodle-specimen-group")].map((group) =>
     (group.querySelector("[class*=eyebrow]")?.textContent ?? "").trim(),
   );
 }
@@ -36,10 +32,10 @@ function captions(): string[] {
 interface Page {
   slug: string;
   gpui: string;
-  expected: string[];
+  expected: Array<string>;
 }
 
-const PAGES: Page[] = [
+const PAGES: Array<Page> = [
   {
     slug: "licence-activation",
     gpui: "licence_activation",
@@ -66,13 +62,7 @@ const PAGES: Page[] = [
   {
     slug: "licence-status",
     gpui: "licence_status",
-    expected: [
-      "Active",
-      "In grace",
-      "Use window expired",
-      "Lease lapsed",
-      "Clock refused",
-    ],
+    expected: ["Active", "In grace", "Use window expired", "Lease lapsed", "Clock refused"],
   },
   {
     slug: "model-catalogue-editor",
@@ -141,9 +131,9 @@ const PAGES: Page[] = [
  * specimen declares through its local `group`/`section` helper — the same
  * helpers that feed the native `Eyebrow`.
  */
-function gpuiCaptions(page: Page): string[] {
+function gpuiCaptions(page: Page): Array<string> {
   const source = readNativeSpecimenSource(page);
-  const labels: string[] = [];
+  const labels: Array<string> = [];
   for (const match of source.matchAll(/\bgroup\(\s*(?:&?theme|state)[^,]*,\s*"([^"]+)"/g)) {
     labels.push(match[1]!);
   }
@@ -153,23 +143,92 @@ function gpuiCaptions(page: Page): string[] {
   return labels;
 }
 
-function svelteCaptions(slug: string): string[] {
+function svelteCaptions(slug: string): Array<string> {
   const Specimen = svelteMap[slug];
   expect(Specimen, `${slug} missing from the Svelte registry`).toBeTruthy();
-  renderSvelte(PilotSpecimenHarness, { props: { specimen: Specimen as never } });
+  renderSvelte(PilotSpecimenHarness, { props: { specimen: Specimen } });
   const rendered = captions();
   cleanupSvelte();
   return rendered;
 }
 
 function renderReactSpecimen(Specimen: ComponentType) {
-  return renderReact(
-    createElement(
-      IconProvider,
-      { icons: iconNodes as unknown as IconSet },
-      createElement(Specimen),
+  return renderReact(createElement(IconProvider, { icons: parityIcons }, createElement(Specimen)));
+}
+
+function groupByCaption(caption: string): HTMLElement {
+  const group = [...document.querySelectorAll<HTMLElement>(".poodle-specimen-group")].find(
+    (candidate) =>
+      (candidate.querySelector("[class*=eyebrow]")?.textContent ?? "").trim() === caption,
+  );
+  expect(group, `no specimen group captioned "${caption}"`).toBeTruthy();
+  return requireValue(group, `specimen group ${caption}`);
+}
+
+function assertDirectAddStory(runtime: string): void {
+  const group = groupByCaption("Auto-detected local route");
+  const setups = [...group.querySelectorAll(".poodle-model-connection-setup")];
+  expect(setups, runtime).toHaveLength(2);
+
+  for (const setup of setups) {
+    expect(setup.getAttribute("data-stage"), `${runtime}: no configure stage is emitted`).toBe(
+      "choose",
+    );
+    expect(
+      setup.querySelector(".poodle-model-connection-setup__configuration"),
+      `${runtime}: a skipped credential step must render no configuration surface`,
+    ).toBeNull();
+
+    const actions = [
+      ...setup.querySelectorAll(".poodle-model-connection-setup__actions .poodle-button"),
+    ].map((button) => (button.textContent ?? "").trim());
+    // Add, not Continue; and no Back, because there is nowhere to go back to.
+    expect(actions, runtime).toEqual(["Cancel", "Add connection"]);
+  }
+
+  const codexOptions = setups.map((setup) =>
+    requireValue(
+      setup.querySelector<HTMLButtonElement>('[data-model-connection-option="codex-app"]'),
+      "fixture element",
     ),
   );
+  expect(
+    codexOptions.map((option) => option.getAttribute("data-availability")),
+    `${runtime}: detection outcome is visible on the option`,
+  ).toEqual(["available", "unavailable"]);
+  expect(
+    codexOptions.map((option) => option.textContent?.replaceAll(/\s+/g, " ").trim()),
+    `${runtime}: visible availability copy stays honest`,
+  ).toEqual([expect.stringContaining("Available"), expect.stringContaining("Unavailable")]);
+  expect(
+    codexOptions.map((option) =>
+      option.querySelector(".poodle-status-indicator")?.getAttribute("aria-label"),
+    ),
+    `${runtime}: host detail remains available to assistive technology`,
+  ).toEqual(["Available", "Not detected"]);
+  expect(
+    codexOptions.map((option) => option.disabled),
+    `${runtime}: the missing route is not selectable`,
+  ).toEqual([false, true]);
+
+  // Detected: the host approved the add, so Add is live from `choose`.
+  const detected = setups[0]!.querySelector<HTMLButtonElement>(
+    ".poodle-model-connection-setup__actions .poodle-button:last-of-type",
+  );
+  if (!detected) {
+    throw new Error("Missing fixture element: detected");
+  }
+  expect(detected.disabled, `${runtime}: detected route submits from choose`).toBe(false);
+
+  // Missing: nothing was found, so Add stays disabled - still without a
+  // configure stage, which is the point of the pairing.
+  const missing = setups[1]!.querySelector<HTMLButtonElement>(
+    ".poodle-model-connection-setup__actions .poodle-button:last-of-type",
+  );
+  if (!missing) {
+    throw new Error("Missing fixture element: missing");
+  }
+  expect(missing.disabled, `${runtime}: undetected route cannot be added`).toBe(true);
 }
 
 describe("g15.020 model-connection and account-lifecycle specimens", () => {
@@ -182,14 +241,6 @@ describe("g15.020 model-connection and account-lifecycle specimens", () => {
   }
 
   /** The `.poodle-specimen-group` whose visible caption is `caption`. */
-  function groupByCaption(caption: string): HTMLElement {
-    const group = [...document.querySelectorAll(".poodle-specimen-group")].find(
-      (candidate) =>
-        (candidate.querySelector("[class*=eyebrow]")?.textContent ?? "").trim() === caption,
-    );
-    expect(group, `no specimen group captioned "${caption}"`).toBeTruthy();
-    return group as HTMLElement;
-  }
 
   /**
    * The card's contract-critical story for ModelConnectionSetup: a route whose
@@ -197,78 +248,19 @@ describe("g15.020 model-connection and account-lifecycle specimens", () => {
    * Asserting the caption alone let an earlier draft render this section on
    * `configure`, which teaches the opposite of what it claims.
    */
-  function assertDirectAddStory(runtime: string): void {
-    const group = groupByCaption("Auto-detected local route");
-    const setups = [...group.querySelectorAll(".poodle-model-connection-setup")];
-    expect(setups, runtime).toHaveLength(2);
-
-    for (const setup of setups) {
-      expect(setup.getAttribute("data-stage"), `${runtime}: no configure stage is emitted`).toBe(
-        "choose",
-      );
-      expect(
-        setup.querySelector(".poodle-model-connection-setup__configuration"),
-        `${runtime}: a skipped credential step must render no configuration surface`,
-      ).toBeNull();
-
-      const actions = [
-        ...setup.querySelectorAll(".poodle-model-connection-setup__actions .poodle-button"),
-      ].map((button) => (button.textContent ?? "").trim());
-      // Add, not Continue; and no Back, because there is nowhere to go back to.
-      expect(actions, runtime).toEqual(["Cancel", "Add connection"]);
-    }
-
-    const codexOptions = setups.map(
-      (setup) =>
-        setup.querySelector('[data-model-connection-option="codex-app"]') as HTMLButtonElement,
-    );
-    expect(
-      codexOptions.map((option) => option.getAttribute("data-availability")),
-      `${runtime}: detection outcome is visible on the option`,
-    ).toEqual(["available", "unavailable"]);
-    expect(
-      codexOptions.map((option) => option.textContent?.replace(/\s+/g, " ").trim()),
-      `${runtime}: visible availability copy stays honest`,
-    ).toEqual([
-      expect.stringContaining("Available"),
-      expect.stringContaining("Unavailable"),
-    ]);
-    expect(
-      codexOptions.map((option) =>
-        option.querySelector(".poodle-status-indicator")?.getAttribute("aria-label"),
-      ),
-      `${runtime}: host detail remains available to assistive technology`,
-    ).toEqual([
-      "Available",
-      "Not detected",
-    ]);
-    expect(
-      codexOptions.map((option) => option.disabled),
-      `${runtime}: the missing route is not selectable`,
-    ).toEqual([false, true]);
-
-    // Detected: the host approved the add, so Add is live from `choose`.
-    const detected = setups[0]!.querySelector(
-      ".poodle-model-connection-setup__actions .poodle-button:last-of-type",
-    ) as HTMLButtonElement;
-    expect(detected.disabled, `${runtime}: detected route submits from choose`).toBe(false);
-
-    // Missing: nothing was found, so Add stays disabled - still without a
-    // configure stage, which is the point of the pairing.
-    const missing = setups[1]!.querySelector(
-      ".poodle-model-connection-setup__actions .poodle-button:last-of-type",
-    ) as HTMLButtonElement;
-    expect(missing.disabled, `${runtime}: undetected route cannot be added`).toBe(true);
-  }
 
   it("proves ModelConnectionSetup skips the credential step in both web runtimes", () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["model-connection-setup"] as never },
+      props: {
+        specimen: requireValue(svelteMap["model-connection-setup"], "Svelte specimen registration"),
+      },
     });
     assertDirectAddStory("svelte");
     cleanupSvelte();
 
-    renderReactSpecimen(reactMap["model-connection-setup"] as ComponentType);
+    renderReactSpecimen(
+      requireValue(reactMap["model-connection-setup"], "React specimen registration"),
+    );
     assertDirectAddStory("react");
     cleanupReact();
   });
@@ -310,10 +302,12 @@ describe("g15.020 model-connection and account-lifecycle specimens", () => {
     // LicenceStatus: both trust bases and every use/update null-value pairing
     // survive the reduction to five fixtures.
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["licence-status"] as never },
+      props: {
+        specimen: requireValue(svelteMap["licence-status"], "Svelte specimen registration"),
+      },
     });
-    const rows = [...document.querySelectorAll(".poodle-licence-status")].map(
-      (status) => (status.textContent ?? "").replace(/\s+/g, " "),
+    const rows = [...document.querySelectorAll(".poodle-licence-status")].map((status) =>
+      (status.textContent ?? "").replaceAll(/\s+/g, " "),
     );
     expect(rows).toHaveLength(6);
     expect(rows.some((row) => row.includes("verified on this machine"))).toBe(true);
