@@ -83,6 +83,26 @@ pub fn find_tree_node<'a, N: TreeNodeLike>(nodes: &'a [N], value: &str) -> Optio
     None
 }
 
+/// Find a node's parent in the full tree, including collapsed branches.
+pub fn tree_parent_of<'a, N: TreeNodeLike>(nodes: &'a [N], value: &str) -> Option<&'a str> {
+    fn walk<'a, N: TreeNodeLike>(
+        nodes: &'a [N],
+        target: &str,
+        parent: Option<&'a str>,
+    ) -> Option<&'a str> {
+        for node in nodes {
+            if node.value() == target {
+                return parent;
+            }
+            if let Some(found) = walk(node.children(), target, Some(node.value())) {
+                return Some(found);
+            }
+        }
+        None
+    }
+    walk(nodes, value, None)
+}
+
 // ── Tri-state checkbox cascade ──
 
 /// Checkable atoms under a node: itself when childless, else every leaf descendant.
@@ -356,5 +376,47 @@ pub fn tree_virtual_window(
         end_index,
         offset_y: start_index as f64 * row_height_px,
         total_height: row_count as f64 * row_height_px,
+    }
+}
+
+#[cfg(test)]
+mod parent_tests {
+    use super::*;
+
+    struct Node {
+        value: &'static str,
+        children: Vec<Node>,
+    }
+    impl TreeNodeLike for Node {
+        fn value(&self) -> &str {
+            self.value
+        }
+        fn children(&self) -> &[Self] {
+            &self.children
+        }
+        fn is_branch_flag(&self) -> bool {
+            false
+        }
+        fn is_disabled(&self) -> bool {
+            false
+        }
+    }
+
+    #[test]
+    fn finds_parents_at_any_depth_and_handles_roots_and_missing_nodes() {
+        let nodes = vec![Node {
+            value: "root",
+            children: vec![Node {
+                value: "branch",
+                children: vec![Node {
+                    value: "leaf",
+                    children: vec![],
+                }],
+            }],
+        }];
+        assert_eq!(tree_parent_of(&nodes, "branch"), Some("root"));
+        assert_eq!(tree_parent_of(&nodes, "leaf"), Some("branch"));
+        assert_eq!(tree_parent_of(&nodes, "root"), None);
+        assert_eq!(tree_parent_of(&nodes, "missing"), None);
     }
 }

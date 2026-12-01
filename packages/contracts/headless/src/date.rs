@@ -173,6 +173,22 @@ pub fn normalize_date_range(
     }
 }
 
+/// Start, complete, or restart a calendar range when a day is selected.
+/// Endpoints are ordered lexically, as are the ISO date values used by the host.
+pub fn select_calendar_range(
+    start: Option<&str>,
+    end: Option<&str>,
+    clicked: &str,
+) -> (Option<String>, Option<String>) {
+    match (start, end) {
+        (Some(start), None) if clicked >= start => {
+            (Some(start.to_owned()), Some(clicked.to_owned()))
+        }
+        (Some(start), None) => (Some(clicked.to_owned()), Some(start.to_owned())),
+        _ => (Some(clicked.to_owned()), None),
+    }
+}
+
 /// Inclusive range membership. Both endpoints are required, in either order
 /// (mirror of TS).
 pub fn is_iso_date_within_range(iso: &str, start: Option<&str>, end: Option<&str>) -> bool {
@@ -255,4 +271,40 @@ pub fn build_calendar_weeks(
                 .collect()
         })
         .collect()
+}
+
+#[cfg(test)]
+mod range_selection_tests {
+    use super::select_calendar_range;
+
+    #[test]
+    fn starts_completes_orders_and_restarts_a_range() {
+        let pair = |start: Option<&str>, end: Option<&str>| {
+            (start.map(str::to_owned), end.map(str::to_owned))
+        };
+        assert_eq!(
+            select_calendar_range(None, None, "2026-03-12"),
+            pair(Some("2026-03-12"), None)
+        );
+        assert_eq!(
+            select_calendar_range(None, Some("stale"), "2026-03-12"),
+            pair(Some("2026-03-12"), None)
+        );
+        assert_eq!(
+            select_calendar_range(Some("2026-03-12"), None, "2026-03-20"),
+            pair(Some("2026-03-12"), Some("2026-03-20"))
+        );
+        assert_eq!(
+            select_calendar_range(Some("2026-03-12"), None, "2026-03-05"),
+            pair(Some("2026-03-05"), Some("2026-03-12"))
+        );
+        assert_eq!(
+            select_calendar_range(Some("2026-03-12"), None, "2026-03-12"),
+            pair(Some("2026-03-12"), Some("2026-03-12"))
+        );
+        assert_eq!(
+            select_calendar_range(Some("2026-03-05"), Some("2026-03-12"), "2026-03-25"),
+            pair(Some("2026-03-25"), None)
+        );
+    }
 }

@@ -23,7 +23,7 @@ pub struct Hsl {
     pub l: i32,
 }
 
-/// JS `Math.round`: half-away-from... actually half-toward-+infinity.
+/// JS `Math.round` rounds half toward positive infinity.
 fn js_round(value: f64) -> i32 {
     (value + 0.5).floor() as i32
 }

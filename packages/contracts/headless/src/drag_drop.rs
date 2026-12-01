@@ -21,6 +21,17 @@
 //! [`DragSession::session_id`] — it is the one rule the kernel cannot enforce
 //! for you.
 
+/// Move an item within an order, or return `None` for an invalid index.
+pub fn apply_reorder<T: Clone>(items: &[T], from: usize, to: usize) -> Option<Vec<T>> {
+    if from >= items.len() || to >= items.len() {
+        return None;
+    }
+    let mut next = items.to_vec();
+    let moved = next.remove(from);
+    next.insert(to, moved);
+    Some(next)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DragOperation {
     Move,
@@ -779,6 +790,17 @@ mod tests {
     //! candidates in.
 
     use super::*;
+
+    #[test]
+    fn reorder_moves_in_both_directions_and_rejects_invalid_indices() {
+        let items = ["a", "b", "c"];
+        assert_eq!(apply_reorder(&items, 0, 2), Some(vec!["b", "c", "a"]));
+        assert_eq!(apply_reorder(&items, 2, 0), Some(vec!["c", "a", "b"]));
+        assert_eq!(apply_reorder(&items, 1, 1), Some(items.to_vec()));
+        assert_eq!(apply_reorder(&items, 3, 0), None);
+        assert_eq!(apply_reorder(&items, 0, 3), None);
+        assert_eq!(apply_reorder::<i32>(&[], 0, 0), None);
+    }
 
     fn subject() -> DragSubject {
         DragSubject {

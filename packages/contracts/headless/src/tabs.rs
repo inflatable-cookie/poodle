@@ -80,15 +80,13 @@ pub fn apply_reorder(
     from_index: usize,
     to_index: usize,
 ) -> (Vec<TabsItem>, usize) {
-    if from_index == to_index || from_index >= items.len() || to_index >= items.len() {
+    if from_index == to_index {
         return (items.to_vec(), from_index);
     }
-
-    let mut next = items.to_vec();
-    let moved = next.remove(from_index);
-    next.insert(to_index, moved);
-
-    (next, to_index)
+    match crate::drag_drop::apply_reorder(items, from_index, to_index) {
+        Some(next) => (next, to_index),
+        None => (items.to_vec(), from_index),
+    }
 }
 
 /// Pinned partition rule, mirroring core `tabs.ts`: `Start` items form the

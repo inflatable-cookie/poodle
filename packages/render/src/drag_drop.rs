@@ -281,13 +281,7 @@ pub fn reorder_destination(from: usize, target: usize, edge: DropEdge, count: us
 /// result is the whole next order, never a pair of indices the host has to
 /// splice itself.
 pub fn apply_reorder<T: Clone>(items: &[T], from: usize, to: usize) -> Option<Vec<T>> {
-    if from >= items.len() || to >= items.len() {
-        return None;
-    }
-    let mut next = items.to_vec();
-    let moved = next.remove(from);
-    next.insert(to, moved);
-    Some(next)
+    poodle_headless::drag_drop::apply_reorder(items, from, to)
 }
 
 /// Traversal-to-position for a linear list: `previous` lands before the

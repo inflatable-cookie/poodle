@@ -58,31 +58,16 @@ impl TreeSpec {
     /// visible when every ancestor branch is expanded. Used by the Rust
     /// runtimes to drive keyboard navigation and reordering.
     pub fn visible_rows(&self) -> Vec<TreeVisibleRow> {
-        fn walk(
-            spec: &TreeSpec,
-            nodes: &[TreeNode],
-            depth: usize,
-            parent: Option<&str>,
-            out: &mut Vec<TreeVisibleRow>,
-        ) {
-            for node in nodes {
-                let is_branch = spec.is_branch(node);
-                let is_expanded = is_branch && spec.is_expanded(&node.value);
-                out.push(TreeVisibleRow {
-                    value: node.value.clone(),
-                    parent: parent.map(str::to_string),
-                    depth,
-                    is_branch,
-                    is_expanded,
-                });
-                if is_expanded {
-                    walk(spec, &node.children, depth + 1, Some(&node.value), out);
-                }
-            }
-        }
-        let mut out = Vec::new();
-        walk(self, &self.nodes, 0, None, &mut out);
-        out
+        poodle_headless::tree::flatten_visible_tree_rows(&self.nodes, self.current_expanded())
+            .into_iter()
+            .map(|row| TreeVisibleRow {
+                value: row.value,
+                parent: row.parent,
+                depth: row.depth,
+                is_branch: row.branch,
+                is_expanded: row.expanded,
+            })
+            .collect()
     }
 
     /// Values of all currently-visible nodes, in render order.
@@ -92,18 +77,7 @@ impl TreeSpec {
 
     /// The parent value of `value` (search the full tree, not just visible).
     pub fn parent_of(&self, value: &str) -> Option<String> {
-        fn walk(nodes: &[TreeNode], target: &str, parent: Option<&str>) -> Option<String> {
-            for node in nodes {
-                if node.value == target {
-                    return parent.map(str::to_string);
-                }
-                if let Some(found) = walk(&node.children, target, Some(&node.value)) {
-                    return Some(found);
-                }
-            }
-            None
-        }
-        walk(&self.nodes, value, None)
+        poodle_headless::tree::tree_parent_of(&self.nodes, value).map(str::to_owned)
     }
 
     // ── Token targets ────────────────────────────────────────────

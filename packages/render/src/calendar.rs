@@ -57,45 +57,7 @@ const MONTH_NAMES: [&str; 13] = [
 
 // ── Date math ────────────────────────────────────────────────────────────────
 
-/// Number of days in a given month (handles leap years).
-fn days_in_month(year: i32, month: u32) -> u32 {
-    match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 => {
-            if (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 {
-                29
-            } else {
-                28
-            }
-        }
-        _ => 30,
-    }
-}
-
-/// Day-of-week for the 1st of a given month (0 = Sunday, …, 6 = Saturday).
-/// Uses Tomohiko Sakamoto's algorithm.
-fn first_day_of_week(year: i32, month: u32) -> u32 {
-    let t: [i32; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
-    let y = if month < 3 { year - 1 } else { year };
-    ((y + y / 4 - y / 100 + y / 400 + t[(month as usize) - 1] + 1) % 7) as u32
-}
-
-/// Convert days since Unix epoch to (year, month, day).
-/// Algorithm from <https://howardhinnant.github.io/date_algorithms.html>.
-fn days_to_ymd(days: i64) -> (i32, u32, u32) {
-    let z = days + 719468;
-    let era = (if z >= 0 { z } else { z - 146096 }) / 146097;
-    let doe = (z - era * 146097) as u32;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let y = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = if m <= 2 { y + 1 } else { y };
-    (y as i32, m, d)
-}
+use poodle_headless::date::days_in_month;
 
 /// Parse "YYYY-MM" or "YYYY-MM-DD" and return (year, month).
 ///
@@ -269,17 +231,9 @@ fn compute_next_range(
     current_end: Option<&str>,
     clicked: &str,
 ) -> DateRangeValue {
-    match (current_start, current_end) {
-        (None, _) => DateRangeValue::new(Some(clicked.to_string()), None),
-        (Some(start), None) => {
-            if clicked >= start {
-                DateRangeValue::new(Some(start.to_string()), Some(clicked.to_string()))
-            } else {
-                DateRangeValue::new(Some(clicked.to_string()), Some(start.to_string()))
-            }
-        }
-        (Some(_), Some(_)) => DateRangeValue::new(Some(clicked.to_string()), None),
-    }
+    let (start, end) =
+        poodle_headless::date::select_calendar_range(current_start, current_end, clicked);
+    DateRangeValue::new(start, end)
 }
 
 pub fn calendar(spec: &CalendarSpec, ctx: &RenderContext<'_>, handlers: CalendarHandlers) -> Node {
@@ -351,7 +305,10 @@ pub(crate) fn calendar_with_identity(
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
-        days_to_ymd((now / 86400) as i64)
+        {
+            let date = poodle_headless::date::from_epoch_days((now / 86400) as i64);
+            (date.year(), date.month(), date.day())
+        }
     };
     let (year, month) = spec
         .effective_visible_month()
@@ -398,7 +355,9 @@ pub(crate) fn calendar_with_identity(
     // ── Month grid parameters ─────────────────────────────────────────────────
 
     let days_count = days_in_month(year, month);
-    let first_dow = first_day_of_week(year, month);
+    let first_dow = poodle_headless::date::weekday(
+        IsoDate::new(year, month, 1).expect("month from parser or clock is valid"),
+    );
 
     // Offset into the first row (0 = first cell is day 1)
     let week_start_offset: u32 = match spec.week_starts_on {
