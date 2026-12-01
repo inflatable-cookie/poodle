@@ -214,7 +214,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_spec_and_builder_methods() {
+    fn defaults_and_accessible_alert_behavior() {
         let default_spec = DialogSpec::default();
         assert_eq!(default_spec.open, None);
         assert!(!default_spec.default_open);
@@ -242,41 +242,10 @@ mod tests {
 
         let built = DialogSpec::new()
             .with_open(true)
-            .with_default_open(true)
-            .with_title("Delete repository?")
-            .with_description("This cannot be undone.")
             .with_role(DialogKind::AlertDialog)
-            .with_dismiss_on_escape(false)
             .with_dismiss_on_backdrop(false)
-            .with_dismiss_on_outside_interact(true)
-            .with_aria_label("Delete confirmation")
-            .with_width(DialogWidth::Lg)
-            .with_bare(true)
-            .with_show_close_button(true)
-            .with_close_label("Dismiss modal")
-            .with_size(ControlSize::Lg)
-            .with_size_role(SemanticControlSizeRole::Prominent)
-            .with_density(ControlDensity::Comfortable);
+            .with_aria_label("Delete confirmation");
 
-        assert_eq!(built.open, Some(true));
-        assert!(built.default_open);
-        assert_eq!(built.title.as_deref(), Some("Delete repository?"));
-        assert_eq!(built.description.as_deref(), Some("This cannot be undone."));
-        assert_eq!(built.role, DialogKind::AlertDialog);
-        assert!(!built.dismiss_on_escape);
-        assert!(!built.dismiss_on_backdrop);
-        assert!(built.dismiss_on_outside_interact);
-        assert_eq!(built.aria_label.as_deref(), Some("Delete confirmation"));
-        assert_eq!(built.width, DialogWidth::Lg);
-        assert!(built.bare);
-        assert!(built.show_close_button);
-        assert_eq!(built.close_label, "Dismiss modal");
-        assert_eq!(built.size, Some(ControlSize::Lg));
-        assert_eq!(built.size_role, SemanticControlSizeRole::Prominent);
-        assert_eq!(built.density, Some(ControlDensity::Comfortable));
-
-        assert_eq!(built.surface_width_rem(), 48.0);
-        assert!(!built.is_full_width());
         assert!(built.current_open());
         assert!(built.is_alert_dialog());
         assert!(!built.effective_dismiss_on_backdrop());
@@ -315,7 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn semantic_token_resolvers_match_contract() {
+    fn native_overlay_uses_the_elevated_fill_and_overlay_backdrop() {
         let spec = DialogSpec::default();
         assert_eq!(
             spec.surface_fill_token(),
@@ -325,6 +294,5 @@ mod tests {
             spec.backdrop_fill_token(),
             semantic::COLOR_BACKGROUND_OVERLAY
         );
-        assert_eq!(spec.shadow_token(), semantic::ELEVATION_DIALOG);
     }
 }

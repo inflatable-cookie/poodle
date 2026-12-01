@@ -2,7 +2,7 @@
 //!
 //! Contract: `docs/contracts/components/model-picker.md`
 //!
-//! Anatomy: root → trigger (optional model icon + label + axis summary +
+//! Anatomy: root → trigger (optional model visual + label + axis summary +
 //! chevron) → dialog surface (model rows with group headings, badges and a
 //! selection mark, then one section per applicable axis).
 
@@ -14,8 +14,8 @@ use poodle_node::{
 };
 use poodle_specs::{
     ChoiceOption, ControlDensity, ControlSize, ModelAxisControlKind, ModelAxisKind, ModelAxisValue,
-    ModelPickerSpec, ModelPickerVariant, SegmentedControlOption, SegmentedControlSpec, SelectSpec,
-    SwitchSpec,
+    ModelOption, ModelOptionVisual, ModelPickerSpec, ModelPickerVariant, SegmentedControlOption,
+    SegmentedControlSpec, SelectSpec, SwitchSpec,
 };
 
 use crate::color::{mix_srgb, with_alpha};
@@ -178,13 +178,16 @@ pub fn model_picker(
     all_radius(&mut trigger, radius);
     let mut trigger = trigger;
 
-    // An arbitrary image (a provider logo) wins over a registry icon name.
-    if let Some(image) = spec.selected_model().and_then(|model| model.image.clone()) {
-        trigger = trigger.child(image_node(&image.src, trigger_font));
-    } else if let Some(icon) = spec.selected_model().and_then(|model| model.icon.clone()) {
-        let mut glyph = Node::icon(&icon, trigger_font);
-        glyph.style.descriptor.text_color = Some(text_secondary);
-        trigger = trigger.child(glyph);
+    match spec.selected_model().and_then(ModelOption::leading_visual) {
+        Some(ModelOptionVisual::Image(image)) => {
+            trigger = trigger.child(image_node(&image.src, trigger_font));
+        }
+        Some(ModelOptionVisual::Icon(icon)) => {
+            let mut glyph = Node::icon(icon, trigger_font);
+            glyph.style.descriptor.text_color = Some(text_secondary);
+            trigger = trigger.child(glyph);
+        }
+        None => {}
     }
 
     // Subdued emphasis dims the resting trigger so the picker recedes beside a
@@ -332,13 +335,17 @@ pub fn model_picker(
                 if is_selected {
                     row.style.descriptor.background = Some(row_selected_bg);
                 }
-                if let Some(image) = &model.image {
-                    row.children
-                        .insert(0, image_node(&image.src, rem_to_px(1.0)));
-                } else if let Some(icon) = &model.icon {
-                    let mut glyph = Node::icon(icon, rem_to_px(0.875));
-                    glyph.style.descriptor.text_color = Some(text_secondary);
-                    row.children.insert(0, glyph);
+                match model.leading_visual() {
+                    Some(ModelOptionVisual::Image(image)) => {
+                        row.children
+                            .insert(0, image_node(&image.src, rem_to_px(1.0)));
+                    }
+                    Some(ModelOptionVisual::Icon(icon)) => {
+                        let mut glyph = Node::icon(icon, rem_to_px(0.875));
+                        glyph.style.descriptor.text_color = Some(text_secondary);
+                        row.children.insert(0, glyph);
+                    }
+                    None => {}
                 }
                 if let Some(badge) = &model.badge {
                     let mut badge_node = Node::text(badge);

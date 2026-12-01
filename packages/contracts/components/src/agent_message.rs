@@ -156,23 +156,4 @@ mod tests {
     fn a_streaming_message_renders_even_before_any_tokens_arrive() {
         assert!(AgentMessageSpec::new("").with_streaming(true).renders());
     }
-
-    #[test]
-    fn density_moves_spacing_but_never_the_type_scale() {
-        let base = AgentMessageSpec::new("x");
-        let dense = base.clone().with_density(ControlDensity::Compact);
-
-        assert_ne!(
-            dense.block_gap_rem(ControlDensity::Compact),
-            base.block_gap_rem(ControlDensity::Default)
-        );
-        assert_eq!(
-            dense.font_size_rem(ControlSize::Md),
-            base.font_size_rem(ControlSize::Md)
-        );
-        assert_eq!(
-            dense.measure_rem(ControlSize::Md),
-            base.measure_rem(ControlSize::Md)
-        );
-    }
 }

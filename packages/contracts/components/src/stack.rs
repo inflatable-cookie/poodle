@@ -119,10 +119,7 @@ impl StackSpec {
     }
 
     pub fn resolved_gap(&self) -> Option<&'static str> {
-        match self.direction {
-            StackDirection::Column => self.gap.stack_gap(),
-            StackDirection::Row => self.gap.inline_gap(),
-        }
+        self.gap.space_scale_token()
     }
 
     /// Cross-axis alignment with the direction-aware default applied when

@@ -141,6 +141,15 @@ impl ModelImage {
     }
 }
 
+/// The leading content for a model option or its selected trigger.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ModelOptionVisual<'a> {
+    /// A host-provided image.
+    Image(&'a ModelImage),
+    /// An icon name from the registry.
+    Icon(&'a str),
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct ModelOption {
     pub value: String,
@@ -197,6 +206,15 @@ impl ModelOption {
     pub fn with_image(mut self, image: ModelImage) -> Self {
         self.image = Some(image);
         self
+    }
+
+    /// Resolve the leading visual, preferring an image when both are set.
+    pub fn leading_visual(&self) -> Option<ModelOptionVisual<'_>> {
+        if let Some(image) = &self.image {
+            Some(ModelOptionVisual::Image(image))
+        } else {
+            self.icon.as_deref().map(ModelOptionVisual::Icon)
+        }
     }
 
     pub fn with_group(mut self, group: impl Into<String>) -> Self {
@@ -1136,18 +1154,23 @@ mod tests {
 
     #[test]
     fn an_image_takes_precedence_over_an_icon() {
-        let model = ModelOption::new("m", "M")
-            .with_icon("sparkles")
-            .with_image(ModelImage::new("/logos/m.svg"));
-        // Both set: the renderer draws the image and ignores the icon name.
-        assert!(model.image.is_some());
-        assert_eq!(model.image.as_ref().unwrap().alt_text(), "");
+        let plain = ModelOption::new("m", "M");
+        assert_eq!(plain.leading_visual(), None);
+
+        let icon_only = plain.with_icon("sparkles");
         assert_eq!(
-            ModelImage::new("/logos/m.svg")
-                .with_alt("M logo")
-                .alt_text(),
-            "M logo"
+            icon_only.leading_visual(),
+            Some(ModelOptionVisual::Icon("sparkles")),
         );
+
+        let image = ModelImage::new("/logos/m.svg");
+        assert_eq!(image.alt_text(), "");
+        let both = icon_only.with_image(image.with_alt("M logo"));
+        let Some(ModelOptionVisual::Image(image)) = both.leading_visual() else {
+            panic!("expected the model image to take precedence over its icon");
+        };
+        assert_eq!(image.src, "/logos/m.svg");
+        assert_eq!(image.alt_text(), "M logo");
     }
 
     #[test]

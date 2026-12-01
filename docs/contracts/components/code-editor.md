@@ -238,7 +238,8 @@ rather than a useful syntax hierarchy.
 | --- | --- |
 | root / viewport | surface background, default border, surface radius |
 | text / gutter | primary text, secondary text, code typography |
-| selection / active line | accent selection and `color.surface.hover` |
+| selection | accent-base at 28% opacity |
+| active line and gutter | `--poodle-style-selection-itemFill` |
 | focus | shared keyboard focus ring |
 | diagnostic error / warning / info | matching status colour plus non-colour mark |
 | search match | accent tint; active match receives stronger outline |

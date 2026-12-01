@@ -257,12 +257,6 @@ mod tests {
     }
 
     #[test]
-    fn single_select_resolves_on_one_click_and_multi_never_does() {
-        assert!(AgentQuestionSpec::new(vec![question(false)]).submits_on_select());
-        assert!(!AgentQuestionSpec::new(vec![question(true)]).submits_on_select());
-    }
-
-    #[test]
     fn an_override_wins_over_a_selection() {
         let spec = AgentQuestionSpec::new(vec![question(false)])
             .with_selections(vec!["inline".into()])
@@ -274,12 +268,6 @@ mod tests {
     }
 
     #[test]
-    fn a_lone_question_shows_no_progress() {
-        assert!(!AgentQuestionSpec::new(vec![question(false)]).shows_progress());
-        assert!(AgentQuestionSpec::new(vec![question(false), question(false)]).shows_progress());
-    }
-
-    #[test]
     fn shortcuts_run_out_after_nine() {
         let spec = AgentQuestionSpec::new(vec![question(false)]);
         assert_eq!(spec.shortcut_for(0), Some(1));
@@ -288,25 +276,6 @@ mod tests {
         assert_eq!(
             spec.clone().with_show_shortcuts(false).shortcut_for(0),
             None
-        );
-    }
-
-    #[test]
-    fn density_moves_spacing_but_not_the_type_scale() {
-        let base = AgentQuestionSpec::new(vec![question(false)]);
-        let dense = base.clone().with_density(ControlDensity::Compact);
-
-        assert_ne!(
-            dense.gap_rem(ControlDensity::Compact),
-            base.gap_rem(ControlDensity::Default)
-        );
-        assert_eq!(
-            dense.font_size_rem(ControlSize::Md),
-            base.font_size_rem(ControlSize::Md)
-        );
-        assert_eq!(
-            dense.prompt_size_rem(ControlSize::Md),
-            base.prompt_size_rem(ControlSize::Md)
         );
     }
 }

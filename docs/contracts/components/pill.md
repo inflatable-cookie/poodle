@@ -167,9 +167,9 @@ The pill root is not focusable and has no keyboard behavior of its own.
 | `background` | `var(--poodle-pill-fill)` |
 | `color` | `var(--poodle-pill-text)` |
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `0.6875rem` |
-| `font-weight` | `600` |
-| `line-height` | `1` |
+| `font-size` | `var(--poodle-pill-font-size)` (md: `var(--poodle-style-typography-pillLabel-md-size)`) |
+| `font-weight` | `var(--poodle-style-typography-pillLabel-weight)` |
+| `line-height` | `var(--poodle-style-typography-glyph-lineHeight)` |
 | `white-space` | `nowrap` |
 
 When `typography="inherit"`:
@@ -272,7 +272,7 @@ Tone badges (`success` / `info` / `warning` / `danger`):
 | `min-height` | `1rem` |
 | `min-width` | `2.5rem` |
 | `padding` | `0.125rem 0.5rem` |
-| `font-size` | `0.625rem` |
+| `font-size` | `var(--poodle-style-typography-pillLabel-sm-size)` |
 | `gap` | `0.1875rem` |
 
 When `typography="inherit"`:
@@ -291,7 +291,7 @@ When `typography="inherit"`:
 | `min-height` | `0.875rem` |
 | `min-width` | `2.125rem` |
 | `padding` | `0.0625rem 0.4375rem` |
-| `font-size` | `0.5625rem` |
+| `font-size` | `var(--poodle-style-typography-pillLabel-xs-size)` |
 | `gap` | `0.15625rem` |
 
 When `typography="inherit"`:
@@ -310,7 +310,7 @@ When `typography="inherit"`:
 | `min-height` | `1.25rem` |
 | `min-width` | `2.875rem` |
 | `padding` | `0.1875rem 0.625rem` |
-| `font-size` | `0.6875rem` |
+| `font-size` | `var(--poodle-style-typography-pillLabel-md-size)` |
 | `gap` | `0.25rem` |
 
 When `typography="inherit"`:
@@ -329,7 +329,7 @@ When `typography="inherit"`:
 | `min-height` | `1.375rem` |
 | `min-width` | `3.25rem` |
 | `padding` | `0.25rem 0.75rem` |
-| `font-size` | `0.75rem` |
+| `font-size` | `var(--poodle-style-typography-pillLabel-lg-size)` |
 | `gap` | `0.25rem` |
 
 When `typography="inherit"`:
@@ -348,7 +348,7 @@ When `typography="inherit"`:
 | `min-height` | `1.5rem` |
 | `min-width` | `3.625rem` |
 | `padding` | `0.3125rem 0.9375rem` |
-| `font-size` | `0.8125rem` |
+| `font-size` | `var(--poodle-style-typography-pillLabel-xl-size)` |
 | `gap` | `0.25rem` |
 
 When `typography="inherit"`:

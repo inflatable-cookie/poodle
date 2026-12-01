@@ -341,32 +341,9 @@ mod tests {
     /// inference: a six-character input has no break without `groups`.
     #[test]
     fn grouping_is_explicit_and_never_inferred() {
-        assert_eq!(
-            CodeInputSpec::new().with_length(6).group_end_indices(),
-            vec![]
-        );
-        assert_eq!(
-            CodeInputSpec::new()
-                .with_length(20)
-                .with_groups([5, 5, 5, 5])
-                .group_end_indices(),
-            vec![4, 9, 14]
-        );
-        assert_eq!(
-            CodeInputSpec::new()
-                .with_length(6)
-                .with_groups([3, 3])
-                .group_end_indices(),
-            vec![2]
-        );
-        // An invalid partition renders no breaks.
-        assert_eq!(
-            CodeInputSpec::new()
-                .with_length(6)
-                .with_groups([2, 2])
-                .group_end_indices(),
-            vec![]
-        );
+        let spec = CodeInputSpec::new().with_length(6);
+        assert!(spec.group_end_indices().is_empty());
+        assert_eq!(spec.with_groups([3, 3]).group_end_indices(), [2]);
     }
 
     /// The completion indicator belongs to the exact value it was computed

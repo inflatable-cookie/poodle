@@ -657,7 +657,7 @@ to the semantic token, adjusted by the selection style.
 |------|------------|----------|
 | `--poodle-recipe-tabs-active-outline-border` | `activeEdge="outline"` selected item border | `var(--poodle-style-selection-border)` |
 | `--poodle-recipe-tabs-active-underline-border` | `activeEdge="underline"` measured indicator fill, both orientations | `var(--poodle-style-selection-indicator)` |
-| `--poodle-recipe-tabs-card-item-fill` | every card item background before selection treatment | `var(--poodle-color-background-surface)` |
+| `--poodle-recipe-tabs-card-item-fill` | every card item background before selection treatment | `var(--poodle-style-control-fill)` |
 | `--poodle-recipe-tabs-active-solid-fill` | `activeFill="solid"` selected item background | `var(--poodle-style-selection-fillSolid)` |
 | `--poodle-recipe-tabs-active-solid-text` | `activeFill="solid"` selected tab/close foreground | `var(--poodle-style-selection-textSolid)` |
 
@@ -703,7 +703,7 @@ One rule, applied by every variant and both opt-in switches:
 | Property | Value |
 |----------|-------|
 | `border-radius` | `var(--poodle-radius-control)` |
-| `background` | `var(--poodle-color-background-surface)` through `--poodle-recipe-tabs-card-item-fill` |
+| `background` | `var(--poodle-style-control-fill)` through `--poodle-recipe-tabs-card-item-fill` |
 
 Every card item carries this fill, including inactive, disabled, closable, and
 pinned items. The fill is the card boundary: inactive cards do not add a
@@ -819,8 +819,8 @@ Note: In the block variant, the hover background is applied on the **item wrappe
 
 | Property | Value |
 |----------|-------|
-| `background` (unselected) | `color-mix(in srgb, var(--poodle-color-surface-hover) 50%, transparent)` |
-| `background` (selected) | `var(--poodle-style-selection-fillSurfaceHover)` |
+| `background` (unselected) | `var(--poodle-recipe-tabs-block-hover-item-fill, var(--poodle-style-control-fillHover))` |
+| `background` (selected) | `var(--poodle-recipe-tabs-block-selected-hover-item-fill, var(--poodle-style-selection-fillSurfaceHover))` |
 
 ### Close button — Block variant
 

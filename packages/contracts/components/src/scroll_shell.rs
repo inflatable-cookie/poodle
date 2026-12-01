@@ -54,7 +54,7 @@ impl ScrollShellSpec {
     }
 
     pub fn resolved_padding(&self) -> Inset {
-        self.padding.panel_inset()
+        self.padding.space_scale_inset()
     }
 
     pub fn focus_ring_color_token(&self) -> &'static str {

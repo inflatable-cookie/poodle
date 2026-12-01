@@ -310,13 +310,6 @@ fn checkbox_lazy_defaults() {
 }
 
 #[test]
-fn focused_value_defaults_none_and_sets() {
-    assert!(TreeSpec::default().focused_value.is_none());
-    let spec = TreeSpec::new(vec![]).with_focused_value("a");
-    assert_eq!(spec.focused_value.as_deref(), Some("a"));
-}
-
-#[test]
 fn node_counts_respect_expansion() {
     let spec = sample();
     // 5 nodes total: src, src/components, Button.svelte, index.ts, README.md

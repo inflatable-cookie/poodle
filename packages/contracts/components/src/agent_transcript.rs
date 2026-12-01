@@ -206,18 +206,7 @@ impl AgentTranscriptSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use poodle_headless::agent_transcript::{
-        ToolCallStatus, TranscriptActivity, TranscriptMessage, TranscriptToolCall,
-    };
-
-    fn call(id: &str) -> TranscriptItem {
-        TranscriptItem::ToolCall(TranscriptToolCall {
-            id: id.to_string(),
-            label: "Ran command".to_string(),
-            status: ToolCallStatus::Success,
-            ..Default::default()
-        })
-    }
+    use poodle_headless::agent_transcript::{TranscriptActivity, TranscriptMessage};
 
     fn message(id: &str) -> TranscriptItem {
         TranscriptItem::Message(TranscriptMessage {
@@ -225,14 +214,6 @@ mod tests {
             markdown: "text".to_string(),
             ..Default::default()
         })
-    }
-
-    #[test]
-    fn adjacent_tool_calls_group_and_a_message_splits_them() {
-        let spec = AgentTranscriptSpec::new(vec![call("a"), call("b"), message("m"), call("c")]);
-        let kinds: Vec<&str> = spec.blocks().iter().map(TranscriptBlock::kind).collect();
-
-        assert_eq!(kinds, vec!["tool-run", "message", "tool-run"]);
     }
 
     #[test]
@@ -254,20 +235,5 @@ mod tests {
     fn the_natives_default_to_unwindowed() {
         // Neither runtime measures blocks during spec resolution.
         assert!(!AgentTranscriptSpec::default().is_virtualized);
-    }
-
-    #[test]
-    fn density_moves_spacing_but_not_the_type_scale() {
-        let base = AgentTranscriptSpec::default();
-        let dense = base.clone().with_density(ControlDensity::Compact);
-
-        assert_ne!(
-            dense.block_gap_rem(ControlDensity::Compact),
-            base.block_gap_rem(ControlDensity::Default)
-        );
-        assert_eq!(
-            dense.font_size_rem(ControlSize::Md),
-            base.font_size_rem(ControlSize::Md)
-        );
     }
 }

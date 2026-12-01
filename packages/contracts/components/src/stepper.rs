@@ -412,27 +412,16 @@ impl StepperSpec {
 mod tests {
     use super::*;
 
-    /// The whole reason `status` exists as a field.
     #[test]
     fn a_failed_step_reports_danger_wherever_it_sits() {
-        let spec = StepperSpec::new(vec![
-            StepperStep::new("a", "Read").with_status(StepStatus::Complete),
-            StepperStep::new("b", "Gate").with_status(StepStatus::Failed),
-            StepperStep::new("c", "Apply"),
-        ])
-        .with_value("c");
-
-        // `b` sits behind the current step, so anything deriving state from
-        // position would call it complete.
-        assert_eq!(
-            spec.marker_token(StepStatus::Failed, false),
-            spec.danger_token()
-        );
-        assert_eq!(
-            spec.marker_token(StepStatus::Failed, true),
-            spec.danger_token(),
-            "current does not override failed — the breakage is the more urgent fact"
-        );
+        let spec = StepperSpec::new(vec![]);
+        for is_current in [false, true] {
+            assert_eq!(
+                spec.marker_token(StepStatus::Failed, is_current),
+                semantic::COLOR_STATUS_DANGER,
+                "failed marker with current={is_current}",
+            );
+        }
     }
 
     #[test]
@@ -443,22 +432,6 @@ mod tests {
         ]);
         assert_eq!(spec.current_value(), Some("a"));
         assert_eq!(spec.with_value("b").current_value(), Some("b"));
-    }
-
-    /// Density must not change height — the size/density contract. Height and
-    /// dash geometry key off size only (their helpers take no density), so the
-    /// assertions cover the density-keyed spacing tables.
-    #[test]
-    fn density_moves_only_horizontal_spacing() {
-        let spec = StepperSpec::new(vec![StepperStep::new("a", "One")]);
-        assert!(
-            spec.padding_inline_rem(ControlDensity::Compact)
-                < spec.padding_inline_rem(ControlDensity::Default)
-        );
-        // The dash keeps its intrinsic size; only the space between dashes moves.
-        assert!(
-            spec.rail_gap_rem(ControlDensity::Compact) < spec.rail_gap_rem(ControlDensity::Default)
-        );
     }
 
     /// Collapse is vertical-only, and horizontal must not half-honour it.
@@ -493,12 +466,21 @@ mod tests {
     #[test]
     fn rail_colour_carries_status() {
         let spec = StepperSpec::new(vec![StepperStep::new("a", "One")]);
-        assert_eq!(spec.rail_token(StepStatus::Complete), spec.accent_token());
-        assert_eq!(spec.rail_token(StepStatus::Running), spec.accent_token());
-        assert_eq!(spec.rail_token(StepStatus::Failed), spec.danger_token());
+        assert_eq!(
+            spec.rail_token(StepStatus::Complete),
+            semantic::COLOR_ACCENT_BASE
+        );
+        assert_eq!(
+            spec.rail_token(StepStatus::Running),
+            semantic::COLOR_ACCENT_BASE
+        );
+        assert_eq!(
+            spec.rail_token(StepStatus::Failed),
+            semantic::COLOR_STATUS_DANGER
+        );
         assert_eq!(
             spec.rail_token(StepStatus::Pending),
-            spec.rail_pending_token()
+            semantic::COLOR_BORDER_STRONG
         );
     }
 

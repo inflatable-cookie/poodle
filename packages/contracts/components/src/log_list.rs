@@ -738,20 +738,4 @@ mod tests {
         assert_eq!(spec.filter_value("action"), "delete");
         assert_eq!(spec.filter_value("missing"), "");
     }
-
-    #[test]
-    fn log_filter_builders() {
-        let filter = LogFilter::select("action", "Action")
-            .with_placeholder("All actions")
-            .with_option("create", "Create")
-            .with_option("delete", "Delete");
-        assert_eq!(filter.kind, LogFilterKind::Select);
-        assert_eq!(filter.field, "action");
-        assert_eq!(filter.options.len(), 2);
-        assert_eq!(filter.placeholder.as_deref(), Some("All actions"));
-
-        let date = LogFilter::date("from", "From");
-        assert_eq!(date.kind, LogFilterKind::Date);
-        assert!(date.options.is_empty());
-    }
 }

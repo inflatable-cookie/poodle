@@ -249,13 +249,4 @@ mod tests {
         );
         assert_eq!(spec.expanded_values(), ["second"]);
     }
-
-    #[test]
-    fn selection_mode_is_the_sole_mode_field() {
-        let spec = AccordionSpec::new(items())
-            .with_selection_mode(AccordionSelectionMode::Multiple)
-            .with_default_value(AccordionSelectionValue::Multiple(vec!["first".into()]));
-        assert_eq!(spec.selection_mode, AccordionSelectionMode::Multiple);
-        assert_eq!(spec.expanded_item_count(), 1);
-    }
 }

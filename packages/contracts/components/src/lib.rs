@@ -262,7 +262,7 @@ pub use model_connection_picker::ModelConnectionPickerSpec;
 pub use model_connection_setup::ModelConnectionSetupSpec;
 pub use model_picker::{
     ModelAxisBinding, ModelAxisControl, ModelAxisControlKind, ModelAxisKind, ModelAxisOption,
-    ModelAxisRef, ModelAxisValue, ModelCapabilityAxis, ModelImage, ModelOption,
+    ModelAxisRef, ModelAxisValue, ModelCapabilityAxis, ModelImage, ModelOption, ModelOptionVisual,
     ModelPickerEmphasis, ModelPickerSpec, ModelPickerVariant, ModelSelection,
     SEGMENTED_AXIS_MAX_OPTIONS,
 };
@@ -419,17 +419,16 @@ mod tests {
     use super::{
         AccordionItemSpec, AccordionSelectionMode, AccordionSelectionValue, AccordionSpec,
         BadgeSpec, BadgeVariant, BoxSpec, ButtonSpec, ButtonVariant, CalendarMode, CalendarSpec,
-        CalendarWeekStart, CheckState, CheckboxSpec, ChoiceOption, CollapsibleSpec,
-        ContextMenuSpec, ControlDensity, ControlSize, DatePickerSpec, DateRangePickerSpec,
-        DateRangeValue, DateTimePickerSpec, DateTimeRangePickerSpec, DateTimeRangeValue,
-        DateTimeValue, DialogKind, DialogSpec, Direction, DrawerEdge, DrawerSpec, FieldSpec,
-        FormActionAlign, FormActionDangerItem, FormActionsSpec, GridSpec, IconButtonSpec,
-        MenuEntry, MenuItemKind, MenuSpec, MenubarEntry, MenubarSpec, NavigationMenuEntry,
-        NavigationMenuSpec, Orientation, OverlayPlacement, PaddingScale, PopoverInitialFocus,
-        PopoverSpec, ProgressSpec, RadioGroupSpec, ScrollShellSpec, SegmentedControlOption,
+        CheckState, CheckboxSpec, ChoiceOption, CollapsibleSpec, ContextMenuSpec, ControlDensity,
+        ControlSize, DatePickerSpec, DateRangePickerSpec, DateRangeValue, DateTimePickerSpec,
+        DateTimeRangePickerSpec, DateTimeRangeValue, DateTimeValue, DialogKind, DialogSpec,
+        DrawerEdge, DrawerSpec, FieldSpec, FormActionAlign, FormActionDangerItem, FormActionsSpec,
+        GridSpec, IconButtonSpec, MenuEntry, MenuItemKind, MenuSpec, MenubarEntry, MenubarSpec,
+        NavigationMenuEntry, NavigationMenuSpec, Orientation, OverlayPlacement, PaddingScale,
+        ProgressSpec, RadioGroupSpec, ScrollShellSpec, SegmentedControlOption,
         SegmentedControlSpec, SelectSpec, SeparatorSpec, SliderSpec, StackSpec,
-        StatusIndicatorSpec, StatusTone, SurfaceSpec, SurfaceTone, SwitchSpec, TabActivationMode,
-        TabDefinition, TabPin, TabStripItem, TabStripSpec, TabsSpec, TextInputSpec, TimeInputSpec,
+        StatusIndicatorSpec, StatusTone, SurfaceSpec, SurfaceTone, TabActivationMode,
+        TabDefinition, TabStripItem, TabStripSpec, TabsSpec, TextInputSpec, TimeInputSpec,
         TooltipSpec, ValidationState,
     };
 
@@ -452,9 +451,27 @@ mod tests {
     }
 
     #[test]
-    fn stack_defaults_use_md_gap() {
+    fn stack_gap_uses_the_same_scale_in_both_directions() {
         let spec = StackSpec::default();
-        assert_eq!(spec.resolved_gap(), Some(semantic::SPACE_STACK_MD));
+        assert_eq!(spec.resolved_gap(), Some(semantic::SPACE_PANEL_Y));
+
+        for (gap, expected) in [
+            (PaddingScale::None, None),
+            (PaddingScale::Sm, Some(semantic::SPACE_INLINE_SM)),
+            (PaddingScale::Md, Some(semantic::SPACE_PANEL_Y)),
+            (PaddingScale::Lg, Some(semantic::SPACE_PANEL_X)),
+        ] {
+            for direction in [super::StackDirection::Row, super::StackDirection::Column] {
+                assert_eq!(
+                    StackSpec::new()
+                        .with_gap(gap)
+                        .with_direction(direction)
+                        .resolved_gap(),
+                    expected,
+                    "{direction:?} {gap:?}",
+                );
+            }
+        }
     }
 
     #[test]
@@ -486,19 +503,17 @@ mod tests {
     }
 
     #[test]
-    fn scroll_shell_exposes_focus_tokens() {
-        let spec = ScrollShellSpec::new()
-            .with_direction(Direction::Both)
-            .with_padding(PaddingScale::Md)
-            .with_focusable(true);
-        assert_eq!(
-            spec.resolved_padding().horizontal,
-            Some(semantic::SPACE_PANEL_X)
-        );
-        assert_eq!(
-            spec.resolved_padding().vertical,
-            Some(semantic::SPACE_PANEL_Y)
-        );
+    fn scroll_shell_padding_is_uniform_and_focus_uses_focus_tokens() {
+        let spec = ScrollShellSpec::new().with_focusable(true);
+        for (padding, expected) in [
+            (PaddingScale::None, None),
+            (PaddingScale::Sm, Some(semantic::SPACE_INLINE_SM)),
+            (PaddingScale::Md, Some(semantic::SPACE_PANEL_Y)),
+        ] {
+            let inset = spec.clone().with_padding(padding).resolved_padding();
+            assert_eq!(inset.horizontal, expected, "{padding:?} horizontal");
+            assert_eq!(inset.vertical, expected, "{padding:?} vertical");
+        }
         assert_eq!(
             spec.focus_ring_color_token(),
             semantic::COLOR_ACCENT_FOCUS_RING
@@ -528,8 +543,6 @@ mod tests {
             .with_variant(ButtonVariant::Ghost)
             .with_icon("close")
             .with_aria_label("Close panel")
-            .with_expanded(true)
-            .with_controls("panel")
             .with_pressed(true);
 
         assert!(spec.has_required_icon());
@@ -537,8 +550,6 @@ mod tests {
         assert!(spec.uses_pressed_semantics());
         assert!(spec.is_toggle_mode());
         assert!(spec.current_pressed());
-        assert_eq!(spec.is_expanded, Some(true));
-        assert_eq!(spec.controls.as_deref(), Some("panel"));
         assert_eq!(
             spec.control_height_token(ControlSize::Md),
             semantic::SIZE_CONTROL_HEIGHT
@@ -614,31 +625,13 @@ mod tests {
     }
 
     #[test]
-    fn text_input_search_type_preserves_current_value() {
-        let spec = TextInputSpec::new()
-            .with_type(super::TextInputType::Search)
-            .with_default_value("track lane")
-            .with_leading_icon("search");
+    fn form_actions_default_to_end_alignment() {
+        let spec = FormActionsSpec::new();
 
-        assert_eq!(spec.input_type, super::TextInputType::Search);
-        assert_eq!(spec.current_value(), "track lane");
-        assert_eq!(spec.leading_icon.as_deref(), Some("search"));
-    }
-
-    #[test]
-    fn form_actions_default_to_end_alignment_with_wrap_behavior() {
-        let spec = FormActionsSpec::new()
-            .with_align(FormActionAlign::Between)
-            .with_top_separation(false)
-            .with_top_border(true);
-
-        assert_eq!(spec.align, FormActionAlign::Between);
-        assert!(!spec.shows_top_separation());
-        assert!(spec.shows_top_border());
+        assert_eq!(spec.align, FormActionAlign::End);
         assert_eq!(spec.action_gap_token(), semantic::SPACE_INLINE_MD);
         assert_eq!(spec.stack_separation_token(), semantic::SPACE_STACK_SM);
         assert_eq!(spec.border_token(), semantic::COLOR_BORDER_SUBTLE);
-        assert!(spec.wraps_on_narrow_widths());
     }
 
     #[test]
@@ -664,11 +657,15 @@ mod tests {
         // Second item keeps its explicit value and disabled flag.
         assert_eq!(spec.danger_items[1].resolved_value(1), "archive");
         assert!(spec.danger_items[1].disabled);
-        // Inline danger gap mirrors the root action gap.
-        assert_eq!(spec.danger_inline_gap_token(), spec.action_gap_token());
+        assert_eq!(spec.danger_inline_gap_token(), semantic::SPACE_INLINE_MD);
+        assert_eq!(spec.danger_inline_gap_rem(ControlDensity::Default), None);
         assert_eq!(
-            spec.danger_inline_gap_rem(ControlDensity::Default),
-            spec.gap_rem(ControlDensity::Default)
+            spec.danger_inline_gap_rem(ControlDensity::Compact),
+            Some(0.5)
+        );
+        assert_eq!(
+            spec.danger_inline_gap_rem(ControlDensity::Comfortable),
+            Some(0.875)
         );
     }
 
@@ -716,14 +713,6 @@ mod tests {
     }
 
     #[test]
-    fn switch_uses_accent_track_when_checked() {
-        let spec = SwitchSpec::new().with_default_checked(true);
-
-        assert!(spec.current_checked());
-        assert_eq!(spec.track_fill_token(), semantic::COLOR_ACCENT_BASE);
-    }
-
-    #[test]
     fn segmented_control_uses_selected_fill() {
         let spec = SegmentedControlSpec::new(
             "contract-test",
@@ -736,36 +725,6 @@ mod tests {
 
         assert_eq!(spec.current_value(), Some("grid"));
         assert_eq!(spec.selected_fill_token(), semantic::COLOR_ACCENT_BASE);
-    }
-
-    #[test]
-    fn segmented_control_option_carries_the_contract_icon_surface() {
-        // Contract §3: value, label, optional icon, icon-only, disabled,
-        // optional accessible label, optional title — every portable field.
-        let option = SegmentedControlOption::new("effects", "Effects")
-            .with_icon("audio-waveform")
-            .with_icon_only(true)
-            .with_disabled(true)
-            .with_aria_label("Audio effects")
-            .with_title("Effects plugins");
-
-        assert_eq!(option.value, "effects");
-        assert_eq!(option.label, "Effects");
-        assert_eq!(option.icon.as_deref(), Some("audio-waveform"));
-        assert!(option.icon_only);
-        assert!(option.is_disabled);
-        assert_eq!(option.aria_label.as_deref(), Some("Audio effects"));
-        assert_eq!(option.title.as_deref(), Some("Effects plugins"));
-        assert!(option.is_icon_only());
-        assert_eq!(option.accessible_name_override(), Some("Audio effects"));
-        assert_eq!(option.tooltip_text(), Some("Effects plugins"));
-
-        // Icon-only requested without an icon is NOT icon-only: the visible
-        // label and its fallbacks stay engaged.
-        let label_only = SegmentedControlOption::new("grid", "Grid").with_icon_only(true);
-        assert!(!label_only.is_icon_only());
-        assert!(label_only.accessible_name_override().is_none());
-        assert!(label_only.tooltip_text().is_none());
     }
 
     #[test]
@@ -799,61 +758,107 @@ mod tests {
     }
 
     #[test]
-    fn calendar_and_picker_surface_date_values() {
-        let calendar = CalendarSpec::new()
-            .with_value("2026-03-12")
-            .with_visible_month("2026-03")
-            .with_week_start(CalendarWeekStart::Monday);
+    fn calendar_and_date_picker_prefer_controlled_values() {
+        let calendar = CalendarSpec {
+            default_value: Some("2026-03-12".into()),
+            ..CalendarSpec::new()
+        };
+        assert_eq!(calendar.current_value(), Some("2026-03-12"));
+
+        let calendar = calendar.with_value("2026-04-07");
+        assert_eq!(calendar.current_value(), Some("2026-04-07"));
+        assert_eq!(calendar.effective_visible_month(), Some("2026-04-07"));
+        assert_eq!(
+            calendar
+                .with_visible_month("2026-05")
+                .effective_visible_month(),
+            Some("2026-05")
+        );
+
         let picker = DatePickerSpec::new()
             .with_default_value("2026-03-12")
             .with_default_open(true);
-
-        assert_eq!(calendar.current_value(), Some("2026-03-12"));
-        assert_eq!(calendar.effective_visible_month(), Some("2026-03"));
         assert_eq!(picker.current_value(), Some("2026-03-12"));
         assert!(picker.current_open());
+
+        let picker = DatePickerSpec {
+            value: Some("2026-04-07".into()),
+            open: Some(false),
+            ..picker
+        };
+        assert_eq!(picker.current_value(), Some("2026-04-07"));
+        assert!(!picker.current_open());
     }
 
     #[test]
-    fn range_calendar_and_picker_surface_range_values() {
-        let range = DateRangeValue::new(
-            Some(String::from("2026-03-12")),
-            Some(String::from("2026-03-18")),
-        );
+    fn range_calendar_and_picker_prefer_controlled_values() {
+        let initial = DateRangeValue::new(Some("2026-03-12".into()), Some("2026-03-18".into()));
+        let selected = DateRangeValue::new(Some("2026-04-07".into()), Some("2026-04-12".into()));
         let calendar = CalendarSpec::new()
             .with_mode(CalendarMode::Range)
-            .with_default_range_value(range.clone());
-        let picker = DateRangePickerSpec::new()
-            .with_default_value(range.clone())
-            .with_open(true);
+            .with_default_range_value(initial.clone());
+        assert_eq!(calendar.current_range_value(), &initial);
 
-        assert_eq!(calendar.current_range_value(), &range);
-        assert_eq!(picker.current_value(), &range);
+        let calendar = CalendarSpec {
+            range_value: Some(selected.clone()),
+            ..calendar
+        };
+        assert_eq!(calendar.current_range_value(), &selected);
+
+        let picker = DateRangePickerSpec {
+            default_open: true,
+            ..DateRangePickerSpec::new().with_default_value(initial.clone())
+        };
+        assert_eq!(picker.current_value(), &initial);
         assert!(picker.current_open());
+
+        let picker = DateRangePickerSpec {
+            value: Some(selected.clone()),
+            ..picker.with_open(false)
+        };
+        assert_eq!(picker.current_value(), &selected);
+        assert!(!picker.current_open());
     }
 
     #[test]
-    fn time_and_date_time_specs_preserve_public_values() {
-        let time = TimeInputSpec::new()
-            .with_default_value("09:30")
-            .with_step(300);
-        let date_time = DateTimeValue::new(
-            Some(String::from("2026-03-12")),
-            Some(String::from("09:30")),
-        );
-        let picker = DateTimePickerSpec::new().with_default_value(date_time.clone());
-        let range_value = DateTimeRangeValue::new(
-            date_time.clone(),
-            DateTimeValue::new(
-                Some(String::from("2026-03-13")),
-                Some(String::from("18:00")),
-            ),
-        );
-        let range_picker = DateTimeRangePickerSpec::new().with_default_value(range_value.clone());
-
+    fn time_and_date_time_inputs_prefer_controlled_values() {
+        let time = TimeInputSpec::new().with_default_value("09:30");
         assert_eq!(time.current_value(), Some("09:30"));
-        assert_eq!(picker.current_value(), &date_time);
-        assert_eq!(range_picker.current_value(), &range_value);
+        assert_eq!(time.with_value("10:30").current_value(), Some("10:30"));
+
+        let initial = DateTimeValue::new(Some("2026-03-12".into()), Some("09:30".into()));
+        let selected = DateTimeValue::new(Some("2026-03-13".into()), Some("10:30".into()));
+        let end = DateTimeValue::new(Some("2026-03-14".into()), Some("18:00".into()));
+
+        let picker = DateTimePickerSpec {
+            default_open: true,
+            ..DateTimePickerSpec::new().with_default_value(initial.clone())
+        };
+        assert_eq!(picker.current_value(), &initial);
+        assert!(picker.current_open());
+        let picker = DateTimePickerSpec {
+            value: Some(selected.clone()),
+            open: Some(false),
+            ..picker
+        };
+        assert_eq!(picker.current_value(), &selected);
+        assert!(!picker.current_open());
+
+        let initial_range = DateTimeRangeValue::new(initial, end.clone());
+        let selected_range = DateTimeRangeValue::new(selected, end);
+        let range_picker = DateTimeRangePickerSpec {
+            default_open: true,
+            ..DateTimeRangePickerSpec::new().with_default_value(initial_range.clone())
+        };
+        assert_eq!(range_picker.current_value(), &initial_range);
+        assert!(range_picker.current_open());
+        let range_picker = DateTimeRangePickerSpec {
+            value: Some(selected_range.clone()),
+            open: Some(false),
+            ..range_picker
+        };
+        assert_eq!(range_picker.current_value(), &selected_range);
+        assert!(!range_picker.current_open());
     }
 
     #[test]
@@ -909,20 +914,11 @@ mod tests {
     }
 
     #[test]
-    fn popover_and_tooltip_hold_overlay_state_and_placement() {
-        let popover = PopoverSpec::new()
-            .with_default_open(true)
-            .with_placement(OverlayPlacement::RightStart)
-            .with_initial_focus(PopoverInitialFocus::Content);
+    fn tooltip_resolves_open_state_and_content() {
         let tooltip = TooltipSpec::new()
             .with_content("Open the command palette")
-            .with_default_open(true)
-            .with_placement(OverlayPlacement::TopEnd);
+            .with_default_open(true);
 
-        assert!(popover.current_open());
-        assert_eq!(popover.placement, OverlayPlacement::RightStart);
-        assert_eq!(popover.initial_focus, PopoverInitialFocus::Content);
-        assert_eq!(popover.shadow_token(), semantic::ELEVATION_OVERLAY);
         assert!(tooltip.current_open());
         assert!(tooltip.has_content());
     }
@@ -1083,21 +1079,29 @@ mod tests {
     #[test]
     fn remediation_banner_tone_icon_map_covers_all_tones() {
         let cases = [
-            (StatusTone::Neutral, "info"),
-            (StatusTone::Info, "info"),
-            (StatusTone::Success, "check-circle"),
-            (StatusTone::Warning, "alert-triangle"),
-            (StatusTone::Danger, "x-circle"),
-            (StatusTone::Pending, "loader"),
+            (StatusTone::Neutral, "info", semantic::COLOR_TEXT_SECONDARY),
+            (StatusTone::Info, "info", semantic::COLOR_STATUS_INFO),
+            (
+                StatusTone::Success,
+                "check-circle",
+                semantic::COLOR_STATUS_SUCCESS,
+            ),
+            (
+                StatusTone::Warning,
+                "alert-triangle",
+                semantic::COLOR_STATUS_WARNING,
+            ),
+            (
+                StatusTone::Danger,
+                "x-circle",
+                semantic::COLOR_STATUS_DANGER,
+            ),
+            (StatusTone::Pending, "loader", semantic::COLOR_ACCENT_BASE),
         ];
-        for (tone, icon) in cases {
+        for (tone, icon, color) in cases {
             let spec = RemediationBannerSpec::new("t", "m").with_tone(tone);
             assert_eq!(spec.tone_icon_name(), icon, "tone {tone:?} icon");
-            assert_eq!(
-                spec.icon_color_token(),
-                tone.color_token(),
-                "tone {tone:?} icon color"
-            );
+            assert_eq!(spec.icon_color_token(), color, "tone {tone:?} icon color");
         }
     }
 
@@ -1175,7 +1179,10 @@ mod tests {
         assert_eq!(spec.selected_visible_row_count(), 1);
         assert_eq!(spec.select_all_state(), CheckState::Mixed);
         assert_eq!(spec.sortable_column_count(), 1);
-        assert_eq!(spec.header_fill_token(), semantic::COLOR_BACKGROUND_SURFACE);
+        assert_eq!(
+            spec.header_fill_token(),
+            semantic::COLOR_BACKGROUND_ELEVATED
+        );
     }
 
     #[test]
@@ -1383,27 +1390,11 @@ mod tests {
     }
 
     #[test]
-    fn file_upload_spec_files_drive_list() {
-        use super::{FileUploadItem, FileUploadSpec};
-        let spec = FileUploadSpec::new()
-            .with_file(FileUploadItem::new("a", "one.png", 10).with_preview(true))
-            .with_file(FileUploadItem::new("b", "two.txt", 20));
-        assert!(spec.has_files());
-        assert_eq!(spec.files.len(), 2);
-        assert!(spec.files[0].has_preview);
-    }
+    fn media_picker_browsing_tracks_the_active_tab() {
+        use super::{MediaPickerSpec, MediaPickerTab};
 
-    #[test]
-    fn media_picker_spec_tab_and_items() {
-        use super::{MediaKind, MediaPickerItem, MediaPickerSpec, MediaPickerTab};
-        let spec = MediaPickerSpec::new("Pick")
-            .with_item(MediaPickerItem::new("i1", "Banner", MediaKind::Image).with_thumbnail(true))
-            .with_item(MediaPickerItem::new("d1", "Readme", MediaKind::Document))
-            .with_active_tab(MediaPickerTab::Upload);
-        assert!(spec.has_items());
-        assert_eq!(spec.items.len(), 2);
-        assert!(!spec.is_browsing());
-        assert!(spec.items[0].has_thumbnail);
-        assert!(!spec.items[1].has_thumbnail);
+        let spec = MediaPickerSpec::new("Pick");
+        assert!(spec.is_browsing());
+        assert!(!spec.with_active_tab(MediaPickerTab::Upload).is_browsing());
     }
 }

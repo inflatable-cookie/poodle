@@ -435,6 +435,9 @@ title and description sizes do not change with `data-size`.
 - Escape dismissal is backend-owned via `poodle_gpui_node_backend` overlay layers and `on_dismiss` dispatching `DismissReason::Escape`.
 - Outside interaction on modal Dialogs, full A1 parity (focus trapping, accessibility tree, modal background suppression, initial focus resolution, focus restoration), and nested modal stacks remain unproved.
 - Background inertness must be enforced (not just visual overlay).
+- The native panel uses the elevated background, the source of the default web
+  floating fill. Its modal elevation is resolved independently of the web
+  surface-shadow role.
 - Width presets must be mapped to equivalent pixel constraints.
 
 ## 11. Parity Checklist

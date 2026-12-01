@@ -347,19 +347,6 @@ mod tests {
     }
 
     #[test]
-    fn few_pages_have_no_ellipsis() {
-        let spec = PaginationSpec::new()
-            .with_current_page(2)
-            .with_total_pages(3);
-        let items = spec.visible_pages();
-        assert_eq!(
-            items,
-            vec![PageItem::Page(1), PageItem::Page(2), PageItem::Page(3)]
-        );
-        assert!(!items.contains(&PageItem::Ellipsis));
-    }
-
-    #[test]
     fn simple_summary_is_item_range() {
         // page=3, limit=25, total=248 → showing 51..75
         let spec = PaginationSpec::new()

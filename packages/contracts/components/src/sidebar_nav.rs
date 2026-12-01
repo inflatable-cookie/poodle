@@ -194,10 +194,9 @@ impl SidebarNavSpec {
         self.item_pad_inline_rem(density) * 0.5
     }
 
-    /// End-label font-size in rem (contract §8): 0.85× the item font, so it
-    /// scales with size.
-    pub fn end_label_font_rem(&self, size: ControlSize) -> f32 {
-        self.item_font_rem(size) * 0.85
+    /// Default caption-role size in rem, independent of item size.
+    pub fn end_label_font_rem(&self, _size: ControlSize) -> f32 {
+        0.75
     }
 
     /// Effective control size after resolving the semantic size role against
@@ -221,26 +220,20 @@ impl SidebarNavSpec {
         }
     }
 
-    /// Item font-size in rem, by raw size (contract §8 Size Variants).
+    /// Default control-label role size in rem, by raw size.
     pub fn item_font_rem(&self, size: ControlSize) -> f32 {
         match size {
-            ControlSize::Xs => 0.6875,
-            ControlSize::Sm => 0.75,
-            ControlSize::Md => 0.8125,
-            ControlSize::Lg => 0.875,
-            ControlSize::Xl => 0.9375,
+            ControlSize::Xs => 0.8125,
+            ControlSize::Sm => 0.875,
+            ControlSize::Md => 0.9375,
+            ControlSize::Lg => 1.0,
+            ControlSize::Xl => 1.0625,
         }
     }
 
-    /// Group-title font-size in rem, by raw size (contract §8 Size Variants).
-    pub fn title_font_rem(&self, size: ControlSize) -> f32 {
-        match size {
-            ControlSize::Xs => 0.46875,
-            ControlSize::Sm => 0.5,
-            ControlSize::Md => 0.5625,
-            ControlSize::Lg => 0.59375,
-            ControlSize::Xl => 0.625,
-        }
+    /// Default group-label role size in rem, independent of item size.
+    pub fn title_font_rem(&self, _size: ControlSize) -> f32 {
+        0.8125
     }
 
     /// Gap between groups in rem, by density (contract §8 Density Variants).
@@ -350,9 +343,19 @@ mod tests {
     }
 
     #[test]
-    fn end_label_geometry_scales_with_size_and_density() {
+    fn labels_use_control_group_and_caption_roles() {
         let spec = SidebarNavSpec::new(vec![]);
-        assert_eq!(spec.end_label_font_rem(ControlSize::Md), 0.8125 * 0.85);
+        for (size, item_font) in [
+            (ControlSize::Xs, 0.8125),
+            (ControlSize::Sm, 0.875),
+            (ControlSize::Md, 0.9375),
+            (ControlSize::Lg, 1.0),
+            (ControlSize::Xl, 1.0625),
+        ] {
+            assert_eq!(spec.item_font_rem(size), item_font, "{size:?} item");
+            assert_eq!(spec.title_font_rem(size), 0.8125, "{size:?} group title");
+            assert_eq!(spec.end_label_font_rem(size), 0.75, "{size:?} end label");
+        }
         assert_eq!(spec.end_label_gap_rem(ControlDensity::Default), 0.375);
         assert_eq!(spec.end_label_gap_rem(ControlDensity::Comfortable), 0.4375);
     }

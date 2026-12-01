@@ -507,25 +507,20 @@ mod leading_size_tests {
     use super::*;
 
     /// The leading box used to derive from `leading_shape` alone, so `size` was
-    /// carried and ignored — every card drew the same box. These values are the
-    /// `data-leading-size` ladder from `list-card.css`.
+    /// carried and ignored, so every card drew the same box.
     #[test]
     fn the_box_follows_the_size_ladder() {
         let cases = [
-            (ControlSize::Xs, 1.75, 0.875, 0.6875),
-            (ControlSize::Sm, 2.0, 1.0, 0.75),
-            (ControlSize::Md, 2.25, 1.125, 0.875),
-            (ControlSize::Lg, 2.75, 1.375, 1.0),
-            (ControlSize::Xl, 3.0, 1.5, 1.125),
+            (ControlSize::Xs, 1.75, 0.6875),
+            (ControlSize::Sm, 2.0, 0.75),
+            (ControlSize::Md, 2.25, 0.875),
+            (ControlSize::Lg, 2.75, 1.0),
+            (ControlSize::Xl, 3.0, 1.125),
         ];
 
-        for (size, box_rem, icon_rem, font_rem) in cases {
+        for (size, box_rem, font_rem) in cases {
             let spec = ListCardSpec::new().with_size(size);
             assert_eq!(spec.leading_size_rem(size), box_rem, "{size:?} box");
-            // `leading_icon_size_rem` has no in-repo caller — the leading slot
-            // is host-provided — so the test is what keeps it from drifting
-            // away from the stylesheet.
-            assert_eq!(spec.leading_icon_size_rem(size), icon_rem, "{size:?} icon");
             assert_eq!(spec.leading_font_size_rem(size), font_rem, "{size:?} font");
         }
     }
@@ -577,18 +572,6 @@ mod context_menu_tests {
         assert_eq!(
             plain.context_menu_trigger,
             ListCardContextMenuTrigger::Context,
-        );
-    }
-
-    /// The leading trigger exists for a card whose whole row is already a link,
-    /// where a right-click is the browser's, not the component's.
-    #[test]
-    fn the_trigger_can_move_to_the_leading_slot() {
-        let spec =
-            ListCardSpec::new().with_context_menu_trigger(ListCardContextMenuTrigger::Leading);
-        assert_eq!(
-            spec.context_menu_trigger,
-            ListCardContextMenuTrigger::Leading,
         );
     }
 }

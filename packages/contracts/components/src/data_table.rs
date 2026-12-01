@@ -220,7 +220,7 @@ impl DataTableSpec {
     }
 
     pub fn header_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_SURFACE
+        semantic::COLOR_BACKGROUND_ELEVATED
     }
 
     pub fn with_size(mut self, size: ControlSize) -> Self {

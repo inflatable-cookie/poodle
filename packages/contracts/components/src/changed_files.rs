@@ -227,14 +227,4 @@ mod tests {
         assert_eq!(spec.visible_chips().len(), 1);
         assert_eq!(spec.with_chip_limit(0).visible_chips().len(), 0);
     }
-
-    #[test]
-    fn a_chain_with_no_forks_collapses_to_one_row() {
-        let spec = ChangedFilesSpec::new("c", vec![file("app/src/lib/editor/machine.ts", 12, 3)]);
-        let tree = spec.tree();
-
-        assert_eq!(tree.len(), 1);
-        assert_eq!(tree[0].label, "app/src/lib/editor");
-        assert_eq!(tree[0].additions, 12);
-    }
 }

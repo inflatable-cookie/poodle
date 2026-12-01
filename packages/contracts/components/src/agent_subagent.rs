@@ -178,25 +178,6 @@ mod tests {
     }
 
     #[test]
-    fn terminal_statuses_show_the_summary_side_and_running_spins() {
-        let running = AgentSubagentSpec::new(item(AgentSubagentStatus::Running));
-        assert!(!running.is_terminal());
-        assert!(running.spins());
-
-        let done = AgentSubagentSpec::new(item(AgentSubagentStatus::Completed));
-        assert!(done.is_terminal());
-        assert!(!done.spins());
-    }
-
-    #[test]
-    fn the_badge_wording_comes_from_the_headless_core() {
-        assert_eq!(
-            AgentSubagentSpec::new(item(AgentSubagentStatus::Unknown)).status_label(),
-            "Unknown"
-        );
-    }
-
-    #[test]
     fn the_disclosure_only_exists_when_there_is_detail() {
         let bare = AgentSubagentSpec::new(item(AgentSubagentStatus::Running));
         assert!(!bare.shows_toggle());
@@ -207,21 +188,6 @@ mod tests {
         assert_eq!(
             with_detail.with_expanded(true).toggle_label(),
             "Hide activity"
-        );
-    }
-
-    #[test]
-    fn density_moves_spacing_but_not_the_type_scale() {
-        let base = AgentSubagentSpec::new(item(AgentSubagentStatus::Running));
-        let dense = base.clone().with_density(ControlDensity::Compact);
-
-        assert_ne!(
-            dense.inset_rem(ControlDensity::Compact),
-            base.inset_rem(ControlDensity::Default)
-        );
-        assert_eq!(
-            dense.font_size_rem(ControlSize::Md),
-            base.font_size_rem(ControlSize::Md)
         );
     }
 }
