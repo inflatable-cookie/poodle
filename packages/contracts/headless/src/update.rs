@@ -545,7 +545,11 @@ fn availability_view(
 
 fn up_to_date_body(input: &UpdateStatusInput) -> Option<String> {
     let mut parts = Vec::new();
-    if let Some(installed) = &input.installed_version {
+    if let Some(installed) = input
+        .installed_version
+        .as_deref()
+        .filter(|version| !version.is_empty())
+    {
         parts.push(format!("Version {installed}"));
     }
     if let Some(channel) = input.channel {
@@ -666,6 +670,19 @@ mod tests {
             Some("Version 1.3.0 · production channel")
         );
         assert!(view.actions.is_empty());
+    }
+
+    #[test]
+    fn empty_installed_version_is_omitted() {
+        let mut input = ready_input();
+        input.availability = Some(UpdateAvailabilityProjection::UpToDate);
+        input.installed_version = Some(String::new());
+        assert_eq!(update_status_view(input.clone()).body, None);
+        input.channel = Some(Channel::Production);
+        assert_eq!(
+            update_status_view(input).body.as_deref(),
+            Some("production channel")
+        );
     }
 
     #[test]

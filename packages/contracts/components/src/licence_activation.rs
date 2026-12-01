@@ -41,7 +41,7 @@ impl LicenceKeyCodeInputOptions {
 /// work stay in `LicenceActivationHandlers` (render crate) and the pure
 /// submit resolution in `poodle_headless::licence`; nothing here emits a
 /// credential or runs a journey.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct LicenceActivationSpec {
     /// The host-selected activation product model.
     pub mode: LicenceActivationMode,
@@ -89,6 +89,38 @@ pub struct LicenceActivationSpec {
     pub size: Option<ControlSize>,
     pub size_role: SemanticControlSizeRole,
     pub density: Option<ControlDensity>,
+}
+
+impl std::fmt::Debug for LicenceActivationSpec {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LicenceActivationSpec")
+            .field("mode", &self.mode)
+            .field("route", &self.route)
+            .field("pending", &self.pending)
+            .field("is_disabled", &self.is_disabled)
+            .field("title", &self.title)
+            .field("machine_label", &self.machine_label)
+            .field("machine_label_editing", &self.machine_label_editing)
+            .field("machine_label_draft", &self.machine_label_draft)
+            .field("machine_label_selection", &self.machine_label_selection)
+            .field(
+                "machine_label_request_focus",
+                &self.machine_label_request_focus,
+            )
+            .field("activate_label", &self.activate_label)
+            .field("key_code_input", &self.key_code_input)
+            .field("key_draft", &"[REDACTED]")
+            .field("key_selection", &self.key_selection)
+            .field("key_message", &self.key_message)
+            .field("route_message", &self.route_message)
+            .field("file_accept", &self.file_accept)
+            .field("file_name", &self.file_name)
+            .field("file_contents_base64", &"[REDACTED]")
+            .field("size", &self.size)
+            .field("size_role", &self.size_role)
+            .field("density", &self.density)
+            .finish()
+    }
 }
 
 impl Default for LicenceActivationSpec {
@@ -292,6 +324,18 @@ impl LicenceActivationSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn debug_redacts_key_and_file_contents() {
+        let spec = LicenceActivationSpec::new()
+            .with_key_draft("secret-key")
+            .with_file("licence.txt", "secret-file");
+        let debug = format!("{spec:?}");
+        assert!(debug.contains("[REDACTED]"));
+        assert!(debug.contains("licence.txt"));
+        assert!(!debug.contains("secret-key"));
+        assert!(!debug.contains("secret-file"));
+    }
 
     #[test]
     fn effective_route_follows_mode_and_view() {
