@@ -25,6 +25,8 @@
 //! the other way. `checkout` is Poodle's own word for what a host maps onto
 //! its own prefer operation.
 
+use std::collections::{HashMap, HashSet};
+
 /// Where an entry sits relative to the current position.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum HistoryEntryPosition {
@@ -332,7 +334,7 @@ pub struct HistoryCenterOpenFork {
     /// Forks at the anchor in supplied order; `None` until loaded. The child
     /// already on the list is filtered by the derivation, never here.
     pub continuations: Option<Vec<HistoryContinuation>>,
-    /// The tentatively picked fork. One tentative pick at a time across levels.
+    /// The tentative pick, or an ancestor selection that keeps it visible.
     pub pick: Option<HistoryContinuation>,
     /// The auto-chosen single fork. The multi-fork picker never commits one:
     /// checkout clears the level and the host supplies the new root.
@@ -374,15 +376,17 @@ pub fn history_center_fork_count(continuation_count: usize) -> usize {
 /// reverses through it. Overlapping page seams dedupe by entry id; entries are
 /// immutable graph nodes, so an id names exactly one entry.
 pub fn history_center_join_pages(pages: &[HistoryPathPage]) -> Vec<HistoryEntry> {
-    let mut newest_first: Vec<HistoryEntry> = Vec::new();
-    let mut seen: Vec<&str> = Vec::new();
+    joined_page_entries(pages).into_iter().cloned().collect()
+}
+
+fn joined_page_entries(pages: &[HistoryPathPage]) -> Vec<&HistoryEntry> {
+    let mut newest_first = Vec::new();
+    let mut seen = HashSet::new();
     for page in pages {
         for entry in &page.entries {
-            if seen.contains(&entry.id.as_str()) {
-                continue;
+            if seen.insert(entry.id.as_str()) {
+                newest_first.push(entry);
             }
-            seen.push(&entry.id);
-            newest_first.push(entry.clone());
         }
     }
     newest_first.reverse();
@@ -405,14 +409,19 @@ pub fn history_center_forks_at(
     let own_id = run_entries
         .get(anchor_index + 1)
         .map(|entry| entry.id.as_str());
+    offered_forks(continuations, own_id).cloned().collect()
+}
+
+fn offered_forks<'a>(
+    continuations: &'a [HistoryContinuation],
+    own_id: Option<&'a str>,
+) -> impl Iterator<Item = &'a HistoryContinuation> {
     continuations
         .iter()
-        .filter(|continuation| match own_id {
+        .filter(move |continuation| match own_id {
             None => !continuation.is_preferred,
             Some(own_id) => continuation.entry_id != own_id,
         })
-        .cloned()
-        .collect()
 }
 
 /// The visible-row derivation: one flat array of rows in display order over
@@ -428,7 +437,8 @@ pub fn history_center_visible_rows(
     if pages.is_empty() {
         return rows;
     }
-    let root_entries = history_center_join_pages(pages);
+    let root_entries = joined_page_entries(pages);
+    let root_ids = root_entries.iter().map(|entry| entry.id.as_str()).collect();
     push_run(
         &mut rows,
         &root_entries,
@@ -437,7 +447,7 @@ pub fn history_center_visible_rows(
         None,
         None,
         open,
-        &root_entries,
+        &root_ids,
     );
     rows
 }
@@ -445,15 +455,21 @@ pub fn history_center_visible_rows(
 #[allow(clippy::too_many_arguments)]
 fn push_run(
     rows: &mut Vec<HistoryCenterRow>,
-    entries: &[HistoryEntry],
+    entries: &[&HistoryEntry],
     depth: usize,
     parent_of_first: Option<&str>,
     fork_id: Option<&str>,
     branch_id: Option<&str>,
     open: &[HistoryCenterOpenFork],
-    root_entries: &[HistoryEntry],
+    root_ids: &HashSet<&str>,
 ) {
-    for (index, entry) in entries.iter().enumerate() {
+    let mut levels = HashMap::with_capacity(open.len());
+    for level in open {
+        levels
+            .entry(level.anchor_entry_id.as_str())
+            .or_insert(level);
+    }
+    for (index, &entry) in entries.iter().enumerate() {
         rows.push(HistoryCenterRow::Entry {
             entry: entry.clone(),
             depth,
@@ -467,8 +483,9 @@ fn push_run(
             fork_count: entry.fork_count(),
         });
 
-        if let Some(level) = open.iter().find(|level| level.anchor_entry_id == entry.id) {
-            push_disclosed(rows, level, entry, entries, index, depth, root_entries);
+        if let Some(level) = levels.get(entry.id.as_str()) {
+            let successor_id = entries.get(index + 1).map(|next| next.id.as_str());
+            push_disclosed(rows, level, entry, successor_id, depth, root_ids);
         }
     }
 }
@@ -477,10 +494,9 @@ fn push_disclosed(
     rows: &mut Vec<HistoryCenterRow>,
     level: &HistoryCenterOpenFork,
     entry: &HistoryEntry,
-    run_entries: &[HistoryEntry],
-    anchor_index: usize,
+    successor_id: Option<&str>,
     depth: usize,
-    root_entries: &[HistoryEntry],
+    root_ids: &HashSet<&str>,
 ) {
     let child_depth = depth + 1;
     let fork_count = entry.fork_count();
@@ -492,11 +508,7 @@ fn push_disclosed(
     // cannot loop it. A stale level never splices its cached run — that would
     // duplicate spine entries — and renders the not-yet-loaded row until the
     // machine drops its data and re-requests.
-    let is_stale = shown.is_some_and(|shown| {
-        root_entries
-            .iter()
-            .any(|root_entry| root_entry.id == shown.entry_id)
-    });
+    let is_stale = shown.is_some_and(|shown| root_ids.contains(shown.entry_id.as_str()));
 
     if fork_count >= 1 {
         // The picker serves every open level, the single fork included, and
@@ -509,7 +521,9 @@ fn push_disclosed(
             continuations: if is_stale {
                 Vec::new()
             } else {
-                history_center_forks_at(level.continuations.as_ref(), run_entries, anchor_index)
+                offered_forks(level.continuations.as_deref().unwrap_or(&[]), successor_id)
+                    .cloned()
+                    .collect()
             },
             picked_entry_id: if is_stale {
                 None
@@ -546,7 +560,7 @@ fn push_disclosed(
         return;
     }
 
-    let run = history_center_join_pages(&level.run_pages);
+    let run = joined_page_entries(&level.run_pages);
     push_run(
         rows,
         &run,
@@ -555,7 +569,7 @@ fn push_disclosed(
         Some(&shown.entry_id),
         Some(&shown.branch_id),
         &level.inner,
-        root_entries,
+        root_ids,
     );
 }
 
@@ -638,7 +652,10 @@ pub enum HistoryCenterEvent {
     PickContinuation {
         entry_id: String,
     },
-    Confirm,
+    /// Check out the fork shown at this picker.
+    Confirm {
+        anchor_entry_id: String,
+    },
     DeleteContinuation {
         entry_id: String,
     },
@@ -718,11 +735,18 @@ fn find_level<'a>(
     open: &'a [HistoryCenterOpenFork],
     entry_id: &str,
 ) -> Option<&'a HistoryCenterOpenFork> {
+    walk_levels(open).find(|level| level.anchor_entry_id == entry_id)
+}
+
+fn find_level_mut<'a>(
+    open: &'a mut [HistoryCenterOpenFork],
+    matches: &impl Fn(&HistoryCenterOpenFork) -> bool,
+) -> Option<&'a mut HistoryCenterOpenFork> {
     for level in open {
-        if level.anchor_entry_id == entry_id {
+        if matches(level) {
             return Some(level);
         }
-        if let Some(found) = find_level(&level.inner, entry_id) {
+        if let Some(found) = find_level_mut(&mut level.inner, matches) {
             return Some(found);
         }
     }
@@ -730,74 +754,29 @@ fn find_level<'a>(
 }
 
 /// Remove the level anchored at the entry, dropping its whole subtree.
-fn without_level(open: &[HistoryCenterOpenFork], entry_id: &str) -> Vec<HistoryCenterOpenFork> {
-    open.iter()
-        .filter(|level| level.anchor_entry_id != entry_id)
-        .map(|level| HistoryCenterOpenFork {
-            inner: without_level(&level.inner, entry_id),
-            ..level.clone()
-        })
-        .collect()
+fn remove_level(open: &mut Vec<HistoryCenterOpenFork>, entry_id: &str) {
+    open.retain_mut(|level| {
+        if level.anchor_entry_id == entry_id {
+            return false;
+        }
+        remove_level(&mut level.inner, entry_id);
+        true
+    });
 }
 
-/// Replace the level anchored at the updated level's entry, wherever it sits.
-fn replace_level(
-    open: &[HistoryCenterOpenFork],
-    updated: &HistoryCenterOpenFork,
-) -> Vec<HistoryCenterOpenFork> {
-    open.iter()
-        .map(|level| {
-            if level.anchor_entry_id == updated.anchor_entry_id {
-                updated.clone()
-            } else {
-                HistoryCenterOpenFork {
-                    inner: replace_level(&level.inner, updated),
-                    ..level.clone()
-                }
-            }
-        })
-        .collect()
-}
-
-/// Add a level under the run that contains the anchor, or at the root when no
-/// open run does. The container is always found when the anchor's entry row is
-/// visible, which is what the disclosure guard already proved.
-fn with_added_level(
-    open: &[HistoryCenterOpenFork],
-    added: HistoryCenterOpenFork,
-) -> Vec<HistoryCenterOpenFork> {
-    fn insert(
-        levels: &[HistoryCenterOpenFork],
-        added: &HistoryCenterOpenFork,
-    ) -> Option<Vec<HistoryCenterOpenFork>> {
-        for (index, level) in levels.iter().enumerate() {
-            if run_contains(&level.run_pages, &added.anchor_entry_id) {
-                let mut next = levels.to_vec();
-                let mut container = level.clone();
-                container.inner.push(added.clone());
-                next[index] = container;
-                return Some(next);
-            }
-            if let Some(inner) = insert(&level.inner, added) {
-                let mut next = levels.to_vec();
-                next[index] = HistoryCenterOpenFork {
-                    inner,
-                    ..level.clone()
-                };
-                return Some(next);
-            }
+/// Retain the active pick and any selections needed to show its anchor.
+fn retain_pick_path(open: &mut [HistoryCenterOpenFork], anchor_entry_id: &str) -> bool {
+    let mut found = false;
+    for level in open {
+        let contains_pick = retain_pick_path(&mut level.inner, anchor_entry_id)
+            || level.anchor_entry_id == anchor_entry_id;
+        if !contains_pick && level.pick.take().is_some() {
+            level.run_pages.clear();
+            level.inner.clear();
         }
-        None
+        found |= contains_pick;
     }
-
-    match insert(open, &added) {
-        Some(next) => next,
-        None => {
-            let mut next = open.to_vec();
-            next.push(added);
-            next
-        }
-    }
+    found
 }
 
 fn run_contains(pages: &[HistoryPathPage], entry_id: &str) -> bool {
@@ -806,32 +785,49 @@ fn run_contains(pages: &[HistoryPathPage], entry_id: &str) -> bool {
         .any(|page| page.entries.iter().any(|entry| entry.id == entry_id))
 }
 
-/// Every open level, outermost first, flattened.
-fn walk_levels(open: &[HistoryCenterOpenFork]) -> Vec<HistoryCenterOpenFork> {
-    let mut out = Vec::new();
-    for level in open {
-        out.push(level.clone());
-        out.extend(walk_levels(&level.inner));
-    }
-    out
+/// Borrow open levels in preorder, stopping when the caller has a match.
+fn walk_levels(open: &[HistoryCenterOpenFork]) -> impl Iterator<Item = &HistoryCenterOpenFork> {
+    let mut pending: Vec<_> = open.iter().rev().collect();
+    std::iter::from_fn(move || {
+        let level = pending.pop()?;
+        pending.extend(level.inner.iter().rev());
+        Some(level)
+    })
 }
 
-/// The anchor's run in display order plus its index there.
-fn anchor_run_context(
-    context: &HistoryCenterContext,
+/// The anchor and its successor in display order.
+fn anchor_run_context<'a>(
+    context: &'a HistoryCenterContext,
     entry_id: &str,
-) -> Option<(Vec<HistoryEntry>, usize)> {
-    let root = history_center_join_pages(context.pages.as_deref().unwrap_or(&[]));
-    if let Some(index) = root.iter().position(|entry| entry.id == entry_id) {
-        return Some((root, index));
-    }
-    for level in walk_levels(&context.open) {
-        let run = history_center_join_pages(&level.run_pages);
-        if let Some(index) = run.iter().position(|entry| entry.id == entry_id) {
-            return Some((run, index));
+) -> Option<(&'a HistoryEntry, Option<&'a str>)> {
+    let root = context.pages.as_deref().unwrap_or(&[]);
+    let run = std::iter::once(root)
+        .chain(walk_levels(&context.open).map(|level| level.run_pages.as_slice()))
+        .find(|pages| run_contains(pages, entry_id))?;
+    let entries = joined_page_entries(run);
+    let index = entries.iter().position(|entry| entry.id == entry_id)?;
+    let successor_id = entries.get(index + 1).map(|entry| entry.id.as_str());
+    Some((entries[index], successor_id))
+}
+
+fn find_offered_fork<'a>(
+    context: &'a HistoryCenterContext,
+    entry_id: &str,
+    min_fork_count: usize,
+) -> Option<(&'a HistoryCenterOpenFork, &'a HistoryContinuation)> {
+    walk_levels(&context.open).find_map(|level| {
+        let continuations = level.continuations.as_deref()?;
+        if !continuations.iter().any(|fork| fork.entry_id == entry_id) {
+            return None;
         }
-    }
-    None
+        let (anchor, successor_id) = anchor_run_context(context, &level.anchor_entry_id)?;
+        if anchor.fork_count() < min_fork_count {
+            return None;
+        }
+        offered_forks(continuations, successor_id)
+            .find(|fork| fork.entry_id == entry_id)
+            .map(|candidate| (level, candidate))
+    })
 }
 
 fn index_of_row(rows: &[HistoryCenterRow], id: Option<&HistoryCenterRowId>) -> Option<usize> {
@@ -933,10 +929,10 @@ fn activate_row(
     }
 }
 
-fn disclose(context: HistoryCenterContext, entry_id: &str) -> HistoryCenterResult {
+fn disclose(mut context: HistoryCenterContext, entry_id: &str) -> HistoryCenterResult {
     let rows = history_center_visible_rows(context.pages.as_ref(), &context.open);
     let anchor = rows.iter().find_map(|row| match row {
-        HistoryCenterRow::Entry { entry, .. } if entry.id == entry_id => Some(entry.clone()),
+        HistoryCenterRow::Entry { entry, .. } if entry.id == entry_id => Some(entry),
         _ => None,
     });
     let Some(anchor) = anchor else {
@@ -945,10 +941,10 @@ fn disclose(context: HistoryCenterContext, entry_id: &str) -> HistoryCenterResul
 
     // A fork already open at this entry closes, dropping its subtree.
     if find_level(&context.open, entry_id).is_some() {
-        let open = without_level(&context.open, entry_id);
+        remove_level(&mut context.open, entry_id);
         return HistoryCenterResult {
             state: HistoryCenterState::Open,
-            context: clamp_focus(HistoryCenterContext { open, ..context }, Some(entry_id)),
+            context: clamp_focus(context, Some(entry_id)),
             effects: Vec::new(),
         };
     }
@@ -957,10 +953,17 @@ fn disclose(context: HistoryCenterContext, entry_id: &str) -> HistoryCenterResul
         return stay(HistoryCenterState::Open, context);
     }
 
-    let open = with_added_level(&context.open, HistoryCenterOpenFork::opening(entry_id));
+    let added = HistoryCenterOpenFork::opening(entry_id);
+    if let Some(parent) = find_level_mut(&mut context.open, &|level| {
+        run_contains(&level.run_pages, entry_id)
+    }) {
+        parent.inner.push(added);
+    } else {
+        context.open.push(added);
+    }
     HistoryCenterResult {
         state: HistoryCenterState::Open,
-        context: clamp_focus(HistoryCenterContext { open, ..context }, Some(entry_id)),
+        context: clamp_focus(context, Some(entry_id)),
         effects: vec![HistoryCenterEffect::LoadContinuations {
             entry_id: entry_id.to_owned(),
         }],
@@ -968,114 +971,86 @@ fn disclose(context: HistoryCenterContext, entry_id: &str) -> HistoryCenterResul
 }
 
 fn continuations_loaded(
-    context: HistoryCenterContext,
+    mut context: HistoryCenterContext,
     entry_id: &str,
     continuations: Vec<HistoryContinuation>,
 ) -> HistoryCenterResult {
+    let selection = anchor_run_context(&context, entry_id).and_then(|(anchor, successor_id)| {
+        let fork_count = anchor.fork_count();
+        if fork_count == 0 {
+            return None;
+        }
+        let mut forks = offered_forks(&continuations, successor_id);
+        let first = forks.next()?;
+        let chosen = fork_count == 1;
+        let initial = if chosen || first.is_preferred {
+            first
+        } else {
+            forks.find(|fork| fork.is_preferred).unwrap_or(first)
+        };
+        Some((initial.clone(), chosen))
+    });
     // A response for an entry that is not open is stale; drop it.
-    let Some(level) = find_level(&context.open, entry_id).cloned() else {
+    let Some(level) = find_level_mut(&mut context.open, &|level| {
+        level.anchor_entry_id == entry_id
+    }) else {
         return stay(HistoryCenterState::Open, context);
     };
-
-    let mut updated = HistoryCenterOpenFork {
-        continuations: Some(continuations.clone()),
-        ..level
-    };
+    level.continuations = Some(continuations);
     let mut effects = Vec::new();
-
-    if let Some((entries, index)) = anchor_run_context(&context, entry_id) {
-        let fork_count = entries[index].fork_count();
-        let forks = history_center_forks_at(Some(&continuations), &entries, index);
-        if fork_count == 1 {
-            // Exactly one fork: nothing to choose between, so choose it and
-            // request its run.
-            if let Some(only) = forks.first() {
-                updated.chosen = Some(only.clone());
-                effects.push(HistoryCenterEffect::LoadContinuationRun {
-                    from_entry_id: only.entry_id.clone(),
-                });
-            }
-        } else if fork_count > 1 {
-            // Select the current fork — preferred, else first in supplied
-            // order — and show its run. The select previews; checkout commits.
-            let initial = forks
-                .iter()
-                .find(|fork| fork.is_preferred)
-                .or_else(|| forks.first());
-            if let Some(initial) = initial {
-                updated.pick = Some(initial.clone());
-                effects.push(HistoryCenterEffect::LoadContinuationRun {
-                    from_entry_id: initial.entry_id.clone(),
-                });
-            }
+    if let Some((initial, chosen)) = selection {
+        effects.push(HistoryCenterEffect::LoadContinuationRun {
+            from_entry_id: initial.entry_id.clone(),
+        });
+        if chosen {
+            level.chosen = Some(initial);
+        } else {
+            set_pick(level, initial);
+            retain_pick_path(&mut context.open, entry_id);
         }
     }
 
-    let open = replace_level(&context.open, &updated);
     HistoryCenterResult {
         state: HistoryCenterState::Open,
-        context: clamp_focus(HistoryCenterContext { open, ..context }, Some(entry_id)),
+        context: clamp_focus(context, Some(entry_id)),
         effects,
     }
 }
 
-fn pick_continuation(context: HistoryCenterContext, entry_id: &str) -> HistoryCenterResult {
-    // The tentative pick lands on the level whose picker offers this fork.
-    let mut picked: Option<(HistoryCenterOpenFork, HistoryContinuation)> = None;
-    for level in walk_levels(&context.open) {
-        let Some(continuations) = level.continuations.clone() else {
-            continue;
-        };
-        let Some((entries, index)) = anchor_run_context(&context, &level.anchor_entry_id) else {
-            continue;
-        };
-        if entries[index].fork_count() <= 1 {
-            continue;
-        }
-        let forks = history_center_forks_at(Some(&continuations), &entries, index);
-        if let Some(candidate) = forks.iter().find(|fork| fork.entry_id == entry_id) {
-            picked = Some((level, candidate.clone()));
-            break;
-        }
+/// A different selection replaces the run and its disclosures.
+fn set_pick(level: &mut HistoryCenterOpenFork, pick: HistoryContinuation) -> bool {
+    let switching = level
+        .shown()
+        .is_none_or(|previous| previous.entry_id != pick.entry_id);
+    level.pick = Some(pick);
+    if switching {
+        level.run_pages.clear();
+        level.inner.clear();
     }
-    let Some((level, candidate)) = picked else {
+    switching
+}
+
+fn pick_continuation(mut context: HistoryCenterContext, entry_id: &str) -> HistoryCenterResult {
+    // The tentative pick lands on the level whose picker offers this fork.
+    let Some((level, candidate)) = find_offered_fork(&context, entry_id, 2) else {
+        return stay(HistoryCenterState::Open, context);
+    };
+    let anchor_entry_id = level.anchor_entry_id.clone();
+    let candidate = candidate.clone();
+    let Some(level) = find_level_mut(&mut context.open, &|level| {
+        level.anchor_entry_id == anchor_entry_id
+    }) else {
         return stay(HistoryCenterState::Open, context);
     };
 
-    // The entries below the select follow the pick. When the loaded run
-    // belongs to another fork, drop it and load the picked fork's run; the
-    // pick itself commits nothing and emits no host operation.
-    let is_switching = level
-        .shown()
-        .is_none_or(|previous| previous.entry_id != candidate.entry_id);
-    let mut updated = HistoryCenterOpenFork {
-        pick: Some(candidate.clone()),
-        ..level
-    };
-    if is_switching {
-        updated.run_pages = Vec::new();
-    }
-
-    // One tentative pick at a time: clear every other level's pick.
-    let mut open = replace_level(&context.open, &updated);
-    for other in walk_levels(&open) {
-        if other.anchor_entry_id != updated.anchor_entry_id && other.pick.is_some() {
-            open = replace_level(
-                &open,
-                &HistoryCenterOpenFork {
-                    pick: None,
-                    ..other
-                },
-            );
-        }
-    }
-
+    let switching = set_pick(level, candidate);
+    retain_pick_path(&mut context.open, &anchor_entry_id);
     HistoryCenterResult {
         state: HistoryCenterState::Open,
-        context: clamp_focus(HistoryCenterContext { open, ..context }, None),
-        effects: if is_switching {
+        context: clamp_focus(context, None),
+        effects: if switching {
             vec![HistoryCenterEffect::LoadContinuationRun {
-                from_entry_id: candidate.entry_id,
+                from_entry_id: entry_id.to_owned(),
             }]
         } else {
             Vec::new()
@@ -1083,101 +1058,70 @@ fn pick_continuation(context: HistoryCenterContext, entry_id: &str) -> HistoryCe
     }
 }
 
-fn confirm(context: HistoryCenterContext) -> HistoryCenterResult {
-    // The auto-chosen single fork counts as picked: confirm commits the
-    // displayed fork, whichever way it came to be displayed.
-    let picked = walk_levels(&context.open).into_iter().find_map(|level| {
-        level
-            .shown()
-            .cloned()
-            .map(|shown| (level.anchor_entry_id.clone(), shown))
-    });
-    let Some((anchor_entry_id, shown)) = picked else {
+fn confirm(mut context: HistoryCenterContext, anchor_entry_id: &str) -> HistoryCenterResult {
+    // The auto-chosen single fork also counts as the displayed selection.
+    let Some(shown) =
+        find_level(&context.open, anchor_entry_id).and_then(HistoryCenterOpenFork::shown)
+    else {
         return stay(HistoryCenterState::Open, context);
     };
+    let entry_id = shown.entry_id.clone();
 
-    // The fork is becoming the root, so the open level no longer describes
-    // anything: clear the anchor's disclosure state and let the host supply
-    // the new root pages.
-    let open = without_level(&context.open, &anchor_entry_id);
+    // The fork is becoming the root; clear its disclosure while the host
+    // supplies the new root pages.
+    remove_level(&mut context.open, anchor_entry_id);
     HistoryCenterResult {
         state: HistoryCenterState::Open,
-        context: clamp_focus(
-            HistoryCenterContext { open, ..context },
-            Some(&anchor_entry_id),
-        ),
-        effects: vec![HistoryCenterEffect::CheckoutContinuation {
-            entry_id: shown.entry_id,
-        }],
+        context: clamp_focus(context, Some(anchor_entry_id)),
+        effects: vec![HistoryCenterEffect::CheckoutContinuation { entry_id }],
     }
 }
 
-fn delete_continuation(context: HistoryCenterContext, entry_id: &str) -> HistoryCenterResult {
-    for level in walk_levels(&context.open) {
-        let Some(continuations) = level.continuations.as_ref() else {
-            continue;
-        };
-        let Some((entries, index)) = anchor_run_context(&context, &level.anchor_entry_id) else {
-            continue;
-        };
-        let forks = history_center_forks_at(Some(continuations), &entries, index);
-        if !forks.iter().any(|fork| fork.entry_id == entry_id) {
-            continue;
-        }
+fn delete_continuation(mut context: HistoryCenterContext, entry_id: &str) -> HistoryCenterResult {
+    let Some((level, _)) = find_offered_fork(&context, entry_id, 0) else {
+        return stay(HistoryCenterState::Open, context);
+    };
+    let anchor_entry_id = level.anchor_entry_id.clone();
+    let Some(level) = find_level_mut(&mut context.open, &|level| {
+        level.anchor_entry_id == anchor_entry_id
+    }) else {
+        return stay(HistoryCenterState::Open, context);
+    };
 
-        // A deleted fork never becomes part of the root spine, so the normal
-        // stale-level reconciliation cannot invalidate its cached run. Keep
-        // the disclosure open, clear every cached claim below it, and ask the
-        // host for the authority's new continuation list.
-        let invalidated = HistoryCenterOpenFork {
-            anchor_entry_id: level.anchor_entry_id.clone(),
-            continuations: None,
-            pick: None,
-            chosen: None,
-            run_pages: Vec::new(),
-            inner: Vec::new(),
-        };
-        let open = replace_level(&context.open, &invalidated);
-        return HistoryCenterResult {
-            state: HistoryCenterState::Open,
-            context: HistoryCenterContext { open, ..context },
-            effects: vec![
-                HistoryCenterEffect::DeleteContinuation {
-                    entry_id: entry_id.to_owned(),
-                },
-                HistoryCenterEffect::LoadContinuations {
-                    entry_id: level.anchor_entry_id,
-                },
-            ],
-        };
+    // Keep the disclosure open and ask the host for the new continuation list.
+    *level = HistoryCenterOpenFork::opening(anchor_entry_id.clone());
+    HistoryCenterResult {
+        state: HistoryCenterState::Open,
+        context,
+        effects: vec![
+            HistoryCenterEffect::DeleteContinuation {
+                entry_id: entry_id.to_owned(),
+            },
+            HistoryCenterEffect::LoadContinuations {
+                entry_id: anchor_entry_id,
+            },
+        ],
     }
-    stay(HistoryCenterState::Open, context)
 }
 
 fn run_loaded(
-    context: HistoryCenterContext,
+    mut context: HistoryCenterContext,
     from_entry_id: &str,
     pages: Vec<HistoryPathPage>,
 ) -> HistoryCenterResult {
-    let updated = walk_levels(&context.open).into_iter().find_map(|level| {
-        // The run below the select follows the displayed fork.
-        let is_shown = level
+    let Some(level) = find_level_mut(&mut context.open, &|level| {
+        level
             .shown()
-            .is_some_and(|shown| shown.entry_id == from_entry_id);
-        is_shown.then(|| {
-            let mut run_pages = level.run_pages.clone();
-            // Pages arrive in fetch order; append so the join can reverse once.
-            run_pages.extend(pages.iter().cloned());
-            HistoryCenterOpenFork { run_pages, ..level }
-        })
-    });
-    let Some(updated) = updated else {
+            .is_some_and(|shown| shown.entry_id == from_entry_id)
+    }) else {
         return stay(HistoryCenterState::Open, context);
     };
-    let open = replace_level(&context.open, &updated);
+
+    // Pages arrive in fetch order; append so the join can reverse once.
+    level.run_pages.extend(pages);
     HistoryCenterResult {
         state: HistoryCenterState::Open,
-        context: clamp_focus(HistoryCenterContext { open, ..context }, None),
+        context: clamp_focus(context, None),
         effects: Vec::new(),
     }
 }
@@ -1188,75 +1132,61 @@ fn run_loaded(
 /// primary — but stays open at its anchor, because disclosure is UI state and
 /// persists. This is not a close. The re-request rides the existing
 /// `LoadContinuations` effect, so exactly one leaves, never one per derivation.
-fn reconcile_stale_levels(
-    context: HistoryCenterContext,
-) -> (HistoryCenterContext, Vec<HistoryCenterEffect>) {
+fn reconcile_stale_levels(context: &mut HistoryCenterContext) -> Vec<HistoryCenterEffect> {
     let Some(pages) = context.pages.as_ref() else {
-        return (context, Vec::new());
+        return Vec::new();
     };
     if pages.is_empty() || context.open.is_empty() {
-        return (context, Vec::new());
+        return Vec::new();
     }
-    let root_ids: Vec<String> = history_center_join_pages(pages)
-        .into_iter()
-        .map(|entry| entry.id)
+    let root_ids = pages
+        .iter()
+        .flat_map(|page| &page.entries)
+        .map(|entry| entry.id.as_str())
         .collect();
     let mut effects = Vec::new();
-    let open = drop_stale_levels(&context.open, &root_ids, &mut effects);
-    if effects.is_empty() && open == context.open {
-        return (context, Vec::new());
-    }
-    (HistoryCenterContext { open, ..context }, effects)
+    drop_stale_levels(&mut context.open, &root_ids, &mut effects);
+    effects
 }
 
 fn drop_stale_levels(
-    open: &[HistoryCenterOpenFork],
-    root_ids: &[String],
+    open: &mut [HistoryCenterOpenFork],
+    root_ids: &HashSet<&str>,
     effects: &mut Vec<HistoryCenterEffect>,
-) -> Vec<HistoryCenterOpenFork> {
-    open.iter()
-        .map(|level| {
-            let is_stale = level
-                .shown()
-                .is_some_and(|shown| root_ids.iter().any(|id| id == &shown.entry_id));
-            if is_stale {
-                effects.push(HistoryCenterEffect::LoadContinuations {
-                    entry_id: level.anchor_entry_id.clone(),
-                });
-                // The same shape a fresh disclosure has, minus the anchor, so
-                // the level renders the not-yet-loaded row until the answer
-                // lands.
-                HistoryCenterOpenFork::opening(&level.anchor_entry_id)
-            } else {
-                HistoryCenterOpenFork {
-                    inner: drop_stale_levels(&level.inner, root_ids, effects),
-                    ..level.clone()
-                }
-            }
-        })
-        .collect()
+) {
+    for level in open {
+        let is_stale = level
+            .shown()
+            .is_some_and(|shown| root_ids.contains(shown.entry_id.as_str()));
+        if is_stale {
+            let anchor_entry_id = std::mem::take(&mut level.anchor_entry_id);
+            effects.push(HistoryCenterEffect::LoadContinuations {
+                entry_id: anchor_entry_id.clone(),
+            });
+            *level = HistoryCenterOpenFork::opening(anchor_entry_id);
+        } else {
+            drop_stale_levels(&mut level.inner, root_ids, effects);
+        }
+    }
 }
 
 pub fn history_center_transition(
     state: HistoryCenterState,
-    context: HistoryCenterContext,
+    mut context: HistoryCenterContext,
     event: HistoryCenterEvent,
 ) -> HistoryCenterResult {
-    // Reconcile before every open-state event except the two that close the
-    // popover: both drop the whole tree anyway and must not emit a re-request
-    // on the way out.
+    // Closing drops the whole tree, so there is no need to re-request data.
     if state == HistoryCenterState::Open
         && !matches!(
             event,
             HistoryCenterEvent::Close | HistoryCenterEvent::Toggle
         )
     {
-        let (reconciled, effects) = reconcile_stale_levels(context.clone());
-        if !effects.is_empty() || reconciled != context {
-            let mut next = dispatch(state, reconciled, event);
-            let mut all = effects;
-            all.append(&mut next.effects);
-            next.effects = all;
+        let mut effects = reconcile_stale_levels(&mut context);
+        if !effects.is_empty() {
+            let mut next = dispatch(state, context, event);
+            effects.append(&mut next.effects);
+            next.effects = effects;
             return next;
         }
     }
@@ -1334,9 +1264,9 @@ fn dispatch(
                 stay(state, context)
             }
         }
-        HistoryCenterEvent::Confirm => {
+        HistoryCenterEvent::Confirm { anchor_entry_id } => {
             if is_open {
-                confirm(context)
+                confirm(context, &anchor_entry_id)
             } else {
                 stay(state, context)
             }
@@ -1894,7 +1824,9 @@ mod tests {
         let result = history_center_transition(
             HistoryCenterState::Open,
             context,
-            HistoryCenterEvent::Confirm,
+            HistoryCenterEvent::Confirm {
+                anchor_entry_id: "e2".to_owned(),
+            },
         );
         assert_eq!(
             result.effects,
@@ -1903,6 +1835,98 @@ mod tests {
             }],
         );
         assert!(result.context.open.is_empty());
+    }
+
+    #[test]
+    fn a_nested_pick_stays_visible_and_checkout_targets_its_anchor() {
+        let picked = history_center_transition(
+            HistoryCenterState::Open,
+            nested_deletion_tree(),
+            HistoryCenterEvent::PickContinuation {
+                entry_id: "n2".to_owned(),
+            },
+        );
+        assert_eq!(
+            picked.effects,
+            [HistoryCenterEffect::LoadContinuationRun {
+                from_entry_id: "n2".to_owned(),
+            }],
+        );
+
+        let loaded = history_center_transition(
+            picked.state,
+            picked.context,
+            HistoryCenterEvent::RunLoaded {
+                from_entry_id: "n2".to_owned(),
+                pages: vec![page(vec![entry("n2", 0)], 0)],
+            },
+        );
+        let rows = history_center_visible_rows(loaded.context.pages.as_ref(), &loaded.context.open);
+        assert!(entry_present(&rows, "l1a"));
+        assert!(entry_present(&rows, "n2"));
+        assert!(entry_present(&rows, "s1x"));
+
+        let missing = history_center_transition(
+            loaded.state,
+            loaded.context,
+            HistoryCenterEvent::Confirm {
+                anchor_entry_id: "e2".to_owned(),
+            },
+        );
+        assert!(missing.effects.is_empty());
+
+        let confirmed = history_center_transition(
+            missing.state,
+            missing.context,
+            HistoryCenterEvent::Confirm {
+                anchor_entry_id: "l1a".to_owned(),
+            },
+        );
+        assert_eq!(
+            confirmed.effects,
+            [HistoryCenterEffect::CheckoutContinuation {
+                entry_id: "n2".to_owned(),
+            }],
+        );
+        let rows =
+            history_center_visible_rows(confirmed.context.pages.as_ref(), &confirmed.context.open);
+        assert!(entry_present(&rows, "l1a"));
+        assert!(entry_present(&rows, "s1x"));
+        assert!(!entry_present(&rows, "n2"));
+    }
+
+    #[test]
+    fn picking_at_the_parent_clears_the_nested_tentative_pick() {
+        let picked = history_center_transition(
+            HistoryCenterState::Open,
+            nested_deletion_tree(),
+            HistoryCenterEvent::PickContinuation {
+                entry_id: "f1".to_owned(),
+            },
+        );
+        assert!(
+            picked.effects.is_empty(),
+            "the parent run is already loaded"
+        );
+        let confirmed = history_center_transition(
+            picked.state,
+            picked.context,
+            HistoryCenterEvent::Confirm {
+                anchor_entry_id: "l1a".to_owned(),
+            },
+        );
+        assert!(
+            confirmed.effects.is_empty(),
+            "the nested picker has no selection"
+        );
+        let rows =
+            history_center_visible_rows(confirmed.context.pages.as_ref(), &confirmed.context.open);
+        assert!(rows.iter().any(|row| matches!(
+            row,
+            HistoryCenterRow::Picker { anchor_entry_id, picked_entry_id: None, .. }
+                if anchor_entry_id == "l1a"
+        )));
+        assert!(entry_present(&rows, "s1x"));
     }
 
     #[test]

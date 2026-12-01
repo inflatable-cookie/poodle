@@ -457,6 +457,7 @@ export function HistoryCenter({
   /** Routes a menu selection to the action it names. */
   function runPickerAction(
     value: string,
+    anchorEntryId: string,
     picked: HistoryContinuation | undefined,
     renameTarget: { branchId: string; name: string } | null,
   ): void {
@@ -465,7 +466,7 @@ export function HistoryCenter({
       return;
     }
     if (value === "checkout") {
-      sendRef.current({ type: "CONFIRM" });
+      sendRef.current({ type: "CONFIRM", anchorEntryId });
       return;
     }
     if (value === "delete" && picked !== undefined) {
@@ -956,7 +957,9 @@ export function HistoryCenter({
                                           ? "Fork actions"
                                           : `Actions for ${picked.branchName ?? picked.branchId}`
                                       }
-                                      onAction={(value) => runPickerAction(value, picked, renameTarget)}
+                                      onAction={(value) =>
+                                        runPickerAction(value, row.anchorEntryId, picked, renameTarget)
+                                      }
                                       trigger={
                                           <IconButton
                                             icon="ellipsis"
