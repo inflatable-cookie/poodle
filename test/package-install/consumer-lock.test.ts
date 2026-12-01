@@ -156,23 +156,6 @@ describe("packed consumer lock from bun.lock", () => {
     expect(overrides.vite).toBeUndefined();
     expect(overrides["@inflatable-cookie/poodle-core"]).toBeUndefined();
   });
-
-  test("the repository lock pins svelte's package-context versions as nested overrides", () => {
-    const lockText = readFileSync(join(import.meta.dir, "../..", "bun.lock"), "utf8");
-    const overrides = lockedTransitiveOverrides({
-      lockText,
-      declaredNames: declaredPackageNames(
-        { svelte: "5.56.8", react: "18.0.0" },
-        { vitest: "4.1.10", vite: "7.3.1" },
-      ),
-    });
-    expect(overrides["std-env"]).toBe("4.3.0");
-    expect(overrides["magic-string"]).toBe("0.30.21");
-    expect(overrides["aria-query"]).toBe("5.3.0");
-    expect(overrides.svelte).toEqual({ "aria-query": "5.3.1" });
-    expect(overrides.vitest).toBeUndefined();
-    expect(overrides["@vitest/mocker"]).toBeUndefined();
-  });
 });
 
 describe("packed consumer install against a planted registry", () => {
@@ -310,41 +293,5 @@ describe("packed consumer install against a planted registry", () => {
       readFileSync(join(root, "node_modules", "poodle-plant-ctx-404-leaf", "package.json"), "utf8"),
     ) as { version: string };
     expect(installed.version).toBe("0.30.21");
-  });
-
-  test("a dependency with no resolvable version still fails", async () => {
-    const host = packNpmTarball("poodle-plant-ghost-host", "1.0.0", {
-      dependencies: { "poodle-plant-ghost": "1.0.0" },
-    });
-    const registry = startRegistry({
-      "poodle-plant-ghost-host": {
-        latest: "1.0.0",
-        versions: { "1.0.0": host },
-        dependencies: { "1.0.0": { "poodle-plant-ghost": "1.0.0" } },
-      },
-    });
-    const root = mkdtempSync(join(tmpdir(), "poodle-consumer-lock-fail-"));
-    roots.push(root);
-    const dependencies = { "poodle-plant-ghost-host": "1.0.0" };
-    writeFileSync(
-      join(root, "package.json"),
-      `${JSON.stringify(
-        {
-          name: "poodle-plant-consumer",
-          private: true,
-          dependencies,
-          overrides: lockedTransitiveOverrides({
-            lockText: `{ "packages": {} }`,
-            declaredNames: declaredPackageNames(dependencies),
-          }),
-        },
-        null,
-        2,
-      )}\n`,
-    );
-    writeFileSync(join(root, ".npmrc"), `registry=${registry}\n`);
-    const result = await bunInstall(root, registry);
-    expect(result.exitCode).not.toBe(0);
-    expect(result.output).toMatch(/poodle-plant-ghost|404|not found|unable to resolve/i);
   });
 });

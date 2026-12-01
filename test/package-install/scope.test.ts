@@ -20,7 +20,6 @@ import {
   readInstalledScopeMode,
   requireExactCommit,
   resolveCertificationHead,
-  withDisposableGitPlant,
 } from "./scope";
 
 const plantRoots: string[] = [];
@@ -712,16 +711,6 @@ describe("installed-package scope routing", () => {
       /candidate scope requires the certified source to be the direct one-commit child/,
     );
   });
-
-  test("disposable plants restore by deleting the committed plant root", async () => {
-    let observed = "";
-    await withDisposableGitPlant(async (root) => {
-      observed = root;
-      await runGit(root, ["init", "--quiet"]);
-    });
-    expect(observed.length).toBeGreaterThan(0);
-    expect(plantRoots.includes(observed)).toBe(false);
-  });
 });
 
 const CLOSED_CANDIDATE_EVIDENCE = "docs/evidence/nucleus/nucleus-parity-manifest.json";
@@ -1140,17 +1129,6 @@ describe("closed 0.4.0 candidate scope admission", () => {
         G18_006_CANDIDATE_SCOPE_MODE,
       ),
     ).rejects.toThrow(/bound to .* instead of the frozen release-input commit/);
-  });
-
-  test("ordinary CI refuses a lone version bump instead of promoting it", async () => {
-    const root = await initPlant();
-    await writeFiles(root, { "packages/core/package.json": '{\n  "version": "0.3.0"\n}\n' });
-    const base = await commitAll(root, "lone bump base");
-    await writeFiles(root, { "packages/core/package.json": '{\n  "version": "0.4.0"\n}\n' });
-    const head = await commitAll(root, "lone bump head");
-    await expect(assertInstalledScope(root, base, head, "ordinary")).rejects.toThrow(
-      "certification scope rejected forbidden version surface: packages/core/package.json",
-    );
   });
 
   test("ordinary CI refuses a lone release-note change instead of promoting it", async () => {

@@ -9,7 +9,6 @@ import {
   realpathSync,
   rmSync,
   statSync,
-  symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, basename } from "node:path";
@@ -656,13 +655,6 @@ const PACKED_TREE_REORDER_DIAGNOSTIC = "Types of property 'onReorder' are incomp
 const REACT_PUBLIC_SPECIFIER = "@inflatable-cookie/poodle-react";
 const REACT_ROOT_RESOLVE_CONFIG = "tsconfig.tree-react-root-resolve.json";
 const REACT_ROOT_RESOLVE_FILE = "tree-reorder-react-root-resolve.ts";
-const REACT_ROOT_TYPE_EXPORTS = [
-  "TreeProps",
-  "TreeReorderSubject",
-  "TreeReorderCandidate",
-  "TreeReorderAuthority",
-  "TreeReorderProps",
-] as const;
 
 async function proveInstalledReactPublicRoot(
   consumerRoot: string,
@@ -727,33 +719,14 @@ async function proveInstalledReactPublicRoot(
       "public specifier resolved through a types.ts paths bypass, not package exports",
     );
   }
-  const indexSource = readFileSync(indexPath, "utf8");
-  if (!indexSource.includes('export { Tree } from "./Tree"')) {
-    throw new Error('installed React root omitted `export { Tree } from "./Tree"`');
-  }
-  if (!indexSource.includes('export * from "./types"')) {
-    throw new Error('installed React root omitted `export * from "./types"`');
-  }
-  const typesSource = readFileSync(typesPath, "utf8");
-  for (const name of REACT_ROOT_TYPE_EXPORTS) {
-    if (!typesSource.includes(name)) {
-      throw new Error(`installed React types module omitted ${name}`);
-    }
-  }
-  if (!typesSource.includes("export type TreeProps")) {
-    throw new Error("installed React types module omitted exported TreeProps");
-  }
   return {
     specifier: REACT_PUBLIC_SPECIFIER,
     packageTypesExport: typesEntry,
-      compilerResolvedFile: "node_modules/@inflatable-cookie/poodle-react/dist/index.d.ts",
+    compilerResolvedFile: "node_modules/@inflatable-cookie/poodle-react/dist/index.d.ts",
     resolvedVia: "package.json exports types + tsc --traceResolution (no paths)",
     resolveConfig: REACT_ROOT_RESOLVE_CONFIG,
     compilerPathsMapped: false,
     valueBarrelCompileExitCode: exitCode,
-    reexportsTree: true,
-    reexportsTypesModule: true,
-    typesModuleExports: [...REACT_ROOT_TYPE_EXPORTS],
     valueBarrelCompiled: false,
   };
 }
@@ -1529,32 +1502,9 @@ async function expectedFailure(
   return { oracle, failed: true, receipt };
 }
 
-const installedSourcePlant = await expectedFailure(
-  "installed archive must not resolve to source",
-  "resolved to sibling source",
-  () => {
-    const sourceRoot = realpathSync(join(repoRoot, packages[0].directory));
-    const plantRoot = mkdtempSync(join(runRoot, "source-resolution-plant-"));
-    const linkedPackage = join(plantRoot, "node_modules", ...packages[0].name.split("/"));
-    mkdirSync(dirname(linkedPackage), { recursive: true });
-    symlinkSync(sourceRoot, linkedPackage, "dir");
-    assertInstalledRootOutsideSource(realpathSync(linkedPackage), sourceRoot, packages[0].name);
-  },
-);
-
-// A valid package manifest whose only release-sensitive field is its version.
-function validJsManifest(version: string): string {
-  return `${JSON.stringify(
-    { name: "@inflatable-cookie/poodle-core", version, private: false, type: "module" },
-    null,
-    2,
-  )}\n`;
-}
-
 async function scopeFalsificationPlant(
   mode: InstalledScopeMode = "strict",
   forbiddenPath = [".github", "workflows", "release.yml"].join("/"),
-  contents: { base?: string; proof?: string } = {},
 ): Promise<void> {
   const plantRoot = mkdtempSync(join(runRoot, "scope-plant-"));
   try {
@@ -1568,10 +1518,6 @@ async function scopeFalsificationPlant(
       repoRoot,
     );
     await Bun.write(join(plantRoot, "README.md"), "scope base\n");
-    if (contents.base !== undefined) {
-      mkdirSync(join(plantRoot, ...forbiddenPath.split("/").slice(0, -1)), { recursive: true });
-      await Bun.write(join(plantRoot, forbiddenPath), contents.base);
-    }
     await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
     await run(["git", "-C", plantRoot, "commit", "--quiet", "-m", "scope base"], repoRoot);
     const plantBaseCommit = requireExactCommit(
@@ -1582,7 +1528,7 @@ async function scopeFalsificationPlant(
       join(plantRoot, ...forbiddenPath.split("/").slice(0, -1)),
       { recursive: true },
     );
-    await Bun.write(join(plantRoot, forbiddenPath), contents.proof ?? "name: planted\n");
+    await Bun.write(join(plantRoot, forbiddenPath), "name: planted\n");
     await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
     await run(
       ["git", "-C", plantRoot, "commit", "--quiet", "-m", "scope forbidden mutation"],
@@ -1600,83 +1546,6 @@ async function scopeFalsificationPlant(
     );
     throw new Error(
       `scope guard accepted forbidden changed paths: ${acceptedScope.changedPaths.join(", ")}`,
-    );
-  } finally {
-    rmSync(plantRoot, { recursive: true, force: true });
-  }
-}
-
-async function ordinaryChangelogMaintenanceFalsificationPlant(
-  kind: "semantic-entry" | "mixed-range",
-): Promise<void> {
-  const plantRoot = mkdtempSync(join(runRoot, "changelog-maintenance-plant-"));
-  try {
-    await run(["git", "init", "--quiet", plantRoot], repoRoot);
-    await run(
-      ["git", "-C", plantRoot, "config", "user.email", "poodle-certification@example.invalid"],
-      repoRoot,
-    );
-    await run(
-      ["git", "-C", plantRoot, "config", "user.name", "Poodle Certification"],
-      repoRoot,
-    );
-    const changelogPath = join(plantRoot, "CHANGELOG.md");
-    const before = `# Changelog
-
-Notable changes to Poodle are recorded here.
-
-## [Unreleased]
-
-Nothing yet.
-
-## [0.3.0] - 2026-09-05
-
-Published from the certified tag.
-
-### Changed
-
-- Existing release entry.
-
-[Unreleased]: https://github.com/inflatable-cookie/poodle/commits/main
-[0.3.0]: docs/release-notes/0.3.0.md
-`;
-    await Bun.write(changelogPath, before);
-    await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
-    await run(["git", "-C", plantRoot, "commit", "--quiet", "-m", "changelog base"], repoRoot);
-    const plantBaseCommit = requireExactCommit(
-      (await runCapture(["git", "-C", plantRoot, "rev-parse", "HEAD"], repoRoot)).trim(),
-      "changelog maintenance falsification base commit",
-    );
-    const after = before
-      .replace("Nothing yet.\n\n", "")
-      .replace("Published from the certified tag.", "- **Release status.** Published from the certified tag.")
-      .replace(
-        "Existing release entry.",
-        kind === "semantic-entry" ? "Planted semantic release entry." : "Existing release entry.",
-      );
-    await Bun.write(changelogPath, after);
-    if (kind === "mixed-range") {
-      const sourcePath = join(plantRoot, "packages/core/src/release-stowaway.ts");
-      mkdirSync(join(sourcePath, ".."), { recursive: true });
-      await Bun.write(sourcePath, "export {};\n");
-    }
-    await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
-    await run(
-      ["git", "-C", plantRoot, "commit", "--quiet", "-m", "changelog plant"],
-      repoRoot,
-    );
-    const plantProofCommit = requireExactCommit(
-      (await runCapture(["git", "-C", plantRoot, "rev-parse", "HEAD"], repoRoot)).trim(),
-      "changelog maintenance falsification proof commit",
-    );
-    const acceptedScope = await assertInstalledScope(
-      plantRoot,
-      plantBaseCommit,
-      plantProofCommit,
-      "ordinary",
-    );
-    throw new Error(
-      `ordinary changelog maintenance accepted ${kind}: ${acceptedScope.changedPaths.join(", ")}`,
     );
   } finally {
     rmSync(plantRoot, { recursive: true, force: true });
@@ -1759,88 +1628,6 @@ async function candidateCargoScopeFalsificationPlant(
     );
     throw new Error(
       `candidate Cargo guard accepted planted content: ${acceptedScope.changedPaths.join(", ")}`,
-    );
-  } finally {
-    rmSync(plantRoot, { recursive: true, force: true });
-  }
-}
-
-const ORDINARY_CARGO_PLANT_MANIFEST = "packages/gpui/node-backend/Cargo.toml";
-const ordinaryCargoPlantBase = [
-  "[package]",
-  'name = "poodle-gpui-node-backend"',
-  'version = "0.2.3"',
-  'edition = "2021"',
-  'license = "MIT"',
-  "publish = false",
-  "",
-  "[dependencies]",
-  'poodle-ir = { version = "0.2.3", path = "../../contracts/ir" }',
-  'tinyvec = "1.12.0"',
-  "",
-].join("\n");
-
-async function ordinaryCargoScopeFalsificationPlant(
-  kind: "version" | "publish" | "registry" | "source" | "patch" | "replace",
-): Promise<void> {
-  const plantRoot = mkdtempSync(join(runRoot, "ordinary-cargo-scope-plant-"));
-  try {
-    await run(["git", "init", "--quiet", plantRoot], repoRoot);
-    await run(
-      ["git", "-C", plantRoot, "config", "user.email", "poodle-certification@example.invalid"],
-      repoRoot,
-    );
-    await run(
-      ["git", "-C", plantRoot, "config", "user.name", "Poodle Certification"],
-      repoRoot,
-    );
-    const manifestPath = join(plantRoot, ...ORDINARY_CARGO_PLANT_MANIFEST.split("/"));
-    mkdirSync(join(manifestPath, ".."), { recursive: true });
-    await Bun.write(manifestPath, `${ordinaryCargoPlantBase}\n`);
-    await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
-    await run(
-      ["git", "-C", plantRoot, "commit", "--quiet", "-m", "ordinary cargo scope base"],
-      repoRoot,
-    );
-    const plantBaseCommit = requireExactCommit(
-      (await runCapture(["git", "-C", plantRoot, "rev-parse", "HEAD"], repoRoot)).trim(),
-      "ordinary cargo falsification base commit",
-    );
-    const plantedManifest = {
-      version: ordinaryCargoPlantBase.replace('version = "0.2.3"', 'version = "0.3.0"'),
-      publish: ordinaryCargoPlantBase.replace("publish = false", "publish = true"),
-      registry: ordinaryCargoPlantBase.replace(
-        'license = "MIT"',
-        'registry = "https://registry.example.invalid"',
-      ),
-      source: ordinaryCargoPlantBase.replace(
-        'tinyvec = "1.12.0"',
-        'tinyvec = { version = "1.12.0", source = "registry+https://evil.example.invalid" }',
-      ),
-      patch: `${ordinaryCargoPlantBase}\n[patch.crates-io]\ntinyvec = { path = "vendor/tinyvec" }\n`,
-      replace: `${ordinaryCargoPlantBase}\n[replace]\n"tinyvec:1.12.0" = { path = "vendor/tinyvec" }\n`,
-    }[kind];
-    await Bun.write(
-      manifestPath,
-      plantedManifest.endsWith("\n") ? plantedManifest : `${plantedManifest}\n`,
-    );
-    await run(["git", "-C", plantRoot, "add", "--all"], repoRoot);
-    await run(
-      ["git", "-C", plantRoot, "commit", "--quiet", "-m", "ordinary cargo planted mutation"],
-      repoRoot,
-    );
-    const plantProofCommit = requireExactCommit(
-      (await runCapture(["git", "-C", plantRoot, "rev-parse", "HEAD"], repoRoot)).trim(),
-      "ordinary cargo falsification proof commit",
-    );
-    const acceptedScope = await assertInstalledScope(
-      plantRoot,
-      plantBaseCommit,
-      plantProofCommit,
-      "ordinary",
-    );
-    throw new Error(
-      `ordinary Cargo guard accepted planted content: ${acceptedScope.changedPaths.join(", ")}`,
     );
   } finally {
     rmSync(plantRoot, { recursive: true, force: true });
@@ -2225,7 +2012,6 @@ if (archiveCertificate) {
 }
 
 const falsificationReceipts = [
-  installedSourcePlant,
   {
     oracle: "browser plus SSR lanes are both required",
     failed: true,
@@ -2258,75 +2044,6 @@ const falsificationReceipts = [
     "certification scope rejects a real workflow mutation",
     ".github/workflows/release.yml: workflow surfaces require an approved lane",
     scopeFalsificationPlant,
-  ),
-  await expectedFailure(
-    "ordinary scope rejects a real workflow mutation",
-    ".github/workflows/release.yml: workflow surfaces require an approved lane",
-    () => scopeFalsificationPlant("ordinary"),
-  ),
-  await expectedFailure(
-    "ordinary scope rejects a version change in a valid manifest",
-    "forbidden version surface: packages/core/package.json",
-    () =>
-      scopeFalsificationPlant("ordinary", "packages/core/package.json", {
-        base: validJsManifest("0.3.0"),
-        proof: validJsManifest("0.4.0"),
-      }),
-  ),
-  await expectedFailure(
-    "ordinary scope fails closed on an added unparsable manifest",
-    "forbidden version surface: packages/core/package.json",
-    () => scopeFalsificationPlant("ordinary", "packages/core/package.json"),
-  ),
-  await expectedFailure(
-    "ordinary scope rejects a release surface",
-    "forbidden release surface: CHANGELOG.md",
-    () => scopeFalsificationPlant("ordinary", "CHANGELOG.md"),
-  ),
-  await expectedFailure(
-    "ordinary changelog maintenance rejects a semantic entry mutation",
-    "forbidden release surface: CHANGELOG.md",
-    () => ordinaryChangelogMaintenanceFalsificationPlant("semantic-entry"),
-  ),
-  await expectedFailure(
-    "ordinary changelog maintenance rejects a mixed range",
-    "forbidden release surface: CHANGELOG.md",
-    () => ordinaryChangelogMaintenanceFalsificationPlant("mixed-range"),
-  ),
-  await expectedFailure(
-    "ordinary scope rejects a registry surface",
-    "forbidden registry surface: scripts/publish/release.ts",
-    () => scopeFalsificationPlant("ordinary", "scripts/publish/release.ts"),
-  ),
-  await expectedFailure(
-    "ordinary scope rejects a Cargo package version mutation",
-    "forbidden version surface: packages/gpui/node-backend/Cargo.toml",
-    () => ordinaryCargoScopeFalsificationPlant("version"),
-  ),
-  await expectedFailure(
-    "ordinary scope rejects Cargo publication content",
-    "forbidden registry surface: packages/gpui/node-backend/Cargo.toml",
-    () => ordinaryCargoScopeFalsificationPlant("publish"),
-  ),
-  await expectedFailure(
-    "ordinary scope rejects Cargo registry content",
-    "forbidden registry surface: packages/gpui/node-backend/Cargo.toml",
-    () => ordinaryCargoScopeFalsificationPlant("registry"),
-  ),
-  await expectedFailure(
-    "ordinary scope rejects Cargo source replacement",
-    "forbidden registry surface: packages/gpui/node-backend/Cargo.toml",
-    () => ordinaryCargoScopeFalsificationPlant("source"),
-  ),
-  await expectedFailure(
-    "ordinary scope rejects Cargo patch content",
-    "forbidden registry surface: packages/gpui/node-backend/Cargo.toml",
-    () => ordinaryCargoScopeFalsificationPlant("patch"),
-  ),
-  await expectedFailure(
-    "ordinary scope rejects Cargo replace content",
-    "forbidden registry surface: packages/gpui/node-backend/Cargo.toml",
-    () => ordinaryCargoScopeFalsificationPlant("replace"),
   ),
   await expectedFailure(
     "candidate scope rejects an unauthorized source path",

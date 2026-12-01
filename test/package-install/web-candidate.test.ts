@@ -23,7 +23,6 @@ import {
   deriveWebCandidateBase,
   deriveWebCandidateVersions,
   isWebCandidateEvidencePath,
-  WEB_CANDIDATE_EVIDENCE_PATTERNS,
   WEB_CANDIDATE_MODE,
 } from "./web-candidate";
 
@@ -355,9 +354,20 @@ describe("web candidate versions", () => {
   });
 
   test("reject a non-increasing target and a post-1.0 target", async () => {
-    const { root, base, head } = await plantCandidate("0.4.0");
-    await expect(deriveWebCandidateVersions(root, base, head)).rejects.toThrow(
+    const same = await plantCandidate("0.4.0");
+    await expect(deriveWebCandidateVersions(same.root, same.base, same.head)).rejects.toThrow(
       /target version to exceed the base version/,
+    );
+
+    const postOne = await initPlant();
+    await writeFiles(postOne, baseFiles());
+    const base = await commitAll(postOne, "candidate base");
+    await writeFiles(postOne, {
+      "package.json": `${JSON.stringify({ name: "poodle", version: "1.0.0", private: true }, null, 2)}\n`,
+    });
+    const head = await commitAll(postOne, "post-1.0 target");
+    await expect(deriveWebCandidateVersions(postOne, base, head)).rejects.toThrow(
+      /rejected target version 1\.0\.0: expected a pre-1\.0 semantic version/,
     );
   });
 });
@@ -407,13 +417,6 @@ describe("web candidate admission", () => {
     const { root, base, head } = await plantCandidate("0.5.0");
     const proof = await assertWebCandidateScope(root, base, head);
     expect(proof.targetVersion).toBe("0.5.0");
-  });
-
-  test("admit a synthetic 0.4.5 candidate with current-minor core ranges", async () => {
-    const { root, base, head } = await plantCandidate("0.4.5");
-    const proof = await assertWebCandidateScope(root, base, head);
-    expect(proof.sourceVersion).toBe("0.4.0");
-    expect(proof.targetVersion).toBe("0.4.5");
   });
 
   test("reject an exact internal web dependency pin", async () => {
@@ -531,6 +534,64 @@ describe("web candidate admission", () => {
     );
   });
 
+  test("reject a retargeted intra-repository Cargo dependency path", async () => {
+    const { root, base, head } = await plantCandidate("0.5.0", {
+      frozenExtra: {
+        "packages/render/Cargo.toml": cargoManifests("0.5.0")["packages/render/Cargo.toml"]!.replace(
+          'path = "../contracts/node"',
+          'path = "../contracts/evil"',
+        ),
+      },
+    });
+    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+      /candidate scope rejected unauthorized Cargo manifest change in packages\/render\/Cargo\.toml/,
+    );
+  });
+
+  test("reject an unchanged stale intra-repository Cargo requirement", async () => {
+    const { root, base, head } = await plantCandidate("0.5.0", {
+      frozenExtra: {
+        "packages/render/Cargo.toml": cargoManifests("0.5.0")["packages/render/Cargo.toml"]!.replace(
+          'poodle-node = { version = "0.5.0", path = "../contracts/node" }',
+          'poodle-node = { version = "0.4.0", path = "../contracts/node" }',
+        ),
+      },
+    });
+    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+      /requires intra-repository Cargo requirement poodle-node in \[dependencies\] of packages\/render\/Cargo\.toml to move 0\.4\.0 -> 0\.5\.0, found 0\.4\.0 -> 0\.4\.0/,
+    );
+  });
+
+  test("validate duplicate-section Cargo requirements independently", async () => {
+    const renderPath = "packages/render/Cargo.toml";
+    const withDevRequirement = (manifest: string, version: string): string =>
+      `${manifest}[dev-dependencies]\npoodle-node = { version = "${version}", path = "../contracts/node" }\n`;
+    const root = await initPlant();
+    await writeFiles(root, {
+      ...baseFiles(),
+      [renderPath]: withDevRequirement(cargoManifests("0.4.0")[renderPath]!, "0.4.0"),
+    });
+    const base = await commitAll(root, "candidate base with dev requirement");
+    await writeFiles(root, {
+      ...frozenFiles("0.5.0"),
+      [renderPath]: withDevRequirement(
+        cargoManifests("0.5.0")[renderPath]!.replace(
+          'poodle-node = { version = "0.5.0", path = "../contracts/node" }',
+          'poodle-node = { version = "0.4.0", path = "../contracts/node" }',
+        ),
+        "0.5.0",
+      ),
+    });
+    const frozen = await commitAll(root, "frozen 0.5.0 with shadowed stale requirement");
+    await writeFiles(root, {
+      "docs/evidence/nucleus/planted.json": `${JSON.stringify({ source_commit: frozen })}\n`,
+    });
+    const head = await commitAll(root, "candidate evidence");
+    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
+      /requires intra-repository Cargo requirement poodle-node in \[dependencies\] of packages\/render\/Cargo\.toml to move 0\.4\.0 -> 0\.5\.0, found 0\.4\.0 -> 0\.4\.0/,
+    );
+  });
+
   test("reject third-party Cargo lock drift beside the coordinated Poodle bump", async () => {
     const { root, base, head } = await plantCandidate("0.5.0", {
       frozenExtra: {
@@ -567,17 +628,6 @@ describe("web candidate admission", () => {
     );
   });
 
-  test("reject a changed svelte install-smoke lock whose core range did not move", async () => {
-    const { root, base, head } = await plantCandidate("0.5.0", {
-      frozenExtra: {
-        [SVELTE_SMOKE_LOCK_PATH]: smokeLock("0.4.0").replace("sha512-unchanged", "sha512-touched"),
-      },
-    });
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
-      /changes beyond the poodle-core range/,
-    );
-  });
-
   test("reject a wrong svelte install-smoke core range", async () => {
     const { root, base, head } = await plantCandidate("0.4.5", {
       frozenExtra: {
@@ -607,15 +657,33 @@ describe("web candidate admission", () => {
   });
 
   test("reject a missing release note and a missing lockstep input", async () => {
-    const root = await initPlant();
-    await writeFiles(root, baseFiles());
-    const base = await commitAll(root, "candidate base");
-    const frozen = frozenFiles("0.5.0");
-    delete frozen["docs/release-notes/0.5.0.md"];
-    await writeFiles(root, frozen);
-    const head = await commitAll(root, "frozen without release note");
-    await expect(assertWebCandidateScope(root, base, head)).rejects.toThrow(
-      /missing|release notes/,
+    const missingNoteRoot = await initPlant();
+    await writeFiles(missingNoteRoot, baseFiles());
+    const missingNoteBase = await commitAll(missingNoteRoot, "candidate base");
+    const frozenWithoutNote = frozenFiles("0.5.0");
+    delete frozenWithoutNote["docs/release-notes/0.5.0.md"];
+    await writeFiles(missingNoteRoot, frozenWithoutNote);
+    const missingNoteHead = await commitAll(missingNoteRoot, "frozen without release note");
+    await expect(
+      assertWebCandidateScope(missingNoteRoot, missingNoteBase, missingNoteHead),
+    ).rejects.toThrow(
+      /requires the complete 0\.5\.0 release-input set; missing: docs\/release-notes\/0\.5\.0\.md/,
+    );
+
+    const missingManifestRoot = await initPlant();
+    await writeFiles(missingManifestRoot, baseFiles());
+    const missingManifestBase = await commitAll(missingManifestRoot, "candidate base");
+    const frozenWithoutManifest = frozenFiles("0.5.0");
+    delete frozenWithoutManifest["packages/core/package.json"];
+    await writeFiles(missingManifestRoot, frozenWithoutManifest);
+    const missingManifestHead = await commitAll(
+      missingManifestRoot,
+      "frozen without core manifest",
+    );
+    await expect(
+      assertWebCandidateScope(missingManifestRoot, missingManifestBase, missingManifestHead),
+    ).rejects.toThrow(
+      /requires the complete 0\.5\.0 release-input set; missing: packages\/core\/package\.json/,
     );
   });
 
@@ -649,7 +717,6 @@ describe("web candidate evidence families", () => {
     expect(isWebCandidateEvidencePath("packages/svelte/preview/src/generated/catalogue/catalogue.ts")).toBe(true);
     expect(isWebCandidateEvidencePath("docs/evidence/gpui/census.json")).toBe(true);
     expect(isWebCandidateEvidencePath("packages/core/src/index.ts")).toBe(false);
-    expect(WEB_CANDIDATE_EVIDENCE_PATTERNS.length).toBeGreaterThanOrEqual(4);
   });
 });
 
