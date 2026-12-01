@@ -304,13 +304,12 @@ mod tests {
             Some("Showing 21-25 of 25 across 3 pages")
         );
         // The composed pager has no total of its own, so it draws no second
-        // "Showing …" row.
+        // "Showing X to Y" row.
         assert!(node
             .find(&|n| matches!(
                 &n.kind,
-                poodle_node::NodeKind::Text { content } if content.starts_with("Showing 1 to")
-                    || content.starts_with("Showing 21 to")
-                    || content.starts_with("Showing 181 to")
+                poodle_node::NodeKind::Text { content }
+                    if content.starts_with("Showing") && content.contains(" to ")
             ))
             .is_none());
         node.find(&|n| n.a11y.label.as_deref() == Some("Previous page"))
