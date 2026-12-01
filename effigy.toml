@@ -2,7 +2,7 @@
 alias = "poodle"
 
 [manifest]
-minimum_effigy_version = "0.11.0"
+minimum_effigy_version = "0.16.0"
 include = [
   "tasks/effigy.tasks.toml",
   "quality/effigy.scan.toml",
