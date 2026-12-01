@@ -19,7 +19,7 @@
       "production-mount"
     ],
     "events": [
-      "assert_eq!(\n            trace.lock().expect(\"trace lock\").as_slice(),\n            [\"valueChange\", \"valueChange\", \"valueCommit",
+      "assert_eq!(\n            trace.lock().expect(\"trace lock\").as_slice(),\n            [\"valueChange\", \"valueChange\", \"valueChange\", \"valueCommit",
       "assert_eq!(\n            commits.lock().expect(\"commit"
     ],
     "pointer": [
@@ -50,15 +50,15 @@
   },
   "package": "poodle-gpui-preview",
   "package_version": "0.5.3",
-  "source_commit": "b42327e9b03ea82f2a0e8d213b67472c2b5ab47f",
+  "source_commit": "e28a44a378823de5d30de35df049060a5657d6b5",
   "lockfile": "packages/gpui/preview/Cargo.lock",
-  "lockfile_sha256": "f0c5e3843b2a9d8e7844504dfb72ea745c91114a3d2f09f55eb63b84fdf76612",
+  "lockfile_sha256": "aca9301c6064f7d9a64ef82e179dcc12e3366bd828d2d3de60982e89b6070f80",
   "distribution": "workspace",
   "execution": {
     "command": "effigy regressions:native a_scrub_reports_change_while_dragging_and_commits_once_at_release -- --exact",
-    "run_id": "poodle-253-named-b42327e9b",
+    "run_id": "task-t-698787a50d07548df21f86f9f7c694c2-run-5",
     "outcome": "passed",
-    "body_sha256": "2ed854f0a78bd967d04eba522ed7a328da76f9e3c8d13717ce66d37efaf2d1b3"
+    "body_sha256": "1e8e0af86eca796d23b698b110988cb475275a43731c4d3ccc028a13928b38c5"
   },
   "observed": [
     "mounted the production renderer through HeadlessDriver and asserted spec/state meaning",
