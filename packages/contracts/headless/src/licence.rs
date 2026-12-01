@@ -801,7 +801,7 @@ mod tests {
     }
 
     #[test]
-    fn token_cancellation_is_quiet_and_failure_stays_generic() {
+    fn token_cancellation_is_quiet_and_a_token_emits() {
         let quiet = resolve_licence_submit(
             &LicenceSubmitDraft {
                 route: LicenceActivationRoute::AccountToken,
@@ -813,6 +813,26 @@ mod tests {
             None,
         );
         assert_eq!(quiet, LicenceSubmitResolution::Quiet);
+
+        let emitted = resolve_licence_submit(
+            &LicenceSubmitDraft {
+                route: LicenceActivationRoute::AccountToken,
+                key: String::new(),
+                token: Some("account-token".to_string()),
+                file_contents_base64: None,
+                label: String::new(),
+            },
+            None,
+        );
+        assert_eq!(
+            emitted,
+            LicenceSubmitResolution::Emit {
+                credential: LicenceCredential::AccountToken {
+                    token: "account-token".to_string(),
+                },
+                label: None,
+            }
+        );
     }
 
     #[test]

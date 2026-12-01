@@ -5,8 +5,27 @@ use poodle_node::{
 use crate::digest;
 
 // No rest patterns. Adding a field to any of these records requires choosing
-// its case or its classification. The same macro is exercised by the
-// compile-fail test below.
+// its case or its classification.
+/// Builds the `(field, classification)` table for a record and proves every
+/// field is named: a `..` rest pattern would let a new field pass silently.
+///
+/// A record with a field left out fails to compile:
+///
+/// ```compile_fail,E0027
+/// use poodle_conformance::fields;
+/// struct Dummy { known: bool, planted: bool }
+/// let _ = fields!(Dummy { known => "deferred" });
+/// ```
+///
+/// Naming every field, each with its classification, compiles:
+///
+/// ```
+/// use poodle_conformance::fields;
+/// struct Dummy { known: bool, planted: bool }
+/// let table = fields!(Dummy { known => "deferred", planted => "deferred" });
+/// assert_eq!(table.len(), 2);
+/// ```
+#[macro_export]
 macro_rules! fields {
     ($ty:ident { $($field:ident => $class:literal),+ $(,)? }) => {{
         let _exhaustive = |$ty { $($field: _,)+ }: $ty| {};
@@ -174,55 +193,6 @@ mod tests {
                 assert!(
                     ids.contains(classification),
                     "missing field fixture {classification}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn new_field_fails_the_inventory_pattern() {
-        use std::io::Write;
-        use std::process::{Command, Stdio};
-
-        let source = include_str!("inventory.rs");
-        let (_, macro_body) = source
-            .split_once("macro_rules! fields")
-            .expect("field macro");
-        let (macro_body, _) = macro_body
-            .split_once("pub(crate) fn")
-            .expect("end of field macro");
-        let planted = "pub planted_omission: bool,";
-        for (extra, classification, compiles) in [
-            ("", "", true),
-            (planted, "", false),
-            (planted, ", planted_omission => \"deferred\"", true),
-        ] {
-            let mut compiler = Command::new("rustc")
-                .args([
-                    "--edition=2021",
-                    "--crate-type=lib",
-                    "--emit=metadata=-",
-                    "--error-format=json",
-                    "-",
-                ])
-                .stdin(Stdio::piped())
-                .stdout(Stdio::null())
-                .stderr(Stdio::piped())
-                .spawn()
-                .expect("start rustc for exhaustive inventory test");
-            write!(
-                compiler.stdin.take().expect("rustc stdin"),
-                "macro_rules! fields{macro_body}\npub struct Dummy {{ pub known: bool, {extra} }}\nfn check() {{ let _ = fields!(Dummy {{ known => \"deferred\"{classification} }}); }}"
-            )
-            .expect("write dummy vocabulary");
-            let output = compiler.wait_with_output().expect("rustc result");
-            let errors = String::from_utf8_lossy(&output.stderr);
-            assert_eq!(output.status.success(), compiles, "{errors}");
-            if !compiles {
-                assert!(
-                    (errors.contains("E0027") && errors.contains("planted_omission"))
-                        || errors.contains("pattern requires `..` due to inaccessible fields"),
-                    "{errors}"
                 );
             }
         }

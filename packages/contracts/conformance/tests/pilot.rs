@@ -107,13 +107,17 @@ fn receipt_rejects_unknown_missing_duplicate_and_wrong_proof() {
     ] {
         let mut altered = baseline.clone();
         let rows = altered["results"].as_array_mut().expect("receipt rows");
+        let ring = rows
+            .iter()
+            .position(|row| row["id"] == "kind.ProgressRing")
+            .expect("ring row");
         match change {
-            "unknown" => rows[0]["id"] = json!("unknown"),
+            "unknown" => rows[ring]["id"] = json!("unknown"),
             "missing" => {
-                rows.pop();
+                rows.remove(ring);
             }
-            "duplicate" => rows.push(rows[0].clone()),
-            "proof" => rows[0]["proof"] = json!("dispatch"),
+            "duplicate" => rows.push(rows[ring].clone()),
+            "proof" => rows[ring]["proof"] = json!("dispatch"),
             _ => unreachable!("test case"),
         }
         let bytes = serde_json::to_vec(&altered).expect("serialize altered receipt");

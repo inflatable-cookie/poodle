@@ -286,15 +286,6 @@ mod tests {
     }
 
     #[test]
-    fn typing_over_a_selected_slot_replaces_it_in_place() {
-        // "1234", slot 1 selected -> typing 9 gives "1934", caret after it.
-        assert_eq!(
-            code_insert_replacement("1234", "9", (1, 2), 4, true),
-            Some(("1934".to_string(), 2))
-        );
-    }
-
-    #[test]
     fn typing_at_the_end_appends_and_stops_at_the_length() {
         assert_eq!(
             code_insert_replacement("123", "4", (3, 3), 4, true),

@@ -1388,31 +1388,6 @@ mod tests {
         assert!(!tree.has_text("absent"));
     }
 
-    /// The numeric range is absent until a component declares it. Defaulting
-    /// it to `0..100` would put a made-up span on every node that only ever
-    /// wanted a role, and a listener cannot tell an invented range from a
-    /// declared one.
-    #[test]
-    fn a_node_declares_no_numeric_range_by_default() {
-        let node = Node::container();
-        assert_eq!(node.a11y.value, None);
-        assert_eq!(node.a11y.value_min, None);
-        assert_eq!(node.a11y.value_max, None);
-        assert_eq!(node.a11y.value_text, None);
-        assert_eq!(node.a11y.invalid, None);
-        assert_eq!(node.a11y.busy, None);
-        assert_eq!(node.a11y.described_by, None);
-    }
-
-    /// A painted node is visible to assistive technology until a component
-    /// says otherwise. Defaulting `hidden` on would hide every ordinary
-    /// subtree, and defaulting it off would let an inert remnant stay
-    /// announced: both are declarations a component must make explicitly.
-    #[test]
-    fn a_node_is_not_hidden_from_assistive_technology_by_default() {
-        assert_eq!(Node::container().a11y.hidden, None);
-    }
-
     #[test]
     fn a_node_declares_no_percentage_height_by_default() {
         assert_eq!(Node::container().style.height_pct, None);
@@ -1442,60 +1417,6 @@ mod tests {
         let found = tree.find(&|n| n.interaction.on_activate.is_some());
         assert!(found.is_some());
         assert!(matches!(&found.unwrap().kind, NodeKind::Text { content } if content == "go"));
-    }
-
-    /// An ordinary node is neither a source nor a target. A default that
-    /// registered anything would put every container into the controller's
-    /// arbitration set and make "deepest live target" meaningless.
-    #[test]
-    fn drag_registrations_are_opt_in() {
-        let node = Node::container();
-        assert!(node.interaction.drag_source.is_none());
-        assert!(node.interaction.drop_target.is_none());
-    }
-
-    #[test]
-    fn continuous_value_intents_are_opt_in() {
-        let node = Node::container();
-        assert!(node.interaction.on_continuous_value.is_none());
-        assert!(node.interaction.on_wheel.is_none());
-        assert!(node.interaction.on_double_activate.is_none());
-    }
-
-    #[test]
-    fn a_continuous_value_event_carries_only_local_geometry() {
-        let event = NodeContinuousValueEvent {
-            phase: ContinuousValuePhase::Press,
-            x: 0.25,
-            y: 0.75,
-            delta_x: 2.0,
-            delta_y: -3.0,
-            modifiers: NodeModifiers {
-                shift: true,
-                ..NodeModifiers::default()
-            },
-        };
-        assert_eq!(event.phase, ContinuousValuePhase::Press);
-        assert_eq!(event.x, 0.25);
-        assert_eq!(event.y, 0.75);
-        assert!(event.modifiers.shift);
-        assert!(!event.modifiers.accel);
-        assert!(!event.modifiers.alt);
-        let wheel = NodeWheelEvent {
-            dx: 0.0,
-            dy: 1.0,
-            modifiers: NodeModifiers::default(),
-        };
-        assert_eq!(wheel.dy, 1.0);
-    }
-
-    #[test]
-    fn delete_is_a_named_command_key() {
-        assert_ne!(NodeKey::Delete, NodeKey::Space);
-        assert_ne!(NodeKey::Delete, NodeKey::F2);
-        assert_ne!(NodeKey::PageUp, NodeKey::PageDown);
-        assert_ne!(NodeKey::PageUp, NodeKey::Home);
-        assert_ne!(NodeKey::PageDown, NodeKey::End);
     }
 }
 

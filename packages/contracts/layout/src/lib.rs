@@ -265,19 +265,4 @@ mod tests {
         assert_eq!(symmetric.left, 12.0);
         assert_eq!(symmetric.top, 8.0);
     }
-
-    #[test]
-    fn constrained_sizing_holds_bounds() {
-        let sizing = LayoutSizing::Constrained {
-            min: Some(200.0),
-            max: Some(600.0),
-        };
-        match sizing {
-            LayoutSizing::Constrained { min, max } => {
-                assert_eq!(min, Some(200.0));
-                assert_eq!(max, Some(600.0));
-            }
-            _ => panic!("expected Constrained"),
-        }
-    }
 }

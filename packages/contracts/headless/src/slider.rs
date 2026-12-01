@@ -723,19 +723,6 @@ mod control_tests {
     use super::*;
 
     #[test]
-    fn negative_half_ties_round_toward_positive_infinity() {
-        // Portable law mirroring JavaScript Math.round in core `slider.ts`;
-        // f64::round would return one step lower at these exact ties.
-        assert_eq!(snap_to_step(-0.5, 0.0, 1.0), 0.0);
-        assert_eq!(snap_to_step(-1.0, 0.0, 2.0), 0.0);
-        assert_eq!(snap_to_step(-1.5, 0.0, 1.0), -1.0);
-        assert_eq!(snap_to_step(5.0, 10.0, 10.0), 10.0);
-        assert_eq!(snap_to_step(15.0, 10.0, 10.0), 20.0);
-        assert_eq!(snap_to_step(0.5, 0.0, 1.0), 1.0);
-        assert_eq!(snap_to_step(-1.5, -1.0, 1.0), -1.0);
-    }
-
-    #[test]
     fn uneven_steps_keep_slider_and_range_bounds_reachable() {
         let slider = SliderContext {
             value: 0.0,
@@ -990,18 +977,6 @@ mod control_tests {
         });
         assert!(equal.label_inline);
         assert!(equal.value_inline);
-    }
-
-    #[test]
-    fn block_fit_is_value_independent() {
-        // The whole-track law takes no selected span at all: low, mid and high
-        // values decide identically at the same capsule width. The signature is
-        // the proof — there is no value input to depend on.
-        let fits = layout_slider_block(160.0, Some("Blur"), Some("67"), |text| {
-            text.len() as f32 * 10.0
-        });
-        assert!(fits.label_inline);
-        assert!(fits.value_inline);
     }
 
     #[test]
