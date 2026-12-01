@@ -45741,7 +45741,7 @@ fn gpui_mounted_pagination_summary_range_live_name_and_geometry() {
     run_headless(|cx| {
         let theme_provider = theme();
         let mut summary = node_compat::PaginationSummary::from_spec(
-            PaginationSummarySpec::new(8, 20, 156).with_total_pages(8),
+            PaginationSummarySpec::new(8, 20, 156, 8),
             &theme_provider,
         )
         .into_compat_node();

@@ -8,10 +8,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use poodle_headless::listbox::{
-    listbox_transition, ListboxBoundary, ListboxEffect, ListboxEvent, ListboxResult,
+    listbox_transition, ListboxBoundary, ListboxContext, ListboxEffect, ListboxEvent, ListboxResult,
 };
 use poodle_node::{CursorHint, FocusRing, LayoutDirection, Node, NodeKey, NodeModifiers, NodeRole};
-use poodle_specs::{ListboxItem, ListboxSelectionMode, ListboxSpec};
+use poodle_specs::{ListboxItem, ListboxOrientation, ListboxSelectionMode, ListboxSpec};
 
 use crate::context::RenderContext;
 use crate::presentation::rem_to_px;
@@ -64,11 +64,11 @@ pub fn listbox_option_focus_id(scope: &str, value: &str) -> String {
 }
 
 fn emit(
-    spec: &ListboxSpec,
+    context: &ListboxContext,
     handlers: &ListboxHandlers,
     event: ListboxEvent,
 ) -> ListboxTransitionResult {
-    let result = listbox_transition(&spec.listbox_context(), event);
+    let result = listbox_transition(context, event);
     if let Some(handler) = &handlers.on_transition {
         handler(result.clone());
     }
@@ -90,12 +90,12 @@ fn now_ms() -> u64 {
         .min(u128::from(u64::MAX)) as u64
 }
 
-fn direction_for_key(spec: &ListboxSpec, key: NodeKey) -> Option<i8> {
-    match (spec.orientation, key) {
-        (poodle_specs::ListboxOrientation::Vertical, NodeKey::ArrowDown)
-        | (poodle_specs::ListboxOrientation::Horizontal, NodeKey::ArrowRight) => Some(1),
-        (poodle_specs::ListboxOrientation::Vertical, NodeKey::ArrowUp)
-        | (poodle_specs::ListboxOrientation::Horizontal, NodeKey::ArrowLeft) => Some(-1),
+fn direction_for_key(orientation: ListboxOrientation, key: NodeKey) -> Option<i8> {
+    match (orientation, key) {
+        (ListboxOrientation::Vertical, NodeKey::ArrowDown)
+        | (ListboxOrientation::Horizontal, NodeKey::ArrowRight) => Some(1),
+        (ListboxOrientation::Vertical, NodeKey::ArrowUp)
+        | (ListboxOrientation::Horizontal, NodeKey::ArrowLeft) => Some(-1),
         _ => None,
     }
 }
@@ -106,16 +106,21 @@ enum KeyboardActivation {
     Enter,
 }
 
+/// `context` is the one snapshot of this render; every option's handlers share
+/// it instead of copying the spec.
 fn option_node(
-    spec: &ListboxSpec,
+    context: &Arc<ListboxContext>,
     item: &ListboxItem,
     handlers: &ListboxHandlers,
     render_row: &ListboxRowRenderer<'_>,
     ctx: &RenderContext<'_>,
 ) -> Node {
-    let selected = spec.is_selected(&item.value);
-    let focused = spec.listbox_context().focused_value.as_deref() == Some(item.value.as_str());
-    let disabled = spec.is_item_disabled(item);
+    let selected = context
+        .selected_values
+        .iter()
+        .any(|value| *value == item.value);
+    let focused = context.focused_value.as_deref() == Some(item.value.as_str());
+    let disabled = context.disabled || item.disabled;
     let mut row = Node::container();
     row.id = Some(listbox_option_focus_id(&handlers.instance_id, &item.value));
     row.runtime_id = row.id.clone();
@@ -124,7 +129,7 @@ fn option_node(
     row.a11y.selected = Some(selected);
     row.a11y.tab_index = Some(if focused && !disabled { 0 } else { -1 });
     row.style.descriptor.layout.direction = LayoutDirection::Row;
-    row.style.self_stretch = spec.orientation == poodle_specs::ListboxOrientation::Vertical;
+    row.style.self_stretch = context.orientation == ListboxOrientation::Vertical;
     row.style.min_width = Some(0.0);
     row.style.descriptor.cursor = CursorHint::Pointer;
     let focus_width = ctx.theme().resolve_border_width("border.width.focus");
@@ -147,13 +152,13 @@ fn option_node(
         return row;
     }
 
-    let focus_spec = spec.clone();
+    let focus_context = Arc::clone(context);
     let focus_handlers = handlers.clone();
     let focus_value = item.value.clone();
     row.interaction.on_focus_change = Some(Arc::new(move |has_focus| {
         if has_focus {
             emit(
-                &focus_spec,
+                &focus_context,
                 &focus_handlers,
                 ListboxEvent::Focus {
                     value: focus_value.clone(),
@@ -162,15 +167,15 @@ fn option_node(
         }
     }));
 
-    let keyboard_spec = spec.clone();
+    let keyboard_context = Arc::clone(context);
     let keyboard_handlers = handlers.clone();
     let keyboard_scope = handlers.instance_id.clone();
     row.interaction.on_key = Some(Arc::new(move |key, modifiers| {
-        let event = if let Some(direction) = direction_for_key(&keyboard_spec, key) {
+        let event = if let Some(direction) = direction_for_key(keyboard_context.orientation, key) {
             Some(ListboxEvent::Move {
                 direction,
                 extend_selection: modifiers.shift
-                    && keyboard_spec.selection_mode == ListboxSelectionMode::Multiple,
+                    && keyboard_context.selection_mode == ListboxSelectionMode::Multiple,
             })
         } else {
             match key {
@@ -186,16 +191,16 @@ fn option_node(
         let Some(event) = event else {
             return None;
         };
-        let result = emit(&keyboard_spec, &keyboard_handlers, event);
+        let result = emit(&keyboard_context, &keyboard_handlers, event);
         focus_effect_target(&result, &keyboard_scope)
     }));
 
-    let click_spec = spec.clone();
+    let click_context = Arc::clone(context);
     let click_handlers = handlers.clone();
     let click_value = item.value.clone();
     row.interaction.on_activate_modified = Some(Arc::new(move |modifiers: NodeModifiers| {
         emit(
-            &click_spec,
+            &click_context,
             &click_handlers,
             ListboxEvent::Select {
                 value: click_value.clone(),
@@ -205,12 +210,12 @@ fn option_node(
         );
     }));
 
-    let double_spec = spec.clone();
+    let double_context = Arc::clone(context);
     let double_handlers = handlers.clone();
     let double_value = item.value.clone();
     row.interaction.on_double_activate = Some(Arc::new(move |_| {
         emit(
-            &double_spec,
+            &double_context,
             &double_handlers,
             ListboxEvent::Activate {
                 value: Some(double_value.clone()),
@@ -222,7 +227,7 @@ fn option_node(
     // transition callback receives typeahead focus effects and applies them
     // through the normal GPUI focus request path.
     let pending_activation: Arc<Mutex<Option<KeyboardActivation>>> = Arc::default();
-    let edit_spec = spec.clone();
+    let edit_context = Arc::clone(context);
     let edit_handlers = handlers.clone();
     let edit_pending = Arc::clone(&pending_activation);
     row.interaction.on_edit_key = Some(Arc::new(move |key, modifiers| {
@@ -238,14 +243,14 @@ fn option_node(
             _ => *edit_pending.lock().unwrap() = None,
         }
         if modifiers.accel && key.eq_ignore_ascii_case("a") {
-            emit(&edit_spec, &edit_handlers, ListboxEvent::SelectAll);
+            emit(&edit_context, &edit_handlers, ListboxEvent::SelectAll);
             return;
         }
         if modifiers.alt || modifiers.accel || key.chars().count() != 1 || key.trim().is_empty() {
             return;
         }
         emit(
-            &edit_spec,
+            &edit_context,
             &edit_handlers,
             ListboxEvent::Typeahead {
                 character: key.to_string(),
@@ -254,18 +259,22 @@ fn option_node(
         );
     }));
 
-    let activation_spec = spec.clone();
+    let activation_context = Arc::clone(context);
     let activation_handlers = handlers.clone();
     let activation_value = item.value.clone();
     row.interaction.on_key_activate = Some(Arc::new(move || {
         let activation = pending_activation.lock().unwrap().take();
         match activation {
             Some(KeyboardActivation::Space) => {
-                emit(&activation_spec, &activation_handlers, ListboxEvent::Space);
+                emit(
+                    &activation_context,
+                    &activation_handlers,
+                    ListboxEvent::Space,
+                );
             }
             Some(KeyboardActivation::Enter) => {
                 emit(
-                    &activation_spec,
+                    &activation_context,
                     &activation_handlers,
                     ListboxEvent::Activate {
                         value: Some(activation_value.clone()),
@@ -295,6 +304,7 @@ pub fn listbox_with_rows(
     handlers: &ListboxHandlers,
     render_row: impl Fn(&ListboxItem, bool, bool) -> Node,
 ) -> Node {
+    let context = Arc::new(spec.listbox_context());
     let enabled = !spec.disabled && spec.items.iter().any(|item| !item.disabled);
     let empty = !enabled;
     let mut root = Node::container();
@@ -304,8 +314,8 @@ pub fn listbox_with_rows(
     root.a11y.label = spec.aria_label.clone();
     root.a11y.labelled_by = spec.aria_labelledby.clone();
     root.a11y.orientation = Some(match spec.orientation {
-        poodle_specs::ListboxOrientation::Horizontal => poodle_node::NodeOrientation::Horizontal,
-        poodle_specs::ListboxOrientation::Vertical => poodle_node::NodeOrientation::Vertical,
+        ListboxOrientation::Horizontal => poodle_node::NodeOrientation::Horizontal,
+        ListboxOrientation::Vertical => poodle_node::NodeOrientation::Vertical,
     });
     root.a11y.multiselectable =
         (spec.selection_mode == ListboxSelectionMode::Multiple).then_some(true);
@@ -317,8 +327,8 @@ pub fn listbox_with_rows(
         None
     };
     root.style.descriptor.layout.direction = match spec.orientation {
-        poodle_specs::ListboxOrientation::Vertical => LayoutDirection::Column,
-        poodle_specs::ListboxOrientation::Horizontal => LayoutDirection::Row,
+        ListboxOrientation::Vertical => LayoutDirection::Column,
+        ListboxOrientation::Horizontal => LayoutDirection::Row,
     };
     root.style.min_width = Some(0.0);
     root.style.focus_ring = (empty && !spec.disabled).then(|| FocusRing {
@@ -333,7 +343,7 @@ pub fn listbox_with_rows(
     }
 
     for item in &spec.items {
-        root = root.child(option_node(spec, item, handlers, &render_row, ctx));
+        root = root.child(option_node(&context, item, handlers, &render_row, ctx));
     }
     root
 }
@@ -341,7 +351,6 @@ pub fn listbox_with_rows(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use poodle_specs::{ListboxItem, ListboxOrientation, ListboxSelectionMode};
 
     use crate::test_support::test_theme as theme;
 
@@ -404,6 +413,35 @@ mod tests {
             poodle_node::NodeKind::Text { content } => assert_eq!(content, "Gamma:selected"),
             _ => panic!("host renderer node is retained inside the option"),
         }
+    }
+
+    /// Option handlers run on the render's shared snapshot, so a transition
+    /// still sees the whole item list and the selection of that render.
+    #[test]
+    fn option_handlers_transition_from_the_render_snapshot() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let results = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&results);
+        let handlers = ListboxHandlers::new("snapshot").on_transition(Arc::new(move |result| {
+            sink.lock().expect("result lock").push(result);
+        }));
+        let spec = ListboxSpec::new(options())
+            .with_selection_mode(ListboxSelectionMode::Multiple)
+            .with_default_values(vec!["alpha".into()]);
+        let root = listbox(&spec, &ctx, &handlers);
+
+        root.children[2]
+            .interaction
+            .on_activate_modified
+            .as_ref()
+            .expect("modified activate")(NodeModifiers {
+            accel: true,
+            ..NodeModifiers::default()
+        });
+        let results = results.lock().expect("result lock");
+        assert_eq!(results[0].context.items.len(), 3);
+        assert_eq!(results[0].context.selected_values, ["alpha", "gamma"]);
     }
 
     #[test]

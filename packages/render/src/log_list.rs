@@ -108,13 +108,8 @@ pub fn log_list(
     let warn_color = ctx.theme().resolve_color("color.status.warning");
     let error_color = ctx.theme().resolve_color("color.status.danger");
 
-    // Svelte `auto` resolves from entry shape; loading/error/toolbar/pagination
-    // still own the empty-audit chrome when there are no rows yet.
-    let is_audit = spec.is_audit()
-        || spec.loading
-        || spec.error.is_some()
-        || spec.has_audit_toolbar()
-        || spec.show_pagination();
+    // The spec is the one resolver; the renderer never second-guesses it.
+    let is_audit = spec.is_audit();
 
     let all_radius = |node: &mut Node, r: f32| {
         let c = &mut node.style.descriptor.corner_radii;
@@ -371,9 +366,8 @@ pub fn log_list(
         // ── Pagination ───────────────────────────────────────────
         if spec.show_pagination() {
             let total = spec.total.unwrap_or(0);
-            let page = spec.page.max(1);
-            let first = (page - 1) * spec.page_size + 1;
-            let last = (page * spec.page_size).min(total);
+            let page = spec.resolved_page();
+            let (first, last) = spec.page_range();
             let info = format!("Showing {first}-{last} of {total}");
 
             let mut footer = Node::container();
@@ -562,7 +556,7 @@ pub fn log_list(
 mod tests {
     use super::*;
     use poodle_node::{NodeKind, NodeRole};
-    use poodle_specs::{AuditLogEntry, LogEntry, LogFilter, StreamLogEntry};
+    use poodle_specs::{AuditLogEntry, LogEntry, LogFilter, LogListVariant, StreamLogEntry};
 
     fn find<'a>(node: &'a Node, pred: impl Fn(&Node) -> bool) -> Option<&'a Node> {
         fn walk<'a>(node: &'a Node, pred: &impl Fn(&Node) -> bool) -> Option<&'a Node> {
@@ -718,6 +712,73 @@ mod tests {
         assert!(runs.iter().any(|run| run == "Alice"));
         assert!(runs.iter().any(|run| run == "user login"));
         assert!(runs.iter().any(|run| run == "workspace"));
+    }
+
+    /// A loading or failed audit list has no rows to infer from, so the host
+    /// states the variant, as it does on the web.
+    #[test]
+    fn the_variant_selects_the_surface_for_an_entry_less_list() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let render =
+            |spec: &LogListSpec| log_list(spec, &ctx, "log-list", LogListHandlers::default());
+
+        let loading = LogListSpec::new().with_loading(true);
+        let auto = render(&loading);
+        assert_eq!(auto.a11y.role, Some(NodeRole::Log));
+        assert!(texts(&auto).iter().any(|run| run == "No log entries"));
+
+        let audit = render(&loading.clone().with_variant(LogListVariant::Audit));
+        assert_eq!(audit.a11y.role, Some(NodeRole::Region));
+        assert!(texts(&audit)
+            .iter()
+            .any(|run| run == "Loading log entries\u{2026}"));
+
+        let failed = render(
+            &LogListSpec::new()
+                .with_error("Request failed")
+                .with_variant(LogListVariant::Audit),
+        );
+        assert!(failed.has_text("Request failed"));
+
+        let forced_stream = render(
+            &LogListSpec::new()
+                .with_entries([LogEntry::Audit(AuditLogEntry::new(
+                    "a1",
+                    "2026-01-01T00:00:00Z",
+                    "user_login",
+                    "workspace",
+                    "w-1",
+                ))])
+                .with_variant(LogListVariant::Stream),
+        );
+        assert_eq!(forced_stream.a11y.role, Some(NodeRole::Log));
+        assert!(!forced_stream.has_text("user login"));
+    }
+
+    #[test]
+    fn an_audit_page_past_the_end_renders_the_last_page() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = LogListSpec::new()
+            .with_entries([LogEntry::Audit(AuditLogEntry::new(
+                "a1",
+                "2026-01-01T00:00:00Z",
+                "user_login",
+                "workspace",
+                "w-1",
+            ))])
+            .with_page(10)
+            .with_page_size(10)
+            .with_total(25);
+        let node = log_list(&spec, &ctx, "log-list", LogListHandlers::default());
+        let runs = texts(&node);
+        assert!(runs.iter().any(|run| run == "Showing 21-25 of 25"));
+        // The composed pager draws no second info row of its own.
+        assert_eq!(
+            runs.iter().filter(|run| run.starts_with("Showing")).count(),
+            1
+        );
     }
 
     #[test]

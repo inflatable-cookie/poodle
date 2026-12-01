@@ -240,6 +240,12 @@ pub fn pagination_with_handlers(
             btn
         };
 
+    // Resolved once: every marker and destination below reads these two.
+    let page = spec.resolved_page();
+    let total_pages = spec.resolved_total_pages();
+    let previous_page = page.saturating_sub(1).max(1);
+    let next_page = page.saturating_add(1).min(total_pages);
+
     let is_full = spec.variant == PaginationVariant::Full;
     let prev_disabled = spec.is_first_page();
     let next_disabled = spec.is_last_page();
@@ -256,13 +262,13 @@ pub fn pagination_with_handlers(
             false,
             false,
             prev_disabled,
-            Some(spec.current_page.saturating_sub(1).max(1)),
+            Some(previous_page),
         ));
     } else {
         root = root.child(arrow_button(
             "chevron-left",
             prev_disabled || spec.is_loading,
-            Some(spec.current_page.saturating_sub(1).max(1)),
+            Some(previous_page),
             handlers.page_change.as_ref(),
             height,
             button_min_width,
@@ -290,7 +296,7 @@ pub fn pagination_with_handlers(
             for item in spec.visible_pages() {
                 match item {
                     PageItem::Page(n) => {
-                        let is_current = n == spec.current_page;
+                        let is_current = n == page;
                         pages_row = pages_row.child(make_button(
                             &n.to_string(),
                             true,
@@ -343,13 +349,13 @@ pub fn pagination_with_handlers(
             false,
             false,
             next_disabled,
-            Some((spec.current_page + 1).min(spec.total_pages)),
+            Some(next_page),
         ));
     } else {
         root = root.child(arrow_button(
             "chevron-right",
             next_disabled || spec.is_loading,
-            Some((spec.current_page + 1).min(spec.total_pages)),
+            Some(next_page),
             handlers.page_change.as_ref(),
             height,
             button_min_width,
@@ -371,7 +377,7 @@ pub fn pagination_with_handlers(
             false,
             false,
             next_disabled,
-            Some(spec.total_pages),
+            Some(total_pages),
         ));
     }
 
@@ -879,6 +885,52 @@ mod tests {
             .expect("last")
             .as_ref()();
         assert_eq!(*pages.lock().expect("page lock"), [10]);
+    }
+
+    #[test]
+    fn a_page_past_the_end_marks_and_navigates_from_the_last_page() {
+        let pages = Arc::new(Mutex::new(Vec::new()));
+        let opens = Arc::new(Mutex::new(Vec::new()));
+        let sizes = Arc::new(Mutex::new(Vec::new()));
+        let handlers = wired_handlers(pages.clone(), opens, sizes, false);
+        let node = render(
+            &PaginationSpec::new()
+                .with_current_page(10)
+                .with_page_size(10)
+                .with_total_items(25),
+            &handlers,
+        );
+
+        assert!(node.has_text("Showing 21 to 25 of 25"));
+        assert!(button_by_text(&node, "3").interaction.on_activate.is_none());
+        let next = node
+            .find(&|n| n.a11y.label.as_deref() == Some("Next page"))
+            .expect("next");
+        assert!(next.interaction.disabled);
+        activatable_by_label(&node, "Previous page")
+            .interaction
+            .on_activate
+            .as_ref()
+            .expect("prev")
+            .as_ref()();
+        assert_eq!(*pages.lock().expect("page lock"), [2]);
+    }
+
+    #[test]
+    fn an_unknown_total_draws_no_info_row() {
+        let handlers = PaginationHandlers::new("no-total");
+        let node = render(
+            &PaginationSpec::new()
+                .with_current_page(2)
+                .with_total_pages(5),
+            &handlers,
+        );
+        assert!(node
+            .find(&|n| matches!(
+                &n.kind,
+                NodeKind::Text { content } if content.starts_with("Showing")
+            ))
+            .is_none());
     }
 
     #[test]

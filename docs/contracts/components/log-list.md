@@ -39,7 +39,10 @@ Use for admin/activity histories:
 - actor and resource link builders
 - optional custom entry details snippet
 
-`variant="auto"` detects the mode from the supplied entry shape.
+`variant="auto"` detects the mode from the supplied entry shape, and nothing
+else: an audit list with no entries yet (loading, failed or empty) sets
+`variant="audit"`. The native audit footer also keeps `page` within the page
+count; the web components print it as given.
 
 ## 3. Props
 

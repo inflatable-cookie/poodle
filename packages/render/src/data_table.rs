@@ -551,8 +551,9 @@ pub fn data_table(
             pagination.last_item(),
             pagination.total
         );
+        let page = pagination.resolved_page();
         let total_pages = pagination.total_pages();
-        let page_label = format!("Page {} of {}", pagination.page, total_pages);
+        let page_label = format!("Page {page} of {total_pages}");
 
         let pager_btn = |text: &str, enabled: bool| -> Node {
             let color = if enabled {
@@ -591,9 +592,9 @@ pub fn data_table(
         page_text.style.descriptor.text_color = Some(text_secondary);
         page_text.style.text_size = Some(label_size);
         let controls = controls
-            .child(pager_btn("Prev", pagination.page > 1))
+            .child(pager_btn("Prev", page > 1))
             .child(page_text)
-            .child(pager_btn("Next", pagination.page < total_pages));
+            .child(pager_btn("Next", page < total_pages));
 
         let mut footer = row_shell(LayoutDirection::Row);
         {
