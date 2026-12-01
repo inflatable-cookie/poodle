@@ -90,30 +90,15 @@ impl SliderSpec {
         self
     }
 
-    pub fn with_orientation(mut self, orientation: Orientation) -> Self {
-        self.orientation = orientation;
-        self
-    }
-
     pub fn with_embedded_control(mut self, polarity: SliderPolarity) -> Self {
         self.variant = SliderVariant::Embedded;
         self.polarity = polarity;
         self
     }
 
-    pub fn with_law(mut self, law: AudioValueLaw) -> Self {
-        self.law = law;
-        self
-    }
-
     pub fn clamped_value(&self) -> f64 {
         let max = poodle_headless::slider::safe_slider_max(self.min, self.max);
         poodle_headless::slider::clamp_value(self.value, self.min, max)
-    }
-
-    pub fn normalized_progress(&self) -> f64 {
-        let max = poodle_headless::slider::safe_slider_max(self.min, self.max);
-        poodle_headless::audio::normalize_value(self.clamped_value(), self.min, max, self.law)
     }
 
     /// Block variant fill: a filled surface that carries on-accent text.
@@ -139,11 +124,6 @@ impl SliderSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
@@ -163,11 +143,6 @@ impl SliderSpec {
         self.visible_label = Some(label.into());
         self
     }
-
-    pub fn with_visible_value_text(mut self, text: impl Into<String>) -> Self {
-        self.visible_value_text = Some(text.into());
-        self
-    }
 }
 
 #[cfg(test)]
@@ -178,10 +153,8 @@ mod tests {
     fn degenerate_range_delegates_to_headless_safe_max() {
         let equal_bounds = SliderSpec::new(10.5).with_bounds(10.0, 10.0);
         assert_eq!(equal_bounds.clamped_value(), 10.5);
-        assert_eq!(equal_bounds.normalized_progress(), 0.5);
 
         let inverted_bounds = SliderSpec::new(20.0).with_bounds(10.0, 5.0);
         assert_eq!(inverted_bounds.clamped_value(), 11.0);
-        assert_eq!(inverted_bounds.normalized_progress(), 1.0);
     }
 }

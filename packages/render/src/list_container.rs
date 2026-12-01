@@ -279,11 +279,13 @@ mod tests {
     fn a_page_past_the_end_renders_one_consistent_pager() {
         let theme = crate::test_support::test_theme();
         let ctx = RenderContext::new(&theme);
-        let spec = ListContainerSpec::new("Items")
-            .with_current_page(10)
-            .with_total_pages(3)
-            .with_total_items(25)
-            .with_page_size(10);
+        let spec = ListContainerSpec {
+            current_page: 10,
+            ..ListContainerSpec::new("Items")
+        }
+        .with_total_pages(3)
+        .with_total_items(25)
+        .with_page_size(10);
         let pages = Arc::new(std::sync::Mutex::new(Vec::new()));
         let sink = Arc::clone(&pages);
         let node = list_container(
@@ -323,7 +325,10 @@ mod tests {
         let theme = crate::test_support::test_theme();
         let ctx = RenderContext::new(&theme);
         let labelled = list_container(
-            &ListContainerSpec::new("Projects").with_aria_label("Project catalogue"),
+            &ListContainerSpec {
+                aria_label: Some("Project catalogue".into()),
+                ..ListContainerSpec::new("Projects")
+            },
             &ctx,
             ListContainerSlots::default(),
             "list-container",
@@ -332,7 +337,10 @@ mod tests {
         assert_eq!(labelled.a11y.label.as_deref(), Some("Project catalogue"));
 
         let explicit_empty = list_container(
-            &ListContainerSpec::new("Projects").with_aria_label(""),
+            &ListContainerSpec {
+                aria_label: Some("".into()),
+                ..ListContainerSpec::new("Projects")
+            },
             &ctx,
             ListContainerSlots::default(),
             "list-container",
@@ -341,9 +349,10 @@ mod tests {
         assert_eq!(explicit_empty.a11y.label.as_deref(), Some(""));
 
         let empty = list_container(
-            &ListContainerSpec::new("Projects")
-                .with_state(ListContainerState::Empty)
-                .with_empty_variant(EmptyStateVariant::FirstRun),
+            &ListContainerSpec {
+                empty_variant: EmptyStateVariant::FirstRun,
+                ..ListContainerSpec::new("Projects").with_state(ListContainerState::Empty)
+            },
             &ctx,
             ListContainerSlots::default(),
             "list-container",

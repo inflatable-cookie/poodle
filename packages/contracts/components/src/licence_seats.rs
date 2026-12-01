@@ -68,23 +68,8 @@ impl LicenceSeatsSpec {
         self
     }
 
-    pub fn with_seat(mut self, seat: LicenceSeat) -> Self {
-        self.seats.push(seat);
-        self
-    }
-
     pub fn with_pending_machine_id(mut self, machine_id: Option<String>) -> Self {
         self.pending_machine_id = machine_id;
-        self
-    }
-
-    pub fn with_title(mut self, title: impl Into<String>) -> Self {
-        self.title = title.into();
-        self
-    }
-
-    pub fn with_release_label(mut self, release_label: impl Into<String>) -> Self {
-        self.release_label = release_label.into();
         self
     }
 
@@ -120,11 +105,6 @@ impl LicenceSeatsSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

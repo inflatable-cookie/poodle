@@ -1514,9 +1514,10 @@ mod tests {
             root.with_block_layout(160.0, Arc::new(measure_block_advance))
         };
         let node = range_slider(
-            &RangeSliderSpec::new(50.0, 50.0)
-                .with_bounds(0.0, 100.0)
-                .with_size(poodle_specs::ControlSize::Xs),
+            &RangeSliderSpec {
+                size: Some(poodle_specs::ControlSize::Xs),
+                ..RangeSliderSpec::new(50.0, 50.0).with_bounds(0.0, 100.0)
+            },
             &ctx,
             RangeSliderHandlers {
                 on_change: Some(Arc::new(|_, _| {})),
@@ -1548,11 +1549,13 @@ mod tests {
     #[test]
     fn block_fit_follows_context_span_and_measure() {
         let theme = theme();
-        let spec = RangeSliderSpec::new(20.0, 80.0)
-            .with_bounds(0.0, 100.0)
-            .with_visible_label("AB")
-            .with_visible_lower_text("20")
-            .with_visible_upper_text("80");
+        let spec = RangeSliderSpec {
+            visible_lower_text: Some("20".into()),
+            visible_upper_text: Some("80".into()),
+            ..RangeSliderSpec::new(20.0, 80.0)
+                .with_bounds(0.0, 100.0)
+                .with_visible_label("AB")
+        };
         let measure: crate::context::BlockTextMeasure =
             Arc::new(|text: &str, _font| text.chars().count() as f32 * 30.0);
         let root = RenderContext::new(&theme);

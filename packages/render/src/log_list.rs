@@ -650,7 +650,10 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = log_list(
-            &stream_spec().with_filter_text("CACHE"),
+            &LogListSpec {
+                filter_text: "CACHE".into(),
+                ..stream_spec()
+            },
             &ctx,
             "log-list",
             LogListHandlers::default(),
@@ -665,7 +668,10 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = log_list(
-            &stream_spec().with_max_entries(1),
+            &LogListSpec {
+                max_entries: 1,
+                ..stream_spec()
+            },
             &ctx,
             "log-list",
             LogListHandlers::default(),
@@ -795,7 +801,10 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let custom = log_list(
-            &stream_spec().with_aria_label("Application logs"),
+            &LogListSpec {
+                aria_label: Some("Application logs".into()),
+                ..stream_spec()
+            },
             &ctx,
             "log-list",
             LogListHandlers::default(),

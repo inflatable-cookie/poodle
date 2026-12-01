@@ -292,10 +292,10 @@ Keyboard tree navigation (expand/collapse, roving). Extraction debt: tree-naviga
 
 Follows the WAI-ARIA `tree` (multi-select) pattern. Exactly one item is
 tabbable at a time (roving tabindex); focus moves over the **visible** rows.
-Implemented in all three targets: Svelte tracks focus in-component; the Rust
-runtimes track it via `focused_value` on the spec (the host app owns + mutates
-it) and render a focus ring on that node. Navigation uses the shared spec
-helpers `visible_rows` / `next_visible` / `prev_visible` / `parent_of`.
+Svelte tracks focus in the component. The Rust renderer paints the focus ring
+on the spec's `focused_value`, which the host updates in response to row key
+events. Hosts can use `visible_rows()` to find the next or previous row and
+`parent_of()` to find a row's parent.
 
 | Key | Behavior |
 |-----|----------|

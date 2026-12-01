@@ -270,10 +270,11 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = switch(
-            &SwitchSpec::new()
-                .with_checked(true)
-                .with_read_only(true)
-                .with_label("Locked"),
+            &SwitchSpec {
+                is_read_only: true,
+                ..SwitchSpec::new().with_checked(true)
+            }
+            .with_label("Locked"),
             &ctx,
             Some(Arc::new(|_: bool| panic!("readonly must not emit"))),
         );

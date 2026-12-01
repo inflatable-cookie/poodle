@@ -51,9 +51,10 @@ mod tests {
         let large = root.scoped(ControlSize::Xl, ControlDensity::Default);
         assert_eq!(size(icon(&spec, &small)), themed_size("size.icon.sm"));
         assert_eq!(size(icon(&spec, &large)), themed_size("size.icon.lg"));
-        let explicit = spec
-            .with_size(IconSize::Sm)
-            .with_size_role(SemanticControlSizeRole::Prominent);
+        let explicit = IconSpec {
+            size_role: SemanticControlSizeRole::Prominent,
+            ..spec.with_size(IconSize::Sm)
+        };
         assert_eq!(size(icon(&explicit, &large)), themed_size("size.icon.sm"));
     }
 

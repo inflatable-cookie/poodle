@@ -67,11 +67,6 @@ impl ModelConnectionPickerSpec {
         self
     }
 
-    pub fn with_option(mut self, option: ModelConnectionOption) -> Self {
-        self.options.push(option);
-        self
-    }
-
     pub fn with_value(mut self, value: Option<String>) -> Self {
         self.value = value;
         self
@@ -87,33 +82,8 @@ impl ModelConnectionPickerSpec {
         self
     }
 
-    pub fn with_title(mut self, title: impl Into<String>) -> Self {
-        self.title = title.into();
-        self
-    }
-
-    pub fn with_description(mut self, description: impl Into<String>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
-    pub fn with_search_placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.search_placeholder = placeholder.into();
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn with_disabled(mut self, is_disabled: bool) -> Self {
         self.is_disabled = is_disabled;
-        self
-    }
-
-    pub fn with_variant(mut self, variant: PickerVariant) -> Self {
-        self.variant = variant;
         self
     }
 

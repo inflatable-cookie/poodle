@@ -82,18 +82,8 @@ impl TimeAgoSpec {
         self
     }
 
-    pub fn with_interval(mut self, interval: u32) -> Self {
-        self.interval = interval;
-        self
-    }
-
     pub fn with_short(mut self, short: bool) -> Self {
         self.short = short;
-        self
-    }
-
-    pub fn with_future_format(mut self, format: TimeAgoFutureFormat) -> Self {
-        self.future_format = format;
         self
     }
 
@@ -107,23 +97,8 @@ impl TimeAgoSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn with_typography(mut self, typography: InlineTypographyMode) -> Self {
         self.typography = typography;
-        self
-    }
-
-    pub fn with_tooltip_format(mut self, format: TimeAgoTooltipFormat) -> Self {
-        self.tooltip_format = format;
-        self
-    }
-
-    pub fn with_timezone(mut self, timezone: impl Into<String>) -> Self {
-        self.timezone = Some(timezone.into());
         self
     }
 
@@ -283,7 +258,10 @@ mod tests {
 
     #[test]
     fn future_from_now_uses_suffix_without_changing_past() {
-        let s = TimeAgoSpec::new().with_future_format(TimeAgoFutureFormat::FromNow);
+        let s = TimeAgoSpec {
+            future_format: TimeAgoFutureFormat::FromNow,
+            ..TimeAgoSpec::new()
+        };
         assert_eq!(s.format_relative(-(5 * 60)), "5m from now");
         assert_eq!(s.format_relative(-86_400), "1d from now");
         assert_eq!(s.format_relative(5 * 60), "5m ago");

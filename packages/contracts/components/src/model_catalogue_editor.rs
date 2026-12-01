@@ -84,33 +84,8 @@ impl ModelCatalogueEditorSpec {
         self
     }
 
-    pub fn with_item(mut self, item: ModelCatalogueItem) -> Self {
-        self.items.push(item);
-        self
-    }
-
     pub fn with_state(mut self, state: ModelCatalogueState) -> Self {
         self.state = state;
-        self
-    }
-
-    pub fn with_title(mut self, title: impl Into<String>) -> Self {
-        self.title = title.into();
-        self
-    }
-
-    pub fn with_hidden_title(mut self, hidden_title: impl Into<String>) -> Self {
-        self.hidden_title = hidden_title.into();
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
-    pub fn with_disabled(mut self, is_disabled: bool) -> Self {
-        self.is_disabled = is_disabled;
         self
     }
 
@@ -126,16 +101,6 @@ impl ModelCatalogueEditorSpec {
 
     pub fn with_move_actions(mut self, show_move_actions: bool) -> Self {
         self.show_move_actions = show_move_actions;
-        self
-    }
-
-    pub fn with_state_title(mut self, state_title: impl Into<String>) -> Self {
-        self.state_title = Some(state_title.into());
-        self
-    }
-
-    pub fn with_state_message(mut self, state_message: impl Into<String>) -> Self {
-        self.state_message = Some(state_message.into());
         self
     }
 
@@ -156,21 +121,6 @@ impl ModelCatalogueEditorSpec {
 
     pub fn with_live_message(mut self, live_message: impl Into<String>) -> Self {
         self.live_message = live_message.into();
-        self
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
         self
     }
 

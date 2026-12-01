@@ -1,4 +1,4 @@
-use crate::{ControlDensity, ControlSize, SemanticControlSizeRole};
+use crate::{ControlDensity, ControlSize};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct UiPresentationProviderSpec {
@@ -28,9 +28,5 @@ impl UiPresentationProviderSpec {
     pub fn with_size_scale(mut self, size_scale: ControlSize) -> Self {
         self.size_scale = size_scale;
         self
-    }
-
-    pub fn resolve_size(self, role: SemanticControlSizeRole) -> ControlSize {
-        crate::resolve_semantic_control_size(self.size_scale, role)
     }
 }

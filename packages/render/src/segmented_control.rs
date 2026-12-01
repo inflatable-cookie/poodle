@@ -855,15 +855,17 @@ mod tests {
     }
 
     fn segmented_axis_model_picker() -> poodle_specs::ModelPickerSpec {
-        let axis = poodle_specs::ModelCapabilityAxis::select(
-            "speed",
-            "Speed",
-            vec![
-                poodle_specs::ModelAxisOption::new("fast", "Fast"),
-                poodle_specs::ModelAxisOption::new("slow", "Slow"),
-            ],
-        )
-        .with_control(poodle_specs::ModelAxisControl::Segmented);
+        let axis = poodle_specs::ModelCapabilityAxis {
+            control: poodle_specs::ModelAxisControl::Segmented,
+            ..poodle_specs::ModelCapabilityAxis::select(
+                "speed",
+                "Speed",
+                vec![
+                    poodle_specs::ModelAxisOption::new("fast", "Fast"),
+                    poodle_specs::ModelAxisOption::new("slow", "Slow"),
+                ],
+            )
+        };
         poodle_specs::ModelPickerSpec::new()
             .with_models(vec![poodle_specs::ModelOption::new("gpt", "GPT")])
             .with_axes(vec![axis])
@@ -1080,11 +1082,13 @@ mod tests {
     fn explicit_aria_label_and_title_win_over_the_required_label() {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec = test_spec(vec![SegmentedControlOption::new("fx", "FX")
-            .with_icon("audio-waveform")
-            .with_icon_only(true)
-            .with_aria_label("Audio effects")
-            .with_title("Effects plugins")]);
+        let spec = test_spec(vec![SegmentedControlOption {
+            title: Some("Effects plugins".into()),
+            ..SegmentedControlOption::new("fx", "FX")
+                .with_icon("audio-waveform")
+                .with_icon_only(true)
+                .with_aria_label("Audio effects")
+        }]);
         let node = segmented_control(&spec, &ctx, None);
         let seg = find_icon_segment(&node, "audio-waveform");
         assert_eq!(seg.a11y.label.as_deref(), Some("Audio effects"));

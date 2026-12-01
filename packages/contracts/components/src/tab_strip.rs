@@ -46,11 +46,6 @@ impl TabStripSpec {
         self
     }
 
-    pub fn with_default_value(mut self, default_value: impl Into<String>) -> Self {
-        self.default_value = Some(default_value.into());
-        self
-    }
-
     pub fn with_orientation(mut self, orientation: Orientation) -> Self {
         self.orientation = orientation;
         self
@@ -66,16 +61,6 @@ impl TabStripSpec {
         self
     }
 
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
-    }
-
     pub fn current_value(&self) -> Option<&str> {
         self.value
             .as_deref()
@@ -88,21 +73,8 @@ impl TabStripSpec {
             })
     }
 
-    pub fn current_item(&self) -> Option<&TabStripItem> {
-        let current = self.current_value()?;
-        self.items.iter().find(|item| item.value == current)
-    }
-
-    pub fn closable_item_count(&self) -> usize {
-        self.items.iter().filter(|item| item.is_closable).count()
-    }
-
     pub fn item_gap_token(&self) -> &'static str {
         semantic::SPACE_INLINE_SM
-    }
-
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
     }
 
     pub fn disabled_opacity_token(&self) -> &'static str {
@@ -114,13 +86,6 @@ impl TabStripSpec {
     /// instead of carrying a bare float.
     pub fn close_button_size_rem(&self) -> f32 {
         1.25
-    }
-
-    /// Base radius token for the close button; impls subtract
-    /// `close_button_radius_inset_rem()` from the resolved value
-    /// (contract: `radius-control − 0.125rem`).
-    pub fn close_button_radius_token(&self) -> &'static str {
-        semantic::RADIUS_CONTROL
     }
 
     /// Radius inset (in rem) applied to the close button vs `radius-control`

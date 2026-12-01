@@ -48,11 +48,6 @@ impl ToastHostSpec {
         self
     }
 
-    pub fn with_sticky_tones(mut self, tones: Vec<ToastTone>) -> Self {
-        self.sticky_tones = tones;
-        self
-    }
-
     pub fn with_placement(mut self, placement: ToastHostPlacement) -> Self {
         self.placement = placement;
         self
@@ -63,23 +58,8 @@ impl ToastHostSpec {
         self
     }
 
-    /// Whether a toast with the given tone should be treated as sticky (not auto-dismissed).
-    pub fn is_sticky_tone(&self, tone: &ToastTone) -> bool {
-        self.sticky_tones.contains(tone)
-    }
-
-    /// Whether auto-dismiss is enabled (positive duration).
-    pub fn auto_dismiss_enabled(&self) -> bool {
-        self.auto_dismiss_ms > 0
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -104,24 +84,5 @@ impl ToastHostSpec {
     /// unit on the Rust targets) — impls apply the cap and document the clamp.
     pub fn width_rem(&self) -> f32 {
         28.0
-    }
-
-    /// Stack order for the host overlay. Contract §7/§8: `z-index: 80`.
-    /// Neither Rust target exposes a z-index style channel, so this is the
-    /// intended stacking value; impls rely on overlay render order instead.
-    pub fn z_index(&self) -> u32 {
-        80
-    }
-
-    /// Narrow-viewport breakpoint, in rem. Contract §8: `max-width: 40rem`.
-    /// Web-only responsive treatment — no media-query channel on the Rust
-    /// targets; exposed for parity/documentation.
-    pub fn narrow_breakpoint_rem(&self) -> f32 {
-        40.0
-    }
-
-    /// Narrow-viewport placement inset, in rem. Contract §8: `0.5rem`.
-    pub fn narrow_inset_rem(&self) -> f32 {
-        0.5
     }
 }

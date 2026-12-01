@@ -388,7 +388,10 @@ mod tests {
 
         // Menubar's own refusal wins over the composed MenuSpec default and
         // reaches the rendered open overlay.
-        let refusing = open_spec().with_dismiss_on_outside_interact(false);
+        let refusing = MenubarSpec {
+            dismiss_on_outside_interact: false,
+            ..open_spec()
+        };
         let node = menubar(&refusing, &ctx, MenubarHandlers::default());
         let menu_node = node
             .find(&|n| n.a11y.role == Some(NodeRole::Menu))

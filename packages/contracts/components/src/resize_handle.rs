@@ -90,8 +90,7 @@ impl ResizeHandleSpec {
         semantic::COLOR_BORDER_SUBTLE
     }
 
-    /// Highlight color for hover and active/dragging states.
-    /// Matches Svelte: `var(--poodle-color-accent-base)`.
+    /// Accent line color for hover and dragging.
     pub fn hover_color_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_LINE
     }
@@ -104,11 +103,6 @@ impl ResizeHandleSpec {
     /// Focus ring color token.
     pub fn focus_ring_color_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_FOCUS_RING
-    }
-
-    /// Focus ring width token.
-    pub fn focus_ring_width_token(&self) -> &'static str {
-        semantic::BORDER_WIDTH_FOCUS
     }
 
     // -- Geometry --
@@ -135,26 +129,8 @@ impl ResizeHandleSpec {
 
     // -- Derived helpers --
 
-    /// The ARIA role for this element.
-    pub fn role(&self) -> &'static str {
-        "separator"
-    }
-
-    /// ARIA orientation string.
-    pub fn aria_orientation(&self) -> &'static str {
-        match self.orientation {
-            Orientation::Horizontal => "horizontal",
-            Orientation::Vertical => "vertical",
-        }
-    }
-
     /// Effective aria-label, defaulting to "Resize" if none provided.
     pub fn effective_aria_label(&self) -> &str {
         self.aria_label.as_deref().unwrap_or("Resize")
-    }
-
-    /// Whether the handle should accept focus (not disabled).
-    pub fn is_focusable(&self) -> bool {
-        !self.is_disabled
     }
 }

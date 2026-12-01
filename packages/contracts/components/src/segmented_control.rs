@@ -58,11 +58,6 @@ impl SegmentedControlOption {
         self
     }
 
-    pub fn with_title(mut self, title: impl Into<String>) -> Self {
-        self.title = Some(title.into());
-        self
-    }
-
     /// True when the option actually presents icon-only: requested AND an
     /// icon exists. This is the condition that hides the visible label and
     /// engages the label's accessible-name/tooltip fallback (contract §3).
@@ -146,11 +141,6 @@ impl SegmentedControlSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
@@ -213,11 +203,13 @@ mod tests {
         assert_eq!(pseudo_icon_only.tooltip_text(), None);
 
         // Explicit aria_label and title overrides
-        let explicit = SegmentedControlOption::new("custom", "C")
-            .with_icon("view-custom")
-            .with_icon_only(true)
-            .with_aria_label("Custom View")
-            .with_title("Switch to custom view");
+        let explicit = SegmentedControlOption {
+            title: Some("Switch to custom view".into()),
+            ..SegmentedControlOption::new("custom", "C")
+                .with_icon("view-custom")
+                .with_icon_only(true)
+                .with_aria_label("Custom View")
+        };
         assert_eq!(explicit.accessible_name_override(), Some("Custom View"));
         assert_eq!(explicit.tooltip_text(), Some("Switch to custom view"));
     }

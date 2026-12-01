@@ -149,33 +149,8 @@ impl Default for ListCardSpec {
 }
 
 impl ListCardSpec {
-    pub fn with_context_menu_items(mut self, items: Vec<MenuEntry>) -> Self {
-        self.context_menu_items = items;
-        self
-    }
-
-    pub fn with_context_menu_trigger(mut self, trigger: ListCardContextMenuTrigger) -> Self {
-        self.context_menu_trigger = trigger;
-        self
-    }
-
-    pub fn with_context_menu_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.context_menu_aria_label = Some(label.into());
-        self
-    }
-
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
-        self
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -254,11 +229,6 @@ impl ListCardSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = Some(label.into());
-        self
-    }
-
     pub fn with_href(mut self, href: impl Into<String>) -> Self {
         self.href = Some(href.into());
         // A card with an href is implicitly interactive.
@@ -296,17 +266,9 @@ impl ListCardSpec {
         self
     }
 
-    pub fn has_href(&self) -> bool {
-        self.href.is_some()
-    }
-
     // ── Token methods ──────────────────────────────────────────
 
     pub fn fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_SURFACE
-    }
-
-    pub fn hover_fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_SURFACE
     }
 
@@ -334,15 +296,6 @@ impl ListCardSpec {
         semantic::COLOR_TEXT_SECONDARY
     }
 
-    pub fn leading_tint_bg_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
-    }
-
-    /// Colour of the active card's leading bar.
-    pub fn active_bar_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_LINE
-    }
-
     /// Width of the active card's leading bar, in rem.
     ///
     /// Drawn inside the card rather than as a thicker border, so marking a card
@@ -356,21 +309,8 @@ impl ListCardSpec {
         self
     }
 
-    pub fn leading_solid_bg_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
-    }
-
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
-    }
-
-    /// Title color token. Contract §8 Title: `color.text.primary`.
-    pub fn corner_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_TERTIARY
     }
 
     /// Default sash ribbon background. Contract §8 Sash: positive/green.
@@ -398,11 +338,6 @@ impl ListCardSpec {
         semantic::RADIUS_CONTROL
     }
 
-    /// Pill radius for circle leading + checkbox indicator. Contract §8.
-    pub fn pill_radius_token(&self) -> &'static str {
-        semantic::RADIUS_PILL
-    }
-
     /// Selection-indicator box edge. Contract §8 Selection Indicator (size icon md).
     pub fn selection_indicator_size_token(&self) -> &'static str {
         semantic::SIZE_ICON_MD
@@ -412,13 +347,8 @@ impl ListCardSpec {
     // No tokens exist for these contract-exact rem values; the rem literal is
     // the contract source of truth and `rem_to_px` resolves it at the call site.
 
-    /// Leading square edge length in rem. Contract §7: circle 2rem,
-    /// rounded-square 2.75rem. Compact layout shrinks one step.
-    /// The size ladder the leading box sits on: the control size resolved by
-    /// the presentation context (omission and `size_role` already applied),
-    /// shifted by `leading_size_offset` and clamped to the `xs`→`xl` span.
-    ///
-    /// Mirrors the Svelte `offsetControlSize(resolvedSize, leadingSizeOffset)`.
+    /// Shift the resolved control size by `leading_size_offset` and clamp it
+    /// to the supported size ladder.
     pub fn resolved_leading_size(&self, size: ControlSize) -> ControlSize {
         const LADDER: [ControlSize; 5] = [
             ControlSize::Xs,
@@ -434,12 +364,7 @@ impl ListCardSpec {
         LADDER[index as usize]
     }
 
-    /// Leading box edge in rem.
-    ///
-    /// This used to derive from `leading_shape` alone, so a `ListCard` rendered
-    /// at the same box size whatever `size` the host asked for — the prop was
-    /// carried and ignored. The ladder below is the `data-leading-size` table
-    /// from `list-card.css`.
+    /// Leading box edge in rem, from the `data-leading-size` table.
     pub fn leading_size_rem(&self, size: ControlSize) -> f32 {
         match self.resolved_leading_size(size) {
             ControlSize::Xs => 1.75,
@@ -447,17 +372,6 @@ impl ListCardSpec {
             ControlSize::Md => 2.25,
             ControlSize::Lg => 2.75,
             ControlSize::Xl => 3.0,
-        }
-    }
-
-    /// Leading glyph size in rem — the same ladder's icon row.
-    pub fn leading_icon_size_rem(&self, size: ControlSize) -> f32 {
-        match self.resolved_leading_size(size) {
-            ControlSize::Xs => 0.875,
-            ControlSize::Sm => 1.0,
-            ControlSize::Md => 1.125,
-            ControlSize::Lg => 1.375,
-            ControlSize::Xl => 1.5,
         }
     }
 
@@ -570,7 +484,10 @@ mod leading_size_tests {
     /// base (a Md control with the Chrome role resolves to Sm upstream).
     #[test]
     fn the_resolved_size_is_the_ladder_base() {
-        let card = ListCardSpec::new().with_size_role(SemanticControlSizeRole::Chrome);
+        let card = ListCardSpec {
+            size_role: SemanticControlSizeRole::Chrome,
+            ..ListCardSpec::new()
+        };
         assert_eq!(card.resolved_leading_size(ControlSize::Sm), ControlSize::Sm);
     }
 }

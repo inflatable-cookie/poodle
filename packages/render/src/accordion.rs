@@ -390,7 +390,10 @@ mod tests {
         vec![
             AccordionItemSpec::new("first", "First"),
             AccordionItemSpec::new("second", "Second"),
-            AccordionItemSpec::new("locked", "Locked").with_disabled(true),
+            AccordionItemSpec {
+                is_disabled: true,
+                ..AccordionItemSpec::new("locked", "Locked")
+            },
         ]
     }
 

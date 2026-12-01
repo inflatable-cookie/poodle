@@ -1,7 +1,7 @@
 use crate::types::ControlDensity;
 use poodle_tokens::semantic;
 
-#[derive(Clone)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NavCardSpec {
     pub title: String,
     pub description: Option<String>,
@@ -61,11 +61,6 @@ impl NavCardSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = Some(label.into());
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
@@ -79,10 +74,6 @@ impl NavCardSpec {
 
     pub fn border_token(&self) -> &'static str {
         semantic::COLOR_BORDER_SUBTLE
-    }
-
-    pub fn hover_border_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_LINE
     }
 
     pub fn hover_fill_token(&self) -> &'static str {
@@ -105,20 +96,12 @@ impl NavCardSpec {
         semantic::COLOR_ACCENT_BASE
     }
 
-    pub fn icon_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_TEXT
-    }
-
     pub fn badge_bg_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_BASE
     }
 
     pub fn badge_color_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_TEXT
-    }
-
-    pub fn arrow_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_SECONDARY
     }
 
     pub fn disabled_opacity_token(&self) -> &'static str {

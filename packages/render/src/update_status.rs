@@ -619,7 +619,10 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = update_status(
-            &ready().with_pending(true),
+            &UpdateStatusSpec {
+                pending: true,
+                ..ready()
+            },
             &ctx,
             UpdateStatusHandlers::default(),
         );
@@ -666,7 +669,10 @@ mod tests {
 
         let direct_sink = Arc::clone(&installs);
         let direct = update_status(
-            &ready().with_confirm_install(false),
+            &UpdateStatusSpec {
+                confirm_install: false,
+                ..ready()
+            },
             &ctx,
             UpdateStatusHandlers {
                 on_install: Some(Arc::new(move || *direct_sink.lock().unwrap() += 1)),
@@ -688,11 +694,11 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = update_status(
-            &ready()
-                .with_confirm_open(true)
-                .with_size(ControlSize::Md)
-                .with_size_role(poodle_specs::SemanticControlSizeRole::Prominent)
-                .with_density(poodle_specs::ControlDensity::Compact),
+            &UpdateStatusSpec {
+                size_role: poodle_specs::SemanticControlSizeRole::Prominent,
+                ..ready().with_confirm_open(true).with_size(ControlSize::Md)
+            }
+            .with_density(poodle_specs::ControlDensity::Compact),
             &ctx,
             UpdateStatusHandlers::default(),
         );

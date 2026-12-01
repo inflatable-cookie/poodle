@@ -104,12 +104,6 @@ impl SkeletonSpec {
         }
     }
 
-    /// Contract: default line height 0.875rem (14px).
-    /// Uses body typography size token for consistency.
-    pub fn default_height_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_SIZE
-    }
-
     /// Shimmer gradient base colour (the dimmer outer stops, contract §8:
     /// `color-mix(background-elevated 88%, transparent)`). Targets that cannot
     /// render a true gradient use this as the flat skeleton fill, so both Rust

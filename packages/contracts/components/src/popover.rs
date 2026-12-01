@@ -104,24 +104,12 @@ impl PopoverSpec {
         self.placement = value;
         self
     }
-    pub fn with_offset(mut self, value: f32) -> Self {
-        self.offset = value;
-        self
-    }
-    pub fn with_dismiss_on_outside_interact(mut self, value: bool) -> Self {
-        self.dismiss_on_outside_interact = value;
-        self
-    }
     pub fn with_initial_focus(mut self, value: crate::types::PopoverInitialFocus) -> Self {
         self.initial_focus = value;
         self
     }
     pub fn with_aria_label(mut self, value: impl Into<String>) -> Self {
         self.aria_label = Some(value.into());
-        self
-    }
-    pub fn with_block(mut self, value: bool) -> Self {
-        self.block = value;
         self
     }
     pub fn with_disabled(mut self, value: bool) -> Self {
@@ -181,10 +169,6 @@ impl PopoverSpec {
     pub fn surface_border_alpha(&self) -> f32 {
         0.74
     }
-
-    pub fn shadow_token(&self) -> &'static str {
-        semantic::ELEVATION_OVERLAY
-    }
 }
 
 #[cfg(test)]
@@ -243,7 +227,6 @@ mod tests {
         );
         assert_eq!(spec.surface_border_token(), semantic::COLOR_BORDER_SUBTLE);
         assert_eq!(spec.surface_border_alpha(), 0.74);
-        assert_eq!(spec.shadow_token(), semantic::ELEVATION_OVERLAY);
     }
 
     #[test]

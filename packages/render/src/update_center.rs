@@ -345,9 +345,11 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = update_center(
-            &UpdateCenterSpec::new(UpdatePresence::Quiet)
-                .with_size(poodle_specs::ControlSize::Md)
-                .with_size_role(SemanticControlSizeRole::Control),
+            &UpdateCenterSpec {
+                size_role: SemanticControlSizeRole::Control,
+                ..UpdateCenterSpec::new(UpdatePresence::Quiet)
+                    .with_size(poodle_specs::ControlSize::Md)
+            },
             &ctx,
             UpdateCenterHandlers::default(),
         );

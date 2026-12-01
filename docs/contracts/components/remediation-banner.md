@@ -76,7 +76,6 @@ type AnnouncementMode = "none" | "polite" | "assertive";
 ### Derived Helpers
 
 - `action_count()` — number of remediation actions set (0, 1, or 2)
-- `accessibility_role()` — `"status"` for polite, `"alert"` for assertive, none for "none"
 
 ### Controlled And Uncontrolled
 
@@ -110,7 +109,8 @@ type AnnouncementMode = "none" | "polite" | "assertive";
 ## 5. Accessibility
 
 - Root element: `<section>` with `aria-labelledby` pointing to title id
-- Role derived from `announceMode` via `accessibility_role()`
+- `announceMode` sets the role to `status` for `polite` and `alert` for
+  `assertive`. With `none`, the banner has no live-region role.
 - Dismiss button has `aria-label="Dismiss"` (or contract-level `dismissLabel`)
 - Actions must be keyboard-reachable via Tab; Enter/Space activates
 

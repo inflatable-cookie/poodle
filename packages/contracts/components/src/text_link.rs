@@ -1,3 +1,5 @@
+use poodle_tokens::semantic;
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum TextLinkTone {
     #[default]
@@ -46,24 +48,24 @@ impl TextLinkSpec {
 
     /// Focus-visible ring color (contract §4: `--poodle-color-accent-focusRing`).
     pub fn focus_ring_color_token(&self) -> &'static str {
-        "color.accent.focusRing"
+        semantic::COLOR_ACCENT_FOCUS_RING
     }
 
     /// Focus-visible ring width (contract §4: `--poodle-border-width-focus`).
     pub fn focus_ring_width_token(&self) -> &'static str {
-        "border.width.focus"
+        semantic::BORDER_WIDTH_FOCUS
     }
 
     /// Disabled treatment (contract §4: `--poodle-state-opacity-disabled`).
     pub fn disabled_opacity_token(&self) -> &'static str {
-        "state.opacity.disabled"
+        semantic::STATE_OPACITY_DISABLED
     }
 
     pub fn color_token(&self) -> &'static str {
         match self.tone {
-            TextLinkTone::Accent => "color.accent.text",
-            TextLinkTone::Inherit => "color.text.primary",
-            TextLinkTone::Secondary => "color.text.secondary",
+            TextLinkTone::Accent => semantic::COLOR_ACCENT_TEXT,
+            TextLinkTone::Inherit => semantic::COLOR_TEXT_PRIMARY,
+            TextLinkTone::Secondary => semantic::COLOR_TEXT_SECONDARY,
         }
     }
 }

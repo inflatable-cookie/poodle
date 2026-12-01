@@ -1,7 +1,7 @@
 use poodle_tokens::semantic;
 
 use crate::types::{
-    ControlDensity, ControlSize, MenuEntry, MenuItemKind, OverlayPlacement, SemanticControlSizeRole,
+    ControlDensity, ControlSize, MenuEntry, OverlayPlacement, SemanticControlSizeRole,
 };
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -56,11 +56,6 @@ impl MenuSpec {
         self
     }
 
-    pub fn with_placement(mut self, placement: OverlayPlacement) -> Self {
-        self.placement = placement;
-        self
-    }
-
     pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
         self.dismiss_on_outside_interact = dismiss_on_outside_interact;
         self
@@ -75,23 +70,8 @@ impl MenuSpec {
         self.open.unwrap_or(self.default_open)
     }
 
-    pub fn actionable_item_count(&self) -> usize {
-        self.items
-            .iter()
-            .filter(|item| item.kind != MenuItemKind::Separator && !item.is_disabled)
-            .count()
-    }
-
-    pub fn checked_item_count(&self) -> usize {
-        self.items.iter().filter(|item| item.is_checked).count()
-    }
-
     pub fn surface_fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_ELEVATED
-    }
-
-    pub fn shadow_token(&self) -> &'static str {
-        semantic::ELEVATION_OVERLAY
     }
 
     pub fn overlay_border_token(&self) -> &'static str {
@@ -117,21 +97,6 @@ impl MenuSpec {
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
     }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
-    }
 }
 
 #[cfg(test)]
@@ -146,7 +111,6 @@ mod tests {
             spec.surface_fill_token(),
             semantic::COLOR_BACKGROUND_ELEVATED
         );
-        assert_eq!(spec.shadow_token(), semantic::ELEVATION_OVERLAY);
         assert_eq!(spec.overlay_border_token(), semantic::COLOR_BORDER_DEFAULT);
         assert_eq!(spec.overlay_radius_token(), semantic::RADIUS_SURFACE);
         assert_eq!(spec.item_text_token(), semantic::COLOR_TEXT_PRIMARY);

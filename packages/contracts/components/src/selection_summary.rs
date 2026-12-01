@@ -48,14 +48,6 @@ impl SelectionSummarySpec {
         self
     }
 
-    pub fn selected_count(&self) -> usize {
-        self.items.len()
-    }
-
-    pub fn has_clear_action(&self) -> bool {
-        self.clear_action.is_some()
-    }
-
     /// Number of items actually rendered inline, taking `max_visible_items`
     /// into account.
     pub fn visible_item_count(&self) -> usize {
@@ -67,10 +59,6 @@ impl SelectionSummarySpec {
     /// Number of items hidden behind the "+N more" overflow chip.
     pub fn overflow_count(&self) -> usize {
         self.items.len().saturating_sub(self.visible_item_count())
-    }
-
-    pub fn gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
     }
 
     /// Chip / overflow corner radius token. Svelte/contract use

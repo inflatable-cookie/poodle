@@ -1061,8 +1061,10 @@ mod tests {
             ("warning", ToastTone::Warning),
             ("danger", ToastTone::Danger),
         ];
-        let spec = ToastStackSpec::new()
-            .with_toasts(
+        let spec = ToastStackSpec {
+            size: Some(ControlSize::Lg),
+            density: Some(ControlDensity::Comfortable),
+            ..ToastStackSpec::new().with_toasts(
                 tones
                     .iter()
                     .map(|(id, tone)| {
@@ -1073,8 +1075,7 @@ mod tests {
                     })
                     .collect(),
             )
-            .with_size(ControlSize::Lg)
-            .with_density(ControlDensity::Comfortable);
+        };
         let node = toast_stack(
             &spec,
             &ctx,
@@ -1212,12 +1213,13 @@ mod tests {
         let action_seen = Arc::clone(&seen);
         let dismiss_seen = Arc::clone(&seen);
         let node = toast_stack(
-            &ToastStackSpec::new()
-                .with_toasts(vec![Toast::new("job", "Publishing")
+            &ToastStackSpec {
+                size: Some(ControlSize::Lg),
+                density: Some(ControlDensity::Comfortable),
+                ..ToastStackSpec::new().with_toasts(vec![Toast::new("job", "Publishing")
                     .with_tone(ToastTone::Warning)
                     .with_action_label("Retry")])
-                .with_size(ControlSize::Lg)
-                .with_density(ControlDensity::Comfortable),
+            },
             &ctx,
             ToastStackHandlers {
                 on_action: Some(Arc::new(move |id| {

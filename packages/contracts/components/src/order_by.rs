@@ -16,7 +16,7 @@ pub enum OrderByTriggerVariant {
     Icon,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SortField {
     pub value: String,
     pub key: Option<String>,
@@ -36,18 +36,8 @@ impl SortField {
         }
     }
 
-    pub fn with_key(mut self, key: impl Into<String>) -> Self {
-        self.key = Some(key.into());
-        self
-    }
-
     pub fn with_disabled(mut self, disabled: bool) -> Self {
         self.is_disabled = disabled;
-        self
-    }
-
-    pub fn with_default_direction(mut self, default_direction: SortDirection) -> Self {
-        self.default_direction = default_direction;
         self
     }
 
@@ -56,19 +46,10 @@ impl SortField {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ActiveSort {
     pub field: String,
     pub direction: SortDirection,
-}
-
-impl ActiveSort {
-    pub fn new(field: impl Into<String>, direction: SortDirection) -> Self {
-        Self {
-            field: field.into(),
-            direction,
-        }
-    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -86,7 +67,7 @@ impl OrderByField {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct OrderBySpec {
     pub fields: Vec<SortField>,
     pub value: Vec<OrderByField>,
@@ -142,28 +123,8 @@ impl OrderBySpec {
         self
     }
 
-    pub fn with_active_sort(mut self, active_sort: ActiveSort) -> Self {
-        self.active_sort = Some(active_sort);
-        self
-    }
-
-    pub fn with_aria_label(mut self, label: impl Into<String>) -> Self {
-        self.aria_label = label.into();
-        self
-    }
-
     pub fn with_disabled(mut self, disabled: bool) -> Self {
         self.is_disabled = disabled;
-        self
-    }
-
-    pub fn with_max_fields(mut self, max_fields: usize) -> Self {
-        self.max_fields = Some(max_fields);
-        self
-    }
-
-    pub fn with_compact(mut self, compact: bool) -> Self {
-        self.compact = compact;
         self
     }
 
@@ -172,18 +133,8 @@ impl OrderBySpec {
         self
     }
 
-    pub fn with_show_clear_button(mut self, show_clear_button: bool) -> Self {
-        self.show_clear_button = show_clear_button;
-        self
-    }
-
     pub fn with_open(mut self, is_open: bool) -> Self {
         self.is_open = is_open;
-        self
-    }
-
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
         self
     }
 
@@ -231,13 +182,6 @@ impl OrderBySpec {
         self.normalized_fields()
             .find(|field| field.resolved_key() == key)
             .map_or(key, |field| &field.label)
-    }
-
-    pub fn active_direction(&self, key: &str) -> Option<SortDirection> {
-        self.current_value()
-            .iter()
-            .find(|item| item.key == key)
-            .map(|item| item.direction.clone())
     }
 
     pub fn summary_text(&self) -> String {
@@ -309,51 +253,12 @@ impl OrderBySpec {
         semantic::COLOR_BACKGROUND_ELEVATED
     }
 
-    pub fn active_fill_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
-    }
-
-    pub fn active_border_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_LINE
-    }
-
-    pub fn active_text_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_TEXT
-    }
-
     pub fn radius_token(&self) -> &'static str {
         semantic::RADIUS_CONTROL
     }
 
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
-    }
-
-    pub fn gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
-    }
-
-    pub fn reset_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_SECONDARY
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
     }
 }
 
@@ -365,16 +270,23 @@ mod tests {
         OrderBySpec::new().with_fields(vec![
             SortField::new("name", "Name"),
             SortField::new("  ", "Blank key"),
-            SortField::new("created_at", "Created").with_key("created"),
+            SortField {
+                key: Some("created".into()),
+                ..SortField::new("created_at", "Created")
+            },
             SortField::new("size", "Size"),
         ])
     }
 
     #[test]
     fn the_stated_ordering_is_borrowed_and_wins_over_the_active_sort() {
-        let spec = spec()
-            .with_value(vec![OrderByField::new("size", SortDirection::Desc)])
-            .with_active_sort(ActiveSort::new("name", SortDirection::Asc));
+        let spec = OrderBySpec {
+            active_sort: Some(ActiveSort {
+                field: "name".into(),
+                direction: SortDirection::Asc,
+            }),
+            ..spec().with_value(vec![OrderByField::new("size", SortDirection::Desc)])
+        };
         let current = spec.current_value();
         assert!(matches!(current, Cow::Borrowed(_)));
         assert!(std::ptr::eq(current.as_ptr(), spec.value.as_ptr()));
@@ -384,14 +296,19 @@ mod tests {
 
     #[test]
     fn the_active_sort_stands_in_for_an_empty_ordering() {
-        let spec = spec().with_active_sort(ActiveSort::new("name", SortDirection::Desc));
+        let spec = OrderBySpec {
+            active_sort: Some(ActiveSort {
+                field: "name".into(),
+                direction: SortDirection::Desc,
+            }),
+            ..spec()
+        };
         assert_eq!(
             spec.current_value().as_ref(),
             [OrderByField::new("name", SortDirection::Desc)]
         );
         assert!(spec.has_value());
         assert_eq!(spec.active_count(), 1);
-        assert_eq!(spec.active_direction("name"), Some(SortDirection::Desc));
 
         let empty = OrderBySpec::new();
         assert!(!empty.has_value());
@@ -418,7 +335,10 @@ mod tests {
             OrderByField::new("size", SortDirection::Asc),
         ]);
         assert_eq!(spec.summary_text(), "Name ↑, Created ↓, Size ↑");
-        spec = spec.with_compact(true);
+        spec = OrderBySpec {
+            compact: true,
+            ..spec
+        };
         assert_eq!(spec.summary_text(), "Name ↑, Created ↓ +1");
     }
 }

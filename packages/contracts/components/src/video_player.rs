@@ -1,5 +1,3 @@
-use poodle_tokens::semantic;
-
 use crate::composite_types::AspectRatio;
 use crate::{ControlDensity, ControlSize, SemanticControlSizeRole};
 
@@ -27,11 +25,6 @@ pub struct VideoPlayerSpec {
 }
 
 impl VideoPlayerSpec {
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn new(src: impl Into<String>) -> Self {
         Self {
             src: src.into(),
@@ -96,13 +89,6 @@ impl VideoPlayerSpec {
         self
     }
 
-    /// Contract §2: the captions `<track>` renders only when both
-    /// `showCaptions` and `captionsSrc` are present. It carries no chrome of
-    /// its own on any target.
-    pub fn renders_captions_track(&self) -> bool {
-        self.shows_captions && self.captions_src.is_some()
-    }
-
     /// Played fraction of the duration, always `0.0..=1.0`. Zero while the
     /// duration is not positive or the ratio is not a number.
     pub fn progress(&self) -> f64 {
@@ -112,14 +98,6 @@ impl VideoPlayerSpec {
         } else {
             0.0
         }
-    }
-
-    pub fn fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_PANEL
-    }
-
-    pub fn overlay_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_OVERLAY
     }
 
     // ── Contract §7/§8 size + density geometry (rem) ──────────────────

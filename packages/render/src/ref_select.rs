@@ -465,7 +465,10 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         for spec in [
-            searchable().with_local_query("a"),
+            RefSelectSpec {
+                local_query: "a".into(),
+                ..searchable()
+            },
             searchable().with_search_value("a"),
         ] {
             let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -504,14 +507,20 @@ mod tests {
             )
         };
         assert_eq!(
-            row_ids(&render(searchable().with_local_query("tree"))),
+            row_ids(&render(RefSelectSpec {
+                local_query: "tree".into(),
+                ..searchable()
+            })),
             ["tree-component"]
         );
         assert_eq!(
             row_ids(&render(searchable().with_search_value("tree"))),
             ["main", "tree-component"]
         );
-        let none = render(searchable().with_local_query("zzz"));
+        let none = render(RefSelectSpec {
+            local_query: "zzz".into(),
+            ..searchable()
+        });
         assert!(row_ids(&none).is_empty() && none.has_text("No refs found"));
     }
 
@@ -528,7 +537,10 @@ mod tests {
 
         // Refusal: the open surface carries the inert activation marker a
         // host keys outside-dismissal on.
-        let refusing = spec.with_dismiss_on_outside_interact(false);
+        let refusing = RefSelectSpec {
+            dismiss_on_outside_interact: false,
+            ..spec
+        };
         let node = ref_select(&refusing, &ctx, None);
         assert!(node
             .find(&|n| n.interaction.on_activate.is_some())

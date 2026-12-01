@@ -400,10 +400,11 @@ mod tests {
     fn open_composition_owns_trigger_surface_and_roles() {
         let theme = TestTheme;
         let ctx = RenderContext::new(&theme);
-        let spec = PopoverSpec::new()
-            .with_open(true)
-            .with_offset(11.0)
-            .with_aria_label("Outer settings");
+        let spec = PopoverSpec {
+            offset: 11.0,
+            ..PopoverSpec::new().with_open(true)
+        }
+        .with_aria_label("Outer settings");
         let node = popover(
             &spec,
             &ctx,

@@ -92,33 +92,8 @@ impl MediaPickerSpec {
         self
     }
 
-    pub fn with_search_query(mut self, query: impl Into<String>) -> Self {
-        self.search_query = query.into();
-        self
-    }
-
-    pub fn with_search_selection(mut self, selection: (usize, usize)) -> Self {
-        self.search_selection = selection;
-        self
-    }
-
-    pub fn with_items(mut self, items: Vec<MediaPickerItem>) -> Self {
-        self.items = items;
-        self
-    }
-
-    pub fn with_item(mut self, item: MediaPickerItem) -> Self {
-        self.items.push(item);
-        self
-    }
-
     pub fn with_accept(mut self, accept: impl Into<String>) -> Self {
         self.accept = Some(accept.into());
-        self
-    }
-
-    pub fn with_max_file_size(mut self, max_file_size: u64) -> Self {
-        self.max_file_size = Some(max_file_size);
         self
     }
 
@@ -126,21 +101,9 @@ impl MediaPickerSpec {
         self.active_tab == MediaPickerTab::Browse
     }
 
-    pub fn has_items(&self) -> bool {
-        !self.items.is_empty()
-    }
-
     pub fn with_empty_message(mut self, empty_message: impl Into<String>) -> Self {
         self.empty_message = Some(empty_message.into());
         self
-    }
-
-    pub fn fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_ELEVATED
-    }
-
-    pub fn shadow_token(&self) -> &'static str {
-        semantic::ELEVATION_DIALOG
     }
 
     // ── Browse-grid token targets (contract §8) ──────────────────

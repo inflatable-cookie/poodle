@@ -1,8 +1,6 @@
 use std::fmt;
 use std::sync::Arc;
 
-use poodle_tokens::semantic;
-
 use crate::types::OverlayPlacement;
 
 #[derive(Clone)]
@@ -78,28 +76,8 @@ impl TooltipSpec {
         self
     }
 
-    pub fn with_default_open(mut self, default_open: bool) -> Self {
-        self.default_open = default_open;
-        self
-    }
-
-    pub fn with_delay_ms(mut self, delay_ms: u16) -> Self {
-        self.delay_ms = delay_ms;
-        self
-    }
-
     pub fn with_placement(mut self, placement: OverlayPlacement) -> Self {
         self.placement = placement;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
-    pub fn with_on_open_change(mut self, handler: impl Fn(bool) + Send + Sync + 'static) -> Self {
-        self.on_open_change = Some(Arc::new(handler));
         self
     }
 
@@ -112,10 +90,6 @@ impl TooltipSpec {
             .as_ref()
             .map(|content| !content.trim().is_empty())
             .unwrap_or(false)
-    }
-
-    pub fn fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_ELEVATED
     }
 
     /// Contract: bubble font-size 0.6875rem (11px).

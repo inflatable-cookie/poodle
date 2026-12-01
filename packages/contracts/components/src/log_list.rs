@@ -77,11 +77,6 @@ impl LogFilter {
         self
     }
 
-    pub fn with_options(mut self, options: impl IntoIterator<Item = LogFilterOption>) -> Self {
-        self.options.extend(options);
-        self
-    }
-
     pub fn with_placeholder(mut self, placeholder: impl Into<String>) -> Self {
         self.placeholder = Some(placeholder.into());
         self
@@ -144,11 +139,6 @@ impl LogActor {
         self
     }
 
-    pub fn with_email(mut self, email: impl Into<String>) -> Self {
-        self.email = Some(email.into());
-        self
-    }
-
     pub fn with_href(mut self, href: impl Into<String>) -> Self {
         self.href = Some(href.into());
         self
@@ -184,11 +174,6 @@ impl StreamLogEntry {
             level,
             message: message.into(),
         }
-    }
-
-    pub fn with_id(mut self, id: impl Into<String>) -> Self {
-        self.id = Some(id.into());
-        self
     }
 }
 
@@ -345,11 +330,6 @@ impl LogListSpec {
         }
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn with_entries(mut self, entries: impl IntoIterator<Item = LogEntry>) -> Self {
         self.entries.extend(entries);
         self
@@ -358,11 +338,6 @@ impl LogListSpec {
     pub fn with_variant(mut self, variant: LogListVariant) -> Self {
         self.variant = variant;
         self
-    }
-
-    /// How many rows the list holds (Svelte `entries.length`).
-    pub fn entry_count(&self) -> usize {
-        self.entries.len()
     }
 
     /// Whether the list renders as an audit list, otherwise as a stream.
@@ -405,22 +380,6 @@ impl LogListSpec {
         filtered
     }
 
-    /// Per-level stream counts for the level chips (Svelte `levelCounts`).
-    pub fn level_count(&self, level: LogLevel) -> usize {
-        self.entries
-            .iter()
-            .filter(|entry| match entry {
-                LogEntry::Stream(stream) => stream.level == level,
-                LogEntry::Audit(_) => false,
-            })
-            .count()
-    }
-
-    pub fn with_max_entries(mut self, max_entries: usize) -> Self {
-        self.max_entries = max_entries;
-        self
-    }
-
     pub fn with_auto_scroll(mut self, auto_scroll: bool) -> Self {
         self.auto_scroll = auto_scroll;
         self
@@ -428,11 +387,6 @@ impl LogListSpec {
 
     pub fn with_filter_level(mut self, filter_level: LogLevel) -> Self {
         self.filter_level = Some(filter_level);
-        self
-    }
-
-    pub fn with_filter_text(mut self, filter_text: impl Into<String>) -> Self {
-        self.filter_text = filter_text.into();
         self
     }
 
@@ -446,18 +400,8 @@ impl LogListSpec {
         self
     }
 
-    pub fn with_empty_message(mut self, empty_message: impl Into<String>) -> Self {
-        self.empty_message = empty_message.into();
-        self
-    }
-
     pub fn with_filter(mut self, filter: LogFilter) -> Self {
         self.filters.push(filter);
-        self
-    }
-
-    pub fn with_filters(mut self, filters: impl IntoIterator<Item = LogFilter>) -> Self {
-        self.filters.extend(filters);
         self
     }
 
@@ -557,11 +501,6 @@ impl LogListSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
@@ -575,7 +514,7 @@ mod tests {
     #[test]
     fn defaults_match_contract() {
         let spec = LogListSpec::new();
-        assert_eq!(spec.entry_count(), 0);
+        assert!(spec.entries.is_empty());
         assert_eq!(spec.variant, LogListVariant::Auto);
         assert_eq!(spec.max_entries, 500);
         assert!(spec.auto_scroll);
@@ -682,7 +621,7 @@ mod tests {
                 "p-1",
             ))]);
         assert!(mixed.is_audit());
-        assert_eq!(mixed.entry_count(), 2);
+        assert_eq!(mixed.entries.len(), 2);
     }
 
     #[test]
@@ -741,25 +680,28 @@ mod tests {
             LogEntry::Stream(StreamLogEntry::new("3", LogLevel::Error, "boom")),
         ]);
         assert_eq!(spec.stream_entries().len(), 3);
-        assert_eq!(spec.level_count(LogLevel::Warn), 1);
 
         let by_level = spec.clone().with_filter_level(LogLevel::Warn);
         assert_eq!(by_level.stream_entries().len(), 1);
 
         // Text filter is case-insensitive and matches the message.
-        let by_text = spec.clone().with_filter_text("CACHE");
+        let by_text = LogListSpec {
+            filter_text: "CACHE".into(),
+            ..spec.clone()
+        };
         assert_eq!(by_text.stream_entries().len(), 2);
     }
 
     #[test]
     fn stream_entries_keeps_newest_max_entries_in_order() {
-        let spec = LogListSpec::new()
-            .with_entries([
+        let spec = LogListSpec {
+            max_entries: 2,
+            ..LogListSpec::new().with_entries([
                 LogEntry::Stream(StreamLogEntry::new("10:00:01", LogLevel::Info, "oldest")),
                 LogEntry::Stream(StreamLogEntry::new("10:00:02", LogLevel::Warn, "middle")),
                 LogEntry::Stream(StreamLogEntry::new("10:00:03", LogLevel::Error, "newest")),
             ])
-            .with_max_entries(2);
+        };
         let messages: Vec<&str> = spec
             .stream_entries()
             .into_iter()
@@ -768,7 +710,10 @@ mod tests {
         assert_eq!(messages, vec!["middle", "newest"]);
 
         // Matches Svelte's `.slice(-maxEntries)`: `0` yields `.slice(-0)` and retains all rows.
-        let unbounded = spec.with_max_entries(0);
+        let unbounded = LogListSpec {
+            max_entries: 0,
+            ..spec
+        };
         assert_eq!(unbounded.stream_entries().len(), 3);
     }
 
@@ -784,7 +729,11 @@ mod tests {
             "Alice"
         );
         assert_eq!(
-            entry(Some(LogActor::new("0123456789").with_email("a@b.c"))).actor_name(),
+            entry(Some(LogActor {
+                email: Some("a@b.c".into()),
+                ..LogActor::new("0123456789")
+            }))
+            .actor_name(),
             "a@b.c"
         );
         assert_eq!(

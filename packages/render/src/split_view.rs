@@ -346,12 +346,14 @@ mod tests {
         // The expand toggle is the only way back; hiding it behind a hover on
         // a seam that has been pushed to the container edge strands the pane.
         for spec in [
-            toggling_spec()
-                .with_toggle_visibility(SplitToggleVisibility::Hover)
-                .with_primary_collapsed(true),
-            toggling_spec()
-                .with_toggle_visibility(SplitToggleVisibility::Hover)
-                .with_secondary_collapsed(true),
+            SplitViewSpec {
+                is_primary_collapsed: true,
+                ..toggling_spec().with_toggle_visibility(SplitToggleVisibility::Hover)
+            },
+            SplitViewSpec {
+                is_secondary_collapsed: true,
+                ..toggling_spec().with_toggle_visibility(SplitToggleVisibility::Hover)
+            },
         ] {
             let node = render(&spec);
             let cluster = cluster(&node);
@@ -420,16 +422,20 @@ mod tests {
 
     #[test]
     fn pane_min_sizes_apply_on_matching_axis() {
-        let h_spec = SplitViewSpec::new("split-min-h", SplitOrientation::Horizontal)
-            .with_min_primary_size(120.0)
-            .with_min_secondary_size(180.0);
+        let h_spec = SplitViewSpec {
+            min_primary_size: Some(120.0),
+            min_secondary_size: Some(180.0),
+            ..SplitViewSpec::new("split-min-h", SplitOrientation::Horizontal)
+        };
         let h_node = render(&h_spec);
         assert_eq!(h_node.children[0].style.min_width, Some(120.0));
         assert_eq!(h_node.children[2].style.min_width, Some(180.0));
 
-        let v_spec = SplitViewSpec::new("split-min-v", SplitOrientation::Vertical)
-            .with_min_primary_size(100.0)
-            .with_min_secondary_size(160.0);
+        let v_spec = SplitViewSpec {
+            min_primary_size: Some(100.0),
+            min_secondary_size: Some(160.0),
+            ..SplitViewSpec::new("split-min-v", SplitOrientation::Vertical)
+        };
         let v_node = render(&v_spec);
         assert_eq!(v_node.children[0].style.min_height, Some(100.0));
         assert_eq!(v_node.children[2].style.min_height, Some(160.0));
@@ -437,8 +443,10 @@ mod tests {
 
     #[test]
     fn fixed_pane_sizes_and_collapses() {
-        let fixed_p =
-            SplitViewSpec::new("fixed-p", SplitOrientation::Horizontal).with_primary_size(240.0);
+        let fixed_p = SplitViewSpec {
+            primary_size: Some(240.0),
+            ..SplitViewSpec::new("fixed-p", SplitOrientation::Horizontal)
+        };
         let node_p = render(&fixed_p);
         assert_eq!(
             node_p.children[0].style.descriptor.layout.width,
@@ -446,8 +454,10 @@ mod tests {
         );
         assert_eq!(node_p.children[2].style.flex_grow, Some(1.0));
 
-        let fixed_s =
-            SplitViewSpec::new("fixed-s", SplitOrientation::Vertical).with_secondary_size(300.0);
+        let fixed_s = SplitViewSpec {
+            secondary_size: Some(300.0),
+            ..SplitViewSpec::new("fixed-s", SplitOrientation::Vertical)
+        };
         let node_s = render(&fixed_s);
         assert_eq!(
             node_s.children[2].style.descriptor.layout.height,
@@ -455,16 +465,20 @@ mod tests {
         );
         assert_eq!(node_s.children[0].style.flex_grow, Some(1.0));
 
-        let collapsed_p = SplitViewSpec::new("collapsed-p", SplitOrientation::Horizontal)
-            .with_primary_collapsed(true);
+        let collapsed_p = SplitViewSpec {
+            is_primary_collapsed: true,
+            ..SplitViewSpec::new("collapsed-p", SplitOrientation::Horizontal)
+        };
         let node_cp = render(&collapsed_p);
         assert_eq!(
             node_cp.children[0].style.descriptor.layout.width,
             LayoutSizing::Fixed(0.0)
         );
 
-        let collapsed_s = SplitViewSpec::new("collapsed-s", SplitOrientation::Vertical)
-            .with_secondary_collapsed(true);
+        let collapsed_s = SplitViewSpec {
+            is_secondary_collapsed: true,
+            ..SplitViewSpec::new("collapsed-s", SplitOrientation::Vertical)
+        };
         let node_cs = render(&collapsed_s);
         assert_eq!(
             node_cs.children[2].style.descriptor.layout.height,

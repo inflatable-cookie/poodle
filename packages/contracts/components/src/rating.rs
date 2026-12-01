@@ -97,23 +97,6 @@ impl RatingSpec {
         resolve_rating_step(self.step)
     }
 
-    /// Fractional (slider-semantics) mode when the effective step is below 1.
-    pub fn is_fractional(&self) -> bool {
-        self.effective_step() < 1.0
-    }
-
-    pub fn filled_count(&self) -> u8 {
-        self.current_value()
-            .map(|value| value.floor() as u8)
-            .unwrap_or(0)
-    }
-
-    pub fn partial_fill(&self) -> f64 {
-        self.current_value()
-            .map(|value| value.fract())
-            .unwrap_or(0.0)
-    }
-
     /// Per-star fill ratio for the star at zero-based `index`, in `0.0..=1.0`.
     pub fn fill_ratio(&self, index: u8) -> f64 {
         let value = self.current_value().unwrap_or(0.0);
@@ -137,11 +120,6 @@ impl RatingSpec {
         0.48
     }
 
-    /// Drop-shadow glow color token for the hovered item (contract §8 hover).
-    pub fn hover_glow_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
-    }
-
     /// Focus-ring color token for `:focus-visible` (contract §8).
     pub fn focus_ring_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_FOCUS_RING
@@ -149,11 +127,6 @@ impl RatingSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 

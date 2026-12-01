@@ -53,31 +53,6 @@ impl TimeInputSpec {
         self
     }
 
-    pub fn with_value(mut self, value: impl Into<String>) -> Self {
-        self.value = Some(value.into());
-        self
-    }
-
-    pub fn with_min(mut self, min: impl Into<String>) -> Self {
-        self.min = Some(min.into());
-        self
-    }
-
-    pub fn with_max(mut self, max: impl Into<String>) -> Self {
-        self.max = Some(max.into());
-        self
-    }
-
-    pub fn with_disabled(mut self, is_disabled: bool) -> Self {
-        self.is_disabled = is_disabled;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn current_value(&self) -> Option<&str> {
         self.value.as_deref().or(self.default_value.as_deref())
     }
@@ -106,34 +81,7 @@ impl TimeInputSpec {
         semantic::COLOR_TEXT_SECONDARY
     }
 
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
-    }
-
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn body_size_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_SIZE
-    }
-
-    pub fn body_line_height_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_LINE_HEIGHT
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
     }
 }

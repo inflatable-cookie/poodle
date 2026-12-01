@@ -177,7 +177,10 @@ mod tests {
         assert!(!normal_words.style.no_wrap);
 
         let anywhere = text(
-            &TextSpec::new("very-long-identifier").with_wrap(TextWrap::Anywhere),
+            &TextSpec {
+                wrap: TextWrap::Anywhere,
+                ..TextSpec::new("very-long-identifier")
+            },
             &ctx,
         );
         assert!(anywhere.style.text_wrap);

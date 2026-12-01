@@ -56,14 +56,6 @@ impl ToolCallGroupSpec {
         self.expanded_calls = ids;
         self
     }
-    pub fn with_more_label(mut self, label: impl Into<String>) -> Self {
-        self.more_label = Some(label.into());
-        self
-    }
-    pub fn with_fewer_label(mut self, label: impl Into<String>) -> Self {
-        self.fewer_label = label.into();
-        self
-    }
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
         self
@@ -138,9 +130,6 @@ impl ToolCallGroupSpec {
     pub fn danger_token(&self) -> &'static str {
         semantic::COLOR_STATUS_DANGER
     }
-    pub fn hover_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_ELEVATED
-    }
     pub fn radius_token(&self) -> &'static str {
         semantic::RADIUS_CONTROL
     }
@@ -152,10 +141,6 @@ impl ToolCallGroupSpec {
     pub fn border_token(&self) -> &'static str {
         semantic::COLOR_BORDER_SUBTLE
     }
-    pub fn focus_ring_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
-    }
-
     // ── Size ─────────────────────────────────────────────────
     pub fn font_size_rem(&self, size: ControlSize) -> f32 {
         match size {

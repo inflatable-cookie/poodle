@@ -423,7 +423,10 @@ mod tests {
         let ctx = RenderContext::new(&theme);
         let banner = |mode| {
             remediation_banner(
-                &RemediationBannerSpec::new("Save failed", "Try again.").with_announce_mode(mode),
+                &RemediationBannerSpec {
+                    announce_mode: mode,
+                    ..RemediationBannerSpec::new("Save failed", "Try again.")
+                },
                 &ctx,
                 RemediationBannerHandlers::default(),
             )

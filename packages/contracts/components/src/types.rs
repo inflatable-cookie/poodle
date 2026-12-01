@@ -212,24 +212,6 @@ impl PaddingScale {
             },
         }
     }
-
-    pub fn stack_gap(self) -> Option<&'static str> {
-        match self {
-            Self::None => None,
-            Self::Sm => Some(semantic::SPACE_STACK_SM),
-            Self::Md => Some(semantic::SPACE_STACK_MD),
-            Self::Lg => Some(semantic::SPACE_STACK_LG),
-        }
-    }
-
-    pub fn inline_gap(self) -> Option<&'static str> {
-        match self {
-            Self::None => None,
-            Self::Sm => Some(semantic::SPACE_INLINE_SM),
-            Self::Md => Some(semantic::SPACE_INLINE_MD),
-            Self::Lg => Some(semantic::SPACE_INLINE_LG),
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -252,14 +234,6 @@ pub enum ControlSize {
 }
 
 impl ControlSize {
-    pub fn control_height_token(self) -> &'static str {
-        semantic::SIZE_CONTROL_HEIGHT
-    }
-
-    pub fn control_min_width_token(self) -> &'static str {
-        semantic::SIZE_CONTROL_MIN_WIDTH
-    }
-
     pub fn icon_size_token(self) -> &'static str {
         match self {
             Self::Xs => semantic::SIZE_ICON_XS,
@@ -272,8 +246,8 @@ impl ControlSize {
 }
 
 /// Semantic size role relative to the inherited presentation scale.
-/// `Chrome` resolves one stop smaller, `Prominent` one stop larger,
-/// `Control` maps directly to the inherited size scale.
+/// `Chrome` steps down above `Sm`, `Prominent` steps up through `Xl`,
+/// and `Control` keeps the inherited size.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum SemanticControlSizeRole {
     Chrome,
@@ -285,12 +259,7 @@ pub enum SemanticControlSizeRole {
 /// Resolve a concrete control size from the inherited size scale and a
 /// semantic role.
 ///
-/// `Chrome` resolves one stop smaller (clamped at the minimum), `Prominent` one
-/// stop larger (clamped at the maximum), `Control` is the identity mapping.
 /// Mirrors the Svelte `resolveSemanticControlSize`.
-///
-/// This lived in five places — three specs and both native presentation
-/// modules — each a private copy of a rule that has to match Svelte exactly.
 pub fn resolve_semantic_control_size(
     size: ControlSize,
     role: SemanticControlSizeRole,
@@ -307,8 +276,7 @@ pub fn resolve_semantic_control_size(
         (ControlSize::Xs, SemanticControlSizeRole::Prominent) => ControlSize::Sm,
         (ControlSize::Sm, SemanticControlSizeRole::Prominent) => ControlSize::Md,
         (ControlSize::Md, SemanticControlSizeRole::Prominent) => ControlSize::Lg,
-        (ControlSize::Lg, SemanticControlSizeRole::Prominent) => ControlSize::Xl,
-        (ControlSize::Xl, SemanticControlSizeRole::Prominent) => ControlSize::Xl,
+        (ControlSize::Lg | ControlSize::Xl, SemanticControlSizeRole::Prominent) => ControlSize::Xl,
     }
 }
 
@@ -519,16 +487,6 @@ pub enum CheckState {
     Mixed,
 }
 
-impl CheckState {
-    pub fn aria_checked(self) -> &'static str {
-        match self {
-            Self::Unchecked => "false",
-            Self::Checked => "true",
-            Self::Mixed => "mixed",
-        }
-    }
-}
-
 /// The ternary value of a `TriStateSwitch`, in fixed display order.
 ///
 /// The contract (`tri-state-switch.md`) names the three positions
@@ -585,16 +543,6 @@ pub enum SurfaceTone {
     Elevated,
 }
 
-impl SurfaceTone {
-    pub fn background_token(self) -> &'static str {
-        match self {
-            Self::Canvas => semantic::COLOR_BACKGROUND_CANVAS,
-            Self::Panel => semantic::COLOR_BACKGROUND_PANEL,
-            Self::Elevated => semantic::COLOR_BACKGROUND_ELEVATED,
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SurfaceBorder {
     None,
@@ -623,15 +571,6 @@ impl SurfaceBorder {
 pub enum SurfaceRole {
     Group,
     Region,
-}
-
-impl SurfaceRole {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Group => "group",
-            Self::Region => "region",
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -686,25 +625,6 @@ impl FormActionDangerItem {
             disabled: false,
         }
     }
-
-    pub fn with_value(mut self, value: impl Into<String>) -> Self {
-        self.value = Some(value.into());
-        self
-    }
-
-    pub fn with_disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    /// Resolve the item's stable value, falling back to `index:label` when no
-    /// explicit value was provided (matches Svelte `value ?? `${index}:${label}``).
-    pub fn resolved_value(&self, index: usize) -> String {
-        match &self.value {
-            Some(v) => v.clone(),
-            None => format!("{index}:{}", self.label),
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -742,11 +662,6 @@ impl ChoiceOption {
 
     pub fn with_description(mut self, description: impl Into<String>) -> Self {
         self.description = Some(description.into());
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
         self
     }
 
@@ -1007,16 +922,6 @@ impl AccordionItemSpec {
             is_disabled: false,
         }
     }
-
-    pub fn with_description(mut self, description: impl Into<String>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
-    pub fn with_disabled(mut self, is_disabled: bool) -> Self {
-        self.is_disabled = is_disabled;
-        self
-    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1145,10 +1050,6 @@ impl TabDefinition {
         self.count = Some(count);
         self
     }
-    pub fn with_pinned(mut self, pinned: TabPin) -> Self {
-        self.pinned = Some(pinned);
-        self
-    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1193,8 +1094,6 @@ mod semantic_size_tests {
     use super::*;
 
     /// The full table, transcribed from the Svelte `resolveSemanticControlSize`.
-    /// Pinning every cell is the point: this rule had five private copies, and
-    /// a spot check would not have caught one of them drifting.
     #[test]
     fn matches_the_svelte_size_role_table() {
         use ControlSize::*;

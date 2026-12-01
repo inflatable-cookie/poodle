@@ -272,7 +272,10 @@ mod tests {
         assert_eq!(labelled.a11y.label.as_deref(), Some("Standard shipping"));
 
         let unlabelled = radio(
-            &RadioSpec::new().with_aria_label("Standard shipping"),
+            &RadioSpec {
+                aria_label: Some("Standard shipping".into()),
+                ..RadioSpec::new()
+            },
             &ctx,
             None,
         );

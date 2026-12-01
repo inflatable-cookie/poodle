@@ -35,11 +35,6 @@ impl ValidationSummarySpec {
         self
     }
 
-    pub fn with_announce_mode(mut self, announce_mode: AnnouncementMode) -> Self {
-        self.announce_mode = announce_mode;
-        self
-    }
-
     pub fn with_include_pending(mut self, include_pending: bool) -> Self {
         self.include_pending = include_pending;
         self

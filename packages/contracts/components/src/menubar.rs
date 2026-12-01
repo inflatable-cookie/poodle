@@ -49,24 +49,8 @@ impl MenubarSpec {
         self
     }
 
-    pub fn with_default_value(mut self, default_value: impl Into<String>) -> Self {
-        self.default_value = Some(default_value.into());
-        self
-    }
-
     pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
         self.aria_label = Some(aria_label.into());
-        self
-    }
-
-    pub fn with_dismiss_on_outside_interact(mut self, dismiss_on_outside_interact: bool) -> Self {
-        self.dismiss_on_outside_interact = dismiss_on_outside_interact;
-        self
-    }
-
-    /// Set the host-tracked focus value for roving-tab sync.
-    pub fn with_focused_value(mut self, focused_value: impl Into<String>) -> Self {
-        self.focused_value = Some(focused_value.into());
         self
     }
 
@@ -83,10 +67,6 @@ impl MenubarSpec {
         self.items.iter().find(|item| item.value == current)
     }
 
-    pub fn trigger_gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
-    }
-
     pub fn list_border_token(&self) -> &'static str {
         semantic::COLOR_BORDER_SUBTLE
     }
@@ -95,26 +75,7 @@ impl MenubarSpec {
         semantic::RADIUS_SURFACE
     }
 
-    pub fn list_bg_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_PANEL
-    }
-
     pub fn disabled_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_DISABLED
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
     }
 }

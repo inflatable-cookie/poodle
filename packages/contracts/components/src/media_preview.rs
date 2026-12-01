@@ -61,11 +61,6 @@ impl MediaPreviewSpec {
         self
     }
 
-    pub fn with_caption(mut self, caption: impl Into<String>) -> Self {
-        self.caption = Some(caption.into());
-        self
-    }
-
     pub fn with_aspect_ratio(mut self, aspect_ratio: AspectRatio) -> Self {
         self.aspect_ratio = aspect_ratio;
         self
@@ -73,11 +68,6 @@ impl MediaPreviewSpec {
 
     pub fn with_badge(mut self, badge: impl Into<String>) -> Self {
         self.badge = Some(badge.into());
-        self
-    }
-
-    pub fn with_thumbnail_meta(mut self, thumbnail_meta: impl Into<String>) -> Self {
-        self.thumbnail_meta = Some(thumbnail_meta.into());
         self
     }
 
@@ -96,32 +86,14 @@ impl MediaPreviewSpec {
         self
     }
 
-    pub fn with_variant(mut self, variant: CardVariant) -> Self {
-        self.variant = variant;
-        self
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
-    }
-
-    pub fn metadata_count(&self) -> usize {
-        self.metadata.len()
-    }
-
-    pub fn shows_fallback_copy(&self) -> bool {
-        self.state != MediaState::Ready
     }
 
     // ── Card composition tokens (contract §10) ────────────────
@@ -204,9 +176,5 @@ impl MediaPreviewSpec {
             ControlDensity::Compact => 0.375,
             ControlDensity::Comfortable => 0.625,
         }
-    }
-
-    pub fn title_line_height(&self) -> f32 {
-        1.2
     }
 }

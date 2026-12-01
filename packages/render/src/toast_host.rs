@@ -127,11 +127,12 @@ mod tests {
             .with_aria_label("Job notices")
             .with_size(ControlSize::Lg)
             .with_density(ControlDensity::Comfortable);
-        let stack = ToastStackSpec::new()
-            .with_toasts(vec![Toast::new("job", "Publishing")])
-            .with_position(ToastPosition::BottomRight)
-            .with_size(ControlSize::Xs)
-            .with_density(ControlDensity::Compact);
+        let stack = ToastStackSpec {
+            position: ToastPosition::BottomRight,
+            size: Some(ControlSize::Xs),
+            density: Some(ControlDensity::Compact),
+            ..ToastStackSpec::new().with_toasts(vec![Toast::new("job", "Publishing")])
+        };
         let node = toast_host(
             &host,
             &ctx,

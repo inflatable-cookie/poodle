@@ -84,11 +84,6 @@ impl Default for PaginationSpec {
 }
 
 impl PaginationSpec {
-    pub fn with_chrome(mut self, chrome: bool) -> Self {
-        self.has_chrome = chrome;
-        self
-    }
-
     /// Whether to render the container treatment: padding, top border, tinted
     /// background.
     pub fn resolved_chrome(&self) -> bool {
@@ -136,16 +131,6 @@ impl PaginationSpec {
         self
     }
 
-    pub fn with_total_items(mut self, total: usize) -> Self {
-        self.total_items = Some(total);
-        self
-    }
-
-    pub fn with_show_info(mut self, v: bool) -> Self {
-        self.show_info = v;
-        self
-    }
-
     pub fn with_show_limit_selector(mut self, v: bool) -> Self {
         self.show_limit_selector = v;
         self
@@ -154,24 +139,6 @@ impl PaginationSpec {
     pub fn with_limit_options(mut self, options: Vec<usize>) -> Self {
         self.limit_options = options;
         self
-    }
-
-    pub fn with_compact(mut self, v: bool) -> Self {
-        self.is_compact = v;
-        self
-    }
-
-    pub fn with_loading(mut self, v: bool) -> Self {
-        self.is_loading = v;
-        self
-    }
-
-    pub fn is_simple(&self) -> bool {
-        matches!(self.variant, PaginationVariant::Simple)
-    }
-
-    pub fn is_full(&self) -> bool {
-        matches!(self.variant, PaginationVariant::Full)
     }
 
     /// Resolved items-per-page, defaulting to 20 (matches Svelte `effectiveLimit`).
@@ -274,10 +241,6 @@ impl PaginationSpec {
         semantic::COLOR_ACCENT_LINE
     }
 
-    pub fn hover_fill_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
-    }
-
     pub fn radius_token(&self) -> &'static str {
         semantic::RADIUS_CONTROL
     }
@@ -325,21 +288,6 @@ impl PaginationSpec {
         })
         .collect()
     }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
-    }
 }
 
 #[cfg(test)]
@@ -371,11 +319,13 @@ mod tests {
     #[test]
     fn simple_summary_is_item_range() {
         // page=3, limit=25, total=248 → showing 51..75
-        let spec = PaginationSpec::new()
-            .with_current_page(3)
-            .with_total_pages(10)
-            .with_page_size(25)
-            .with_total_items(248);
+        let spec = PaginationSpec {
+            total_items: Some(248),
+            ..PaginationSpec::new()
+                .with_current_page(3)
+                .with_total_pages(10)
+                .with_page_size(25)
+        };
         assert_eq!(spec.showing_from(), 51);
         assert_eq!(spec.showing_to(), 75);
         assert_eq!(spec.simple_summary(), "51–75 of 248");
@@ -395,10 +345,12 @@ mod tests {
 
     #[test]
     fn info_hidden_when_total_zero() {
-        let spec = PaginationSpec::new()
-            .with_current_page(1)
-            .with_total_pages(1)
-            .with_total_items(0);
+        let spec = PaginationSpec {
+            total_items: Some(0),
+            ..PaginationSpec::new()
+                .with_current_page(1)
+                .with_total_pages(1)
+        };
         assert_eq!(spec.info_string(), None);
         assert_eq!(spec.showing_from(), 0);
     }
@@ -419,11 +371,13 @@ mod tests {
 
     #[test]
     fn a_page_past_the_end_resolves_to_the_last_page() {
-        let spec = PaginationSpec::new()
-            .with_current_page(10)
-            .with_total_pages(3)
-            .with_page_size(10)
-            .with_total_items(25);
+        let spec = PaginationSpec {
+            total_items: Some(25),
+            ..PaginationSpec::new()
+                .with_current_page(10)
+                .with_total_pages(3)
+                .with_page_size(10)
+        };
         assert_eq!(spec.resolved_page(), 3);
         assert_eq!(
             spec.info_string().as_deref(),
@@ -448,15 +402,19 @@ mod tests {
 
     #[test]
     fn total_pages_derive_from_items_unless_stated() {
-        let derived = PaginationSpec::new()
-            .with_total_items(248)
-            .with_page_size(25);
+        let derived = PaginationSpec {
+            total_items: Some(248),
+            ..PaginationSpec::new()
+        }
+        .with_page_size(25);
         assert_eq!(derived.resolved_total_pages(), 10);
         // The default page size is 20, as in Svelte.
         assert_eq!(
-            PaginationSpec::new()
-                .with_total_items(41)
-                .resolved_total_pages(),
+            PaginationSpec {
+                total_items: Some(41),
+                ..PaginationSpec::new()
+            }
+            .resolved_total_pages(),
             3
         );
         assert_eq!(
@@ -464,9 +422,11 @@ mod tests {
             4
         );
         assert_eq!(
-            PaginationSpec::new()
-                .with_total_items(0)
-                .resolved_total_pages(),
+            PaginationSpec {
+                total_items: Some(0),
+                ..PaginationSpec::new()
+            }
+            .resolved_total_pages(),
             1
         );
     }
@@ -475,11 +435,13 @@ mod tests {
     /// that starts past the end.
     #[test]
     fn the_range_never_starts_past_the_total() {
-        let spec = PaginationSpec::new()
-            .with_current_page(10)
-            .with_total_pages(10)
-            .with_page_size(10)
-            .with_total_items(25);
+        let spec = PaginationSpec {
+            total_items: Some(25),
+            ..PaginationSpec::new()
+                .with_current_page(10)
+                .with_total_pages(10)
+                .with_page_size(10)
+        };
         assert_eq!(
             spec.info_string().as_deref(),
             Some("Showing 25 to 25 of 25")
@@ -499,11 +461,13 @@ mod tests {
     #[test]
     fn showing_to_clamps_to_total_on_last_page() {
         // total=248, limit=25, page=10 → last item is 248 not 250
-        let spec = PaginationSpec::new()
-            .with_current_page(10)
-            .with_total_pages(10)
-            .with_page_size(25)
-            .with_total_items(248);
+        let spec = PaginationSpec {
+            total_items: Some(248),
+            ..PaginationSpec::new()
+                .with_current_page(10)
+                .with_total_pages(10)
+                .with_page_size(25)
+        };
         assert_eq!(spec.showing_to(), 248);
     }
 }
@@ -522,6 +486,10 @@ mod chrome_tests {
 
     #[test]
     fn chrome_turns_the_treatment_on() {
-        assert!(PaginationSpec::new().with_chrome(true).resolved_chrome());
+        assert!(PaginationSpec {
+            has_chrome: true,
+            ..PaginationSpec::new()
+        }
+        .resolved_chrome());
     }
 }

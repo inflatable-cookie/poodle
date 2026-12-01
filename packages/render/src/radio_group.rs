@@ -590,7 +590,10 @@ mod tests {
 
     #[test]
     fn native_scope_is_not_the_web_form_name() {
-        let spec = RadioGroupSpec::new(plan_options()).with_name("form-plan");
+        let spec = RadioGroupSpec {
+            name: Some("form-plan".into()),
+            ..RadioGroupSpec::new(plan_options())
+        };
         let node = render(&spec, RadioGroupHandlers::new("host-plan"));
         assert_eq!(
             find_option(&node, "free").runtime_id.as_deref(),

@@ -69,11 +69,10 @@ fn selection_membership() {
     assert!(spec.is_selected("src/index.ts"));
     assert!(spec.is_selected("README.md"));
     assert!(!spec.is_selected("src"));
-    assert_eq!(spec.selected_count(), 2);
 }
 
 #[test]
-fn visible_rows_and_nav_helpers() {
+fn visible_rows_and_depths() {
     // src expanded, src/components collapsed.
     let spec = sample().with_expanded_values(vec!["src".into()]);
     let order = spec.visible_values_in_order();
@@ -94,14 +93,7 @@ fn visible_rows_and_nav_helpers() {
     let comp = &rows[1];
     assert!(comp.is_branch && !comp.is_expanded && comp.depth == 1);
 
-    // next / prev / parent.
-    assert_eq!(spec.next_visible("src").as_deref(), Some("src/components"));
-    assert_eq!(
-        spec.prev_visible("src/index.ts").as_deref(),
-        Some("src/components")
-    );
-    assert_eq!(spec.next_visible("README.md"), None);
-    assert_eq!(spec.prev_visible("src"), None);
+    // Parents are available even for collapsed descendants.
     assert_eq!(spec.parent_of("src/components").as_deref(), Some("src"));
     assert_eq!(
         spec.parent_of("src/components/Button.svelte").as_deref(),
@@ -299,11 +291,9 @@ fn a_hidden_range_anchor_is_replaced_so_the_next_range_spans() {
 }
 
 #[test]
-fn reorder_state_and_siblings() {
+fn reorder_state_preserves_drag_and_drop_values() {
     let spec = TreeSpec::new(reorder_tree());
     assert!(!spec.reorderable);
-    assert_eq!(spec.siblings_of("b1"), vec!["b1", "b2"]);
-    assert_eq!(spec.siblings_of("a"), vec!["a", "b", "c"]);
 
     let s = spec.with_reorderable(true).with_drag(
         Some("a".into()),
@@ -311,8 +301,8 @@ fn reorder_state_and_siblings() {
         DropPosition::After,
     );
     assert!(s.reorderable);
-    assert!(s.is_drag_value("a"));
-    assert!(s.is_drop_target("c"));
+    assert_eq!(s.drag_value.as_deref(), Some("a"));
+    assert_eq!(s.drop_target_value.as_deref(), Some("c"));
     assert_eq!(s.drop_position, DropPosition::After);
 }
 
@@ -341,17 +331,14 @@ fn checkbox_lazy_defaults() {
 #[test]
 fn node_counts_respect_expansion() {
     let spec = sample();
-    // 5 nodes total: src, src/components, Button.svelte, index.ts, README.md
-    assert_eq!(spec.total_node_count(), 5);
-
     // Nothing expanded -> only the 2 roots are visible.
-    assert_eq!(spec.visible_node_count(), 2);
+    assert_eq!(spec.visible_rows().len(), 2);
 
     // Expand src -> its 2 children become visible (4 total).
     let one = spec.clone().with_expanded_values(vec!["src".into()]);
-    assert_eq!(one.visible_node_count(), 4);
+    assert_eq!(one.visible_rows().len(), 4);
 
     // Expand both -> all 5 visible.
     let all = spec.with_expanded_values(vec!["src".into(), "src/components".into()]);
-    assert_eq!(all.visible_node_count(), 5);
+    assert_eq!(all.visible_rows().len(), 5);
 }

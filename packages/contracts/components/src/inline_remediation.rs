@@ -47,10 +47,6 @@ impl InlineRemediationSpec {
         self.referenced_field_ids.len()
     }
 
-    pub fn is_actionable(&self) -> bool {
-        self.action.is_some()
-    }
-
     pub fn border_token(&self) -> &'static str {
         self.tone.color_token()
     }

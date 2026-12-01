@@ -1,11 +1,4 @@
-//! TextInput — a text field: affixes, icons, validation, char count.
-//!
-//! This module is the single authority for the TextInput declaration surface:
-//! the struct, its defaults and builders, then the token recipes and derived
-//! queries beside them. Native caret and residual compatibility fields sit on
-//! the same struct — hosts depend on both. `g14.006` briefly generated the
-//! first half from a TypeScript interface; `g14.008` rejected that path and
-//! `g14.021` restored the hand-written declaration.
+//! Text input configuration, caret state, and validation styling.
 //!
 //! Contract: `docs/contracts/components/text-input.md`
 
@@ -87,18 +80,6 @@ pub enum TextInputResize {
     None,
 }
 
-impl TextInputResize {
-    /// Contract wire string for this resize mode.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Vertical => "vertical",
-            Self::Horizontal => "horizontal",
-            Self::Both => "both",
-            Self::None => "none",
-        }
-    }
-}
-
 /// Virtual keyboard hint for `TextInputSpec`. Matches the contract `inputMode`
 /// prop (`"none" | "search" | "text" | "tel" | "url" | "email" | "numeric" | "decimal"`).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -111,22 +92,6 @@ pub enum TextInputMode {
     Email,
     Numeric,
     Decimal,
-}
-
-impl TextInputMode {
-    /// Contract wire string for this input mode.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::None => "none",
-            Self::Search => "search",
-            Self::Text => "text",
-            Self::Tel => "tel",
-            Self::Url => "url",
-            Self::Email => "email",
-            Self::Numeric => "numeric",
-            Self::Decimal => "decimal",
-        }
-    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -165,8 +130,6 @@ pub struct TextInputSpec {
     pub debounce_ms: u32,
     pub description_id: Option<String>,
     pub error_message_id: Option<String>,
-    pub submit_enabled: bool,
-    pub cancel_enabled: bool,
 }
 
 impl Default for TextInputSpec {
@@ -206,8 +169,6 @@ impl Default for TextInputSpec {
             debounce_ms: 0,
             description_id: None,
             error_message_id: None,
-            submit_enabled: false,
-            cancel_enabled: false,
         }
     }
 }
@@ -237,16 +198,8 @@ impl TextInputSpec {
         self.is_read_only = value;
         self
     }
-    pub fn with_required(mut self, value: bool) -> Self {
-        self.is_required = value;
-        self
-    }
     pub fn with_validation_state(mut self, value: crate::types::ValidationState) -> Self {
         self.validation_state = value;
-        self
-    }
-    pub fn with_show_validation_status(mut self, value: bool) -> Self {
-        self.shows_validation_status = value;
         self
     }
     pub fn with_aria_label(mut self, value: impl Into<String>) -> Self {
@@ -289,14 +242,6 @@ impl TextInputSpec {
         self.rows = Some(value);
         self
     }
-    pub fn with_resize(mut self, value: TextInputResize) -> Self {
-        self.resize = value;
-        self
-    }
-    pub fn with_source(mut self, value: impl Into<String>) -> Self {
-        self.source = Some(value.into());
-        self
-    }
     pub fn with_show_clear_button(mut self, value: bool) -> Self {
         self.show_clear_button = value;
         self
@@ -305,60 +250,16 @@ impl TextInputSpec {
         self.leading_icon = Some(value.into());
         self
     }
-    pub fn with_trailing_icon(mut self, value: impl Into<String>) -> Self {
-        self.trailing_icon = Some(value.into());
-        self
-    }
     pub fn with_id(mut self, value: impl Into<String>) -> Self {
         self.id = Some(value.into());
-        self
-    }
-    pub fn with_selection_start(mut self, value: usize) -> Self {
-        self.selection_start = value;
-        self
-    }
-    pub fn with_selection_end(mut self, value: usize) -> Self {
-        self.selection_end = value;
         self
     }
     pub fn with_is_focused(mut self, value: bool) -> Self {
         self.is_focused = value;
         self
     }
-    pub fn with_name(mut self, value: impl Into<String>) -> Self {
-        self.name = Some(value.into());
-        self
-    }
-    pub fn with_autocomplete(mut self, value: impl Into<String>) -> Self {
-        self.autocomplete = Some(value.into());
-        self
-    }
-    pub fn with_pattern(mut self, value: impl Into<String>) -> Self {
-        self.pattern = Some(value.into());
-        self
-    }
-    pub fn with_input_mode(mut self, value: TextInputMode) -> Self {
-        self.input_mode = Some(value);
-        self
-    }
-    pub fn with_debounce_ms(mut self, value: u32) -> Self {
-        self.debounce_ms = value;
-        self
-    }
     pub fn with_description_id(mut self, value: impl Into<String>) -> Self {
         self.description_id = Some(value.into());
-        self
-    }
-    pub fn with_error_message_id(mut self, value: impl Into<String>) -> Self {
-        self.error_message_id = Some(value.into());
-        self
-    }
-    pub fn with_submit_enabled(mut self, value: bool) -> Self {
-        self.submit_enabled = value;
-        self
-    }
-    pub fn with_cancel_enabled(mut self, value: bool) -> Self {
-        self.cancel_enabled = value;
         self
     }
 }
@@ -377,15 +278,6 @@ impl TextInputSpec {
         let a = self.selection_start.min(len);
         let b = self.selection_end.min(len);
         (a.min(b), a.max(b))
-    }
-
-    /// Whether this spec operates in multiline mode (`rows > 1` or `TextInputType::Multiline`).
-    pub fn is_multiline(&self) -> bool {
-        self.input_type == TextInputType::Multiline || self.rows.unwrap_or(1) > 1
-    }
-
-    pub fn is_controlled(&self) -> bool {
-        self.value.is_some()
     }
 
     pub fn current_value(&self) -> &str {
@@ -411,14 +303,6 @@ impl TextInputSpec {
         }
     }
 
-    pub fn aria_invalid(&self) -> Option<&'static str> {
-        self.validation_state.aria_invalid()
-    }
-
-    pub fn aria_busy(&self) -> Option<&'static str> {
-        self.validation_state.aria_busy()
-    }
-
     pub fn control_height_token(&self) -> &'static str {
         semantic::SIZE_CONTROL_HEIGHT
     }
@@ -437,10 +321,6 @@ impl TextInputSpec {
 
     pub fn horizontal_padding_token(&self) -> &'static str {
         semantic::SPACE_CONTROL_X
-    }
-
-    pub fn vertical_padding_token(&self) -> &'static str {
-        semantic::SPACE_CONTROL_Y
     }
 
     pub fn text_color_token(&self) -> &'static str {
@@ -479,10 +359,6 @@ impl TextInputSpec {
         semantic::COLOR_BORDER_SUBTLE
     }
 
-    pub fn body_size_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_SIZE
-    }
-
     pub fn body_line_height_token(&self) -> &'static str {
         semantic::TYPOGRAPHY_BODY_LINE_HEIGHT
     }
@@ -505,24 +381,6 @@ impl TextInputSpec {
         semantic::TYPOGRAPHY_CAPTION_SIZE
     }
 
-    /// Root + affix-separator border width. Contract §8 root border is
-    /// `0.0625rem solid`; `border.width.default` resolves to `0.0625rem`.
-    pub fn border_width_token(&self) -> &'static str {
-        semantic::BORDER_WIDTH_DEFAULT
-    }
-
-    /// Affix separator color. Contract §8 (reconciled to Svelte) uses a solid
-    /// `border-default` separator, not the muted `border-subtle`.
-    pub fn affix_separator_solid_token(&self) -> &'static str {
-        semantic::COLOR_BORDER_DEFAULT
-    }
-
-    /// Pending validation indicator color. Contract §8 + Svelte use `accent-base`
-    /// for the pending spinner (not `text-secondary`).
-    pub fn pending_indicator_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_TEXT
-    }
-
     /// Validation indicator color for the current validation state. Mirrors the
     /// §8 "Validation Indicator state colors" table: pending→accent-text,
     /// valid→status-success, invalid→status-danger, none→icon-muted.
@@ -534,10 +392,6 @@ impl TextInputSpec {
             ValidationState::None => semantic::COLOR_ICON_MUTED,
         }
     }
-
-    pub fn focus_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_SURFACE
-    }
 }
 
 #[cfg(test)]
@@ -545,25 +399,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn closed_set_enums_default_and_serialize_to_contract_values() {
+    fn text_input_types_match_contract_values() {
         let spec = TextInputSpec::new();
         assert_eq!(spec.input_type, TextInputType::Text);
         assert_eq!(spec.input_type.as_str(), "text");
         assert_eq!(spec.resize, TextInputResize::Vertical);
-        assert_eq!(spec.resize.as_str(), "vertical");
         assert_eq!(spec.input_mode, None);
 
-        let configured = TextInputSpec::new()
-            .with_type(TextInputType::Multiline)
-            .with_resize(TextInputResize::None)
-            .with_input_mode(TextInputMode::Decimal);
-        assert!(configured.is_multiline());
+        let configured = TextInputSpec {
+            resize: TextInputResize::None,
+            input_mode: Some(TextInputMode::Decimal),
+            ..TextInputSpec::new().with_type(TextInputType::Multiline)
+        };
         assert_eq!(configured.input_type.as_str(), "multiline");
-        assert_eq!(configured.resize.as_str(), "none");
-        assert_eq!(
-            configured.input_mode.map(TextInputMode::as_str),
-            Some("decimal")
-        );
+        assert_eq!(configured.resize, TextInputResize::None);
+        assert_eq!(configured.input_mode, Some(TextInputMode::Decimal));
 
         assert_eq!(TextInputType::Date.as_str(), "date");
         assert_eq!(TextInputType::Time.as_str(), "time");

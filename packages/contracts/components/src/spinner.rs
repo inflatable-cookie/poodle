@@ -1,5 +1,4 @@
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole};
-use poodle_tokens::semantic;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SpinnerVariant {
@@ -53,14 +52,6 @@ impl Default for SpinnerSpec {
 }
 
 impl SpinnerSpec {
-    /// Size after the semantic role is applied — the same one-stop shift the
-    /// control scale uses, so a spinner sitting in chrome matches the controls
-    /// beside it.
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
         self
@@ -99,11 +90,6 @@ impl SpinnerSpec {
 
     pub fn with_tone(mut self, tone: SpinnerTone) -> Self {
         self.tone = tone;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
         self
     }
 
@@ -159,24 +145,10 @@ impl SpinnerSpec {
         }
     }
 
-    /// Ring stroke / border width in rem. Contract §8 Ring Variant:
-    /// `border: 0.125rem solid ...`.
-    pub fn ring_border_width_rem(&self) -> f32 {
-        0.125
-    }
-
     /// Grid cell corner radius in rem. Contract §8 Grid Variant:
     /// `cell border-radius: 0.125rem`.
     pub fn cell_radius_rem(&self) -> f32 {
         0.125
-    }
-
-    /// Fraction of the tone color kept for the ring's track (non-arc) border.
-    /// Contract §8: `color-mix(in srgb, currentColor 24%, transparent)`. CSS
-    /// color-mix percent (not token-backed) — centralized so runtimes stop
-    /// hardcoding the `0.24` literal.
-    pub fn track_opacity(&self) -> f32 {
-        0.24
     }
 
     /// Grid cell idle/baseline opacity floor. Contract §8: `cell idle opacity:
@@ -189,14 +161,6 @@ impl SpinnerSpec {
     /// `0.76`.
     pub fn opacity_peak(&self) -> f32 {
         0.76
-    }
-
-    pub fn tone_color_token(&self) -> Option<&'static str> {
-        match self.tone {
-            SpinnerTone::Current => None,
-            SpinnerTone::Accent => Some(semantic::COLOR_ACCENT_LINE),
-            SpinnerTone::Muted => Some(semantic::COLOR_TEXT_SECONDARY),
-        }
     }
 }
 
@@ -211,14 +175,16 @@ mod size_role_tests {
         let base = SpinnerSpec::new().with_size(SpinnerSize::Md);
         assert_eq!(base.resolved_size(), SpinnerSize::Md);
 
-        let chrome = SpinnerSpec::new()
-            .with_size(SpinnerSize::Md)
-            .with_size_role(SemanticControlSizeRole::Chrome);
+        let chrome = SpinnerSpec {
+            size_role: SemanticControlSizeRole::Chrome,
+            ..SpinnerSpec::new().with_size(SpinnerSize::Md)
+        };
         assert_eq!(chrome.resolved_size(), SpinnerSize::Sm);
 
-        let prominent = SpinnerSpec::new()
-            .with_size(SpinnerSize::Md)
-            .with_size_role(SemanticControlSizeRole::Prominent);
+        let prominent = SpinnerSpec {
+            size_role: SemanticControlSizeRole::Prominent,
+            ..SpinnerSpec::new().with_size(SpinnerSize::Md)
+        };
         assert_eq!(prominent.resolved_size(), SpinnerSize::Lg);
     }
 

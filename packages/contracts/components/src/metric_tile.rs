@@ -24,15 +24,6 @@ impl MetricTrend {
             Self::Flat => semantic::COLOR_TEXT_TERTIARY,
         }
     }
-
-    /// Icon name used for the arrow glyph.
-    pub fn icon_name(self) -> &'static str {
-        match self {
-            Self::Up => "trending-up",
-            Self::Down => "trending-down",
-            Self::Flat => "arrow-right",
-        }
-    }
 }
 
 /// MetricTile — a compact metadata display tile showing a label and value,
@@ -78,11 +69,6 @@ impl MetricTileSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn with_trend(mut self, trend: MetricTrend) -> Self {
         self.trend = Some(trend);
         self
@@ -100,10 +86,6 @@ impl MetricTileSpec {
 
     pub fn has_sparkline(&self) -> bool {
         self.sparkline_data.len() > 1
-    }
-
-    pub fn has_trend(&self) -> bool {
-        self.trend.is_some()
     }
 
     /// Colour token for the trend arrow / label, or `None` when no
@@ -132,21 +114,6 @@ impl MetricTileSpec {
 
     pub fn value_color_token(&self) -> &'static str {
         semantic::COLOR_TEXT_PRIMARY
-    }
-
-    pub fn padding_x_token(&self) -> &'static str {
-        semantic::SPACE_PANEL_X
-    }
-
-    pub fn padding_y_token(&self) -> &'static str {
-        semantic::SPACE_PANEL_Y
-    }
-
-    /// Root gap token. Contract §8 root gap is `space.inline.sm`
-    /// (the default-density root gap); density variants override it via
-    /// [`Self::root_gap_rem`].
-    pub fn gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
     }
 
     /// Sparkline stroke / chart color. Contract §8: `color.text.tertiary`.

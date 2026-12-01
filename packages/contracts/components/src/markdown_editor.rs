@@ -32,7 +32,6 @@ pub struct MarkdownEditorSpec {
     pub is_required: bool,
     pub aria_label: String,
     pub min_height: Option<String>,
-    pub render_html_label: Option<String>,
     pub size: Option<ControlSize>,
     pub size_role: SemanticControlSizeRole,
     pub density: Option<ControlDensity>,
@@ -49,7 +48,6 @@ impl MarkdownEditorSpec {
             is_required: false,
             aria_label: String::from("Markdown editor"),
             min_height: None,
-            render_html_label: None,
             size: None,
             size_role: SemanticControlSizeRole::Control,
             density: None,
@@ -81,23 +79,8 @@ impl MarkdownEditorSpec {
         self
     }
 
-    pub fn with_required(mut self, is_required: bool) -> Self {
-        self.is_required = is_required;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = aria_label.into();
-        self
-    }
-
     pub fn with_min_height(mut self, min_height: impl Into<String>) -> Self {
         self.min_height = Some(min_height.into());
-        self
-    }
-
-    pub fn with_render_html_label(mut self, render_html_label: impl Into<String>) -> Self {
-        self.render_html_label = Some(render_html_label.into());
         self
     }
 
@@ -109,20 +92,8 @@ impl MarkdownEditorSpec {
         semantic::COLOR_BORDER_DEFAULT
     }
 
-    pub fn toolbar_fill_token(&self) -> &'static str {
-        semantic::COLOR_BACKGROUND_PANEL
-    }
-
     pub fn tool_color_token(&self) -> &'static str {
         semantic::COLOR_TEXT_SECONDARY
-    }
-
-    pub fn tool_hover_color_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_PRIMARY
-    }
-
-    pub fn tool_hover_fill_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_BASE
     }
 
     pub fn textarea_color_token(&self) -> &'static str {
@@ -143,10 +114,6 @@ impl MarkdownEditorSpec {
 
     pub fn toolbar_border_token(&self) -> &'static str {
         semantic::COLOR_BORDER_SUBTLE
-    }
-
-    pub fn focus_ring_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_FOCUS_RING
     }
 
     /// Effective control size after resolving the semantic size role against
@@ -264,18 +231,8 @@ impl MarkdownEditorSpec {
         self.is_disabled || self.mode == MarkdownEditorMode::Preview
     }
 
-    /// Character count of the current value (specimen status copy).
-    pub fn char_count(&self) -> usize {
-        self.value.chars().count()
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -389,14 +346,6 @@ mod tests {
                 .with_min_height("160px")
                 .min_height_rem(),
             10.0
-        );
-    }
-
-    #[test]
-    fn char_count_counts_unicode_scalars() {
-        assert_eq!(
-            MarkdownEditorSpec::new().with_value("héllo").char_count(),
-            5
         );
     }
 }

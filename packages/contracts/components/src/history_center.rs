@@ -16,8 +16,6 @@
 //!
 //! Contract: `docs/contracts/components/history-center.md`
 
-use crate::types::{ControlDensity, ControlSize};
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Default)]
 pub enum HistoryCenterStatus {
     #[default]
@@ -93,81 +91,16 @@ impl HistoryCenterSpec {
         Self::default()
     }
 
-    pub fn with_pages(mut self, value: Vec<crate::types::HistoryPathPage>) -> Self {
-        self.pages = Some(value);
-        self
-    }
     pub fn with_can_undo(mut self, value: bool) -> Self {
         self.can_undo = value;
-        self
-    }
-    pub fn with_can_redo(mut self, value: bool) -> Self {
-        self.can_redo = value;
-        self
-    }
-    pub fn with_busy(mut self, value: bool) -> Self {
-        self.is_busy = value;
-        self
-    }
-    pub fn with_status(mut self, value: HistoryCenterStatus) -> Self {
-        self.status = value;
-        self
-    }
-    pub fn with_status_message(mut self, value: impl Into<String>) -> Self {
-        self.status_message = Some(value.into());
         self
     }
     pub fn with_rejection(mut self, value: HistoryCenterRejection) -> Self {
         self.rejection = Some(value);
         self
     }
-    pub fn with_open(mut self, value: bool) -> Self {
-        self.open = Some(value);
-        self
-    }
-    pub fn with_default_open(mut self, value: bool) -> Self {
-        self.default_open = value;
-        self
-    }
-    pub fn with_placement(mut self, value: crate::types::OverlayPlacement) -> Self {
-        self.placement = value;
-        self
-    }
-    pub fn with_undo_label(mut self, value: impl Into<String>) -> Self {
-        self.undo_label = value.into();
-        self
-    }
-    pub fn with_redo_label(mut self, value: impl Into<String>) -> Self {
-        self.redo_label = value.into();
-        self
-    }
-    pub fn with_list_label(mut self, value: impl Into<String>) -> Self {
-        self.list_label = value.into();
-        self
-    }
-    pub fn with_title(mut self, value: impl Into<String>) -> Self {
-        self.title = value.into();
-        self
-    }
-    pub fn with_empty_message(mut self, value: impl Into<String>) -> Self {
-        self.empty_message = value.into();
-        self
-    }
-    pub fn with_aria_label(mut self, value: impl Into<String>) -> Self {
-        self.aria_label = Some(value.into());
-        self
-    }
-    pub fn with_max_branch_name_bytes(mut self, value: usize) -> Self {
-        self.max_branch_name_bytes = value;
-        self
-    }
-
     pub fn with_size(mut self, value: crate::types::ControlSize) -> Self {
         self.size = Some(value);
-        self
-    }
-    pub fn with_size_role(mut self, value: crate::types::SemanticControlSizeRole) -> Self {
-        self.size_role = value;
         self
     }
     pub fn with_density(mut self, value: crate::types::ControlDensity) -> Self {
@@ -177,19 +110,6 @@ impl HistoryCenterSpec {
 }
 
 impl HistoryCenterSpec {
-    /// The resolved control size: the explicit size when set, else the
-    /// inherited presentation scale stepped by the semantic role.
-    pub fn resolved_size(&self, inherited: ControlSize) -> ControlSize {
-        match self.size {
-            Some(size) => size,
-            None => crate::types::resolve_semantic_control_size(inherited, self.size_role),
-        }
-    }
-
-    pub fn resolved_density(&self, inherited: ControlDensity) -> ControlDensity {
-        self.density.unwrap_or(inherited)
-    }
-
     /// The surface's accessible name: the override when supplied, else the
     /// heading. A surface without either would announce as an unnamed dialog.
     pub fn surface_label(&self) -> &str {
@@ -250,13 +170,17 @@ mod tests {
         assert!(spec.undo_is_disabled());
         assert!(spec.redo_is_disabled());
 
-        let ready = HistoryCenterSpec::new()
-            .with_can_undo(true)
-            .with_can_redo(true);
+        let ready = HistoryCenterSpec {
+            can_redo: true,
+            ..HistoryCenterSpec::new().with_can_undo(true)
+        };
         assert!(!ready.undo_is_disabled());
         assert!(!ready.redo_is_disabled());
 
-        let busy = ready.clone().with_busy(true);
+        let busy = HistoryCenterSpec {
+            is_busy: true,
+            ..ready.clone()
+        };
         assert!(busy.undo_is_disabled());
         assert!(busy.redo_is_disabled());
     }
@@ -266,7 +190,11 @@ mod tests {
         let spec = HistoryCenterSpec::new();
         assert_eq!(spec.surface_label(), "History");
         assert_eq!(
-            spec.with_aria_label("Project history").surface_label(),
+            HistoryCenterSpec {
+                aria_label: Some("Project history".into()),
+                ..spec
+            }
+            .surface_label(),
             "Project history",
         );
     }
@@ -326,22 +254,18 @@ mod tests {
 
     #[test]
     fn a_failed_source_prefers_the_hosts_message() {
-        let spec = HistoryCenterSpec::new().with_status(HistoryCenterStatus::Failed);
+        let spec = HistoryCenterSpec {
+            status: HistoryCenterStatus::Failed,
+            ..HistoryCenterSpec::new()
+        };
         assert_eq!(spec.status_line(), Some("History unavailable"));
         assert_eq!(
-            spec.with_status_message("Source offline").status_line(),
+            HistoryCenterSpec {
+                status_message: Some("Source offline".into()),
+                ..spec
+            }
+            .status_line(),
             Some("Source offline"),
-        );
-    }
-
-    #[test]
-    fn chrome_steps_the_inherited_scale_down() {
-        let spec = HistoryCenterSpec::new();
-        assert_eq!(spec.resolved_size(ControlSize::Md), ControlSize::Sm);
-        assert_eq!(
-            spec.with_size(ControlSize::Lg)
-                .resolved_size(ControlSize::Md),
-            ControlSize::Lg,
         );
     }
 }

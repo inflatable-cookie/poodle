@@ -342,7 +342,10 @@ mod tests {
         let split = PageHeaderSpec::new("Acme Ltd").with_section("Client");
         assert_eq!(render_texts(&split), ["CLIENT", "Acme Ltd"]);
         assert_eq!(
-            render_texts(&split.with_posture(PageHeaderPosture::EntityDetail)),
+            render_texts(&PageHeaderSpec {
+                posture: PageHeaderPosture::EntityDetail,
+                ..split
+            }),
             ["Client", "Acme Ltd"]
         );
     }

@@ -62,19 +62,6 @@ pub struct SplitViewSpec {
 }
 
 impl SplitViewSpec {
-    /// Below `below_size` px the pane collapses to `collapsed_size` px.
-    pub fn with_primary_collapse(mut self, below_size: f32, collapsed_size: f32) -> Self {
-        self.collapse_primary_below_size = Some(below_size);
-        self.primary_collapsed_size = Some(collapsed_size);
-        self
-    }
-
-    pub fn with_secondary_collapse(mut self, below_size: f32, collapsed_size: f32) -> Self {
-        self.collapse_secondary_below_size = Some(below_size);
-        self.secondary_collapsed_size = Some(collapsed_size);
-        self
-    }
-
     pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
         self.aria_label = Some(aria_label.into());
         self
@@ -130,36 +117,6 @@ impl SplitViewSpec {
         self
     }
 
-    pub fn with_min_primary_size(mut self, min_primary_size: f32) -> Self {
-        self.min_primary_size = Some(min_primary_size);
-        self
-    }
-
-    pub fn with_min_secondary_size(mut self, min_secondary_size: f32) -> Self {
-        self.min_secondary_size = Some(min_secondary_size);
-        self
-    }
-
-    pub fn with_primary_size(mut self, primary_size: f32) -> Self {
-        self.primary_size = Some(primary_size);
-        self
-    }
-
-    pub fn with_secondary_size(mut self, secondary_size: f32) -> Self {
-        self.secondary_size = Some(secondary_size);
-        self
-    }
-
-    pub fn with_primary_collapsed(mut self, is_primary_collapsed: bool) -> Self {
-        self.is_primary_collapsed = is_primary_collapsed;
-        self
-    }
-
-    pub fn with_secondary_collapsed(mut self, is_secondary_collapsed: bool) -> Self {
-        self.is_secondary_collapsed = is_secondary_collapsed;
-        self
-    }
-
     pub fn with_disabled(mut self, is_disabled: bool) -> Self {
         self.is_disabled = is_disabled;
         self
@@ -194,17 +151,8 @@ impl SplitViewSpec {
         self.ratio.unwrap_or(self.default_ratio).clamp(0.0, 1.0)
     }
 
-    pub fn keyboard_resize_supported(&self) -> bool {
-        !self.is_primary_collapsed && !self.is_secondary_collapsed
-    }
-
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -242,20 +190,6 @@ mod tests {
     }
 
     #[test]
-    fn keyboard_resize_supported_requires_uncollapsed_panes() {
-        let open = SplitViewSpec::new("split", SplitOrientation::Horizontal);
-        assert!(open.keyboard_resize_supported());
-
-        let primary_collapsed =
-            SplitViewSpec::new("split", SplitOrientation::Horizontal).with_primary_collapsed(true);
-        assert!(!primary_collapsed.keyboard_resize_supported());
-
-        let secondary_collapsed = SplitViewSpec::new("split", SplitOrientation::Horizontal)
-            .with_secondary_collapsed(true);
-        assert!(!secondary_collapsed.keyboard_resize_supported());
-    }
-
-    #[test]
     fn toggles_hidden_until_hover_policy() {
         let always = SplitViewSpec::new("split", SplitOrientation::Horizontal)
             .with_toggle_visibility(SplitToggleVisibility::Always);
@@ -265,14 +199,18 @@ mod tests {
             .with_toggle_visibility(SplitToggleVisibility::Hover);
         assert!(hover_open.toggles_hidden_until_hover());
 
-        let hover_primary_collapsed = SplitViewSpec::new("split", SplitOrientation::Horizontal)
-            .with_toggle_visibility(SplitToggleVisibility::Hover)
-            .with_primary_collapsed(true);
+        let hover_primary_collapsed = SplitViewSpec {
+            is_primary_collapsed: true,
+            ..SplitViewSpec::new("split", SplitOrientation::Horizontal)
+                .with_toggle_visibility(SplitToggleVisibility::Hover)
+        };
         assert!(!hover_primary_collapsed.toggles_hidden_until_hover());
 
-        let hover_secondary_collapsed = SplitViewSpec::new("split", SplitOrientation::Horizontal)
-            .with_toggle_visibility(SplitToggleVisibility::Hover)
-            .with_secondary_collapsed(true);
+        let hover_secondary_collapsed = SplitViewSpec {
+            is_secondary_collapsed: true,
+            ..SplitViewSpec::new("split", SplitOrientation::Horizontal)
+                .with_toggle_visibility(SplitToggleVisibility::Hover)
+        };
         assert!(!hover_secondary_collapsed.toggles_hidden_until_hover());
     }
 }

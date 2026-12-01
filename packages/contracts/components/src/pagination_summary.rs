@@ -1,5 +1,3 @@
-use poodle_tokens::semantic;
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PaginationSummarySpec {
     /// The host's active page, 1-based. Read [`Self::resolved_page`].
@@ -69,10 +67,6 @@ impl PaginationSummarySpec {
             self.summary_text(),
             self.resolved_total_pages()
         )
-    }
-
-    pub fn summary_gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
     }
 }
 

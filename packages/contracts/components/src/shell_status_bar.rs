@@ -1,16 +1,6 @@
-//! `ShellStatusBarSpec` — the Poodle `StatusBar` primitive
-//! (`docs/contracts/components/status-bar.md`). A lightweight shell
-//! utility/status row for workspace summary, connection state, and context
-//! metadata, rendered as a `<footer>` landmark.
+//! Shell status summary with optional leading and trailing content.
 //!
-//! The Rust type name (`ShellStatusBar`) predates the doc rename
-//! `ShellStatusBar` → `StatusBar`; both refer to the same contract.
-//!
-//! Per the contract prop set, this models `summary`, `aria_label`, `chrome`,
-//! `size`, `size_role`, and `density`. The legacy `leading_item_count` /
-//! `trailing_item_count` fields are retained for back-compat with existing
-//! shell call-sites but no longer drive any visual behaviour — slot content
-//! (leading / trailing element lists) is supplied by the renderer.
+//! Contract: `docs/contracts/components/status-bar.md`.
 
 use crate::{ControlDensity, ControlSize, SemanticControlSizeRole};
 use poodle_tokens::semantic;
@@ -29,10 +19,6 @@ pub struct ShellStatusBarSpec {
     pub size: Option<ControlSize>,
     pub size_role: SemanticControlSizeRole,
     pub density: Option<ControlDensity>,
-    /// Legacy shell counters — retained for back-compat, not used visually.
-    pub leading_item_count: usize,
-    /// Legacy shell counters — retained for back-compat, not used visually.
-    pub trailing_item_count: usize,
 }
 
 impl Default for ShellStatusBarSpec {
@@ -45,8 +31,6 @@ impl Default for ShellStatusBarSpec {
             // Contract default: status bar resolves at the "chrome" role.
             size_role: SemanticControlSizeRole::Chrome,
             density: None,
-            leading_item_count: 0,
-            trailing_item_count: 0,
         }
     }
 }
@@ -61,38 +45,8 @@ impl ShellStatusBarSpec {
         self
     }
 
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn with_chrome(mut self, chrome: bool) -> Self {
         self.chrome = chrome;
-        self
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
-    }
-
-    pub fn with_leading_item_count(mut self, leading_item_count: usize) -> Self {
-        self.leading_item_count = leading_item_count;
-        self
-    }
-
-    pub fn with_trailing_item_count(mut self, trailing_item_count: usize) -> Self {
-        self.trailing_item_count = trailing_item_count;
         self
     }
 
@@ -121,11 +75,6 @@ impl ShellStatusBarSpec {
     /// `chrome` is true.
     pub fn chrome_border_token(&self) -> &'static str {
         semantic::COLOR_BORDER_SUBTLE
-    }
-
-    /// Border-width token for the chrome border-top (`0.0625rem`).
-    pub fn chrome_border_width_token(&self) -> &'static str {
-        semantic::BORDER_WIDTH_DEFAULT
     }
 
     /// Foreground / text color token.

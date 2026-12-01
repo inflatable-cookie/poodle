@@ -42,29 +42,16 @@ impl ListCardCounterSpec {
         self
     }
 
-    pub fn with_typography(mut self, typography: InlineTypographyMode) -> Self {
-        self.typography = typography;
-        self
-    }
-
     pub fn is_linked(&self) -> bool {
         self.href.is_some()
     }
 
     pub fn text_secondary_token() -> &'static str {
-        "color.text.secondary"
+        semantic::COLOR_TEXT_SECONDARY
     }
 
     pub fn text_primary_token() -> &'static str {
-        "color.text.primary"
-    }
-
-    pub fn gap_token() -> &'static str {
-        semantic::SPACE_INLINE_XS
-    }
-
-    pub fn font_size_token() -> &'static str {
-        semantic::TYPOGRAPHY_COUNTER_SIZE
+        semantic::COLOR_TEXT_PRIMARY
     }
 
     pub fn icon_size() -> IconSize {
@@ -90,9 +77,5 @@ impl ListCardCounterSpec {
             InlineTypographyMode::Default => 1.0,
             InlineTypographyMode::Inherit => 1.3333,
         }
-    }
-
-    pub fn inherits_typography(&self) -> bool {
-        self.typography == InlineTypographyMode::Inherit
     }
 }

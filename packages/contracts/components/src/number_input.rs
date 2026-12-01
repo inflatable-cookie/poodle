@@ -111,16 +111,6 @@ impl NumberInputSpec {
         }
     }
 
-    pub fn with_value(mut self, value: Option<f64>) -> Self {
-        self.value = value;
-        self
-    }
-
-    pub fn with_default_value(mut self, default_value: Option<f64>) -> Self {
-        self.default_value = default_value;
-        self
-    }
-
     pub fn with_draft_value(mut self, draft_value: impl Into<Option<String>>) -> Self {
         self.draft_value = draft_value.into();
         self
@@ -146,23 +136,8 @@ impl NumberInputSpec {
         self
     }
 
-    pub fn with_read_only(mut self, is_read_only: bool) -> Self {
-        self.is_read_only = is_read_only;
-        self
-    }
-
-    pub fn with_required(mut self, is_required: bool) -> Self {
-        self.is_required = is_required;
-        self
-    }
-
     pub fn with_precision(mut self, precision: u16) -> Self {
         self.precision = Some(precision);
-        self
-    }
-
-    pub fn with_placeholder(mut self, placeholder: impl Into<String>) -> Self {
-        self.placeholder = Some(placeholder.into());
         self
     }
 
@@ -209,11 +184,6 @@ impl NumberInputSpec {
 
     pub fn with_size(mut self, size: ControlSize) -> Self {
         self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
         self
     }
 
@@ -376,27 +346,8 @@ impl NumberInputSpec {
         semantic::COLOR_TEXT_PRIMARY
     }
 
-    pub fn body_size_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_SIZE
-    }
-
-    pub fn body_line_height_token(&self) -> &'static str {
-        semantic::TYPOGRAPHY_BODY_LINE_HEIGHT
-    }
-
-    pub fn control_height_token(&self) -> &'static str {
-        semantic::SIZE_CONTROL_HEIGHT
-    }
-
     pub fn horizontal_padding_token(&self) -> &'static str {
         semantic::SPACE_CONTROL_X
-    }
-
-    /// Inner gap between a stepper button and the field edge / value.
-    /// Svelte stepper column has no extra inline gap; the native layout
-    /// uses the smallest inline space token here instead of a bare rem.
-    pub fn stepper_gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_XS
     }
 
     /// Hairline width token for affix dividers / field border (1px).

@@ -242,16 +242,6 @@ impl TabsSpec {
         self.orientation == Orientation::Vertical
     }
 
-    pub fn with_history_key(mut self, history_key: impl Into<String>) -> Self {
-        self.history_key = Some(history_key.into());
-        self
-    }
-
-    pub fn with_default_value(mut self, default_value: impl Into<String>) -> Self {
-        self.default_value = Some(default_value.into());
-        self
-    }
-
     pub fn with_variant(mut self, variant: TabVariant) -> Self {
         self.variant = variant;
         self
@@ -303,19 +293,6 @@ impl TabsSpec {
             })
     }
 
-    pub fn selected_tab(&self) -> Option<&TabDefinition> {
-        let current = self.current_value()?;
-        self.tabs.iter().find(|tab| tab.value == current)
-    }
-
-    pub fn uses_manual_activation(&self) -> bool {
-        self.activation_mode == TabActivationMode::Manual
-    }
-
-    pub fn list_gap_token(&self) -> &'static str {
-        semantic::SPACE_INLINE_SM
-    }
-
     pub fn indicator_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_LINE
     }
@@ -344,22 +321,10 @@ impl TabsSpec {
         0.14
     }
 
-    /// Block variant: opacity of the accent tint on hover of a selected
-    /// item. Matches Svelte `accent 18% + surface`.
-    pub fn block_selected_hover_accent_mix(&self) -> f32 {
-        0.18
-    }
-
     /// Block variant: opacity of the separator border between items.
     /// Matches Svelte `border-subtle 72%`.
     pub fn block_separator_opacity(&self) -> f32 {
         0.72
-    }
-
-    /// Block variant: opacity of the elevated background used on unselected
-    /// item hover. Matches Svelte `elevated 50%`.
-    pub fn block_hover_bg_opacity(&self) -> f32 {
-        0.5
     }
 
     pub fn focus_ring_color_token(&self) -> &'static str {
@@ -375,20 +340,8 @@ impl TabsSpec {
         self
     }
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
     pub fn with_density(mut self, density: ControlDensity) -> Self {
         self.density = Some(density);
-        self
-    }
-
-    /// Project tab labels as native hover tooltips. Vertical strips also
-    /// project even when this is false, matching web `hasTooltips`.
-    pub fn with_shows_tooltips(mut self, shows_tooltips: bool) -> Self {
-        self.shows_tooltips = shows_tooltips;
         self
     }
 }
@@ -439,7 +392,6 @@ mod tests {
         assert!(!default_spec.is_full_width);
         assert!(!default_spec.is_vertical());
         assert!(!default_spec.uses_full_width());
-        assert!(!default_spec.uses_manual_activation());
         assert_eq!(default_spec.layout, TabsLayout::Auto);
         assert_eq!(default_spec.size_role, SemanticControlSizeRole::Chrome);
         assert_eq!(
@@ -457,30 +409,29 @@ mod tests {
             !custom.uses_full_width(),
             "vertical tabs do not use full width"
         );
-        assert!(custom.uses_manual_activation());
     }
 
     #[test]
     fn current_value_resolution_order() {
         // 1. Explicit value wins
-        let spec_val = TabsSpec::new(vec![
-            TabDefinition::new("first", "First"),
-            TabDefinition::new("second", "Second"),
-        ])
-        .with_value("second")
-        .with_default_value("first");
+        let spec_val = TabsSpec {
+            default_value: Some("first".into()),
+            ..TabsSpec::new(vec![
+                TabDefinition::new("first", "First"),
+                TabDefinition::new("second", "Second"),
+            ])
+            .with_value("second")
+        };
         assert_eq!(spec_val.current_value(), Some("second"));
-        assert_eq!(
-            spec_val.selected_tab().map(|t| t.label.as_str()),
-            Some("Second")
-        );
 
         // 2. Default value applies when explicit value is None
-        let spec_def = TabsSpec::new(vec![
-            TabDefinition::new("first", "First"),
-            TabDefinition::new("second", "Second"),
-        ])
-        .with_default_value("second");
+        let spec_def = TabsSpec {
+            default_value: Some("second".into()),
+            ..TabsSpec::new(vec![
+                TabDefinition::new("first", "First"),
+                TabDefinition::new("second", "Second"),
+            ])
+        };
         assert_eq!(spec_def.current_value(), Some("second"));
 
         // 3. First non-disabled tab applies when value and default_value are None
@@ -494,13 +445,11 @@ mod tests {
         // 4. Empty tabs returns None
         let empty_spec = TabsSpec::new(vec![]);
         assert_eq!(empty_spec.current_value(), None);
-        assert!(empty_spec.selected_tab().is_none());
     }
 
     #[test]
     fn token_helpers_and_visual_properties() {
         let spec = TabsSpec::new(vec![TabDefinition::new("a", "A")]);
-        assert_eq!(spec.list_gap_token(), semantic::SPACE_INLINE_SM);
         assert_eq!(spec.indicator_token(), semantic::COLOR_ACCENT_LINE);
         assert_eq!(spec.list_border_token(), semantic::COLOR_BORDER_SUBTLE);
         assert_eq!(

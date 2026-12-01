@@ -101,21 +101,6 @@ impl ModelConnectionSetupSpec {
         self
     }
 
-    pub fn with_picker_state(mut self, picker_state: ModelConnectionPickerState) -> Self {
-        self.picker_state = picker_state;
-        self
-    }
-
-    pub fn with_title(mut self, title: impl Into<String>) -> Self {
-        self.title = title.into();
-        self
-    }
-
-    pub fn with_description(mut self, description: impl Into<String>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
     pub fn with_can_submit(mut self, can_submit: bool) -> Self {
         self.can_submit = can_submit;
         self
@@ -133,51 +118,6 @@ impl ModelConnectionSetupSpec {
 
     pub fn with_error(mut self, error: impl Into<String>) -> Self {
         self.error = Some(error.into());
-        self
-    }
-
-    pub fn with_success(mut self, success: impl Into<String>) -> Self {
-        self.success = Some(success.into());
-        self
-    }
-
-    pub fn with_continue_label(mut self, label: impl Into<String>) -> Self {
-        self.continue_label = label.into();
-        self
-    }
-
-    pub fn with_submit_label(mut self, label: impl Into<String>) -> Self {
-        self.submit_label = label.into();
-        self
-    }
-
-    pub fn with_back_label(mut self, label: impl Into<String>) -> Self {
-        self.back_label = label.into();
-        self
-    }
-
-    pub fn with_cancel_label(mut self, label: impl Into<String>) -> Self {
-        self.cancel_label = label.into();
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
         self
     }
 

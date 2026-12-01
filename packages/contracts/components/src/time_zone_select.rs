@@ -98,18 +98,8 @@ impl TimeZoneSelectSpec {
         self
     }
 
-    pub fn with_default_value(mut self, default_value: impl Into<String>) -> Self {
-        self.default_value = Some(default_value.into());
-        self
-    }
-
     pub fn with_placeholder(mut self, placeholder: impl Into<String>) -> Self {
         self.placeholder = Some(placeholder.into());
-        self
-    }
-
-    pub fn with_options(mut self, options: Vec<TimeZoneOption>) -> Self {
-        self.options = options;
         self
     }
 
@@ -120,11 +110,6 @@ impl TimeZoneSelectSpec {
 
     pub fn with_disabled(mut self, is_disabled: bool) -> Self {
         self.is_disabled = is_disabled;
-        self
-    }
-
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
         self
     }
 
@@ -167,10 +152,8 @@ impl TimeZoneSelectSpec {
             .collect()
     }
 
-    /// Build a `SelectSpec` configured exactly as the Svelte wrapper does:
-    /// searchable always on, the timezone empty message, mapped options, and
-    /// all shared field state forwarded. Targets that compose `Select` use
-    /// this; targets that hand-roll can still read the individual fields.
+    /// Build a searchable `SelectSpec` with timezone options and forward the
+    /// field state, form metadata, and accessibility inputs.
     pub fn to_select_spec(&self) -> crate::select::SelectSpec {
         let mut spec = crate::select::SelectSpec::new(self.select_options())
             .with_searchable(true)
@@ -198,24 +181,6 @@ impl TimeZoneSelectSpec {
         }
     }
 
-    /// Trigger label: the selected zone's display label when a value is set,
-    /// otherwise the placeholder.
-    pub fn trigger_text(&self) -> Option<String> {
-        if let Some(value) = self.current_value() {
-            // Prefer the matching option's label; fall back to the raw value
-            // with `_`→space formatting, matching `formatTimeZoneLabel`.
-            let label = self
-                .effective_options()
-                .into_iter()
-                .find(|o| o.value == value)
-                .map(|o| o.label)
-                .unwrap_or_else(|| value.replace('_', " "));
-            Some(label)
-        } else {
-            self.placeholder.clone()
-        }
-    }
-
     pub fn border_token(&self) -> &'static str {
         semantic::COLOR_BORDER_DEFAULT
     }
@@ -223,19 +188,22 @@ impl TimeZoneSelectSpec {
     pub fn overlay_fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_ELEVATED
     }
+}
 
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
+#[cfg(test)]
+mod tests {
+    use super::TimeZoneSelectSpec;
 
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
+    #[test]
+    fn select_spec_carries_form_metadata_and_description() {
+        let spec = TimeZoneSelectSpec::new()
+            .with_id("account-time-zone")
+            .with_name("timeZone")
+            .with_described_by("time-zone-help");
 
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
+        let select = spec.to_select_spec();
+        assert_eq!(select.id.as_deref(), Some("account-time-zone"));
+        assert_eq!(select.name.as_deref(), Some("timeZone"));
+        assert_eq!(select.description_id.as_deref(), Some("time-zone-help"));
     }
 }

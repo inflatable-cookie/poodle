@@ -1259,7 +1259,13 @@ mod tests {
 
     #[test]
     fn locked_surfaces_stay_readable_and_take_no_edits() {
-        for spec in [spec().with_disabled(true), spec().with_pending(true)] {
+        for spec in [
+            ModelCatalogueEditorSpec {
+                is_disabled: true,
+                ..spec()
+            },
+            spec().with_pending(true),
+        ] {
             let node = model_catalogue_editor(
                 &spec,
                 &RenderContext::new(&theme()),
@@ -1340,10 +1346,11 @@ mod tests {
     #[test]
     fn the_host_may_override_a_posture_heading_and_message() {
         let node = model_catalogue_editor(
-            &spec()
-                .with_state(ModelCatalogueState::Unavailable)
-                .with_state_title("No catalogue route")
-                .with_state_message("This connection negotiates models per session."),
+            &ModelCatalogueEditorSpec {
+                state_title: Some("No catalogue route".into()),
+                state_message: Some("This connection negotiates models per session.".into()),
+                ..spec().with_state(ModelCatalogueState::Unavailable)
+            },
             &RenderContext::new(&theme()),
             ModelCatalogueEditorHandlers::default(),
         );

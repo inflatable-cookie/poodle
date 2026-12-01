@@ -51,22 +51,6 @@ impl ListGridSpec {
         self
     }
 
-    pub fn with_max_columns(mut self, max_columns: u8) -> Self {
-        self.max_columns = Some(max_columns.max(1));
-        self
-    }
-
-    /// Remove the column cap (web contract: `maxColumns = null`).
-    pub fn with_uncapped_columns(mut self) -> Self {
-        self.max_columns = None;
-        self
-    }
-
-    pub fn with_gap_px(mut self, px: f32) -> Self {
-        self.gap_px = Some(px);
-        self
-    }
-
     /// Content gap: default uses `space.stack.lg` (~1.25rem); compact uses `space.inline.sm` (~0.5rem).
     pub fn gap_token(&self) -> &'static str {
         match self.variant {
@@ -83,10 +67,5 @@ impl ListGridSpec {
     /// Header actions row gap (contract 0.5rem).
     pub fn header_actions_gap_token() -> &'static str {
         semantic::SPACE_INLINE_SM
-    }
-
-    /// Space below the optional header row (contract uses grid gap).
-    pub fn header_margin_bottom_token(&self) -> &'static str {
-        self.gap_token()
     }
 }

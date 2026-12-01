@@ -135,11 +135,6 @@ impl SurfaceSpec {
         }
     }
 
-    pub fn resolved_shadow_token(&self) -> &'static str {
-        // Contract §8 elevated targets `--poodle-elevation-surface`.
-        semantic::ELEVATION_SURFACE
-    }
-
     pub fn radius_token(&self) -> &'static str {
         semantic::RADIUS_SURFACE
     }

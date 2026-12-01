@@ -514,9 +514,10 @@ mod tests {
         let theme = theme();
         let ctx = RenderContext::new(&theme);
         let node = markdown_editor_with_handlers(
-            &MarkdownEditorSpec::new()
-                .with_value("hello")
-                .with_aria_label("Notes"),
+            &MarkdownEditorSpec {
+                aria_label: "Notes".into(),
+                ..MarkdownEditorSpec::new().with_value("hello")
+            },
             &ctx,
             MarkdownEditorHandlers {
                 on_change: Some(std::sync::Arc::new(|_: &str| {})),

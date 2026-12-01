@@ -845,11 +845,13 @@ mod tests {
     #[test]
     fn safe_feedback_renders_without_resetting_the_stage() {
         let node = model_connection_setup(
-            &spec()
-                .with_stage(ModelConnectionSetupStage::Configure)
-                .with_value(Some("openai-responses".to_string()))
-                .with_error("That route refused the request.")
-                .with_success("Connection added."),
+            &ModelConnectionSetupSpec {
+                success: Some("Connection added.".into()),
+                ..spec()
+                    .with_stage(ModelConnectionSetupStage::Configure)
+                    .with_value(Some("openai-responses".to_string()))
+                    .with_error("That route refused the request.")
+            },
             &RenderContext::new(&theme()),
             ModelConnectionSetupHandlers::default(),
         );

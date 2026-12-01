@@ -65,7 +65,6 @@ type RemediationAction = {
 ### Derived Helpers
 
 - `reference_count()` — count of ids in `referenced_field_ids`
-- `is_actionable()` — `true` when `action` is set
 
 ### Controlled And Uncontrolled
 

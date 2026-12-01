@@ -433,9 +433,11 @@ mod tests {
 
     #[test]
     fn the_root_is_a_labelled_group_of_spinbuttons() {
-        let spec = TimeInputSpec::new()
-            .with_aria_label("Start time")
-            .with_default_value("14:30");
+        let spec = TimeInputSpec {
+            aria_label: Some("Start time".into()),
+            ..TimeInputSpec::new()
+        }
+        .with_default_value("14:30");
         let (node, _) = render(&spec, &context_from_spec(&spec));
         assert_eq!(node.a11y.role, Some(NodeRole::Group));
         assert_eq!(node.a11y.label.as_deref(), Some("Start time"));
@@ -498,9 +500,10 @@ mod tests {
 
     #[test]
     fn disabled_segments_are_not_focus_stops() {
-        let spec = TimeInputSpec::new()
-            .with_default_value("12:00")
-            .with_disabled(true);
+        let spec = TimeInputSpec {
+            is_disabled: true,
+            ..TimeInputSpec::new().with_default_value("12:00")
+        };
         let (node, _) = render(&spec, &context_from_spec(&spec));
         assert!(segments(&node).iter().all(|seg| !seg.interaction.focusable));
         assert!(node.interaction.disabled);

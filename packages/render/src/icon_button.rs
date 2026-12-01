@@ -66,9 +66,7 @@ pub fn icon_button_with_handlers(
     // fixed md height plus an icon-button delta (`control_height_rem(Md)` /
     // `icon_button_size_delta_rem`), which ignore the theme's
     // density/control-size layering. At base tokens (without axes) md/default reproduces the old fixed 36px square.
-    let size_px = ctx
-        .theme()
-        .resolve_space(spec.control_height_token(ctx.base_size(spec.size)))
+    let size_px = ctx.theme().resolve_space(spec.control_height_token())
         + rem_to_px(size_height_offset_rem(effective_size));
 
     // Glyph (contract §13): the old tier's
@@ -792,10 +790,12 @@ mod tests {
         let sink = Arc::clone(&next);
         let theme = theme();
         let ctx = RenderContext::new(&theme);
-        let spec = IconButtonSpec::new()
-            .with_icon("pin")
-            .with_aria_label("Pin")
-            .with_default_pressed(true);
+        let spec = IconButtonSpec {
+            default_pressed: Some(true),
+            ..IconButtonSpec::new()
+                .with_icon("pin")
+                .with_aria_label("Pin")
+        };
         let node = icon_button_with_handlers(
             &spec,
             &ctx,
@@ -858,11 +858,13 @@ mod tests {
                 .with_aria_label("Block")
                 .with_disabled(true)
                 .with_pressed(false),
-            IconButtonSpec::new()
-                .with_icon("loader")
-                .with_aria_label("Loading")
-                .with_loading(true)
-                .with_default_pressed(true),
+            IconButtonSpec {
+                default_pressed: Some(true),
+                ..IconButtonSpec::new()
+                    .with_icon("loader")
+                    .with_aria_label("Loading")
+                    .with_loading(true)
+            },
         ] {
             let click_sink = Arc::clone(&fired);
             let pressed_sink = Arc::clone(&fired);

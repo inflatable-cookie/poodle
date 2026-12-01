@@ -62,12 +62,6 @@ impl Default for RangeSliderSpec {
 }
 
 impl RangeSliderSpec {
-    pub fn with_value_text(mut self, lower: impl Into<String>, upper: impl Into<String>) -> Self {
-        self.lower_value_text = Some(lower.into());
-        self.upper_value_text = Some(upper.into());
-        self
-    }
-
     pub fn new(low: f64, high: f64) -> Self {
         Self {
             low,
@@ -95,11 +89,6 @@ impl RangeSliderSpec {
     pub fn with_embedded_control(mut self, polarity: SliderPolarity) -> Self {
         self.variant = SliderVariant::Embedded;
         self.polarity = polarity;
-        self
-    }
-
-    pub fn with_law(mut self, law: AudioValueLaw) -> Self {
-        self.law = law;
         self
     }
 
@@ -133,16 +122,6 @@ impl RangeSliderSpec {
         self.clamped_range().1
     }
 
-    pub fn normalized_low(&self) -> f64 {
-        let max = poodle_headless::slider::safe_slider_max(self.min, self.max);
-        (self.clamped_low() - self.min) / (max - self.min)
-    }
-
-    pub fn normalized_high(&self) -> f64 {
-        let max = poodle_headless::slider::safe_slider_max(self.min, self.max);
-        (self.clamped_high() - self.min) / (max - self.min)
-    }
-
     /// Block variant fill: a filled surface that carries on-accent text.
     pub fn range_fill_token(&self) -> &'static str {
         semantic::COLOR_ACCENT_BASE
@@ -165,21 +144,6 @@ impl RangeSliderSpec {
         semantic::STATE_OPACITY_DISABLED
     }
 
-    pub fn with_size(mut self, size: ControlSize) -> Self {
-        self.size = Some(size);
-        self
-    }
-
-    pub fn with_size_role(mut self, size_role: SemanticControlSizeRole) -> Self {
-        self.size_role = size_role;
-        self
-    }
-
-    pub fn with_density(mut self, density: ControlDensity) -> Self {
-        self.density = Some(density);
-        self
-    }
-
     pub fn with_variant(mut self, variant: SliderVariant) -> Self {
         self.variant = variant;
         self
@@ -192,16 +156,6 @@ impl RangeSliderSpec {
 
     pub fn with_visible_label(mut self, label: impl Into<String>) -> Self {
         self.visible_label = Some(label.into());
-        self
-    }
-
-    pub fn with_visible_lower_text(mut self, text: impl Into<String>) -> Self {
-        self.visible_lower_text = Some(text.into());
-        self
-    }
-
-    pub fn with_visible_upper_text(mut self, text: impl Into<String>) -> Self {
-        self.visible_upper_text = Some(text.into());
         self
     }
 }
@@ -218,19 +172,13 @@ mod tests {
         assert_eq!(swapped.clamped_range(), (20.0, 80.0));
         assert_eq!(swapped.clamped_low(), 20.0);
         assert_eq!(swapped.clamped_high(), 80.0);
-        assert_eq!(swapped.normalized_low(), 0.2);
-        assert_eq!(swapped.normalized_high(), 0.8);
 
         let above_max = RangeSliderSpec::new(150.0, 200.0).with_bounds(0.0, 100.0);
         assert_eq!(above_max.clamped_range(), (100.0, 100.0));
         assert_eq!(above_max.clamped_low(), 100.0);
         assert_eq!(above_max.clamped_high(), 100.0);
-        assert_eq!(above_max.normalized_low(), 1.0);
-        assert_eq!(above_max.normalized_high(), 1.0);
 
         let degenerate = RangeSliderSpec::new(15.0, 5.0).with_bounds(10.0, 10.0);
         assert_eq!(degenerate.clamped_range(), (10.0, 11.0));
-        assert_eq!(degenerate.normalized_low(), 0.0);
-        assert_eq!(degenerate.normalized_high(), 1.0);
     }
 }

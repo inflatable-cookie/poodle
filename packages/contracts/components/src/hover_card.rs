@@ -36,11 +36,6 @@ impl Default for HoverCardSpec {
 }
 
 impl HoverCardSpec {
-    pub fn with_aria_label(mut self, aria_label: impl Into<String>) -> Self {
-        self.aria_label = Some(aria_label.into());
-        self
-    }
-
     pub fn new() -> Self {
         Self::default()
     }
@@ -50,23 +45,8 @@ impl HoverCardSpec {
         self
     }
 
-    pub fn with_default_open(mut self, default_open: bool) -> Self {
-        self.default_open = default_open;
-        self
-    }
-
     pub fn with_placement(mut self, placement: OverlayPlacement) -> Self {
         self.placement = placement;
-        self
-    }
-
-    pub fn with_open_delay_ms(mut self, delay: u32) -> Self {
-        self.open_delay_ms = delay;
-        self
-    }
-
-    pub fn with_close_delay_ms(mut self, delay: u32) -> Self {
-        self.close_delay_ms = delay;
         self
     }
 
@@ -80,10 +60,6 @@ impl HoverCardSpec {
     pub fn fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_ELEVATED
     }
-
-    pub fn shadow_token(&self) -> &'static str {
-        semantic::ELEVATION_OVERLAY
-    }
 }
 
 #[cfg(test)]
@@ -93,14 +69,22 @@ mod tests {
     #[test]
     fn controlled_open_overrides_default_open() {
         assert!(!HoverCardSpec::new().current_open());
-        assert!(HoverCardSpec::new().with_default_open(true).current_open());
-        assert!(!HoverCardSpec::new()
-            .with_default_open(true)
-            .with_open(false)
-            .current_open());
-        assert!(HoverCardSpec::new()
-            .with_default_open(false)
-            .with_open(true)
-            .current_open());
+        assert!(HoverCardSpec {
+            default_open: true,
+            ..HoverCardSpec::new()
+        }
+        .current_open());
+        assert!(!HoverCardSpec {
+            default_open: true,
+            ..HoverCardSpec::new()
+        }
+        .with_open(false)
+        .current_open());
+        assert!(HoverCardSpec {
+            default_open: false,
+            ..HoverCardSpec::new()
+        }
+        .with_open(true)
+        .current_open());
     }
 }

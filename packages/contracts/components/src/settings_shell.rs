@@ -73,21 +73,6 @@ impl SettingsShellSpec {
         self
     }
 
-    pub fn with_default_open(mut self, default_open: bool) -> Self {
-        self.default_open = default_open;
-        self
-    }
-
-    pub fn with_title(mut self, title: impl Into<String>) -> Self {
-        self.title = title.into();
-        self
-    }
-
-    pub fn with_close_label(mut self, label: impl Into<String>) -> Self {
-        self.close_label = label.into();
-        self
-    }
-
     pub fn with_close_refused_reason(mut self, reason: impl Into<String>) -> Self {
         self.close_refused_reason = Some(reason.into());
         self
