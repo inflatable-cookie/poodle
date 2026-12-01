@@ -28,12 +28,15 @@ pub enum SelectVariant {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SelectSpec {
+    pub id: Option<String>,
+    pub name: Option<String>,
     pub value: Option<String>,
     pub default_value: Option<String>,
     pub placeholder: Option<String>,
     pub options: Vec<ChoiceOption>,
     pub is_disabled: bool,
     pub aria_label: Option<String>,
+    pub description_id: Option<String>,
     pub open: Option<bool>,
     pub default_open: bool,
     /// Refuses outside-interact dismissal when false. Matches Svelte
@@ -89,12 +92,15 @@ pub struct SelectSpec {
 impl Default for SelectSpec {
     fn default() -> Self {
         Self {
+            id: None,
+            name: None,
             value: None,
             default_value: None,
             placeholder: None,
             options: Vec::new(),
             is_disabled: false,
             aria_label: None,
+            description_id: None,
             open: None,
             default_open: false,
             dismiss_on_outside_interact: true,
@@ -126,6 +132,16 @@ impl SelectSpec {
             options,
             ..Self::default()
         }
+    }
+
+    pub fn with_id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
+    pub fn with_name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
     }
 
     pub fn with_value(mut self, value: impl Into<String>) -> Self {

@@ -36,6 +36,8 @@ pub fn default_time_zone_options() -> Vec<TimeZoneOption> {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TimeZoneSelectSpec {
+    pub id: Option<String>,
+    pub name: Option<String>,
     pub value: Option<String>,
     pub default_value: Option<String>,
     pub placeholder: Option<String>,
@@ -48,6 +50,7 @@ pub struct TimeZoneSelectSpec {
     pub size_role: SemanticControlSizeRole,
     pub density: Option<ControlDensity>,
     pub aria_label: Option<String>,
+    pub described_by: Option<String>,
     /// Current search/filter query for the always-on searchable dropdown.
     /// The host owns this and feeds it back via the query callback so the
     /// option list is filtered.
@@ -57,6 +60,8 @@ pub struct TimeZoneSelectSpec {
 impl Default for TimeZoneSelectSpec {
     fn default() -> Self {
         Self {
+            id: None,
+            name: None,
             value: None,
             default_value: None,
             placeholder: None,
@@ -67,6 +72,7 @@ impl Default for TimeZoneSelectSpec {
             size_role: SemanticControlSizeRole::Control,
             density: None,
             aria_label: None,
+            described_by: None,
             search_query: None,
         }
     }
@@ -75,6 +81,16 @@ impl Default for TimeZoneSelectSpec {
 impl TimeZoneSelectSpec {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn with_id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
+    pub fn with_name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
     }
 
     pub fn with_value(mut self, value: impl Into<String>) -> Self {
@@ -94,6 +110,11 @@ impl TimeZoneSelectSpec {
 
     pub fn with_disabled(mut self, is_disabled: bool) -> Self {
         self.is_disabled = is_disabled;
+        self
+    }
+
+    pub fn with_described_by(mut self, described_by: impl Into<String>) -> Self {
+        self.described_by = Some(described_by.into());
         self
     }
 
@@ -131,7 +152,8 @@ impl TimeZoneSelectSpec {
             .collect()
     }
 
-    /// Build a searchable `SelectSpec` with timezone options, copy, and state.
+    /// Build a searchable `SelectSpec` with timezone options and forward the
+    /// field state, form metadata, and accessibility inputs.
     pub fn to_select_spec(&self) -> crate::select::SelectSpec {
         let mut spec = crate::select::SelectSpec::new(self.select_options())
             .with_searchable(true)
@@ -144,9 +166,12 @@ impl TimeZoneSelectSpec {
         spec.size = self.size;
         spec.density = self.density;
         spec.is_disabled = self.is_disabled;
+        spec.id = self.id.clone();
+        spec.name = self.name.clone();
         spec.value = self.value.clone();
         spec.default_value = self.default_value.clone();
         spec.aria_label = self.aria_label.clone();
+        spec.description_id = self.described_by.clone();
         // This spec holds no search selection, so the composed editor's caret
         // sits at the end of the query: at offset 0 each keystroke would be
         // inserted in front of the last one.
@@ -162,5 +187,23 @@ impl TimeZoneSelectSpec {
 
     pub fn overlay_fill_token(&self) -> &'static str {
         semantic::COLOR_BACKGROUND_ELEVATED
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TimeZoneSelectSpec;
+
+    #[test]
+    fn select_spec_carries_form_metadata_and_description() {
+        let spec = TimeZoneSelectSpec::new()
+            .with_id("account-time-zone")
+            .with_name("timeZone")
+            .with_described_by("time-zone-help");
+
+        let select = spec.to_select_spec();
+        assert_eq!(select.id.as_deref(), Some("account-time-zone"));
+        assert_eq!(select.name.as_deref(), Some("timeZone"));
+        assert_eq!(select.description_id.as_deref(), Some("time-zone-help"));
     }
 }

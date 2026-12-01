@@ -64,8 +64,6 @@ type TabStripItem = {
 
 - `current_value()` — resolves effective selection: `value` → `defaultValue`
   → first non-disabled item
-- `current_item()` — `TabStripItem` for the current value
-- `closable_item_count()` — count of items with `is_closable` true
 
 ### Controlled And Uncontrolled
 
@@ -100,7 +98,7 @@ type TabStripItem = {
 | Part | Token | Purpose |
 |------|-------|---------|
 | Item gap | `space.inline.sm` | gap between tabs (from `item_gap_token()`); TabStrip follows the text/card list spacing, **not** the `Tabs` `strip` variant's `gap: 0` butted treatment |
-| Focus ring | `color.accent.focusRing` | keyboard focus indicator (from `focus_ring_color_token()`) |
+| Focus ring | `color.accent.focusRing` | keyboard focus indicator |
 | Disabled | `state.opacity.disabled` | disabled item dimming (from `disabled_opacity_token()`) |
 
 ## 7. Rust Spec

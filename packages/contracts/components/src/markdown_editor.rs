@@ -25,6 +25,7 @@ impl MarkdownEditorMode {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MarkdownEditorSpec {
     pub value: String,
+    pub name: Option<String>,
     pub placeholder: Option<String>,
     pub mode: MarkdownEditorMode,
     pub is_disabled: bool,
@@ -40,6 +41,7 @@ impl MarkdownEditorSpec {
     pub fn new() -> Self {
         Self {
             value: String::new(),
+            name: None,
             placeholder: None,
             mode: MarkdownEditorMode::Edit,
             is_disabled: false,
@@ -54,6 +56,11 @@ impl MarkdownEditorSpec {
 
     pub fn with_value(mut self, value: impl Into<String>) -> Self {
         self.value = value.into();
+        self
+    }
+
+    pub fn with_name(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
         self
     }
 
