@@ -247,11 +247,46 @@ async function assertComponentAxisValues(
   expect(portaledValues, `${context} rendered portaled component axis values`).toEqual([...expected]);
 }
 
-/** Examples-only routes that intentionally wrap their content in SpecimenLayout.
- *  Routes with `size` or `density` props already fail the census if they lose
- *  their layout because their expected axis tab is missing; these three have no
- *  axis tabs and therefore require an explicit layout guard. */
-const LAYOUT_REQUIRED_EXAMPLES_ONLY = new Set(["tooltip", "picker-shell", "meter-surface"]);
+/** Existing examples-only routes that intentionally render without
+ *  SpecimenLayout. Every other census route is required to wrap its Examples
+ *  in SpecimenLayout; if any route below adopts SpecimenLayout, remove it here
+ *  so the exception list only shrinks. */
+const LAYOUT_FREE_ROUTES = new Set([
+  "box",
+  "debug-dialog",
+  "detail-shell",
+  "embed-preview",
+  "field-set",
+  "form-layout",
+  "grid",
+  "hover-card",
+  "icon-provider",
+  "inline-list-section",
+  "list-card-counter",
+  "list-container",
+  "list-grid",
+  "listbox",
+  "media-thumbnail",
+  "meta-bar",
+  "meta-item",
+  "page-loading",
+  "pagination-summary",
+  "popover",
+  "region",
+  "remediation-banner",
+  "resize-handle",
+  "scroll-shell",
+  "separator",
+  "settings-shell",
+  "skeleton",
+  "spacer",
+  "stack",
+  "state-tile",
+  "surface",
+  "text-link",
+  "time-ago",
+  "validation-summary",
+]);
 
 /** The SpecimenLayout's own tab buttons — scoped to the layout's tab strip so
  *  Tabs nested inside specimen content (e.g. the `tabs` route's own examples)
@@ -693,21 +728,26 @@ describe(`web axis census (${ROUTES.length} routes)`, () => {
         const { tabs: svelteTabs, hasLayout: svelteLayout } = svelteResult;
         const { tabs: reactTabs, hasLayout: reactLayout } = reactResult;
 
+        const expectLayout = !LAYOUT_FREE_ROUTES.has(slug);
+
         if (svelteLayout !== reactLayout) {
           disagreements.push(`${slug} layout drift: Svelte=${svelteLayout} React=${reactLayout}`);
         }
-        if (LAYOUT_REQUIRED_EXAMPLES_ONLY.has(slug) && (!svelteLayout || !reactLayout)) {
-          disagreements.push(`${slug} missing SpecimenLayout: Svelte=${svelteLayout} React=${reactLayout}`);
+        if (svelteLayout !== expectLayout || reactLayout !== expectLayout) {
+          disagreements.push(
+            `${slug} layout expectation mismatch: expected=${expectLayout} Svelte=${svelteLayout} React=${reactLayout}`,
+          );
         }
         if (JSON.stringify(reactTabs) !== JSON.stringify(svelteTabs)) {
           disagreements.push(`${slug} runtime drift: ${JSON.stringify(svelteTabs)} vs ${JSON.stringify(reactTabs)}`);
         }
 
-        // Expectations are eligibility-derived independently of the current page
-        // shape: a page that takes a size/density prop must expose the axis even
-        // if it does not use SpecimenLayout, or the census fails until it does.
+        // Expectations are derived independently of the rendered page: every
+        // census route outside LAYOUT_FREE_ROUTES requires SpecimenLayout (and
+        // its Examples tab), and any route taking size/density requires those
+        // axis tabs even if it omits SpecimenLayout.
         const expected: string[] = [];
-        if (svelteLayout || LAYOUT_REQUIRED_EXAMPLES_ONLY.has(slug)) expected.push("Examples");
+        if (expectLayout) expected.push("Examples");
         if (eligibility.size) expected.push("Sizes");
         if (eligibility.density) expected.push("Densities");
         if (JSON.stringify(svelteTabs) !== JSON.stringify(expected)) {
