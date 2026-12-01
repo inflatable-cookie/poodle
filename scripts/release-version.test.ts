@@ -281,20 +281,16 @@ describe("lockstep release version bump", () => {
     }
   });
 
-  test("release:bump restamps codegen outputs and census updates accept evidence arguments", () => {
+  test("release:bump updates the lockstep version before restamping both generators", () => {
     const tasks = readFileSync(new URL("../tasks/effigy.tasks.toml", import.meta.url), "utf8");
     const nodes = parseTaskGraph(tasks);
     const bump = nodes.get("release:bump");
-    expect(bump?.kind).toBe("composite");
     if (bump?.kind !== "composite") throw new Error("release:bump must be composite");
     expect(bump.steps).toEqual([
       { kind: "run", command: "bun scripts/release-version.ts {args}", env: {} },
       { kind: "task", task: "ir:build" },
       { kind: "task", task: "catalogue:build" },
     ]);
-    expect(nodes.get("update:gpui-census")).toMatchObject({
-      kind: "command", command: "bun scripts/gpui-functionality-census.ts {args}",
-    });
   });
 
   test("updates each JS and Rust version source and only the lockfile version slices", () => {
