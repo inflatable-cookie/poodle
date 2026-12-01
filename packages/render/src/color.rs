@@ -224,6 +224,19 @@ mod tests {
     }
 
     #[test]
+    fn picker_hsl_matches_headless_rgb_rounding() {
+        assert_eq!(hsv_to_hsl(0.0, 1.0, 1.0), Hsl { h: 0, s: 0, l: 1 });
+        assert_eq!(
+            hsv_to_hsl(120.0, 100.0, 100.0),
+            Hsl {
+                h: 120,
+                s: 100,
+                l: 50
+            }
+        );
+    }
+
+    #[test]
     fn picker_rgb_stays_in_byte_range() {
         let rgb = hsv_to_rgb255(0.0, 0.0, 101.0, 1.0);
         assert_eq!((rgb.r, rgb.g, rgb.b), (255, 255, 255));
@@ -496,18 +509,15 @@ pub fn hsv_to_rgb255(h: f32, s: f32, v: f32, a: f32) -> Rgb255 {
 
 /// Convert HSV to HSL channels (for the HSL input-mode display).
 pub fn hsv_to_hsl(h: f32, s: f32, v: f32) -> Hsl {
-    let s = s / 100.0;
-    let v = v / 100.0;
-    let l = v * (1.0 - s / 2.0);
-    let sl = if l == 0.0 || l == 1.0 {
-        0.0
-    } else {
-        (v - l) / l.min(1.0 - l)
-    };
+    let hsl = poodle_headless::color::hsv_to_hsl(
+        f64::from(h.rem_euclid(360.0)),
+        f64::from(s),
+        f64::from(v),
+    );
     Hsl {
-        h: h.round() as u16,
-        s: (sl * 100.0).round() as u8,
-        l: (l * 100.0).round() as u8,
+        h: hsl.h as u16,
+        s: hsl.s as u8,
+        l: hsl.l as u8,
     }
 }
 

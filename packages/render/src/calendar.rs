@@ -356,7 +356,7 @@ pub(crate) fn calendar_with_identity(
 
     let days_count = days_in_month(year, month);
     let first_dow = poodle_headless::date::weekday(
-        IsoDate::new(year, month, 1).expect("validated visible month"),
+        IsoDate::new(year, month, 1).expect("month from parser or clock is valid"),
     );
 
     // Offset into the first row (0 = first cell is day 1)
