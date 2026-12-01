@@ -192,8 +192,11 @@ const ALIASES: Record<string, Record<string, string>> = {
   "editable-list": { addPlaceholder: "placeholder" },
   // `kind` is the contract's deprecated name for the dialog's role.
   dialog: { kind: "role" },
-  // The contract calls the code text `source`; the Spec calls it `content`.
-  code: { source: "content" },
+  // The contract calls the code text `source` and the copy toggle
+  // `showCopyButton`; the Spec stores them as `content` and `is_copyable`.
+  code: { source: "content", showCopyButton: "is_copyable" },
+  // The contract names the count `selectionCount`; the Spec stores it as `selected_count`.
+  "picker-shell": { selectionCount: "selected_count" },
   // A custom accent is a colour string.
   pill: { accent: "accent_color" },
   // The contract's `options` record is decomposed into one field per state.
