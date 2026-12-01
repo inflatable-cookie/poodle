@@ -14,16 +14,16 @@
  * g15.047 log, the same posture as the inventory loaders.
  */
 
+import { errorMessage } from "../../fixtures/json";
+import type { UnparsedObject } from "../../fixtures/json";
+import { isUnparsedObject as isPlainObject } from "../../fixtures/json";
 import { createHash } from "node:crypto";
 
 import { PNG } from "pngjs";
 
 import type { BUTTON_FIXTURE_NAMES } from "../fixtures/button-visual-inventory.ts";
-import {
-  LANDMARKS,
-  type ButtonFixture,
-  type Landmark,
-} from "../fixtures/button-visual-inventory.ts";
+import { LANDMARKS } from "../fixtures/button-visual-inventory.ts";
+import type { ButtonFixture, Landmark } from "../fixtures/button-visual-inventory.ts";
 
 // v2 (g16.005): the GPUI environment changed shape when the fork-only
 // offscreen readback was replaced by a real non-activating window. It now
@@ -170,14 +170,10 @@ const FOREGROUND_KEYS = [
 const FOREGROUND_SAMPLE_KEYS = ["identity", "pid"] as const;
 export const GPUI_TRANSPORT = "macos-window-server-nonactivating";
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function keyProblems(
   problems: Array<string>,
   where: string,
-  value: Record<string, unknown>,
+  value: UnparsedObject,
   expected: ReadonlyArray<string>,
 ): void {
   const actual = Object.keys(value);
@@ -472,15 +468,18 @@ function checkEnvironment(problems: Array<string>, runtime: RuntimeName, value: 
  * landmark set must be exactly the fixture's declared set — a missing icon or
  * spinner landmark is as much a failure as an extra one.
  */
-export function parseButtonCaptureReceipt(
+type ExpectedCapture = { fixture: ButtonFixture; runtime: RuntimeName };
+
+function checkCapture(
   raw: unknown,
-  expected: { fixture: ButtonFixture; runtime: RuntimeName },
-): ButtonCaptureReceipt {
-  const problems: Array<string> = [];
+  expected: ExpectedCapture,
+  problems: Array<string>,
+): raw is ButtonCaptureReceipt {
   const where = `receipt for ${expected.fixture.name} [${expected.runtime}]`;
 
   if (!isPlainObject(raw)) {
-    throw new ReceiptError([`${where} must be an object, got ${JSON.stringify(raw)}`]);
+    problems.push(`${where} must be an object, got ${JSON.stringify(raw)}`);
+    return false;
   }
   keyProblems(problems, where, raw, RECEIPT_KEYS);
 
@@ -567,10 +566,18 @@ export function parseButtonCaptureReceipt(
     checkRoles(problems, raw.roles);
   }
 
-  if (problems.length > 0) {
+  return problems.length === 0;
+}
+
+export function parseButtonCaptureReceipt(
+  raw: unknown,
+  expected: ExpectedCapture,
+): ButtonCaptureReceipt {
+  const problems: Array<string> = [];
+  if (!checkCapture(raw, expected, problems)) {
     throw new ReceiptError(problems);
   }
-  return raw as unknown as ButtonCaptureReceipt;
+  return raw;
 }
 
 export function sha256Hex(bytes: Buffer): string {
@@ -595,7 +602,7 @@ export function verifyReceiptAgainstPng(receipt: ButtonCaptureReceipt, png: Buff
   try {
     decoded = PNG.sync.read(png);
   } catch (error) {
-    problems.push(`PNG does not decode: ${(error as Error).message}`);
+    problems.push(`PNG does not decode: ${errorMessage(error)}`);
     return problems;
   }
   if (

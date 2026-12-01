@@ -16,9 +16,11 @@
  * failure, and the verdict reports each channel separately.
  */
 
+import { errorMessage } from "../../fixtures/json";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
+import { LANDMARKS } from "../fixtures/button-visual-inventory.ts";
 import type { ButtonFixture, Landmark } from "../fixtures/button-visual-inventory.ts";
 import { GEOMETRY, PIXELS, ROLES } from "./policy.ts";
 import type { ChannelVerdict, Finding, PairVerdict } from "./policy.ts";
@@ -53,12 +55,7 @@ function assemble(
   return { fixture, pair, channels, ok };
 }
 
-function edges(bounds: LandmarkBounds): {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-} {
+function edges(bounds: LandmarkBounds) {
   return {
     left: bounds.x,
     top: bounds.y,
@@ -67,7 +64,7 @@ function edges(bounds: LandmarkBounds): {
   };
 }
 
-function centre(bounds: LandmarkBounds): { x: number; y: number } {
+function centre(bounds: LandmarkBounds) {
   return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
 }
 
@@ -90,7 +87,7 @@ function compareDimensions(a: ButtonCaptureReceipt, b: ButtonCaptureReceipt): Ch
 }
 
 function landmarkNames(receipt: ButtonCaptureReceipt): Array<Landmark> {
-  return Object.keys(receipt.landmarks) as Array<Landmark>;
+  return LANDMARKS.filter((name) => receipt.landmarks[name] !== undefined);
 }
 
 function compareGeometryExact(a: ButtonCaptureReceipt, b: ButtonCaptureReceipt): ChannelVerdict {
@@ -203,10 +200,14 @@ function compareRolesExact(a: ButtonCaptureReceipt, b: ButtonCaptureReceipt): Ch
 }
 
 function checkColor(verdict: ChannelVerdict, subject: string, web: Srgb, gpui: Srgb): void {
-  for (let index = 0; index < 4; index += 1) {
+  for (const [index, name] of [
+    [0, "r"],
+    [1, "g"],
+    [2, "b"],
+    [3, "a"],
+  ] as const) {
     const delta8 = Math.abs(web[index] - gpui[index]) * 255;
     if (delta8 > ROLES.colorChannel8Bit + 1e-9) {
-      const name = ["r", "g", "b", "a"][index];
       fail(verdict, {
         channel: "roles",
         subject,
@@ -242,6 +243,9 @@ function compareShadowLayers(
   }
   for (const [index, wl] of web.entries()) {
     const gl = gpui[index];
+    if (gl === undefined) {
+      throw new Error(`Missing GPUI shadow layer ${index}`);
+    }
     if (wl.inset !== gl.inset) {
       fail(verdict, {
         channel: "roles",
@@ -306,14 +310,11 @@ function decode(png: Buffer, label: string): PNG {
   try {
     return PNG.sync.read(png);
   } catch (error) {
-    throw new Error(`${label} PNG does not decode: ${(error as Error).message}`, { cause: error });
+    throw new Error(`${label} PNG does not decode: ${errorMessage(error)}`, { cause: error });
   }
 }
 
-function comparePixelsExact(
-  a: CaptureEvidence,
-  b: CaptureEvidence,
-): { verdict: ChannelVerdict; diffPng?: Buffer } {
+function comparePixelsExact(a: CaptureEvidence, b: CaptureEvidence) {
   const verdict = channel();
   const pa = decode(a.png, a.receipt.runtime);
   const pb = decode(b.png, b.receipt.runtime);
@@ -361,10 +362,7 @@ function comparePixelsExact(
   return { verdict, diffPng: PNG.sync.write(diff) };
 }
 
-function comparePixelsRendererAware(
-  web: CaptureEvidence,
-  gpui: CaptureEvidence,
-): { verdict: ChannelVerdict; diffPng?: Buffer } {
+function comparePixelsRendererAware(web: CaptureEvidence, gpui: CaptureEvidence) {
   const verdict = channel();
   const pw = decode(web.png, "web");
   const pg = decode(gpui.png, "gpui");

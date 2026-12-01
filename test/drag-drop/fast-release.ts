@@ -86,11 +86,11 @@ async function runFastReleases(name: string, browser: Browser, origin: string): 
   await page.reload({ waitUntil: "load" });
   await page.locator("#svelte-probe").waitFor({ state: "attached" });
   await page.evaluate(() => {
-    (window as unknown as Record<string, unknown>).__poodlePointerId = null;
+    window.__poodlePointerId = null;
     document.addEventListener(
       "pointerdown",
       (event) => {
-        (window as unknown as Record<string, unknown>).__poodlePointerId = event.pointerId;
+        window.__poodlePointerId = event.pointerId;
       },
       true,
     );
@@ -104,13 +104,13 @@ async function runFastReleases(name: string, browser: Browser, origin: string): 
   await page.evaluate(
     ({ x, y }) => {
       const node = document.elementFromPoint(x, y) ?? document.body;
-      const pointerId = (window as unknown as Record<string, unknown>).__poodlePointerId ?? 1;
+      const pointerId = window.__poodlePointerId ?? 1;
       node.dispatchEvent(
         new PointerEvent("lostpointercapture", {
           bubbles: true,
           cancelable: true,
           composed: true,
-          pointerId: pointerId as number,
+          pointerId,
           pointerType: "mouse",
           isPrimary: true,
           button: 0,

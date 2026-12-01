@@ -1,3 +1,4 @@
+import { requireValue } from "../fixtures/require-value";
 import {
   cleanup as cleanupReact,
   fireEvent as fireEventReact,
@@ -8,13 +9,12 @@ import {
   fireEvent as fireEventSvelte,
   render as renderSvelte,
 } from "@testing-library/svelte";
-import iconNodes from "lucide-static/icon-nodes.json";
+import { parityIcons } from "../fixtures/parity-icons";
 import { createElement } from "react";
 import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 
 import { IconProvider } from "../../packages/react/components/src";
-import type { IconSet } from "../../packages/react/components/src";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
 import PilotSpecimenHarness from "../../packages/svelte/preview/test/PilotSpecimenHarness.svelte";
@@ -29,7 +29,7 @@ import { readNativeSpecimenSource } from "./native-specimen-source";
 
 /** Captions a reader can actually see on the Examples tab, in DOM order. */
 function captions(): Array<string> {
-  return [...document.querySelectorAll(".poodle-specimen-group")].map((group) =>
+  return [...document.querySelectorAll<HTMLElement>(".poodle-specimen-group")].map((group) =>
     (group.querySelector("[class*=eyebrow]")?.textContent ?? "").trim(),
   );
 }
@@ -122,13 +122,16 @@ function gpuiCaptions(page: Page): Array<string> {
 }
 
 function renderReactSpecimen(Specimen: ComponentType) {
-  return renderReact(
-    createElement(
-      IconProvider,
-      { icons: iconNodes as unknown as IconSet },
-      createElement(Specimen),
-    ),
+  return renderReact(createElement(IconProvider, { icons: parityIcons }, createElement(Specimen)));
+}
+
+function groupByCaption(caption: string): HTMLElement {
+  const group = [...document.querySelectorAll<HTMLElement>(".poodle-specimen-group")].find(
+    (candidate) =>
+      (candidate.querySelector("[class*=eyebrow]")?.textContent ?? "").trim() === caption,
   );
+  expect(group, `no specimen group captioned "${caption}"`).toBeTruthy();
+  return requireValue(group, `specimen group ${caption}`);
 }
 
 describe("g15.021 application-shell specimens", () => {
@@ -140,57 +143,69 @@ describe("g15.021 application-shell specimens", () => {
     });
   }
 
-  function groupByCaption(caption: string): HTMLElement {
-    const group = [...document.querySelectorAll(".poodle-specimen-group")].find(
-      (candidate) =>
-        (candidate.querySelector("[class*=eyebrow]")?.textContent ?? "").trim() === caption,
-    );
-    expect(group, `no specimen group captioned "${caption}"`).toBeTruthy();
-    return group as HTMLElement;
-  }
-
-  it("proves ActionDiscoveryPanel selection updates visible host feedback", () => {
+  it("proves ActionDiscoveryPanel selection updates visible host feedback", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["action-discovery-panel"] as never },
+      props: {
+        specimen: requireValue(svelteMap["action-discovery-panel"], "Svelte specimen registration"),
+      },
     });
     const group = groupByCaption("Grouped actions");
-    const save = group.querySelector(".poodle-list-card") as HTMLElement;
+    const save = group.querySelector<HTMLElement>(".poodle-list-card");
+    if (!save) {
+      throw new Error("Missing fixture element: save");
+    }
     expect(save?.textContent).toContain("Save");
-    fireEventSvelte.click(save);
+    await fireEventSvelte.click(save);
     expect(group.textContent).toContain("Selected action: Save");
     cleanupSvelte();
 
-    renderReactSpecimen(reactMap["action-discovery-panel"] as ComponentType);
+    renderReactSpecimen(
+      requireValue(reactMap["action-discovery-panel"], "React specimen registration"),
+    );
     const reactGroup = groupByCaption("Grouped actions");
-    const reactSave = reactGroup.querySelector(".poodle-list-card") as HTMLElement;
+    const reactSave = reactGroup.querySelector<HTMLElement>(".poodle-list-card");
+    if (!reactSave) {
+      throw new Error("Missing fixture element: reactSave");
+    }
     fireEventReact.click(reactSave);
     expect(reactGroup.textContent).toContain("Selected action: Save");
     cleanupReact();
   });
 
-  it("proves DetailSection, DetailShell, and PageHeader actions update visible feedback", () => {
+  it("proves DetailSection, DetailShell, and PageHeader actions update visible feedback", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["detail-section"] as never },
+      props: {
+        specimen: requireValue(svelteMap["detail-section"], "Svelte specimen registration"),
+      },
     });
     const billing = groupByCaption("Section actions");
-    const edit = billing.querySelector(".poodle-button") as HTMLButtonElement;
-    fireEventSvelte.click(edit);
+    const edit = billing.querySelector<HTMLButtonElement>(".poodle-button");
+    if (!edit) {
+      throw new Error("Missing fixture element: edit");
+    }
+    await fireEventSvelte.click(edit);
     expect(billing.textContent).toContain("Last action: Edit billing");
     cleanupSvelte();
 
-    renderReactSpecimen(reactMap["detail-shell"] as ComponentType);
+    renderReactSpecimen(requireValue(reactMap["detail-shell"], "React specimen registration"));
     const shell = groupByCaption("Multi-section layout with header");
-    const editShell = [...shell.querySelectorAll(".poodle-button")].find(
+    const editShell = [...shell.querySelectorAll<HTMLButtonElement>(".poodle-button")].find(
       (button) => button.textContent?.trim() === "Edit",
-    ) as HTMLButtonElement;
+    );
+    if (!editShell) {
+      throw new Error("Missing fixture element: editShell");
+    }
     fireEventReact.click(editShell);
     expect(shell.textContent).toContain("Last action: Edit project");
     expect(shell.textContent).toContain("Light");
     cleanupReact();
 
-    renderReactSpecimen(reactMap["page-header"] as ComponentType);
+    renderReactSpecimen(requireValue(reactMap["page-header"], "React specimen registration"));
     const nav = groupByCaption("Navigation and actions");
-    const upload = nav.querySelector('[aria-label="Upload"]') as HTMLButtonElement;
+    const upload = nav.querySelector<HTMLButtonElement>('[aria-label="Upload"]');
+    if (!upload) {
+      throw new Error("Missing fixture element: upload");
+    }
     fireEventReact.click(upload);
     expect(nav.textContent).toContain("Last action: Upload");
     cleanupReact();
@@ -198,7 +213,9 @@ describe("g15.021 application-shell specimens", () => {
 
   it("maps HistoryCenter's nine fixture stories into six reader questions", () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["history-center"] as never },
+      props: {
+        specimen: requireValue(svelteMap["history-center"], "Svelte specimen registration"),
+      },
     });
     const labels = captions();
     expect(labels).toEqual([
@@ -221,12 +238,14 @@ describe("g15.021 application-shell specimens", () => {
 
   it("wires HistoryCenter undo and navigate to visible host feedback", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["history-center"] as never },
+      props: {
+        specimen: requireValue(svelteMap["history-center"], "Svelte specimen registration"),
+      },
     });
     const linear = groupByCaption("Linear history");
-    const undo = linear.querySelector(
+    const undo = linear.querySelector<HTMLButtonElement>(
       'button[aria-label="Undo"], button[name="Undo"]',
-    ) as HTMLButtonElement | null;
+    );
     expect(undo, "linear undo control").toBeTruthy();
     await fireEventSvelte.click(undo!);
     expect(document.body.textContent).toContain("Last host command: Undo");
@@ -248,7 +267,9 @@ describe("g15.021 application-shell specimens", () => {
 
   it("wires HistoryCenter delete on the manage story", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["history-center"] as never },
+      props: {
+        specimen: requireValue(svelteMap["history-center"], "Svelte specimen registration"),
+      },
     });
     const manage = groupByCaption("Rename and manage a continuation");
     const history = [...manage.querySelectorAll("button")].find(
@@ -258,9 +279,7 @@ describe("g15.021 application-shell specimens", () => {
     expect(history, "manage History trigger").toBeTruthy();
     await fireEventSvelte.click(history!);
 
-    const disclose = document.querySelector(
-      '[data-part="fork-disclosure"]',
-    ) as HTMLButtonElement | null;
+    const disclose = document.querySelector<HTMLButtonElement>('[data-part="fork-disclosure"]');
     expect(disclose, "manage fork disclosure").toBeTruthy();
     await fireEventSvelte.click(disclose!);
 
@@ -269,12 +288,12 @@ describe("g15.021 application-shell specimens", () => {
     );
     expect(actions, "fork actions menu").toBeTruthy();
     await fireEventSvelte.click(actions!);
-    const deleteItem = [...document.querySelectorAll('[role="menuitem"]')].find(
+    const deleteItem = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
       (item) => item.textContent?.trim() === "Delete",
-    ) as HTMLElement | undefined;
+    );
     expect(deleteItem, "Delete menu item").toBeTruthy();
     await fireEventSvelte.click(deleteItem!);
-    const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement | null;
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]');
     expect(dialog, "delete confirmation dialog").toBeTruthy();
     const confirm = [...dialog!.querySelectorAll("button")].find(
       (button) => button.textContent?.trim() === "Delete",
@@ -287,7 +306,7 @@ describe("g15.021 application-shell specimens", () => {
 
   it("keeps DockRegion's iconless, pass-through, collapse, transfer, and static groups", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["dock-region"] as never },
+      props: { specimen: requireValue(svelteMap["dock-region"], "Svelte specimen registration") },
     });
     const expanded = groupByCaption("Expanded side dock");
     expect(expanded.textContent).toMatch(/icon-less|Inspector/i);
@@ -296,14 +315,15 @@ describe("g15.021 application-shell specimens", () => {
     expect(tabs.textContent).toMatch(/tabActiveEdge|tabReorderable|tabVariant/i);
     const collapse = groupByCaption("Collapse and edge placement");
     expect(collapse.querySelectorAll(".poodle-dock-region").length).toBeGreaterThanOrEqual(3);
-    const interactive = [...collapse.querySelectorAll(".poodle-dock-region")].find((region) =>
-      region.querySelector('button[aria-label*="Collapse"]'),
-    ) as HTMLElement | undefined;
+    const interactive = [...collapse.querySelectorAll<HTMLElement>(".poodle-dock-region")].find(
+      (region) => region.querySelector('button[aria-label*="Collapse"]'),
+    );
     expect(interactive, "interactive collapsible dock").toBeTruthy();
     expect(interactive!.hasAttribute("data-collapsed")).toBe(false);
-    const toggle = interactive!.querySelector(
-      'button[aria-label*="Collapse"]',
-    ) as HTMLButtonElement;
+    const toggle = interactive!.querySelector<HTMLButtonElement>('button[aria-label*="Collapse"]');
+    if (!toggle) {
+      throw new Error("Missing fixture element: toggle");
+    }
     expect(toggle, "interactive collapse control").toBeTruthy();
     await fireEventSvelte.click(toggle);
     expect(interactive!.hasAttribute("data-collapsed")).toBe(true);
@@ -318,9 +338,18 @@ describe("g15.021 application-shell specimens", () => {
     expect(transfer.textContent).toMatch(/Left dock — 3 panels/);
     expect(transfer.textContent).toMatch(/Right dock — 1 panels/);
 
-    const left = transfer.querySelector('[aria-label="Left dock"]') as HTMLElement;
-    const right = transfer.querySelector('[aria-label="Right dock"]') as HTMLElement;
-    const tab = left.querySelector('[role="tab"]') as HTMLElement;
+    const left = transfer.querySelector<HTMLElement>('[aria-label="Left dock"]');
+    if (!left) {
+      throw new Error("Missing fixture element: left");
+    }
+    const right = transfer.querySelector<HTMLElement>('[aria-label="Right dock"]');
+    if (!right) {
+      throw new Error("Missing fixture element: right");
+    }
+    const tab = left.querySelector<HTMLElement>('[role="tab"]');
+    if (!tab) {
+      throw new Error("Missing fixture element: tab");
+    }
     expect(tab, "transfer source tab").toBeTruthy();
 
     // Both docks sit under one provider, so the tab's `poodle.dock-panel`
@@ -338,10 +367,13 @@ describe("g15.021 application-shell specimens", () => {
 
   it("wires DockRegion close and reorder on the expanded side dock", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["dock-region"] as never },
+      props: { specimen: requireValue(svelteMap["dock-region"], "Svelte specimen registration") },
     });
     const expanded = groupByCaption("Expanded side dock");
-    const dock = expanded.querySelector(".poodle-dock-region") as HTMLElement;
+    const dock = expanded.querySelector<HTMLElement>(".poodle-dock-region");
+    if (!dock) {
+      throw new Error("Missing fixture element: dock");
+    }
     const tabLabels = () =>
       [...dock.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim() ?? "");
     const before = tabLabels();
@@ -349,14 +381,17 @@ describe("g15.021 application-shell specimens", () => {
 
     // Reorder runs on the shared substrate now, so the keyboard route is the
     // one that needs no synthetic geometry.
-    const [firstTab] = [...dock.querySelectorAll('[role="tab"]')] as Array<HTMLElement>;
+    const [firstTab] = [...dock.querySelectorAll<HTMLElement>('[role="tab"]')];
+    if (!firstTab) {
+      throw new Error("Missing first tab in the settings specimen");
+    }
     firstTab.focus();
     await fireEventSvelte.keyDown(firstTab, { key: "ArrowRight", altKey: true });
     expect(tabLabels()).not.toEqual(before);
 
-    const close = expanded.querySelector(
+    const close = expanded.querySelector<HTMLButtonElement>(
       'button[aria-label*="Close" i], button[aria-label*="close" i], [data-part="close"]',
-    ) as HTMLButtonElement | null;
+    );
     expect(close, "closable tab close control").toBeTruthy();
     const countBeforeClose = tabLabels().length;
     await fireEventSvelte.click(close!);
@@ -366,7 +401,7 @@ describe("g15.021 application-shell specimens", () => {
 
   it("uses Icon chevrons between PageHeader breadcrumb segments", () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["page-header"] as never },
+      props: { specimen: requireValue(svelteMap["page-header"], "Svelte specimen registration") },
     });
     const nav = groupByCaption("Navigation and actions");
     expect(nav.textContent).not.toContain("›");
@@ -384,6 +419,19 @@ describe("g15.021 application-shell specimens", () => {
  * regions are given real places first; otherwise every target contains every
  * point and "dropped on the right dock" would mean nothing.
  */
+const pointerAt = (type: string, x: number) =>
+  new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    pointerType: "mouse",
+    button: 0,
+    buttons: type === "pointerup" ? 0 : 1,
+    isPrimary: true,
+    clientX: x,
+    clientY: 40,
+  });
+
 async function dragBetween(source: HTMLElement, from: HTMLElement, to: HTMLElement): Promise<void> {
   place(from, 0);
   place(to, 600);
@@ -395,18 +443,6 @@ async function dragBetween(source: HTMLElement, from: HTMLElement, to: HTMLEleme
     return 1;
   };
 
-  const pointerAt = (type: string, x: number) =>
-    new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      pointerId: 1,
-      pointerType: "mouse",
-      button: 0,
-      buttons: type === "pointerup" ? 0 : 1,
-      isPrimary: true,
-      clientX: x,
-      clientY: 40,
-    });
   try {
     await fireEventSvelte(source, pointerAt("pointerdown", 40));
     await fireEventSvelte(document, pointerAt("pointermove", 80));

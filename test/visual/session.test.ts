@@ -1,3 +1,4 @@
+import { errorMessage } from "../fixtures/json";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createServer } from "node:http";
 import type { Server } from "node:http";
@@ -55,7 +56,9 @@ beforeAll(async () => {
 afterAll(async () => {
   await browser?.close();
   server?.closeAllConnections();
-  await new Promise<void>((resolve) => server?.close(() => resolve()));
+  await new Promise<void>((resolve) => {
+    server?.close(() => resolve());
+  });
 });
 
 function base(): string {
@@ -118,7 +121,7 @@ describe("CaptureSession", () => {
       }
 
       expect(thrown).toBeInstanceOf(PageDeadlineError);
-      expect((thrown as Error).message).toContain("hang");
+      expect(errorMessage(thrown)).toContain("hang");
       expect(Date.now() - started).toBeLessThan(4000);
       // The poisoned page was recycled, and the replacement still works.
       expect(session.page).not.toBe(opener);

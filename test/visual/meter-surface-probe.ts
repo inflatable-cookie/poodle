@@ -18,7 +18,13 @@ import { startPreviews } from "./server";
  * the overlay canvas itself via getImageData.
  */
 
-const AXIS = { theme: "iceberg", density: "default", controlSize: "md" } as const;
+const AXIS = {
+  id: "iceberg-default-md",
+  theme: "iceberg",
+  density: "default",
+  controlSize: "md",
+  contrast: 0.75,
+};
 
 let failures = 0;
 
@@ -35,15 +41,17 @@ async function frames(page: Page, count = 3): Promise<void> {
   await Promise.race([
     page.evaluate(async (n) => {
       for (let i = 0; i < n; i += 1) {
-        await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+        await new Promise((resolve) => {
+          requestAnimationFrame(() => resolve(null));
+        });
       }
     }, count),
-    new Promise((_, reject) =>
+    new Promise((_, reject) => {
       setTimeout(
         () => reject(new Error("frames(): rAF did not tick within 15s — page suspended?")),
         15_000,
-      ),
-    ),
+      );
+    }),
   ]);
 }
 
@@ -89,7 +97,11 @@ async function samplePixel(
         return null;
       }
       const data = context.getImageData(x, y, 1, 1).data;
-      return { r: data[0]!, g: data[1]!, b: data[2]!, a: data[3]! };
+      const [r, g, b, a] = data;
+      if (r === undefined || g === undefined || b === undefined || a === undefined) {
+        throw new Error("Image pixel has no RGBA channels");
+      }
+      return { r, g, b, a };
     },
     [meterIndex, fx, fy] as const,
   );
@@ -115,7 +127,7 @@ async function runMatrix(
   browserName: string,
 ): Promise<void> {
   console.log(`\n${browserName} / ${framework}`);
-  await page.goto(specimenUrl(base, "meter-surface", AXIS as never), {
+  await page.goto(specimenUrl(base, "meter-surface", AXIS), {
     waitUntil: "domcontentloaded",
   });
   await page.waitForSelector(".poodle-meter-surface__canvas");
@@ -123,9 +135,18 @@ async function runMatrix(
 
   // Canvas and placeholder geometry.
   const geometry = await page.evaluate(() => {
-    const root = document.querySelector(".poodle-meter-surface")!;
-    const canvas = document.querySelector<HTMLCanvasElement>(".poodle-meter-surface__canvas")!;
-    const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport")!;
+    const root = document.querySelector<HTMLElement>(".poodle-meter-surface");
+    if (!root) {
+      throw new Error("Missing fixture element: root");
+    }
+    const canvas = document.querySelector<HTMLCanvasElement>(".poodle-meter-surface__canvas");
+    if (!canvas) {
+      throw new Error("Missing fixture element: canvas");
+    }
+    const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport");
+    if (!viewport) {
+      throw new Error("Missing fixture element: viewport");
+    }
     const rootRect = root.getBoundingClientRect();
     const canvasRect = canvas.getBoundingClientRect();
     return {
@@ -170,13 +191,22 @@ async function runMatrix(
   // meter's track paints, a pixel in the inter-meter gap stays transparent.
   for (let step = 0; step < 6; step += 1) {
     await page.evaluate((offset) => {
-      const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport")!;
+      const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport");
+      if (!viewport) {
+        throw new Error("Missing fixture element: viewport");
+      }
       viewport.scrollLeft = offset;
     }, step * 137);
     await frames(page, 3);
     const probe = await page.evaluate(() => {
-      const canvas = document.querySelector<HTMLCanvasElement>(".poodle-meter-surface__canvas")!;
-      const context = canvas.getContext("2d")!;
+      const canvas = document.querySelector<HTMLCanvasElement>(".poodle-meter-surface__canvas");
+      if (!canvas) {
+        throw new Error("Missing fixture element: canvas");
+      }
+      const context = canvas.getContext("2d");
+      if (!context) {
+        throw new Error("Missing meter canvas context");
+      }
       const canvasRect = canvas.getBoundingClientRect();
       const meters = [
         ...document.querySelectorAll<HTMLElement>(".poodle-audio-meter[data-surface]"),
@@ -195,7 +225,11 @@ async function runMatrix(
       const sample = (clientX: number, clientY: number) => {
         const x = Math.round((clientX - canvasRect.left) * dpr);
         const y = Math.round((clientY - canvasRect.top) * dpr);
-        return context.getImageData(x, y, 1, 1).data[3]!;
+        const alpha = context.getImageData(x, y, 1, 1).data[3];
+        if (alpha === undefined) {
+          throw new Error("Canvas pixel has no alpha channel");
+        }
+        return alpha;
       };
       return {
         track: sample(rect.left + 4, rect.top + rect.height * 0.55),
@@ -210,16 +244,19 @@ async function runMatrix(
   // meter offscreen, and require its aria value to keep moving.
   await page.click('button[data-part="workload-toggle"]');
   await page.evaluate(() => {
-    const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport")!;
+    const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport");
+    if (!viewport) {
+      throw new Error("Missing fixture element: viewport");
+    }
     viewport.scrollLeft = viewport.scrollWidth;
   });
   await frames(page, 3);
   const ariaBefore = await page.evaluate(() =>
-    document.querySelector(".poodle-audio-meter[data-surface]")!.getAttribute("aria-valuenow"),
+    document.querySelector(".poodle-audio-meter[data-surface]")?.getAttribute("aria-valuenow"),
   );
   await page.waitForTimeout(700);
   const ariaAfter = await page.evaluate(() =>
-    document.querySelector(".poodle-audio-meter[data-surface]")!.getAttribute("aria-valuenow"),
+    document.querySelector(".poodle-audio-meter[data-surface]")?.getAttribute("aria-valuenow"),
   );
   check(
     "culled meter aria keeps sampling from live ballistics",
@@ -228,7 +265,10 @@ async function runMatrix(
   );
   await page.click('button[data-part="workload-toggle"]');
   await page.evaluate(() => {
-    const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport")!;
+    const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport");
+    if (!viewport) {
+      throw new Error("Missing fixture element: viewport");
+    }
     viewport.scrollLeft = 0;
   });
   await frames(page, 4);
@@ -317,8 +357,14 @@ async function runMatrix(
   await page.setViewportSize({ width: 560, height: 860 });
   await frames(page, 4);
   const resized = await page.evaluate(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>(".poodle-meter-surface__canvas")!;
-    const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport")!;
+    const canvas = document.querySelector<HTMLCanvasElement>(".poodle-meter-surface__canvas");
+    if (!canvas) {
+      throw new Error("Missing fixture element: canvas");
+    }
+    const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport");
+    if (!viewport) {
+      throw new Error("Missing fixture element: viewport");
+    }
     return {
       width: canvas.width,
       expected: Math.max(Math.round(viewport.clientWidth * devicePixelRatio), 1),
@@ -345,14 +391,20 @@ async function runDpr(
       viewport: { width: 1280, height: 900 },
     });
     const page = await context.newPage();
-    await page.goto(specimenUrl(base, "meter-surface", AXIS as never), {
+    await page.goto(specimenUrl(base, "meter-surface", AXIS), {
       waitUntil: "domcontentloaded",
     });
     await page.waitForSelector(".poodle-meter-surface__canvas");
     await frames(page, 4);
     const result = await page.evaluate(() => {
-      const canvas = document.querySelector<HTMLCanvasElement>(".poodle-meter-surface__canvas")!;
-      const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport")!;
+      const canvas = document.querySelector<HTMLCanvasElement>(".poodle-meter-surface__canvas");
+      if (!canvas) {
+        throw new Error("Missing fixture element: canvas");
+      }
+      const viewport = document.querySelector<HTMLElement>(".poodle-meter-surface__viewport");
+      if (!viewport) {
+        throw new Error("Missing fixture element: viewport");
+      }
       return {
         dpr: devicePixelRatio,
         width: canvas.width,
@@ -391,12 +443,12 @@ async function runSection(
       const page = await context.newPage();
       await Promise.race([
         runMatrix(page, base, framework, browserName),
-        new Promise((_, reject) =>
+        new Promise((_, reject) => {
           setTimeout(
             () => reject(new Error("section watchdog: no completion within 240s")),
             240_000,
-          ),
-        ),
+          );
+        }),
       ]);
       await browser.close();
       return;

@@ -12,14 +12,14 @@ export function Harness() {
   const [mid, setMid] = useState(50);
   const [high, setHigh] = useState(90);
   const [collision, setCollision] = useState(12);
-  const [rtl, setRtl] = useState(20);
+  const [rtl] = useState(20);
   const [range, setRange] = useState<[number, number]>([20, 80]);
   const [vertical, setVertical] = useState(50);
-  const [fraction, setFraction] = useState(0.85);
-  const [rangeFraction, setRangeFraction] = useState<[number, number]>([0.3, 0.85]);
-  const [rangeVertical, setRangeVertical] = useState<[number, number]>([20, 80]);
-  const [rangeExtrema, setRangeExtrema] = useState<[number, number]>([0, 100]);
-  const [rangeEquality, setRangeEquality] = useState<[number, number]>([50, 50]);
+  const [fraction] = useState(0.85);
+  const [rangeFraction] = useState<[number, number]>([0.3, 0.85]);
+  const [rangeVertical] = useState<[number, number]>([20, 80]);
+  const [rangeExtrema] = useState<[number, number]>([0, 100]);
+  const [rangeEquality] = useState<[number, number]>([50, 50]);
   const [dispatches, setDispatches] = useState(0);
   const [trace, setTrace] = useState("idle");
 

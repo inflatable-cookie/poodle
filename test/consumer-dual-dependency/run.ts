@@ -61,7 +61,7 @@ function stage(dir: string, corrupt: boolean): void {
   }
 }
 
-function compile(dir: string, targetDir: string): { status: number | null; stderr: string } {
+function compile(dir: string, targetDir: string) {
   const result = spawnSync(
     "cargo",
     ["check", "--quiet", "--manifest-path", join(dir, "Cargo.toml")],
@@ -113,9 +113,10 @@ try {
     ),
   ];
   const gpuiCore = gpuiEntries.filter(([, name]) => name === "gpui-unofficial");
+  const [core] = gpuiCore;
   check(
     "the resolved graph contains exactly one gpui-unofficial in ~1.30.2",
-    gpuiCore.length === 1 && /^1\.30\.(?:[2-9]|[1-9]\d+)$/.test(gpuiCore[0][2]),
+    gpuiCore.length === 1 && /^1\.30\.(?:[2-9]|[1-9]\d+)$/.test(core?.[2] ?? ""),
     gpuiCore.map(([, , version, source]) => `${version} ${source}`).join(", "),
   );
   check(
@@ -126,8 +127,8 @@ try {
       ),
     gpuiEntries.map(([, name, , source]) => `${name}: ${source}`).join("\n"),
   );
-  if (gpuiCore.length === 1) {
-    console.log(`  resolved: gpui-unofficial ${gpuiCore[0][2]} from ${gpuiCore[0][3]}`);
+  if (gpuiCore.length === 1 && core) {
+    console.log(`  resolved: gpui-unofficial ${core[2]} from ${core[3]}`);
   }
 
   console.log("## transitive shape — the graph must compile tinyvec with std (g16.092)");

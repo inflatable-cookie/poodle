@@ -11,9 +11,9 @@
  * node inventory consumes.
  */
 
+import committedLeadingInset from "./leading-inset-css.json" with { type: "json" };
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 import { loadButtonVisualInventory } from "../fixtures/button-visual-inventory.ts";
 import type { ButtonFixture } from "../fixtures/button-visual-inventory.ts";
@@ -69,7 +69,7 @@ function remToPx(rem: number): number {
 
 function parseRem(value: string): number {
   const match = value.trim().match(/^(-?[\d.]+)rem$/);
-  if (!match) {
+  if (match?.[1] === undefined) {
     throw new Error(`expected a rem length, got '${value}'`);
   }
   return Number(match[1]);
@@ -80,7 +80,7 @@ function cssCustomProperty(css: string, name: string): string {
     `${name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}\\s*:\\s*([^;]+);`,
   );
   const match = css.match(pattern);
-  if (!match) {
+  if (match?.[1] === undefined) {
     throw new Error(`missing custom property ${name}`);
   }
   return match[1].trim();
@@ -98,12 +98,12 @@ function escapeSelector(selector: string): string {
 
 function ruleBody(css: string, selector: string): string | null {
   const match = css.match(new RegExp(`${escapeSelector(selector)}\\s*\\{([^}]+)\\}`));
-  return match ? match[1] : null;
+  return match?.[1] ?? null;
 }
 
 function declaration(body: string, property: string): string | null {
   const match = body.match(new RegExp(`${property}\\s*:\\s*([^;]+);`));
-  return match ? match[1].trim() : null;
+  return match?.[1]?.trim() ?? null;
 }
 
 function evalLength(expr: string, controlX: number): number {
@@ -117,20 +117,20 @@ function evalLength(expr: string, controlX: number): number {
   const calc = value.match(
     /^calc\(\s*var\(--poodle-space-control-x\)\s*([+-])\s*(-?[\d.]+)rem\s*\)$/,
   );
-  if (calc) {
+  if (calc?.[2] !== undefined) {
     const delta = remToPx(Number(calc[2]));
     return calc[1] === "-" ? controlX - delta : controlX + delta;
   }
   throw new Error(`cannot evaluate CSS length '${expr}'`);
 }
 
-function evalHorizontalPadding(expr: string, controlX: number): { left: number; right: number } {
+function evalHorizontalPadding(expr: string, controlX: number) {
   const parts = expr.trim().split(/\s+/);
-  if (parts.length === 1) {
+  if (parts.length === 1 && parts[0] !== undefined) {
     const px = evalLength(parts[0], controlX);
     return { left: px, right: px };
   }
-  if (parts.length === 2 && parts[0] === "0") {
+  if (parts.length === 2 && parts[0] === "0" && parts[1] !== undefined) {
     const px = evalLength(parts[1], controlX);
     return { left: px, right: px };
   }
@@ -209,8 +209,6 @@ export function deriveLeadingInsetCssInventory(): LeadingInsetCssInventory {
   };
 }
 
-export function loadCommittedLeadingInsetCssInventory(): LeadingInsetCssInventory {
-  return JSON.parse(
-    readFileSync(join(here, "leading-inset-css.json"), "utf8"),
-  ) as LeadingInsetCssInventory;
+export function loadCommittedLeadingInsetCssInventory() {
+  return committedLeadingInset;
 }

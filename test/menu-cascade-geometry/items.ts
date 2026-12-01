@@ -1,3 +1,10 @@
+import type { OverlaySurfaceGeometryChange } from "@inflatable-cookie/poodle-core";
+
+declare global {
+  interface Window {
+    geometry?: Array<OverlaySurfaceGeometryChange>;
+  }
+}
 export const items = [
   { value: "action", label: "Action" },
   { value: "disabled", label: "Unavailable", disabled: true },
@@ -18,9 +25,8 @@ export const items = [
     ],
   },
 ];
-export function geometry(change: unknown) {
-  const win = window as typeof window & { geometry?: Array<unknown> };
-  (win.geometry ??= []).push(change);
+export function geometry(change: OverlaySurfaceGeometryChange) {
+  (window.geometry ??= []).push(change);
 }
 export function action(value: string) {
   document.body.dataset.action = value;

@@ -1,3 +1,4 @@
+import { errorMessage } from "../fixtures/json";
 import type { Page } from "playwright";
 
 import { FIXED_TIME, SPECIMEN_SELECTOR, VIEWPORT } from "./config";
@@ -116,7 +117,13 @@ export async function captureSpecimen(
           shell.style.setProperty("--poodle-contrast", String(contrast));
         }
       }
-      (document.activeElement as HTMLElement | null)?.blur?.();
+      const active = document.activeElement;
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes the page callback and its local helper.
+      const canBlur = (element: Element | null): element is Element & { blur(): void } =>
+        element !== null && "blur" in element && typeof element.blur === "function";
+      if (canBlur(active)) {
+        active.blur();
+      }
     }, axis.contrast);
 
     // Both previews scroll their content inside the app shell, not the
@@ -167,7 +174,10 @@ export async function captureSpecimen(
     // One frame after the freeze stylesheet lands, so any in-flight transition
     // has snapped to its end state.
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
 
     // Settle: hold until the specimen's height stops changing, then require two
@@ -197,7 +207,7 @@ export async function captureSpecimen(
       height: Math.round(box?.height ?? 0),
     };
   } catch (error) {
-    return { ok: false, error: (error as Error).message };
+    return { ok: false, error: errorMessage(error) };
   } finally {
     page.off("pageerror", onPageError);
   }

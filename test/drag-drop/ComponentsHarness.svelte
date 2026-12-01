@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { orderFixtureItems } from "./order-fixture";
   import { default as BlockEditor } from "../../packages/svelte/components/src/BlockEditor.svelte";
   import { default as DockRegion } from "../../packages/svelte/components/src/DockRegion.svelte";
   import { default as EditableList } from "../../packages/svelte/components/src/EditableList.svelte";
@@ -81,7 +82,9 @@
       return selected.includes(source) && selected.length > 0 ? [...selected] : [source];
     },
     canDrop(candidate) {
-      if (treeRefuse) {return { accepted: false, reason: "occupied" };}
+      if (treeRefuse) {
+        return { accepted: false, reason: "occupied" };
+      }
       return { accepted: true, intent: candidate.intent };
     },
     onDrop(candidate) {
@@ -97,16 +100,16 @@
   };
 
   function applyOrder(items: Array<ModelCatalogueItem>, ids: Array<string>): Array<ModelCatalogueItem> {
-    return ids.map((id) => items.find((item) => item.id === id)!).filter(Boolean);
+    return orderFixtureItems(items, ids);
   }
 
   $effect(() => {
-    (window as unknown as Record<string, unknown>).__svelteFixture = {
+    window.__svelteFixture = {
       removeCatalogueItem(id: string) {
         catalogueA = catalogueA.filter((item) => item.id !== id);
       },
       replaceCatalogue(ids: Array<string>) {
-        catalogueA = ids.map((id) => catalogueA.find((item) => item.id === id)!).filter(Boolean);
+        catalogueA = orderFixtureItems(catalogueA, ids);
       },
       lockCatalogue() {
         pendingA = true;
@@ -115,7 +118,7 @@
         dragEnabledC = false;
       },
       replaceBlocks(ids: Array<string>) {
-        blocks = ids.map((id) => blocks.find((entry) => entry.id === id)!).filter(Boolean);
+        blocks = orderFixtureItems(blocks, ids);
       },
       selectTree(values: Array<string>) {
         treeSelected = values;

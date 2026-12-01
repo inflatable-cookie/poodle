@@ -1,3 +1,4 @@
+import { requireValue } from "../fixtures/require-value";
 import {
   cleanup as cleanupSvelte,
   fireEvent as fireEventSvelte,
@@ -149,12 +150,12 @@ function gpuiCaptions(page: Page): Array<string> {
 }
 
 function groupByCaption(caption: string): HTMLElement {
-  const group = [...document.querySelectorAll(".poodle-specimen-group")].find(
+  const group = [...document.querySelectorAll<HTMLElement>(".poodle-specimen-group")].find(
     (candidate) =>
       (candidate.querySelector("[class*=eyebrow]")?.textContent ?? "").trim() === caption,
   );
   expect(group, `no specimen group captioned "${caption}"`).toBeTruthy();
-  return group as HTMLElement;
+  return requireValue(group, `specimen group ${caption}`);
 }
 
 describe("g15.025 collections, navigation, and long-tail specimens", () => {
@@ -168,7 +169,7 @@ describe("g15.025 collections, navigation, and long-tail specimens", () => {
 
   it("keeps every Dialog trigger live, including Dialog's own alertdialog role", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap.dialog as never },
+      props: { specimen: requireValue(svelteMap.dialog, "Svelte specimen registration") },
     });
 
     const basic = groupByCaption("Basic and alert dialogs");
@@ -192,7 +193,7 @@ describe("g15.025 collections, navigation, and long-tail specimens", () => {
     }
 
     await fireEventSvelte.click(deleteItem!);
-    const alert = document.querySelector('[role="alertdialog"]') as HTMLElement | null;
+    const alert = document.querySelector<HTMLElement>('[role="alertdialog"]');
     expect(alert, "Dialog role=alertdialog").toBeTruthy();
     expect(alert!.textContent).toMatch(/Delete item\?/);
     expect(document.querySelector(".poodle-alert-dialog")).toBeNull();
@@ -201,7 +202,9 @@ describe("g15.025 collections, navigation, and long-tail specimens", () => {
 
   it("keeps FilterBuilder's controlled readout and field-type coverage live", () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["filter-builder"] as never },
+      props: {
+        specimen: requireValue(svelteMap["filter-builder"], "Svelte specimen registration"),
+      },
     });
     const composing = groupByCaption("Building filters");
     expect(composing.querySelector("pre")?.textContent).toMatch(/"combinator": "and"/);
@@ -225,11 +228,11 @@ describe("g15.025 collections, navigation, and long-tail specimens", () => {
 
   it("keeps ListCard click, selection, reorder, and context-menu feedback live", async () => {
     renderSvelte(PilotSpecimenHarness, {
-      props: { specimen: svelteMap["list-card"] as never },
+      props: { specimen: requireValue(svelteMap["list-card"], "Svelte specimen registration") },
     });
 
     const interactive = groupByCaption("Interactive rows");
-    const firstCard = interactive.querySelector("button, [role='button'], a") as HTMLElement | null;
+    const firstCard = interactive.querySelector<HTMLElement>("button, [role='button'], a");
     expect(firstCard, "interactive row").toBeTruthy();
     await fireEventSvelte.click(firstCard!);
     expect(interactive.textContent).toMatch(/design-system-v2\.figma|Last click/);

@@ -22,7 +22,7 @@ export async function runTypeProof(consumerRoot: string, cases: ReadonlyArray<Ty
       "the packed consumer did not install a TypeScript compiler; the type proof cannot run",
     );
   }
-  const positives: Array<{ file: string; exitCode: number; diagnostics: never[] }> = [];
+  const positives: Array<{ file: string; exitCode: number; diagnostics: Array<never> }> = [];
   const negatives: Array<{
     importPath: string;
     file: string;

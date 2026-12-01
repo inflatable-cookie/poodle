@@ -4,6 +4,7 @@
 // axis tab renders content, and the Svelte and React tab sets agree. Axis
 // eligibility is derived from each component's own source props — never from
 // habit — so a page advertising a tab the component does not take fails here.
+import { findOwn, requireValue } from "../fixtures/require-value";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -19,12 +20,10 @@ import {
   waitFor as waitForSvelte,
 } from "@testing-library/svelte";
 import { createElement } from "react";
-import type { ComponentType } from "react";
 import { describe, expect, it, vi } from "vitest";
-import iconNodes from "lucide-static/icon-nodes.json";
+import { parityIcons } from "../fixtures/parity-icons";
 
 import { IconProvider } from "../../packages/react/components/src";
-import type { IconSet } from "../../packages/react/components/src";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { SceneSpecimen as ReactSceneSpecimen } from "../../packages/react/preview/src/gallery/SceneSpecimen";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
@@ -62,6 +61,9 @@ const ROUTES = [
 /** The five fixture scenes, all generated from specimens-model.json. These
  *  render through SceneSpecimen, which needs the slug (the fixture data), not
  *  the specimen component. */
+const scenesBySlug = new Map<string, (typeof specimenScenes)[keyof typeof specimenScenes]>(
+  Object.entries(specimenScenes),
+);
 const SCENE_SLUGS = new Set(["avatar", "callout", "empty-state", "pill", "spinner"]);
 
 /** The two routes whose specimens log by design: ToolbarSpecimen uses icon
@@ -69,17 +71,19 @@ const SCENE_SLUGS = new Set(["avatar", "callout", "empty-state", "pill", "spinne
  *  demonstrates a caught throw. Both are pre-existing and out of g15.017
  *  scope; they get tolerant tests below instead of running under the suite's
  *  console.error guard. */
-const NOISY_SLUGS = ["toolbar", "error-boundary"];
-const CENSUS_ROUTES = ROUTES.filter((route) => !NOISY_SLUGS.includes(route));
+const NOISY_SLUGS = new Set(["toolbar", "error-boundary"]);
+const CENSUS_ROUTES = ROUTES.filter((route) => !NOISY_SLUGS.has(route));
 
 /** A component takes an axis prop when its own source declares it. Mirrors the
  *  audit's static pass (axis eligibility read from each component's props).
  *  Keyed case-insensitively: `XYPad.svelte` matches the `xy-pad` route on
  *  case-sensitive filesystems. */
-function axisEligibility(): Record<string, { size: boolean; density: boolean }> {
+function axisEligibility() {
   const result: Record<string, { size: boolean; density: boolean }> = {};
   for (const file of readdirSync(COMPONENT_SRC)) {
-    if (!file.endsWith(".svelte")) continue;
+    if (!file.endsWith(".svelte")) {
+      continue;
+    }
     const source = readFileSync(join(COMPONENT_SRC, file), "utf8");
     const name = file.replace(/\.svelte$/, "").toLowerCase();
     result[name] = {
@@ -95,27 +99,32 @@ const ELIGIBILITY = axisEligibility();
 const DEFAULT_CONTROL_SIZES = ["xs", "sm", "md", "lg", "xl"] as const;
 const DEFAULT_CONTROL_DENSITIES = ["compact", "default", "comfortable"] as const;
 
-const SUBSET_SIZE_AXIS: Partial<Record<string, readonly string[]>> = {
+type SizeAxes = Partial<Record<string, ReadonlyArray<string>>>;
+const SUBSET_SIZE_AXIS = {
   text: ["xs", "sm", "md"],
   eyebrow: ["xs", "sm", "md"],
-};
+} satisfies SizeAxes;
 
-function expectedSizeAxis(slug: string): readonly string[] | null {
-  const eligibility = ELIGIBILITY[slug.replace(/-/g, "")];
-  if (!eligibility?.size) return null;
-  if (slug in specimenScenes) {
-    const scene = specimenScenes[slug as keyof typeof specimenScenes];
-    if (scene.sizeAxis.length > 0) return scene.sizeAxis;
+function expectedSizeAxis(slug: string): ReadonlyArray<string> | null {
+  const eligibility = ELIGIBILITY[slug.replaceAll("-", "")];
+  if (!eligibility?.size) {
+    return null;
   }
-  return SUBSET_SIZE_AXIS[slug] ?? DEFAULT_CONTROL_SIZES;
+  const scene = scenesBySlug.get(slug);
+  if (scene && scene.sizeAxis.length > 0) {
+    return scene.sizeAxis;
+  }
+  return findOwn(SUBSET_SIZE_AXIS, slug) ?? DEFAULT_CONTROL_SIZES;
 }
 
-function expectedDensityAxis(slug: string): readonly string[] | null {
-  const eligibility = ELIGIBILITY[slug.replace(/-/g, "")];
-  if (!eligibility?.density) return null;
-  if (slug in specimenScenes) {
-    const scene = specimenScenes[slug as keyof typeof specimenScenes];
-    if (scene.densityAxis.length > 0) return scene.densityAxis;
+function expectedDensityAxis(slug: string): ReadonlyArray<string> | null {
+  const eligibility = ELIGIBILITY[slug.replaceAll("-", "")];
+  if (!eligibility?.density) {
+    return null;
+  }
+  const scene = scenesBySlug.get(slug);
+  if (scene && scene.densityAxis.length > 0) {
+    return scene.densityAxis;
   }
   return DEFAULT_CONTROL_DENSITIES;
 }
@@ -128,7 +137,9 @@ function variantRowHasEvidence(row: HTMLElement): boolean {
   ) {
     return true;
   }
-  if (row.childElementCount === 0) return false;
+  if (row.childElementCount === 0) {
+    return false;
+  }
   for (const child of row.children) {
     if (
       child.tagName === "SPAN" &&
@@ -146,7 +157,7 @@ function variantRowHasEvidence(row: HTMLElement): boolean {
 
 function assertOrderedAxisRows(
   attr: "data-axis-size" | "data-axis-density",
-  expected: readonly string[],
+  expected: ReadonlyArray<string>,
   context = "",
 ): void {
   const variants = document.querySelector(".poodle-specimen-layout__variants");
@@ -166,43 +177,49 @@ function assertOrderedAxisRows(
   }
 }
 
-function orderedComponentAxisValues(attr: "data-size" | "data-density"): string[] {
+function orderedComponentAxisValues(attr: "data-size" | "data-density"): Array<string> {
   const axisAttr = attr === "data-size" ? "data-axis-size" : "data-axis-density";
   const variants = document.querySelector(".poodle-specimen-layout__variants");
-  if (!variants) return [];
+  if (!variants) {
+    return [];
+  }
   const rows = [
     ...variants.querySelectorAll<HTMLElement>(`.poodle-specimen-layout__variant[${axisAttr}]`),
   ];
-  return rows
-    .map((row) => {
-      const axisValue = row.getAttribute(axisAttr);
-      if (!axisValue) return null;
-      const sized = row.querySelector<HTMLElement>(`[${attr}="${axisValue}"]`);
-      return sized?.getAttribute(attr) ?? null;
-    })
-    .filter((value): value is string => Boolean(value));
+  return rows.flatMap((row) => {
+    const axisValue = row.getAttribute(axisAttr);
+    if (!axisValue) {
+      return [];
+    }
+    const sized = row.querySelector<HTMLElement>(`[${attr}="${axisValue}"]`);
+    const value = sized?.getAttribute(attr);
+    return value ? [value] : [];
+  });
 }
 
-const PORTALED_AXIS_SELECTORS: Partial<Record<string, string>> = {
+type OverlaySelectors = Partial<Record<string, string>>;
+const PORTALED_AXIS_SELECTORS = {
   "alert-dialog": ".poodle-dialog",
   "command-palette": ".poodle-command-palette",
   dialog: ".poodle-dialog",
   drawer: ".poodle-drawer",
   "form-dialog": ".poodle-dialog",
   "media-picker": ".poodle-media-picker",
-};
+} satisfies OverlaySelectors;
 
 async function assertComponentAxisValues(
   runtime: "Svelte" | "React",
   slug: string,
   attr: "data-size" | "data-density",
-  expected: readonly string[],
+  expected: ReadonlyArray<string>,
   context = "",
 ): Promise<void> {
   const inlineValues = orderedComponentAxisValues(attr);
-  if (JSON.stringify(inlineValues) === JSON.stringify(expected)) return;
+  if (JSON.stringify(inlineValues) === JSON.stringify(expected)) {
+    return;
+  }
 
-  const selector = PORTALED_AXIS_SELECTORS[slug];
+  const selector = findOwn(PORTALED_AXIS_SELECTORS, slug);
   if (!selector) {
     expect(inlineValues, `${context} rendered component axis values`).toEqual([...expected]);
     return;
@@ -215,7 +232,7 @@ async function assertComponentAxisValues(
     ...variants!.querySelectorAll<HTMLElement>(`.poodle-specimen-layout__variant[${axisAttr}]`),
   ];
   const waitFor = runtime === "Svelte" ? waitForSvelte : waitForReact;
-  const portaledValues: string[] = [];
+  const portaledValues: Array<string> = [];
 
   for (const row of rows) {
     const axisValue = row.getAttribute(axisAttr);
@@ -296,13 +313,13 @@ const LAYOUT_FREE_ROUTES = new Set([
 /** The SpecimenLayout's own tab buttons — scoped to the layout's tab strip so
  *  Tabs nested inside specimen content (e.g. the `tabs` route's own examples)
  *  can't pollute the census. */
-function tabButtons(root: ParentNode): HTMLElement[] {
+function tabButtons(root: ParentNode): Array<HTMLElement> {
   const layout = root.querySelector(".poodle-specimen-layout");
   const strip = layout?.querySelector(".poodle-tabs") ?? root;
   return [...strip.querySelectorAll<HTMLElement>("button.poodle-tabs__tab")];
 }
 
-function tabLabels(root: ParentNode): string[] {
+function tabLabels(root: ParentNode): Array<string> {
   return tabButtons(root)
     .map((button) => button.querySelector(".poodle-tabs__label")?.textContent?.trim() ?? "")
     .filter(Boolean);
@@ -316,7 +333,9 @@ async function clickTab(
   const button = tabButtons(root).find(
     (candidate) => candidate.querySelector(".poodle-tabs__label")?.textContent?.trim() === label,
   );
-  if (!button) return false;
+  if (!button) {
+    return false;
+  }
   if (runtime === "React") {
     // The tabs machine flushes its transition in a microtask; the async act
     // drains it so the pane re-renders inside act, not after the test exits.
@@ -352,7 +371,9 @@ function axisPaneHasEvidence(): boolean {
     }
     return true;
   });
-  if (inPane) return true;
+  if (inPane) {
+    return true;
+  }
   const portaled = [...document.querySelectorAll<HTMLElement>("body .poodle-dialog")];
   return portaled.some(
     (node) => node.childElementCount > 0 || (node.textContent ?? "").trim() !== "",
@@ -369,16 +390,16 @@ async function awaitPaneEvidence(runtime: "Svelte" | "React"): Promise<void> {
 function renderSvelteSpecimen(slug: string) {
   return SCENE_SLUGS.has(slug)
     ? renderSvelte(AxisSceneFixture, { props: { slug } })
-    : renderSvelte(PilotSpecimenHarness, { props: { specimen: svelteMap[slug] as never } });
+    : renderSvelte(PilotSpecimenHarness, {
+        props: { specimen: requireValue(svelteMap[slug], "Svelte specimen registration") },
+      });
 }
 
 function renderReactSpecimen(slug: string) {
   const element = SCENE_SLUGS.has(slug)
     ? createElement(ReactSceneSpecimen, { slug })
-    : createElement(reactMap[slug]! as ComponentType);
-  return renderReact(
-    createElement(IconProvider, { icons: iconNodes as unknown as IconSet }, element),
-  );
+    : createElement(requireValue(reactMap[slug], "React specimen registration"));
+  return renderReact(createElement(IconProvider, { icons: parityIcons }, element));
 }
 
 /** Assert the full tab contract for one route in one runtime and return the
@@ -401,7 +422,10 @@ async function assertRoute(
     return tabs.length === 0 ? { tabs, hasLayout: false } : null;
   }
 
-  const eligibility = ELIGIBILITY[slug.replaceAll("-", "")];
+  const eligibility = requireValue(
+    ELIGIBILITY[slug.replaceAll("-", "")],
+    `axis eligibility for ${slug}`,
+  );
   const expected = ["Examples"];
   if (eligibility.size) {
     expected.push("Sizes");
@@ -685,7 +709,7 @@ async function assertOverlayAxisLifecycle(
   await waitFor(() => {
     const overlays = [...document.querySelectorAll<HTMLElement>(selector)];
     expect(overlays.length).toBe(1);
-    expect((overlays[0].textContent ?? "").trim()).not.toBe("");
+    expect((overlays[0]?.textContent ?? "").trim()).not.toBe("");
   });
 
   const backdrop = document.querySelector<HTMLElement>(`button[aria-label="${backdropLabel}"]`);
@@ -753,7 +777,10 @@ describe(`web axis census (${ROUTES.length} routes)`, () => {
 
       try {
         document.body.innerHTML = "";
-        const eligibility = ELIGIBILITY[slug.replaceAll("-", "")];
+        const eligibility = requireValue(
+          ELIGIBILITY[slug.replaceAll("-", "")],
+          `axis eligibility for ${slug}`,
+        );
         expect(eligibility, `${slug}: component source not found`).toBeTruthy();
 
         let svelteResult: Awaited<ReturnType<typeof assertRoute>>;

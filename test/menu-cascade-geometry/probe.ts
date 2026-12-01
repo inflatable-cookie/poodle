@@ -1,6 +1,8 @@
 /** Real rendered submenu acceptance. Run through test:menu-cascade-geometry.
  * Captures and viewport-coordinate receipts go to a fresh run-scratch directory.
  */
+
+import { requireValue } from "../fixtures/require-value";
 import type { Locator, Page } from "playwright";
 import { fileURLToPath } from "node:url";
 import { mkdtemp, writeFile } from "node:fs/promises";
@@ -26,7 +28,7 @@ async function settle(page: Page) {
 }
 async function capture(evidence: Evidence, page: Page, menu: Locator, name: string) {
   const bounds = await menu.boundingBox();
-  const viewport = page.viewportSize()!;
+  const viewport = requireValue(page.viewportSize(), "menu probe viewport");
   const extra = await menu.evaluate((node) => ({
     scrollTop: node.scrollTop,
     scrollHeight: node.scrollHeight,
@@ -49,7 +51,7 @@ async function capture(evidence: Evidence, page: Page, menu: Locator, name: stri
   return bounds;
 }
 function fits(box: Awaited<ReturnType<Locator["boundingBox"]>>, page: Page) {
-  const vp = page.viewportSize()!;
+  const vp = requireValue(page.viewportSize(), "menu probe viewport");
   return (
     !!box &&
     box.x >= 7 &&
@@ -156,17 +158,7 @@ async function run(page: Page, origin: string, evidence: Evidence): Promise<void
       `${fw} parent scroll tracks row`,
       !!before && !!after && before.y !== after.y && fits(moved, page),
     );
-    const geometry = await page.evaluate(
-      () =>
-        (
-          window as typeof window & {
-            geometry: Array<{
-              type: string;
-              surface?: { rect: { top: number; left: number }; visible: boolean };
-            }>;
-          }
-        ).geometry,
-    );
+    const geometry = await page.evaluate(() => window.geometry ?? []);
     check(
       `${fw} geometry reports actual moved bounds`,
       !!moved &&
@@ -194,9 +186,7 @@ async function run(page: Page, origin: string, evidence: Evidence): Promise<void
     check(
       `${fw} geometry reports hidden surface`,
       await page.evaluate(() =>
-        (window as any).geometry.some(
-          (e: any) => e.type === "upsert" && e.surface.visible === false,
-        ),
+        (window.geometry ?? []).some((e) => e.type === "upsert" && e.surface.visible === false),
       ),
     );
     await page.mouse.click(600, 20);
@@ -204,7 +194,7 @@ async function run(page: Page, origin: string, evidence: Evidence): Promise<void
     check(`${fw} outside dismisses all surfaces`, (await page.getByRole("menu").count()) === 0);
     check(
       `${fw} geometry teardown removes surfaces`,
-      await page.evaluate(() => (window as any).geometry.some((e: any) => e.type === "remove")),
+      await page.evaluate(() => (window.geometry ?? []).some((e) => e.type === "remove")),
     );
     await open(page, origin, fw);
     await page.keyboard.press("ArrowLeft");

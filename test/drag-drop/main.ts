@@ -1,19 +1,33 @@
+import { requireValue } from "../fixtures/require-value";
+import { requireMountElement } from "../browser-probe/mount-element";
 import { createDragDropController } from "@inflatable-cookie/poodle-core";
 import type { DragDropCommitResult } from "@inflatable-cookie/poodle-core";
 import "@inflatable-cookie/poodle-core/styles/drag-drop.css";
 
-const root = document.getElementById("root") as HTMLElement;
-const source = document.getElementById("source") as HTMLButtonElement;
-const target = document.getElementById("target") as HTMLElement;
-const linkSource = document.getElementById("link-source") as HTMLAnchorElement;
-const probe = document.getElementById("probe") as HTMLElement;
-const overlay = document.getElementById("overlay") as HTMLElement;
-const live = document.getElementById("live") as HTMLElement;
-const shift = document.getElementById("shift") as HTMLButtonElement;
-const outerScroll = document.getElementById("outer-scroll") as HTMLElement;
-const innerScroll = document.getElementById("inner-scroll") as HTMLElement;
-const nestedSource = document.getElementById("nested-source") as HTMLButtonElement;
-const nestedTarget = document.getElementById("nested-target") as HTMLElement;
+const root = requireMountElement("root");
+const source = requireValue(
+  document.querySelector<HTMLButtonElement>("#source"),
+  "source fixture button",
+);
+const target = requireMountElement("target");
+const linkSource = document.querySelector<HTMLAnchorElement>("#link-source");
+if (!linkSource) {
+  throw new Error("Missing fixture element: linkSource");
+}
+const probe = requireMountElement("probe");
+const overlay = requireMountElement("overlay");
+const live = requireMountElement("live");
+const shift = document.querySelector<HTMLButtonElement>("#shift");
+if (!shift) {
+  throw new Error("Missing fixture element: shift");
+}
+const outerScroll = requireMountElement("outer-scroll");
+const innerScroll = requireMountElement("inner-scroll");
+const nestedSource = document.querySelector<HTMLButtonElement>("#nested-source");
+if (!nestedSource) {
+  throw new Error("Missing fixture element: nestedSource");
+}
+const nestedTarget = requireMountElement("nested-target");
 
 source.addEventListener("gotpointercapture", (event) => {
   const pointer = event;
@@ -107,4 +121,9 @@ shift.addEventListener("click", () => {
   target.style.width = "280px";
 });
 
-(window as unknown as { __poodleDrag: typeof controller }).__poodleDrag = controller;
+declare global {
+  interface Window {
+    __poodleDrag: typeof controller;
+  }
+}
+window.__poodleDrag = controller;

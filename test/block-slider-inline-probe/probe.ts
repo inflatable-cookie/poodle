@@ -45,16 +45,35 @@ type Case = {
 
 async function measure(page: Page, caseSel: string): Promise<Case> {
   return page.evaluate((caseSel) => {
-    const root = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider`)!;
-    const capsule = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider__capsule`)!;
-    const fill = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider__fill`)!;
-    const thumb = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider__thumb`)!;
+    const root = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider`);
+    if (!root) {
+      throw new Error("Missing fixture element: root");
+    }
+    const capsule = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider__capsule`);
+    if (!capsule) {
+      throw new Error("Missing fixture element: capsule");
+    }
+    const fill = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider__fill`);
+    if (!fill) {
+      throw new Error("Missing fixture element: fill");
+    }
+    const thumb = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider__thumb`);
+    if (!thumb) {
+      throw new Error("Missing fixture element: thumb");
+    }
     const selected = document.querySelector<HTMLElement>(
       `${caseSel} .poodle-slider__inline--selected`,
-    )!;
+    );
+    if (!selected) {
+      throw new Error("Missing fixture element: selected");
+    }
     const remainder = document.querySelector<HTMLElement>(
       `${caseSel} .poodle-slider__inline--remainder`,
-    )!;
+    );
+    if (!remainder) {
+      throw new Error("Missing fixture element: remainder");
+    }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
     const rect = (el: Element) => {
       const box = el.getBoundingClientRect();
       return {
@@ -66,10 +85,22 @@ async function measure(page: Page, caseSel: string): Promise<Case> {
         height: box.height,
       };
     };
-    const selectedLabel = selected.querySelector<HTMLElement>(".poodle-slider__inline-label")!;
-    const selectedValue = selected.querySelector<HTMLElement>(".poodle-slider__inline-value")!;
-    const remainderLabel = remainder.querySelector<HTMLElement>(".poodle-slider__inline-label")!;
-    const remainderValue = remainder.querySelector<HTMLElement>(".poodle-slider__inline-value")!;
+    const selectedLabel = selected.querySelector<HTMLElement>(".poodle-slider__inline-label");
+    if (!selectedLabel) {
+      throw new Error("Missing fixture element: selectedLabel");
+    }
+    const selectedValue = selected.querySelector<HTMLElement>(".poodle-slider__inline-value");
+    if (!selectedValue) {
+      throw new Error("Missing fixture element: selectedValue");
+    }
+    const remainderLabel = remainder.querySelector<HTMLElement>(".poodle-slider__inline-label");
+    if (!remainderLabel) {
+      throw new Error("Missing fixture element: remainderLabel");
+    }
+    const remainderValue = remainder.querySelector<HTMLElement>(".poodle-slider__inline-value");
+    if (!remainderValue) {
+      throw new Error("Missing fixture element: remainderValue");
+    }
     return {
       capsule: rect(capsule),
       fill: rect(fill),
@@ -104,6 +135,7 @@ async function measureRange(
   upperCenter: number;
 }> {
   return page.evaluate((caseSel) => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
     const rect = (el: Element) => {
       const box = el.getBoundingClientRect();
       return {
@@ -115,22 +147,35 @@ async function measureRange(
         height: box.height,
       };
     };
-    const capsule = document.querySelector<HTMLElement>(
-      `${caseSel} .poodle-range-slider__capsule`,
-    )!;
+    const capsule = document.querySelector<HTMLElement>(`${caseSel} .poodle-range-slider__capsule`);
+    if (!capsule) {
+      throw new Error("Missing fixture element: capsule");
+    }
     const positive = document.querySelector<HTMLElement>(
       `${caseSel} .poodle-range-slider__fill--positive`,
-    )!;
+    );
+    if (!positive) {
+      throw new Error("Missing fixture element: positive");
+    }
     const negative = document.querySelector<HTMLElement>(
       `${caseSel} .poodle-range-slider__fill--negative`,
-    )!;
+    );
+    if (!negative) {
+      throw new Error("Missing fixture element: negative");
+    }
     const windowEl = positive.getBoundingClientRect().width > 0 ? positive : negative;
     const lowerThumb = document.querySelector<HTMLElement>(
       `${caseSel} .poodle-range-slider__hit--lower .poodle-range-slider__thumb`,
-    )!;
+    );
+    if (!lowerThumb) {
+      throw new Error("Missing fixture element: lowerThumb");
+    }
     const upperThumb = document.querySelector<HTMLElement>(
       `${caseSel} .poodle-range-slider__hit--upper .poodle-range-slider__thumb`,
-    )!;
+    );
+    if (!upperThumb) {
+      throw new Error("Missing fixture element: upperThumb");
+    }
     const lowerBox = lowerThumb.getBoundingClientRect();
     const upperBox = upperThumb.getBoundingClientRect();
     return {
@@ -472,14 +517,33 @@ async function probeFramework(page: Page, engine: string, framework: string): Pr
   );
 
   const narrowLabel = await page.evaluate((sel) => {
-    const root = document.querySelector<HTMLElement>(`${sel} .poodle-range-slider`)!;
-    const capsule = root.querySelector<HTMLElement>(".poodle-range-slider__capsule")!;
+    const root = document.querySelector<HTMLElement>(`${sel} .poodle-range-slider`);
+    if (!root) {
+      throw new Error("Missing fixture element: root");
+    }
+    const capsule = root.querySelector<HTMLElement>(".poodle-range-slider__capsule");
+    if (!capsule) {
+      throw new Error("Missing fixture element: capsule");
+    }
     const row = document.querySelector<HTMLElement>(
       `${sel} .poodle-range-slider__inline--selected .poodle-range-slider__inline-row`,
-    )!;
-    const label = row.querySelector<HTMLElement>(".poodle-range-slider__inline-label")!;
-    const lower = row.querySelector<HTMLElement>(".poodle-range-slider__inline-value--lower")!;
-    const upper = row.querySelector<HTMLElement>(".poodle-range-slider__inline-value--upper")!;
+    );
+    if (!row) {
+      throw new Error("Missing fixture element: row");
+    }
+    const label = row.querySelector<HTMLElement>(".poodle-range-slider__inline-label");
+    if (!label) {
+      throw new Error("Missing fixture element: label");
+    }
+    const lower = row.querySelector<HTMLElement>(".poodle-range-slider__inline-value--lower");
+    if (!lower) {
+      throw new Error("Missing fixture element: lower");
+    }
+    const upper = row.querySelector<HTMLElement>(".poodle-range-slider__inline-value--upper");
+    if (!upper) {
+      throw new Error("Missing fixture element: upper");
+    }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
     const box = (node: HTMLElement) => {
       const rect = node.getBoundingClientRect();
       return { left: rect.left, right: rect.right, text: node.textContent ?? "" };

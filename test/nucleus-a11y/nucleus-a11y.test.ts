@@ -10,6 +10,8 @@
 // Regenerate the committed Svelte snapshots with
 // `POODLE_NUCLEUS_A11Y_WRITE=1 effigy test:nucleus-a11y`.
 
+import { isUnparsedObject, parseObject } from "../fixtures/json";
+import type { UnparsedObject } from "../fixtures/json";
 import { render } from "@testing-library/svelte";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -17,7 +19,8 @@ import { createRawSnippet } from "svelte";
 import { writable } from "svelte/store";
 import { describe, expect, it } from "vitest";
 
-import * as components from "@inflatable-cookie/poodle-svelte";
+import { isSvelteFixture } from "../fixtures/render-types";
+const components = await import("@inflatable-cookie/poodle-svelte");
 import AgentPlan from "../../packages/svelte/components/src/AgentPlan.svelte";
 import AgentTranscript from "../../packages/svelte/components/src/AgentTranscript.svelte";
 
@@ -39,20 +42,22 @@ const write = process.env.POODLE_NUCLEUS_A11Y_WRITE === "1";
 
 /// Slot content the scenario fixes as text. Shared with the Rust proof,
 /// which renders the same text as a node.
-function fixtureProps(scenario: A1Scenario): Record<string, unknown> {
+function fixtureProps(scenario: A1Scenario): UnparsedObject {
   if (scenario.component === "ToastHost") {
-    const toasts = writable((scenario.props.toasts ?? []) as Array<never>);
+    const items = scenario.props.toasts;
+    const toasts = writable<Array<unknown>>(Array.isArray(items) ? items : []);
     return { ...scenario.props, store: { toasts, dismiss: () => {} } };
   }
   const panelText = scenario.fixtures?.panel_text;
   const triggerText = scenario.fixtures?.trigger_text;
-  const props: Record<string, unknown> = {};
+  const props: UnparsedObject = {};
   if (typeof panelText === "string") {
-    const probe = scenario.fixtures?.a11y_probe as { role?: unknown; label?: unknown } | undefined;
+    const rawProbe = scenario.fixtures?.a11y_probe;
+    const probe = isUnparsedObject(rawProbe) ? rawProbe : undefined;
     const probeRole = typeof probe?.role === "string" ? probe.role : undefined;
     const probeLabel = typeof probe?.label === "string" ? probe.label : undefined;
     props.children = panelText.includes("{value}")
-      ? createRawSnippet((value?: () => string) => ({
+      ? createRawSnippet((value?: () => string | undefined) => ({
           render: () =>
             probeRole
               ? `<span role="${probeRole}" aria-label="${probeLabel ?? ""}">${panelText.replace("{value}", value?.() ?? "")}</span>`
@@ -78,6 +83,9 @@ function fixtureProps(scenario: A1Scenario): Record<string, unknown> {
 
 describe("g16.111 Nucleus A1 Svelte accessibility snapshots", () => {
   const rows = listScenarioRows(root);
+  const fixtures = new Map<string, unknown>(
+    Object.entries({ ...components, AgentPlan, AgentTranscript }),
+  );
 
   it("pairs every scenario with both Svelte and GPUI snapshots", () => {
     expect(rows.length).toBeGreaterThan(0);
@@ -96,16 +104,16 @@ describe("g16.111 Nucleus A1 Svelte accessibility snapshots", () => {
   for (const row of rows) {
     it(`${row}: the executed Svelte projection is the committed snapshot`, async () => {
       const loaded = readScenario(root, row);
-      const Component = ({ AgentPlan, AgentTranscript, ...components } as Record<string, unknown>)[
-        loaded.scenario.component
-      ];
-      expect(Component, `${loaded.scenario.component} is a public Svelte export`).toBeDefined();
+      const Component = fixtures.get(loaded.scenario.component);
+      if (!isSvelteFixture(Component)) {
+        throw new Error(`${loaded.scenario.component} is not a public Svelte component`);
+      }
 
       const props =
         loaded.scenario.component === "ToastHost"
           ? fixtureProps(loaded.scenario)
           : { ...loaded.scenario.props, ...fixtureProps(loaded.scenario) };
-      const view = render(Component as never, { props });
+      const view = render(Component, { props });
       await settle();
       let currentProps = props;
       await replayActions(loaded.scenario.actions, async ({ item }) => {
@@ -145,7 +153,10 @@ describe("g16.111 Nucleus A1 Svelte accessibility snapshots", () => {
 
       const gpuiPath = path.join(root, snapshotPath(row, "gpui"));
       if (existsSync(gpuiPath)) {
-        const gpui = JSON.parse(readFileSync(gpuiPath, "utf8")) as SnapshotFile;
+        const gpui = parseObject(readFileSync(gpuiPath, "utf8"), gpuiPath);
+        if (!Array.isArray(gpui.nodes) || !gpui.nodes.every(isUnparsedObject)) {
+          throw new Error(`Invalid nodes in ${gpuiPath}`);
+        }
         expect(
           gpui.scenario_sha256,
           `${snapshotPath(row, "gpui")} ran against a different scenario file`,

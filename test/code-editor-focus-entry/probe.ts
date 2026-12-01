@@ -36,8 +36,10 @@ function disarmed(ring: Ring): boolean {
 
 async function readRing(page: Page, framework: "svelte" | "react"): Promise<Ring> {
   return page.evaluate((fw) => {
-    const root = document.querySelector(`[data-framework="${fw}"] .poodle-code-editor`);
-    if (!(root instanceof HTMLElement)) {
+    const root = document.querySelector<HTMLElement>(
+      `[data-framework="${fw}"] .poodle-code-editor`,
+    );
+    if (!root) {
       throw new Error(`missing ${fw} CodeEditor root`);
     }
     const style = getComputedStyle(root);
@@ -59,8 +61,8 @@ async function pressModChord(
 ): Promise<void> {
   await page.evaluate(
     ([fw, chordKey]) => {
-      const surface = document.querySelector(`[data-framework="${fw}"] .cm-content`);
-      if (!(surface instanceof HTMLElement)) {
+      const surface = document.querySelector<HTMLElement>(`[data-framework="${fw}"] .cm-content`);
+      if (!surface) {
         throw new Error("missing editing surface");
       }
       surface.dispatchEvent(
@@ -128,7 +130,7 @@ async function runFramework(
     formatRing(keyboard),
   );
   const focused = await page.evaluate((fw) => {
-    const surface = document.querySelector(`[data-framework="${fw}"] .cm-content`);
+    const surface = document.querySelector<HTMLElement>(`[data-framework="${fw}"] .cm-content`);
     return document.activeElement === surface;
   }, framework);
   check(`${browserName} ${framework} Tab lands on the editing surface`, focused);
@@ -179,8 +181,8 @@ async function runFramework(
   const lineCopy = await readRing(page, framework);
   console.log(`  evidence  ${browserName} ${framework} copyLineDown  ${formatRing(lineCopy)}`);
   const copiedDoc = await page.evaluate((fw) => {
-    const surface = document.querySelector(`[data-framework="${fw}"] .cm-content`);
-    if (!(surface instanceof HTMLElement)) {
+    const surface = document.querySelector<HTMLElement>(`[data-framework="${fw}"] .cm-content`);
+    if (!surface) {
       return null;
     }
     return [...surface.querySelectorAll(".cm-line")]

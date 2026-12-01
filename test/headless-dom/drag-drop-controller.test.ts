@@ -15,6 +15,10 @@ import type {
   KeyboardDropTargetRegistration,
 } from "../../packages/core/src";
 
+function missingResolution(): never {
+  throw new Error("Async drop was not started");
+}
+
 const SOURCE_BOX = { x: 10, y: 10, width: 80, height: 20 };
 const TARGET_BOX = { x: 10, y: 80, width: 80, height: 20 };
 const NESTED_BOX = { x: 20, y: 90, width: 40, height: 10 };
@@ -39,17 +43,18 @@ function layout<T extends Element>(
   element: T,
   box: { x: number; y: number; width: number; height: number },
 ): T {
-  (element as HTMLElement).getBoundingClientRect = () => asRect(box);
-  (element as HTMLElement).setPointerCapture = vi.fn();
-  (element as HTMLElement).releasePointerCapture = vi.fn();
+  element.getBoundingClientRect = () => asRect(box);
+  element.setPointerCapture = vi.fn();
+  element.releasePointerCapture = vi.fn();
   return element;
 }
 
 // happy-dom 21 drops this prefixed property. Preserve its independent inline
 // value in these controller tests; browser probes exercise drag selection.
+const property = (name: string) =>
+  name === "-webkit-user-select" ? "--test-webkit-user-select" : name;
+
 function supportWebkitUserSelect(style: CSSStyleDeclaration): void {
-  const property = (name: string) =>
-    name === "-webkit-user-select" ? "--test-webkit-user-select" : name;
   const set = style.setProperty.bind(style);
   const get = style.getPropertyValue.bind(style);
   const priority = style.getPropertyPriority.bind(style);
@@ -118,6 +123,11 @@ function keyboardTargetReg(
     ...overrides,
   };
 }
+
+const rejectSelf =
+  (id: string): DropTargetRegistration["canDrop"] =>
+  (intent, subject) =>
+    subject.id === id ? { accepted: false, reason: "same" } : { accepted: true, intent };
 
 describe("createDragDropController", () => {
   let root: HTMLElement;
@@ -744,7 +754,7 @@ describe("createDragDropController", () => {
   });
 
   it("keeps an async logical drop on the logical registry after acceptedKinds change", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -870,7 +880,7 @@ describe("createDragDropController", () => {
   });
 
   it("rejects an async logical drop when the target is disabled or unregistered before commit", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -903,7 +913,7 @@ describe("createDragDropController", () => {
     expect(controller.getSnapshot().phase).toBe("idle");
     controller.destroy();
 
-    let finishAgain: (value: { status: "committed" }) => void = () => {};
+    let finishAgain: (value: { status: "committed" }) => void = missingResolution;
     const pendingAgain = new Promise<{ status: "committed" }>((resolve) => {
       finishAgain = resolve;
     });
@@ -1056,7 +1066,7 @@ describe("createDragDropController", () => {
   });
 
   it("requestKeyboardDrop rejects an async drop when the logical target is disabled or removed before commit", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -1132,7 +1142,7 @@ describe("createDragDropController", () => {
   });
 
   it("requestKeyboardDrop rejects an async DOM drop when the target is disabled or unregistered before commit", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -1159,7 +1169,7 @@ describe("createDragDropController", () => {
     expect(controller.getSnapshot().phase).toBe("idle");
     controller.destroy();
 
-    let finishAgain: (value: { status: "committed" }) => void = () => {};
+    let finishAgain: (value: { status: "committed" }) => void = missingResolution;
     const pendingAgain = new Promise<{ status: "committed" }>((resolve) => {
       finishAgain = resolve;
     });
@@ -1232,7 +1242,7 @@ describe("createDragDropController", () => {
   });
 
   it("ignores a late async drop after the session was cancelled", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -1347,11 +1357,6 @@ describe("createDragDropController", () => {
     left.textContent = "A";
     right.textContent = "B";
     root.append(left, right);
-
-    const rejectSelf =
-      (id: string): DropTargetRegistration["canDrop"] =>
-      (intent, subject) =>
-        subject.id === id ? { accepted: false, reason: "same" } : { accepted: true, intent };
 
     controller.registerSource(
       left,
@@ -1521,7 +1526,7 @@ describe("createDragDropController", () => {
   });
 
   it("rejects an async drop when the target is disabled or unregistered before commit", async () => {
-    let finish: (value: { status: "committed" }) => void = () => {};
+    let finish: (value: { status: "committed" }) => void = missingResolution;
     const pending = new Promise<{ status: "committed" }>((resolve) => {
       finish = resolve;
     });
@@ -1549,7 +1554,7 @@ describe("createDragDropController", () => {
     expect(controller.getSnapshot().phase).toBe("idle");
     controller.destroy();
 
-    let finishAgain: (value: { status: "committed" }) => void = () => {};
+    let finishAgain: (value: { status: "committed" }) => void = missingResolution;
     const pendingAgain = new Promise<{ status: "committed" }>((resolve) => {
       finishAgain = resolve;
     });
@@ -2115,7 +2120,9 @@ describe("createDragDropController", () => {
     sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
     sourceEl.dispatchEvent(pointer("pointermove", { clientX: 30, clientY: 20 }));
     document.dispatchEvent(pointer("pointerup", { clientX: 30, clientY: 90 }));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     sourceEl.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(saw).toHaveBeenCalledTimes(1);
     controller.destroy();
@@ -2167,10 +2174,10 @@ describe("createDragDropController", () => {
   });
 
   it("re-hit-tests when ResizeObserver reports a target size change", () => {
-    let notify: ResizeObserverCallback | null = null;
-    class MockObserver {
+    let notify: (() => void) | undefined;
+    class MockObserver implements ResizeObserver {
       constructor(callback: ResizeObserverCallback) {
-        notify = callback;
+        notify = () => callback([], this);
       }
       observe(): void {}
       unobserve(): void {}
@@ -2188,7 +2195,10 @@ describe("createDragDropController", () => {
     expect(controller.getSnapshot().targetPosture).not.toBe("accepted");
 
     layout(targetEl, { x: 10, y: 40, width: 80, height: 20 });
-    notify?.([], {});
+    if (!notify) {
+      throw new Error("Expected a ResizeObserver subscription");
+    }
+    notify();
     expect(controller.getSnapshot().targetPosture).toBe("accepted");
     controller.destroy();
   });

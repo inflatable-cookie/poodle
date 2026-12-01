@@ -1,3 +1,5 @@
+import { isUnparsedObject, parseObject } from "../fixtures/json";
+import { requireValue } from "../fixtures/require-value";
 import type { BrowserType, Page } from "playwright";
 
 import {
@@ -77,11 +79,26 @@ function loaded(image: Geometry): boolean {
   );
 }
 
-async function hostDocument(page: Page): Promise<{ content?: Array<Record<string, unknown>> }> {
+async function hostNodes(page: Page) {
   const text = await page.evaluate(
     () => document.querySelector("[data-part='image-host-document']")?.textContent ?? "",
   );
-  return JSON.parse(text) as { content?: Array<Record<string, unknown>> };
+  const { content } = parseObject(text, "image-policy host document");
+  if (!Array.isArray(content) || !content.every(isUnparsedObject)) {
+    throw new Error("Image-policy host document has invalid content");
+  }
+  return content;
+}
+
+function paragraphText(value: unknown): string {
+  if (!Array.isArray(value)) {
+    return "";
+  }
+  return value
+    .map((node: unknown) =>
+      isUnparsedObject(node) && typeof node.text === "string" ? node.text : "",
+    )
+    .join("");
 }
 
 function isExternal(url: string, base: string): boolean {
@@ -117,6 +134,7 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
   await toggle.click();
   await frame.locator("img").first().waitFor({ state: "visible", timeout: 30_000 });
   const seeded = await readImages(page);
+  const seededImage = requireValue(seeded[0], "seeded image");
   check(
     `${framework}: exactly one seeded image is mounted`,
     seeded.length === 1,
@@ -124,18 +142,18 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
   );
   check(
     `${framework}: seeded fixture decodes`,
-    seeded.length === 1 && loaded(seeded[0]!),
-    describe(seeded[0]!),
+    seeded.length === 1 && loaded(seededImage),
+    describe(seededImage),
   );
   check(
     `${framework}: seeded fixture is the 96x48 offline raster`,
-    seeded.length === 1 && seeded[0]!.naturalWidth === 96 && seeded[0]!.naturalHeight === 48,
-    describe(seeded[0]!),
+    seeded.length === 1 && seededImage.naturalWidth === 96 && seededImage.naturalHeight === 48,
+    describe(seededImage),
   );
   check(
     `${framework}: seeded fixture matches the host document`,
-    seeded.length === 1 && seeded[0]!.alt === "Revenue chart",
-    describe(seeded[0]!),
+    seeded.length === 1 && seededImage.alt === "Revenue chart",
+    describe(seededImage),
   );
   const insert = frame.locator("[data-command='insert-image'] button");
   check(`${framework}: images on admits the Insert image command`, (await insert.count()) === 1);
@@ -147,13 +165,11 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
   const paragraphCount = await paragraphs.count();
   await paragraphs.nth(paragraphCount - 1).click();
   await page.keyboard.press("End");
-  const planted = await hostDocument(page);
-  const targetIndex = planted.content!.length - 1;
-  const targetText = (
-    (planted.content![targetIndex]!.content as Array<{ text?: string }> | undefined) ?? []
-  )
-    .map((node) => node.text ?? "")
-    .join("");
+  const planted = await hostNodes(page);
+  const targetIndex = planted.length - 1;
+  const targetText = paragraphText(
+    requireValue(planted[targetIndex], "selection paragraph").content,
+  );
 
   await insert.click();
   const pending = await page
@@ -183,7 +199,7 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
     inserted.length === 2,
     `${inserted.length}`,
   );
-  const picked = inserted[1]!;
+  const picked = requireValue(inserted[1], "host-picked image");
   check(`${framework}: inserted fixture decodes`, loaded(picked), describe(picked));
   check(
     `${framework}: inserted fixture is the host-picked 96x48 raster`,
@@ -197,8 +213,7 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
     picked.src !== seeded[0]?.src,
   );
 
-  const after = await hostDocument(page);
-  const nodes = after.content ?? [];
+  const nodes = await hostNodes(page);
   const imageIndexes = nodes
     .map((node, index) => (node.type === "image" ? index : -1))
     .filter((index) => index >= 0);
@@ -210,7 +225,7 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
   const insertedIndex = imageIndexes[1] ?? -1;
   check(
     `${framework}: insertion lands after the seeded image, not at the fallback start`,
-    insertedIndex > imageIndexes[0]!,
+    insertedIndex > requireValue(imageIndexes[0], "seeded image index"),
     `indexes=${imageIndexes.join(",")}`,
   );
   const beforeInsert = nodes[insertedIndex - 1];
@@ -221,12 +236,11 @@ async function runSpecimen(page: Page, base: string, framework: Framework): Prom
   );
   check(
     `${framework}: the planted paragraph text is intact`,
-    ((nodes[targetIndex]?.content as Array<{ text?: string }> | undefined) ?? [])
-      .map((node) => node.text ?? "")
-      .join("") === targetText && targetText.length > 0,
+    paragraphText(nodes[targetIndex]?.content) === targetText && targetText.length > 0,
     targetText,
   );
-  const insertedAttrs = (nodes[insertedIndex]?.attrs ?? {}) as Record<string, unknown>;
+  const rawAttrs = nodes[insertedIndex]?.attrs;
+  const insertedAttrs = isUnparsedObject(rawAttrs) ? rawAttrs : {};
   check(
     `${framework}: the host document carries the callback's exact attributes`,
     insertedAttrs.alt === "Revenue chart (host pick)" &&

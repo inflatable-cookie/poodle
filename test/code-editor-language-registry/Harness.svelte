@@ -8,9 +8,7 @@
   // invocations on window so the probe can prove laziness, memoization, and
   // that only the active language is loaded.
   const counters = { typescript: 0, json: 0, broken: 0 };
-  const exposed = (globalThis as Record<string, unknown>);
-  exposed.__registryCounters = exposed.__registryCounters ?? {};
-  (exposed.__registryCounters as Record<string, unknown>).svelte = counters;
+  (window.__registryCounters ??= {}).svelte = counters;
 
   // g18.023: the TypeScript sample exercises the comment, keyword, type,
   // callable, literal, string, property, operator, and punctuation roles while

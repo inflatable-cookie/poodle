@@ -11,6 +11,8 @@
  * - density never inflates the block axis;
  * - the ≥44×44 hit rectangle stays measurable, interactive, and out of layout.
  */
+
+import { findOwn, requireValue } from "../fixtures/require-value";
 import type { Page } from "playwright";
 
 import { check, finish, selectedEngines, withBrowser, withFixture } from "../browser-probe";
@@ -18,7 +20,8 @@ import { check, finish, selectedEngines, withBrowser, withFixture } from "../bro
 const engines = selectedEngines();
 
 // The shared control-size ladder, in px.
-const LADDER: Record<string, number> = { xs: 24, sm: 28, md: 36, lg: 44, xl: 52 };
+type SizeHeights = Record<string, number>;
+const LADDER = { xs: 24, sm: 28, md: 36, lg: 44, xl: 52 } satisfies SizeHeights;
 
 type Geometry = {
   root: DOMRect;
@@ -34,11 +37,26 @@ type Geometry = {
 async function measureRow(page: Page, caseSel: string, hitSel: string): Promise<Geometry> {
   return page.evaluate(
     ({ caseSel, hitSel }) => {
-      const root = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider`)!;
-      const capsule = root.querySelector<HTMLElement>(".poodle-slider__capsule")!;
-      const hit = root.querySelector<HTMLElement>(hitSel)!;
-      const button = document.querySelector<HTMLElement>(`${caseSel} .poodle-button`)!;
-      const input = document.querySelector<HTMLElement>(`${caseSel} .poodle-text-input`)!;
+      const root = document.querySelector<HTMLElement>(`${caseSel} .poodle-slider`);
+      if (!root) {
+        throw new Error("Missing fixture element: root");
+      }
+      const capsule = root.querySelector<HTMLElement>(".poodle-slider__capsule");
+      if (!capsule) {
+        throw new Error("Missing fixture element: capsule");
+      }
+      const hit = root.querySelector<HTMLElement>(hitSel);
+      if (!hit) {
+        throw new Error("Missing fixture element: hit");
+      }
+      const button = document.querySelector<HTMLElement>(`${caseSel} .poodle-button`);
+      if (!button) {
+        throw new Error("Missing fixture element: button");
+      }
+      const input = document.querySelector<HTMLElement>(`${caseSel} .poodle-text-input`);
+      if (!input) {
+        throw new Error("Missing fixture element: input");
+      }
       const hitBox = hit.getBoundingClientRect();
       const capsuleBox = capsule.getBoundingClientRect();
       // Probe a point inside the hit but outside the capsule footprint, so a
@@ -78,7 +96,7 @@ async function probeRow(
   const prefix = `${engine} ${framework} ${size} row`;
   await page.locator(caseSel).scrollIntoViewIfNeeded();
   const m = await measureRow(page, caseSel, ".poodle-slider__hit");
-  const expected = LADDER[size]!;
+  const expected = requireValue(findOwn(LADDER, size), `slider size ${size}`);
   check(
     `${prefix} root height is the shared ${expected}px ladder size`,
     near(m.root.height, expected),
@@ -144,9 +162,18 @@ async function probeSimpleCase(
   await page.locator(caseSel).scrollIntoViewIfNeeded();
   const metrics = await page.evaluate(
     ({ caseSel, hitSel, rootSel, capsuleSel }) => {
-      const root = document.querySelector<HTMLElement>(`${caseSel} ${rootSel}`)!;
-      const hit = document.querySelector<HTMLElement>(`${caseSel} ${hitSel}`)!;
-      const capsule = document.querySelector<HTMLElement>(`${caseSel} ${capsuleSel}`)!;
+      const root = document.querySelector<HTMLElement>(`${caseSel} ${rootSel}`);
+      if (!root) {
+        throw new Error("Missing fixture element: root");
+      }
+      const hit = document.querySelector<HTMLElement>(`${caseSel} ${hitSel}`);
+      if (!hit) {
+        throw new Error("Missing fixture element: hit");
+      }
+      const capsule = document.querySelector<HTMLElement>(`${caseSel} ${capsuleSel}`);
+      if (!capsule) {
+        throw new Error("Missing fixture element: capsule");
+      }
       const hitBox = hit.getBoundingClientRect();
       const capsuleBox = capsule.getBoundingClientRect();
       const x = hitBox.left + hitBox.width / 2;
@@ -213,10 +240,12 @@ async function probe(page: Page, engine: string, origin: string): Promise<void> 
     const compact = await page
       .locator(`${base} [data-case="slider-xs-compact"] .poodle-slider`)
       .boundingBox();
+    const plainHeight = requireValue(plain, "plain slider box").height;
+    const compactHeight = requireValue(compact, "compact slider box").height;
     check(
       `${engine} ${framework} compact density keeps the 24px block height`,
-      near(plain!.height, compact!.height) && near(plain!.height, 24),
-      `default ${plain!.height} compact ${compact!.height}`,
+      near(plainHeight, compactHeight) && near(plainHeight, 24),
+      `default ${plainHeight} compact ${compactHeight}`,
     );
     await probeSimpleCase(
       page,

@@ -227,7 +227,10 @@ async function runFramework(page: Page, framework: string, browserName: string):
     );
     const selection = window.getSelection();
     const anchor = selection?.anchorNode ?? null;
-    const element = anchor instanceof Element ? anchor : (anchor?.parentElement ?? null);
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes the page callback and its local helper.
+    const isElement = (node: Node | null | undefined): node is Element =>
+      node?.nodeType === Node.ELEMENT_NODE;
+    const element = isElement(anchor) ? anchor : anchor?.parentElement;
     const block = element?.closest("h1,h2,h3,h4,h5,h6,p") ?? null;
     return {
       focused: document.activeElement === surface,

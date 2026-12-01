@@ -87,7 +87,7 @@ describe("observeOverlaySurfaceGeometry", () => {
     });
 
     rect = new DOMRect(50, 60, 150, 100);
-    resize?.([], {} as ResizeObserver);
+    resize?.([], { observe() {}, unobserve() {}, disconnect() {} });
     flushFrame();
     expect(changes.at(-1)).toMatchObject({
       type: "upsert",

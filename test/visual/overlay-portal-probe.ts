@@ -126,37 +126,34 @@ async function run(
       const surface = page.locator(testCase.surface).first();
       await surface.waitFor({ state: "attached", timeout: 5000 }).catch(() => {});
 
-      const report = await page.evaluate(
-        ([surfaceSel]) => {
-          const el = document.querySelector(surfaceSel as string) as HTMLElement | null;
-          if (!el) {
-            return { found: false } as const;
-          }
+      const report = await page.evaluate((surfaceSel) => {
+        const el = document.querySelector<HTMLElement>(surfaceSel);
+        if (!el) {
+          return { found: false } as const;
+        }
 
-          const rect = el.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2;
-          const cy = rect.top + rect.height / 2;
-          const hit = document.elementFromPoint(cx, cy);
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const hit = document.elementFromPoint(cx, cy);
 
-          return {
-            found: true,
-            insidePane: Boolean(el.closest("#hostile-pane")),
-            rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
-            // The topmost painted element at the surface's centre must be the
-            // surface itself (or something inside it).
-            topmostIsSurface: Boolean(hit && (hit === el || el.contains(hit))),
-            hitTag: hit
-              ? `${hit.tagName.toLowerCase()}.${(hit.className || "").toString().split(" ")[0]}`
-              : null,
-            withinViewport:
-              rect.top >= 0 &&
-              rect.left >= 0 &&
-              rect.bottom <= window.innerHeight &&
-              rect.right <= window.innerWidth,
-          } as const;
-        },
-        [testCase.surface],
-      );
+        return {
+          found: true,
+          insidePane: Boolean(el.closest("#hostile-pane")),
+          rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+          // The topmost painted element at the surface's centre must be the
+          // surface itself (or something inside it).
+          topmostIsSurface: Boolean(hit && (hit === el || el.contains(hit))),
+          hitTag: hit
+            ? `${hit.tagName.toLowerCase()}.${(hit.className || "").toString().split(" ")[0]}`
+            : null,
+          withinViewport:
+            rect.top >= 0 &&
+            rect.left >= 0 &&
+            rect.bottom <= window.innerHeight &&
+            rect.right <= window.innerWidth,
+        } as const;
+      }, testCase.surface);
 
       const label = `${testCase.slug}`;
       if (!report.found) {
@@ -176,9 +173,9 @@ async function run(
       // Scroll the anchor out of the pane: the surface must hide rather than
       // float over unrelated content.
       const hidden = await page.evaluate(
-        ([surfaceSel, triggerSel]) => {
+        ({ surfaceSel, triggerSel }) => {
           const pane = document.getElementById("hostile-pane");
-          const anchor = document.querySelector(triggerSel as string);
+          const anchor = document.querySelector(triggerSel);
           if (!pane || !anchor) {
             return "no pane";
           }
@@ -207,7 +204,7 @@ async function run(
             });
           });
         },
-        [testCase.surface, testCase.trigger],
+        { surfaceSel: testCase.surface, triggerSel: testCase.trigger },
       );
       check(
         `${label}: hides when its anchor scrolls out`,

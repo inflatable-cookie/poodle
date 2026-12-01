@@ -30,7 +30,6 @@ import {
   INBOUND_FILE_SUBJECT_KIND,
 } from "../../packages/core/src";
 import type {
-  DragCancelReason,
   DragExportBridge,
   DragExportCapabilities,
   DragExportTerminal,
@@ -67,9 +66,9 @@ function layout<T extends Element>(
   element: T,
   box: { x: number; y: number; width: number; height: number },
 ): T {
-  (element as HTMLElement).getBoundingClientRect = () => asRect(box);
-  (element as HTMLElement).setPointerCapture = vi.fn();
-  (element as HTMLElement).releasePointerCapture = vi.fn();
+  element.getBoundingClientRect = () => asRect(box);
+  element.setPointerCapture = vi.fn();
+  element.releasePointerCapture = vi.fn();
   return element;
 }
 
@@ -1342,24 +1341,21 @@ describe("inbound files", () => {
   });
 });
 
+function makeFile(name: string, type: string, size: number): File {
+  return new File([new Uint8Array(size)], name, { type });
+}
+
+function fileDataTransfer(files: Array<File>): DataTransfer {
+  const transfer = new DataTransfer();
+  for (const file of files) {
+    transfer.items.add(file);
+  }
+  return transfer;
+}
+
 describe("the browser's own file drag", () => {
   let root: HTMLElement;
   let targetEl: HTMLElement;
-
-  function fileDataTransfer(files: Array<File>): DataTransfer {
-    return {
-      types: files.length > 0 ? ["Files"] : [],
-      items: files.map((file) => ({ kind: "file", type: file.type })),
-      files,
-      dropEffect: "none",
-      getData: () => "",
-      setData: () => {},
-    } as unknown as DataTransfer;
-  }
-
-  function makeFile(name: string, type: string, size: number): File {
-    return { name, type, size } as File;
-  }
 
   beforeEach(() => {
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -1388,7 +1384,7 @@ describe("the browser's own file drag", () => {
   it("hovers on declared types, commits on disclosed files, and never exposes one by default", () => {
     const bridge = createInboundFileDataTransferBridge();
     const seen: Array<unknown> = [];
-    let resolvedDuringDrop: unknown = null;
+    let resolvedDuringDrop: ReturnType<typeof bridge.resolve> = null;
     const controller = createDragDropController({ inboundFileBridge: bridge });
     const disconnect = controller.connect(root);
     controller.registerTarget(
@@ -1453,7 +1449,7 @@ describe("the browser's own file drag", () => {
     });
     const controller = createDragDropController({ inboundFileBridge: bridge });
     const disconnect = controller.connect(root);
-    let projected: unknown = null;
+    let projected: ReturnType<typeof bridge.resolve> = null;
     controller.registerTarget(
       targetEl,
       fileTargetReg({

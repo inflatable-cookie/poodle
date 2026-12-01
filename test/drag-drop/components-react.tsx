@@ -1,3 +1,4 @@
+import { orderFixtureItems } from "./order-fixture";
 import { useEffect, useRef, useState } from "react";
 import type { ModelCatalogueItem, TreeReorderAuthority } from "@inflatable-cookie/poodle-core";
 
@@ -31,7 +32,7 @@ const initialCatalogue = () => [
 export function ComponentsHarness() {
   // Deliberately colliding ids across two instances under ONE provider.
   const [catalogueA, setCatalogueA] = useState<Array<ModelCatalogueItem>>(initialCatalogue);
-  const [catalogueB, setCatalogueB] = useState<Array<ModelCatalogueItem>>(initialCatalogue);
+  const [catalogueB] = useState<Array<ModelCatalogueItem>>(initialCatalogue);
   const [orderA, setOrderA] = useState<Array<string>>([]);
   const [orderB, setOrderB] = useState<Array<string>>([]);
   const [orderACount, setOrderACount] = useState(0);
@@ -104,14 +105,12 @@ export function ComponentsHarness() {
   };
 
   useEffect(() => {
-    (window as unknown as Record<string, unknown>).__reactFixture = {
+    window.__reactFixture = {
       removeCatalogueItem(id: string) {
         setCatalogueA((current) => current.filter((item) => item.id !== id));
       },
       replaceCatalogue(ids: Array<string>) {
-        setCatalogueA((current) =>
-          ids.map((id) => current.find((item) => item.id === id)!).filter(Boolean),
-        );
+        setCatalogueA((current) => orderFixtureItems(current, ids));
       },
       lockCatalogue() {
         setPendingA(true);
@@ -120,9 +119,7 @@ export function ComponentsHarness() {
         setDragEnabledC(false);
       },
       replaceBlocks(ids: Array<string>) {
-        setBlocks((current) =>
-          ids.map((id) => current.find((entry) => entry.id === id)!).filter(Boolean),
-        );
+        setBlocks((current) => orderFixtureItems(current, ids));
       },
       selectTree(values: Array<string>) {
         setTreeSelected(values);
@@ -186,9 +183,7 @@ export function ComponentsHarness() {
             onOrderChange={(ids) => {
               setOrderA(ids);
               setOrderACount((count) => count + 1);
-              setCatalogueA((current) =>
-                ids.map((id) => current.find((item) => item.id === id)!).filter(Boolean),
-              );
+              setCatalogueA((current) => orderFixtureItems(current, ids));
             }}
             onVisibilityChange={(change) =>
               setHides((current) => [...current, `${change.id}:${change.visible}`])
@@ -202,9 +197,7 @@ export function ComponentsHarness() {
             onOrderChange={(ids) => {
               setOrderC(ids);
               setOrderCCount((count) => count + 1);
-              setCatalogueC((current) =>
-                ids.map((id) => current.find((item) => item.id === id)!).filter(Boolean),
-              );
+              setCatalogueC((current) => orderFixtureItems(current, ids));
             }}
           />
         </div>
@@ -216,7 +209,7 @@ export function ComponentsHarness() {
       <div id="react-blocks">
         <BlockEditor
           blocks={blocks}
-          blockTypes={[{ type: "paragraph", label: "Paragraph" }]}
+          blockTypes={[{ type: "paragraph", label: "Paragraph", icon: "type" }]}
           onChange={(next) => {
             setBlocks(next);
             setBlockCount((count) => count + 1);

@@ -3,6 +3,8 @@
  * run, listens on its own free port, and is stopped when the probe body ends,
  * however it ends. URLs are origins, without a trailing slash.
  */
+
+import { requireValue } from "../fixtures/require-value";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,23 +49,27 @@ export async function withFixture<T>(
     configFile: join(fixtureRoot, "vite.config.ts"),
     logLevel: "info",
   };
-  return withServers([fixture], ([url]) => body(url!));
+  return withServers([fixture], ([url]) => body(requireValue(url, "fixture server URL")));
 }
 
 /** Serves this run's own Svelte and React preview apps for the duration of `body`. */
-export async function withPreviews<T>(body: (urls: PreviewUrls) => Promise<T>): Promise<T> {
-  const preview = (framework: keyof PreviewUrls): ServerSpec => {
-    const app = join(REPO_ROOT, "packages", framework, "preview");
-    return {
-      label: `${framework} preview`,
-      viteHost: app,
-      cwd: app,
-      configFile: join(app, "vite.config.ts"),
-      logLevel: "error",
-    };
+const preview = (framework: keyof PreviewUrls): ServerSpec => {
+  const app = join(REPO_ROOT, "packages", framework, "preview");
+  return {
+    label: `${framework} preview`,
+    viteHost: app,
+    cwd: app,
+    configFile: join(app, "vite.config.ts"),
+    logLevel: "error",
   };
+};
+
+export async function withPreviews<T>(body: (urls: PreviewUrls) => Promise<T>): Promise<T> {
   return withServers([preview("svelte"), preview("react")], ([svelte, react]) =>
-    body({ svelte: svelte!, react: react! }),
+    body({
+      svelte: requireValue(svelte, "Svelte preview URL"),
+      react: requireValue(react, "React preview URL"),
+    }),
   );
 }
 

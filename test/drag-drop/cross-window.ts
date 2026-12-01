@@ -12,6 +12,8 @@
  * projections and commits. Two isolated browser contexts run one of each.
  */
 
+import { requireValue } from "../fixtures/require-value";
+import { requireMountElement } from "../browser-probe/mount-element";
 import {
   createDragDropController,
   CROSS_WINDOW_DRAG_MIME_TYPE,
@@ -31,11 +33,14 @@ import "@inflatable-cookie/poodle-core/styles/drag-drop.css";
 const params = new URLSearchParams(window.location.search);
 const role = params.get("role") === "target" ? "target" : "source";
 
-const root = document.getElementById("root") as HTMLElement;
-const sourceEl = document.getElementById("source") as HTMLButtonElement;
-const targetEl = document.getElementById("target") as HTMLElement;
-const otherEl = document.getElementById("other") as HTMLElement;
-const probe = document.getElementById("probe") as HTMLElement;
+const root = requireMountElement("root");
+const sourceEl = requireValue(
+  document.querySelector<HTMLButtonElement>("#source"),
+  "sourceEl fixture button",
+);
+const targetEl = requireMountElement("target");
+const otherEl = requireMountElement("other");
+const probe = requireMountElement("probe");
 
 const capabilities: CrossWindowDragCapabilities = {
   pointer: true,
@@ -210,7 +215,7 @@ const host = {
    * Start the browser's own drag on the source. Returns the envelope the
    * controller wrote, so the probe can assert the wire carries nothing else.
    */
-  startNativeDrag(): { prevented: boolean; types: Array<string>; body: string } {
+  startNativeDrag() {
     const dataTransfer = new DataTransfer();
     const proceeded = dispatchDrag(sourceEl, "dragstart", dataTransfer);
     return {
@@ -280,4 +285,4 @@ const host = {
   },
 };
 
-(window as unknown as { __poodleHost: typeof host }).__poodleHost = host;
+window.__poodleHost = host;

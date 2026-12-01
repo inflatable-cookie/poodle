@@ -31,14 +31,14 @@ import type { CaptureEvidence } from "./compare.ts";
 import { renderContactSheet } from "./contact-sheet.ts";
 import type { FixtureReport } from "./contact-sheet.ts";
 import { GEOMETRY, KNOWN_RENDERER_DELTAS, PIXELS, ROLES, classifyKnownDelta } from "./policy.ts";
-import type { Channel, Finding, PairVerdict } from "./policy.ts";
+import type { Finding, PairVerdict } from "./policy.ts";
 import { parseButtonCaptureReceipt, verifyReceiptAgainstPng } from "./receipt.ts";
 import type { RuntimeName } from "./receipt.ts";
 
 const DEFAULT_OUT = "test/visual/button-comparison/out";
 const MARKER = ".g15-047-output";
 
-function args(): { outDir: string } {
+function args() {
   const out = process.argv.find((value) => value.startsWith("--out="));
   const unknown = process.argv.slice(2).filter((value) => !value.startsWith("--out="));
   if (unknown.length > 0) {
@@ -223,9 +223,7 @@ async function main(): Promise<void> {
     });
 
     const line = (pair: AnnotatedPair): string => {
-      const channels = (
-        Object.entries(pair.verdict.channels) as Array<[Channel, PairVerdict["channels"][Channel]]>
-      )
+      const channels = Object.entries(pair.verdict.channels)
         .map(([name, channelVerdict]) => {
           if (channelVerdict.status === "pass") {
             return `${name}:pass`;
@@ -254,28 +252,28 @@ async function main(): Promise<void> {
       fixture: fixture.name,
       group: fixture.group,
       captures: Object.fromEntries(
-        records
-          .filter((record) => record.fixture === fixture.name)
-          .map((record) => [
-            record.runtime,
-            {
-              png: `captures/${record.runtime}/${stem}.png`,
-              receipt: `captures/${record.runtime}/${stem}.json`,
-              sha256: record.sha256,
-              repeatSha256: record.repeatSha256,
-              repeatIdentical: record.sha256 === record.repeatSha256,
-            },
-          ]),
+        records.flatMap((record) =>
+          record.fixture !== fixture.name
+            ? []
+            : [
+                [
+                  record.runtime,
+                  {
+                    png: `captures/${record.runtime}/${stem}.png`,
+                    receipt: `captures/${record.runtime}/${stem}.json`,
+                    sha256: record.sha256,
+                    repeatSha256: record.repeatSha256,
+                    repeatIdentical: record.sha256 === record.repeatSha256,
+                  },
+                ],
+              ],
+        ),
       ),
       pairs: pairs.map((pair) => ({
         pair: pair.verdict.pair,
         ok: pair.verdict.ok,
         channels: Object.fromEntries(
-          (
-            Object.entries(pair.verdict.channels) as Array<
-              [Channel, PairVerdict["channels"][Channel]]
-            >
-          ).map(([name, channelVerdict]) => [
+          Object.entries(pair.verdict.channels).map(([name, channelVerdict]) => [
             name,
             {
               status: channelVerdict.status,
@@ -292,27 +290,26 @@ async function main(): Promise<void> {
     });
   }
 
+  const [firstFixture] = fixtures;
+  if (!firstFixture) {
+    throw new Error("Missing Button capture fixtures");
+  }
+  const readEnvironment = (runtime: RuntimeName) => {
+    const receipt = readFileSync(
+      join(capturesDir, runtime, `${fixtureFileStem(firstFixture.name)}.json`),
+      "utf8",
+    );
+    return parseButtonCaptureReceipt(JSON.parse(receipt), { fixture: firstFixture, runtime })
+      .environment;
+  };
+  const web = readEnvironment("svelte");
+  const gpui = readEnvironment("gpui");
+  if (web.kind !== "chromium" || gpui.kind !== "macos-window-server-nonactivating") {
+    throw new Error("Unexpected Button capture environments");
+  }
   const environments = [
-    `chromium ${(JSON.parse(readFileSync(join(capturesDir, "svelte", `${fixtureFileStem(fixtures[0].name)}.json`), "utf8")) as { environment: { version: string } }).environment.version}`,
-    (() => {
-      const env = (
-        JSON.parse(
-          readFileSync(
-            join(capturesDir, "gpui", `${fixtureFileStem(fixtures[0].name)}.json`),
-            "utf8",
-          ),
-        ) as {
-          environment: {
-            os: string;
-            arch: string;
-            gpuiSource: string;
-            gpuiVersion: string;
-            kind: string;
-          };
-        }
-      ).environment;
-      return `gpui ${env.gpuiSource} ${env.gpuiVersion} (${env.os}/${env.arch}, ${env.kind})`;
-    })(),
+    `chromium ${web.version}`,
+    `gpui ${gpui.gpuiSource} ${gpui.gpuiVersion} (${gpui.os}/${gpui.arch}, ${gpui.kind})`,
   ];
 
   const summary = {

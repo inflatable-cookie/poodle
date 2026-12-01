@@ -1,3 +1,6 @@
+import { isUnparsedObject, parseObject, requireObject } from "../fixtures/json";
+import type { FixtureFiles } from "./fixture-files";
+import { requireValue } from "../fixtures/require-value";
 import { createHash } from "node:crypto";
 import {
   cpSync,
@@ -72,10 +75,8 @@ type PackageManifest = {
   sideEffects?: Array<string>;
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
-  peerDependenciesMeta?: Record<string, { optional?: boolean }>;
-  private?: boolean;
-  main?: string;
-  module?: string;
+  main?: unknown;
+  module?: unknown;
   svelte?: unknown;
 };
 
@@ -210,19 +211,22 @@ async function runFromCleanCheckout(): Promise<void> {
       throw new Error(`clean certification checkout moved from ${proofCommit} to ${clonedCommit}`);
     }
     await run(["bun", "install", "--frozen-lockfile", "--ignore-scripts"], checkoutRoot);
-    const output = await runCapture(["bun", "test/package-install/web-preview.ts"], checkoutRoot, {
+    const env = {
       POODLE_WEB_PACK_INSTALL_INNER: "1",
       POODLE_WEB_PACK_INSTALL_BASE_COMMIT: requiredBaseCommit,
       [CERTIFICATION_SCOPE_MODE_ENV]: scopeMode,
-      ...(archiveCertificate
-        ? {
-            POODLE_WEB_PACK_INSTALL_ARCHIVE_CERTIFICATE: "1",
-            ...(archiveOutputDir
-              ? { POODLE_WEB_PACK_INSTALL_ARCHIVE_OUT: resolve(archiveOutputDir) }
-              : {}),
-          }
-        : {}),
-    });
+    };
+    if (archiveCertificate) {
+      Object.assign(env, { POODLE_WEB_PACK_INSTALL_ARCHIVE_CERTIFICATE: "1" });
+      if (archiveOutputDir) {
+        Object.assign(env, { POODLE_WEB_PACK_INSTALL_ARCHIVE_OUT: resolve(archiveOutputDir) });
+      }
+    }
+    const output = await runCapture(
+      ["bun", "test/package-install/web-preview.ts"],
+      checkoutRoot,
+      env,
+    );
     process.stdout.write(output);
   } finally {
     rmSync(checkoutRoot, { recursive: true, force: true });
@@ -529,9 +533,7 @@ ${coreImportChecks}
 const PACKED_TYPE_PROOF_DIR = "packed-types";
 const PACKED_TYPE_PROOF_DIAGNOSTIC =
   "error TS2339: Property 'branchCount' does not exist on type 'HistoryEntry'.";
-async function provePackedHistoryEntryTypes(
-  consumerRoot: string,
-): Promise<Record<string, unknown>> {
+async function provePackedHistoryEntryTypes(consumerRoot: string) {
   const cases = [
     { outcome: "pass", file: "history-entry-positive.ts", config: "tsconfig.positive.json" },
     {
@@ -563,9 +565,7 @@ async function provePackedHistoryEntryTypes(
 
 const PACKED_SLIDER_VARIANT_DIAGNOSTIC = "Type '\"standard\"' is not assignable";
 
-async function provePackedSliderVariantTypes(
-  consumerRoot: string,
-): Promise<Record<string, unknown>> {
+async function provePackedSliderVariantTypes(consumerRoot: string) {
   const installedReactTypes = join(
     consumerRoot,
     "node_modules",
@@ -665,17 +665,14 @@ const REACT_PUBLIC_SPECIFIER = "@inflatable-cookie/poodle-react";
 const REACT_ROOT_RESOLVE_CONFIG = "tsconfig.tree-react-root-resolve.json";
 const REACT_ROOT_RESOLVE_FILE = "tree-reorder-react-root-resolve.ts";
 
-async function proveInstalledReactPublicRoot(
-  consumerRoot: string,
-  compiler: string,
-): Promise<Record<string, unknown>> {
+async function proveInstalledReactPublicRoot(consumerRoot: string, compiler: string) {
   const packageRoot = realpathSync(
     join(consumerRoot, "node_modules", "@inflatable-cookie", "poodle-react"),
   );
-  const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")) as {
-    exports?: { "."?: { types?: string; default?: string } };
-  };
-  const typesEntry = manifest.exports?.["."]?.types;
+  const manifestPath = join(packageRoot, "package.json");
+  const { exports } = parseObject(readFileSync(manifestPath, "utf8"), manifestPath);
+  const rootExport = isUnparsedObject(exports) ? exports["."] : undefined;
+  const typesEntry = isUnparsedObject(rootExport) ? rootExport.types : undefined;
   if (typesEntry !== "./dist/index.d.ts") {
     throw new Error(
       `installed React package types export is ${JSON.stringify(typesEntry)}, not ./dist/index.d.ts`,
@@ -740,7 +737,7 @@ async function proveInstalledReactPublicRoot(
   };
 }
 
-async function provePackedTreeReorderTypes(consumerRoot: string): Promise<Record<string, unknown>> {
+async function provePackedTreeReorderTypes(consumerRoot: string) {
   const installedReactTypes = join(
     consumerRoot,
     "node_modules",
@@ -837,10 +834,7 @@ function sortedUnique(values: Iterable<string>): Array<string> {
   return [...new Set(values)].sort();
 }
 
-function assertReactExtraExportRegression(
-  repoRoot: string,
-  roster: WebPackageRoster,
-): { exportName: string; rejected: true } {
+function assertReactExtraExportRegression(repoRoot: string, roster: WebPackageRoster) {
   const extraExportName = "AccidentalExtraComponent";
   const svelteSource = readFileSync(
     join(repoRoot, "packages/svelte/components/src/index.ts"),
@@ -859,7 +853,7 @@ function assertReactExtraExportRegression(
     );
   } catch (error) {
     const message = String(error);
-    if (!message.includes(`\"extra\":[\"${extraExportName}\"]`)) {
+    if (!message.includes(`"extra":["${extraExportName}"]`)) {
       throw new Error(`React extra-export regression failed with the wrong error: ${message}`, {
         cause: error,
       });
@@ -870,11 +864,34 @@ function assertReactExtraExportRegression(
   throw new Error(`React extra-export regression accepted ${extraExportName}`);
 }
 
+function optionalStringMap(value: unknown, field: string): Record<string, string> | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  const entries: Array<[string, string]> = [];
+  for (const [name, specifier] of Object.entries(requireObject(value, field))) {
+    if (typeof specifier !== "string") {
+      throw new Error(`Expected a string for ${field}.${name}`);
+    }
+    entries.push([name, specifier]);
+  }
+  return Object.fromEntries(entries);
+}
+
+function optionalStringList(value: unknown, field: string): Array<string> | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!Array.isArray(value) || !value.every((item): item is string => typeof item === "string")) {
+    throw new Error(`Expected an array of strings for ${field}`);
+  }
+  return value;
+}
+
 const packageManifests = new Map<string, PackageManifest>();
 for (const packageEntry of packages) {
-  const manifest = JSON.parse(
-    readFileSync(join(repoRoot, packageEntry.directory, "package.json"), "utf8"),
-  ) as PackageManifest;
+  const manifestPath = join(repoRoot, packageEntry.directory, "package.json");
+  const manifest = parseObject(readFileSync(manifestPath, "utf8"), manifestPath);
   if (
     manifest.name !== packageEntry.name ||
     typeof manifest.version !== "string" ||
@@ -884,7 +901,21 @@ for (const packageEntry of packages) {
       `${packageEntry.directory} must declare ${packageEntry.name} and a non-empty version`,
     );
   }
-  packageManifests.set(packageEntry.name, manifest);
+  packageManifests.set(packageEntry.name, {
+    name: packageEntry.name,
+    version: manifest.version,
+    files: optionalStringList(manifest.files, `${manifestPath} files`),
+    exports: manifest.exports,
+    sideEffects: optionalStringList(manifest.sideEffects, `${manifestPath} sideEffects`),
+    dependencies: optionalStringMap(manifest.dependencies, `${manifestPath} dependencies`),
+    peerDependencies: optionalStringMap(
+      manifest.peerDependencies,
+      `${manifestPath} peerDependencies`,
+    ),
+    main: manifest.main,
+    module: manifest.module,
+    svelte: manifest.svelte,
+  });
 }
 
 async function packPackages(destination: string): Promise<Array<PackedPackage>> {
@@ -966,6 +997,9 @@ if (!archiveCertificate) {
   for (let index = 0; index < firstPackedPackages.length; index += 1) {
     const first = firstPackedPackages[index];
     const second = secondPackedPackages[index];
+    if (!first || !second) {
+      throw new Error(`missing archive in repeated pack at index ${index}`);
+    }
     if (sha256File(first.archivePath) !== sha256File(second.archivePath)) {
       throw new Error(`${first.name} repeated pack produced different archive bytes`);
     }
@@ -973,28 +1007,31 @@ if (!archiveCertificate) {
 }
 const packedPackages = archiveCertificate ? firstPackedPackages : secondPackedPackages;
 
-function assertCssAndParserGraphs(): Record<string, unknown> {
+function readDistGraph(entryPath: string): string {
+  const seen = new Set<string>();
+  const parts: Array<string> = [];
+  const visit = (file: string): void => {
+    if (seen.has(file) || !existsSync(file)) {
+      return;
+    }
+    seen.add(file);
+    const source = readFileSync(file, "utf8");
+    parts.push(source);
+    for (const match of source.matchAll(/from "(\.\/[^"]+)"/g)) {
+      if (match[1] !== undefined) {
+        visit(join(dirname(file), match[1]));
+      }
+    }
+  };
+  visit(entryPath);
+  return parts.join("\n");
+}
+
+function assertCssAndParserGraphs() {
   // A shared module (the Markdown content path) may be emitted as a stable
   // `dist/chunks/*` file that the public entry re-exports. The proof is about
   // the transitive direct-entry graph, so follow relative imports one level
   // at a time instead of assuming each public file is self-contained.
-  function readDistGraph(entryPath: string): string {
-    const seen = new Set<string>();
-    const parts: Array<string> = [];
-    const visit = (file: string): void => {
-      if (seen.has(file) || !existsSync(file)) {
-        return;
-      }
-      seen.add(file);
-      const source = readFileSync(file, "utf8");
-      parts.push(source);
-      for (const match of source.matchAll(/from "(\.\/[^"]+)"/g)) {
-        visit(join(dirname(file), match[1]));
-      }
-    };
-    visit(entryPath);
-    return parts.join("\n");
-  }
 
   const graphs = {
     svelte: {
@@ -1092,7 +1129,7 @@ for (const packedPackage of packedPackages) {
     ["tar", "-xOf", packedPackage.archivePath, "package/dist/.poodle-build.json"],
     repoRoot,
   );
-  const receipt = JSON.parse(receiptText) as { sourceCommit?: string };
+  const receipt = parseObject(receiptText, `${packedPackage.name} build receipt`);
   if (receipt.sourceCommit !== exactSourceCommit) {
     throw new Error(
       `${packedPackage.name} build receipt points at ${receipt.sourceCommit ?? "missing"}, not ${exactSourceCommit}`,
@@ -1356,9 +1393,10 @@ if (belowFloorInstall.exitCode !== 0) {
 // disposable consumer after installation so this negative really runs the
 // named below-floor runtime rather than a peer-compatible substitution.
 await run(["bun", "add", "--exact", "--no-save", "svelte@5.38.6"], belowFloorRoot);
-const installedSvelteVersion = JSON.parse(
+const installedSvelteVersion = parseObject(
   readFileSync(join(belowFloorRoot, "node_modules/svelte/package.json"), "utf8"),
-) as { version?: string };
+  "below-floor Svelte manifest",
+);
 if (installedSvelteVersion.version !== "5.38.6") {
   throw new Error(
     `below-floor consumer resolved Svelte ${installedSvelteVersion.version ?? "missing"}`,
@@ -1479,7 +1517,14 @@ void reactButton; void reactSelect; void reactMessage; void svelteMessage;
 void reactMarkdownRenderer; void svelteMarkdownRenderer;
 `,
 );
-const declarationSurfaceProof: Array<Record<string, unknown>> = [];
+type DeclarationSurfaceProof = {
+  resolution: "bundler" | "nodenext";
+  compiler: string;
+  sourceImports: false;
+  pathsAliases: false;
+  workspaceAliases: false;
+};
+const declarationSurfaceProof: Array<DeclarationSurfaceProof> = [];
 for (const resolution of ["bundler", "nodenext"] as const) {
   const compilerOptions =
     resolution === "bundler"
@@ -1559,11 +1604,7 @@ if (
 
 // A negative passes only when its plant is rejected with the named diagnostic.
 // Any other error, including the plant's own "guard accepted" error, fails.
-async function expectedFailure(
-  oracle: string,
-  rejects: string,
-  plant: () => void | Promise<void>,
-): Promise<Record<string, unknown>> {
+async function expectedFailure(oracle: string, rejects: string, plant: () => void | Promise<void>) {
   let rejected = false;
   let receipt = "";
   try {
@@ -1727,7 +1768,7 @@ async function candidateEvidenceHeadFalsificationPlant(): Promise<void> {
       (await runCapture(["git", "-C", plantRoot, "rev-parse", "HEAD"], repoRoot)).trim(),
       "evidence-head falsification evidence commit",
     );
-    const acceptedScope = await assertCertificationScope(
+    await assertCertificationScope(
       plantRoot,
       plantBaseCommit,
       evidenceCommit,
@@ -1764,8 +1805,8 @@ function closedCandidateChangelog(version: string): string {
   ].join("\n");
 }
 
-function closedCandidateFiles(version: string): Record<string, string> {
-  const files: Record<string, string> = {
+function closedCandidateFiles(version: string): FixtureFiles {
+  const files: FixtureFiles = {
     // g18.031: the private root repository manifest is a required lockstep
     // release input. Its shape is stable across versions; only `version`
     // moves 0.3.0 -> 0.4.0.
@@ -1850,7 +1891,7 @@ type ClosedCandidatePlantKind =
 /** Add the same crate to `[dev-dependencies]` after the runtime dependency. */
 function appendTokensDevRequirement(files: Record<string, string>, version: string): void {
   files["packages/contracts/tokens/Cargo.toml"] =
-    `${files["packages/contracts/tokens/Cargo.toml"] as string}[dev-dependencies]\npoodle-ir = { version = "${version}", path = "../../contracts/ir" }\n`;
+    `${requireValue(files["packages/contracts/tokens/Cargo.toml"], "planted file contents")}[dev-dependencies]\npoodle-ir = { version = "${version}", path = "../../contracts/ir" }\n`;
 }
 
 /**
@@ -1904,14 +1945,19 @@ async function closedCandidateScopePlant(
         kind === "stale-js-dependency"
           ? "packages/svelte/components/package.json"
           : "packages/react/components/package.json";
-      const manifest = JSON.parse(candidateFiles[manifestPath] as string);
-      manifest.dependencies["@inflatable-cookie/poodle-core"] =
-        kind === "stale-js-dependency" ? "0.3.0" : "^0.4.0";
+      const manifest = parseObject(
+        requireValue(candidateFiles[manifestPath], "planted file contents"),
+        manifestPath,
+      );
+      requireObject(manifest.dependencies, "planted manifest dependencies")[
+        "@inflatable-cookie/poodle-core"
+      ] = kind === "stale-js-dependency" ? "0.3.0" : "^0.4.0";
       candidateFiles[manifestPath] = `${JSON.stringify(manifest, null, 2)}\n`;
     }
     if (kind === "stale-cargo-requirement") {
-      candidateFiles["packages/contracts/tokens/Cargo.toml"] = (
-        candidateFiles["packages/contracts/tokens/Cargo.toml"] as string
+      candidateFiles["packages/contracts/tokens/Cargo.toml"] = requireValue(
+        candidateFiles["packages/contracts/tokens/Cargo.toml"],
+        "planted file contents",
       ).replace(
         'poodle-ir = { version = "0.4.0", path = "../../contracts/ir" }',
         'poodle-ir = { version = "0.3.0", path = "../../contracts/ir" }',
@@ -1922,8 +1968,9 @@ async function closedCandidateScopePlant(
       // Leave the runtime [dependencies] requirement stale at 0.3.0 while the
       // later [dev-dependencies] entry moves to 0.4.0. A name-only key would
       // let the dev entry shadow the stale runtime requirement.
-      candidateFiles["packages/contracts/tokens/Cargo.toml"] = (
-        candidateFiles["packages/contracts/tokens/Cargo.toml"] as string
+      candidateFiles["packages/contracts/tokens/Cargo.toml"] = requireValue(
+        candidateFiles["packages/contracts/tokens/Cargo.toml"],
+        "planted file contents",
       ).replace(
         'poodle-ir = { version = "0.4.0", path = "../../contracts/ir" }',
         'poodle-ir = { version = "0.3.0", path = "../../contracts/ir" }',
@@ -1954,8 +2001,9 @@ async function closedCandidateScopePlant(
     await run(["git", "-C", plantRoot, "commit", "--quiet", "-m", "candidate evidence"], repoRoot);
     if (kind === "later-input-drift") {
       const drifted = closedCandidateFiles("0.4.0");
-      drifted["packages/render/Cargo.toml"] = (
-        drifted["packages/render/Cargo.toml"] as string
+      drifted["packages/render/Cargo.toml"] = requireValue(
+        drifted["packages/render/Cargo.toml"],
+        "planted file contents",
       ).replace('version = "0.4.0"', 'version = "0.4.1"');
       await writePlantFiles(plantRoot, {
         "packages/render/Cargo.toml": drifted["packages/render/Cargo.toml"],
@@ -2193,24 +2241,33 @@ const falsificationReceipts = [
   ),
 ];
 
-const evidence = {
+const evidenceHeader = {
   schema: "poodle.web-preview-pack-install.v2",
   sourceCommit: exactSourceCommit,
   mode: scopeMode,
-  ...(certificationRun && emitsCertificationReceipt(scopeMode)
-    ? {
-        receiptSha256,
-        receipt,
-        certificationScope: {
-          ...scopeProof,
-          writablePathAllowlist:
-            candidateWritablePaths(scopeProof.mode) ?? CERTIFICATION_WRITABLE_PATHS,
-          forbiddenSurfaces: CERTIFICATION_FORBIDDEN_SURFACES.map(
-            (surface) => surface.label,
-          ).concat("version"),
-        },
-      }
-    : {}),
+};
+if (
+  certificationRun &&
+  emitsCertificationReceipt(scopeMode) &&
+  scopeProof.mode !== "web-candidate"
+) {
+  Object.assign(evidenceHeader, {
+    receiptSha256,
+    receipt,
+    certificationScope: {
+      ...scopeProof,
+      writablePathAllowlist:
+        candidateWritablePaths(scopeProof.mode) ?? CERTIFICATION_WRITABLE_PATHS,
+      forbiddenSurfaces: [
+        ...CERTIFICATION_FORBIDDEN_SURFACES.map((surface) => surface.label),
+        "version",
+      ],
+    },
+  });
+}
+
+const evidence = {
+  ...evidenceHeader,
   frameworkFloors: { react: "18.0.0", svelte: "5.56.8" },
   peerRanges: { react: ">=18 <20", svelte: ">=5.56.8 <6" },
   constraints: {

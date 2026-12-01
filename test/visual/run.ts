@@ -1,3 +1,4 @@
+import { findOwn } from "../fixtures/require-value";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 
 import pixelmatch from "pixelmatch";
@@ -11,7 +12,7 @@ import type { VisualDebtEntry } from "./debt";
 import { captureSpecimen } from "./capture";
 import type { CaptureResult } from "./capture";
 import { SKIPPED, VIEWPORT, tierPlan } from "./config";
-import type { Axis, Tier } from "./config";
+import type { Axis } from "./config";
 import { startPreviews } from "./server";
 import { PageDeadlineError, captureSession } from "./session";
 
@@ -50,7 +51,7 @@ function arg(name: string, fallback?: string): string | undefined {
 }
 
 function maxDiffRatio(slug: string): number {
-  return ALLOWLIST[slug]?.maxDiffRatio ?? DEFAULT_MAX_DIFF_RATIO;
+  return findOwn(ALLOWLIST, slug)?.maxDiffRatio ?? DEFAULT_MAX_DIFF_RATIO;
 }
 
 /** The inventory entry that records this failing pair, if any. */
@@ -155,14 +156,17 @@ async function diffPair(
 }
 
 async function main(): Promise<void> {
-  const tier = (arg("tier", "smoke") as Tier) ?? "smoke";
+  const tier = arg("tier", "smoke") ?? "smoke";
+  if (tier !== "smoke" && tier !== "axis" && tier !== "sweep") {
+    throw new Error(`Unknown visual tier: ${tier}`);
+  }
   const reportOnly = process.argv.includes("--report");
   const onlySlug = arg("slug");
 
   const plan = tierPlan(tier);
   const requested = onlySlug ? onlySlug.split(",") : plan.slugs;
-  const slugs = requested.filter((slug) => !SKIPPED[slug]);
-  const skipped = requested.filter((slug) => SKIPPED[slug]);
+  const slugs = requested.filter((slug) => !findOwn(SKIPPED, slug));
+  const skipped = requested.filter((slug) => findOwn(SKIPPED, slug));
 
   console.log(
     `visual gate: tier=${tier} slugs=${slugs.length} axes=${plan.axes.length} ` +
@@ -297,7 +301,7 @@ async function main(): Promise<void> {
     comparisons: compared,
     failures,
     staleDebt,
-    skipped: skipped.map((slug) => ({ slug, reason: SKIPPED[slug] })),
+    skipped: skipped.map((slug) => ({ slug, reason: findOwn(SKIPPED, slug) })),
     allowlisted: Object.entries(ALLOWLIST).map(([slug, entry]) => ({
       slug,
       ...entry,
@@ -309,7 +313,7 @@ async function main(): Promise<void> {
   if (skipped.length > 0) {
     console.log(`skipped (non-deterministic, not covered by this gate):`);
     for (const slug of skipped) {
-      console.log(`  - ${slug}: ${SKIPPED[slug]}`);
+      console.log(`  - ${slug}: ${findOwn(SKIPPED, slug)}`);
     }
   }
   if (Object.keys(ALLOWLIST).length > 0) {

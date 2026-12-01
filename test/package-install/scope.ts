@@ -1,9 +1,12 @@
+import { isUnparsedObject as isJsonRecord, parseObject } from "../fixtures/json";
+import type { UnparsedObject } from "../fixtures/json";
 import {
   LOCKSTEP_CARGO_LOCK_PATHS as RELEASE_CARGO_LOCK_PATHS,
   LOCKSTEP_CARGO_MANIFEST_PATHS as RELEASE_CARGO_MANIFEST_PATHS,
   assertCargoLockVersionTransition,
   cargoPackageIdentity,
 } from "../../scripts/release-versioning";
+import { findOwn, requireValue } from "../fixtures/require-value";
 
 export const CERTIFICATION_WRITABLE_PATHS = [
   "scripts/web-distribution/**",
@@ -174,14 +177,15 @@ const G18_006_TEST_REPAIR_GUARD_ADDED_LINE_LIMIT = 500;
  */
 export const G18_006_TEST_REPAIR_HARNESS_PATHS = ["test/package-install/web-preview.ts"] as const;
 const G18_006_TEST_REPAIR_HARNESS_CHANGED_LINE_LIMIT = 40;
-const G18_006_TEST_REPAIR_HARNESS_ANCHORS: Record<string, ReadonlyArray<string>> = {
+type PathRules = Record<string, ReadonlyArray<string>>;
+const G18_006_TEST_REPAIR_HARNESS_ANCHORS = {
   "test/package-install/web-preview.ts": [
     "resolveCertificationHead",
     "POODLE_WEB_PACK_INSTALL_INNER",
     "POODLE_WEB_PACK_INSTALL_BASE_COMMIT",
     "assertInstalledScope(",
   ],
-};
+} satisfies PathRules;
 
 /** The one admitted test-repair source path and its module marker. */
 export const G18_006_TEST_REPAIR_SOURCE_PATH = "packages/gpui/preview/src/nucleus_receipts.rs";
@@ -414,7 +418,7 @@ const RELEASE_NOTE_PATH = /^docs\/release-notes\/[^/]+\.md$/;
 
 export type ChangelogInventory = {
   preamble: string;
-  releases: Array<{ version: string; date: string; entries: string[] }>;
+  releases: Array<{ version: string; date: string; entries: Array<string> }>;
   links: Array<{ label: string; target: string }>;
 };
 
@@ -441,7 +445,7 @@ export function changelogInventory(text: string): ChangelogInventory {
 
   const preambleLines: Array<string> = [];
   const links: Array<{ label: string; target: string }> = [];
-  const releases: Array<{ version: string; date: string; entries: string[] }> = [];
+  const releases: Array<{ version: string; date: string; entries: Array<string> }> = [];
   let release: { version: string; date: string; entries: Array<string> } | null = null;
   let entryLines: Array<string> = [];
   let sawUnreleased = false;
@@ -476,7 +480,7 @@ export function changelogInventory(text: string): ChangelogInventory {
 
   for (const line of lines.slice(1)) {
     const releaseHeading = /^## \[([^\]]+)\](?: - (\d{4}-\d{2}-\d{2})(?: \((.+)\))?)?$/.exec(line);
-    if (releaseHeading) {
+    if (releaseHeading?.[1] !== undefined) {
       if (sawReferenceLinks) {
         throw new Error("release found after changelog links");
       }
@@ -504,14 +508,14 @@ export function changelogInventory(text: string): ChangelogInventory {
       continue;
     }
     const link = /^\[([^\]]+)\]:\s+(\S+)\s*$/.exec(line);
-    if (link) {
+    if (link?.[1] !== undefined && link[2] !== undefined) {
       flushEntry();
       sawReferenceLinks = true;
       links.push({ label: link[1], target: link[2] });
       continue;
     }
     const sectionHeading = /^###\s+(.+)$/.exec(line);
-    if (sectionHeading) {
+    if (sectionHeading?.[1] !== undefined) {
       if (sawReferenceLinks || !changelogSections.has(sectionHeading[1])) {
         throw new Error("unsupported changelog section");
       }
@@ -605,10 +609,17 @@ export function isSetupBunVersionOnlyChange(before: string, after: string): bool
   }
   let changed = 0;
   for (let index = 0; index < left.length; index += 1) {
-    if (left[index] === right[index]) {
+    const oldLine = left[index];
+    const newLine = right[index];
+    if (oldLine === newLine) {
       continue;
     }
-    if (!SETUP_BUN_VERSION_INPUT.test(left[index]) || !SETUP_BUN_VERSION_INPUT.test(right[index])) {
+    if (
+      oldLine === undefined ||
+      newLine === undefined ||
+      !SETUP_BUN_VERSION_INPUT.test(oldLine) ||
+      !SETUP_BUN_VERSION_INPUT.test(newLine)
+    ) {
       return false;
     }
     changed += 1;
@@ -680,12 +691,12 @@ export function forbiddenCertificationSurfaceLabels(
   path: string,
   mode: InstalledScopeMode = "strict",
 ): Array<string> {
-  const labels = CERTIFICATION_FORBIDDEN_SURFACES.filter((surface) =>
-    surface.patterns.some((pattern) => matchesScopePattern(path, pattern)),
-  ).map((surface) => surface.label);
+  const labels = CERTIFICATION_FORBIDDEN_SURFACES.flatMap((surface) =>
+    surface.patterns.some((pattern) => matchesScopePattern(path, pattern)) ? [surface.label] : [],
+  );
   const candidateMode = isCandidateScopeMode(mode);
   const candidateReleaseHonestyPath = candidateMode && path === "CHANGELOG.md";
-  const filteredLabels = candidateReleaseHonestyPath
+  const filteredLabels: Array<string> = candidateReleaseHonestyPath
     ? labels.filter((label) => label !== "release")
     : labels;
   const isPackageManifest = isJsManifestPath(path);
@@ -731,12 +742,12 @@ function looksLikeCargoManifest(text: string): boolean {
 
 function cargoTableName(line: string): string | null {
   const match = /^\s*\[([^\]]+)\]\s*(?:#.*)?$/.exec(line);
-  return match ? match[1].trim() : null;
+  return match?.[1]?.trim() ?? null;
 }
 
 function cargoBareKeyValue(line: string): { key: string; value: string } | null {
   const match = /^\s*([A-Za-z0-9_.-]+)\s*=\s*(.*?)\s*(?:#.*)?$/.exec(line);
-  if (!match) {
+  if (match?.[1] === undefined || match[2] === undefined) {
     return null;
   }
   return { key: match[1], value: match[2].trim() };
@@ -921,9 +932,7 @@ function ordinaryJsForbiddenLabels(before: string | null, after: string | null):
   return [...new Set(labels)];
 }
 
-export function isJsonRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
+export { isJsonRecord };
 
 export function changedJsonLeafPaths(before: unknown, after: unknown, prefix = ""): Array<string> {
   if (isJsonRecord(before) && isJsonRecord(after)) {
@@ -977,7 +986,7 @@ function ordinaryRootManifestForbiddenLabels(
     return ["version"];
   }
   const changedFields = sortedUnique(
-    changedJsonLeafPaths(beforeJson, afterJson).map((leaf) => leaf.split(".")[0]),
+    changedJsonLeafPaths(beforeJson, afterJson).map((leaf) => leaf.split(".", 1)[0] ?? leaf),
   );
   const bunPinMove = [beforeJson, afterJson].every((manifest) =>
     isExactBunPin(manifest[ROOT_MANIFEST_PACKAGE_MANAGER]),
@@ -1154,7 +1163,7 @@ export async function resolveCertificationHead(
   );
 }
 
-const CANDIDATE_MANIFEST_LEAF_ALLOWLIST: Record<string, ReadonlyArray<string>> = {
+const CANDIDATE_MANIFEST_LEAF_ALLOWLIST = {
   "package.json": ["version"],
   "packages/core/package.json": ["version"],
   "packages/svelte/components/package.json": [
@@ -1165,7 +1174,7 @@ const CANDIDATE_MANIFEST_LEAF_ALLOWLIST: Record<string, ReadonlyArray<string>> =
     "version",
     "dependencies.@inflatable-cookie/poodle-core",
   ],
-};
+} satisfies PathRules;
 
 const INTERNAL_JS_DEPENDENCY_SECTIONS = [
   "dependencies",
@@ -1198,7 +1207,7 @@ export function internalJsDependencyRange(version: string): string {
  * and the head with an exact `sourceVersion` -> `targetVersion` transition, so
  * a stale or arbitrary specifier cannot ride a lockstep version bump.
  */
-export function internalJsDependencies(manifest: Record<string, unknown>): Map<string, string> {
+export function internalJsDependencies(manifest: UnparsedObject): Map<string, string> {
   const dependencies = new Map<string, string>();
   for (const section of INTERNAL_JS_DEPENDENCY_SECTIONS) {
     const entries = manifest[section];
@@ -1232,16 +1241,18 @@ async function assertCandidateManifestHonesty(
     if (!changedPaths.includes(path)) {
       continue;
     }
-    const allowedChanges = CANDIDATE_MANIFEST_LEAF_ALLOWLIST[path];
+    const allowedChanges = findOwn(CANDIDATE_MANIFEST_LEAF_ALLOWLIST, path);
     if (!allowedChanges) {
       throw new Error(`candidate scope has no manifest honesty rule for ${path}`);
     }
-    const before = JSON.parse(
+    const before = parseObject(
       await runCapture(["git", "show", `${requiredBaseCommit}:${path}`], checkoutRoot),
-    ) as Record<string, unknown>;
-    const after = JSON.parse(
+      path,
+    );
+    const after = parseObject(
       await runCapture(["git", "show", `${sourceCommit}:${path}`], checkoutRoot),
-    ) as Record<string, unknown>;
+      path,
+    );
     const changes = changedJsonLeafPaths(before, after).sort();
     const unauthorizedChanges = changes.filter((change) => !allowedChanges.includes(change));
     if (unauthorizedChanges.length > 0) {
@@ -1286,7 +1297,7 @@ export function cargoSectionForLine(text: string, lineNumber: number): string {
   let section = "";
   for (const [index, line] of text.split(/\r?\n/).entries()) {
     const match = /^\s*\[([^\]]+)\]\s*$/.exec(line);
-    if (match) {
+    if (match?.[1] !== undefined) {
       section = match[1];
     }
     if (index + 1 === lineNumber) {
@@ -1298,10 +1309,7 @@ export function cargoSectionForLine(text: string, lineNumber: number): string {
 
 type CargoDiffLine = { line: string; lineNumber: number };
 
-export function parseCargoDiffLines(diff: string): {
-  added: Array<CargoDiffLine>;
-  removed: Array<string>;
-} {
+export function parseCargoDiffLines(diff: string) {
   let nextLineNumber = 0;
   const added: Array<CargoDiffLine> = [];
   const removed: Array<string> = [];
@@ -1339,7 +1347,7 @@ function parseCandidateCargoRequirement(
   const match = new RegExp(
     `^(poodle-[A-Za-z0-9_-]+)\\s*=\\s*\\{\\s*version\\s*=\\s*"${version.replaceAll(".", String.raw`\.`)}",\\s*path\\s*=\\s*"([^"]+)"\\s*\\}$`,
   ).exec(line);
-  if (!match) {
+  if (match?.[1] === undefined || match[2] === undefined) {
     return null;
   }
   return { name: match[1], path: match[2] };
@@ -1360,13 +1368,13 @@ type InlineCargoRequirement = {
 
 function parseInlineCargoRequirement(line: string): Omit<InlineCargoRequirement, "section"> | null {
   const match = /^\s*(poodle-[A-Za-z0-9_-]+)\s*=\s*\{(.*)\}\s*(?:#.*)?$/.exec(line);
-  if (!match) {
+  if (match?.[1] === undefined || match[2] === undefined) {
     return null;
   }
   const entries = new Map<string, string>();
   for (const part of match[2].split(",")) {
     const keyValue = /^\s*([A-Za-z0-9_.-]+)\s*=\s*"([^"]*)"\s*$/.exec(part);
-    if (keyValue) {
+    if (keyValue?.[1] !== undefined && keyValue[2] !== undefined) {
       entries.set(keyValue[1], keyValue[2]);
     }
   }
@@ -1456,10 +1464,12 @@ export async function assertCandidateCargoManifestHonesty(
         `candidate scope rejected unpaired Cargo manifest content in ${path}; only version and exact intra-repository Poodle requirements may change`,
       );
     }
-    for (let index = 0; index < removed.length; index += 1) {
-      const oldLine = removed[index];
-      const newLine = added[index].line;
-      const section = cargoSectionForLine(sourceText, added[index].lineNumber);
+    for (const [index, oldLine] of removed.entries()) {
+      const { line: newLine, lineNumber } = requireValue(
+        added[index],
+        `added Cargo line ${index + 1} in ${path}`,
+      );
+      const section = cargoSectionForLine(sourceText, lineNumber);
       const packageVersionChange =
         section === "package" &&
         oldLine === `version = "${policy.sourceVersion}"` &&
@@ -1491,7 +1501,10 @@ export async function assertCandidateCargoManifestHonesty(
     for (const key of sortedUnique([...beforeRequirements.keys(), ...afterRequirements.keys()])) {
       const beforeRequirement = beforeRequirements.get(key);
       const afterRequirement = afterRequirements.get(key);
-      const { section, name } = beforeRequirement ?? afterRequirement!;
+      const { section, name } = requireValue(
+        beforeRequirement ?? afterRequirement,
+        `dependency at ${key}`,
+      );
       if (!beforeRequirement || !afterRequirement) {
         throw new Error(
           `candidate scope rejected added or removed intra-repository Cargo requirement ${name} in [${section}] of ${path}`,
@@ -1641,7 +1654,9 @@ export async function commitChangedPaths(
 }
 
 export function recordedSourceCommits(text: string): Array<string> {
-  return [...text.matchAll(/"source_commit"\s*:\s*"([0-9a-f]{40})"/g)].map((match) => match[1]);
+  return [...text.matchAll(/"source_commit"\s*:\s*"([0-9a-f]{40})"/g)].flatMap(([, sourceCommit]) =>
+    sourceCommit === undefined ? [] : [sourceCommit],
+  );
 }
 
 function isClosedCandidateEvidencePath(path: string, policy: CandidatePolicy): boolean {
@@ -1837,7 +1852,7 @@ async function assertCandidateTestRepairHonesty(
         `certification scope rejected ${path} with ${addedField}+${removedField} changed lines; the harness repair budget is ${G18_006_TEST_REPAIR_HARNESS_CHANGED_LINE_LIMIT}`,
       );
     }
-    for (const anchor of G18_006_TEST_REPAIR_HARNESS_ANCHORS[path] ?? []) {
+    for (const anchor of findOwn(G18_006_TEST_REPAIR_HARNESS_ANCHORS, path) ?? []) {
       if (!after.includes(anchor)) {
         throw new Error(
           `certification scope rejected ${path} without the retained safety anchor ${anchor}`,
@@ -2049,5 +2064,5 @@ export async function assertCertificationScope(
   if (!isCertificationScopeMode(proof.mode)) {
     throw new Error(`expected certification scope mode, found ${proof.mode}`);
   }
-  return proof;
+  return { ...proof, mode: proof.mode };
 }

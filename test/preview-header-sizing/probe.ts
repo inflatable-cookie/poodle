@@ -17,6 +17,8 @@
  * - Size, Density, Theme, Contrast, Search, wrapping, and keyboard journeys
  *   keep working while the five controls stay aligned.
  */
+
+import { findOwn } from "../fixtures/require-value";
 import type { Page } from "playwright";
 
 import { check, finish, selectedEngines, withBrowser, withPreviews } from "../browser-probe";
@@ -77,11 +79,12 @@ async function measureHeader(page: Page): Promise<HeaderMeasure> {
 
 // ── Shared size oracle ────────────────────────────────────────────────
 // The shared control-size ladder in px, by ToggleGroup data-size.
-const SIZE_LADDER_PX: Record<string, number> = { xs: 24, sm: 28, md: 36, lg: 44, xl: 52 };
+type SizeHeights = Record<string, number>;
+const SIZE_LADDER_PX = { xs: 24, sm: 28, md: 36, lg: 44, xl: 52 } satisfies SizeHeights;
 
 /** Assert the selected chrome geometry for one measured header. */
 function assertChromeGeometry(prefix: string, measure: HeaderMeasure, expectedSize: string): void {
-  const expectedHeight = SIZE_LADDER_PX[expectedSize];
+  const expectedHeight = findOwn(SIZE_LADDER_PX, expectedSize);
   if (expectedHeight === undefined) {
     throw new Error(`unknown expected header size ${expectedSize}`);
   }
@@ -281,7 +284,10 @@ async function probeToggleGroupLadder(
       (item) => !item.closest(".poodle-display-controls"),
     );
     return items.slice(0, 6).map((item) => {
-      const group = item.closest<HTMLElement>(".poodle-toggle-group")!;
+      const group = item.closest<HTMLElement>(".poodle-toggle-group");
+      if (!group) {
+        throw new Error("Missing fixture element: group");
+      }
       return {
         size: group.getAttribute("data-size") ?? "unknown",
         height: item.getBoundingClientRect().height,
@@ -294,7 +300,7 @@ async function probeToggleGroupLadder(
     `${samples.length} items`,
   );
   for (const [index, sample] of samples.entries()) {
-    const ladder = SIZE_LADDER_PX[sample.size];
+    const ladder = findOwn(SIZE_LADDER_PX, sample.size);
     if (ladder === undefined) {
       check(
         `${engine} ${framework} catalogue item ${index} has a known size stop`,

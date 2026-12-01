@@ -1,3 +1,5 @@
+import { findOwn } from "../fixtures/require-value";
+import type { SvelteFixture } from "../fixtures/render-types";
 import { render } from "@testing-library/svelte";
 import axe from "axe-core";
 import { createRawSnippet } from "svelte";
@@ -35,16 +37,23 @@ const PAGE_LEVEL_RULES = [
 // instead of excluding them. (Verified: all four are axe-clean with content.)
 const text = (value: string) => createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 
-const SNIPPET_PROPS: Record<string, Record<string, unknown>> = {
+type SnippetFixtures = Record<
+  string,
+  { trigger?: ReturnType<typeof text>; children?: ReturnType<typeof text> }
+>;
+const SNIPPET_PROPS = {
   Menu: { trigger: text("Open menu") },
   Popover: { trigger: text("Open popover") },
   HoverCard: { trigger: text("Show details") },
   ContextMenu: { children: text("Right click me") },
-};
+} satisfies SnippetFixtures;
 
-const modules = import.meta.glob("../../packages/svelte/components/src/*.svelte", {
-  eager: true,
-}) as Record<string, { default: unknown }>;
+const modules = import.meta.glob<{ default: SvelteFixture }>(
+  "../../packages/svelte/components/src/*.svelte",
+  {
+    eager: true,
+  },
+);
 
 const entries = selectPublicSvelteEntries(modules, sveltePublicComponentSources())
   .filter(([name]) => !(name in A11Y_EXCLUDE))
@@ -65,8 +74,8 @@ describe("component accessibility (axe)", () => {
 
   for (const [name, Comp] of entries) {
     it(`${name} has no axe violations`, async () => {
-      const props = { ...(COMPONENT_PROPS[name] ?? {}), ...(SNIPPET_PROPS[name] ?? {}) };
-      const { container } = render(Comp as never, { props });
+      const props = { ...(COMPONENT_PROPS[name] ?? {}), ...(findOwn(SNIPPET_PROPS, name) ?? {}) };
+      const { container } = render(Comp.default, { props });
       // Overlays portal into document.body, so scan the document.
       const results = await axe.run(document.body, {
         resultTypes: ["violations"],

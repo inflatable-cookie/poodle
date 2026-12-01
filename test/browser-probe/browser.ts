@@ -29,7 +29,9 @@ export async function withBrowser<T>(
     return await body(browser);
   } finally {
     // A close failure must not replace the body's own result or error.
-    await browser.close().catch((error) => console.warn(`  browser close failed: ${error}`));
+    await browser
+      .close()
+      .catch((error: unknown) => console.warn(`  browser close failed: ${error}`));
   }
 }
 

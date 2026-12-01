@@ -1,3 +1,4 @@
+import { findOwn } from "../fixtures/require-value";
 import { describe, expect, test } from "bun:test";
 
 import { AXIS_TIER_SLUGS, SKIPPED, SWEEP_AXES } from "./config";
@@ -12,7 +13,7 @@ describe("visual debt ledger and report classification", () => {
     for (const entry of DEBT) {
       expect(entry.reason.trim().length, `missing reason for ${entry.slug}`).toBeGreaterThan(0);
       expect(
-        SKIPPED[entry.slug],
+        findOwn(SKIPPED, entry.slug),
         `${entry.slug} is skipped and must not be in DEBT`,
       ).toBeUndefined();
       expect(entry.axes.length, `${entry.slug} must list at least one axis`).toBeGreaterThan(0);

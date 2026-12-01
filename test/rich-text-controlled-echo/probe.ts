@@ -34,11 +34,11 @@ interface EditorState {
 
 async function readState(page: Page, framework: string): Promise<EditorState> {
   return page.evaluate((fw) => {
-    const section = document.querySelector(`[data-framework="${fw}"]`);
-    if (!(section instanceof HTMLElement)) {
+    const section = document.querySelector<HTMLElement>(`[data-framework="${fw}"]`);
+    if (!section) {
       throw new Error(`missing ${fw} section`);
     }
-    const surface = section.querySelector(".ProseMirror");
+    const surface = section.querySelector<HTMLElement>(".ProseMirror");
     const paragraph = surface?.querySelector("p");
     const selection = window.getSelection();
     return {
@@ -71,10 +71,10 @@ async function placeCaret(
 ): Promise<void> {
   await page.evaluate(
     (payload) => {
-      const surface = document.querySelector(
+      const surface = document.querySelector<HTMLElement>(
         `[data-framework="${payload.framework}"] .ProseMirror`,
       );
-      if (!(surface instanceof HTMLElement)) {
+      if (!surface) {
         throw new Error("missing editing surface");
       }
       surface.focus();
@@ -93,6 +93,10 @@ async function placeCaret(
     { framework, from, to },
   );
   await settle(page);
+}
+
+function containsCaret(cell: Element): boolean {
+  return cell.contains(window.getSelection()?.anchorNode ?? null);
 }
 
 async function runFramework(page: Page, framework: string, browserName: string): Promise<void> {
@@ -184,7 +188,6 @@ async function runFramework(page: Page, framework: string, browserName: string):
   const surface = page.locator(`${section} .ProseMirror`);
   const firstCell = surface.getByRole("columnheader", { name: "Name", exact: true });
   const nextCell = surface.getByRole("columnheader", { name: "Status", exact: true });
-  const containsCaret = (cell: Element) => cell.contains(window.getSelection()?.anchorNode ?? null);
   await firstCell.click();
   await settle(page);
   check(

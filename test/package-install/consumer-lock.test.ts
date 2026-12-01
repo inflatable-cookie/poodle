@@ -1,3 +1,5 @@
+import { parseObject } from "../fixtures/json";
+import type { UnparsedObject } from "../fixtures/json";
 import { afterAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -18,11 +20,7 @@ afterAll(() => {
   }
 });
 
-function packNpmTarball(
-  name: string,
-  version: string,
-  extra: Record<string, unknown> = {},
-): Uint8Array {
+function packNpmTarball(name: string, version: string, extra: UnparsedObject = {}): Uint8Array {
   const staging = mkdtempSync(join(tmpdir(), "poodle-consumer-lock-pack-"));
   roots.push(staging);
   mkdirSync(join(staging, "package"), { recursive: true });
@@ -70,7 +68,9 @@ function startRegistry(
       const path = decodeURIComponent(url.pathname);
       const tarball = tarballs.get(path);
       if (tarball) {
-        return new Response(tarball, { headers: { "content-type": "application/octet-stream" } });
+        return new Response(new Uint8Array(tarball), {
+          headers: { "content-type": "application/octet-stream" },
+        });
       }
       const name = path.replace(/^\//, "");
       const packument = packuments.get(name);
@@ -219,9 +219,10 @@ describe("packed consumer install against a planted registry", () => {
     if (result.exitCode !== 0) {
       throw new Error(result.output);
     }
-    const installed = JSON.parse(
+    const installed = parseObject(
       readFileSync(join(root, "node_modules", "poodle-plant-leaf", "package.json"), "utf8"),
-    ) as { version: string };
+      "installed fixture manifest",
+    );
     expect(installed.version).toBe("1.0.0");
   });
 
@@ -266,9 +267,10 @@ describe("packed consumer install against a planted registry", () => {
     if (result.exitCode !== 0) {
       throw new Error(result.output);
     }
-    const installed = JSON.parse(
+    const installed = parseObject(
       readFileSync(join(root, "node_modules", "poodle-plant-ctx-leaf", "package.json"), "utf8"),
-    ) as { version: string };
+      "installed fixture manifest",
+    );
     expect(installed.version).toBe("0.30.21");
   });
 
@@ -312,9 +314,10 @@ describe("packed consumer install against a planted registry", () => {
     if (result.exitCode !== 0) {
       throw new Error(result.output);
     }
-    const installed = JSON.parse(
+    const installed = parseObject(
       readFileSync(join(root, "node_modules", "poodle-plant-ctx-404-leaf", "package.json"), "utf8"),
-    ) as { version: string };
+      "installed fixture manifest",
+    );
     expect(installed.version).toBe("0.30.21");
   });
 });

@@ -59,9 +59,9 @@ function layout<T extends Element>(
   element: T,
   box: { x: number; y: number; width: number; height: number },
 ): T {
-  (element as HTMLElement).getBoundingClientRect = () => asRect(box);
-  (element as HTMLElement).setPointerCapture = vi.fn();
-  (element as HTMLElement).releasePointerCapture = vi.fn();
+  element.getBoundingClientRect = () => asRect(box);
+  element.setPointerCapture = vi.fn();
+  element.releasePointerCapture = vi.fn();
   return element;
 }
 
@@ -174,8 +174,10 @@ function createHost(options: HostOptions = {}) {
       commits.push({ receipt: request.receipt, intent: request.intent });
       return Promise.resolve(options.commit ?? { status: "committed" });
     },
-    ...(capabilities.keyboardTargetPicker ? { pickTarget: () => Promise.resolve(pickResult) } : {}),
   };
+  if (capabilities.keyboardTargetPicker) {
+    target.pickTarget = () => Promise.resolve(pickResult);
+  }
 
   return {
     source,

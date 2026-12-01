@@ -33,8 +33,10 @@ function chromeEqual(a: Chrome, b: Chrome): boolean {
 
 async function readChrome(page: Page, framework: "svelte" | "react"): Promise<Chrome> {
   return page.evaluate((fw) => {
-    const root = document.querySelector(`[data-framework="${fw}"] .poodle-token-input`);
-    if (!(root instanceof HTMLElement)) {
+    const root = document.querySelector<HTMLElement>(
+      `[data-framework="${fw}"] .poodle-token-input`,
+    );
+    if (!root) {
       throw new Error(`missing ${fw} TokenInput root`);
     }
     const style = getComputedStyle(root);

@@ -30,9 +30,7 @@ const broken = ;
 
 /** g18.012: the fixture consumer owns its language set and its loader counts. */
 const counters = { typescript: 0, json: 0, broken: 0 };
-const exposed = globalThis as Record<string, unknown>;
-exposed.__registryCounters = exposed.__registryCounters ?? {};
-(exposed.__registryCounters as Record<string, unknown>).react = counters;
+(window.__registryCounters ??= {}).react = counters;
 
 const languageRegistry = createCodeEditorLanguageRegistry({
   typescript: async () => {
@@ -55,11 +53,15 @@ const languageRegistry = createCodeEditorLanguageRegistry({
  * A mounted unknown-id refusal throws during render; an error boundary is the
  * real-browser way to catch and display it without crashing the harness.
  */
+interface RefusalState {
+  message: string | null;
+}
+
 class MountRefusalBoundary extends Component<
   { children: ReactNode; onError: (message: string) => void },
-  { message: string | null }
+  RefusalState
 > {
-  override state: { message: string | null } = { message: null };
+  override state: RefusalState = { message: null };
 
   static getDerivedStateFromError(error: unknown) {
     return { message: error instanceof Error ? error.message : String(error) };

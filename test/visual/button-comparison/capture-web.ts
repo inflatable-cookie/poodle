@@ -10,6 +10,7 @@
  * anything is written.
  */
 
+import { errorMessage } from "../../fixtures/json";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -98,12 +99,14 @@ type MeasuredScene = {
 function measureScene(): MeasuredScene {
   type Bounds = { x: number; y: number; width: number; height: number };
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
   function boundsOf(element: Element): Bounds {
     const rect = element.getBoundingClientRect();
     return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
   }
 
   /** Standard OKLab → sRGB (IEC 61966-2-1) conversion, clamped to gamut. */
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
   function oklabToSrgb(L: number, a: number, b: number): [number, number, number] {
     const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
     const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
@@ -111,51 +114,61 @@ function measureScene(): MeasuredScene {
     const l = l_ ** 3;
     const m = m_ ** 3;
     const s = s_ ** 3;
-    const linear = [
-      +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-    ];
-    return linear.map((channel) => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
+    const encodeChannel = (channel: number): number => {
       const clamped = Math.min(Math.max(channel, 0), 1);
       return clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055;
-    }) as [number, number, number];
+    };
+    return [
+      encodeChannel(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+      encodeChannel(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+      encodeChannel(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+    ];
   }
 
   function parseColor(value: string): Srgb {
     const rgb = value.match(/^rgba?\(([^)]+)\)$/);
-    if (rgb) {
+    if (rgb?.[1]) {
       // Legacy comma serialization: `rgb(255, 0, 0)` / `rgba(255, 0, 0, 0.5)`.
-      const parts = rgb[1].split(",").map((part) => part.trim());
+      const [red, green, blue, opacity] = rgb[1].split(",").map((part) => part.trim());
+      if (!red || !green || !blue) {
+        throw new Error(`incomplete computed RGB color ${value}`);
+      }
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
       const channel = (part: string): number =>
         part.endsWith("%") ? Number.parseFloat(part) / 100 : Number.parseFloat(part) / 255;
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
       const alpha = (part: string | undefined): number => {
         if (part === undefined) {
           return 1;
         }
         return part.endsWith("%") ? Number.parseFloat(part) / 100 : Number.parseFloat(part);
       };
-      return [channel(parts[0]), channel(parts[1]), channel(parts[2]), alpha(parts[3])];
+      return [channel(red), channel(green), channel(blue), alpha(opacity)];
     }
     // Chromium serializes computed oklch-specified colors in OKLab/OKLCH:
     // `oklab(0.454 -0.004 -0.009)` or `oklch(0.454 0.01 250 / 0.8)`.
     const ok = value.match(/^ok(lab|lch)\(([^)]+)\)$/);
-    if (ok) {
+    if (ok?.[2]) {
       const [componentsPart, alphaPart] = ok[2].split("/").map((part) => part.trim());
-      const components = componentsPart.split(/\s+/);
+      const [light, second, third] = componentsPart?.split(/\s+/) ?? [];
+      if (!light || !second || !third) {
+        throw new Error(`incomplete computed OKLab/OKLCH color ${value}`);
+      }
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
       const scaled = (part: string, percentScale: number): number =>
         part.endsWith("%")
           ? (Number.parseFloat(part) / 100) * percentScale
           : Number.parseFloat(part);
-      const lightness = scaled(components[0], 1);
+      const lightness = scaled(light, 1);
       let a: number;
       let b: number;
       if (ok[1] === "lab") {
-        a = scaled(components[1], 0.4);
-        b = scaled(components[2], 0.4);
+        a = scaled(second, 0.4);
+        b = scaled(third, 0.4);
       } else {
-        const chroma = scaled(components[1], 0.4);
-        const hue = (Number.parseFloat(components[2]) * Math.PI) / 180;
+        const chroma = scaled(second, 0.4);
+        const hue = (Number.parseFloat(third) * Math.PI) / 180;
         a = chroma * Math.cos(hue);
         b = chroma * Math.sin(hue);
       }
@@ -172,7 +185,7 @@ function measureScene(): MeasuredScene {
     const colorFn = value.match(
       /^color\(srgb\s+([^\s/]+)\s+([^\s/]+)\s+([^\s/]+?)(?:\s*\/\s*([^\s%)]+)(%)?)?\)$/,
     );
-    if (colorFn) {
+    if (colorFn?.[1] && colorFn[2] && colorFn[3]) {
       let alpha = 1;
       if (colorFn[4] !== undefined) {
         alpha = Number.parseFloat(colorFn[4]);
@@ -209,6 +222,7 @@ function measureScene(): MeasuredScene {
   }
 
   /** Resolve a raw length token (px, rem, var(...)) to a px float. */
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this function with the page callback.
   function resolveLength(raw: string): number {
     const probe = document.createElement("div");
     probe.style.position = "absolute";
@@ -263,7 +277,7 @@ function measureScene(): MeasuredScene {
     });
   }
 
-  const button = document.querySelector(".poodle-button");
+  const button = document.querySelector<HTMLButtonElement>(".poodle-button");
   if (!button) {
     throw new Error("no .poodle-button in the fixture host");
   }
@@ -298,7 +312,7 @@ function measureScene(): MeasuredScene {
   // unfocusable in HTML (loading implies disabled on this component), so no
   // ring can ever paint for it and the control declares none — even though
   // getComputedStyle still resolves the unreachable :focus-visible tokens.
-  const focusable = !(button as HTMLButtonElement).disabled;
+  const focusable = !button.disabled;
 
   const roles: RoleEvidence = {
     fill: { color: parseColor(styles.backgroundColor) },
@@ -342,7 +356,7 @@ async function captureOnce(page: Page, url: string): Promise<CapturedScene> {
     await page.waitForSelector("[data-fixture-error], [data-fixture-ready]", { timeout: 60_000 });
   } catch (error) {
     throw new PreviewTransportError(
-      `preview navigation failed for ${url}: ${(error as Error).message}`,
+      `preview navigation failed for ${url}: ${errorMessage(error)}`,
       error,
     );
   }
@@ -361,7 +375,10 @@ async function captureOnce(page: Page, url: string): Promise<CapturedScene> {
   // One frame past the freeze stylesheet so in-flight transitions snap to
   // their end state before measurement and capture.
   await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
 
   const scene = await page.evaluate(measureScene);
@@ -435,11 +452,11 @@ export async function captureWebBatch(
   fixtures: Array<ButtonFixture>,
   outDir: string,
 ): Promise<Array<WebCaptureRecord>> {
-  if (fixtures.length === 0) {
+  const [firstFixture] = fixtures;
+  if (firstFixture === undefined) {
     return [];
   }
-  const viewport = fixtures[0].viewport;
-  const scale = fixtures[0].scale;
+  const { viewport, scale } = firstFixture;
   for (const fixture of fixtures) {
     if (
       fixture.viewport.width !== viewport.width ||
@@ -508,7 +525,7 @@ export async function captureWebBatch(
             ),
           );
           console.log(
-            `  recovered ${fixture.name} [${runtime}] after: ${(error as Error).message.split("\n")[0]}`,
+            `  recovered ${fixture.name} [${runtime}] after: ${errorMessage(error).split("\n")[0]}`,
           );
         }
       }

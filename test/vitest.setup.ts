@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, vi } from "vitest";
+import type { MockInstance } from "vitest";
 
 // happy-dom implements requestAnimationFrame but not cancelAnimationFrame.
 // Own both sides of the pair so motion-ready callbacks are teardown-safe and
@@ -31,29 +32,36 @@ globalThis.cancelAnimationFrame = (id: number) => {
 // which drives intros/outros to completion; `finished` resolves so the
 // motion runtime's completion path runs too. Guarded for the node project,
 // which shares this setup file but has no Element.
-if (typeof Element !== "undefined") {
-  (Element.prototype as unknown as { animate: () => unknown }).animate = () => {
-    const animation = {
-      onfinish: null as (() => void) | null,
-      cancel: () => {},
-      playState: "finished",
-      currentTime: 0,
-      effect: null,
-      finished: Promise.resolve(),
-    };
-    queueMicrotask(() => animation.onfinish?.());
-    return animation;
+const animate = () => {
+  const animation = {
+    onfinish: null as (() => void) | null,
+    cancel: () => {},
+    playState: "finished",
+    currentTime: 0,
+    effect: null,
+    finished: Promise.resolve(),
   };
+  queueMicrotask(() => animation.onfinish?.());
+  return animation;
+};
+
+if (typeof Element !== "undefined") {
+  Object.defineProperty(Element.prototype, "animate", {
+    value: animate,
+    writable: true,
+    configurable: true,
+  });
 }
 
 // Smoke-test guard: any console.error during a render fails the test. Catches
 // React key warnings, invalid DOM nesting, Svelte binding errors, etc. — the
 // silent breakage a plain "did it mount" assertion would miss.
-let captured: Array<unknown>[] = [];
+let captured: Array<Array<unknown>> = [];
+let consoleErrorSpy: MockInstance<typeof console.error>;
 
 beforeEach(() => {
   captured = [];
-  vi.spyOn(console, "error").mockImplementation((...args) => {
+  consoleErrorSpy = vi.spyOn(console, "error").mockImplementation((...args) => {
     captured.push(args);
   });
 });
@@ -63,8 +71,7 @@ afterEach(() => {
     clearTimeout(timer);
   }
   pendingFrames.clear();
-  const spy = console.error as unknown as { mockRestore?: () => void };
-  spy.mockRestore?.();
+  consoleErrorSpy.mockRestore();
   if (captured.length > 0) {
     const detail = captured.map((a) => a.map(String).join(" ")).join("\n");
     throw new Error(`console.error called during test:\n${detail}`);

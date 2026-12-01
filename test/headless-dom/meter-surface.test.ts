@@ -21,7 +21,7 @@ interface PainterLog {
   destroyed: number;
 }
 
-function createFakePainter(): { painter: MeterSurfacePainter; log: PainterLog } {
+function createFakePainter() {
   const log: PainterLog = {
     setup: 0,
     resize: [],
@@ -49,7 +49,7 @@ function createFakePainter(): { painter: MeterSurfacePainter; log: PainterLog } 
       destroy: () => {
         log.destroyed += 1;
       },
-    },
+    } satisfies MeterSurfacePainter,
   };
 }
 
@@ -184,7 +184,9 @@ describe("meter surface controller", () => {
     scheduler.fire(16);
     expect(log.palettes.length).toBe(1);
     document.documentElement.setAttribute("data-theme", "midnight");
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     scheduler.fire(32);
     expect(log.palettes.length).toBe(2);
   });

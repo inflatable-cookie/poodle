@@ -65,7 +65,8 @@ export const FIXED_TIME = new Date("2026-06-15T12:00:00.000Z");
  * media surfaces, randomised placeholder content). Skipped rather than silently
  * passed; the run summary lists every one.
  */
-export const SKIPPED: Record<string, string> = {
+type SkippedSpecimens = Record<string, string>;
+export const SKIPPED = {
   spinner: "continuous rotation animation",
   skeleton: "shimmer animation loop",
   progress: "indeterminate variant animates",
@@ -75,7 +76,7 @@ export const SKIPPED: Record<string, string> = {
   "media-thumbnail": "remote/media-decode dependent paint",
   "meter-surface": "live canvas meter animation loop",
   "embed-preview": "remote Vimeo iframe paint timing",
-};
+} satisfies SkippedSpecimens;
 
 /**
  * Axis tier: the components where size/density/contrast bugs actually surface.
@@ -116,7 +117,7 @@ function axis(theme: string, density: string, controlSize: string, contrast = 0.
 }
 
 /** Wave 1 proving axis: one theme, one size, one density. */
-export const SMOKE_AXES: Array<Axis> = [axis("eclipse", "compact", "md")];
+export const SMOKE_AXES: [Axis] = [axis("eclipse", "compact", "md")];
 
 /** Wave 2: every size stop, both densities, plus the contrast extremes. */
 export const AXIS_TIER_AXES: Array<Axis> = [
@@ -137,7 +138,7 @@ export function sweepSlugs(): Array<string> {
 
 export type Tier = "smoke" | "axis" | "sweep";
 
-export function tierPlan(tier: Tier): { slugs: Array<string>; axes: Array<Axis> } {
+export function tierPlan(tier: Tier) {
   if (tier === "smoke") {
     return { slugs: AXIS_TIER_SLUGS, axes: SMOKE_AXES };
   }

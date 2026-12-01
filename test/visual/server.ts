@@ -1,3 +1,4 @@
+import { requireValue } from "../fixtures/require-value";
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import path from "node:path";
@@ -44,7 +45,9 @@ export function isPathInsideRoot(candidate: string, root: string = REPO_ROOT): b
 }
 
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 export async function isUp(port: number, timeoutMs = 5000): Promise<boolean> {
@@ -138,7 +141,7 @@ export async function preparePreviewPort(
         throw new Error(formatForeignPreviewPort(port, occupant, checkoutRoot));
       }
     }
-    return { action: "reuse", occupant: primary! };
+    return { action: "reuse", occupant: requireValue(primary, "preview port occupant") };
   }
   assertPreviewPortFree(port);
   return { action: "spawn" };
@@ -187,7 +190,10 @@ export async function waitForSpawnedPreview(
   throw new Error(`preview on port ${port} did not come up within ${timeoutMs}ms`);
 }
 
-function collectSpawnOutput(proc: ReturnType<typeof Bun.spawn>): () => string {
+function collectSpawnOutput(proc: {
+  stdout: ReadableStream<Uint8Array>;
+  stderr: ReadableStream<Uint8Array>;
+}): () => string {
   const chunks: Array<string> = [];
   const decoder = new TextDecoder();
   const read = async (stream: ReadableStream<Uint8Array> | undefined) => {
@@ -205,8 +211,8 @@ function collectSpawnOutput(proc: ReturnType<typeof Bun.spawn>): () => string {
       }
     }
   };
-  void read(proc.stdout as ReadableStream<Uint8Array> | undefined);
-  void read(proc.stderr as ReadableStream<Uint8Array> | undefined);
+  void read(proc.stdout);
+  void read(proc.stderr);
   return () => chunks.join("");
 }
 
@@ -293,11 +299,14 @@ export type PreviewServers = {
 };
 
 export async function startPreviews(): Promise<PreviewServers> {
-  const urls = {} as Record<Framework, string>;
+  const frameworks = ["svelte", "react"] as const;
+  const urls = {
+    svelte: `http://127.0.0.1:${SERVERS.svelte.port}`,
+    react: `http://127.0.0.1:${SERVERS.react.port}`,
+  };
 
-  for (const framework of Object.keys(SERVERS) as Array<Framework>) {
+  for (const framework of frameworks) {
     const { port } = SERVERS[framework];
-    urls[framework] = `http://127.0.0.1:${port}`;
 
     const portState = await preparePreviewPort(port);
     if (portState.action === "reuse") {
@@ -310,7 +319,7 @@ export async function startPreviews(): Promise<PreviewServers> {
   }
 
   await Promise.all(
-    (Object.keys(SERVERS) as Array<Framework>).map((framework) => {
+    frameworks.map((framework) => {
       const preview = owned.get(framework);
       if (!preview) {
         return Promise.resolve();

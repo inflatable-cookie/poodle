@@ -16,6 +16,8 @@
 // A violation names the specific rule. Historical `g16.054`/`g18.006` modes in
 // `scope.ts` are retained as evidence and are not consulted here.
 
+import { findOwn } from "../fixtures/require-value";
+import { parseObject } from "../fixtures/json";
 import { SVELTE_SMOKE_LOCK_PATH, updateSmokeLockText } from "../../scripts/release-versioning";
 import {
   assertInstalledScope,
@@ -28,7 +30,6 @@ import {
   gitShowFile,
   internalJsDependencies,
   internalJsDependencyRange,
-  isJsonRecord,
   LOCKSTEP_CARGO_LOCK_PATHS,
   LOCKSTEP_CARGO_MANIFEST_PATHS,
   recordedSourceCommits,
@@ -58,7 +59,6 @@ const RELEASE_NOTES_INDEX_PATH = "docs/release-notes/README.md";
 const BUN_LOCK_PATH = "bun.lock";
 
 const WEB_SEMVER = /^0\.(\d+)\.(\d+)$/;
-const INTERNAL_JS_DEPENDENCY_PREFIX = "@inflatable-cookie/poodle-";
 
 /**
  * Generated/evidence surfaces that may follow the frozen release-input commit.
@@ -94,8 +94,16 @@ function isWebSemver(value: string): boolean {
 }
 
 function compareWebVersions(left: string, right: string): number {
-  const leftMatch = WEB_SEMVER.exec(left)!;
-  const rightMatch = WEB_SEMVER.exec(right)!;
+  const leftMatch = WEB_SEMVER.exec(left);
+  const rightMatch = WEB_SEMVER.exec(right);
+  if (
+    leftMatch?.[1] === undefined ||
+    leftMatch[2] === undefined ||
+    rightMatch?.[1] === undefined ||
+    rightMatch[2] === undefined
+  ) {
+    throw new Error(`Invalid pre-1.0 version comparison: ${left}, ${right}`);
+  }
   const minor = Number(leftMatch[1]) - Number(rightMatch[1]);
   if (minor !== 0) {
     return minor;
@@ -112,7 +120,7 @@ async function readManifestVersion(
   if (text === null) {
     throw new Error(`web candidate requires ${path} at ${commit}`);
   }
-  const manifest = JSON.parse(text) as Record<string, unknown>;
+  const manifest = parseObject(text, path);
   if (typeof manifest.version !== "string") {
     throw new Error(`web candidate requires a version field in ${path}`);
   }
@@ -182,7 +190,8 @@ export function isWebCandidateReleaseInputPath(
   return releaseInputPaths.includes(path);
 }
 
-const MANIFEST_LEAF_ALLOWLIST: Record<string, ReadonlyArray<string>> = {
+type ManifestLeafAllowlist = Record<string, ReadonlyArray<string>>;
+const MANIFEST_LEAF_ALLOWLIST = {
   "package.json": ["version"],
   "packages/core/package.json": ["version"],
   "packages/svelte/components/package.json": [
@@ -193,7 +202,7 @@ const MANIFEST_LEAF_ALLOWLIST: Record<string, ReadonlyArray<string>> = {
     "version",
     "dependencies.@inflatable-cookie/poodle-core",
   ],
-};
+} satisfies ManifestLeafAllowlist;
 
 /**
  * Root, core, Svelte and React must carry the exact lockstep transition and its
@@ -213,8 +222,8 @@ async function assertJsLockstep(
     if (before === null || after === null) {
       throw new Error(`web candidate rejected added or removed lockstep manifest ${path}`);
     }
-    const beforeManifest = JSON.parse(before) as Record<string, unknown>;
-    const afterManifest = JSON.parse(after) as Record<string, unknown>;
+    const beforeManifest = parseObject(before, path);
+    const afterManifest = parseObject(after, path);
     if (beforeManifest.version !== sourceVersion) {
       throw new Error(`web candidate requires ${path} to begin at version ${sourceVersion}`);
     }
@@ -222,7 +231,7 @@ async function assertJsLockstep(
       throw new Error(`web candidate requires ${path} to carry version ${targetVersion}`);
     }
     if (changedPaths.includes(path)) {
-      const allowed = MANIFEST_LEAF_ALLOWLIST[path];
+      const allowed = findOwn(MANIFEST_LEAF_ALLOWLIST, path);
       if (!allowed) {
         throw new Error(`web candidate has no manifest honesty rule for ${path}`);
       }
@@ -279,7 +288,14 @@ async function assertBunLock(
   }
   for (const path of RELEASED_JS_MANIFEST_PATHS) {
     const workspace = path.replace(/\/package\.json$/, "");
-    const name = JSON.parse((await gitShowFile(checkoutRoot, sourceCommit, path))!).name as string;
+    const text = await gitShowFile(checkoutRoot, sourceCommit, path);
+    if (text === null) {
+      throw new Error(`web candidate requires ${path} at ${sourceCommit}`);
+    }
+    const { name } = parseObject(text, path);
+    if (typeof name !== "string") {
+      throw new Error(`web candidate requires a package name in ${path}`);
+    }
     const block = new RegExp(
       `"${workspace.replaceAll(".", String.raw`\.`)}":\\s*\\{[^}]*"name":\\s*"${name.replaceAll(".", String.raw`\.`)}"[^}]*"version":\\s*"${targetVersion.replaceAll(".", String.raw`\.`)}"`,
     );
@@ -457,6 +473,9 @@ async function assertFrozenReleaseInputRange(
     throw new Error(
       `web candidate requires generated evidence whose source_commit names the frozen release-input commit ${frozenCommit}`,
     );
+  }
+  if (frozenCommit === undefined) {
+    throw new Error("web candidate is missing the frozen release-input commit");
   }
   return frozenCommit;
 }

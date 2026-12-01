@@ -19,6 +19,7 @@
  * Test tooling only. No published Poodle package imports this file.
  */
 
+import { isUnparsedObject as isPlainObject } from "../../fixtures/json";
 import { readFileSync } from "node:fs";
 
 // Imported by workspace-relative path, not by package specifier: this suite
@@ -180,14 +181,7 @@ const CONTENT_KEYS: Record<ContentKind, Array<string>> = {
   "icon-only": ["kind", "icon", "ariaLabel"],
 };
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function keyDiff(
-  actual: Array<string>,
-  expected: Array<string>,
-): { missing: Array<string>; extra: Array<string> } {
+function keyDiff(actual: Array<string>, expected: Array<string>) {
   const expectedSet = new Set(expected);
   const actualSet = new Set(actual);
   return {
@@ -277,13 +271,13 @@ type Checker = {
   fail(message: string): void;
 };
 
-function requireResolvedString(
+function requireResolvedString<Value extends string>(
   check: Checker,
   where: string,
   field: string,
   value: unknown,
-  domain: ReadonlyArray<string>,
-): string | null {
+  domain: ReadonlyArray<Value>,
+): Value | null {
   if (value === undefined) {
     check.fail(`${where}: missing required field '${field}'`);
     return null;
@@ -302,23 +296,24 @@ function requireResolvedString(
     );
     return null;
   }
-  if (!domain.includes(value)) {
+  const known = domain.find((candidate) => candidate === value);
+  if (known === undefined) {
     check.fail(
       `${where}: field '${field}' value '${value}' is outside the domain [${domain.join(", ")}]`,
     );
     return null;
   }
-  return value;
+  return known;
 }
 
-function checkViewport(check: Checker, where: string, value: unknown): void {
+function checkViewport(check: Checker, where: string, value: unknown): Viewport | null {
   if (value === undefined || value === null) {
     check.fail(`${where}: missing required field 'viewport'`);
-    return;
+    return null;
   }
   if (!isPlainObject(value)) {
     check.fail(`${where}: field 'viewport' must be an object, got ${JSON.stringify(value)}`);
-    return;
+    return null;
   }
   const { missing, extra } = keyDiff(Object.keys(value), ["width", "height"]);
   for (const key of missing) {
@@ -339,6 +334,9 @@ function checkViewport(check: Checker, where: string, value: unknown): void {
       );
     }
   }
+  const width = integralNumber(value.width);
+  const height = integralNumber(value.height);
+  return width === null || height === null ? null : { width, height };
 }
 
 function checkContent(check: Checker, where: string, value: unknown): FixtureContent | null {
@@ -355,7 +353,7 @@ function checkContent(check: Checker, where: string, value: unknown): FixtureCon
     return null;
   }
 
-  const { missing, extra } = keyDiff(Object.keys(value), CONTENT_KEYS[kind as ContentKind]);
+  const { missing, extra } = keyDiff(Object.keys(value), CONTENT_KEYS[kind]);
   for (const key of missing) {
     check.fail(`${where}: content '${kind}' is missing '${key}'`);
   }
@@ -387,7 +385,17 @@ function checkContent(check: Checker, where: string, value: unknown): FixtureCon
       return null;
     }
   }
-  return value as unknown as FixtureContent;
+  const { label, icon, ariaLabel } = value;
+  if (kind === "label" && typeof label === "string") {
+    return { kind, label };
+  }
+  if (kind === "leading-icon" && typeof label === "string" && typeof icon === "string") {
+    return { kind, label, icon };
+  }
+  if (kind === "icon-only" && typeof icon === "string" && typeof ariaLabel === "string") {
+    return { kind, icon, ariaLabel };
+  }
+  return null;
 }
 
 /**
@@ -435,7 +443,7 @@ export function parseButtonVisualInventory(raw: unknown): ButtonVisualInventory 
   // spelling: `captureScales: [2.0]` and `scale: 2` are the same declaration.
   const normalizedScales: Array<number | null> = captureScales.map(integralNumber);
   for (const [index, scale] of captureScales.entries()) {
-    const normalized = normalizedScales[index];
+    const normalized = normalizedScales[index] ?? null;
     if (
       normalized === null ||
       !(SUPPORTED_CAPTURE_SCALES as ReadonlyArray<number>).includes(normalized)
@@ -460,7 +468,6 @@ export function parseButtonVisualInventory(raw: unknown): ButtonVisualInventory 
     throw new ButtonInventoryError(problems);
   }
 
-  const roster = new Set<string>(BUTTON_FIXTURE_NAMES);
   const seen = new Set<string>();
   const fixtures: Array<ButtonFixture> = [];
 
@@ -477,7 +484,8 @@ export function parseButtonVisualInventory(raw: unknown): ButtonVisualInventory 
       check.fail(`${where}: 'name' must be a non-empty string, got ${JSON.stringify(rawName)}`);
       return;
     }
-    if (!roster.has(rawName)) {
+    const name = BUTTON_FIXTURE_NAMES.find((fixtureName) => fixtureName === rawName);
+    if (!name) {
       check.fail(
         `unknown fixture name '${rawName}': not one of the ${BUTTON_FIXTURE_NAMES.length} g15.046 identities`,
       );
@@ -506,7 +514,7 @@ export function parseButtonVisualInventory(raw: unknown): ButtonVisualInventory 
     const variant = requireResolvedString(check, where, "variant", entry.variant, VARIANTS);
     const tone = requireResolvedString(check, where, "tone", entry.tone, TONES);
     const state = requireResolvedString(check, where, "state", entry.state, STATES);
-    checkViewport(check, where, entry.viewport);
+    const viewport = checkViewport(check, where, entry.viewport);
 
     const rowScale = integralNumber(entry.scale);
     if (entry.scale === undefined || entry.scale === null) {
@@ -519,20 +527,46 @@ export function parseButtonVisualInventory(raw: unknown): ButtonVisualInventory 
 
     const content = checkContent(check, where, entry.content);
 
-    if (content !== null && state !== null) {
-      const expected = expectedLandmarks(content, state as VisualStateName);
+    const landmarks = content !== null && state !== null ? expectedLandmarks(content, state) : null;
+    if (content !== null && landmarks !== null) {
       const landmarkProblem = exactStringArrayProblem(
         `${where}: landmarks`,
         entry.landmarks,
-        expected,
+        landmarks,
       );
       if (landmarkProblem !== null) {
         check.fail(`${landmarkProblem} — content '${content.kind}', state '${state}'`);
       }
     }
 
-    if (theme && size && density && variant && tone && state && content) {
-      fixtures.push(entry as unknown as ButtonFixture);
+    if (
+      name &&
+      typeof entry.group === "string" &&
+      theme &&
+      size &&
+      density &&
+      variant &&
+      tone &&
+      state &&
+      content &&
+      viewport &&
+      rowScale !== null &&
+      landmarks
+    ) {
+      fixtures.push({
+        name,
+        group: entry.group,
+        theme,
+        size,
+        density,
+        viewport,
+        scale: rowScale,
+        variant,
+        tone,
+        content,
+        state,
+        landmarks,
+      });
     }
   });
 
@@ -545,7 +579,17 @@ export function parseButtonVisualInventory(raw: unknown): ButtonVisualInventory 
   if (problems.length > 0) {
     throw new ButtonInventoryError(problems);
   }
-  return raw as unknown as ButtonVisualInventory;
+  if (typeof raw.batch !== "string") {
+    throw new ButtonInventoryError(["inventory batch must be a non-empty string"]);
+  }
+  return {
+    schema: INVENTORY_SCHEMA,
+    component: "button",
+    batch: raw.batch,
+    captureScales: normalizedScales.filter((scale) => scale !== null),
+    reportRoles: [...REPORT_ROLES],
+    fixtures,
+  };
 }
 
 export const INVENTORY_PATH = new URL("./button-visual-inventory.json", import.meta.url);

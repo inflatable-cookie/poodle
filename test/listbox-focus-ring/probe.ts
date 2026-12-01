@@ -125,7 +125,7 @@ async function run(engine: BrowserType, urls: PreviewUrls): Promise<void> {
       const optionRingColor = rgbChannels(middle.outlineColor);
       for (const pixel of optionPixels) {
         const visible = optionRingColor.every(
-          (channel, index) => Math.abs(pixel.rgba[index]! - channel) <= 28,
+          (channel, index) => Math.abs((pixel.rgba[index] ?? Number.NaN) - channel) <= 28,
         );
         check(
           `${pixel.edge} edge of the focused option ring is visibly painted`,
@@ -208,7 +208,7 @@ async function run(engine: BrowserType, urls: PreviewUrls): Promise<void> {
       const expected = rgbChannels(rootRing.color);
       for (const pixel of pixels) {
         const visible = expected.every(
-          (channel, index) => Math.abs(pixel.rgba[index]! - channel) <= 28,
+          (channel, index) => Math.abs((pixel.rgba[index] ?? Number.NaN) - channel) <= 28,
         );
         check(
           `${pixel.edge} edge of the empty root ring is visibly painted`,

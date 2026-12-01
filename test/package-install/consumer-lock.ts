@@ -1,3 +1,4 @@
+import { isUnparsedObject } from "../fixtures/json";
 import { parseJsonc } from "../../scripts/workspace-lock";
 
 export type ConsumerLockInput = {
@@ -7,10 +8,6 @@ export type ConsumerLockInput = {
 
 export type LockOverrideValue = string | Record<string, string>;
 export type LockOverrideMap = Record<string, LockOverrideValue>;
-
-type BunLockFile = {
-  packages?: Record<string, unknown>;
-};
 
 function isWorkspaceResolution(value: unknown): boolean {
   return Array.isArray(value) && typeof value[0] === "string" && value[0].includes("@workspace:");
@@ -95,9 +92,10 @@ function setNested(
  * the top-level package; those become nested overrides under the parent so
  * both resolutions stay locked.
  */
-export function lockedTransitiveOverrides(input: ConsumerLockInput): LockOverrideMap {
-  const parsed = parseJsonc(input.lockText) as BunLockFile;
-  const packages = parsed.packages ?? {};
+export function lockedTransitiveOverrides(input: ConsumerLockInput) {
+  const parsed: unknown = parseJsonc(input.lockText);
+  const packages =
+    isUnparsedObject(parsed) && isUnparsedObject(parsed.packages) ? parsed.packages : {};
   const declared = new Set(input.declaredNames);
   const overrides: LockOverrideMap = {};
   for (const [key, value] of Object.entries(packages)) {

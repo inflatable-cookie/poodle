@@ -1,12 +1,11 @@
+import { findOwn, requireValue } from "../fixtures/require-value";
 import { cleanup as cleanupReact, render as renderReact, waitFor } from "@testing-library/react";
 import { cleanup as cleanupSvelte, render as renderSvelte } from "@testing-library/svelte";
-import iconNodes from "lucide-static/icon-nodes.json";
+import { parityIcons } from "../fixtures/parity-icons";
 import { createElement } from "react";
-import type { ComponentType } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { IconProvider } from "../../packages/react/components/src";
-import type { IconSet } from "../../packages/react/components/src";
 import { SceneSpecimen as ReactSceneSpecimen } from "../../packages/react/preview/src/gallery/SceneSpecimen";
 import { specimenMap as reactMap } from "../../packages/react/preview/src/gallery/specimen-map";
 import { specimenMap as svelteMap } from "../../packages/svelte/preview/src/specimens/registry";
@@ -19,15 +18,16 @@ const NOISY_SLUGS = new Set(["toolbar", "error-boundary"]);
 
 /** Captions whose wording legitimately contains "size" without duplicating the
  *  control-size axis matrix (domain terms or pre-existing typography grouping). */
-const ALLOWED_SIZE_CAPTIONS: Partial<Record<string, ReadonlySet<string>>> = {
+type CaptionAllowlist = Partial<Record<string, ReadonlySet<string>>>;
+const ALLOWED_SIZE_CAPTIONS = {
   pagination: new Set(["Simple variant with info and page size"]),
   "card-radio-group": new Set(["Instance size (3 columns)"]),
   text: new Set(["Sizes and leading"]),
-};
+} satisfies CaptionAllowlist;
 
 /** Captions visible on the Examples tab, in DOM order. */
 function captions(root: ParentNode = document): Array<string> {
-  return [...root.querySelectorAll(".poodle-specimen-group")].map((group) =>
+  return [...root.querySelectorAll<HTMLElement>(".poodle-specimen-group")].map((group) =>
     (group.querySelector("[class*=eyebrow]")?.textContent ?? "").trim(),
   );
 }
@@ -38,19 +38,17 @@ function renderSvelteSpecimen(slug: string) {
   }
   const Specimen = svelteMap[slug];
   expect(Specimen, `${slug} missing from Svelte registry`).toBeTruthy();
-  return renderSvelte(PilotSpecimenHarness, { props: { specimen: Specimen as never } });
+  return renderSvelte(PilotSpecimenHarness, { props: { specimen: Specimen } });
 }
 
 function renderReactSpecimen(slug: string) {
   const element = SCENE_SLUGS.has(slug)
     ? createElement(ReactSceneSpecimen, { slug })
-    : createElement(reactMap[slug]! as ComponentType);
+    : createElement(requireValue(reactMap[slug], "React specimen registration"));
   if (!SCENE_SLUGS.has(slug)) {
     expect(reactMap[slug], `${slug} missing from React registry`).toBeTruthy();
   }
-  return renderReact(
-    createElement(IconProvider, { icons: iconNodes as unknown as IconSet }, element),
-  );
+  return renderReact(createElement(IconProvider, { icons: parityIcons }, element));
 }
 
 describe("specimen caption parity", () => {
@@ -85,7 +83,7 @@ describe("specimen caption parity", () => {
       expect(svelteCaptions.filter((caption) => caption === "")).toEqual([]);
       expect(reactCaptions.filter((caption) => caption === "")).toEqual([]);
       expect(reactCaptions).toEqual(svelteCaptions);
-      const allowedSizeCaptions = ALLOWED_SIZE_CAPTIONS[slug];
+      const allowedSizeCaptions = findOwn(ALLOWED_SIZE_CAPTIONS, slug);
       for (const caption of svelteCaptions) {
         if (allowedSizeCaptions?.has(caption)) {
           continue;

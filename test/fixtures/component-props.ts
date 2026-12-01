@@ -1,3 +1,5 @@
+import type { ComponentFixtures, FixtureExclusions } from "./render-types";
+
 // Minimum viable props per component, derived from the "Required" column of each
 // contract's Public Props table. Components not listed here mount with no props.
 //
@@ -17,7 +19,7 @@ const menuItems = [
   { value: "b", label: "Beta" },
 ];
 
-export const COMPONENT_PROPS: Record<string, Record<string, unknown>> = {
+export const COMPONENT_PROPS: ComponentFixtures = {
   Accordion: { items: [{ value: "a", label: "Alpha" }] },
   AudioMeter: { ariaLabel: "Audio level" },
   AudioSwitch: { ariaLabel: "Audio switch" },
@@ -332,7 +334,7 @@ export const COMPONENT_PROPS: Record<string, Record<string, unknown>> = {
 // Components excluded from the auto-scaling smoke sweep, with the reason. Keep
 // this list short and justified — it is the inverse of coverage.
 // React-only exclusions (the Svelte counterpart does render its own anatomy).
-export const SMOKE_EXCLUDE_REACT: Record<string, string> = {
+export const SMOKE_EXCLUDE_REACT: FixtureExclusions = {
   // Returns `children` unchanged in the happy path, so it emits no DOM of its
   // own. Svelte's version renders an EmptyState fallback, so it stays covered.
   ErrorBoundary: "passthrough — renders children only in the non-error path",
@@ -343,7 +345,7 @@ export const SMOKE_EXCLUDE_REACT: Record<string, string> = {
 };
 
 // Components excluded from the Svelte<->React parity gate, with the reason.
-export const PARITY_EXCLUDE: Record<string, string> = {
+export const PARITY_EXCLUDE: FixtureExclusions = {
   // Rendered with no children (the symmetric default), Svelte's boundary catches
   // the missing-children error and renders its EmptyState fallback while React
   // returns children unchanged. That is correct behaviour on both sides, so the
@@ -351,7 +353,7 @@ export const PARITY_EXCLUDE: Record<string, string> = {
   ErrorBoundary: "asymmetric no-children behaviour — not an anatomy divergence",
 };
 
-export const SMOKE_EXCLUDE: Record<string, string> = {
+export const SMOKE_EXCLUDE: FixtureExclusions = {
   // Pure context providers: they render only their children and never emit a
   // poodle-* element of their own, so the anatomy assertion does not apply.
   IconProvider: "context provider — renders children only, no DOM of its own",

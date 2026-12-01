@@ -7,6 +7,8 @@
  * rect for a trigger they cannot clip, so the surface was marked hidden and the
  * popover opened invisibly.
  */
+
+import { requireMountElement } from "../browser-probe/mount-element";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { collectClipAncestors, resolveClipRect } from "../../packages/core/src/dom/anchor";
@@ -137,8 +139,8 @@ describe("resolveClipRect", () => {
       </div>
     `);
 
-    const app = document.getElementById("app") as HTMLElement;
-    app.getBoundingClientRect = () => ({ top: 0, right: 200, bottom: 100, left: 0 }) as DOMRect;
+    const app = requireMountElement("app");
+    app.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
 
     expect(resolveClipRect(anchor, viewport)).toEqual({
       top: 0,
@@ -155,8 +157,8 @@ describe("resolveClipRect", () => {
       </div>
     `);
 
-    const app = document.getElementById("app") as HTMLElement;
-    app.getBoundingClientRect = () => ({ top: 0, right: 200, bottom: 100, left: 0 }) as DOMRect;
+    const app = requireMountElement("app");
+    app.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
 
     expect(resolveClipRect(anchor, viewport)).toEqual({
       top: 0,

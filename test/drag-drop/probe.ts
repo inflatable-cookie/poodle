@@ -30,10 +30,7 @@ async function box(
   return handle;
 }
 
-function center(rect: { x: number; y: number; width: number; height: number }): {
-  x: number;
-  y: number;
-} {
+function center(rect: { x: number; y: number; width: number; height: number }) {
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 }
 
@@ -219,9 +216,7 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   await page.locator("#source").waitFor();
   const start = center(await box(page, "#source"));
   if (cdp) {
-    const beforeScroll = await page
-      .locator("#scroller")
-      .evaluate((node) => (node as HTMLElement).scrollTop);
+    const beforeScroll = await page.locator("#scroller").evaluate((node) => node.scrollTop);
     await touchAt(page, cdp, "touchStart", start.x, start.y);
     await cdp.send("Input.synthesizeScrollGesture", {
       x: start.x,
@@ -230,9 +225,7 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
       yDistance: -160,
     });
     await page.waitForTimeout(350);
-    const afterScroll = await page
-      .locator("#scroller")
-      .evaluate((node) => (node as HTMLElement).scrollTop);
+    const afterScroll = await page.locator("#scroller").evaluate((node) => node.scrollTop);
     const touchPhase = await probeAttr(page, "phase");
     const touchCaptured = await probeAttr(page, "captured");
     await touchAt(page, cdp, "touchEnd", start.x, start.y);
@@ -259,8 +252,8 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   // Keep the hold probe's drop point inside the scroller so this case tests
   // touch routing without also crossing the auto-scroll edge.
   await page.locator("#scroller").evaluate((node) => {
-    if (node instanceof HTMLElement) {
-      node.style.height = "420px";
+    if ("style" in node) {
+      node.setAttribute("style", `${node.getAttribute("style") ?? ""}; height: 420px`);
     }
   });
   const hold = center(await box(page, "#source"));
@@ -336,15 +329,15 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   await page.goto(`${base}/`, { waitUntil: "load" });
   await page.locator("#nested-source").waitFor();
   await page.locator("#inner-scroll").evaluate((node) => {
-    (node as HTMLElement).scrollTop = 80;
+    node.scrollTop = 80;
   });
   await page.locator("#outer-scroll").evaluate((node) => {
-    (node as HTMLElement).scrollTop = 40;
+    node.scrollTop = 40;
   });
   const nestedStart = center(await box(page, "#nested-source"));
   const innerBox = await box(page, "#inner-scroll");
   const readScroll = async (id: string): Promise<number> =>
-    page.locator(id).evaluate((node) => (node as HTMLElement).scrollTop);
+    page.locator(id).evaluate((node) => node.scrollTop);
   const innerBefore = await readScroll("#inner-scroll");
   const outerBefore = await readScroll("#outer-scroll");
   await page.mouse.move(nestedStart.x, nestedStart.y);
@@ -357,8 +350,7 @@ async function run(page: Page, name: string, cdp: CDPSession | null, base: strin
   const innerDuring = await readScroll("#inner-scroll");
   const outerDuring = await readScroll("#outer-scroll");
   await page.locator("#inner-scroll").evaluate((node) => {
-    const el = node as HTMLElement;
-    el.scrollTop = 0;
+    node.scrollTop = 0;
   });
   await frames(page, 12);
   const outerAfterInnerStop = await readScroll("#outer-scroll");
@@ -400,7 +392,7 @@ type HostBridge = {
   probe(): { phase: string; posture: string; target: string; position: string; draggable: string };
   arm(token: string | null): void;
   startNativeDrag(): { prevented: boolean; types: Array<string>; body: string };
-  project(projection: Record<string, unknown> & { token: string }): void;
+  project(projection: { token: string }): void;
   left(token: string): void;
   cancelled(token: string, reason: string): void;
   setCommit(answer: unknown): void;
@@ -551,7 +543,7 @@ type FileHost = {
     kinds: Array<string>;
   };
   dropFiles(files: Array<{ name: string; type: string; bytes: number }>): void;
-  heldBatches(): Array<string>;
+  heldBatches(): ReadonlyArray<string>;
   hostPath(): string;
 };
 
@@ -804,9 +796,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await press(`#${fw}-mce-a [data-model-catalogue-id="alpha"] [data-reorder-handle]`);
       await hover(`#${fw}-mce-a [data-model-catalogue-id="gamma"]`);
       await page.evaluate((framework) => {
-        const fixture = (
-          window as unknown as Record<string, { removeCatalogueItem(id: string): void }>
-        )[`__${framework}Fixture`];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.removeCatalogueItem("gamma");
       }, fw);
       await frames(page, 2);
@@ -829,9 +822,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await press(`#${fw}-mce-a [data-model-catalogue-id="alpha"] [data-reorder-handle]`);
       await hover(`#${fw}-mce-a [data-model-catalogue-id="gamma"]`);
       await page.evaluate((framework) => {
-        const fixture = (
-          window as unknown as Record<string, { replaceCatalogue(ids: Array<string>): void }>
-        )[`__${framework}Fixture`];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.replaceCatalogue(["gamma", "beta", "alpha"]);
       }, fw);
       await frames(page, 2);
@@ -853,9 +847,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await press(`#${fw}-mce-a [data-model-catalogue-id="alpha"] [data-reorder-handle]`);
       await hover(`#${fw}-mce-a [data-model-catalogue-id="gamma"]`);
       await page.evaluate((framework) => {
-        const fixture = (window as unknown as Record<string, { lockCatalogue(): void }>)[
-          `__${framework}Fixture`
-        ];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.lockCatalogue();
       }, fw);
       await frames(page, 2);
@@ -986,8 +981,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       const providerRegions = await page.evaluate(
         (framework) =>
           [...document.querySelectorAll(".poodle-drag-live-region")]
-            .map((node) => node.textContent?.trim() ?? "")
-            .filter((text) => text.length > 0)
+            .flatMap((node) => {
+              const text = node.textContent?.trim();
+              return text ? [text] : [];
+            })
             .join("|") + `:${framework}`,
         fw,
       );
@@ -999,7 +996,7 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
 
       // ── Focus follows the moved model to its new position ──
       const focusedLabel = await page.evaluate(
-        () => (document.activeElement as HTMLElement | null)?.getAttribute("aria-label") ?? "",
+        () => document.activeElement?.getAttribute("aria-label") ?? "",
       );
       check(
         `${name}: ${fw} ModelCatalogueEditor returns focus to the moved model's handle`,
@@ -1013,9 +1010,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await press(`#${fw}-mce-a [data-model-catalogue-id="alpha"] [data-reorder-handle]`);
       await hover(`#${fw}-mce-a [data-model-catalogue-id="gamma"]`);
       await page.evaluate((framework) => {
-        const fixture = (
-          window as unknown as Record<string, { removeCatalogueItem(id: string): void }>
-        )[`__${framework}Fixture`];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.removeCatalogueItem("alpha");
       }, fw);
       await frames(page, 2);
@@ -1082,9 +1080,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await page.reload({ waitUntil: "load" });
       await page.locator(`#${fw}-probe`).waitFor({ state: "attached" });
       await page.evaluate((framework) => {
-        const fixture = (window as unknown as Record<string, { disableDragC(): void }>)[
-          `__${framework}Fixture`
-        ];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.disableDragC();
       }, fw);
       await frames(page, 2);
@@ -1141,7 +1140,7 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await page.keyboard.press("Alt+ArrowUp");
       await frames(page, 2);
       const orderFocus = await page.evaluate(
-        () => (document.activeElement as HTMLElement | null)?.getAttribute("aria-label") ?? "",
+        () => document.activeElement?.getAttribute("aria-label") ?? "",
       );
       check(
         `${name}: ${fw} OrderBy Alt+Arrow commits through the same session`,
@@ -1158,9 +1157,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await page.reload({ waitUntil: "load" });
       await page.locator(`#${fw}-probe`).waitFor({ state: "attached" });
       await page.evaluate((framework) => {
-        const fixture = (
-          window as unknown as Record<string, { selectTree(values: Array<string>): void }>
-        )[`__${framework}Fixture`];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.selectTree(["a.ts", "b.ts"]);
       }, fw);
       await frames(page, 2);
@@ -1180,9 +1180,10 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       await page.reload({ waitUntil: "load" });
       await page.locator(`#${fw}-probe`).waitFor({ state: "attached" });
       await page.evaluate((framework) => {
-        const fixture = (window as unknown as Record<string, { refuseTree(): void }>)[
-          `__${framework}Fixture`
-        ];
+        const fixture = framework === "react" ? window.__reactFixture : window.__svelteFixture;
+        if (!fixture) {
+          throw new Error("Missing drag-drop component fixture");
+        }
         fixture.refuseTree();
       }, fw);
       await frames(page, 2);
@@ -1259,7 +1260,7 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
       const dock = `#${fw}-dock`;
       await page.locator(dock).waitFor({ state: "attached" });
       const listBefore = await page.evaluate((root) => {
-        const list = document.querySelector(`${root} .poodle-tabs__list`) as HTMLElement | null;
+        const list = document.querySelector<HTMLElement>(`${root} .poodle-tabs__list`);
         return list ? { scrollWidth: list.scrollWidth, clientWidth: list.clientWidth } : null;
       }, dock);
       await press(`${dock} [role="tab"]`);
@@ -1270,8 +1271,8 @@ async function runComponents(name: string, browser: Browser, base: string): Prom
           if (!host) {
             return null;
           }
-          const item = host.querySelector(".poodle-tabs__item") as HTMLElement | null;
-          const list = host.querySelector(".poodle-tabs__list") as HTMLElement | null;
+          const item = host.querySelector<HTMLElement>(".poodle-tabs__item");
+          const list = host.querySelector<HTMLElement>(".poodle-tabs__list");
           if (!item || !list || !before) {
             return null;
           }

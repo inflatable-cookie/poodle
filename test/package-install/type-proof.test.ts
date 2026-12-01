@@ -1,3 +1,4 @@
+import { expectRejection } from "../fixtures/expect-rejection";
 import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -46,17 +47,17 @@ test("records a successful compile", async () => {
   expect(result.positives).toEqual([{ file: "case.ts", exitCode: 0, diagnostics: [] }]);
 });
 test("rejects the wrong diagnostic", async () => {
-  await expect(runTypeProof(fixture("missingName;"), [negative])).rejects.toThrow(
-    "wrong diagnostic",
-  );
+  await expectRejection(runTypeProof(fixture("missingName;"), [negative]), "wrong diagnostic");
 });
 test("rejects a suppressed negative", async () => {
-  await expect(
+  await expectRejection(
     runTypeProof(fixture("// @ts-expect-error\nconst value: string = 1;"), [negative]),
-  ).rejects.toThrow("suppresses its expected failure");
+    "suppresses its expected failure",
+  );
 });
 test("rejects a missing compiler", async () => {
-  await expect(runTypeProof(fixture("", false), [positive])).rejects.toThrow(
+  await expectRejection(
+    runTypeProof(fixture("", false), [positive]),
     "did not install a TypeScript compiler",
   );
 });

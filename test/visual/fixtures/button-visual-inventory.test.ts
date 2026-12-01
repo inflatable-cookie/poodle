@@ -8,6 +8,8 @@
  * Run: `effigy test:visual-fixtures`
  */
 
+import { isUnparsedObject, parseObject, requireObject } from "../../fixtures/json";
+import type { UnparsedObject } from "../../fixtures/json";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -30,13 +32,17 @@ const ROOT = resolve(import.meta.dir, "../../..");
 /** The card-sanctioned non-test consumer: the GPUI capture binary's loader. */
 const SANCTIONED_CONSUMERS = new Set(["packages/gpui/preview/src/bin/window_capture/inventory.rs"]);
 
-type RawInventory = Record<string, unknown> & { fixtures: Array<Record<string, unknown>> };
+type RawInventory = UnparsedObject & { fixtures: Array<UnparsedObject> };
 
 function canonical(): RawInventory {
-  return JSON.parse(readFileSync(INVENTORY_PATH, "utf8")) as RawInventory;
+  const raw = parseObject(readFileSync(INVENTORY_PATH, "utf8"), "Button inventory fixture");
+  if (!Array.isArray(raw.fixtures) || !raw.fixtures.every(isUnparsedObject)) {
+    throw new Error("Expected Button inventory fixture rows");
+  }
+  return { ...raw, fixtures: raw.fixtures };
 }
 
-function rowAt(inventory: RawInventory, name: string): Record<string, unknown> {
+function rowAt(inventory: RawInventory, name: string): UnparsedObject {
   const row = inventory.fixtures.find((entry) => entry.name === name);
   if (row === undefined) {
     throw new Error(`planting error: no fixture named '${name}'`);
@@ -82,7 +88,7 @@ describe("canonical inventory", () => {
       }
       expect(Number.isInteger(fixture.viewport.width)).toBe(true);
       expect(Number.isInteger(fixture.viewport.height)).toBe(true);
-      expect(SUPPORTED_CAPTURE_SCALES).toContain(fixture.scale);
+      expect(Array.from<number>(SUPPORTED_CAPTURE_SCALES)).toContain(fixture.scale);
       expect(fixture.landmarks[0]).toBe("root");
     }
   });
@@ -173,8 +179,10 @@ describe("domain faults are reported by exact name", () => {
 
   test("icon outside the default registry", () => {
     const problems = problemsFor((inventory) => {
-      (rowAt(inventory, "button/content-leading-icon").content as Record<string, unknown>).icon =
-        "rocket-ship";
+      requireObject(
+        rowAt(inventory, "button/content-leading-icon").content,
+        "Button fixture content",
+      ).icon = "rocket-ship";
     });
     expectProblem(problems, "fixture 'button/content-leading-icon': content.icon 'rocket-ship'");
   });
@@ -272,8 +280,10 @@ describe("shape faults keep the format Button-specific", () => {
 
   test("content keys must match the content kind", () => {
     const missingAria = problemsFor((inventory) => {
-      delete (rowAt(inventory, "button/content-icon-only").content as Record<string, unknown>)
-        .ariaLabel;
+      delete requireObject(
+        rowAt(inventory, "button/content-icon-only").content,
+        "Button fixture content",
+      ).ariaLabel;
     });
     expectProblem(
       missingAria,
@@ -281,7 +291,10 @@ describe("shape faults keep the format Button-specific", () => {
     );
 
     const strayIcon = problemsFor((inventory) => {
-      (rowAt(inventory, "button/rest-secondary").content as Record<string, unknown>).icon = "play";
+      requireObject(
+        rowAt(inventory, "button/rest-secondary").content,
+        "Button fixture content",
+      ).icon = "play";
     });
     expectProblem(
       strayIcon,
