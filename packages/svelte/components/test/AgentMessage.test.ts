@@ -19,6 +19,13 @@ describe("AgentMessage (svelte)", () => {
     expect(root.querySelector(".poodle-code")).not.toBeNull();
   });
 
+  it("renders markdown too deeply nested to lex instead of throwing", () => {
+    const markdown = `${">".repeat(30_000)} bottom`;
+    const { container } = render(AgentMessage, { props: { markdown } });
+
+    expect(container.querySelector(".poodle-agent-message__paragraph")?.textContent).toBe(markdown);
+  });
+
   it("renders lists, blockquotes, and separators as real elements", () => {
     const { container } = render(AgentMessage, {
       props: { markdown: "- one\n- two\n\n> quoted\n\n---" },
