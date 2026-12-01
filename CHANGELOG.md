@@ -7,6 +7,44 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-01
+
+Colours change in every built-in theme on web and GPUI. Review custom styles,
+surfaces and colour pairings that depend on the old values or the former 0.5
+contrast default. See the [0.5.3 release notes](docs/release-notes/0.5.3.md).
+
+### Added
+
+- Solarized Light (`solarized-light`) is available in CSS, TypeScript, Rust and
+  the web and GPUI preview pickers.
+
+### Changed
+
+- Built-in themes paint their resolved presets, including Iceberg on unthemed
+  `:root`. `--poodle-contrast` defaults to 0.75. Its range stays 0.5 to 2, and
+  1 still gives the full designed ramp.
+- Solid primary buttons use the theme's picked accent, with white labels in
+  light themes and dark ink in dark themes. Hover and press use `accent-hover`
+  and `accent-active`. Solid success, warning and danger buttons use separate
+  light and dark fills with white labels. Filled controls use theme-defined
+  accent and danger hairlines. Success and warning labels and some light
+  primary labels fall below 4.5:1 by design.
+- Accent text, borders and rings use their dedicated roles. Thin accent marks
+  use `accent-line` for 3:1 contrast, and the progress indicator is solid.
+  Strong borders resolve to a 3:1 edge. Light success and warning text colours
+  darken, and info and danger hues shift.
+- Derived colours are hex literals. Overriding the accent fill leaves
+  `select.*` colours at their resolved values.
+- Muted Pills use secondary text at full opacity with no fill. Solid Pill,
+  Callout and RemediationBanner tint the surface background for 4.5:1 text
+  contrast across the built-in themes.
+
+### Fixed
+
+- Components that referenced 13 undefined colour names now use defined
+  tokens. Avatar initials, ListCard accents and the MessageCenter count use
+  the label colour paired with their fill.
+
 ## [0.5.2] - 2026-11-29
 
 Check code that relies on underscores in generated input slugs. Poodle now
@@ -1124,3 +1162,4 @@ supersedes `0.4.3`, which was never published.
 [0.5.0]: docs/release-notes/0.5.0.md
 [0.5.1]: docs/release-notes/0.5.1.md
 [0.5.2]: docs/release-notes/0.5.2.md
+[0.5.3]: docs/release-notes/0.5.3.md
