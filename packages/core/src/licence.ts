@@ -85,7 +85,7 @@ export interface LicenceKeyFormat {
  */
 export interface LicenceKeyCodeInputOptions {
   length: number;
-  groups?: readonly number[] | null;
+  groups?: ReadonlyArray<number> | null;
   separator?: string | null;
 }
 
@@ -99,13 +99,16 @@ export interface LicenceAccountTokenProvider {
 
 // ── Mirror field maps (for the downstream Longhorn assertion) ────────────
 
+type LicenceMirrorVariantFields = Record<string, Record<string, ReadonlyArray<string>>>;
+
 /**
  * Record shapes Poodle actually mirrors, keyed by the authority's protocol type
  * name. Only the seat record is here: the status component reads flattened
  * controller values (`usable`, `attention`, `useUntil`, `updateUntil`), and
  * inventing a wire record for them would assert a shape that does not exist.
  */
-export const LICENCE_MIRROR_FIELDS: Record<string, readonly string[]> = {
+// oxlint-disable-next-line quality/no-known-value-widening -- Downstream validators index this mirror by external protocol type name.
+export const LICENCE_MIRROR_FIELDS: Record<string, ReadonlyArray<string>> = {
   LicenceSeatProjection: ["machineId", "label", "thisMachine"],
 };
 
@@ -114,10 +117,8 @@ export const LICENCE_MIRROR_FIELDS: Record<string, readonly string[]> = {
  * The discriminant itself is in each list, matching the authority's generated
  * map so an exact comparison downstream needs no reshaping.
  */
-export const LICENCE_MIRROR_VARIANT_FIELDS: Record<
-  string,
-  Record<string, readonly string[]>
-> = {
+// oxlint-disable-next-line quality/no-known-value-widening -- Downstream validators index this mirror by protocol type and discriminant.
+export const LICENCE_MIRROR_VARIANT_FIELDS: LicenceMirrorVariantFields = {
   LicenceUsabilityProjection: {
     active: ["state"],
     inGrace: ["state", "until"],
@@ -177,7 +178,7 @@ export interface LicenceStatusView {
   /** The quiet `inGrace` line; `null` for every other state. */
   detail: LicenceTimedText | null;
   /** Use and update coverage, always both, always in this order. */
-  coverage: LicenceCoverageRow[];
+  coverage: Array<LicenceCoverageRow>;
   trust: LicenceTrustRow;
   /** Echoed authority reads. Reported, never turned into permissions. */
   attention: LicenceAttention;
@@ -197,7 +198,7 @@ export interface LicenceStatusInput {
 
 /** Convert one authority timestamp at the shared view boundary. */
 export function licenceTimestampMilliseconds(timestampSeconds: number): number {
-  return timestampSeconds * 1_000;
+  return timestampSeconds * 1000;
 }
 
 export function licenceStatusView(input: LicenceStatusInput): LicenceStatusView {
@@ -216,12 +217,9 @@ export function licenceStatusView(input: LicenceStatusInput): LicenceStatusView 
   };
 }
 
-function usabilityCopy(usability: LicenceUsability): {
-  title: string;
-  body: LicenceTimedText;
-  detail: LicenceTimedText | null;
-  indicator: LicenceStatusIndicator;
-} {
+function usabilityCopy(
+  usability: LicenceUsability,
+): Pick<LicenceStatusView, "title" | "body" | "detail" | "indicator"> {
   switch (usability.state) {
     case "active":
       return {
@@ -379,8 +377,12 @@ export function licenceKeyProblemMessage(
   problem: LicenceKeyProblem,
   keyFormat: LicenceKeyFormat,
 ): string {
-  if (problem.kind === "tooShort") return LICENCE_KEY_TOO_SHORT_MESSAGE;
-  if (keyFormat.isProbablyATypo(problem)) return LICENCE_KEY_TYPO_MESSAGE;
+  if (problem.kind === "tooShort") {
+    return LICENCE_KEY_TOO_SHORT_MESSAGE;
+  }
+  if (keyFormat.isProbablyATypo(problem)) {
+    return LICENCE_KEY_TYPO_MESSAGE;
+  }
   return LICENCE_KEY_UNREADABLE_MESSAGE;
 }
 
@@ -396,7 +398,9 @@ export function licenceMachineLabel(raw: string): string | null {
  * the prefix is stripped exactly once here rather than in two renderers.
  */
 export function licenceFileContentsBase64(read: string): string {
-  if (!read.startsWith("data:")) return read;
+  if (!read.startsWith("data:")) {
+    return read;
+  }
   const comma = read.indexOf(",");
   return comma < 0 ? read : read.slice(comma + 1);
 }
@@ -447,7 +451,9 @@ export function resolveLicenceSubmit(
     }
     case "accountToken":
       // A cancellation is a decision, not a failure. Nothing is said about it.
-      if (draft.token === null) return { outcome: "quiet" };
+      if (draft.token === null) {
+        return { outcome: "quiet" };
+      }
       return { outcome: "emit", credential: { kind: "accountToken", token: draft.token }, label };
     case "licenceFile":
       if (draft.fileContentsBase64 === null) {
@@ -484,7 +490,7 @@ export interface LicenceSeatRow {
 }
 
 /** Seats other than this machine — the only rows that can be released. */
-export function licenceOtherSeats(seats: readonly LicenceSeat[]): LicenceSeat[] {
+export function licenceOtherSeats(seats: ReadonlyArray<LicenceSeat>): Array<LicenceSeat> {
   return seats.filter((seat) => !seat.thisMachine);
 }
 
@@ -496,13 +502,14 @@ export function licenceOtherSeats(seats: readonly LicenceSeat[]): LicenceSeat[] 
  * never given in front of the customer.
  */
 export function licenceSeatRows(
-  seats: readonly LicenceSeat[],
+  seats: ReadonlyArray<LicenceSeat>,
   pendingMachineId: string | null = null,
   releaseLabel = "Release",
-): LicenceSeatRow[] {
+): Array<LicenceSeatRow> {
   return seats.map((seat) => {
-    const named = seat.label !== null && seat.label.trim().length > 0;
-    const displayLabel = named ? (seat.label as string) : LICENCE_UNNAMED_MACHINE;
+    const { label } = seat;
+    const named = label !== null && label.trim().length > 0;
+    const displayLabel = named ? label : LICENCE_UNNAMED_MACHINE;
     return {
       machineId: seat.machineId,
       displayLabel,
@@ -510,9 +517,7 @@ export function licenceSeatRows(
       thisMachine: seat.thisMachine,
       releasable: !seat.thisMachine,
       pending: pendingMachineId !== null && pendingMachineId === seat.machineId,
-      releaseName: named
-        ? `${releaseLabel} ${displayLabel}`
-        : `${releaseLabel} unnamed machine`,
+      releaseName: named ? `${releaseLabel} ${displayLabel}` : `${releaseLabel} unnamed machine`,
       confirmBody: displayLabel,
     };
   });

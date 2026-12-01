@@ -56,7 +56,7 @@ export type NumberInputEffect =
 
 export interface NumberInputResult {
   context: NumberInputContext;
-  effects: NumberInputEffect[];
+  effects: Array<NumberInputEffect>;
 }
 
 export type NumberDraftKind = "empty" | "incomplete" | "malformed" | "complete";
@@ -94,6 +94,10 @@ export function numberInputEffectiveStep(step: number | null): number {
   return step === null ? 1 : step;
 }
 
+function isOptionalFiniteNumber(value: number | null | undefined): boolean {
+  return value === null || value === undefined || isFiniteNumber(value);
+}
+
 export function numberInputConfigValid(context: {
   committed?: number | null;
   defaultValue?: number | null;
@@ -102,13 +106,18 @@ export function numberInputConfigValid(context: {
   step?: number | null;
   precision?: number | null;
 }): boolean {
-  const checkOptional = (value: number | null | undefined): boolean =>
-    value === null || value === undefined || isFiniteNumber(value);
-
-  if (!checkOptional(context.committed)) return false;
-  if (!checkOptional(context.defaultValue)) return false;
-  if (!checkOptional(context.min)) return false;
-  if (!checkOptional(context.max)) return false;
+  if (!isOptionalFiniteNumber(context.committed)) {
+    return false;
+  }
+  if (!isOptionalFiniteNumber(context.defaultValue)) {
+    return false;
+  }
+  if (!isOptionalFiniteNumber(context.min)) {
+    return false;
+  }
+  if (!isOptionalFiniteNumber(context.max)) {
+    return false;
+  }
 
   if (context.step !== null && context.step !== undefined) {
     if (!isFiniteNumber(context.step) || context.step <= 0) {
@@ -138,7 +147,7 @@ export function numberInputConfigValid(context: {
   return true;
 }
 
-function stripSign(text: string): { negative: boolean; body: string } {
+function stripSign(text: string) {
   if (text.startsWith("-")) {
     return { negative: true, body: text.slice(1) };
   }
@@ -183,7 +192,7 @@ export function classifyNumberDraft(text: string): NumberDraftClassification {
   }
 
   const { body } = stripSign(text);
-  const frac = body.includes(".") ? body.split(".")[1]!.length : 0;
+  const frac = body.split(".")[1]?.length ?? 0;
 
   return { kind: "complete", decimal, fractionalDigits: frac };
 }
@@ -203,7 +212,7 @@ function decimalFromNumber(value: number): NumberDecimal | null {
   return parseNumberDecimal(formatShortestDecimal(value));
 }
 
-function commonScale(...scales: number[]): number {
+function commonScale(...scales: Array<number>): number {
   return Math.max(0, ...scales);
 }
 
@@ -249,13 +258,14 @@ export function formatShortestDecimal(value: number): string {
   if (/e/i.test(text)) {
     const match = /^(\d+)(?:\.(\d+))?e([+-]?\d+)$/i.exec(text);
 
-    if (match === null) {
+    const integral = match?.[1];
+    if (!match || !integral) {
       return "";
     }
 
-    const digits = `${match[1]}${match[2] ?? ""}`;
+    const digits = `${integral}${match[2] ?? ""}`;
     const exp = Number(match[3]);
-    const point = match[1]!.length + exp;
+    const point = integral.length + exp;
 
     if (point <= 0) {
       text = `0.${"0".repeat(-point)}${digits}`.replace(/0+$/, "").replace(/\.$/, "") || "0";
@@ -295,11 +305,7 @@ export function numberInBounds(value: number, min: number | null, max: number | 
   return true;
 }
 
-export function numberStepAligned(
-  value: number,
-  min: number | null,
-  step: number | null,
-): boolean {
+export function numberStepAligned(value: number, min: number | null, step: number | null): boolean {
   const effectiveStep = numberInputEffectiveStep(step);
 
   if (!isFiniteNumber(effectiveStep) || effectiveStep <= 0) {
@@ -340,7 +346,11 @@ export function numberDraftConstraintValid(
 ): boolean {
   const classified = classifyNumberDraft(text);
 
-  if (classified.kind !== "complete" || classified.decimal === null || classified.fractionalDigits === null) {
+  if (
+    classified.kind !== "complete" ||
+    classified.decimal === null ||
+    classified.fractionalDigits === null
+  ) {
     return false;
   }
 
@@ -351,9 +361,7 @@ export function numberDraftConstraintValid(
   const value = numberDecimalToNumber(classified.decimal);
 
   return (
-    isFiniteNumber(value) &&
-    numberInBounds(value, min, max) &&
-    numberStepAligned(value, min, step)
+    isFiniteNumber(value) && numberInBounds(value, min, max) && numberStepAligned(value, min, step)
   );
 }
 
@@ -489,7 +497,9 @@ function displayText(context: NumberInputContext): string {
 }
 
 function validDraftValue(context: NumberInputContext, text: string): number | null {
-  if (!numberDraftConstraintValid(text, context.min, context.max, context.step, context.precision)) {
+  if (
+    !numberDraftConstraintValid(text, context.min, context.max, context.step, context.precision)
+  ) {
     return null;
   }
 
@@ -497,17 +507,10 @@ function validDraftValue(context: NumberInputContext, text: string): number | nu
   return decimal === null ? null : numberDecimalToNumber(decimal);
 }
 
-function pushUnique(
-  effects: NumberInputEffect[],
-  effect: NumberInputEffect,
-): void {
-  const last = effects[effects.length - 1];
+function pushUnique(effects: Array<NumberInputEffect>, effect: NumberInputEffect): void {
+  const last = effects.at(-1);
 
-  if (
-    last &&
-    last.type === effect.type &&
-    JSON.stringify(last) === JSON.stringify(effect)
-  ) {
+  if (last && last.type === effect.type && JSON.stringify(last) === JSON.stringify(effect)) {
     return;
   }
 
@@ -519,7 +522,7 @@ function resolveCommitted(
   value: number | null,
   options: { commit: boolean; draft: string | null },
 ): NumberInputResult {
-  const effects: NumberInputEffect[] = [];
+  const effects: Array<NumberInputEffect> = [];
   let next: NumberInputContext = {
     ...context,
     committed: value,
@@ -546,8 +549,12 @@ function resolveCommitted(
   return { context: next, effects };
 }
 
-function setDraft(context: NumberInputContext, draft: string, emitValue: number | null | undefined): NumberInputResult {
-  const effects: NumberInputEffect[] = [];
+function setDraft(
+  context: NumberInputContext,
+  draft: string,
+  emitValue: number | null | undefined,
+): NumberInputResult {
+  const effects: Array<NumberInputEffect> = [];
   const next = { ...context, draft };
 
   if (draft !== context.draft) {
@@ -653,10 +660,7 @@ export function numberInputTransition(
     case "REPLACE":
       return {
         context: { ...context, committed: event.value, draft: null },
-        effects:
-          context.draft === null
-            ? []
-            : [{ type: "emitDraftValueChange", draft: null }],
+        effects: context.draft === null ? [] : [{ type: "emitDraftValueChange", draft: null }],
       };
     default:
       break;
@@ -744,7 +748,15 @@ export function numberInputTransition(
         return idle(context);
       }
 
-      if (!numberValueConstraintValid(context.min, context.min, context.max, context.step, context.precision)) {
+      if (
+        !numberValueConstraintValid(
+          context.min,
+          context.min,
+          context.max,
+          context.step,
+          context.precision,
+        )
+      ) {
         return idle(context);
       }
 
@@ -755,7 +767,15 @@ export function numberInputTransition(
         return idle(context);
       }
 
-      if (!numberValueConstraintValid(context.max, context.min, context.max, context.step, context.precision)) {
+      if (
+        !numberValueConstraintValid(
+          context.max,
+          context.min,
+          context.max,
+          context.step,
+          context.precision,
+        )
+      ) {
         return idle(context);
       }
 

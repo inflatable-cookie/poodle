@@ -37,9 +37,10 @@ export function trapFocusKeydown(surface: HTMLElement | null, event: KeyboardEve
   }
 
   const first = focusable[0];
-  const last = focusable[focusable.length - 1];
-  const active = surface.ownerDocument.activeElement as HTMLElement | null;
-  const activeIndex = active ? focusable.indexOf(active) : -1;
+  const last = focusable.at(-1);
+  const active = surface.ownerDocument.activeElement;
+  const elements: ReadonlyArray<Element> = focusable;
+  const activeIndex = active ? elements.indexOf(active) : -1;
 
   if (event.shiftKey) {
     if (activeIndex <= 0) {
@@ -75,7 +76,7 @@ function isTabbable(element: HTMLElement): boolean {
     return false;
   }
 
-  if (element.tagName === "INPUT" && (element as HTMLInputElement).type === "hidden") {
+  if (element.matches("input[type=hidden]")) {
     return false;
   }
 
@@ -94,7 +95,7 @@ function isTabbable(element: HTMLElement): boolean {
   return element.closest("[inert]") === null;
 }
 
-export function getFocusableElements(root: HTMLElement | null): HTMLElement[] {
+export function getFocusableElements(root: HTMLElement | null): Array<HTMLElement> {
   if (!root) {
     return [];
   }

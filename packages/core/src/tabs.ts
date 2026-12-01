@@ -24,7 +24,7 @@ export interface TabsItem {
 export type TabsState = "idle";
 
 export interface TabsContext<T extends TabsItem = TabsItem> {
-  items: T[];
+  items: Array<T>;
   value: string | null;
   focusIndex: number;
   activationMode: "automatic" | "manual";
@@ -41,14 +41,21 @@ export type TabsEvent =
 
 export type TabsEffect =
   | { type: "emitValueChange"; value: string }
-  | { type: "emitReorder"; order: string[] }
+  | { type: "emitReorder"; order: Array<string> }
   | { type: "emitClose"; value: string }
   | { type: "focusTab"; index: number };
 
-export type TabsResult<T extends TabsItem> = TransitionResult<TabsState, TabsContext<T>, TabsEffect>;
+export type TabsResult<T extends TabsItem> = TransitionResult<
+  TabsState,
+  TabsContext<T>,
+  TabsEffect
+>;
 
 /** Selected value with the contract fallback: first enabled item. */
-export function resolveTabsValue<T extends TabsItem>(items: T[], value: string | null): string | null {
+export function resolveTabsValue<T extends TabsItem>(
+  items: Array<T>,
+  value: string | null,
+): string | null {
   if (value !== null && items.some((item) => item.value === value)) {
     return value;
   }
@@ -60,16 +67,22 @@ export function resolveTabsValue<T extends TabsItem>(items: T[], value: string |
  * `end` items the trailing contiguous run. Anything else is an invalid
  * partition the machine refuses to produce.
  */
-export function isValidTabsPinnedOrder<T extends TabsItem>(items: T[]): boolean {
+export function isValidTabsPinnedOrder<T extends TabsItem>(items: Array<T>): boolean {
   let phase: "start" | "middle" | "end" = "start";
   for (const item of items) {
     const pinned = item.pinned ?? null;
     if (phase === "start") {
-      if (pinned === "start") continue;
+      if (pinned === "start") {
+        continue;
+      }
       phase = pinned === "end" ? "end" : "middle";
     } else if (phase === "middle") {
-      if (pinned === "start") return false;
-      if (pinned === "end") phase = "end";
+      if (pinned === "start") {
+        return false;
+      }
+      if (pinned === "end") {
+        phase = "end";
+      }
     } else if (pinned !== "end") {
       return false;
     }
@@ -83,24 +96,24 @@ export function isValidTabsPinnedOrder<T extends TabsItem>(items: T[]): boolean 
  * revalidating the partition, so drag, Alt+Arrow, and machine events agree.
  */
 export function isTabsReorderAllowed<T extends TabsItem>(
-  items: T[],
+  items: Array<T>,
   fromIndex: number,
   toIndex: number,
 ): boolean {
-  if (fromIndex === toIndex) return false;
+  if (fromIndex === toIndex) {
+    return false;
+  }
   const moved = items[fromIndex];
-  if (!moved || (moved.pinned ?? null) !== null) return false;
+  if (!moved || (moved.pinned ?? null) !== null) {
+    return false;
+  }
   const next = [...items];
   next.splice(fromIndex, 1);
   next.splice(toIndex, 0, moved);
   return isValidTabsPinnedOrder(next);
 }
 
-export function applyReorder<T>(
-  items: T[],
-  fromIndex: number,
-  toIndex: number,
-): { items: T[]; focusIndex: number } {
+export function applyReorder<T>(items: Array<T>, fromIndex: number, toIndex: number) {
   if (fromIndex === toIndex) {
     return { items: [...items], focusIndex: fromIndex };
   }
@@ -304,10 +317,15 @@ export type TabsTooltipEvent =
 
 export type TabsTooltipEffect = { type: "startTimer" } | { type: "clearTimer" };
 
+interface TabsTooltipResult {
+  state: TabsTooltipState;
+  effects: Array<TabsTooltipEffect>;
+}
+
 export function tabsTooltipTransition(
   state: TabsTooltipState,
   event: TabsTooltipEvent,
-): { state: TabsTooltipState; effects: TabsTooltipEffect[] } {
+): TabsTooltipResult {
   switch (event.type) {
     case "POINTER_ENTER":
     case "FOCUS_ENTER":

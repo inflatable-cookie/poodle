@@ -25,7 +25,7 @@ export type CheckboxEffect =
 
 export interface CheckboxResult {
   context: CheckboxContext;
-  effects: CheckboxEffect[];
+  effects: Array<CheckboxEffect>;
 }
 
 export function checkboxTransition(context: CheckboxContext, event: CheckboxEvent): CheckboxResult {
@@ -88,7 +88,7 @@ export function checkboxParts(context: CheckboxContext, props: CheckboxPartProps
       type: "checkbox",
       checked: context.checked,
       disabled: context.disabled,
-      "aria-label": props.hasVisibleLabel ? undefined : props.ariaLabel ?? undefined,
+      "aria-label": props.hasVisibleLabel ? undefined : (props.ariaLabel ?? undefined),
       "aria-describedby": props.describedBy ?? undefined,
       "aria-readonly": context.readOnly ? "true" : undefined,
     },

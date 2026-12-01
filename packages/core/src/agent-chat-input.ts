@@ -35,11 +35,21 @@ export function resolveSubmitIntent(
   event: ComposerKeyEvent,
   { submitOnEnter, isBusy }: SubmitIntentOptions,
 ): SubmitIntent {
-  if (event.key === "Escape") return isBusy ? "stop" : "none";
-  if (event.key !== "Enter") return "none";
-  if (event.isComposing) return "newline";
-  if (event.metaKey || event.ctrlKey) return "submit";
-  if (event.shiftKey || !submitOnEnter) return "newline";
+  if (event.key === "Escape") {
+    return isBusy ? "stop" : "none";
+  }
+  if (event.key !== "Enter") {
+    return "none";
+  }
+  if (event.isComposing) {
+    return "newline";
+  }
+  if (event.metaKey || event.ctrlKey) {
+    return "submit";
+  }
+  if (event.shiftKey || !submitOnEnter) {
+    return "newline";
+  }
   return "submit";
 }
 
@@ -53,16 +63,17 @@ export type SubmitGate = {
 /** Whether the action button is enabled. A busy composer allows stop unless
  * the whole control is disabled. */
 export function canSubmit({ disabled, isBusy, value, allowEmptySubmit }: SubmitGate): boolean {
-  if (disabled) return false;
+  if (disabled) {
+    return false;
+  }
   return isBusy || value.trim().length > 0 || allowEmptySubmit;
 }
 
 /** Context usage as a percentage, or null when no positive limit exists. */
-export function contextPercentage(
-  used: number | null,
-  limit: number | null,
-): number | null {
-  if (limit === null || limit <= 0) return null;
+export function contextPercentage(used: number | null, limit: number | null): number | null {
+  if (limit === null || limit <= 0) {
+    return null;
+  }
   const clamped = Math.min(Math.max(used ?? 0, 0), limit);
   return (clamped / limit) * 100;
 }

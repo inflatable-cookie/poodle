@@ -50,9 +50,7 @@ const POLICY_RANK: Record<MotionPolicy, number> = {
   frozen: 2,
 };
 
-export function resolveMotionPreference(
-  preference: MotionPolicy | null | undefined,
-): MotionPolicy {
+export function resolveMotionPreference(preference: MotionPolicy | null | undefined): MotionPolicy {
   return preference ?? "full";
 }
 
@@ -93,9 +91,9 @@ export function shouldRunMotionLoop(
 
 export function filterMotionProperties(
   policy: MotionPolicy,
-  requested: readonly MotionProperty[],
+  requested: ReadonlyArray<MotionProperty>,
   options: { loop: boolean; reducedOpacity: boolean },
-): MotionProperty[] {
+): Array<MotionProperty> {
   if (policy === "frozen") {
     return [];
   }
@@ -108,13 +106,15 @@ export function filterMotionProperties(
   return requested.filter((property) => property === "opacity");
 }
 
-export function gpuiMotionPlan(properties: readonly MotionProperty[]): {
-  applied: MotionProperty[];
-  dropped: MotionProperty[];
+interface GpuiMotionProjection {
+  applied: Array<MotionProperty>;
+  dropped: Array<MotionProperty>;
   approximation: GpuiApproximation;
-} {
-  const applied: MotionProperty[] = [];
-  const dropped: MotionProperty[] = [];
+}
+
+export function gpuiMotionPlan(properties: ReadonlyArray<MotionProperty>): GpuiMotionProjection {
+  const applied: Array<MotionProperty> = [];
+  const dropped: Array<MotionProperty> = [];
   for (const property of properties) {
     if (
       property === "opacity" ||
@@ -142,7 +142,7 @@ export interface MotionIntent {
   role: string;
   channel: string;
   target: string;
-  properties: MotionProperty[];
+  properties: Array<MotionProperty>;
   durationMs: number;
   loop?: boolean;
   initial?: boolean;
@@ -155,7 +155,7 @@ export interface MotionIntent {
 export interface MotionDecision {
   key: string;
   schedule: boolean;
-  properties: MotionProperty[];
+  properties: Array<MotionProperty>;
   durationMs: number;
   interruption: MotionInterruption;
   remnant: MotionRemnant;
@@ -167,7 +167,7 @@ export interface MotionClock {
   key: string;
   target: string;
   progress: number;
-  properties: MotionProperty[];
+  properties: Array<MotionProperty>;
   durationMs: number;
   originalDurationMs: number;
   axisFrom: number;
@@ -179,7 +179,7 @@ export interface MotionClock {
 
 export interface MotionTrace {
   policy: MotionPolicy;
-  clocks: MotionClock[];
+  clocks: Array<MotionClock>;
 }
 
 export function createMotionTrace(policy: MotionPolicy = "full"): MotionTrace {
@@ -193,7 +193,7 @@ export function liveClockCount(trace: MotionTrace): number {
 function shouldSchedule(
   policy: MotionPolicy,
   intent: MotionIntent,
-  properties: readonly MotionProperty[],
+  properties: ReadonlyArray<MotionProperty>,
 ): boolean {
   if (intent.forcedStatic || properties.length === 0 || policy === "frozen") {
     return false;
@@ -253,7 +253,8 @@ export function activateMotion(trace: MotionTrace, intent: MotionIntent): Motion
     existing.axisFrom = current;
     existing.axisTo = axisTo;
     existing.properties = properties;
-    const schedule = durationMs > 0 && shouldSchedule(trace.policy, { ...intent, initial: false }, properties);
+    const schedule =
+      durationMs > 0 && shouldSchedule(trace.policy, { ...intent, initial: false }, properties);
     if (!schedule) {
       removeClock(trace, key);
     }
@@ -357,15 +358,23 @@ export function completeMotion(trace: MotionTrace, key: string): MotionDecision 
   };
 }
 
-export function setMotionTracePolicy(trace: MotionTrace, policy: MotionPolicy): MotionDecision[] {
+export function setMotionTracePolicy(
+  trace: MotionTrace,
+  policy: MotionPolicy,
+): Array<MotionDecision> {
   trace.policy = policy;
-  const decisions: MotionDecision[] = [];
-  for (const clock of [...trace.clocks]) {
+  const decisions: Array<MotionDecision> = [];
+  // Policy changes remove clocks during this pass. Iterate a snapshot.
+  for (const clock of trace.clocks.slice()) {
     const properties = filterMotionProperties(trace.policy, clock.properties, {
       loop: clock.loop,
       reducedOpacity: clock.reducedOpacity,
     });
-    if (trace.policy === "frozen" || properties.length === 0 || (trace.policy === "reduced" && clock.loop)) {
+    if (
+      trace.policy === "frozen" ||
+      properties.length === 0 ||
+      (trace.policy === "reduced" && clock.loop)
+    ) {
       removeClock(trace, clock.key);
       decisions.push({
         key: clock.key,
@@ -380,7 +389,8 @@ export function setMotionTracePolicy(trace: MotionTrace, policy: MotionPolicy): 
       continue;
     }
     clock.properties = properties;
-    const continueClock = trace.policy !== "reduced" || (properties.length === 1 && properties[0] === "opacity");
+    const continueClock =
+      trace.policy !== "reduced" || (properties.length === 1 && properties[0] === "opacity");
     if (!continueClock) {
       removeClock(trace, clock.key);
     }
@@ -398,11 +408,11 @@ export function setMotionTracePolicy(trace: MotionTrace, policy: MotionPolicy): 
   return decisions;
 }
 
-export function abortMotion(trace: MotionTrace, key?: string): MotionDecision[] {
+export function abortMotion(trace: MotionTrace, key?: string): Array<MotionDecision> {
   return cancelClocks(trace, key, "endpoint");
 }
 
-export function unmountMotion(trace: MotionTrace, key?: string): MotionDecision[] {
+export function unmountMotion(trace: MotionTrace, key?: string): Array<MotionDecision> {
   return cancelClocks(trace, key, "none");
 }
 
@@ -410,7 +420,7 @@ function cancelClocks(
   trace: MotionTrace,
   key: string | undefined,
   remnant: MotionRemnant,
-): MotionDecision[] {
+): Array<MotionDecision> {
   const selected = key ? trace.clocks.filter((clock) => clock.key === key) : [...trace.clocks];
   for (const clock of selected) {
     removeClock(trace, clock.key);

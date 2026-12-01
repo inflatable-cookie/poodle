@@ -10,11 +10,11 @@
 
 import { findNextEnabledIndex } from "./nav";
 
-export type ToggleGroupValue = string | string[] | null;
+export type ToggleGroupValue = string | Array<string> | null;
 
 export interface ToggleGroupContext {
   value: ToggleGroupValue;
-  options: { value: string; disabled?: boolean }[];
+  options: Array<{ value: string; disabled?: boolean }>;
   selectionMode: "single" | "multiple";
   allowDeactivation: boolean;
   disabled: boolean;
@@ -28,7 +28,7 @@ export type ToggleGroupEffect = { type: "emitValueChange"; value: ToggleGroupVal
 
 export interface ToggleGroupResult {
   context: ToggleGroupContext;
-  effects: ToggleGroupEffect[];
+  effects: Array<ToggleGroupEffect>;
 }
 
 export function toggleGroupIsSelected(context: ToggleGroupContext, optionValue: string): boolean {
@@ -40,7 +40,7 @@ export function toggleGroupIsSelected(context: ToggleGroupContext, optionValue: 
 }
 
 /** Enabled option values in declared order. Empty when the group is disabled. */
-export function toggleGroupEnabledValues(context: ToggleGroupContext): string[] {
+export function toggleGroupEnabledValues(context: ToggleGroupContext): Array<string> {
   if (context.disabled) {
     return [];
   }

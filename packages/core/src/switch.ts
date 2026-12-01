@@ -22,7 +22,7 @@ export type SwitchEffect =
 
 export interface SwitchResult {
   context: SwitchContext;
-  effects: SwitchEffect[];
+  effects: Array<SwitchEffect>;
 }
 
 export function switchTransition(context: SwitchContext, event: SwitchEvent): SwitchResult {

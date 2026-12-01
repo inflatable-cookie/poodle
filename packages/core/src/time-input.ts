@@ -42,13 +42,19 @@ export type TimeInputEvent =
   | { type: "REPLACE"; value: string | null }
   | { type: "COMMIT_TEXT"; text: string }
   | { type: "SET_DISABLED"; disabled: boolean }
-  | { type: "SET_CONSTRAINTS"; min: string | null; max: string | null; step: number; defaultValue: string | null };
+  | {
+      type: "SET_CONSTRAINTS";
+      min: string | null;
+      max: string | null;
+      step: number;
+      defaultValue: string | null;
+    };
 
 export type TimeInputEffect = { type: "emitValueChange"; value: string | null };
 
 export interface TimeInputResult {
   context: TimeInputContext;
-  effects: TimeInputEffect[];
+  effects: Array<TimeInputEffect>;
 }
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
@@ -165,11 +171,7 @@ export function timeInBounds(parts: TimeParts, min: string | null, max: string |
   return true;
 }
 
-export function timeStepAligned(
-  parts: TimeParts,
-  min: string | null,
-  step: number,
-): boolean {
+export function timeStepAligned(parts: TimeParts, min: string | null, step: number): boolean {
   if (!isPositiveWholeStep(step)) {
     return false;
   }
@@ -214,7 +216,7 @@ function secondsConstraintValid(
 function lastOnGridSeconds(min: string | null, max: string | null, step: number): number {
   const origin = boundSeconds(min) ?? 0;
   const high = boundSeconds(max) ?? SECONDS_PER_DAY - 1;
-  const remainder = ((high - origin) % step + step) % step;
+  const remainder = (((high - origin) % step) + step) % step;
   const last = wrapSeconds(high - remainder);
 
   if (secondsConstraintValid(last, min, max, step)) {
@@ -315,10 +317,7 @@ function draftCandidate(draft: TimeInputDraft, secondsVisible: boolean): string 
   return `${draft.hour}:${draft.minute}`;
 }
 
-function commitValue(
-  context: TimeInputContext,
-  value: string | null,
-): TimeInputResult {
+function commitValue(context: TimeInputContext, value: string | null): TimeInputResult {
   if (context.committed === value && context.draft === null) {
     return { context, effects: [] };
   }
@@ -385,7 +384,10 @@ export function timeInputContext(init: Partial<TimeInputContext> = {}): TimeInpu
   };
 }
 
-export function timeInputTransition(context: TimeInputContext, event: TimeInputEvent): TimeInputResult {
+export function timeInputTransition(
+  context: TimeInputContext,
+  event: TimeInputEvent,
+): TimeInputResult {
   switch (event.type) {
     case "SET_DISABLED":
       return { context: { ...context, disabled: event.disabled }, effects: [] };

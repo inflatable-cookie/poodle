@@ -56,7 +56,7 @@ export function anchorElement(anchor: AnchorTarget | null | undefined): Element 
     return null;
   }
 
-  return "nodeType" in anchor ? (anchor as Element) : (anchor.contextElement ?? null);
+  return "nodeType" in anchor ? anchor : (anchor.contextElement ?? null);
 }
 
 /** A zero-size anchor at a viewport point, for pointer-positioned overlays. */
@@ -145,6 +145,10 @@ function scrollsOverflow(element: HTMLElement): boolean {
   return /(auto|scroll|overlay)/.test(`${style.overflowY} ${style.overflowX} ${style.overflow}`);
 }
 
+function hasEffect(value: string | undefined): boolean {
+  return Boolean(value) && value !== "none";
+}
+
 /**
  * True when this element establishes a containing block for `position: fixed`
  * descendants.
@@ -155,14 +159,12 @@ function scrollsOverflow(element: HTMLElement): boolean {
  */
 export function createsFixedContainingBlock(element: HTMLElement): boolean {
   const style = getComputedStyle(element);
-  const set = (value: string | undefined): boolean =>
-    Boolean(value) && value !== "none";
 
   return (
-    set(style.transform) ||
-    set(style.perspective) ||
-    set(style.filter) ||
-    set((style as unknown as { backdropFilter?: string }).backdropFilter) ||
+    hasEffect(style.transform) ||
+    hasEffect(style.perspective) ||
+    hasEffect(style.filter) ||
+    hasEffect(style.backdropFilter) ||
     /paint|layout|strict|content/.test(style.contain ?? "") ||
     /transform|perspective|filter|contain/.test(style.willChange ?? "")
   );
@@ -184,8 +186,12 @@ function positionOf(element: HTMLElement): string {
 
 function escapeOf(element: HTMLElement): Escape {
   const position = positionOf(element);
-  if (position === "fixed") return "fixed";
-  if (position === "absolute") return "absolute";
+  if (position === "fixed") {
+    return "fixed";
+  }
+  if (position === "absolute") {
+    return "absolute";
+  }
   return "static";
 }
 
@@ -204,9 +210,11 @@ function escapeOf(element: HTMLElement): Escape {
  * because the anchor is usually static and it is an *ancestor* pane that is
  * fixed. Reading only the anchor's own position would miss exactly that case.
  */
-export function collectClipAncestors(element: Element | null): HTMLElement[] {
-  const ancestors: HTMLElement[] = [];
-  if (!isElement(element)) return ancestors;
+export function collectClipAncestors(element: Element | null): Array<HTMLElement> {
+  const ancestors: Array<HTMLElement> = [];
+  if (!isElement(element)) {
+    return ancestors;
+  }
 
   let escape = escapeOf(element);
   let node = element.parentElement;
@@ -235,8 +243,8 @@ export function collectClipAncestors(element: Element | null): HTMLElement[] {
 }
 
 /** Every scrollable ancestor of the element, innermost first. */
-export function collectScrollParents(element: Element | null): HTMLElement[] {
-  const parents: HTMLElement[] = [];
+export function collectScrollParents(element: Element | null): Array<HTMLElement> {
+  const parents: Array<HTMLElement> = [];
   let node = element?.parentElement ?? null;
 
   while (isElement(node) && node !== document.documentElement) {
@@ -366,7 +374,7 @@ export function resolveLayerZIndex(origin: Element | null, ownZIndex: number): n
 /** Keep overlays inside the nearest appearance scope unless a host sets an explicit portal root. */
 export function resolvePortalTarget(origin: Element | null): HTMLElement {
   const parent = origin?.parentElement ?? null;
-  const explicit = parent?.closest("[data-poodle-theme-root]") as HTMLElement | null;
+  const explicit = parent?.closest<HTMLElement>("[data-poodle-theme-root]");
   const appearanceRoot = parent?.closest<HTMLElement>("[data-theme], [data-style]");
 
   if (explicit) {

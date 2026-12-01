@@ -22,7 +22,7 @@ export type ModelAxisBinding = {
   key: string;
   label?: string;
   description?: string;
-  options?: ModelAxisOption[];
+  options?: Array<ModelAxisOption>;
   control?: "auto" | "segmented" | "list";
   defaultValue?: ModelAxisValue;
   onLabel?: string;
@@ -46,7 +46,7 @@ export type ModelOption = {
   /** Replaces `icon` when both are set. */
   image?: ModelImage;
   /** Capability axes in display order. Omit to inherit every declared axis. */
-  axes?: ModelAxisRef[];
+  axes?: Array<ModelAxisRef>;
 };
 
 /** A host-declared capability axis. Its key becomes the corresponding key in
@@ -57,7 +57,7 @@ export type ModelCapabilityAxis = {
   kind: ModelAxisKind;
   description?: string;
   /** Used by `select` axes. */
-  options?: ModelAxisOption[];
+  options?: Array<ModelAxisOption>;
   /** `auto` uses a segmented control for up to three options, then a list. */
   control?: "auto" | "segmented" | "list";
   /** Applied when the selected model has no compatible held value. */
@@ -75,10 +75,7 @@ export type ModelSelection = {
   axes: Record<string, ModelAxisValue>;
 };
 
-function applyBinding(
-  axis: ModelCapabilityAxis,
-  binding: ModelAxisBinding,
-): ModelCapabilityAxis {
+function applyBinding(axis: ModelCapabilityAxis, binding: ModelAxisBinding): ModelCapabilityAxis {
   return {
     ...axis,
     label: binding.label ?? axis.label,
@@ -94,27 +91,33 @@ function applyBinding(
 }
 
 export function axesForModel(
-  axes: ModelCapabilityAxis[],
+  axes: Array<ModelCapabilityAxis>,
   model: ModelOption | undefined,
-): ModelCapabilityAxis[] {
-  if (!model?.axes) return axes;
+): Array<ModelCapabilityAxis> {
+  if (!model?.axes) {
+    return axes;
+  }
   const byKey = new Map(axes.map((axis) => [axis.key, axis]));
-  const resolved: ModelCapabilityAxis[] = [];
+  const resolved: Array<ModelCapabilityAxis> = [];
   for (const ref of model.axes) {
     const key = typeof ref === "string" ? ref : ref.key;
     const base = byKey.get(key);
-    if (!base) continue;
+    if (!base) {
+      continue;
+    }
     resolved.push(typeof ref === "string" ? base : applyBinding(base, ref));
   }
   return resolved;
 }
 
 export function applicableAxes(
-  models: ModelOption[],
-  axes: ModelCapabilityAxis[],
+  models: Array<ModelOption>,
+  axes: Array<ModelCapabilityAxis>,
   model: string,
-): ModelCapabilityAxis[] {
-  if (!model) return [];
+): Array<ModelCapabilityAxis> {
+  if (!model) {
+    return [];
+  }
   return axesForModel(
     axes,
     models.find((option) => option.value === model),
@@ -122,7 +125,9 @@ export function applicableAxes(
 }
 
 export function axisAccepts(axis: ModelCapabilityAxis, value: ModelAxisValue): boolean {
-  if (axis.kind === "toggle") return typeof value === "boolean";
+  if (axis.kind === "toggle") {
+    return typeof value === "boolean";
+  }
   return typeof value === "string" && (axis.options ?? []).some((option) => option.value === value);
 }
 
@@ -130,19 +135,23 @@ export function axisDefaultValue(axis: ModelCapabilityAxis): ModelAxisValue {
   if (axis.defaultValue !== undefined && axisAccepts(axis, axis.defaultValue)) {
     return axis.defaultValue;
   }
-  if (axis.kind === "toggle") return false;
+  if (axis.kind === "toggle") {
+    return false;
+  }
   return (axis.options ?? []).find((option) => !option.disabled)?.value ?? "";
 }
 
 export function axisValue(axis: ModelCapabilityAxis, selection: ModelSelection): ModelAxisValue {
   const held = selection.axes?.[axis.key];
-  if (held !== undefined && axisAccepts(axis, held)) return held;
+  if (held !== undefined && axisAccepts(axis, held)) {
+    return held;
+  }
   return axisDefaultValue(axis);
 }
 
 export function resolveSelection(
-  models: ModelOption[],
-  axes: ModelCapabilityAxis[],
+  models: Array<ModelOption>,
+  axes: Array<ModelCapabilityAxis>,
   selection: ModelSelection,
 ): ModelSelection {
   const resolved: Record<string, ModelAxisValue> = {};
@@ -156,20 +165,26 @@ export function axisSummaryFragment(
   axis: ModelCapabilityAxis,
   value: ModelAxisValue,
 ): string | null {
-  if (axis.showInSummary === false) return null;
+  if (axis.showInSummary === false) {
+    return null;
+  }
   if (axis.kind === "toggle") {
-    if (typeof value !== "boolean") return null;
+    if (typeof value !== "boolean") {
+      return null;
+    }
     return (value ? axis.onLabel : axis.offLabel) ?? null;
   }
   return (axis.options ?? []).find((option) => option.value === value)?.label ?? null;
 }
 
 export function summaryText(
-  models: ModelOption[],
-  axes: ModelCapabilityAxis[],
+  models: Array<ModelOption>,
+  axes: Array<ModelCapabilityAxis>,
   selection: ModelSelection,
 ): string {
-  if (!selection.model) return "";
+  if (!selection.model) {
+    return "";
+  }
   return applicableAxes(models, axes, selection.model)
     .map((axis) => axisSummaryFragment(axis, axisValue(axis, selection)))
     .filter((fragment): fragment is string => fragment !== null && fragment !== "")
@@ -177,23 +192,27 @@ export function summaryText(
 }
 
 export function modelLabel(
-  models: ModelOption[],
+  models: Array<ModelOption>,
   selection: ModelSelection,
   placeholder: string,
 ): string {
-  if (!selection.model) return placeholder;
+  if (!selection.model) {
+    return placeholder;
+  }
   return models.find((model) => model.value === selection.model)?.label ?? selection.model;
 }
 
-export function groupHeadingFor(models: ModelOption[], index: number): string | null {
+export function groupHeadingFor(models: Array<ModelOption>, index: number): string | null {
   const group = models[index]?.group;
-  if (!group) return null;
+  if (!group) {
+    return null;
+  }
   return models[index - 1]?.group === group ? null : group;
 }
 
 export function initialSelection(
-  models: ModelOption[],
-  axes: ModelCapabilityAxis[],
+  models: Array<ModelOption>,
+  axes: Array<ModelCapabilityAxis>,
 ): ModelSelection {
   const model = models.find((option) => !option.disabled)?.value ?? "";
   return resolveSelection(models, axes, { model, axes: {} });
@@ -202,7 +221,11 @@ export function initialSelection(
 export const SEGMENTED_AXIS_MAX_OPTIONS = 3;
 
 export function axisControlKind(axis: ModelCapabilityAxis): "segmented" | "list" {
-  if (axis.kind === "toggle") return "segmented";
-  if (axis.control === "segmented" || axis.control === "list") return axis.control;
+  if (axis.kind === "toggle") {
+    return "segmented";
+  }
+  if (axis.control === "segmented" || axis.control === "list") {
+    return axis.control;
+  }
   return (axis.options ?? []).length > SEGMENTED_AXIS_MAX_OPTIONS ? "list" : "segmented";
 }

@@ -221,7 +221,7 @@ export interface UpdateStatusView {
   /** A leading spinner for text-only in-flight states. */
   busy: boolean;
   /** Commands to surface; labels are the renderer's concern. */
-  actions: UpdateStatusAction[];
+  actions: Array<UpdateStatusAction>;
 }
 
 export interface UpdateStatusInput {
@@ -466,7 +466,7 @@ function availabilityView(
 }
 
 function upToDateBody(input: UpdateStatusInput): string | null {
-  const parts: string[] = [];
+  const parts: Array<string> = [];
   if (input.installedVersion) {
     parts.push(`Version ${input.installedVersion}`);
   }

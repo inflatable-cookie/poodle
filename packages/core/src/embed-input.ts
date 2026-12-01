@@ -110,24 +110,21 @@ export function detectParsedEmbed(input: string): ParsedEmbed | null {
   return null;
 }
 
-export function resolveEmbedParseState(
-  value: string,
-  providers: string[],
-): EmbedParseState {
+export function resolveEmbedParseState(value: string, providers: Array<string>): EmbedParseState {
   const result = parseEmbed(value, {
     allowedProviders: providers,
     allowGeneric: true,
   });
   return {
     parsed: result.parsed,
-    error: result.success ? null : result.error ?? null,
+    error: result.success ? null : (result.error ?? null),
   };
 }
 
 export function parseEmbed(
   input: string,
   options: {
-    allowedProviders?: string[];
+    allowedProviders?: Array<string>;
     allowGeneric?: boolean;
   } = {},
 ): EmbedParseResult {
@@ -174,7 +171,9 @@ export function parseEmbed(
   };
 }
 
-export function renderEmbed(embed: Pick<ParsedEmbed, "provider" | "id" | "originalEmbed">): string | null {
+export function renderEmbed(
+  embed: Pick<ParsedEmbed, "provider" | "id" | "originalEmbed">,
+): string | null {
   if (embed.originalEmbed) {
     return embed.originalEmbed;
   }
@@ -224,7 +223,9 @@ export function getProviderAccent(provider: string): string {
   }
 }
 
-export async function lookupMeta(embed: Pick<ParsedEmbed, "provider" | "id" | "originalUrl">): Promise<EmbedMeta | null> {
+export async function lookupMeta(
+  embed: Pick<ParsedEmbed, "provider" | "id" | "originalUrl">,
+): Promise<EmbedMeta | null> {
   const url = getOEmbedUrl(embed);
   if (!url) {
     return null;
@@ -236,7 +237,8 @@ export async function lookupMeta(embed: Pick<ParsedEmbed, "provider" | "id" | "o
       return null;
     }
 
-    const data = await response.json() as {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Preserve provider fields as received by the existing oEmbed mapping.
+    const data = (await response.json()) as {
       title?: string;
       description?: string;
       duration?: number;

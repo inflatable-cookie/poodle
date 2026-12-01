@@ -20,11 +20,7 @@
  * at all.
  */
 
-import type {
-  DragCancelReason,
-  DragOperation,
-  DragSubject,
-} from "./drag-drop";
+import type { DragCancelReason, DragOperation, DragSubject } from "./drag-drop";
 import { fileTypeAccepted } from "./file-upload";
 
 // ── Shared bounds ──────────────────────────────────────────────────────────
@@ -55,12 +51,22 @@ export const EXTERNAL_FILE_MAX_COUNT = 1024;
  * `/Users/tom/private/secret.wav` would hide the leak instead of stopping it.
  */
 export function isPresentableFileName(name: string): boolean {
-  if (name.length === 0 || name.length > EXTERNAL_FILE_MAX_NAME_LENGTH) return false;
-  if (name.includes("/") || name.includes("\\")) return false;
-  if (name.includes("\0")) return false;
-  if (name === "." || name === "..") return false;
+  if (name.length === 0 || name.length > EXTERNAL_FILE_MAX_NAME_LENGTH) {
+    return false;
+  }
+  if (name.includes("/") || name.includes("\\")) {
+    return false;
+  }
+  if (name.includes("\0")) {
+    return false;
+  }
+  if (name === "." || name === "..") {
+    return false;
+  }
   // `C:` and `file:` are locations wearing a name's clothes.
-  if (/^[a-zA-Z]:/.test(name) || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(name)) return false;
+  if (/^[a-zA-Z]:/.test(name) || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(name)) {
+    return false;
+  }
   return name.trim().length > 0;
 }
 
@@ -83,7 +89,7 @@ export interface DragExportCapabilities {
   readonly files: boolean;
   readonly multipleFiles: boolean;
   readonly promisedFiles: boolean;
-  readonly customDataTypes: readonly string[];
+  readonly customDataTypes: ReadonlyArray<string>;
 }
 
 /**
@@ -118,7 +124,7 @@ export interface PreparedFileExport {
   /** How many files this receipt stands for. Defaults to one. */
   readonly fileCount?: number;
   /** Declared types for `custom-data`; every one must be advertised. */
-  readonly dataTypes?: readonly string[];
+  readonly dataTypes?: ReadonlyArray<string>;
 }
 
 /** What Poodle knows when it asks a host to prepare an export. */
@@ -127,7 +133,7 @@ export interface DragExportPrepareRequest {
   readonly sourceId: string;
   readonly subject: DragSubject;
   readonly operation: DragOperation;
-  readonly allowedOperations: readonly DragOperation[];
+  readonly allowedOperations: ReadonlyArray<DragOperation>;
 }
 
 /**
@@ -321,7 +327,7 @@ export interface InboundFileCapabilities {
   readonly files: boolean;
   readonly multipleFiles: boolean;
   readonly transport: InboundFileTransport;
-  readonly customDataTypes: readonly string[];
+  readonly customDataTypes: ReadonlyArray<string>;
 }
 
 /**
@@ -351,7 +357,7 @@ export interface InboundFileBatch {
   readonly protocolVersion: number;
   readonly batchId: string;
   readonly transport: InboundFileTransport;
-  readonly files: readonly InboundFileReceipt[];
+  readonly files: ReadonlyArray<InboundFileReceipt>;
 }
 
 /**
@@ -445,7 +451,10 @@ export function validateInboundFiles(
     if (file.name !== null && !isPresentableFileName(file.name)) {
       return { accepted: false, reason: "name-is-a-path" };
     }
-    if (typeof file.mediaType !== "string" || file.mediaType.length > EXTERNAL_FILE_MAX_NAME_LENGTH) {
+    if (
+      typeof file.mediaType !== "string" ||
+      file.mediaType.length > EXTERNAL_FILE_MAX_NAME_LENGTH
+    ) {
       return { accepted: false, reason: "malformed" };
     }
     if (file.size !== null && (!Number.isFinite(file.size) || file.size < 0)) {
@@ -477,17 +486,27 @@ export function validateInboundFiles(
  * was compared.
  */
 function acceptsInboundFile(accept: string, file: InboundFileReceipt): boolean {
-  if (file.name !== null) return fileTypeAccepted(accept, file.name, file.mediaType);
+  if (file.name !== null) {
+    return fileTypeAccepted(accept, file.name, file.mediaType);
+  }
 
   return accept
     .split(",")
     .map((token) => token.trim())
     .some((token) => {
-      if (token === "*") return true;
+      if (token === "*") {
+        return true;
+      }
       // An extension rule needs the name the platform has not disclosed.
-      if (token.startsWith(".")) return true;
-      if (file.mediaType.length === 0) return true;
-      if (token.endsWith("/*")) return file.mediaType.startsWith(token.slice(0, -1));
+      if (token.startsWith(".")) {
+        return true;
+      }
+      if (file.mediaType.length === 0) {
+        return true;
+      }
+      if (token.endsWith("/*")) {
+        return file.mediaType.startsWith(token.slice(0, -1));
+      }
       return file.mediaType === token;
     });
 }
@@ -550,5 +569,5 @@ export interface InboundFileDomBridge extends InboundFileHostBridge {
 export function isInboundFileDomBridge(
   bridge: InboundFileHostBridge,
 ): bridge is InboundFileDomBridge {
-  return typeof (bridge as InboundFileDomBridge).connect === "function";
+  return "connect" in bridge && typeof bridge.connect === "function";
 }

@@ -15,7 +15,7 @@ export interface SelectOption {
 
 export interface SingleSelectContext {
   value: string | null;
-  options: SelectOption[];
+  options: Array<SelectOption>;
   disabled: boolean;
 }
 
@@ -27,7 +27,7 @@ export type SingleSelectEffect = { type: "emitValueChange"; value: string };
 
 export interface SingleSelectResult {
   context: SingleSelectContext;
-  effects: SingleSelectEffect[];
+  effects: Array<SingleSelectEffect>;
 }
 
 export function singleSelectTransition(

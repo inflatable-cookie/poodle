@@ -11,7 +11,7 @@
 export interface TransitionResult<S extends string, C, Eff> {
   state: S;
   context: C;
-  effects: Eff[];
+  effects: Array<Eff>;
 }
 
 export type AttrValue = string | number | boolean | undefined;

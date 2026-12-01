@@ -28,16 +28,31 @@ export function hex([r, g, b, a]: ThemeColor): string {
   return rgbToHex(r, g, b, a / 255);
 }
 
+function isFiniteChannel(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 export function parseColor(value: unknown): ThemeColor | null {
   if (typeof value === "string") {
     const trimmed = value.trim();
-    if (!/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed)) return null;
+    if (!/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed)) {
+      return null;
+    }
     const { r, g, b } = hexToRgb(trimmed);
     return [r, g, b, 255];
   }
   if (Array.isArray(value) && value.length >= 3) {
-    const [r, g, b] = value;
-    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b) && value.every(Number.isFinite)) {
+    const channels: ReadonlyArray<unknown> = value;
+    const [r, g, b] = channels;
+    if (
+      typeof r === "number" &&
+      typeof g === "number" &&
+      typeof b === "number" &&
+      Number.isFinite(r) &&
+      Number.isFinite(g) &&
+      Number.isFinite(b) &&
+      channels.every(isFiniteChannel)
+    ) {
       return rgb(r, g, b);
     }
   }
@@ -76,7 +91,7 @@ export function contrast(fg: ThemeColor, bg: ThemeColor): number {
 
 export function over(fg: ThemeColor, bg: ThemeColor): ThemeColor {
   const a = fg[3] / 255;
-  const channel = (front: number, back: number) => front / 255 * a + back / 255 * (1 - a);
+  const channel = (front: number, back: number) => (front / 255) * a + (back / 255) * (1 - a);
   return rgb(channel(fg[0], bg[0]), channel(fg[1], bg[1]), channel(fg[2], bg[2]));
 }
 
@@ -106,12 +121,12 @@ function labToLinear(lightness: number, a: number, b: number): Triple {
 }
 
 export function vector(chroma: number, hue: number): readonly [number, number] {
-  const radians = hue * Math.PI / 180;
+  const radians = (hue * Math.PI) / 180;
   return [chroma * Math.cos(radians), chroma * Math.sin(radians)];
 }
 
 export function polar(a: number, b: number): readonly [number, number] {
-  const hue = Math.atan2(b, a) * 180 / Math.PI;
+  const hue = (Math.atan2(b, a) * 180) / Math.PI;
   return [Math.hypot(a, b), hue < 0 ? hue + 360 : hue];
 }
 
@@ -154,41 +169,63 @@ export function flareDistance(x: ThemeColor, y: ThemeColor): number {
 
 // Both searches use a fixed 24 steps, with the satisfying endpoint retained.
 export function lowestIn(test: (v: number) => boolean, low: number, high: number): number | null {
-  if (!test(high)) return null;
-  if (test(low)) return low;
+  if (!test(high)) {
+    return null;
+  }
+  if (test(low)) {
+    return low;
+  }
   for (let i = 0; i < 24; i++) {
     const mid = (low + high) / 2;
-    if (test(mid)) high = mid;
-    else low = mid;
+    if (test(mid)) {
+      high = mid;
+    } else {
+      low = mid;
+    }
   }
   return high;
 }
 
 export function highestIn(test: (v: number) => boolean, low: number, high: number): number | null {
-  if (!test(low)) return null;
-  if (test(high)) return high;
+  if (!test(low)) {
+    return null;
+  }
+  if (test(high)) {
+    return high;
+  }
   for (let i = 0; i < 24; i++) {
     const mid = (low + high) / 2;
-    if (test(mid)) low = mid;
-    else high = mid;
+    if (test(mid)) {
+      low = mid;
+    } else {
+      high = mid;
+    }
   }
   return low;
 }
 
-function minContrast(color: ThemeColor, backgrounds: readonly ThemeColor[]): number {
+function minContrast(color: ThemeColor, backgrounds: ReadonlyArray<ThemeColor>): number {
   let min = Infinity;
-  for (const background of backgrounds) min = Math.min(min, contrast(color, background));
+  for (const background of backgrounds) {
+    min = Math.min(min, contrast(color, background));
+  }
   return min;
 }
 
 // Yellows darken toward amber. The correction peaks at 105°.
 function hueAt(hue: number, offset: number): number {
-  if (offset >= 0) return hue;
+  if (offset >= 0) {
+    return hue;
+  }
   const weight = Math.max(0, 1 - Math.abs(hue - 105) / 35);
   return hue - 28 * weight * Math.min(1, -offset / 0.35);
 }
 
-function fitLightness(test: (l: number) => boolean, lightness: number, direction: 1 | -1): number | null {
+function fitLightness(
+  test: (l: number) => boolean,
+  lightness: number,
+  direction: 1 | -1,
+): number | null {
   return direction > 0 ? lowestIn(test, lightness, 1) : highestIn(test, 0, lightness);
 }
 
@@ -197,13 +234,26 @@ const ON_STRONG = 7;
 /** The least a scheme's own ink may reach on a picked accent before the other ink takes over. */
 const ON_FLOOR = 3;
 
-export function fitAway(start: ThemeColor, backgrounds: readonly ThemeColor[], target: number, direction: 1 | -1): ThemeColor {
+export function fitAway(
+  start: ThemeColor,
+  backgrounds: ReadonlyArray<ThemeColor>,
+  target: number,
+  direction: 1 | -1,
+): ThemeColor {
   target += FIT_MARGIN;
-  if (minContrast(start, backgrounds) >= target) return start;
+  if (minContrast(start, backgrounds) >= target) {
+    return start;
+  }
   const [lightness, chroma, hue] = toLch(start);
   const at = (l: number) => lch(l, chroma, hueAt(hue, l - lightness));
-  const found = fitLightness((l) => minContrast(at(l), backgrounds) >= target, lightness, direction);
-  if (found === null) return direction > 0 ? WHITE : BLACK;
+  const found = fitLightness(
+    (l) => minContrast(at(l), backgrounds) >= target,
+    lightness,
+    direction,
+  );
+  if (found === null) {
+    return direction > 0 ? WHITE : BLACK;
+  }
   return at(found);
 }
 
@@ -221,7 +271,8 @@ export function fillStates(fill: ThemeColor, on: ThemeColor) {
   // Keep the direction across hover and press. If darkening cannot clear
   // the contrast target for hover, test lighter shades in both states.
   const darken = lightness - hoverStep >= 0.03 && holds(-hoverStep);
-  const lighterStep = (step: number) => highestIn((x) => lightness + x <= 0.985 && holds(x), 0, step) ?? 0;
+  const lighterStep = (step: number) =>
+    highestIn((x) => lightness + x <= 0.985 && holds(x), 0, step) ?? 0;
   const hover = darken ? shade(-hoverStep) : shade(lighterStep(hoverStep));
   const press = darken
     ? -(highestIn((x) => lightness - x >= 0.03 && holds(-x), hoverStep, activeStep) ?? 0)

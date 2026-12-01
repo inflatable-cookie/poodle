@@ -60,7 +60,7 @@ export interface ChangedFile {
 export interface TranscriptChangedFiles {
   kind: "changed-files";
   id: string;
-  files: ChangedFile[];
+  files: Array<ChangedFile>;
 }
 
 /**
@@ -125,7 +125,7 @@ export interface TranscriptSubagentGroup {
   /** The child work this group renders. */
   subagent: AgentSubagentItem;
   /** Recent activity lines shown when the group is expanded. */
-  detailLines?: string[];
+  detailLines?: Array<string>;
 }
 
 export type TranscriptItem =
@@ -152,7 +152,7 @@ export interface TranscriptToolRun {
   kind: "tool-run";
   /** Stable across appends: the id of the run's first call. */
   id: string;
-  calls: TranscriptToolCall[];
+  calls: Array<TranscriptToolCall>;
 }
 
 export type TranscriptBlock =
@@ -177,10 +177,8 @@ export type TranscriptBlock =
  * scan. It is a pure function of the list so a streaming run regroups correctly
  * as calls land, with no incremental state to get out of step.
  */
-export function groupTranscriptItems(
-  items: readonly TranscriptItem[],
-): TranscriptBlock[] {
-  const blocks: TranscriptBlock[] = [];
+export function groupTranscriptItems(items: ReadonlyArray<TranscriptItem>): Array<TranscriptBlock> {
+  const blocks: Array<TranscriptBlock> = [];
   let run: TranscriptToolRun | null = null;
 
   for (const item of items) {
@@ -203,8 +201,10 @@ export function groupTranscriptItems(
 
 /** The call a collapsed run shows: the newest one. */
 export function toolRunLeadCall(run: TranscriptToolRun): TranscriptToolCall {
-  const lead = run.calls[run.calls.length - 1];
-  if (!lead) throw new Error("A transcript tool run must contain at least one call");
+  const lead = run.calls.at(-1);
+  if (!lead) {
+    throw new Error("A transcript tool run must contain at least one call");
+  }
   return lead;
 }
 
@@ -223,8 +223,12 @@ export function toolRunHiddenCount(run: TranscriptToolRun): number {
  * "in progress" in any sense the reader cares about.
  */
 export function toolRunStatus(run: TranscriptToolRun): ToolCallStatus {
-  if (run.calls.some((call) => call.status === "error")) return "error";
-  if (run.calls.some((call) => call.status === "running")) return "running";
+  if (run.calls.some((call) => call.status === "error")) {
+    return "error";
+  }
+  if (run.calls.some((call) => call.status === "running")) {
+    return "running";
+  }
   return "success";
 }
 
@@ -236,9 +240,7 @@ export interface ChangedFilesTotals {
   deletions: number;
 }
 
-export function changedFilesTotals(
-  files: readonly ChangedFile[],
-): ChangedFilesTotals {
+export function changedFilesTotals(files: ReadonlyArray<ChangedFile>): ChangedFilesTotals {
   let additions = 0;
   let deletions = 0;
 
@@ -274,7 +276,7 @@ export interface TranscriptWindow {
  * every row up front, which defeats the point of windowing.
  */
 export function transcriptWindow(
-  heights: readonly number[],
+  heights: ReadonlyArray<number>,
   estimatedHeight: number,
   scrollTop: number,
   viewportHeight: number,
@@ -355,7 +357,7 @@ export interface ChangedFileNode {
   isDirectory: boolean;
   additions: number;
   deletions: number;
-  children: ChangedFileNode[];
+  children: Array<ChangedFileNode>;
 }
 
 /**
@@ -370,7 +372,7 @@ export interface ChangedFileNode {
  * Mirrored in `poodle-headless::agent_transcript`; both are driven by the shared
  * vectors, so the natives fold identically.
  */
-export function buildChangedFileTree(files: readonly ChangedFile[]): ChangedFileNode[] {
+export function buildChangedFileTree(files: ReadonlyArray<ChangedFile>): Array<ChangedFileNode> {
   const root: ChangedFileNode = {
     path: "",
     label: "",
@@ -407,7 +409,7 @@ export function buildChangedFileTree(files: readonly ChangedFile[]): ChangedFile
     });
   }
 
-  const collapse = (nodes: ChangedFileNode[]): ChangedFileNode[] =>
+  const collapse = (nodes: Array<ChangedFileNode>): Array<ChangedFileNode> =>
     nodes.map((node) => {
       let current = node;
       let label = node.label;
@@ -416,7 +418,9 @@ export function buildChangedFileTree(files: readonly ChangedFile[]): ChangedFile
       // directory with two entries is a real fork and has to render as one.
       while (current.isDirectory && current.children.length === 1) {
         const onlyChild = current.children[0];
-        if (!onlyChild?.isDirectory) break;
+        if (!onlyChild?.isDirectory) {
+          break;
+        }
         current = onlyChild;
         label = `${label}/${current.label}`;
       }
@@ -429,7 +433,7 @@ export function buildChangedFileTree(files: readonly ChangedFile[]): ChangedFile
 
 /** Top-level directories with their file counts, for the collapsed summary. */
 export function changedFileScopes(
-  files: readonly ChangedFile[],
+  files: ReadonlyArray<ChangedFile>,
 ): Array<{ name: string; fileCount: number }> {
   const counts = new Map<string, number>();
 

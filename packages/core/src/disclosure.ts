@@ -19,7 +19,7 @@ export type DisclosureEffect = { type: "emitOpenChange"; open: boolean };
 
 export interface DisclosureResult {
   context: DisclosureContext;
-  effects: DisclosureEffect[];
+  effects: Array<DisclosureEffect>;
 }
 
 export function disclosureTransition(

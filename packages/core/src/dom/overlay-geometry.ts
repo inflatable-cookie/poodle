@@ -22,9 +22,7 @@ export type OverlaySurfaceGeometryChange =
   | { type: "upsert"; surface: OverlaySurfaceGeometry }
   | { type: "remove"; surfaceId: string };
 
-export type OverlaySurfaceGeometryChangeHandler = (
-  change: OverlaySurfaceGeometryChange,
-) => void;
+export type OverlaySurfaceGeometryChangeHandler = (change: OverlaySurfaceGeometryChange) => void;
 
 export interface OverlaySurfaceGeometryObserverOptions {
   onChange?: OverlaySurfaceGeometryChangeHandler | null;
@@ -39,10 +37,13 @@ export interface OverlaySurfaceGeometryObserver {
   destroy(): void;
 }
 
-export function copyOverlayViewportRect(rect: RectLike & { x?: number; y?: number }): OverlayViewportRect {
+export function copyOverlayViewportRect(
+  rect: RectLike & { x?: number; y?: number },
+): OverlayViewportRect {
+  const { x = rect.left, y = rect.top } = rect;
   return {
-    x: Number.isFinite(rect.x) ? rect.x! : rect.left,
-    y: Number.isFinite(rect.y) ? rect.y! : rect.top,
+    x: Number.isFinite(x) ? x : rect.left,
+    y: Number.isFinite(y) ? y : rect.top,
     width: rect.width,
     height: rect.height,
     top: rect.top,
@@ -146,10 +147,7 @@ export function observeOverlaySurfaceGeometry(
       surfaceId,
       rect,
       placement: current.placement ?? null,
-      visible:
-        node.dataset.anchorHidden !== "true" &&
-        rect.width > 0 &&
-        rect.height > 0,
+      visible: node.dataset.anchorHidden !== "true" && rect.width > 0 && rect.height > 0,
     };
 
     if (last && equalOverlaySurfaceGeometry(last, next)) {

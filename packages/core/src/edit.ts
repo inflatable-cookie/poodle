@@ -15,27 +15,27 @@ import type { TransitionResult } from "./machine";
 // ── Portable set-T trim (Unicode White_Space + U+FEFF) ──
 
 const EDITABLE_LABEL_TRIM_SCALARS: ReadonlySet<number> = new Set([
-  0x0009, 0x000a, 0x000b, 0x000c, 0x000d, 0x0020, 0x0085, 0x00a0, 0x1680, 0x2000, 0x2001, 0x2002,
-  0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f,
-  0x3000, 0xfeff,
+  0x00_09, 0x00_0a, 0x00_0b, 0x00_0c, 0x00_0d, 0x00_20, 0x00_85, 0x00_a0, 0x16_80, 0x20_00, 0x20_01,
+  0x20_02, 0x20_03, 0x20_04, 0x20_05, 0x20_06, 0x20_07, 0x20_08, 0x20_09, 0x20_0a, 0x20_28, 0x20_29,
+  0x20_2f, 0x20_5f, 0x30_00, 0xfe_ff,
 ]);
 
-function isTrimScalar(char: string): boolean {
-  const codePoint = char.codePointAt(0);
+function isTrimScalar(char: string | undefined): boolean {
+  const codePoint = char?.codePointAt(0);
   return codePoint !== undefined && EDITABLE_LABEL_TRIM_SCALARS.has(codePoint);
 }
 
 /** Drop the longest prefix and suffix in portable set T. Interior scalars stay. */
 export function trimEditableLabel(value: string): string {
-  const chars = [...value];
+  const chars = Array.from(value);
   let start = 0;
   let end = chars.length;
 
-  while (start < end && isTrimScalar(chars[start] as string)) {
+  while (start < end && isTrimScalar(chars[start])) {
     start += 1;
   }
 
-  while (end > start && isTrimScalar(chars[end - 1] as string)) {
+  while (end > start && isTrimScalar(chars[end - 1])) {
     end -= 1;
   }
 
@@ -49,7 +49,7 @@ export function clampEditableLabelDraft(draft: string, maxLength: number | null)
   }
 
   const limit = Math.floor(maxLength);
-  const chars = [...draft];
+  const chars = Array.from(draft);
   return chars.length <= limit ? draft : chars.slice(0, limit).join("");
 }
 
@@ -92,10 +92,7 @@ export function editLabelContext(init: Partial<EditLabelContext> = {}): EditLabe
   };
 }
 
-function commitFromEditing(
-  context: EditLabelContext,
-  restoreFocus: boolean,
-): EditLabelResult {
+function commitFromEditing(context: EditLabelContext, restoreFocus: boolean): EditLabelResult {
   const value = trimEditableLabel(context.draft);
 
   return {

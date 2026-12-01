@@ -78,7 +78,7 @@ export interface HistoryEntry {
  */
 export interface HistoryPathPage {
   /** Bounded records, newest first. */
-  entries: HistoryEntry[];
+  entries: Array<HistoryEntry>;
   /** Newest-first offset of this page. */
   offset: number;
   /**
@@ -157,7 +157,7 @@ export type HistoryCenterRow =
       parentEntryId: string | null;
       forkId: string | null;
       /** Forks at the anchor, the child already on the list filtered out (R4). Empty while loading. */
-      continuations: HistoryContinuation[];
+      continuations: Array<HistoryContinuation>;
       /**
        * The select's value — the shown fork: the tentative pick (its first
        * entry id), else the auto-chosen single fork (b033 R3). Null only
@@ -198,7 +198,7 @@ export interface HistoryCenterOpenFork {
    * Forks at the anchor in supplied order; null until loaded. The child
    * already on the list is filtered by the derivation, never here.
    */
-  continuations: HistoryContinuation[] | null;
+  continuations: Array<HistoryContinuation> | null;
   /** Tentatively picked fork (the select's value); null until the pick or
    *  R3's open-selects-current. One tentative pick at a time across levels. */
   pick: HistoryContinuation | null;
@@ -210,7 +210,7 @@ export interface HistoryCenterOpenFork {
    */
   chosen: HistoryContinuation | null;
   /** The chosen fork's run pages in fetch order (newest page first); empty until loaded. */
-  runPages: HistoryPathPage[];
+  runPages: Array<HistoryPathPage>;
   /** Forks open inside this run, keyed by anchor entry id; null when none. */
   inner: ReadonlyMap<string, HistoryCenterOpenFork> | null;
 }
@@ -230,8 +230,8 @@ export function historyCenterForkCount(continuationCount: number): number {
  * page seams dedupe by entry id; entries are immutable graph nodes, so an id
  * names exactly one entry.
  */
-export function historyCenterJoinPages(pages: readonly HistoryPathPage[]): HistoryEntry[] {
-  const newestFirst: HistoryEntry[] = [];
+export function historyCenterJoinPages(pages: ReadonlyArray<HistoryPathPage>): Array<HistoryEntry> {
+  const newestFirst: Array<HistoryEntry> = [];
   const seen = new Set<string>();
   for (const page of pages) {
     for (const entry of page.entries) {
@@ -254,10 +254,10 @@ export function historyCenterJoinPages(pages: readonly HistoryPathPage[]): Histo
  * preferred continuation.
  */
 export function historyCenterForksAt(
-  continuations: HistoryContinuation[] | null,
-  runEntries: readonly HistoryEntry[],
+  continuations: Array<HistoryContinuation> | null,
+  runEntries: ReadonlyArray<HistoryEntry>,
   anchorIndex: number,
-): HistoryContinuation[] {
+): Array<HistoryContinuation> {
   if (continuations === null) {
     return [];
   }
@@ -275,10 +275,10 @@ export function historyCenterForksAt(
  * which is core's job (R1).
  */
 export function historyCenterVisibleRows(
-  pages: readonly HistoryPathPage[] | null,
+  pages: ReadonlyArray<HistoryPathPage> | null,
   open: ReadonlyMap<string, HistoryCenterOpenFork> | null,
-): HistoryCenterRow[] {
-  const rows: HistoryCenterRow[] = [];
+): Array<HistoryCenterRow> {
+  const rows: Array<HistoryCenterRow> = [];
   if (pages === null || pages.length === 0) {
     return rows;
   }
@@ -288,18 +288,20 @@ export function historyCenterVisibleRows(
 }
 
 function pushRun(
-  rows: HistoryCenterRow[],
-  entries: readonly HistoryEntry[],
+  rows: Array<HistoryCenterRow>,
+  entries: ReadonlyArray<HistoryEntry>,
   depth: number,
   parentOfFirst: string | null,
   forkId: string | null,
   branchId: string | null,
   open: ReadonlyMap<string, HistoryCenterOpenFork> | null,
-  rootEntries: readonly HistoryEntry[],
+  rootEntries: ReadonlyArray<HistoryEntry>,
 ): void {
   for (let i = 0; i < entries.length; i += 1) {
     const entry = entries[i];
-    if (!entry) continue;
+    if (!entry) {
+      continue;
+    }
     const previous = entries[i - 1];
     rows.push({
       kind: "entry",
@@ -319,13 +321,13 @@ function pushRun(
 }
 
 function pushDisclosed(
-  rows: HistoryCenterRow[],
+  rows: Array<HistoryCenterRow>,
   level: HistoryCenterOpenFork,
   entry: HistoryEntry,
-  runEntries: readonly HistoryEntry[],
+  runEntries: ReadonlyArray<HistoryEntry>,
   anchorIndex: number,
   depth: number,
-  rootEntries: readonly HistoryEntry[],
+  rootEntries: ReadonlyArray<HistoryEntry>,
 ): void {
   const childDepth = depth + 1;
   const forkCount = historyCenterForkCount(entry.continuationCount);
@@ -341,8 +343,7 @@ function pushDisclosed(
   // until the machine drops the level's data and re-requests its
   // continuations. Its picker renders empty, exactly as it will after the
   // drop, so the row set does not change shape at the reconcile boundary.
-  const stale =
-    shown !== null && rootEntries.some((rootEntry) => rootEntry.id === shown.entryId);
+  const stale = shown !== null && rootEntries.some((rootEntry) => rootEntry.id === shown.entryId);
 
   if (forkCount >= 1) {
     // b033 (R3): the picker row serves every open level — the single fork
@@ -357,8 +358,10 @@ function pushDisclosed(
       depth: childDepth,
       parentEntryId: entry.id,
       forkId: null,
-      continuations: stale ? [] : historyCenterForksAt(level.continuations, runEntries, anchorIndex),
-      pickedEntryId: stale ? null : level.pick?.entryId ?? level.chosen?.entryId ?? null,
+      continuations: stale
+        ? []
+        : historyCenterForksAt(level.continuations, runEntries, anchorIndex),
+      pickedEntryId: stale ? null : (level.pick?.entryId ?? level.chosen?.entryId ?? null),
       disabled: forkCount <= 1,
     });
   }
@@ -455,7 +458,7 @@ export function historyCenterRejectionMessage(code: HistoryCenterRejectionCode):
 
 export interface HistoryCenterContext {
   /** Root path pages in fetch order (newest page first); null disables the list. */
-  pages: HistoryPathPage[] | null;
+  pages: Array<HistoryPathPage> | null;
   /** Open forks at root entries, keyed by anchor entry id; null when none is open. */
   open: ReadonlyMap<string, HistoryCenterOpenFork> | null;
   /** Currently focused visible row identity; null when nothing is focused. */
@@ -471,11 +474,11 @@ export type HistoryCenterEvent =
   | { type: "FOCUS_MOVE"; direction: "next" | "prev" | "first" | "last" }
   | { type: "ACTIVATE_ROW"; row?: HistoryCenterRowId }
   | { type: "DISCLOSE"; entryId: string }
-  | { type: "CONTINUATIONS_LOADED"; entryId: string; continuations: HistoryContinuation[] }
+  | { type: "CONTINUATIONS_LOADED"; entryId: string; continuations: Array<HistoryContinuation> }
   | { type: "PICK_CONTINUATION"; entryId: string }
   | { type: "CONFIRM" }
   | { type: "DELETE_CONTINUATION"; entryId: string }
-  | { type: "RUN_LOADED"; fromEntryId: string; pages: HistoryPathPage[] }
+  | { type: "RUN_LOADED"; fromEntryId: string; pages: Array<HistoryPathPage> }
   | { type: "RENAME"; branchId: string; name: string }
   | { type: "SHOW_REJECTION"; code: HistoryCenterRejectionCode }
   | { type: "DISMISS_REJECTION" }
@@ -504,7 +507,11 @@ export type HistoryCenterEffect =
   | { type: "checkoutContinuation"; entryId: string }
   | { type: "deleteContinuation"; entryId: string };
 
-export type HistoryCenterResult = TransitionResult<HistoryCenterState, HistoryCenterContext, HistoryCenterEffect>;
+export type HistoryCenterResult = TransitionResult<
+  HistoryCenterState,
+  HistoryCenterContext,
+  HistoryCenterEffect
+>;
 
 export function historyCenterDefaultContext(
   overrides: Partial<HistoryCenterContext> = {},
@@ -548,7 +555,7 @@ function rowIdOf(row: HistoryCenterRow): HistoryCenterRowId {
     : { kind: row.kind, entryId: row.anchorEntryId };
 }
 
-function indexOfRow(rows: readonly HistoryCenterRow[], id: HistoryCenterRowId | null): number {
+function indexOfRow(rows: ReadonlyArray<HistoryCenterRow>, id: HistoryCenterRowId | null): number {
   if (id === null) {
     return -1;
   }
@@ -564,7 +571,10 @@ function indexOfRow(rows: readonly HistoryCenterRow[], id: HistoryCenterRowId | 
  * entry row, then the first row — never a stale identity into a list that
  * changed shape (R1: identity, not index).
  */
-function clampFocus(context: HistoryCenterContext, anchorEntryId: string | null): HistoryCenterContext {
+function clampFocus(
+  context: HistoryCenterContext,
+  anchorEntryId: string | null,
+): HistoryCenterContext {
   const rows = historyCenterVisibleRows(context.pages, context.open);
   if (rows.length === 0) {
     return { ...context, focusRow: null };
@@ -583,7 +593,10 @@ function clampFocus(context: HistoryCenterContext, anchorEntryId: string | null)
   return { ...context, focusRow: first ? rowIdOf(first) : null };
 }
 
-function moveFocus(context: HistoryCenterContext, direction: "next" | "prev" | "first" | "last"): HistoryCenterResult {
+function moveFocus(
+  context: HistoryCenterContext,
+  direction: "next" | "prev" | "first" | "last",
+): HistoryCenterResult {
   const rows = historyCenterVisibleRows(context.pages, context.open);
   if (rows.length === 0) {
     return stay("open", context);
@@ -616,7 +629,10 @@ function moveFocus(context: HistoryCenterContext, direction: "next" | "prev" | "
   };
 }
 
-function activateRow(context: HistoryCenterContext, rowId: HistoryCenterRowId | null): HistoryCenterResult {
+function activateRow(
+  context: HistoryCenterContext,
+  rowId: HistoryCenterRowId | null,
+): HistoryCenterResult {
   if (rowId === null) {
     return stay("open", context);
   }
@@ -641,14 +657,16 @@ function activateRow(context: HistoryCenterContext, rowId: HistoryCenterRowId | 
 // ── Disclosure tree helpers ────────────────────────────────────────────
 
 function anchorEntryRow(
-  rows: readonly HistoryCenterRow[],
+  rows: ReadonlyArray<HistoryCenterRow>,
   entryId: string,
 ): Extract<HistoryCenterRow, { kind: "entry" }> | null {
-  const row = rows.find((candidate) => candidate.kind === "entry" && candidate.entry.id === entryId);
+  const row = rows.find(
+    (candidate) => candidate.kind === "entry" && candidate.entry.id === entryId,
+  );
   return row !== undefined && row.kind === "entry" ? row : null;
 }
 
-function runContains(pages: readonly HistoryPathPage[], entryId: string): boolean {
+function runContains(pages: ReadonlyArray<HistoryPathPage>, entryId: string): boolean {
   return pages.some((page) => page.entries.some((entry) => entry.id === entryId));
 }
 
@@ -772,7 +790,7 @@ function replaceContainer(
 function anchorRunContext(
   context: HistoryCenterContext,
   entryId: string,
-): { entries: HistoryEntry[]; index: number } | null {
+): { entries: Array<HistoryEntry>; index: number } | null {
   const root = historyCenterJoinPages(context.pages ?? []);
   const rootIndex = root.findIndex((entry) => entry.id === entryId);
   if (rootIndex !== -1) {
@@ -788,7 +806,9 @@ function anchorRunContext(
   return null;
 }
 
-function* walkLevels(open: ReadonlyMap<string, HistoryCenterOpenFork> | null): Generator<HistoryCenterOpenFork> {
+function* walkLevels(
+  open: ReadonlyMap<string, HistoryCenterOpenFork> | null,
+): Generator<HistoryCenterOpenFork> {
   if (open === null) {
     return;
   }
@@ -839,7 +859,7 @@ function disclose(context: HistoryCenterContext, entryId: string): HistoryCenter
 function continuationsLoaded(
   context: HistoryCenterContext,
   entryId: string,
-  continuations: HistoryContinuation[],
+  continuations: Array<HistoryContinuation>,
 ): HistoryCenterResult {
   const level = findLevel(context.open, entryId);
   if (level === null) {
@@ -848,7 +868,7 @@ function continuationsLoaded(
   }
 
   let updated: HistoryCenterOpenFork = { ...level, continuations };
-  const effects: HistoryCenterEffect[] = [];
+  const effects: Array<HistoryCenterEffect> = [];
 
   const runContext = anchorRunContext(context, entryId);
   if (runContext !== null) {
@@ -942,7 +962,7 @@ function pickContinuation(context: HistoryCenterContext, entryId: string): Histo
   // CONFIRM's job.
   const previous = picked.pick ?? picked.chosen;
   const switching = previous === null || previous.entryId !== match.entryId;
-  const updated = { ...picked, pick: match, ...(switching ? { runPages: [] } : {}) };
+  const updated = { ...picked, pick: match, runPages: switching ? [] : picked.runPages };
 
   // One tentative pick at a time: clear any other level's pick.
   let open = replaceLevel(context.open, updated);
@@ -1043,7 +1063,11 @@ function deleteContinuation(context: HistoryCenterContext, entryId: string): His
   return stay("open", context);
 }
 
-function runLoaded(context: HistoryCenterContext, fromEntryId: string, pages: HistoryPathPage[]): HistoryCenterResult {
+function runLoaded(
+  context: HistoryCenterContext,
+  fromEntryId: string,
+  pages: Array<HistoryPathPage>,
+): HistoryCenterResult {
   let updated: HistoryCenterOpenFork | null = null;
   for (const level of walkLevels(context.open)) {
     // The run below the select follows the displayed fork — the pick, or the
@@ -1085,12 +1109,12 @@ function runLoaded(context: HistoryCenterContext, fromEntryId: string, pages: Hi
  */
 function reconcileStaleLevels(
   context: HistoryCenterContext,
-): { context: HistoryCenterContext; effects: HistoryCenterEffect[] } {
+): Pick<HistoryCenterResult, "context" | "effects"> {
   if (context.pages === null || context.pages.length === 0 || context.open === null) {
     return { context, effects: [] };
   }
   const rootIds = new Set(historyCenterJoinPages(context.pages).map((entry) => entry.id));
-  const effects: HistoryCenterEffect[] = [];
+  const effects: Array<HistoryCenterEffect> = [];
   const open = dropStaleLevels(context.open, rootIds, effects);
   if (open === context.open) {
     return { context, effects: [] };
@@ -1101,7 +1125,7 @@ function reconcileStaleLevels(
 function dropStaleLevels(
   open: ReadonlyMap<string, HistoryCenterOpenFork> | null,
   rootIds: ReadonlySet<string>,
-  effects: HistoryCenterEffect[],
+  effects: Array<HistoryCenterEffect>,
 ): ReadonlyMap<string, HistoryCenterOpenFork> | null {
   if (open === null) {
     return null;
@@ -1148,7 +1172,11 @@ export function historyCenterTransition(
     const reconciled = reconcileStaleLevels(context);
     if (reconciled.context !== context || reconciled.effects.length > 0) {
       const next = dispatch(state, reconciled.context, event);
-      return { state: next.state, context: next.context, effects: [...reconciled.effects, ...next.effects] };
+      return {
+        state: next.state,
+        context: next.context,
+        effects: [...reconciled.effects, ...next.effects],
+      };
     }
   }
   return dispatch(state, context, event);
@@ -1174,7 +1202,9 @@ function dispatch(
     case "FOCUS_MOVE":
       return state === "open" ? moveFocus(context, event.direction) : stay(state, context);
     case "ACTIVATE_ROW":
-      return state === "open" ? activateRow(context, event.row ?? context.focusRow) : stay(state, context);
+      return state === "open"
+        ? activateRow(context, event.row ?? context.focusRow)
+        : stay(state, context);
     case "DISCLOSE":
       return state === "open" ? disclose(context, event.entryId) : stay(state, context);
     case "CONTINUATIONS_LOADED":
@@ -1188,7 +1218,9 @@ function dispatch(
     case "DELETE_CONTINUATION":
       return state === "open" ? deleteContinuation(context, event.entryId) : stay(state, context);
     case "RUN_LOADED":
-      return state === "open" ? runLoaded(context, event.fromEntryId, event.pages) : stay(state, context);
+      return state === "open"
+        ? runLoaded(context, event.fromEntryId, event.pages)
+        : stay(state, context);
     case "RENAME":
       return {
         state,

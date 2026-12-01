@@ -15,9 +15,15 @@ export function validationStatusToState(
   status: InputValidationStatus,
   fallback: ValidationState,
 ): ValidationState {
-  if (status === "validating") return "pending";
-  if (status === "valid") return "valid";
-  if (status === "invalid") return "invalid";
+  if (status === "validating") {
+    return "pending";
+  }
+  if (status === "valid") {
+    return "valid";
+  }
+  if (status === "invalid") {
+    return "invalid";
+  }
   return fallback;
 }
 
@@ -62,13 +68,13 @@ export function clampNullable(value: number, min: number | null, max: number | n
 export function slugify(input: string): string {
   return input
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9\s_-]/g, "")
-    .replace(/[\s_]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replaceAll(/[^a-z0-9\s_-]/g, "")
+    .replaceAll(/[\s_]+/g, "-")
+    .replaceAll(/-+/g, "-")
+    .replaceAll(/^-|-$/g, "");
 }
 
 export function isValidSlugFormat(slug: string, limit = 100): boolean {

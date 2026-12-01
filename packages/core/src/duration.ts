@@ -30,7 +30,8 @@ export function adjustDurationSegment(
   delta: number,
   maxHours: number,
 ): DurationValue {
-  let { hours, minutes, seconds } = value;
+  let { hours } = value;
+  const { minutes, seconds } = value;
 
   if (segment === "hours") {
     return { hours: clamp(hours + delta, 0, maxHours), minutes, seconds };
@@ -76,7 +77,11 @@ export function adjustDurationSegment(
     nextHours = clamp(nextHours - 1, 0, maxHours);
   }
 
-  return { hours: nextHours, minutes: clamp(nextMinutes, 0, 59), seconds: clamp(nextSeconds, 0, 59) };
+  return {
+    hours: nextHours,
+    minutes: clamp(nextMinutes, 0, 59),
+    seconds: clamp(nextSeconds, 0, 59),
+  };
 }
 
 /** Direct segment entry: clamp into the segment's valid range. */

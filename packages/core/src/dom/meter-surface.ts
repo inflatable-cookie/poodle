@@ -1,3 +1,4 @@
+import { meterBufferValue } from "../audio/meter-buffer";
 import { normalizeMeterDb } from "../audio/meter";
 import type { MeterBus } from "../audio/meter-bus";
 
@@ -141,14 +142,16 @@ interface PendingRegistration {
 }
 
 export function createMeterSurfaceRegistry(bus: MeterBus): MeterSurfaceRegistry {
-  const registrations: PendingRegistration[] = [];
+  const registrations: Array<PendingRegistration> = [];
   let controller: MeterSurfaceController | null = null;
   let destroyed = false;
 
   return {
     bus,
     registerMeter(element, spec, onAriaSample = null) {
-      if (destroyed) throw new Error("MeterSurface: registry has been destroyed");
+      if (destroyed) {
+        throw new Error("MeterSurface: registry has been destroyed");
+      }
       const registration: PendingRegistration = { element, spec, onAriaSample, live: null };
       registrations.push(registration);
       if (controller !== null) {
@@ -161,29 +164,43 @@ export function createMeterSurfaceRegistry(bus: MeterBus): MeterSurfaceRegistry 
         },
         detach() {
           const index = registrations.indexOf(registration);
-          if (index >= 0) registrations.splice(index, 1);
+          if (index >= 0) {
+            registrations.splice(index, 1);
+          }
           registration.live?.detach();
           registration.live = null;
         },
       };
     },
     connect(elements, options = {}) {
-      if (destroyed) throw new Error("MeterSurface: registry has been destroyed");
-      if (controller !== null) throw new Error("MeterSurface: registry is already connected");
+      if (destroyed) {
+        throw new Error("MeterSurface: registry has been destroyed");
+      }
+      if (controller !== null) {
+        throw new Error("MeterSurface: registry is already connected");
+      }
       controller = createMeterSurfaceController(elements, {
         bus,
         painter: options.painter,
         ariaIntervalMs: options.ariaIntervalMs,
       });
       for (const registration of registrations) {
-        registration.live = controller.attachMeter(registration.element, registration.spec, registration.onAriaSample);
+        registration.live = controller.attachMeter(
+          registration.element,
+          registration.spec,
+          registration.onAriaSample,
+        );
       }
     },
     disconnect() {
-      if (controller === null) return;
+      if (controller === null) {
+        return;
+      }
       controller.destroy();
       controller = null;
-      for (const registration of registrations) registration.live = null;
+      for (const registration of registrations) {
+        registration.live = null;
+      }
     },
     invalidateLayout() {
       controller?.invalidateLayout();
@@ -192,7 +209,9 @@ export function createMeterSurfaceRegistry(bus: MeterBus): MeterSurfaceRegistry 
       controller?.refreshPalette();
     },
     destroy() {
-      if (destroyed) return;
+      if (destroyed) {
+        return;
+      }
       destroyed = true;
       controller?.destroy();
       controller = null;
@@ -222,13 +241,33 @@ interface MeterRecord {
 
 const CULL_MARGIN_PX = 8;
 
-const PALETTE_PROBES: ReadonlyArray<[key: keyof MeterSurfacePalette, background: string]> = [
-  ["trackFill", "var(--poodle-recipe-audio-meter-track-fill, var(--poodle-color-background-surface))"],
-  ["trackBorder", "var(--poodle-recipe-audio-meter-track-border, var(--poodle-color-border-default))"],
-  ["segmentOff", "var(--poodle-recipe-audio-meter-segment-off-fill, color-mix(in srgb, var(--poodle-color-background-surface) 82%, black))"],
-  ["segmentOn", "var(--poodle-recipe-audio-meter-segment-on-fill, var(--poodle-color-status-success))"],
-  ["segmentWarning", "var(--poodle-recipe-audio-meter-segment-warning-fill, var(--poodle-color-status-warning))"],
-  ["segmentClip", "var(--poodle-recipe-audio-meter-segment-clip-fill, var(--poodle-color-status-danger))"],
+type PaletteColor = Exclude<keyof MeterSurfacePalette, "disabledOpacity">;
+
+const PALETTE_PROBES: ReadonlyArray<[key: PaletteColor, background: string]> = [
+  [
+    "trackFill",
+    "var(--poodle-recipe-audio-meter-track-fill, var(--poodle-color-background-surface))",
+  ],
+  [
+    "trackBorder",
+    "var(--poodle-recipe-audio-meter-track-border, var(--poodle-color-border-default))",
+  ],
+  [
+    "segmentOff",
+    "var(--poodle-recipe-audio-meter-segment-off-fill, color-mix(in srgb, var(--poodle-color-background-surface) 82%, black))",
+  ],
+  [
+    "segmentOn",
+    "var(--poodle-recipe-audio-meter-segment-on-fill, var(--poodle-color-status-success))",
+  ],
+  [
+    "segmentWarning",
+    "var(--poodle-recipe-audio-meter-segment-warning-fill, var(--poodle-color-status-warning))",
+  ],
+  [
+    "segmentClip",
+    "var(--poodle-recipe-audio-meter-segment-clip-fill, var(--poodle-color-status-danger))",
+  ],
   ["barLow", "var(--poodle-color-status-success)"],
   ["barMid", "var(--poodle-color-status-warning)"],
   ["barHigh", "var(--poodle-color-status-danger)"],
@@ -313,7 +352,7 @@ export function createMeterSurfaceController(
   const bus = options.bus;
   const ariaIntervalMs = options.ariaIntervalMs ?? 500;
   const painter = options.painter ?? null;
-  const records: MeterRecord[] = [];
+  const records: Array<MeterRecord> = [];
   const pass = allocateDrawPass(16);
 
   let destroyed = false;
@@ -333,22 +372,26 @@ export function createMeterSurfaceController(
   const ownerDocument = root.ownerDocument;
 
   const ensureProbes = (): HTMLElement => {
-    if (probeContainer !== null) return probeContainer;
+    if (probeContainer !== null) {
+      return probeContainer;
+    }
     const container = ownerDocument.createElement("div");
     container.setAttribute("aria-hidden", "true");
     container.setAttribute("data-part", "palette-probe");
-    container.style.cssText = "position:absolute;visibility:hidden;width:0;height:0;overflow:hidden;pointer-events:none;";
+    container.style.cssText =
+      "position:absolute;visibility:hidden;width:0;height:0;overflow:hidden;pointer-events:none;";
     for (const [key, background] of PALETTE_PROBES) {
       const probe = ownerDocument.createElement("span");
       probe.setAttribute("data-probe", key);
       probe.style.backgroundColor = background;
-      container.appendChild(probe);
+      container.append(probe);
     }
     const opacityProbe = ownerDocument.createElement("span");
     opacityProbe.setAttribute("data-probe", "disabledOpacity");
-    opacityProbe.style.opacity = "var(--poodle-recipe-audio-meter-disabled-opacity, var(--poodle-state-opacity-disabled, 0.5))";
-    container.appendChild(opacityProbe);
-    root.appendChild(container);
+    opacityProbe.style.opacity =
+      "var(--poodle-recipe-audio-meter-disabled-opacity, var(--poodle-state-opacity-disabled, 0.5))";
+    container.append(opacityProbe);
+    root.append(container);
     probeContainer = container;
     return container;
   };
@@ -356,15 +399,18 @@ export function createMeterSurfaceController(
   const probePalette = (): void => {
     needsPalette = false;
     const view = ownerDocument.defaultView;
-    if (view === null) return;
+    if (view === null) {
+      return;
+    }
     const container = ensureProbes();
     const next: Partial<MeterSurfacePalette> = {};
     let child = container.firstElementChild;
     let index = 0;
     while (child !== null) {
       const computed = view.getComputedStyle(child);
-      if (index < PALETTE_PROBES.length) {
-        next[PALETTE_PROBES[index]![0]] = computed.backgroundColor as never;
+      const probe = PALETTE_PROBES[index];
+      if (probe) {
+        next[probe[0]] = computed.backgroundColor;
       } else {
         const opacity = Number.parseFloat(computed.opacity);
         next.disabledOpacity = Number.isFinite(opacity) ? opacity : 0.5;
@@ -372,6 +418,7 @@ export function createMeterSurfaceController(
       child = child.nextElementSibling;
       index += 1;
     }
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The probes built above cover every palette color and the opacity field.
     palette = next as MeterSurfacePalette;
     painter?.setPalette(palette);
   };
@@ -382,11 +429,12 @@ export function createMeterSurfaceController(
   const measure = (): void => {
     needsMeasure = false;
     const view = ownerDocument.defaultView;
-    if (view === null) return;
-    const skeletons: HTMLElement[][] = [];
-    for (const record of records) {
+    if (view === null) {
+      return;
+    }
+    const skeletons = records.map((record) => {
       const channels = record.rightSlot >= 0 ? 2 : 1;
-      const spans: HTMLElement[] = [];
+      const spans = [];
       for (let channel = 0; channel < channels; channel += 1) {
         const visual = ownerDocument.createElement("span");
         visual.className = "poodle-audio-meter-visual";
@@ -397,34 +445,29 @@ export function createMeterSurfaceController(
         segmentA.className = "poodle-audio-meter-visual__segment";
         const segmentB = ownerDocument.createElement("span");
         segmentB.className = "poodle-audio-meter-visual__segment";
-        track.appendChild(segmentA);
-        track.appendChild(segmentB);
+        track.append(segmentA);
+        track.append(segmentB);
         const clip = ownerDocument.createElement("span");
         clip.className = "poodle-audio-meter-visual__clip";
-        visual.appendChild(track);
-        visual.appendChild(clip);
-        record.element.appendChild(visual);
-        spans.push(visual);
+        visual.append(track);
+        visual.append(clip);
+        record.element.append(visual);
+        spans.push({ visual, track, clip, segmentA, segmentB });
       }
-      skeletons.push(spans);
-    }
+      return { record, spans };
+    });
 
     const canvasRect = canvas.getBoundingClientRect();
     const contentRect = content.getBoundingClientRect();
     contentOffsetX = contentRect.left - canvasRect.left + viewport.scrollLeft;
     contentOffsetY = contentRect.top - canvasRect.top + viewport.scrollTop;
 
-    for (let index = 0; index < records.length; index += 1) {
-      const record = records[index]!;
-      const spans = skeletons[index]!;
+    for (const { record, spans } of skeletons) {
       let minX = Number.POSITIVE_INFINITY;
       let minY = Number.POSITIVE_INFINITY;
       let maxX = Number.NEGATIVE_INFINITY;
       let maxY = Number.NEGATIVE_INFINITY;
-      for (let channel = 0; channel < spans.length; channel += 1) {
-        const visual = spans[channel]!;
-        const track = visual.firstElementChild as HTMLElement;
-        const clip = track.nextElementSibling as HTMLElement;
+      for (const [channel, { track, clip, segmentA, segmentB }] of spans.entries()) {
         const trackRect = track.getBoundingClientRect();
         const clipRect = clip.getBoundingClientRect();
         const base = channel * 8;
@@ -444,12 +487,14 @@ export function createMeterSurfaceController(
           const trackStyle = view.getComputedStyle(track);
           record.borderPx = Number.parseFloat(trackStyle.borderTopWidth) || 0;
           record.radiusPx = Number.parseFloat(trackStyle.borderTopLeftRadius) || 0;
-          record.clipRadiusPx = Number.parseFloat(view.getComputedStyle(clip).borderTopLeftRadius) || 0;
-          const segmentA = track.firstElementChild!.getBoundingClientRect();
-          const segmentB = track.lastElementChild!.getBoundingClientRect();
-          record.segmentGapPx = record.orientation === 1
-            ? Math.max(segmentB.left - segmentA.right, 0)
-            : Math.max(segmentA.top - segmentB.bottom, 0);
+          record.clipRadiusPx =
+            Number.parseFloat(view.getComputedStyle(clip).borderTopLeftRadius) || 0;
+          const first = segmentA.getBoundingClientRect();
+          const last = segmentB.getBoundingClientRect();
+          record.segmentGapPx =
+            record.orientation === 1
+              ? Math.max(last.left - first.right, 0)
+              : Math.max(first.top - last.bottom, 0);
         }
       }
       record.bounds[0] = minX - contentRect.left;
@@ -459,15 +504,19 @@ export function createMeterSurfaceController(
       record.measured = true;
     }
 
-    for (const spans of skeletons) {
-      for (const span of spans) span.remove();
+    for (const { spans } of skeletons) {
+      for (const { visual } of spans) {
+        visual.remove();
+      }
     }
   };
 
   const resizeCanvas = (nextDpr: number): void => {
     const width = viewport.clientWidth;
     const height = viewport.clientHeight;
-    if (width === canvasWidth && height === canvasHeight && nextDpr === dpr) return;
+    if (width === canvasWidth && height === canvasHeight && nextDpr === dpr) {
+      return;
+    }
     canvasWidth = width;
     canvasHeight = height;
     dpr = nextDpr;
@@ -489,37 +538,53 @@ export function createMeterSurfaceController(
     const visibleMaxY = visibleMinY + canvasHeight + CULL_MARGIN_PX * 2;
     let count = 0;
     for (let index = 0; index < records.length; index += 1) {
-      const record = records[index]!;
-      if (!record.measured) continue;
+      const record = records[index];
+      if (!record?.measured) {
+        continue;
+      }
       const bounds = record.bounds;
+      const x = meterBufferValue(bounds, 0);
+      const y = meterBufferValue(bounds, 1);
       if (
-        bounds[0]! > visibleMaxX || bounds[0]! + bounds[2]! < visibleMinX
-        || bounds[1]! > visibleMaxY || bounds[1]! + bounds[3]! < visibleMinY
-      ) continue;
+        x > visibleMaxX ||
+        x + meterBufferValue(bounds, 2) < visibleMinX ||
+        y > visibleMaxY ||
+        y + meterBufferValue(bounds, 3) < visibleMinY
+      ) {
+        continue;
+      }
       const channels = record.rightSlot >= 0 ? 2 : 1;
       for (let channel = 0; channel < channels; channel += 1) {
         const slot = channel === 0 ? record.slot : record.rightSlot;
-        if (slot < 0 || slot >= busView.capacity || busView.active[slot] !== 1) continue;
+        if (slot < 0 || slot >= busView.capacity || busView.active[slot] !== 1) {
+          continue;
+        }
         const base = channel * 8;
         pass.slot[count] = slot;
-        pass.trackX[count] = record.geometry[base]!;
-        pass.trackY[count] = record.geometry[base + 1]!;
-        pass.trackW[count] = record.geometry[base + 2]!;
-        pass.trackH[count] = record.geometry[base + 3]!;
-        pass.clipX[count] = record.geometry[base + 4]!;
-        pass.clipY[count] = record.geometry[base + 5]!;
-        pass.clipW[count] = record.geometry[base + 6]!;
-        pass.clipH[count] = record.geometry[base + 7]!;
+        pass.trackX[count] = meterBufferValue(record.geometry, base);
+        pass.trackY[count] = meterBufferValue(record.geometry, base + 1);
+        pass.trackW[count] = meterBufferValue(record.geometry, base + 2);
+        pass.trackH[count] = meterBufferValue(record.geometry, base + 3);
+        pass.clipX[count] = meterBufferValue(record.geometry, base + 4);
+        pass.clipY[count] = meterBufferValue(record.geometry, base + 5);
+        pass.clipW[count] = meterBufferValue(record.geometry, base + 6);
+        pass.clipH[count] = meterBufferValue(record.geometry, base + 7);
         pass.style[count] = record.style;
         pass.orientation[count] = record.orientation;
         pass.segments[count] = record.segments;
-        pass.enabled[count] = busView.enabled[slot]!;
-        pass.clip[count] = busView.clip[slot]!;
-        const minDb = busView.minDb[slot]!;
-        const maxDb = busView.maxDb[slot]!;
-        pass.value[count] = normalizeMeterDb(busView.ballisticDb[slot]!, minDb, maxDb);
-        const holdDb = busView.peakHoldDb[slot]!;
-        pass.peak[count] = Number.isNaN(holdDb) ? Number.NaN : normalizeMeterDb(holdDb, minDb, maxDb);
+        pass.enabled[count] = meterBufferValue(busView.enabled, slot);
+        pass.clip[count] = meterBufferValue(busView.clip, slot);
+        const minDb = meterBufferValue(busView.minDb, slot);
+        const maxDb = meterBufferValue(busView.maxDb, slot);
+        pass.value[count] = normalizeMeterDb(
+          meterBufferValue(busView.ballisticDb, slot),
+          minDb,
+          maxDb,
+        );
+        const holdDb = meterBufferValue(busView.peakHoldDb, slot);
+        pass.peak[count] = Number.isNaN(holdDb)
+          ? Number.NaN
+          : normalizeMeterDb(holdDb, minDb, maxDb);
         pass.borderPx[count] = record.borderPx;
         pass.radiusPx[count] = record.radiusPx;
         pass.clipRadiusPx[count] = record.clipRadiusPx;
@@ -532,21 +597,31 @@ export function createMeterSurfaceController(
     if (lastAriaMs === null || timeMs - lastAriaMs >= ariaIntervalMs) {
       lastAriaMs = timeMs;
       for (let index = 0; index < records.length; index += 1) {
-        records[index]!.onAriaSample?.(timeMs);
+        records[index]?.onAriaSample?.(timeMs);
       }
     }
   };
 
   const tick = (timeMs: number): void => {
-    if (destroyed) return;
+    if (destroyed) {
+      return;
+    }
     const view = ownerDocument.defaultView;
     const nextDpr = view === null ? 1 : view.devicePixelRatio || 1;
-    if (nextDpr !== dpr || viewport.clientWidth !== canvasWidth || viewport.clientHeight !== canvasHeight) {
+    if (
+      nextDpr !== dpr ||
+      viewport.clientWidth !== canvasWidth ||
+      viewport.clientHeight !== canvasHeight
+    ) {
       resizeCanvas(nextDpr);
       needsMeasure = true;
     }
-    if (needsPalette) probePalette();
-    if (needsMeasure) measure();
+    if (needsPalette) {
+      probePalette();
+    }
+    if (needsMeasure) {
+      measure();
+    }
     assemble(timeMs);
     painter?.paint(pass);
   };
@@ -585,7 +660,9 @@ export function createMeterSurfaceController(
       return pass;
     },
     attachMeter(element, spec, onAriaSample = null) {
-      if (destroyed) throw new Error("MeterSurface: controller has been destroyed");
+      if (destroyed) {
+        throw new Error("MeterSurface: controller has been destroyed");
+      }
       const record: MeterRecord = {
         element,
         slot: spec.slot,
@@ -619,7 +696,9 @@ export function createMeterSurfaceController(
         },
         detach: () => {
           const index = records.indexOf(record);
-          if (index >= 0) records.splice(index, 1);
+          if (index >= 0) {
+            records.splice(index, 1);
+          }
           resizeObserver?.unobserve(element);
         },
       };
@@ -631,7 +710,9 @@ export function createMeterSurfaceController(
       needsPalette = true;
     },
     destroy() {
-      if (destroyed) return;
+      if (destroyed) {
+        return;
+      }
       destroyed = true;
       unsubscribe();
       resizeObserver?.disconnect();

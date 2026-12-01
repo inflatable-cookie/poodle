@@ -48,24 +48,24 @@ export function normalizeHex(hex: string): string {
 
 export function hexToRgb(hex: string): RgbColor & { a?: number } {
   const n = normalizeHex(hex).replace("#", "");
-  const r = parseInt(n.slice(0, 2), 16);
-  const g = parseInt(n.slice(2, 4), 16);
-  const b = parseInt(n.slice(4, 6), 16);
+  const r = Number.parseInt(n.slice(0, 2), 16);
+  const g = Number.parseInt(n.slice(2, 4), 16);
+  const b = Number.parseInt(n.slice(4, 6), 16);
 
   if (n.length === 8) {
-    const a = parseInt(n.slice(6, 8), 16) / 255;
+    const a = Number.parseInt(n.slice(6, 8), 16) / 255;
     return { r, g, b, a };
   }
 
   return { r, g, b };
 }
 
-export function rgbToHex(r: number, g: number, b: number, a?: number): string {
-  const toHex = (v: number) =>
-    Math.round(clamp(v, 0, 255))
-      .toString(16)
-      .padStart(2, "0");
+const toHex = (v: number) =>
+  Math.round(clamp(v, 0, 255))
+    .toString(16)
+    .padStart(2, "0");
 
+export function rgbToHex(r: number, g: number, b: number, a?: number): string {
   const base = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 
   if (a !== undefined && a < 1) {
@@ -91,7 +91,7 @@ export function rgbToHsl(r: number, g: number, b: number): HslColor {
   }
 
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h = 0;
+  let h: number;
 
   if (max === rn) {
     h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
@@ -108,6 +108,22 @@ export function rgbToHsl(r: number, g: number, b: number): HslColor {
   };
 }
 
+const hue2rgb = (p: number, q: number, t: number): number => {
+  const tt = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
+
+  if (tt < 1 / 6) {
+    return p + (q - p) * 6 * tt;
+  }
+  if (tt < 1 / 2) {
+    return q;
+  }
+  if (tt < 2 / 3) {
+    return p + (q - p) * (2 / 3 - tt) * 6;
+  }
+
+  return p;
+};
+
 export function hslToRgb(h: number, s: number, l: number): RgbColor {
   const sn = s / 100;
   const ln = l / 100;
@@ -116,16 +132,6 @@ export function hslToRgb(h: number, s: number, l: number): RgbColor {
     const v = Math.round(ln * 255);
     return { r: v, g: v, b: v };
   }
-
-  const hue2rgb = (p: number, q: number, t: number): number => {
-    const tt = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
-
-    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
-    if (tt < 1 / 2) return q;
-    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
-
-    return p;
-  };
 
   const q = ln < 0.5 ? ln * (1 + sn) : ln + sn - ln * sn;
   const p = 2 * ln - q;
@@ -154,7 +160,7 @@ export function rgbToHsv(r: number, g: number, b: number): HsvColor {
     return { h: 0, s: 0, v: Math.round(v * 100) };
   }
 
-  let h = 0;
+  let h: number;
 
   if (max === rn) {
     h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
@@ -178,22 +184,34 @@ export function hsvToRgb(h: number, s: number, v: number): RgbColor {
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = vn - c;
 
-  let rn = 0;
-  let gn = 0;
-  let bn = 0;
+  let rn: number;
+  let gn: number;
+  let bn: number;
 
   if (h < 60) {
-    rn = c; gn = x; bn = 0;
+    rn = c;
+    gn = x;
+    bn = 0;
   } else if (h < 120) {
-    rn = x; gn = c; bn = 0;
+    rn = x;
+    gn = c;
+    bn = 0;
   } else if (h < 180) {
-    rn = 0; gn = c; bn = x;
+    rn = 0;
+    gn = c;
+    bn = x;
   } else if (h < 240) {
-    rn = 0; gn = x; bn = c;
+    rn = 0;
+    gn = x;
+    bn = c;
   } else if (h < 300) {
-    rn = x; gn = 0; bn = c;
+    rn = x;
+    gn = 0;
+    bn = c;
   } else {
-    rn = c; gn = 0; bn = x;
+    rn = c;
+    gn = 0;
+    bn = x;
   }
 
   return {

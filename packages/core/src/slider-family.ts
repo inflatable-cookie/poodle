@@ -13,7 +13,8 @@
  * boundary").
  */
 
-import { physicalToValueNorm, type SliderDirection } from "./slider";
+import { physicalToValueNorm } from "./slider";
+import type { SliderDirection } from "./slider";
 
 export type SliderFamilyOrientation = "horizontal" | "vertical";
 
@@ -51,7 +52,9 @@ export function sliderFamilyCapsuleSpan(
 /** Canvas-usable font shorthand from a rendered Slider-family element. */
 export function sliderFamilyResolvedFont(element: Element): string {
   const style = getComputedStyle(element);
-  if (style.font) return style.font;
+  if (style.font) {
+    return style.font;
+  }
   // Chromium can expose an empty computed shorthand even though every longhand
   // is resolved. Canvas then silently falls back to 10px sans-serif and
   // under-measures values, so construct the usable subset explicitly.
@@ -67,9 +70,10 @@ export function sliderFamilyValueNorm(input: {
   clientY: number;
 }): number {
   const { rect, orientation, direction, clientX, clientY } = input;
-  const physical = orientation === "horizontal"
-    ? (clientX - rect.left) / Math.max(rect.width, 1)
-    : 1 - (clientY - rect.top) / Math.max(rect.height, 1);
+  const physical =
+    orientation === "horizontal"
+      ? (clientX - rect.left) / Math.max(rect.width, 1)
+      : 1 - (clientY - rect.top) / Math.max(rect.height, 1);
 
   // Vertical never mirrors; horizontal mirrors under rtl.
   return physicalToValueNorm(physical, orientation === "horizontal" ? direction : "ltr");
@@ -87,8 +91,13 @@ export function sliderFamilyValueDockedToMarker(input: {
   advance: number;
 }): boolean {
   const { valueNorm, span, advance } = input;
-  if (span <= 0) return false;
-  return (1 - valueNorm) * span < advance + SLIDER_FAMILY_TEXT_END_INSET_PX + SLIDER_FAMILY_TEXT_DOCK_GAP_PX;
+  if (span <= 0) {
+    return false;
+  }
+  return (
+    (1 - valueNorm) * span <
+    advance + SLIDER_FAMILY_TEXT_END_INSET_PX + SLIDER_FAMILY_TEXT_DOCK_GAP_PX
+  );
 }
 
 /** Whether a proposed Slider value attachment clears its fixed start label. */
@@ -100,7 +109,9 @@ export function sliderBlockDockingFits(input: {
   markerInterior: 1 | -1;
 }): boolean {
   const { span, labelAdvance, valueAdvance, valueNorm, markerInterior } = input;
-  if (span <= 0) return false;
+  if (span <= 0) {
+    return false;
+  }
   const contentSpan = Math.max(span - 2 * SLIDER_FAMILY_TEXT_END_INSET_PX, 0);
   const marker = Math.min(
     Math.max(
@@ -110,13 +121,17 @@ export function sliderBlockDockingFits(input: {
     contentSpan - SLIDER_FAMILY_BLOCK_MARKER_OFFSET_PX,
   );
   const labelRight = SLIDER_FAMILY_TEXT_END_INSET_PX + labelAdvance;
-  const valueLeft = SLIDER_FAMILY_TEXT_END_INSET_PX + marker
-    - SLIDER_FAMILY_TEXT_DOCK_GAP_PX - valueAdvance;
+  const valueLeft =
+    SLIDER_FAMILY_TEXT_END_INSET_PX + marker - SLIDER_FAMILY_TEXT_DOCK_GAP_PX - valueAdvance;
   // A numeric-only Slider still needs enough space on the marker's interior
   // side. Otherwise attachment clips the value through the capsule's start
   // edge; leave it on the stable end anchor instead.
-  if (valueLeft < SLIDER_FAMILY_TEXT_END_INSET_PX) return false;
-  if (labelAdvance <= 0) return true;
+  if (valueLeft < SLIDER_FAMILY_TEXT_END_INSET_PX) {
+    return false;
+  }
+  if (labelAdvance <= 0) {
+    return true;
+  }
   return labelRight + SLIDER_FAMILY_INLINE_TEXT_GAP_PX <= valueLeft;
 }
 
@@ -131,14 +146,9 @@ interface RangeSliderBlockValueGeometryInput {
   upperDocked: boolean;
 }
 
-function rangeSliderBlockValueEdges(input: RangeSliderBlockValueGeometryInput): {
-  lowerRight: number;
-  upperLeft: number;
-} {
-  const {
-    span, lowerAdvance, upperAdvance,
-    lowerNorm, upperNorm, lowerDocked, upperDocked,
-  } = input;
+function rangeSliderBlockValueEdges(input: RangeSliderBlockValueGeometryInput) {
+  const { span, lowerAdvance, upperAdvance, lowerNorm, upperNorm, lowerDocked, upperDocked } =
+    input;
 
   // Docked value offsets resolve against the inline row's content box. The
   // row sits inside the family's 12px-per-side text padding, so using the
@@ -169,23 +179,31 @@ function rangeSliderBlockValueEdges(input: RangeSliderBlockValueGeometryInput): 
 
 /** Whether the proposed attached RangeSlider values fit without overlap. */
 export function rangeSliderBlockDockingFits(input: RangeSliderBlockValueGeometryInput): boolean {
-  if (input.span <= 0) return false;
+  if (input.span <= 0) {
+    return false;
+  }
   const { lowerRight, upperLeft } = rangeSliderBlockValueEdges(input);
   return lowerRight + SLIDER_FAMILY_INLINE_TEXT_GAP_PX <= upperLeft;
 }
 
 /** Whether the exact-centre RangeSlider label clears both endpoint values. */
-export function rangeSliderBlockLabelFits(input: RangeSliderBlockValueGeometryInput & {
-  labelAdvance: number;
-}): boolean {
+export function rangeSliderBlockLabelFits(
+  input: RangeSliderBlockValueGeometryInput & {
+    labelAdvance: number;
+  },
+): boolean {
   const { span, labelAdvance } = input;
-  if (span <= 0 || labelAdvance <= 0) return false;
+  if (span <= 0 || labelAdvance <= 0) {
+    return false;
+  }
   const { lowerRight, upperLeft } = rangeSliderBlockValueEdges(input);
   const labelLeft = (span - labelAdvance) / 2;
   const labelRight = labelLeft + labelAdvance;
 
-  return lowerRight + SLIDER_FAMILY_TEXT_DOCK_GAP_PX <= labelLeft
-    && upperLeft - SLIDER_FAMILY_TEXT_DOCK_GAP_PX >= labelRight;
+  return (
+    lowerRight + SLIDER_FAMILY_TEXT_DOCK_GAP_PX <= labelLeft &&
+    upperLeft - SLIDER_FAMILY_TEXT_DOCK_GAP_PX >= labelRight
+  );
 }
 
 /**
@@ -202,8 +220,15 @@ export function sliderFamilyBlockMarkerPercent(input: {
   interior: 1 | -1;
   markerOffsetPx?: number;
 }): number {
-  const { valuePercent, spanPx, interior, markerOffsetPx = SLIDER_FAMILY_BLOCK_MARKER_OFFSET_PX } = input;
-  if (spanPx <= 0) return valuePercent;
+  const {
+    valuePercent,
+    spanPx,
+    interior,
+    markerOffsetPx = SLIDER_FAMILY_BLOCK_MARKER_OFFSET_PX,
+  } = input;
+  if (spanPx <= 0) {
+    return valuePercent;
+  }
   const offsetPercent = (markerOffsetPx / spanPx) * 100;
   const position = valuePercent + interior * offsetPercent;
   return Math.min(Math.max(position, offsetPercent), 100 - offsetPercent);

@@ -8,7 +8,7 @@
  */
 
 export function sanitizeCodeValue(input: string, length: number, numbersOnly: boolean): string {
-  const normalized = numbersOnly ? input.replace(/\D/g, "") : input;
+  const normalized = numbersOnly ? input.replaceAll(/\D/g, "") : input;
 
   return normalized.slice(0, length);
 }
@@ -22,8 +22,8 @@ export function sanitizeCodeValue(input: string, length: number, numbersOnly: bo
  */
 export function codeGroupEndIndices(
   length: number,
-  groups: readonly number[] | null | undefined,
-): number[] {
+  groups: ReadonlyArray<number> | null | undefined,
+): Array<number> {
   if (
     !Number.isInteger(length) ||
     length < 1 ||
@@ -49,19 +49,24 @@ export function clampCodePosition(index: number, valueLength: number, length: nu
   return Math.min(Math.max(index, 0), maxPosition);
 }
 
+interface CodeSelectionRange {
+  start: number;
+  end: number;
+}
+
 /** Selection range for an active position; selects the filled digit when requested. */
 export function codeSelectionRange(
   position: number,
   valueLength: number,
   selectFilled: boolean,
-): { start: number; end: number } {
+): CodeSelectionRange {
   const end = selectFilled && position < valueLength ? position + 1 : position;
 
   return { start: position, end };
 }
 
 /** Selection for clicking the visual slot at `index`. */
-export function codeSlotSelection(index: number, valueLength: number): { start: number; end: number } {
+export function codeSlotSelection(index: number, valueLength: number): CodeSelectionRange {
   const start = Math.min(index, valueLength);
   const end = index < valueLength ? index + 1 : start;
 
@@ -81,17 +86,21 @@ export function codeInsertReplacement(
   length: number,
   numbersOnly: boolean,
 ): { value: string; caret: number } | null {
-  const nextData = numbersOnly ? data.replace(/\D/g, "") : data;
+  const nextData = numbersOnly ? data.replaceAll(/\D/g, "") : data;
 
   if (nextData.length === 0) {
     return null;
   }
 
-  const replacementEnd = Math.max(selectionEnd, Math.min(selectionStart + nextData.length, currentValue.length));
-  const value = `${currentValue.slice(0, selectionStart)}${nextData}${currentValue.slice(replacementEnd)}`.slice(
-    0,
-    length,
+  const replacementEnd = Math.max(
+    selectionEnd,
+    Math.min(selectionStart + nextData.length, currentValue.length),
   );
+  const value =
+    `${currentValue.slice(0, selectionStart)}${nextData}${currentValue.slice(replacementEnd)}`.slice(
+      0,
+      length,
+    );
 
   return { value, caret: Math.min(selectionStart + nextData.length, length - 1) };
 }

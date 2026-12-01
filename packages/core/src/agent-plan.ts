@@ -56,7 +56,9 @@ export function decidePlan(
   next: AgentPlanSettledStatus,
   decidedAt?: string,
 ): AgentPlanDecision | null {
-  if (!canDecidePlan(status)) return null;
+  if (!canDecidePlan(status)) {
+    return null;
+  }
   return decidedAt === undefined ? { status: next } : { status: next, decidedAt };
 }
 
@@ -90,10 +92,14 @@ export function planStatusLabel(status: AgentPlanStatus): string {
  * summary never exceeds `maxLength`.
  */
 export function planRecordSummary(plan: string, maxLength = 160): string {
-  if (maxLength <= 0) return "";
+  if (maxLength <= 0) {
+    return "";
+  }
 
-  const flat = plan.replace(/\s+/g, " ").trim();
-  if (flat.length <= maxLength) return flat;
+  const flat = plan.replaceAll(/\s+/g, " ").trim();
+  if (flat.length <= maxLength) {
+    return flat;
+  }
 
   return `${flat.slice(0, maxLength - 1).trimEnd()}…`;
 }

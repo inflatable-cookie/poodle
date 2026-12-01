@@ -21,8 +21,8 @@ import {
   CROSS_WINDOW_DRAG_MIME_TYPE,
   CROSS_WINDOW_DRAG_PROTOCOL_VERSION,
   isCrossWindowDragReceipt,
-  type CrossWindowDragReceipt,
 } from "../cross-window-drag";
+import type { CrossWindowDragReceipt } from "../cross-window-drag";
 
 /**
  * The largest envelope this codec will parse.
@@ -44,7 +44,7 @@ export interface CrossWindowDataTransferAdapterOptions {
 
 /** A minimal structural view of `DataTransfer`, so the codec stays testable. */
 export interface CrossWindowDataTransferLike {
-  readonly types: readonly string[];
+  readonly types: ReadonlyArray<string>;
   getData(format: string): string;
   setData(format: string, data: string): void;
 }
@@ -99,11 +99,17 @@ export function createCrossWindowDataTransferAdapter(
     },
 
     read(dataTransfer) {
-      if (!dataTransfer.types.includes(mimeType)) return null;
+      if (!dataTransfer.types.includes(mimeType)) {
+        return null;
+      }
 
       const raw = dataTransfer.getData(mimeType);
-      if (typeof raw !== "string" || raw.length === 0) return null;
-      if (raw.length > CROSS_WINDOW_DRAG_MAX_ENVELOPE_LENGTH) return null;
+      if (typeof raw !== "string" || raw.length === 0) {
+        return null;
+      }
+      if (raw.length > CROSS_WINDOW_DRAG_MAX_ENVELOPE_LENGTH) {
+        return null;
+      }
 
       let parsed: unknown;
       try {
@@ -112,7 +118,9 @@ export function createCrossWindowDataTransferAdapter(
         return null;
       }
 
-      if (!isCrossWindowDragReceipt(parsed)) return null;
+      if (!isCrossWindowDragReceipt(parsed)) {
+        return null;
+      }
 
       // Normalized, not passed through: the returned value carries exactly the
       // two fields, so an envelope with extra keys cannot smuggle them onward.

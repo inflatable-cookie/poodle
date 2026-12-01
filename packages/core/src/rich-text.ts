@@ -16,14 +16,16 @@
 
 export interface ProseMirrorMarkJSON {
   type: string;
+  // oxlint-disable-next-line quality/no-unsafe-dictionary-type -- ProseMirror extensions own their attribute names and values.
   attrs?: Record<string, unknown>;
 }
 
 export interface ProseMirrorNodeJSON {
   type: string;
+  // oxlint-disable-next-line quality/no-unsafe-dictionary-type -- ProseMirror extensions own their attribute names and values.
   attrs?: Record<string, unknown>;
-  content?: ProseMirrorNodeJSON[];
-  marks?: ProseMirrorMarkJSON[];
+  content?: Array<ProseMirrorNodeJSON>;
+  marks?: Array<ProseMirrorMarkJSON>;
   text?: string;
 }
 
@@ -72,7 +74,7 @@ export type RichTextCommand =
   | "insert-image";
 
 /** Closed admitted feature set. Unknown strings never silently fall back. */
-export const RICH_TEXT_FEATURES: readonly RichTextFeature[] = [
+export const RICH_TEXT_FEATURES: ReadonlyArray<RichTextFeature> = [
   "formatting",
   "headings",
   "links",
@@ -85,10 +87,10 @@ export const RICH_TEXT_FEATURES: readonly RichTextFeature[] = [
 ] as const;
 
 export function isRichTextFeature(value: string): value is RichTextFeature {
-  return (RICH_TEXT_FEATURES as readonly string[]).includes(value);
+  return (RICH_TEXT_FEATURES as ReadonlyArray<string>).includes(value);
 }
 
-export const RICH_TEXT_COMMANDS: readonly RichTextCommand[] = [
+export const RICH_TEXT_COMMANDS: ReadonlyArray<RichTextCommand> = [
   "undo",
   "redo",
   "bold",
@@ -115,14 +117,14 @@ export const RICH_TEXT_COMMANDS: readonly RichTextCommand[] = [
 ] as const;
 
 export function isRichTextCommand(value: string): value is RichTextCommand {
-  return (RICH_TEXT_COMMANDS as readonly string[]).includes(value);
+  return (RICH_TEXT_COMMANDS as ReadonlyArray<string>).includes(value);
 }
 
 /**
  * The standard feature set enables every listed feature except images.
  * Projects opt into images explicitly; embeds are not a v1 feature.
  */
-export const RICH_TEXT_STANDARD_FEATURES: readonly RichTextFeature[] = [
+export const RICH_TEXT_STANDARD_FEATURES: ReadonlyArray<RichTextFeature> = [
   "formatting",
   "headings",
   "links",
@@ -138,7 +140,7 @@ export const RICH_TEXT_STANDARD_FEATURES: readonly RichTextFeature[] = [
  * commands and are always admitted; they belong to no feature module.
  */
 export const RICH_TEXT_FEATURE_COMMANDS: Readonly<
-  Record<RichTextFeature, readonly RichTextCommand[]>
+  Record<RichTextFeature, ReadonlyArray<RichTextCommand>>
 > = {
   formatting: ["bold", "italic", "strike", "inline-code"],
   headings: ["heading-1", "heading-2", "heading-3", "heading-4", "heading-5", "heading-6"],
@@ -152,13 +154,13 @@ export const RICH_TEXT_FEATURE_COMMANDS: Readonly<
 } as const;
 
 /** Commands admitted regardless of the enabled feature set. */
-export const RICH_TEXT_BASE_COMMANDS: readonly RichTextCommand[] = ["undo", "redo"] as const;
+export const RICH_TEXT_BASE_COMMANDS: ReadonlyArray<RichTextCommand> = ["undo", "redo"] as const;
 
 export interface RichTextFeatureValidation {
   /** Unique admitted features in given order. */
-  features: RichTextFeature[];
+  features: Array<RichTextFeature>;
   /** Unknown or duplicate identifiers, in the order first refused. */
-  refused: string[];
+  refused: Array<string>;
 }
 
 /**
@@ -166,11 +168,11 @@ export interface RichTextFeatureValidation {
  * Poodle never silently dedupes or drops them. Order has no semantic meaning.
  */
 export function validateRichTextFeatures(
-  features: readonly RichTextFeature[],
+  features: ReadonlyArray<RichTextFeature>,
 ): RichTextFeatureValidation {
   const seen = new Set<string>();
-  const admitted: RichTextFeature[] = [];
-  const refused: string[] = [];
+  const admitted: Array<RichTextFeature> = [];
+  const refused: Array<string> = [];
   for (const feature of features) {
     if (!isRichTextFeature(feature)) {
       refused.push(String(feature));
@@ -192,20 +194,22 @@ export function validateRichTextFeatures(
  * caller because the automatic toolbar also requires a present `requestImage`.
  */
 export function richTextAdmittedCommands(
-  features: readonly RichTextFeature[],
-): readonly RichTextCommand[] {
+  features: ReadonlyArray<RichTextFeature>,
+): ReadonlyArray<RichTextCommand> {
   const commands = new Set<RichTextCommand>(RICH_TEXT_BASE_COMMANDS);
   for (const feature of features) {
-    for (const command of RICH_TEXT_FEATURE_COMMANDS[feature]) commands.add(command);
+    for (const command of RICH_TEXT_FEATURE_COMMANDS[feature]) {
+      commands.add(command);
+    }
   }
   return [...commands];
 }
 
 export interface RichTextToolbarValidation {
   /** Unique admitted commands, first-occurrence order. */
-  commands: RichTextCommand[];
+  commands: Array<RichTextCommand>;
   /** Commands the enabled features do not provide, in given order. */
-  refused: string[];
+  refused: Array<string>;
 }
 
 /**
@@ -214,19 +218,21 @@ export interface RichTextToolbarValidation {
  * a duplicated button is harmless while an unknown one is not.
  */
 export function validateRichTextToolbar(
-  toolbar: readonly RichTextCommand[],
-  features: readonly RichTextFeature[],
+  toolbar: ReadonlyArray<RichTextCommand>,
+  features: ReadonlyArray<RichTextFeature>,
 ): RichTextToolbarValidation {
   const admitted = new Set(richTextAdmittedCommands(features));
   const seen = new Set<RichTextCommand>();
-  const commands: RichTextCommand[] = [];
-  const refused: string[] = [];
+  const commands: Array<RichTextCommand> = [];
+  const refused: Array<string> = [];
   for (const command of toolbar) {
     if (!isRichTextCommand(command) || !admitted.has(command)) {
       refused.push(String(command));
       continue;
     }
-    if (seen.has(command)) continue;
+    if (seen.has(command)) {
+      continue;
+    }
     seen.add(command);
     commands.push(command);
   }
@@ -235,7 +241,7 @@ export function validateRichTextToolbar(
 
 /** Automatic toolbar order: history, formatting, headings, link, lists,
  * block, table, image — a fixed, deterministic projection of the features. */
-const RICH_TEXT_AUTO_TOOLBAR_ORDER: readonly RichTextCommand[] = [
+const RICH_TEXT_AUTO_TOOLBAR_ORDER: ReadonlyArray<RichTextCommand> = [
   "undo",
   "redo",
   "bold",
@@ -262,8 +268,8 @@ const RICH_TEXT_AUTO_TOOLBAR_ORDER: readonly RichTextCommand[] = [
 ] as const;
 
 export interface RichTextToolbarResult {
-  commands: RichTextCommand[];
-  refused: string[];
+  commands: Array<RichTextCommand>;
+  refused: Array<string>;
 }
 
 /**
@@ -273,8 +279,8 @@ export interface RichTextToolbarResult {
  * list may only use commands the enabled features provide.
  */
 export function resolveRichTextToolbar(
-  toolbar: "auto" | readonly RichTextCommand[],
-  features: readonly RichTextFeature[],
+  toolbar: "auto" | ReadonlyArray<RichTextCommand>,
+  features: ReadonlyArray<RichTextFeature>,
   requestImage: unknown,
 ): RichTextToolbarResult {
   if (toolbar === "auto") {
@@ -328,38 +334,201 @@ export interface RichTextCommandPresentation {
 export const RICH_TEXT_COMMAND_PRESENTATION: Readonly<
   Record<RichTextCommand, RichTextCommandPresentation>
 > = {
-  undo: { label: "Undo", group: "history", icon: "undo", glyph: null, toggle: false, destructive: false },
-  redo: { label: "Redo", group: "history", icon: "redo", glyph: null, toggle: false, destructive: false },
-  bold: { label: "Bold", group: "inline", icon: "bold", glyph: null, toggle: true, destructive: false },
-  italic: { label: "Italic", group: "inline", icon: "italic", glyph: null, toggle: true, destructive: false },
-  strike: { label: "Strikethrough", group: "inline", icon: "strikethrough", glyph: null, toggle: true, destructive: false },
-  "inline-code": { label: "Inline code", group: "inline", icon: "code", glyph: null, toggle: true, destructive: false },
-  "heading-1": { label: "Heading 1", group: "headings", icon: "heading", glyph: "H1", toggle: false, destructive: false },
-  "heading-2": { label: "Heading 2", group: "headings", icon: "heading", glyph: "H2", toggle: false, destructive: false },
-  "heading-3": { label: "Heading 3", group: "headings", icon: "heading", glyph: "H3", toggle: false, destructive: false },
-  "heading-4": { label: "Heading 4", group: "headings", icon: "heading", glyph: "H4", toggle: false, destructive: false },
-  "heading-5": { label: "Heading 5", group: "headings", icon: "heading", glyph: "H5", toggle: false, destructive: false },
-  "heading-6": { label: "Heading 6", group: "headings", icon: "heading", glyph: "H6", toggle: false, destructive: false },
-  link: { label: "Link", group: "link", icon: "link", glyph: null, toggle: true, destructive: false },
-  "bullet-list": { label: "Bulleted list", group: "lists", icon: "list", glyph: null, toggle: true, destructive: false },
-  "ordered-list": { label: "Numbered list", group: "lists", icon: "list-ordered", glyph: null, toggle: true, destructive: false },
-  blockquote: { label: "Block quote", group: "block", icon: "quote", glyph: null, toggle: true, destructive: false },
-  "code-block": { label: "Code block", group: "block", icon: "square-code", glyph: null, toggle: true, destructive: false },
-  "horizontal-rule": { label: "Horizontal rule", group: "block", icon: "minus", glyph: null, toggle: false, destructive: false },
-  "insert-table": { label: "Insert table", group: "table", icon: "table", glyph: null, toggle: false, destructive: false },
-  "add-row": { label: "Add table row", group: "table", icon: "between-horizontal-start", glyph: null, toggle: false, destructive: false },
-  "add-column": { label: "Add table column", group: "table", icon: "between-vertical-start", glyph: null, toggle: false, destructive: false },
-  "delete-table": { label: "Delete table", group: "table", icon: "trash-2", glyph: null, toggle: false, destructive: true },
-  "insert-image": { label: "Insert image", group: "media", icon: "image", glyph: null, toggle: false, destructive: false },
+  undo: {
+    label: "Undo",
+    group: "history",
+    icon: "undo",
+    glyph: null,
+    toggle: false,
+    destructive: false,
+  },
+  redo: {
+    label: "Redo",
+    group: "history",
+    icon: "redo",
+    glyph: null,
+    toggle: false,
+    destructive: false,
+  },
+  bold: {
+    label: "Bold",
+    group: "inline",
+    icon: "bold",
+    glyph: null,
+    toggle: true,
+    destructive: false,
+  },
+  italic: {
+    label: "Italic",
+    group: "inline",
+    icon: "italic",
+    glyph: null,
+    toggle: true,
+    destructive: false,
+  },
+  strike: {
+    label: "Strikethrough",
+    group: "inline",
+    icon: "strikethrough",
+    glyph: null,
+    toggle: true,
+    destructive: false,
+  },
+  "inline-code": {
+    label: "Inline code",
+    group: "inline",
+    icon: "code",
+    glyph: null,
+    toggle: true,
+    destructive: false,
+  },
+  "heading-1": {
+    label: "Heading 1",
+    group: "headings",
+    icon: "heading",
+    glyph: "H1",
+    toggle: false,
+    destructive: false,
+  },
+  "heading-2": {
+    label: "Heading 2",
+    group: "headings",
+    icon: "heading",
+    glyph: "H2",
+    toggle: false,
+    destructive: false,
+  },
+  "heading-3": {
+    label: "Heading 3",
+    group: "headings",
+    icon: "heading",
+    glyph: "H3",
+    toggle: false,
+    destructive: false,
+  },
+  "heading-4": {
+    label: "Heading 4",
+    group: "headings",
+    icon: "heading",
+    glyph: "H4",
+    toggle: false,
+    destructive: false,
+  },
+  "heading-5": {
+    label: "Heading 5",
+    group: "headings",
+    icon: "heading",
+    glyph: "H5",
+    toggle: false,
+    destructive: false,
+  },
+  "heading-6": {
+    label: "Heading 6",
+    group: "headings",
+    icon: "heading",
+    glyph: "H6",
+    toggle: false,
+    destructive: false,
+  },
+  link: {
+    label: "Link",
+    group: "link",
+    icon: "link",
+    glyph: null,
+    toggle: true,
+    destructive: false,
+  },
+  "bullet-list": {
+    label: "Bulleted list",
+    group: "lists",
+    icon: "list",
+    glyph: null,
+    toggle: true,
+    destructive: false,
+  },
+  "ordered-list": {
+    label: "Numbered list",
+    group: "lists",
+    icon: "list-ordered",
+    glyph: null,
+    toggle: true,
+    destructive: false,
+  },
+  blockquote: {
+    label: "Block quote",
+    group: "block",
+    icon: "quote",
+    glyph: null,
+    toggle: true,
+    destructive: false,
+  },
+  "code-block": {
+    label: "Code block",
+    group: "block",
+    icon: "square-code",
+    glyph: null,
+    toggle: true,
+    destructive: false,
+  },
+  "horizontal-rule": {
+    label: "Horizontal rule",
+    group: "block",
+    icon: "minus",
+    glyph: null,
+    toggle: false,
+    destructive: false,
+  },
+  "insert-table": {
+    label: "Insert table",
+    group: "table",
+    icon: "table",
+    glyph: null,
+    toggle: false,
+    destructive: false,
+  },
+  "add-row": {
+    label: "Add table row",
+    group: "table",
+    icon: "between-horizontal-start",
+    glyph: null,
+    toggle: false,
+    destructive: false,
+  },
+  "add-column": {
+    label: "Add table column",
+    group: "table",
+    icon: "between-vertical-start",
+    glyph: null,
+    toggle: false,
+    destructive: false,
+  },
+  "delete-table": {
+    label: "Delete table",
+    group: "table",
+    icon: "trash-2",
+    glyph: null,
+    toggle: false,
+    destructive: true,
+  },
+  "insert-image": {
+    label: "Insert image",
+    group: "media",
+    icon: "image",
+    glyph: null,
+    toggle: false,
+    destructive: false,
+  },
 } as const;
 
 /** Human labels for the curated commands. Toolbar controls carry these names. */
-export const RICH_TEXT_COMMAND_LABELS: Readonly<Record<RichTextCommand, string>> = Object.fromEntries(
-  RICH_TEXT_COMMANDS.map((command) => [command, RICH_TEXT_COMMAND_PRESENTATION[command].label]),
-) as Readonly<Record<RichTextCommand, string>>;
+export const RICH_TEXT_COMMAND_LABELS: Readonly<Record<RichTextCommand, string>> =
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The entries enumerate every RichTextCommand exactly once.
+  Object.fromEntries(
+    RICH_TEXT_COMMANDS.map((command) => [command, RICH_TEXT_COMMAND_PRESENTATION[command].label]),
+  ) as Readonly<Record<RichTextCommand, string>>;
 
 /** Commands rendered as pressed-state toggles rather than plain actions. */
-export const RICH_TEXT_TOGGLE_COMMANDS: readonly RichTextCommand[] = RICH_TEXT_COMMANDS.filter(
+export const RICH_TEXT_TOGGLE_COMMANDS: ReadonlyArray<RichTextCommand> = RICH_TEXT_COMMANDS.filter(
   (command) => RICH_TEXT_COMMAND_PRESENTATION[command].toggle,
 );
 
@@ -380,7 +549,7 @@ export const RICH_TEXT_COMMAND_GROUP_LABELS: Readonly<Record<RichTextCommandGrou
  * schema, validation, editor commands, renderer, and selector option projection
  * all read this one list; there is no second level authority.
  */
-export const RICH_TEXT_HEADING_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6] as const;
+export const RICH_TEXT_HEADING_LEVELS: ReadonlyArray<number> = [1, 2, 3, 4, 5, 6] as const;
 
 /** The document level a granular heading command selects, or null. */
 export function richTextHeadingCommandLevel(command: RichTextCommand): number | null {
@@ -390,9 +559,8 @@ export function richTextHeadingCommandLevel(command: RichTextCommand): number | 
 
 /** The granular heading command for a level, or null when out of range. */
 export function richTextHeadingCommand(level: number): RichTextCommand | null {
-  return RICH_TEXT_HEADING_LEVELS.includes(level)
-    ? (`heading-${level}` as RichTextCommand)
-    : null;
+  const command = `heading-${level}`;
+  return RICH_TEXT_HEADING_LEVELS.includes(level) && isRichTextCommand(command) ? command : null;
 }
 
 /** Whether a command names one configured heading level. */
@@ -424,8 +592,12 @@ export const RICH_TEXT_HEADING_SELECT_LABEL = "Text mode";
 
 /** The trigger label for a resolved heading mode. */
 export function richTextHeadingModeLabel(mode: RichTextHeadingMode): string {
-  if (mode.kind === "mixed") return RICH_TEXT_HEADING_MIXED_LABEL;
-  if (mode.kind === "normal") return RICH_TEXT_HEADING_NORMAL_LABEL;
+  if (mode.kind === "mixed") {
+    return RICH_TEXT_HEADING_MIXED_LABEL;
+  }
+  if (mode.kind === "normal") {
+    return RICH_TEXT_HEADING_NORMAL_LABEL;
+  }
   const command = richTextHeadingCommand(mode.level);
   return command ? RICH_TEXT_COMMAND_LABELS[command] : RICH_TEXT_HEADING_NORMAL_LABEL;
 }
@@ -446,14 +618,16 @@ export interface RichTextHeadingOption {
  * become options.
  */
 export function richTextHeadingOptions(
-  headingCommands: readonly RichTextCommand[],
-): RichTextHeadingOption[] {
-  const options: RichTextHeadingOption[] = [
+  headingCommands: ReadonlyArray<RichTextCommand>,
+): Array<RichTextHeadingOption> {
+  const options: Array<RichTextHeadingOption> = [
     { value: RICH_TEXT_HEADING_NORMAL_VALUE, label: RICH_TEXT_HEADING_NORMAL_LABEL, level: null },
   ];
   for (const command of headingCommands) {
     const level = richTextHeadingCommandLevel(command);
-    if (level === null) continue;
+    if (level === null) {
+      continue;
+    }
     options.push({ value: command, label: RICH_TEXT_COMMAND_LABELS[command], level });
   }
   return options;
@@ -472,13 +646,11 @@ export interface RichTextToolbarCommandItem {
  */
 export interface RichTextToolbarHeadingSelectItem {
   kind: "heading-select";
-  commands: readonly RichTextCommand[];
-  levels: readonly number[];
+  commands: ReadonlyArray<RichTextCommand>;
+  levels: ReadonlyArray<number>;
 }
 
-export type RichTextToolbarItem =
-  | RichTextToolbarCommandItem
-  | RichTextToolbarHeadingSelectItem;
+export type RichTextToolbarItem = RichTextToolbarCommandItem | RichTextToolbarHeadingSelectItem;
 
 /**
  * Project resolved toolbar commands into render items. Every admitted heading
@@ -488,11 +660,11 @@ export type RichTextToolbarItem =
  * command exists.
  */
 export function projectRichTextToolbar(
-  commands: readonly RichTextCommand[],
-): RichTextToolbarItem[] {
-  const items: RichTextToolbarItem[] = [];
-  let headingCommands: RichTextCommand[] | null = null;
-  let headingLevels: number[] | null = null;
+  commands: ReadonlyArray<RichTextCommand>,
+): Array<RichTextToolbarItem> {
+  const items: Array<RichTextToolbarItem> = [];
+  let headingCommands: Array<RichTextCommand> | null = null;
+  let headingLevels: Array<number> | null = null;
   for (const command of commands) {
     const level = richTextHeadingCommandLevel(command);
     if (level === null) {
@@ -524,14 +696,19 @@ export function richTextSerializedByteLength(value: ProseMirrorDocumentJSON): nu
 export function countRichTextNodes(value: unknown): number {
   let count = 0;
   const visit = (node: unknown): void => {
-    if (!node || typeof node !== "object") return;
-    count += 1;
-    const record = node as ProseMirrorNodeJSON;
-    if (Array.isArray(record.marks)) {
-      for (const mark of record.marks) visit(mark);
+    if (!node || typeof node !== "object") {
+      return;
     }
-    if (Array.isArray(record.content)) {
-      for (const child of record.content) visit(child);
+    count += 1;
+    if ("marks" in node && Array.isArray(node.marks)) {
+      for (const mark of node.marks) {
+        visit(mark);
+      }
+    }
+    if ("content" in node && Array.isArray(node.content)) {
+      for (const child of node.content) {
+        visit(child);
+      }
     }
   };
   visit(value);

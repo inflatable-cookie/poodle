@@ -25,6 +25,7 @@
  * wiring below is the thin DOM binding.
  */
 
+import { isDomInstance } from "./native-types";
 export interface DismissLayer {
   /** True when `target` is inside the layer (trigger + surface). */
   contains: (target: Node) => boolean;
@@ -59,11 +60,11 @@ export interface DismissLayer {
  * target nor is an ancestor of a layer that does.
  */
 export function resolveDismiss(
-  layers: readonly DismissLayer[],
+  layers: ReadonlyArray<DismissLayer>,
   reason: "escape" | "outside",
   target: Node | null,
-): DismissLayer[] {
-  const top = layers[layers.length - 1];
+): Array<DismissLayer> {
+  const top = layers.at(-1);
 
   if (!top) {
     return [];
@@ -85,9 +86,7 @@ export function resolveDismiss(
   return layers
     .slice()
     .reverse()
-    .filter(
-      (layer) => layer.dismissOnOutsideInteract && !(spared !== null && spared.has(layer)),
-    );
+    .filter((layer) => layer.dismissOnOutsideInteract && !(spared !== null && spared.has(layer)));
 }
 
 /**
@@ -97,10 +96,7 @@ export function resolveDismiss(
  * not a DOM descendant of its host, so the relationship lives in the layers'
  * containment, not the DOM tree.
  */
-function sparedByAncestry(
-  layers: readonly DismissLayer[],
-  target: Node,
-): Set<DismissLayer> {
+function sparedByAncestry(layers: ReadonlyArray<DismissLayer>, target: Node): Set<DismissLayer> {
   const spared = new Set<DismissLayer>();
 
   for (const layer of layers) {
@@ -132,19 +128,25 @@ export function layerContains(
   return elements.some((element) => element?.contains(target) ?? false);
 }
 
-const stack: DismissLayer[] = [];
+const stack: Array<DismissLayer> = [];
 let listenersAttached = false;
 
 function handlePointerDown(event: MouseEvent): void {
   // Snapshot before dispatching: each onDismiss unregisters its own layer and
   // mutates `stack` while we are iterating it.
-  for (const layer of resolveDismiss(stack, "outside", event.target as Node | null)) {
+  const target = isDomInstance(event.target, Node) ? event.target : null;
+  for (const layer of resolveDismiss(stack, "outside", target)) {
     layer.onDismiss("outside");
   }
 }
 
 function handleKeydown(event: KeyboardEvent): void {
-  if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229) {
+  if (
+    event.key !== "Escape" ||
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.keyCode === 229
+  ) {
     return;
   }
 
@@ -193,13 +195,13 @@ export function registerDismissLayer(layer: DismissLayer): () => void {
   if (host) {
     for (let index = stack.length - 1; index >= 0; index -= 1) {
       const candidate = stack[index];
-      if (candidate?.contains(host as Node)) {
+      if (candidate?.contains(host)) {
         parent = candidate;
         break;
       }
     }
   } else {
-    parent = stack[stack.length - 1] ?? null;
+    parent = stack.at(-1) ?? null;
   }
   layer.parent = parent;
 
@@ -208,17 +210,14 @@ export function registerDismissLayer(layer: DismissLayer): () => void {
         (existing) =>
           existing.hostElement &&
           existing.hostElement !== host &&
-          layer.contains(existing.hostElement as Node),
+          layer.contains(existing.hostElement),
       )
     : -1;
   if (insertAt >= 0) {
     stack.splice(insertAt, 0, layer);
     for (let index = insertAt + 1; index < stack.length; index += 1) {
       const existing = stack[index];
-      if (
-        existing?.hostElement &&
-        layer.contains(existing.hostElement as Node)
-      ) {
+      if (existing?.hostElement && layer.contains(existing.hostElement)) {
         existing.parent = layer;
       }
     }

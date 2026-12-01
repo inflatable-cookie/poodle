@@ -19,6 +19,7 @@
  * Contract: docs/contracts/components/code-editor.md §6 Focus.
  */
 
+import { isDomInstance } from "./native-types";
 import { getInputModality } from "./input-modality";
 
 /** Root data attribute carrying the keyboard entry presentation. */
@@ -63,14 +64,18 @@ export function installCodeEditorFocusEntry(host: HTMLElement): CodeEditorFocusE
   function onFocusin(event: FocusEvent): void {
     // Pointer entry reads `pointer` because pointerdown precedes focus;
     // keyboard navigation entry reads `keyboard`.
-    if (getInputModality() !== "keyboard") return;
+    if (getInputModality() !== "keyboard") {
+      return;
+    }
     arm();
   }
 
   function onFocusout(event: FocusEvent): void {
     // relatedTarget is the element receiving focus; inside the editor keeps
     // the entry state (search panel round trips), anything else resets it.
-    if (event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) return;
+    if (isDomInstance(event.relatedTarget, Node) && root.contains(event.relatedTarget)) {
+      return;
+    }
     disarm();
   }
 
@@ -83,7 +88,9 @@ export function installCodeEditorFocusEntry(host: HTMLElement): CodeEditorFocusE
   function onCompositionstart(event: Event): void {
     // IME composition commits to the document after dismissal can act; only
     // the editing surface counts, not IME inside editor chrome like find.
-    if (!(event.target instanceof Element) || !event.target.closest(".cm-content")) return;
+    if (!isDomInstance(event.target, Element) || !event.target.closest(".cm-content")) {
+      return;
+    }
     disarm();
   }
 

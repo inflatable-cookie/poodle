@@ -25,6 +25,7 @@ export const CODE_EDITOR_PLAIN_TEXT: CodeEditorLanguageId = "plain-text";
  * substrate adapter (CodeMirror), which owns the loader's return type and the
  * runtime guarantee that a resolved value really is a language extension.
  */
+// oxlint-disable-next-line quality/no-unknown-returns -- The substrate owns the language extension type.
 export type CodeEditorLanguageLoader = () => Promise<unknown>;
 
 /**
@@ -42,6 +43,7 @@ export interface CodeEditorLanguageRegistry {
    * memoized, so switching back never re-invokes the loader. Unknown ids
    * reject; they never fall back.
    */
+  // oxlint-disable-next-line quality/no-unknown-returns -- Core passes the substrate's opaque extension through.
   load(language: CodeEditorLanguageId): Promise<unknown>;
 }
 
@@ -86,7 +88,9 @@ export function createCodeEditorLanguageRegistry(
     },
     load(language) {
       const memoized = loaded.get(language);
-      if (memoized) return memoized;
+      if (memoized) {
+        return memoized;
+      }
       const loader = loaders.get(language);
       if (!loader) {
         return Promise.reject(
@@ -123,7 +127,7 @@ export interface CodeEditorTextEdit {
 
 export interface CodeEditorChange {
   value: string;
-  edits: CodeEditorTextEdit[];
+  edits: Array<CodeEditorTextEdit>;
 }
 
 export type CodeEditorTabBehavior = "focus" | "indent";
@@ -162,9 +166,11 @@ function isValidRange(range: CodeEditorRange, docLength: number): boolean {
  */
 export function toCodeEditorChange(
   previous: string,
-  rawEdits: readonly CodeEditorTextEdit[],
+  rawEdits: ReadonlyArray<CodeEditorTextEdit>,
 ): CodeEditorChange {
-  const edits = [...rawEdits].sort((a, b) => a.range.from - b.range.from || a.range.to - b.range.to);
+  const edits = [...rawEdits].sort(
+    (a, b) => a.range.from - b.range.from || a.range.to - b.range.to,
+  );
   for (const edit of edits) {
     if (!isValidRange(edit.range, previous.length)) {
       throw new Error("code-editor: edit range out of bounds for the previous value");
@@ -188,7 +194,10 @@ export function toCodeEditorChange(
 }
 
 /** Replay check for the oracle: applying `edits` to `previous` must equal `value`. */
-export function applyCodeEditorEdits(previous: string, edits: readonly CodeEditorTextEdit[]): string {
+export function applyCodeEditorEdits(
+  previous: string,
+  edits: ReadonlyArray<CodeEditorTextEdit>,
+): string {
   let value = "";
   let cursor = 0;
   for (const edit of edits) {
@@ -199,9 +208,9 @@ export function applyCodeEditorEdits(previous: string, edits: readonly CodeEdito
 }
 
 export interface ValidatedDiagnostics {
-  valid: CodeEditorDiagnostic[];
+  valid: Array<CodeEditorDiagnostic>;
   /** Ids omitted as invalid (bad range) or duplicate. Never clamped. */
-  refused: string[];
+  refused: Array<string>;
 }
 
 /**
@@ -209,12 +218,12 @@ export interface ValidatedDiagnostics {
  * omitted (never clamped onto different text) and duplicate ids are invalid.
  */
 export function validateCodeEditorDiagnostics(
-  diagnostics: readonly CodeEditorDiagnostic[],
+  diagnostics: ReadonlyArray<CodeEditorDiagnostic>,
   docLength: number,
 ): ValidatedDiagnostics {
   const seen = new Set<string>();
-  const valid: CodeEditorDiagnostic[] = [];
-  const refused: string[] = [];
+  const valid: Array<CodeEditorDiagnostic> = [];
+  const refused: Array<string> = [];
   for (const diagnostic of diagnostics) {
     if (
       typeof diagnostic.id !== "string" ||

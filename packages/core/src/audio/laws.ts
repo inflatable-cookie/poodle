@@ -4,16 +4,20 @@ export type ContinuousValueLaw =
   | { type: "exponential"; exponent: number }
   | { type: "bipolar-center"; center: number };
 
-export type AudioValueLaw = ContinuousValueLaw | {
-  type: "stepped";
-  step: number;
-  law?: ContinuousValueLaw;
-};
+export type AudioValueLaw =
+  | ContinuousValueLaw
+  | {
+      type: "stepped";
+      step: number;
+      law?: ContinuousValueLaw;
+    };
 
 export const linearValueLaw: ContinuousValueLaw = { type: "linear" };
 
 export function clampAudioValue(value: number, min: number, max: number): number {
-  if (max <= min) return min;
+  if (max <= min) {
+    return min;
+  }
   return Math.min(Math.max(value, min), max);
 }
 
@@ -30,11 +34,13 @@ function assertLaw(law: ContinuousValueLaw, min: number, max: number): void {
 }
 
 function continuousLaw(law: AudioValueLaw): ContinuousValueLaw {
-  return law.type === "stepped" ? law.law ?? linearValueLaw : law;
+  return law.type === "stepped" ? (law.law ?? linearValueLaw) : law;
 }
 
 export function snapAudioValue(value: number, min: number, step: number): number {
-  if (!(step > 0) || !Number.isFinite(step)) return value;
+  if (!(step > 0) || !Number.isFinite(step)) {
+    return value;
+  }
   const snapped = min + Math.round((value - min) / step) * step;
   const [coefficient, exponentText] = step.toString().toLowerCase().split("e");
   const coefficientDecimals = coefficient?.split(".")[1]?.length ?? 0;
@@ -43,13 +49,25 @@ export function snapAudioValue(value: number, min: number, step: number): number
   return Number(snapped.toFixed(Math.min(precision, 12)));
 }
 
-export function constrainAudioValue(value: number, min: number, max: number, law: AudioValueLaw): number {
+export function constrainAudioValue(
+  value: number,
+  min: number,
+  max: number,
+  law: AudioValueLaw,
+): number {
   const stepped = law.type === "stepped" ? snapAudioValue(value, min, law.step) : value;
   return clampAudioValue(stepped, min, max);
 }
 
-export function normalizeAudioValue(value: number, min: number, max: number, law: AudioValueLaw = linearValueLaw): number {
-  if (max <= min) return 0;
+export function normalizeAudioValue(
+  value: number,
+  min: number,
+  max: number,
+  law: AudioValueLaw = linearValueLaw,
+): number {
+  if (max <= min) {
+    return 0;
+  }
   const base = continuousLaw(law);
   assertLaw(base, min, max);
   const plain = constrainAudioValue(value, min, max, law);
@@ -68,8 +86,15 @@ export function normalizeAudioValue(value: number, min: number, max: number, law
   }
 }
 
-export function denormalizeAudioValue(norm: number, min: number, max: number, law: AudioValueLaw = linearValueLaw): number {
-  if (max <= min) return min;
+export function denormalizeAudioValue(
+  norm: number,
+  min: number,
+  max: number,
+  law: AudioValueLaw = linearValueLaw,
+): number {
+  if (max <= min) {
+    return min;
+  }
   const base = continuousLaw(law);
   assertLaw(base, min, max);
   const position = Math.min(Math.max(norm, 0), 1);
@@ -86,9 +111,10 @@ export function denormalizeAudioValue(norm: number, min: number, max: number, la
       value = min + Math.pow(position, base.exponent) * (max - min);
       break;
     case "bipolar-center":
-      value = position <= 0.5
-        ? min + (position / 0.5) * (base.center - min)
-        : base.center + ((position - 0.5) / 0.5) * (max - base.center);
+      value =
+        position <= 0.5
+          ? min + (position / 0.5) * (base.center - min)
+          : base.center + ((position - 0.5) / 0.5) * (max - base.center);
       break;
   }
 

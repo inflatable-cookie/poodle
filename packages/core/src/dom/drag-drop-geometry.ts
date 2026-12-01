@@ -6,8 +6,10 @@
  * intent (or null). Leaves have no inside zone.
  */
 
-import { dropCommitDestination, type DropIntent } from "../drag-drop";
-import { flattenVisibleTreeRows, isTreeBranch, type TreeNodeLike } from "../tree";
+import { dropCommitDestination } from "../drag-drop";
+import type { DropIntent } from "../drag-drop";
+import { flattenVisibleTreeRows, isTreeBranch } from "../tree";
+import type { TreeNodeLike } from "../tree";
 
 export type NestedDropKind = "item" | "container";
 
@@ -30,7 +32,9 @@ export interface NestedDropPositionInput {
  * A container uses a middle inside band; an item is only before/after.
  * Degenerate or empty rectangles yield null so they cannot steal a hit.
  */
-export function resolveNestedDropPosition(input: NestedDropPositionInput): "before" | "inside" | "after" | null {
+export function resolveNestedDropPosition(
+  input: NestedDropPositionInput,
+): "before" | "inside" | "after" | null {
   const height = input.rect.height;
   if (!(height > 0) || !Number.isFinite(input.y) || !Number.isFinite(input.rect.top)) {
     return null;
@@ -46,15 +50,25 @@ export function resolveNestedDropPosition(input: NestedDropPositionInput): "befo
   }
 
   const edge = clampEdgeRatio(input.edgeRatio);
-  if (ratio < edge) return "before";
-  if (ratio > 1 - edge) return "after";
+  if (ratio < edge) {
+    return "before";
+  }
+  if (ratio > 1 - edge) {
+    return "after";
+  }
   return "inside";
 }
 
 function clampEdgeRatio(value: number | undefined): number {
-  if (value === undefined || !Number.isFinite(value)) return 0.25;
-  if (value <= 0) return 0;
-  if (value >= 0.5) return 0.5;
+  if (value === undefined || !Number.isFinite(value)) {
+    return 0.25;
+  }
+  if (value <= 0) {
+    return 0;
+  }
+  if (value >= 0.5) {
+    return 0.5;
+  }
   return value;
 }
 
@@ -66,8 +80,8 @@ export interface TreeOutlineRow {
 }
 
 export function treeOutlineRows<T extends TreeNodeLike>(
-  rows: readonly { node: T; depth: number; parent: string | null }[],
-): TreeOutlineRow[] {
+  rows: ReadonlyArray<{ node: T; depth: number; parent: string | null }>,
+): Array<TreeOutlineRow> {
   return rows.map((row) => ({
     value: row.node.value,
     depth: row.depth,
@@ -77,13 +91,17 @@ export function treeOutlineRows<T extends TreeNodeLike>(
 }
 
 /** Depth of `value` in the full tree, including collapsed branches. */
-function treeNodeDepth(nodes: readonly TreeNodeLike[], value: string): number | null {
-  const walk = (list: readonly TreeNodeLike[], depth: number): number | null => {
+function treeNodeDepth(nodes: ReadonlyArray<TreeNodeLike>, value: string): number | null {
+  const walk = (list: ReadonlyArray<TreeNodeLike>, depth: number): number | null => {
     for (const node of list) {
-      if (node.value === value) return depth;
+      if (node.value === value) {
+        return depth;
+      }
       if (node.children?.length) {
         const found = walk(node.children, depth + 1);
-        if (found != null) return found;
+        if (found !== null) {
+          return found;
+        }
       }
     }
     return null;
@@ -97,14 +115,20 @@ function treeNodeDepth(nodes: readonly TreeNodeLike[], value: string): number | 
  * paints dest depth on the hovered anchor.
  */
 export function treeAcceptedDropDepth(
-  nodes: readonly TreeNodeLike[],
+  nodes: ReadonlyArray<TreeNodeLike>,
   intent: DropIntent,
 ): number | null {
   const dest = dropCommitDestination(intent);
   const depth = treeNodeDepth(nodes, dest.targetId);
-  if (depth == null) return null;
-  if (dest.position === "inside") return depth + 1;
-  if (dest.position === "before" || dest.position === "after") return depth;
+  if (depth === null) {
+    return null;
+  }
+  if (dest.position === "inside") {
+    return depth + 1;
+  }
+  if (dest.position === "before" || dest.position === "after") {
+    return depth;
+  }
   return null;
 }
 
@@ -139,7 +163,7 @@ export interface TreeOutlineDrop {
  * `inside` band that appends as last child.
  */
 export function treeResolveOutlineDrop(input: {
-  rows: readonly TreeOutlineRow[];
+  rows: ReadonlyArray<TreeOutlineRow>;
   from: string;
   to: string;
   y: number;
@@ -150,12 +174,15 @@ export function treeResolveOutlineDrop(input: {
 }): TreeOutlineDrop | null {
   const hoveredIndex = input.rows.findIndex((row) => row.value === input.to);
   const fromIndex = input.rows.findIndex((row) => row.value === input.from);
-  if (hoveredIndex < 0) return null;
-
-  const hovered = input.rows[hoveredIndex]!;
+  const hovered = input.rows[hoveredIndex];
+  if (!hovered) {
+    return null;
+  }
   const fromRow = fromIndex >= 0 ? (input.rows[fromIndex] ?? null) : null;
   const band = verticalBand(input, hovered, fromRow, hoveredIndex, fromIndex);
-  if (!band) return null;
+  if (!band) {
+    return null;
+  }
 
   if (band === "inside") {
     return {
@@ -193,12 +220,13 @@ export function treeResolveOutlineDrop(input: {
   }
 
   const nextIndex = hoveredIndex + 1;
+  const folder = input.rows[nextIndex];
   if (
     fromRow?.value === hovered.value &&
+    folder &&
     isExpandedFolder(input.rows, nextIndex) &&
-    fromRow.parent !== input.rows[nextIndex]!.value
+    fromRow.parent !== folder.value
   ) {
-    const folder = input.rows[nextIndex]!;
     return {
       to: folder.value,
       position: "before",
@@ -230,7 +258,7 @@ export function treeResolveOutlineDrop(input: {
 }
 
 function afterGap(
-  rows: readonly TreeOutlineRow[],
+  rows: ReadonlyArray<TreeOutlineRow>,
   gapIndex: number,
   fromRow: TreeOutlineRow | null,
   input: {
@@ -242,7 +270,9 @@ function afterGap(
   indicator: "before" | "after",
 ): TreeOutlineDrop | null {
   const gapRow = rows[gapIndex];
-  if (!gapRow) return null;
+  if (!gapRow) {
+    return null;
+  }
   // After an expanded folder row is the first-child gap (before the first
   // child — `inside` appends). A child already in the folder un-nests after
   // the folder from that lower half.
@@ -267,7 +297,7 @@ function afterGap(
   }
   const afterSlots = afterCandidates(rows, gapIndex).map((slot) => ({ ...slot, indicator }));
   const nestInside =
-    gapRow.branch && fromRow?.parent !== gapRow.value
+    gapRow?.branch === true && fromRow?.parent !== gapRow.value
       ? ({
           to: gapRow.value,
           position: "inside" as const,
@@ -275,9 +305,13 @@ function afterGap(
           indicator,
         } satisfies TreeOutlineDrop)
       : null;
-  const slots = nestInside ? [...afterSlots.slice().reverse(), nestInside] : afterSlots.slice().reverse();
+  const slots = nestInside
+    ? [...afterSlots.slice().reverse(), nestInside]
+    : afterSlots.slice().reverse();
   const deepestAfter = afterSlots[0] ? { ...afterSlots[0], indicator } : null;
-  if (!deepestAfter) return null;
+  if (!deepestAfter) {
+    return null;
+  }
   if (input.x === undefined || !Number.isFinite(input.x)) {
     return deepestAfter;
   }
@@ -291,24 +325,30 @@ function afterGap(
   );
 }
 
-function isExpandedFolder(rows: readonly TreeOutlineRow[], index: number): boolean {
+function isExpandedFolder(rows: ReadonlyArray<TreeOutlineRow>, index: number): boolean {
   const row = rows[index];
   return Boolean(row?.branch && lastVisibleUnder(rows, index) > index);
 }
 
 function gapOffersIndent(
-  rows: readonly TreeOutlineRow[],
+  rows: ReadonlyArray<TreeOutlineRow>,
   gapIndex: number,
   fromRow: TreeOutlineRow,
 ): boolean {
-  if (afterCandidates(rows, gapIndex).length > 1) return true;
-  const gapRow = rows[gapIndex]!;
-  return gapRow.branch && lastVisibleUnder(rows, gapIndex) === gapIndex && fromRow.parent !== gapRow.value;
+  if (afterCandidates(rows, gapIndex).length > 1) {
+    return true;
+  }
+  const gapRow = rows[gapIndex];
+  return (
+    gapRow?.branch === true &&
+    lastVisibleUnder(rows, gapIndex) === gapIndex &&
+    fromRow.parent !== gapRow.value
+  );
 }
 
 function verticalBand(
   input: {
-    rows: readonly TreeOutlineRow[];
+    rows: ReadonlyArray<TreeOutlineRow>;
     from: string;
     to: string;
     y: number;
@@ -322,13 +362,22 @@ function verticalBand(
   // Closing gap of an open parent: the dragged next sibling (whole row) and
   // the last descendant (whole row) share one X-mapped candidate set. When the
   // last descendant is the dragged row, nothing follows it — still that gap.
-  if (fromRow && fromIndex === hoveredIndex && hoveredIndex > 0 && gapOffersIndent(input.rows, hoveredIndex - 1, fromRow)) {
+  if (
+    fromRow &&
+    fromIndex === hoveredIndex &&
+    hoveredIndex > 0 &&
+    gapOffersIndent(input.rows, hoveredIndex - 1, fromRow)
+  ) {
     return "before";
   }
   if (fromRow && fromIndex === hoveredIndex && gapOffersIndent(input.rows, hoveredIndex, fromRow)) {
     return "after";
   }
-  if (fromRow && fromIndex === hoveredIndex + 1 && gapOffersIndent(input.rows, hoveredIndex, fromRow)) {
+  if (
+    fromRow &&
+    fromIndex === hoveredIndex + 1 &&
+    gapOffersIndent(input.rows, hoveredIndex, fromRow)
+  ) {
     return "after";
   }
   // Entry gap: the dragged row sitting immediately above an expanded folder
@@ -338,13 +387,15 @@ function verticalBand(
     fromRow &&
     fromIndex === hoveredIndex &&
     isExpandedFolder(input.rows, hoveredIndex + 1) &&
-    fromRow.parent !== input.rows[hoveredIndex + 1]!.value
+    fromRow.parent !== input.rows[hoveredIndex + 1]?.value
   ) {
     return "after";
   }
 
   if (fromRow && fromRow.parent === hovered.parent && !hovered.branch) {
-    if (fromIndex < 0 || fromIndex === hoveredIndex) return null;
+    if (fromIndex < 0 || fromIndex === hoveredIndex) {
+      return null;
+    }
     return fromIndex < hoveredIndex ? "after" : "before";
   }
 
@@ -355,27 +406,40 @@ function verticalBand(
   });
 }
 
-function lastVisibleUnder(rows: readonly TreeOutlineRow[], ancestorIndex: number): number {
-  const depth = rows[ancestorIndex]!.depth;
+function lastVisibleUnder(rows: ReadonlyArray<TreeOutlineRow>, ancestorIndex: number): number {
+  const ancestor = rows[ancestorIndex];
   let last = ancestorIndex;
+  if (!ancestor) {
+    return last;
+  }
   for (let index = ancestorIndex + 1; index < rows.length; index += 1) {
-    if (rows[index]!.depth <= depth) break;
+    const row = rows[index];
+    if (!row || row.depth <= ancestor.depth) {
+      break;
+    }
     last = index;
   }
   return last;
 }
 
-function afterCandidates(rows: readonly TreeOutlineRow[], hoveredIndex: number): TreeOutlineDrop[] {
-  const hovered = rows[hoveredIndex]!;
-  const candidates: TreeOutlineDrop[] = [
+function afterCandidates(
+  rows: ReadonlyArray<TreeOutlineRow>,
+  hoveredIndex: number,
+): Array<TreeOutlineDrop> {
+  const hovered = rows[hoveredIndex];
+  if (!hovered) {
+    return [];
+  }
+  const candidates: Array<TreeOutlineDrop> = [
     { to: hovered.value, position: "after", depth: hovered.depth, indicator: "after" },
   ];
   let parent = hovered.parent;
   while (parent) {
     const ancestorIndex = rows.findIndex((row) => row.value === parent);
-    if (ancestorIndex < 0) break;
-    if (lastVisibleUnder(rows, ancestorIndex) !== hoveredIndex) break;
-    const ancestor = rows[ancestorIndex]!;
+    const ancestor = rows[ancestorIndex];
+    if (!ancestor || lastVisibleUnder(rows, ancestorIndex) !== hoveredIndex) {
+      break;
+    }
     candidates.push({
       to: ancestor.value,
       position: "after",
@@ -388,32 +452,35 @@ function afterCandidates(rows: readonly TreeOutlineRow[], hoveredIndex: number):
 }
 
 function pickStepSlot<T extends { depth: number }>(
-  slots: readonly T[],
+  slots: ReadonlyArray<T>,
   x: number,
   left: number,
   indentPx: number,
   gutterPx: number,
   fallback: T,
 ): T {
-  if (slots.length === 0) return fallback;
-  if (slots.length === 1) return slots[0] ?? fallback;
+  if (slots.length === 0) {
+    return fallback;
+  }
+  if (slots.length === 1) {
+    return slots[0] ?? fallback;
+  }
   // Two indent columns per level so the filename of a root row stays at root,
   // and a modest move right reaches the nested slot without crossing half the row.
   const step = Math.max(indentPx > 0 ? indentPx * 2 : 32, 32);
-  const index = Math.max(
-    0,
-    Math.min(slots.length - 1, Math.floor((x - left - gutterPx) / step)),
-  );
+  const index = Math.max(0, Math.min(slots.length - 1, Math.floor((x - left - gutterPx) / step)));
   return slots[index] ?? fallback;
 }
 
-function allBranchValues<T extends TreeNodeLike>(nodes: readonly T[]): string[] {
-  const values: string[] = [];
-  const walk = (list: readonly T[]): void => {
+function allBranchValues(nodes: ReadonlyArray<TreeNodeLike>): Array<string> {
+  const values: Array<string> = [];
+  const walk = (list: ReadonlyArray<TreeNodeLike>): void => {
     for (const node of list) {
       if (isTreeBranch(node)) {
         values.push(node.value);
-        if (node.children?.length) walk(node.children as T[]);
+        if (node.children?.length) {
+          walk(node.children);
+        }
       }
     }
   };
@@ -432,7 +499,7 @@ function allBranchValues<T extends TreeNodeLike>(nodes: readonly T[]): string[] 
  * ancestor chain; omit it to keep the deepest (hovered) after-slot.
  */
 export function treeResolveDropPosition<T extends TreeNodeLike>(input: {
-  nodes: readonly T[];
+  nodes: ReadonlyArray<T>;
   from: string;
   to: string;
   y: number;
@@ -446,9 +513,10 @@ export function treeResolveDropPosition<T extends TreeNodeLike>(input: {
     value: row.node.value,
     depth: row.depth,
     parent: row.parent,
-    branch: input.targetIsBranch !== undefined && row.node.value === input.to
-      ? input.targetIsBranch
-      : isTreeBranch(row.node),
+    branch:
+      input.targetIsBranch !== undefined && row.node.value === input.to
+        ? input.targetIsBranch
+        : isTreeBranch(row.node),
   }));
   return (
     treeResolveOutlineDrop({

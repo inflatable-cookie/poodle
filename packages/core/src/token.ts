@@ -6,19 +6,23 @@
  * resolution/rejection callbacks stay adapter-side (app-defined hooks).
  */
 
-export function mergeTokens(current: readonly string[], next: readonly string[], dedupe: boolean): string[] {
+export function mergeTokens(
+  current: ReadonlyArray<string>,
+  next: ReadonlyArray<string>,
+  dedupe: boolean,
+): Array<string> {
   return dedupe ? Array.from(new Set([...current, ...next])) : [...current, ...next];
 }
 
 export interface TokenSplit {
   /** Parts committed as tokens by this input. */
-  committed: string[];
+  committed: Array<string>;
   /** Text left in the input field. */
   remainder: string;
 }
 
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 /**
@@ -29,7 +33,7 @@ function escapeRegExp(value: string): string {
  */
 export function splitTokenInput(
   rawValue: string,
-  separators: readonly string[],
+  separators: ReadonlyArray<string>,
 ): TokenSplit | null {
   const separatorChars = Array.from(
     new Set(separators.filter((separator) => separator.length > 0).join("")),
@@ -48,7 +52,7 @@ export function splitTokenInput(
 
   return {
     committed: endsWithSeparator ? rawParts : rawParts.slice(0, -1),
-    remainder: endsWithSeparator ? "" : rawParts.at(-1) ?? "",
+    remainder: endsWithSeparator ? "" : (rawParts.at(-1) ?? ""),
   };
 }
 

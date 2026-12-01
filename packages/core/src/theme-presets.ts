@@ -17,4 +17,4 @@ export type ThemePreset = readonly [
  * Preview preset settings, with a base override for the default even-tint mode.
  * Generated from `packages/tokens/schema/theme-presets.json`.
  */
-export const themePresets = tokenPresets satisfies readonly ThemePreset[];
+export const themePresets = tokenPresets satisfies ReadonlyArray<ThemePreset>;

@@ -10,19 +10,9 @@
  */
 
 import type { TransitionResult } from "./machine";
-import type {
-  MenuState,
-  MenuContext,
-  MenuEvent,
-  MenuEffect,
-} from "./generated/machines/menu";
+import type { MenuState, MenuContext, MenuEvent, MenuEffect } from "./generated/machines/menu";
 
-export type {
-  MenuState,
-  MenuContext,
-  MenuEvent,
-  MenuEffect,
-};
+export type { MenuState, MenuContext, MenuEvent, MenuEffect };
 
 export type MenuResult = TransitionResult<MenuState, MenuContext, MenuEffect>;
 
@@ -30,14 +20,11 @@ function open(context: MenuContext): MenuResult {
   return {
     state: "open",
     context,
-    effects: [
-      { type: "emitOpenChange", open: true },
-      { type: "focusFirstItem" },
-    ],
+    effects: [{ type: "emitOpenChange", open: true }, { type: "focusFirstItem" }],
   };
 }
 
-function close(context: MenuContext, extra: MenuEffect[] = []): MenuResult {
+function close(context: MenuContext, extra: Array<MenuEffect> = []): MenuResult {
   return {
     state: "closed",
     context,
@@ -54,7 +41,7 @@ export interface MenuListItem {
 }
 
 /** Items that participate in keyboard navigation (separators excluded). */
-export function menuNavigableItems<T extends { kind?: string }>(items: T[]): T[] {
+export function menuNavigableItems<T extends { kind?: string }>(items: Array<T>): Array<T> {
   return items.filter((item) => item.kind !== "separator");
 }
 
@@ -66,7 +53,7 @@ export type MenuListMove = "next" | "prev" | "first" | "last";
  * when no enabled item exists in the requested direction.
  */
 export function menuListNavigate<T extends MenuListItem>(
-  items: T[],
+  items: Array<T>,
   highlightIndex: number,
   move: MenuListMove,
 ): number {
@@ -94,7 +81,11 @@ export function menuListNavigate<T extends MenuListItem>(
   }
 }
 
-function wrapNavigate<T extends MenuListItem>(items: T[], startIndex: number, direction: 1 | -1): number {
+function wrapNavigate<T extends MenuListItem>(
+  items: Array<T>,
+  startIndex: number,
+  direction: 1 | -1,
+): number {
   const count = items.length;
   let index = startIndex;
 
@@ -122,16 +113,16 @@ export function menuListCanActivate(item: { disabled?: boolean; kind?: string })
 export function menuItemHasSubmenu(item: {
   disabled?: boolean;
   kind?: string;
-  children?: unknown[];
+  children?: Array<unknown>;
 }): boolean {
-  return (
-    item.kind !== "separator" &&
-    Array.isArray(item.children) &&
-    item.children.length > 0
-  );
+  return item.kind !== "separator" && Array.isArray(item.children) && item.children.length > 0;
 }
 
-export function menuTransition(state: MenuState, context: MenuContext, event: MenuEvent): MenuResult {
+export function menuTransition(
+  state: MenuState,
+  context: MenuContext,
+  event: MenuEvent,
+): MenuResult {
   const stay: MenuResult = { state, context, effects: [] };
 
   if (context.disabled) {
@@ -148,8 +139,6 @@ export function menuTransition(state: MenuState, context: MenuContext, event: Me
     case "OUTSIDE_INTERACT":
       return state === "open" ? close(context) : stay;
     case "ACTION":
-      return state === "open"
-        ? close(context, [{ type: "emitAction", value: event.value }])
-        : stay;
+      return state === "open" ? close(context, [{ type: "emitAction", value: event.value }]) : stay;
   }
 }

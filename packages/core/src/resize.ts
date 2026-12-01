@@ -10,12 +10,16 @@
 export type ResizeOrientation = "horizontal" | "vertical";
 
 /** Position along the resize axis for a pointer event's coordinates. */
-export function resizeAxisPosition(orientation: ResizeOrientation, clientX: number, clientY: number): number {
+export function resizeAxisPosition(
+  orientation: ResizeOrientation,
+  clientX: number,
+  clientY: number,
+): number {
   return orientation === "horizontal" ? clientX : clientY;
 }
 
 /** Drag delta between the last tracked position and the current one. */
-export function resizeDragDelta(lastPosition: number, position: number): { delta: number; position: number } {
+export function resizeDragDelta(lastPosition: number, position: number) {
   return { delta: position - lastPosition, position };
 }
 

@@ -66,10 +66,14 @@ export function encodeDockPanelSubject(subject: DockPanelDragSubject): string {
 
 /** Decode a subject id, or `null` when it is not one of ours. */
 export function decodeDockPanelSubject(id: string): DockPanelDragSubject | null {
-  if (!id.startsWith(PREFIX)) return null;
+  if (!id.startsWith(PREFIX)) {
+    return null;
+  }
   const parts = id.slice(PREFIX.length).split("|");
-  if (parts.length !== 3) return null;
-  const [zone, edge, panel] = parts as [string, string, string];
+  const [zone, edge, panel] = parts;
+  if (parts.length !== 3 || zone === undefined || edge === undefined || panel === undefined) {
+    return null;
+  }
   try {
     return {
       panelId: decodeURIComponent(panel),

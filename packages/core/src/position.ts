@@ -14,10 +14,7 @@
 
 export type OverlaySide = "top" | "right" | "bottom" | "left";
 
-export type OverlayPlacement =
-  | OverlaySide
-  | `${OverlaySide}-start`
-  | `${OverlaySide}-end`;
+export type OverlayPlacement = OverlaySide | `${OverlaySide}-start` | `${OverlaySide}-end`;
 
 export interface RectLike {
   top: number;
@@ -47,13 +44,14 @@ function computePosition(
   placement: OverlayPlacement,
   offset: number,
 ): OverlayPosition {
-  const [side, align = "center"] = placement.split("-") as [OverlaySide, "start" | "end" | "center" | undefined];
+  const [side, align] = placement.split("-");
 
-  let top = 0;
-  let left = 0;
+  let top: number;
+  let left: number;
 
   if (side === "top" || side === "bottom") {
-    top = side === "top" ? anchorRect.top - overlayRect.height - offset : anchorRect.bottom + offset;
+    top =
+      side === "top" ? anchorRect.top - overlayRect.height - offset : anchorRect.bottom + offset;
     left =
       align === "start"
         ? anchorRect.left
@@ -61,7 +59,8 @@ function computePosition(
           ? anchorRect.right - overlayRect.width
           : anchorRect.left + (anchorRect.width - overlayRect.width) / 2;
   } else {
-    left = side === "left" ? anchorRect.left - overlayRect.width - offset : anchorRect.right + offset;
+    left =
+      side === "left" ? anchorRect.left - overlayRect.width - offset : anchorRect.right + offset;
     top =
       align === "start"
         ? anchorRect.top
@@ -73,24 +72,37 @@ function computePosition(
   return { placement, top, left };
 }
 
-function oppositePlacement(placement: OverlayPlacement): OverlayPlacement {
-  if (placement.startsWith("top")) return placement.replace("top", "bottom") as OverlayPlacement;
-  if (placement.startsWith("bottom")) return placement.replace("bottom", "top") as OverlayPlacement;
-  if (placement.startsWith("left")) return placement.replace("left", "right") as OverlayPlacement;
-  return placement.replace("right", "left") as OverlayPlacement;
-}
-
-function relatedPlacements(placement: OverlayPlacement): OverlayPlacement[] {
-  const [side, align] = placement.split("-") as [OverlaySide, "start" | "end" | undefined];
-
-  if (!align) {
-    return [`${side}-start`, `${side}-end`] as OverlayPlacement[];
+function placementSide(placement: OverlayPlacement): OverlaySide {
+  if (placement.startsWith("top")) {
+    return "top";
   }
-
-  return [side];
+  if (placement.startsWith("bottom")) {
+    return "bottom";
+  }
+  return placement.startsWith("left") ? "left" : "right";
 }
 
-function axisFallbacks(placement: OverlayPlacement): OverlayPlacement[] {
+const oppositeSides: Record<OverlaySide, OverlaySide> = {
+  top: "bottom",
+  bottom: "top",
+  left: "right",
+  right: "left",
+};
+
+function oppositePlacement(placement: OverlayPlacement): OverlayPlacement {
+  const side = oppositeSides[placementSide(placement)];
+  if (placement.endsWith("-start")) {
+    return `${side}-start`;
+  }
+  return placement.endsWith("-end") ? `${side}-end` : side;
+}
+
+function relatedPlacements(placement: OverlayPlacement): Array<OverlayPlacement> {
+  const side = placementSide(placement);
+  return placement === side ? [`${side}-start`, `${side}-end`] : [side];
+}
+
+function axisFallbacks(placement: OverlayPlacement): Array<OverlayPlacement> {
   if (placement.startsWith("top") || placement.startsWith("bottom")) {
     return ["right", "left", "right-start", "right-end", "left-start", "left-end"];
   }
@@ -108,7 +120,10 @@ function normalizeWithinViewport(
   viewport: ViewportSize,
 ): OverlayPosition {
   const maxLeft = Math.max(VIEWPORT_PADDING, viewport.width - overlayRect.width - VIEWPORT_PADDING);
-  const maxTop = Math.max(VIEWPORT_PADDING, viewport.height - overlayRect.height - VIEWPORT_PADDING);
+  const maxTop = Math.max(
+    VIEWPORT_PADDING,
+    viewport.height - overlayRect.height - VIEWPORT_PADDING,
+  );
 
   return {
     ...position,
@@ -117,26 +132,46 @@ function normalizeWithinViewport(
   };
 }
 
-function overflowAmount(position: OverlayPosition, overlayRect: RectLike, viewport: ViewportSize): number {
+function overflowAmount(
+  position: OverlayPosition,
+  overlayRect: RectLike,
+  viewport: ViewportSize,
+): number {
   const overflowLeft = Math.max(0, VIEWPORT_PADDING - position.left);
   const overflowTop = Math.max(0, VIEWPORT_PADDING - position.top);
-  const overflowRight = Math.max(0, position.left + overlayRect.width - (viewport.width - VIEWPORT_PADDING));
-  const overflowBottom = Math.max(0, position.top + overlayRect.height - (viewport.height - VIEWPORT_PADDING));
+  const overflowRight = Math.max(
+    0,
+    position.left + overlayRect.width - (viewport.width - VIEWPORT_PADDING),
+  );
+  const overflowBottom = Math.max(
+    0,
+    position.top + overlayRect.height - (viewport.height - VIEWPORT_PADDING),
+  );
 
   return overflowLeft + overflowTop + overflowRight + overflowBottom;
 }
 
-function overlapAmount(position: OverlayPosition, anchorRect: RectLike, overlayRect: RectLike): number {
+function overlapAmount(
+  position: OverlayPosition,
+  anchorRect: RectLike,
+  overlayRect: RectLike,
+): number {
   const overlayRight = position.left + overlayRect.width;
   const overlayBottom = position.top + overlayRect.height;
 
-  const overlapWidth = Math.max(0, Math.min(overlayRight, anchorRect.right) - Math.max(position.left, anchorRect.left));
-  const overlapHeight = Math.max(0, Math.min(overlayBottom, anchorRect.bottom) - Math.max(position.top, anchorRect.top));
+  const overlapWidth = Math.max(
+    0,
+    Math.min(overlayRight, anchorRect.right) - Math.max(position.left, anchorRect.left),
+  );
+  const overlapHeight = Math.max(
+    0,
+    Math.min(overlayBottom, anchorRect.bottom) - Math.max(position.top, anchorRect.top),
+  );
 
   return overlapWidth * overlapHeight;
 }
 
-function candidatePlacements(preferredPlacement: OverlayPlacement): OverlayPlacement[] {
+function candidatePlacements(preferredPlacement: OverlayPlacement): Array<OverlayPlacement> {
   const ordered = [
     preferredPlacement,
     oppositePlacement(preferredPlacement),
@@ -156,7 +191,7 @@ export function resolveOverlayPosition(
   offset = 6,
 ): OverlayPosition {
   let bestRawPosition = computePosition(anchorRect, overlayRect, preferredPlacement, offset);
-  let bestPosition = normalizeWithinViewport(bestRawPosition, overlayRect, viewport);
+  const bestPosition = normalizeWithinViewport(bestRawPosition, overlayRect, viewport);
   let lowestOverflow = overflowAmount(bestRawPosition, overlayRect, viewport);
   let lowestOverlap = overlapAmount(bestPosition, anchorRect, overlayRect);
 
@@ -168,7 +203,6 @@ export function resolveOverlayPosition(
 
     if (overflow < lowestOverflow || (overflow === lowestOverflow && overlap < lowestOverlap)) {
       bestRawPosition = rawCandidate;
-      bestPosition = candidate;
       lowestOverflow = overflow;
       lowestOverlap = overlap;
     }

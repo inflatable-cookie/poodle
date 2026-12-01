@@ -12,7 +12,11 @@ export type VisiblePage = number | "ellipsis";
  * Page-number window: first and last pages always visible, `siblings` pages
  * around the current one, ellipsis markers for gaps of more than one page.
  */
-export function buildVisiblePages(page: number, count: number, siblings: number): VisiblePage[] {
+export function buildVisiblePages(
+  page: number,
+  count: number,
+  siblings: number,
+): Array<VisiblePage> {
   const pages = new Set<number>([1, count]);
 
   for (let candidate = page - siblings; candidate <= page + siblings; candidate += 1) {
@@ -22,7 +26,7 @@ export function buildVisiblePages(page: number, count: number, siblings: number)
   }
 
   const sorted = Array.from(pages).sort((left, right) => left - right);
-  const result: VisiblePage[] = [];
+  const result: Array<VisiblePage> = [];
 
   for (let index = 0; index < sorted.length; index += 1) {
     const current = sorted[index];
@@ -44,5 +48,10 @@ export function buildVisiblePages(page: number, count: number, siblings: number)
 
 /** A page request is valid when in bounds and actually a navigation. */
 export function canRequestPage(nextPage: number, currentPage: number, totalPages: number): boolean {
-  return Number.isInteger(nextPage) && nextPage >= 1 && nextPage <= totalPages && nextPage !== currentPage;
+  return (
+    Number.isInteger(nextPage) &&
+    nextPage >= 1 &&
+    nextPage <= totalPages &&
+    nextPage !== currentPage
+  );
 }

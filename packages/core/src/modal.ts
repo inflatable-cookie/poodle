@@ -11,19 +11,9 @@
  */
 
 import type { TransitionResult } from "./machine";
-import type {
-  ModalState,
-  ModalContext,
-  ModalEvent,
-  ModalEffect,
-} from "./generated/machines/modal";
+import type { ModalState, ModalContext, ModalEvent, ModalEffect } from "./generated/machines/modal";
 
-export type {
-  ModalState,
-  ModalContext,
-  ModalEvent,
-  ModalEffect,
-};
+export type { ModalState, ModalContext, ModalEvent, ModalEffect };
 
 export type ModalResult = TransitionResult<ModalState, ModalContext, ModalEffect>;
 
@@ -40,7 +30,7 @@ function open(context: ModalContext): ModalResult {
 }
 
 function close(context: ModalContext, requested: boolean): ModalResult {
-  const effects: ModalEffect[] = requested ? [{ type: "emitRequestClose" }] : [];
+  const effects: Array<ModalEffect> = requested ? [{ type: "emitRequestClose" }] : [];
 
   return {
     state: "closed",
