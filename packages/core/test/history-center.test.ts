@@ -772,13 +772,68 @@ describe("machine — disclosure flow", () => {
     });
     const picked = historyCenterTransition("open", loaded.context, { type: "PICK_CONTINUATION", entryId: "f2" });
 
-    const confirmed = historyCenterTransition("open", picked.context, { type: "CONFIRM" });
+    const confirmed = historyCenterTransition("open", picked.context, {
+      type: "CONFIRM",
+      anchorEntryId: "e1",
+    });
     // Checkout = the picker's commit: emit the checkout command only. The
     // run was already previewed by the pick, and the level is cleared — the
     // fork is becoming the root, so the open level describes nothing.
     expect(confirmed.effects).toEqual([{ type: "checkoutContinuation", entryId: "f2" }]);
     expect(confirmed.context.open).toBeNull();
     expect(historyCenterVisibleRows(confirmed.context.pages, confirmed.context.open).some((row) => row.kind === "picker")).toBe(false);
+  });
+
+  test("a nested pick stays visible and checkout targets its anchor", () => {
+    const picked = historyCenterTransition("open", nestedDeletionTree(), {
+      type: "PICK_CONTINUATION",
+      entryId: "n2",
+    });
+    expect(picked.effects).toEqual([{ type: "loadContinuationRun", fromEntryId: "n2" }]);
+    const loaded = historyCenterTransition("open", picked.context, {
+      type: "RUN_LOADED",
+      fromEntryId: "n2",
+      pages: [page([entry("n2")])],
+    });
+    expect(render(historyCenterVisibleRows(loaded.context.pages, loaded.context.open))).toEqual(
+      expect.arrayContaining([
+        "picker:e1@1:f1,f2:f1:enabled",
+        "picker:l1a@2:n1,n2:n2:enabled",
+        "entry:n2@2:l1a:n2:0",
+        "entry:s1x@2:l1b:s1:0",
+      ]),
+    );
+
+    const missing = historyCenterTransition("open", loaded.context, {
+      type: "CONFIRM",
+      anchorEntryId: "e2",
+    });
+    expect(missing.effects).toEqual([]);
+    const confirmed = historyCenterTransition("open", missing.context, {
+      type: "CONFIRM",
+      anchorEntryId: "l1a",
+    });
+    expect(confirmed.effects).toEqual([{ type: "checkoutContinuation", entryId: "n2" }]);
+    const rows = render(historyCenterVisibleRows(confirmed.context.pages, confirmed.context.open));
+    expect(rows).toContain("picker:e1@1:f1,f2:f1:enabled");
+    expect(rows).toContain("entry:s1x@2:l1b:s1:0");
+    expect(rows).not.toContain("entry:n2@2:l1a:n2:0");
+  });
+
+  test("picking at the parent clears the nested tentative pick", () => {
+    const picked = historyCenterTransition("open", nestedDeletionTree(), {
+      type: "PICK_CONTINUATION",
+      entryId: "f1",
+    });
+    expect(picked.effects).toEqual([]);
+    const confirmed = historyCenterTransition("open", picked.context, {
+      type: "CONFIRM",
+      anchorEntryId: "l1a",
+    });
+    expect(confirmed.effects).toEqual([]);
+    const rows = render(historyCenterVisibleRows(confirmed.context.pages, confirmed.context.open));
+    expect(rows).toContain("picker:l1a@2:n1,n2:-:enabled");
+    expect(rows).toContain("entry:s1x@2:l1b:s1:0");
   });
 
   test("PICK of a fork the picker does not offer is inert", () => {
@@ -800,7 +855,10 @@ describe("machine — disclosure flow", () => {
   });
 
   test("CONFIRM without a pick is inert", () => {
-    const result = historyCenterTransition("open", ctx({ pages: forkedPages(1) }), { type: "CONFIRM" });
+    const result = historyCenterTransition("open", ctx({ pages: forkedPages(1) }), {
+      type: "CONFIRM",
+      anchorEntryId: "e1",
+    });
     expect(result.effects).toEqual([]);
   });
 
@@ -818,7 +876,10 @@ describe("machine — disclosure flow", () => {
     // The single fork lives in `chosen`, never in `pick` — but the
     // auto-chosen fork counts as picked: checkout commits it and clears the
     // disclosure state, exactly as a multi-fork pick would.
-    const confirmed = historyCenterTransition("open", loaded.context, { type: "CONFIRM" });
+    const confirmed = historyCenterTransition("open", loaded.context, {
+      type: "CONFIRM",
+      anchorEntryId: "e1",
+    });
     expect(confirmed.effects).toEqual([{ type: "checkoutContinuation", entryId: "l1" }]);
     expect(confirmed.context.open).toBeNull();
   });

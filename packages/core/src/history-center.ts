@@ -199,8 +199,7 @@ export interface HistoryCenterOpenFork {
    * already on the list is filtered by the derivation, never here.
    */
   continuations: Array<HistoryContinuation> | null;
-  /** Tentatively picked fork (the select's value); null until the pick or
-   *  R3's open-selects-current. One tentative pick at a time across levels. */
+  /** The tentative pick, or an ancestor selection that keeps it visible. */
   pick: HistoryContinuation | null;
   /**
    * The chosen fork — the auto-chosen single fork (`forkCount === 1`), which
@@ -476,7 +475,7 @@ export type HistoryCenterEvent =
   | { type: "DISCLOSE"; entryId: string }
   | { type: "CONTINUATIONS_LOADED"; entryId: string; continuations: Array<HistoryContinuation> }
   | { type: "PICK_CONTINUATION"; entryId: string }
-  | { type: "CONFIRM" }
+  | { type: "CONFIRM"; anchorEntryId: string }
   | { type: "DELETE_CONTINUATION"; entryId: string }
   | { type: "RUN_LOADED"; fromEntryId: string; pages: Array<HistoryPathPage> }
   | { type: "RENAME"; branchId: string; name: string }
@@ -868,6 +867,7 @@ function continuationsLoaded(
   }
 
   let updated: HistoryCenterOpenFork = { ...level, continuations };
+  let isTentative = false;
   const effects: Array<HistoryCenterEffect> = [];
 
   const runContext = anchorRunContext(context, entryId);
@@ -890,14 +890,16 @@ function continuationsLoaded(
         const forks = historyCenterForksAt(continuations, runContext.entries, runContext.index);
         const initial = forks.find((fork) => fork.preferred) ?? forks[0] ?? null;
         if (initial !== null) {
-          updated = { ...updated, pick: initial };
+          updated = withPick(updated, initial);
+          isTentative = true;
           effects.push({ type: "loadContinuationRun", fromEntryId: initial.entryId });
         }
       }
     }
   }
 
-  const open = replaceLevel(context.open, updated);
+  const replaced = replaceLevel(context.open, updated);
+  const open = isTentative ? retainPickPath(replaced, entryId).open : replaced;
   return {
     state: "open",
     context: clampFocus({ ...context, open }, entryId),
@@ -926,6 +928,45 @@ function replaceLevel(
     changed ||= inner !== level.inner;
   }
   return changed ? next : open;
+}
+
+interface PickPath {
+  open: ReadonlyMap<string, HistoryCenterOpenFork> | null;
+  containsPick: boolean;
+}
+
+/** Keep the active pick and any selections needed to show its anchor. */
+function retainPickPath(
+  open: ReadonlyMap<string, HistoryCenterOpenFork> | null,
+  anchorEntryId: string,
+): PickPath {
+  if (open === null) {
+    return { open, containsPick: false };
+  }
+  let containsPick = false;
+  let changed = false;
+  const next = new Map<string, HistoryCenterOpenFork>();
+  for (const [id, level] of open) {
+    const inner = retainPickPath(level.inner, anchorEntryId);
+    const onPath = id === anchorEntryId || inner.containsPick;
+    containsPick ||= onPath;
+    if (!onPath && level.pick !== null) {
+      next.set(id, { ...level, pick: null, runPages: [], inner: null });
+      changed = true;
+    } else {
+      next.set(id, inner.open === level.inner ? level : { ...level, inner: inner.open });
+      changed ||= inner.open !== level.inner;
+    }
+  }
+  return { open: changed ? next : open, containsPick };
+}
+
+/** A different selection replaces the run and its disclosures. */
+function withPick(level: HistoryCenterOpenFork, pick: HistoryContinuation): HistoryCenterOpenFork {
+  const shown = level.pick ?? level.chosen;
+  return shown?.entryId === pick.entryId
+    ? { ...level, pick }
+    : { ...level, pick, runPages: [], inner: null };
 }
 
 function pickContinuation(context: HistoryCenterContext, entryId: string): HistoryCenterResult {
@@ -962,15 +1003,8 @@ function pickContinuation(context: HistoryCenterContext, entryId: string): Histo
   // CONFIRM's job.
   const previous = picked.pick ?? picked.chosen;
   const switching = previous === null || previous.entryId !== match.entryId;
-  const updated = { ...picked, pick: match, runPages: switching ? [] : picked.runPages };
-
-  // One tentative pick at a time: clear any other level's pick.
-  let open = replaceLevel(context.open, updated);
-  for (const level of walkLevels(open)) {
-    if (level !== updated && level.pick !== null) {
-      open = replaceLevel(open, { ...level, pick: null });
-    }
-  }
+  const updated = withPick(picked, match);
+  const { open } = retainPickPath(replaceLevel(context.open, updated), picked.anchorEntryId);
   return {
     state: "open",
     context: clampFocus({ ...context, open }, null),
@@ -978,22 +1012,10 @@ function pickContinuation(context: HistoryCenterContext, entryId: string): Histo
   };
 }
 
-function confirm(context: HistoryCenterContext): HistoryCenterResult {
-  let pickedLevel: HistoryCenterOpenFork | null = null;
-  // Captured in the loop rather than re-read from `pick`: the guard below
-  // proves it non-null, but narrowing does not survive the assignment.
-  let pick: HistoryContinuation | null = null;
-  for (const level of walkLevels(context.open)) {
-    // The auto-chosen single fork counts as picked (R1, g13-034): CONFIRM
-    // commits the displayed fork — the tentative pick, else the chosen one.
-    const shown = level.pick ?? level.chosen;
-    if (shown !== null) {
-      pickedLevel = level;
-      pick = shown;
-      break;
-    }
-  }
-  if (pickedLevel === null || pick === null) {
+function confirm(context: HistoryCenterContext, anchorEntryId: string): HistoryCenterResult {
+  const level = findLevel(context.open, anchorEntryId);
+  const shown = level?.pick ?? level?.chosen ?? null;
+  if (shown === null) {
     return stay("open", context);
   }
 
@@ -1001,11 +1023,11 @@ function confirm(context: HistoryCenterContext): HistoryCenterResult {
   // new root — it emits the command and renders whatever root pages the host
   // supplies afterwards. The fork is becoming the root, so the open level no
   // longer describes anything: clear the disclosure state for the anchor.
-  const open = withoutLevel(context.open, pickedLevel.anchorEntryId);
+  const open = withoutLevel(context.open, anchorEntryId);
   return {
     state: "open",
-    context: clampFocus({ ...context, open }, pickedLevel.anchorEntryId),
-    effects: [{ type: "checkoutContinuation", entryId: pick.entryId }],
+    context: clampFocus({ ...context, open }, anchorEntryId),
+    effects: [{ type: "checkoutContinuation", entryId: shown.entryId }],
   };
 }
 
@@ -1214,7 +1236,7 @@ function dispatch(
     case "PICK_CONTINUATION":
       return state === "open" ? pickContinuation(context, event.entryId) : stay(state, context);
     case "CONFIRM":
-      return state === "open" ? confirm(context) : stay(state, context);
+      return state === "open" ? confirm(context, event.anchorEntryId) : stay(state, context);
     case "DELETE_CONTINUATION":
       return state === "open" ? deleteContinuation(context, event.entryId) : stay(state, context);
     case "RUN_LOADED":
