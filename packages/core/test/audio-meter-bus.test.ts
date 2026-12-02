@@ -563,6 +563,68 @@ describe("meter bus lifecycle and scheduling", () => {
     expect(calls).toEqual(["first"]);
     expect(scheduler.pendingCount()).toBe(0);
   });
+
+  test("manual scheduler runs every independent callback before surfacing a failure", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const calls: string[] = [];
+    scheduler.request(() => {
+      calls.push("first");
+      throw new Error("first failed");
+    });
+    scheduler.request((timeMs) => calls.push(`second:${timeMs}`));
+    expect(() => scheduler.fire(16)).toThrow("first failed");
+    expect(calls).toEqual(["first", "second:16"]);
+    expect(scheduler.pendingCount()).toBe(0);
+  });
+
+  test("a failing bus does not stop another bus that shares the scheduler", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const failing = createMeterBus({ scheduler });
+    const healthy = createMeterBus({ scheduler });
+    const healthyChannel = healthy.register("peak", { mode: "sample-peak" });
+    const failingUnsubscribe = failing.subscribe(() => {
+      throw new Error("failing bus");
+    });
+    let healthyFrames = 0;
+    const healthyUnsubscribe = healthy.subscribe(() => {
+      healthyFrames += 1;
+    });
+    pushOne(healthy, healthyChannel.slot, quantize({ atMs: 100, peak: 1, meanSquare: 1, durationMs: 66 }));
+    expect(() => scheduler.fire(600)).toThrow("failing bus");
+    // The healthy bus ran its frame in the same batch and still has its own request pending.
+    expect(healthyFrames).toBe(1);
+    expect(scheduler.pendingCount()).toBe(2);
+    failingUnsubscribe();
+    healthyUnsubscribe();
+    expect(scheduler.pendingCount()).toBe(0);
+  });
+
+  test("several failing callbacks surface together as one AggregateError", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const calls: string[] = [];
+    scheduler.request(() => {
+      calls.push("a");
+      throw new Error("a failed");
+    });
+    scheduler.request(() => calls.push("b"));
+    scheduler.request(() => {
+      calls.push("c");
+      throw new Error("c failed");
+    });
+    let failure: unknown;
+    try {
+      scheduler.fire(16);
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect(calls).toEqual(["a", "b", "c"]);
+    expect((failure as AggregateError).errors.map((error) => (error as Error).message)).toEqual([
+      "a failed",
+      "c failed",
+    ]);
+    expect(scheduler.pendingCount()).toBe(0);
+  });
 });
 
 describe("meter bus hot-path memory retention", () => {
