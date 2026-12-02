@@ -71,8 +71,31 @@ function isNestedContentEditable(element: HTMLElement): boolean {
   return ancestorValue !== null && ancestorValue.toLowerCase() !== "false";
 }
 
+function isDisabledByFieldset(element: HTMLElement): boolean {
+  if (!element.matches("button, input, select, textarea")) {
+    return false;
+  }
+
+  for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    if (!ancestor.matches("fieldset[disabled]")) {
+      continue;
+    }
+    const legend = Array.from(ancestor.children).find((child) => child.localName === "legend");
+    if (!legend?.contains(element)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function isTabbable(element: HTMLElement): boolean {
-  if (element.hasAttribute("hidden") || element.getClientRects().length === 0) {
+  if (
+    element.closest("[hidden]") !== null ||
+    element.getClientRects().length === 0 ||
+    element.ownerDocument.defaultView?.getComputedStyle(element).visibility === "hidden" ||
+    element.matches(":disabled") ||
+    isDisabledByFieldset(element)
+  ) {
     return false;
   }
 
@@ -100,5 +123,11 @@ export function getFocusableElements(root: HTMLElement | null): Array<HTMLElemen
     return [];
   }
 
-  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isTabbable);
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+    .filter(isTabbable)
+    .sort((a, b) => {
+      const aOrder = a.tabIndex > 0 ? a.tabIndex : Number.POSITIVE_INFINITY;
+      const bOrder = b.tabIndex > 0 ? b.tabIndex : Number.POSITIVE_INFINITY;
+      return aOrder - bOrder;
+    });
 }

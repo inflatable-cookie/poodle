@@ -97,4 +97,35 @@ describe("registerDismissLayer ancestry", () => {
     cleanup(outer, inner);
     stage.remove();
   });
+  it("preserves the intermediate ancestor when an outer portal registers last", () => {
+    const stage = document.createElement("div");
+    document.body.append(stage);
+    const outer = popoverLayer("Outer", stage);
+    const middle = popoverLayer("Middle", outer.surface);
+    const inner = popoverLayer("Inner", middle.root);
+    const peer = popoverLayer("Peer", stage);
+
+    const unregisterInner = registerDismissLayer(inner.layer);
+    const unregisterMiddle = registerDismissLayer(middle.layer);
+    const unregisterOuter = registerDismissLayer(outer.layer);
+    const unregisterPeer = registerDismissLayer(peer.layer);
+
+    expect(inner.layer.parent).toBe(middle.layer);
+    expect(middle.layer.parent).toBe(outer.layer);
+    expect(
+      resolveDismiss(
+        [outer.layer, middle.layer, inner.layer, peer.layer],
+        "outside",
+        inner.surface,
+      ),
+    ).toEqual([peer.layer]);
+
+    unregisterMiddle();
+    expect(inner.layer.parent).toBe(outer.layer);
+    unregisterPeer();
+    unregisterOuter();
+    unregisterInner();
+    cleanup(outer, middle, inner, peer);
+    stage.remove();
+  });
 });
