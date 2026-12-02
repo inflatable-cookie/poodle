@@ -1,15 +1,47 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  addDays,
+  addMonths,
   addMonthsPreservingDay,
+  buildCalendarWeeks,
   compareDateTimeValue,
   formatDisplayTimeDate,
   formatIsoDate,
   isTimeValue,
   isValidTimeZone,
+  monthAnchorIso,
   normalizeDateTimeRangeValue,
   parseIsoDate,
+  startOfMonth,
 } from "../src/date.ts";
+
+describe("early years (0000-0099) keep their century through calendar math", () => {
+  test("arithmetic results do not remap years to 1900-1999", () => {
+    expect(formatIsoDate(addDays(parseIsoDate("0050-01-01")!, 1))).toBe("0050-01-02");
+    expect(formatIsoDate(addDays(parseIsoDate("0050-01-01")!, -1))).toBe("0049-12-31");
+    expect(formatIsoDate(addMonths(parseIsoDate("0050-01-15")!, -1))).toBe("0049-12-01");
+    expect(formatIsoDate(addMonths(parseIsoDate("0050-01-15")!, 1))).toBe("0050-02-01");
+    expect(formatIsoDate(addMonthsPreservingDay(parseIsoDate("0050-01-31")!, 1))).toBe("0050-02-28");
+    expect(formatIsoDate(addMonthsPreservingDay(parseIsoDate("0000-01-31")!, 1))).toBe("0000-02-29");
+    expect(formatIsoDate(startOfMonth(parseIsoDate("0099-12-20")!))).toBe("0099-12-01");
+  });
+
+  test("month navigation anchors and the calendar grid stay in the early year", () => {
+    expect(monthAnchorIso("0050-01-01")).toBe("0050-01-01");
+    expect(monthAnchorIso("0050-06-15")).toBe("0050-06-01");
+
+    const weeks = buildCalendarWeeks("0050-01-01", "sunday", "0050-01-01");
+    const days = weeks.flat();
+    expect(days.every((day) => day.iso.startsWith("00"))).toBe(true);
+
+    const inMonth = days.filter((day) => day.inMonth).map((day) => day.iso);
+    expect(inMonth).toHaveLength(31);
+    expect(inMonth[0]).toBe("0050-01-01");
+    expect(inMonth.at(-1)).toBe("0050-01-31");
+    expect(days.find((day) => day.iso === "0050-01-01")?.isToday).toBe(true);
+  });
+});
 
 describe("iso parse/format/arithmetic", () => {
   test("round trip and invalid handling", () => {

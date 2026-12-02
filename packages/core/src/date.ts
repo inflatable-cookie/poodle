@@ -51,6 +51,18 @@ export interface CalendarDay {
   isToday: boolean;
 }
 
+/**
+ * UTC midnight for calendar parts. Unlike `Date.UTC`, which maps years 0..99
+ * to 1900..1999, the year is set explicitly, so early years keep their
+ * century through every helper that builds a date from parts. Month and day
+ * overflow normalise as `Date.UTC` does.
+ */
+function utcDate(year: number, monthIndex: number, day: number): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(year, monthIndex, day);
+  return date;
+}
+
 export function parseIsoDate(value: string | null | undefined): Date | null {
   if (!value || !ISO_DATE_PATTERN.test(value)) {
     return null;
@@ -60,9 +72,7 @@ export function parseIsoDate(value: string | null | undefined): Date | null {
   const year = Number(yearPart);
   const month = Number(monthPart);
   const day = Number(dayPart);
-  // Date.UTC maps years 0..99 to 1900..1999, so set the full year explicitly.
-  const date = new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
+  const date = utcDate(year, month - 1, day);
 
   if (
     Number.isNaN(date.getTime()) ||
@@ -90,28 +100,28 @@ export function formatIsoDate(date: Date | null | undefined): string | null {
 
 export function todayIsoDate(): string {
   const today = new Date();
-  const localDate = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const localDate = utcDate(today.getFullYear(), today.getMonth(), today.getDate());
   return formatIsoDate(localDate) ?? "1970-01-01";
 }
 
 export function addDays(date: Date, amount: number): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + amount));
+  return utcDate(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + amount);
 }
 
 export function addMonths(date: Date, amount: number): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + amount, 1));
+  return utcDate(date.getUTCFullYear(), date.getUTCMonth() + amount, 1);
 }
 
 export function addMonthsPreservingDay(date: Date, amount: number): Date {
   const year = date.getUTCFullYear();
   const month = date.getUTCMonth() + amount;
-  const lastDayOfTargetMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const lastDayOfTargetMonth = utcDate(year, month + 1, 0).getUTCDate();
   const day = Math.min(date.getUTCDate(), lastDayOfTargetMonth);
-  return new Date(Date.UTC(year, month, day));
+  return utcDate(year, month, day);
 }
 
 export function startOfMonth(date: Date): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+  return utcDate(date.getUTCFullYear(), date.getUTCMonth(), 1);
 }
 
 export function monthAnchorIso(value: string | null | undefined): string {
