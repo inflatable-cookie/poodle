@@ -1,9 +1,10 @@
 import { chromium } from "playwright";
 import type { BrowserContext } from "playwright";
 
+import type { PreviewUrls } from "../browser-probe";
+import { check, finish, withBrowser, withPreviews } from "../browser-probe";
 import { pinPage, specimenUrl } from "./capture";
 import { SMOKE_AXES } from "./config";
-import { startPreviews } from "./server";
 
 /**
  * Containment probe for g12.011 (anchored overlay portalling):
@@ -89,19 +90,7 @@ const HOSTILE_ANCESTOR = `
   })()
 `;
 
-let failures = 0;
-
-function check(label: string, ok: boolean, detail = ""): void {
-  if (!ok) {
-    failures += 1;
-  }
-  console.log(`${ok ? "  ok  " : "  FAIL"}  ${label}${detail ? `  — ${detail}` : ""}`);
-}
-
-async function run(
-  context: BrowserContext,
-  urls: Awaited<ReturnType<typeof startPreviews>>["urls"],
-): Promise<void> {
+async function run(context: BrowserContext, urls: PreviewUrls): Promise<void> {
   for (const framework of ["svelte", "react"] as const) {
     console.log(`\n=== ${framework} ===`);
 
@@ -217,18 +206,11 @@ async function run(
   }
 }
 
-const servers = await startPreviews();
-try {
-  const browser = await chromium.launch();
-  try {
+await withPreviews((urls) =>
+  withBrowser(chromium, async (browser) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    await run(context, servers.urls);
-  } finally {
-    await browser.close();
-  }
-} finally {
-  await servers.stop();
-}
+    await run(context, urls);
+  }),
+);
 
-console.log(failures === 0 ? "\nall checks passed" : `\n${failures} check(s) failed`);
-process.exit(failures === 0 ? 0 : 1);
+finish("overlay-portal");

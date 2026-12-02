@@ -13,7 +13,11 @@ import type { TaskNode } from "../../scripts/validation/run-board";
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 /** Expands nested lists too, so one engine's failure cannot skip the other. */
-export function expand(nodes: Map<string, TaskNode>, name: string): Array<string> {
+export function expand(
+  nodes: Map<string, TaskNode>,
+  name: string,
+  ancestors: ReadonlyArray<string> = [],
+): Array<string> {
   const task = nodes.get(name);
   if (!task) {
     throw new Error(`Unknown task ${name}`);
@@ -21,11 +25,17 @@ export function expand(nodes: Map<string, TaskNode>, name: string): Array<string
   if (task.kind === "command") {
     return [name];
   }
+  // `ancestors` is the chain of lists currently being expanded. A member that
+  // reappears in it would recurse forever, so name the loop instead.
+  const chain = [...ancestors, name];
   return task.steps.flatMap((step) => {
     if (step.kind !== "task") {
       throw new Error(`${name}: every member must be a task reference`);
     }
-    return expand(nodes, step.task);
+    if (chain.includes(step.task)) {
+      throw new Error(`Task list cycle: ${[...chain, step.task].join(" -> ")}`);
+    }
+    return expand(nodes, step.task, chain);
   });
 }
 

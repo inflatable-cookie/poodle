@@ -283,9 +283,10 @@ where the repository already provides the workaround, the trap links to it:
   wedge the page. Use the shared `captureSession` in
   [`test/visual/session.ts`](../../../test/visual/session.ts): it absorbs
   choosers and dialogs, recycles the page on a fixed cadence, restarts a dead
-  preview, and enforces a per-page deadline. The visual gate and the probes in
-  `test/visual/` boot previews through `startPreviews()` so the fixed port is
-  bound with `--strictPort`.
+  preview, and enforces a per-page deadline. The visual gate boots previews
+  through `startPreviews()` so the fixed port is bound with `--strictPort`. The
+  meter-surface and overlay-portal probes boot through `withPreviews` instead,
+  like the other one-off probes.
 - **One-off browser probes:** boot through
   [`test/browser-probe/`](../../../test/browser-probe/index.ts)
   (`withFixture` or `withPreviews`). Each run owns a server on an ephemeral
