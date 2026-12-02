@@ -88,7 +88,10 @@ impl RatingSpec {
 
     /// Authored or default display value. Both absent is empty (`None`).
     pub fn current_value(&self) -> Option<f64> {
-        clamp_rating_display_value(self.value.or(self.default_value), self.item_count() as f64)
+        clamp_rating_display_value(
+            self.value.or(self.default_value),
+            f64::from(self.item_count()),
+        )
     }
 
     /// Effective interactive step, clamped to `(0, 1]` (mirrors web
@@ -100,7 +103,7 @@ impl RatingSpec {
     /// Per-star fill ratio for the star at zero-based `index`, in `0.0..=1.0`.
     pub fn fill_ratio(&self, index: u8) -> f64 {
         let value = self.current_value().unwrap_or(0.0);
-        rating_fill_ratio(index as f64, value)
+        rating_fill_ratio(f64::from(index), value)
     }
 
     pub fn active_color_token(&self) -> &'static str {

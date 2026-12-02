@@ -63,7 +63,7 @@ impl BreadcrumbItem {
 /// the Svelte `value: "__ellipsis__"` marker — the crumb is non-interactive.
 pub const ELLIPSIS_VALUE: &str = "__ellipsis__";
 
-#[derive(Clone)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BreadcrumbsSpec {
     pub items: Vec<BreadcrumbItem>,
     pub aria_label: String,
@@ -97,9 +97,10 @@ impl BreadcrumbsSpec {
         self
     }
 
-    /// Resolve the items to actually render, applying the ellipsis-collapse
-    /// when `max_visible_items` is set and the trail exceeds it. Returns
-    /// `first + ellipsis + last (max - 1)` to match the Svelte truncation rule.
+    /// Collapse a trail that exceeds `max_visible_items`.
+    ///
+    /// Keep the first item and append an ellipsis. Limits of two or more also
+    /// retain the last `max_visible_items - 1` items after the ellipsis.
     pub fn visible_items(&self) -> Vec<BreadcrumbItem> {
         match self.max_visible_items {
             Some(max) if self.items.len() > max => {
@@ -187,6 +188,16 @@ mod tests {
             .with_max_visible_items(0)
             .visible_items()
             .is_empty());
+    }
+
+    #[test]
+    fn limit_of_one_keeps_a_single_current_crumb() {
+        let current = BreadcrumbItem::new("current", "Current");
+        let spec = BreadcrumbsSpec::new(vec![current.clone()]).with_max_visible_items(1);
+
+        let visible = spec.visible_items();
+        assert_eq!(visible, [current]);
+        assert!(spec.is_current_at(&visible[0], 0, visible.len()));
     }
 
     #[test]

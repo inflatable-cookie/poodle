@@ -1,4 +1,4 @@
-use crate::{ControlDensity, ControlSize, SemanticControlSizeRole};
+use crate::{AbsoluteLength, ControlDensity, ControlSize, SemanticControlSizeRole};
 use poodle_tokens::semantic;
 
 /// View mode for [`MarkdownEditorSpec`]. Matches the contract `mode` prop
@@ -192,22 +192,17 @@ impl MarkdownEditorSpec {
         }
     }
 
-    /// Min-height of the textarea in rem. Parses the `minHeight` prop as a rem or
-    /// px CSS length; defaults to the contract `"12rem"`.
+    /// Resolve the native textarea minimum height in rems.
+    ///
+    /// An omitted value uses the contract default of `12rem`. Overrides use
+    /// finite, non-negative `px` or `rem` lengths. Values outside that subset
+    /// leave the pane with no explicit minimum.
     pub fn min_height_rem(&self) -> f32 {
-        match self.min_height.as_deref() {
-            None => 12.0,
-            Some(raw) => {
-                let raw = raw.trim();
-                if let Some(v) = raw.strip_suffix("rem") {
-                    v.trim().parse::<f32>().unwrap_or(12.0)
-                } else if let Some(v) = raw.strip_suffix("px") {
-                    v.trim().parse::<f32>().map(|px| px / 16.0).unwrap_or(12.0)
-                } else {
-                    raw.parse::<f32>().unwrap_or(12.0)
-                }
-            }
-        }
+        self.min_height.as_deref().map_or(12.0, |value| {
+            value.parse::<AbsoluteLength>().map_or(0.0, |length| {
+                length.as_px() / AbsoluteLength::rem(1).as_px()
+            })
+        })
     }
 
     /// Whether the textarea/edit pane is shown for the current mode.
@@ -354,5 +349,18 @@ mod tests {
                 .min_height_rem(),
             10.0
         );
+    }
+
+    #[test]
+    fn invalid_or_unsupported_min_height_adds_no_minimum() {
+        for value in ["-1rem", "NaNpx", "infrem", "15", "bogus", "50vh", "0"] {
+            assert_eq!(
+                MarkdownEditorSpec::new()
+                    .with_min_height(value)
+                    .min_height_rem(),
+                0.0,
+                "{value}"
+            );
+        }
     }
 }

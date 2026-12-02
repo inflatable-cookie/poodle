@@ -65,7 +65,7 @@ impl BulkAction {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BulkActionBarSpec {
     pub selection_count: usize,
     pub total_count: Option<usize>,

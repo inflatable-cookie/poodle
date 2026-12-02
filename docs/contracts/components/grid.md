@@ -154,8 +154,11 @@ beyond plain props. Classified in the long-tail sweep.
 ## 10. GPUI Notes
 
 - Expected crate/module surface: `poodle_gpui::components::grid`
-- GPUI may need custom placement helpers to emulate CSS grid track definitions
-- `columns` and `rows` string props must be parsed into equivalent track sizes
+- Native layout maps `fr` and `rem` column tracks to flex sizing and supports
+  fixed-count repeats of a single track. Auto-fit and auto-fill repeats with a
+  `rem` minimum use that minimum for wrapping and grow to fill the row.
+- A column declaration the native parser cannot resolve uses the default
+  `1fr` track. Explicit row tracks remain a CSS capability.
 - SpaceScale mapping must use the same design token values
 - When `asRole` is set, GPUI must expose equivalent native accessibility grouping
 - Must not impose ARIA `grid` role for visual-only grid layout
