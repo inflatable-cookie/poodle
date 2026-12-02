@@ -217,7 +217,11 @@ export function registerDismissLayer(layer: DismissLayer): () => void {
     stack.splice(insertAt, 0, layer);
     for (let index = insertAt + 1; index < stack.length; index += 1) {
       const existing = stack[index];
-      if (existing?.hostElement && layer.contains(existing.hostElement)) {
+      if (
+        existing?.hostElement &&
+        layer.contains(existing.hostElement) &&
+        !(existing.parent?.hostElement && layer.contains(existing.parent.hostElement))
+      ) {
         existing.parent = layer;
       }
     }
@@ -231,6 +235,11 @@ export function registerDismissLayer(layer: DismissLayer): () => void {
 
     if (index >= 0) {
       stack.splice(index, 1);
+      for (const existing of stack) {
+        if (existing.parent === layer) {
+          existing.parent = layer.parent ?? null;
+        }
+      }
     }
 
     syncListeners();

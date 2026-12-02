@@ -254,6 +254,38 @@ describe("trapFocusKeydown (happy-dom)", () => {
     expect(middleBack.defaultPrevented).toBe(false);
   });
 
+  test("wraps at sequential tab boundaries with disabled, hidden and positive tabindex controls", () => {
+    const { window, document } = createDom();
+    const surface = document.createElement("div");
+    const normal = document.createElement("button");
+    const hidden = document.createElement("div");
+    hidden.hidden = true;
+    hidden.append(document.createElement("button"));
+    const fieldset = document.createElement("fieldset");
+    fieldset.disabled = true;
+    const legend = document.createElement("legend");
+    const legendButton = document.createElement("button");
+    legendButton.tabIndex = 3;
+    legend.append(legendButton);
+    const disabled = document.createElement("button");
+    fieldset.append(legend, disabled);
+    const second = document.createElement("button");
+    second.tabIndex = 2;
+    const first = document.createElement("button");
+    first.tabIndex = 1;
+    surface.append(normal, hidden, fieldset, second, first);
+    document.body.append(surface);
+
+    expect(getFocusableElements(surface).map((element) => element.tabIndex)).toEqual([1, 2, 3, 0]);
+    first.focus();
+    expect(pressTab(window, surface, true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(normal);
+    expect(pressTab(window, surface).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+    second.focus();
+    expect(pressTab(window, surface).defaultPrevented).toBe(false);
+  });
+
   test("pins focus to the surface when there are no focusable children", () => {
     const { window, document } = createDom();
     const surface = document.createElement("div");
