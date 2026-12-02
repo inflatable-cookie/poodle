@@ -268,8 +268,5 @@ never touched by density.
 - approvers: pending
 - downstream adopters: formatting bars, shell utility rows, compact tool groups,
   panel headers
-- implemented 2026-10-06: native Toolbar focus ids take a caller-scoped
-  instance identity (`ToolbarSpec::with_instance_id`); two toolbars sharing a
-  label or having none keep independent roving focus
 - future follow-up: consider separator/divider support within toolbar if needed;
   keep product-specific shell headers in composite or workstation contracts

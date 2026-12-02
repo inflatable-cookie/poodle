@@ -283,9 +283,9 @@ Density drives block spacing and list indent only, never line height.
 ## 10. GPUI Notes
 
 - Parses with `poodle_markdown::parse_markdown`, then maps blocks to elements.
-- No streaming caret: neither native re-renders on a token, so streaming is a
-  host concern there. This is about the render loop, not about interaction —
-  GPUI components do handle clicks.
+- No streaming caret: the native renderer does not re-render on a token, so
+  streaming is a host concern there. This is about the render loop, not about
+  interaction — GPUI components do handle clicks.
 
 ## 11. Parity Checklist
 
@@ -318,15 +318,15 @@ Density drives block spacing and list indent only, never line height.
 
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
-| Natives show no streaming caret | neither native re-renders per token during spec resolution | accepted | host drives re-render |
-| Tables degrade to text on every target | out of the v1 subset; adding them means a table block model and four renderers | accepted | promote if a consumer needs them |
+| GPUI shows no streaming caret | the native renderer does not re-render per token during spec resolution | accepted | host drives re-render |
+| Tables degrade to text on every target | out of the v1 subset; adding them means a table block model across web and native renderers | accepted | promote if a consumer needs them |
 | No syntax highlighting | `Code` does not highlight either; adding it is a `Code` decision, not a message one | accepted | tracked on the Code contract |
-| Single-paragraph list-item unwrap and flush-left inside markers are web-implementation-only | the web targets (Svelte and React) flatten the item so the marker sits on the text line; the natives keep block-wrapped items and outside markers | pending review | port to the natives when one is next touched |
-| Natives have no `onLinkClick` | inline nodes flatten to text on both, so there is no link element to hang a handler on. A handler for something that is not drawn is exactly the dead-handler pattern | accepted, tracked | arrives with rich inline runs |
+| Single-paragraph list-item unwrap and flush-left inside markers are web-implementation-only | the web targets (Svelte and React) flatten the item so the marker sits on the text line; GPUI keeps block-wrapped items and outside markers | pending review | port to GPUI when next touched |
+| GPUI has no `onLinkClick` | inline nodes flatten to text on native, so there is no link element to hang a handler on. A handler for something that is not drawn is the dead-handler pattern | accepted, tracked | arrives with rich inline runs |
 
 ## 13. Approval And Adoption Notes
 
-- contract status: `drafted`
+- contract status: `implemented`
 - approvers: pending review
 - downstream adopters: Figmatic, Loophole, future agent surfaces
 - future follow-up: tables, task lists, per-message copy, math — all

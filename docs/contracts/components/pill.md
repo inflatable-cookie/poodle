@@ -210,6 +210,14 @@ cycle. `solid` and `badge` assign `--poodle-pill-fill` directly.
 | `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-color-status-success) 38%, var(--poodle-color-border-subtle))` |
 | `--poodle-pill-text` | `var(--poodle-color-text-primary)` |
 
+### Tone: warning `.pill[data-tone="warning"]`
+
+| Custom Property | Value |
+|-----------------|-------|
+| `--poodle-pill-tint-fill` | `color-mix(in srgb, var(--poodle-color-status-warning) 14%, var(--poodle-color-background-surface))` |
+| `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-color-status-warning) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-text` | `var(--poodle-color-text-primary)` |
+
 ### Tone: danger `.pill[data-tone="danger"]`
 
 | Custom Property | Value |
@@ -589,11 +597,6 @@ Pills with a trailing dismiss button. The accessible name comes from
 - approvers: pending
 - downstream adopters: metadata displays, labels, status tags, card headers
 - future follow-up: add dismissible-chip semantics separately if needed
-- implemented 2026-09-27: optional dismiss control (`dismissible`,
-  `dismissLabel`, `onDismiss`) admitted in Svelte and React
-- implemented 2026-09-30: dismissible and dismissLabel admitted to the portable
-  Rust spec and GPUI renderer; the native dismiss identity follows the Pill
-  instance key across rebuilds
 
 ## Rust Spec Note
 
@@ -603,10 +606,3 @@ that predates `PillAppearance::Badge` — new code should use `PillSpec` with
 `appearance = PillAppearance::Badge` instead. The legacy `BadgeSpec` is
 retained for backward compatibility with existing consumers and will be
 removed in a future cleanup pass.
-### Tone: warning `.pill[data-tone="warning"]`
-
-| Custom Property | Value |
-|-----------------|-------|
-| `--poodle-pill-tint-fill` | `color-mix(in srgb, var(--poodle-color-status-warning) 14%, var(--poodle-color-background-surface))` |
-| `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-color-status-warning) 38%, var(--poodle-color-border-subtle))` |
-| `--poodle-pill-text` | `var(--poodle-color-text-primary)` |

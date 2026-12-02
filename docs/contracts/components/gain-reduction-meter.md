@@ -89,12 +89,10 @@ strict.
 
 ## 13. Specimen Definitions
 
-All four previews provide no reduction, attack, release, maximum reduction,
+All three previews provide no reduction, attack, release, maximum reduction,
 bar and segment styles, vertical and horizontal orientation, invalid-frame
 rejection, disabled state, and reset evidence.
 
 ## 14. Approval And Adoption Notes
 
 The specimen page includes the full five-size and three-density matrices.
-
-Phase 2 VisualState extension approved 2026-08-10.

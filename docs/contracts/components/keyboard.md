@@ -129,7 +129,7 @@ effects, VisualState, and accessibility behavior are strict.
 
 ## 13. Specimen Definitions
 
-All four previews provide horizontal input, vertical gutter, velocity bands,
+All three previews provide horizontal input, vertical gutter, velocity bands,
 computer-key mapping, octave shift, local chords, external highlights,
 focus/pressed states, cancellation, range bounds, and disabled state.
 

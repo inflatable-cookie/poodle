@@ -18,8 +18,9 @@ This is one numeric component, not a number-or-string union:
 - prefix/suffix text, validation, precision, and steppers decorate that numeric
   model without changing its value type.
 
-The pre-1.0 migration removes the old string-value mode and the
-old source-specific step callbacks. No alias or compatibility path remains.
+String-value mode, value-mode inference, silent `parseStep` / clamping / snapping
+fallbacks, and `onSubmit` / `onIncrement` / `onDecrement` callbacks are not
+supported; no alias or compatibility path exists.
 
 ## 2. Public Contract
 
@@ -295,19 +296,3 @@ not turn the committed value back into a string union.
 | Delta | Why Allowed | Approval Status | Follow-Up |
 | --- | --- | --- | --- |
 | focus event object callbacks are web-only | platform event objects are not portable value semantics | allowed | native exposes observable focus through its host/state channels |
-
-## 11. Migration Boundary
-
-The migration must inventory every in-repository string-value and old
-callback use, migrate Poodle's own composites/specimens/tests, and record a
-downstream migration table for inspected sibling consumers. It must not edit
-sibling repositories.
-
-Required clean removals:
-
-- string branches from `value`, `defaultValue`, `min`, `max`, and `step`;
-- value-mode inference and string-coercion helpers;
-- silent `parseStep(...)->1`, clamping, snapping, and numeric fallbacks for
-  invalid drafts/configuration;
-- `onSubmit`, `onIncrement`, and `onDecrement`; and
-- the static, concrete-`f64`, pointer-only native editor path.

@@ -343,7 +343,7 @@ reads the per-size `questionPrompt` roles.
 
 ## 15. Approval And Adoption Notes
 
-- contract status: `drafted`
+- contract status: `implemented`
 - approvers: pending review
 - downstream adopters: Figmatic, Loophole, future agent surfaces
 - future follow-up: answering several questions at once rather than in sequence,

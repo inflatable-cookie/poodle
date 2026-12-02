@@ -140,7 +140,7 @@ strict.
 
 ## 13. Specimen Definitions
 
-All four previews provide deterministic VU, PPM, sample-peak, and RMS groups;
+All three previews provide deterministic VU, PPM, sample-peak, and RMS groups;
 bar and segment styles; mono and stereo; vertical and horizontal orientation;
 peak hold; clipped/latched state; and manual clip reset evidence.
 

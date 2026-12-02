@@ -371,13 +371,11 @@ leaf-only activation.
 
 ## 12. Known Deltas
 
-History: an earlier change aligned this contract to the previous Svelte behavior, which
-left focus in place on close. This decision (2026-10-04) reverses
-that behavior; focus restoration is now required across runtimes.
+Focus restoration on close is required across runtimes (ruling 2026-10-04).
 
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
-| Neither native raises `onOpenChange` | both render the panel only; the right-click that opens it is the consumer's | accepted (by design) | none |
+| GPUI does not raise `onOpenChange` | the native menu renders the panel only; the right-click that opens it is the consumer's | accepted (by design) | none |
 | pointer hotspot alignment may differ slightly | coordinate systems differ by runtime | allowed | keep invocation meaning and target restoration strict |
 | GPUI may use native window overlay for context menus | desktop runtime differs from web | allowed | visual density, item semantics, and token usage must match |
 

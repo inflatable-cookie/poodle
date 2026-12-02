@@ -97,7 +97,7 @@ None. Font rasterization is runtime-owned; text and token meaning are strict.
 
 ## 13. Specimen Definitions
 
-All four previews show number, dB, Hz/kHz, percent, ratio, milliseconds, note
+All three previews show number, dB, Hz/kHz, percent, ratio, milliseconds, note
 name, and semitone formatting plus negative, boundary, and disabled states.
 
 ## 14. Approval And Adoption Notes

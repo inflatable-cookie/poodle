@@ -126,7 +126,7 @@ interaction effects, and drawing inputs are strict.
 
 ## 13. Specimen Definitions
 
-All four previews provide sparse initialization, mixed bipolar/unipolar ranges,
+All three previews provide sparse initialization, mixed bipolar/unipolar ranges,
 positive/negative/zero amounts, disabled and enabled cells, focused cell,
 pointer edit, keyboard navigation, row/grid bounds, empty axes, and disabled
 grid.

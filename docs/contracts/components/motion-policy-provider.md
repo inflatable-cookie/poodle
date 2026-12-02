@@ -159,13 +159,11 @@ may schedule a clock; it does not redefine token values.
 
 ## 13. Specimen Definitions
 
-No standalone visual specimen is required. The pilot evidence mounts nested
+No standalone visual specimen is required. Specimen coverage mounts nested
 providers around real disclosure, notification, Tabs, discrete-state, and
-loading components and shows the effective value plus scheduled-clock receipt.
+loading components and verifies the effective value and scheduled clocks.
 
 ## 14. Approval And Adoption Notes
 
-- contract status: promoted from an operator-approved packet
-- first adopter: five-family motion pilot
-- downstream icon morphing and shimmer decisions consume this policy only after
-  the pilot lands
+- contract status: `implemented`
+- downstream adopters: all motion-aware components under [architecture 012](../../knowledge/architecture/012-semantic-motion-policy.md)

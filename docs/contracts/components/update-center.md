@@ -119,8 +119,9 @@ defect in either component:
   re-render — `useSyncExternalStore` over the same authority is the direct
   equivalent — and `observe` there only serves the nested component.
 
-Measured 2026-08-13: the identical scenario (mount hidden, authority notifies,
-expect the trigger) passes in Svelte and fails in React.
+In the identical scenario (mount hidden, authority notifies, expect the trigger),
+Svelte updates through its derived prop read while React requires the host to
+drive a re-render.
 
 ## 5. Callbacks
 

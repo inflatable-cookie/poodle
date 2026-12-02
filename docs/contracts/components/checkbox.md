@@ -86,7 +86,7 @@ Status: detailed contract
 
 Behavior classification: machine-backed
 
-Trivial-case pilot: one state, one event. The value lives in context, not in
+One state, one event. The value lives in context, not in
 the state chart — checked/mixed are context-derived, so "unchecked → checked"
 is a context change, not a state transition.
 

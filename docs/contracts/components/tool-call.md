@@ -235,12 +235,12 @@ attaches activation only when `ToolCallSpec::has_output()` is true; see
 
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
-| Natives render a static glyph for `running` | neither native runs an animation loop during spec resolution | accepted | none |
+| GPUI renders a static glyph for `running` | the native renderer does not run an animation loop during spec resolution | accepted | none |
 | Output has no syntax highlighting | inherited from `Code` | accepted | tracked on the Code contract |
 
 ## 13. Approval And Adoption Notes
 
-- contract status: `drafted`
+- contract status: `implemented`
 - approvers: pending review
 - downstream adopters: Figmatic, Loophole, future agent surfaces
 - future follow-up: per-row retry, output copy, streamed output

@@ -73,4 +73,4 @@ beyond plain props. Classified in the long-tail sweep.
 
 | Delta | Svelte behavior | GPUI behavior | Cause | Approval Status | Follow-Up |
 |-------|-----------------|---------------|-------|-----------------|-----------|
-| `wrap="normal"` with a long unbroken token inside mixed Text content | Keeps the token intact at ordinary break opportunities; it overflows rather than breaking inside the token | May emergency-break the token when it exceeds the available width | GPUI 0.2.2 `LineWrapper::wrap_line` has no normal-token-boundary option and emergency-breaks overlong tokens | accepted by planner ruling (2026-09-30) | upstream GPUI line-wrapper support |
+| `wrap="normal"` with a long unbroken token inside mixed Text content | Keeps the token intact at ordinary break opportunities; it overflows rather than breaking inside the token | May emergency-break the token when it exceeds the available width | GPUI `LineWrapper::wrap_line` has no normal-token-boundary option and emergency-breaks overlong tokens | accepted by planner ruling (2026-09-30) | upstream GPUI line-wrapper support |
