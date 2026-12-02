@@ -36,6 +36,18 @@ describe("file upload", () => {
     expect(formatFileSize(1024 ** 4)).toBe("1024 GB");
   });
 
+  test("empty MIME and accept tokens do not bypass validation", () => {
+    const file = new File(["x"], "machine.txt");
+    for (const accept of ["", " ", ".lic,", ",.lic"]) {
+      expect(validateUploadFile({ file, maxSize: 10, accept })).toBe(
+        `File type not accepted. Accepted types: ${accept}`,
+      );
+    }
+    expect(fileTypeAccepted(".lic,", "machine.lic", "")).toBe(true);
+    expect(fileTypeAccepted("*,", file.name, "")).toBe(true);
+    expect(fileTypeAccepted(".É", "machine.é", "")).toBe(true);
+  });
+
   test("skips unsupported images and cleans up after compression or failure", async () => {
     const originalImage = globalThis.Image;
     const originalDocument = globalThis.document;

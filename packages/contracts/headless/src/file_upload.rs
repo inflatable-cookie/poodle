@@ -16,7 +16,7 @@
 /// `"." + last dot-segment`, lower-cased, and a name without a dot still
 /// yields `".<whole-name>"` — the reference's own quirk, kept for parity.
 fn extension_token(file_name: &str) -> String {
-    let lower = file_name.to_ascii_lowercase();
+    let lower = file_name.to_lowercase();
     match lower.rsplit_once('.') {
         Some((_, ext)) => format!(".{ext}"),
         _ => format!(".{lower}"),
@@ -51,10 +51,14 @@ pub fn file_accepts(accept: Option<&str>, file_name: &str, mime_type: Option<&st
     };
     let ext = extension_token(file_name);
     accept_tokens(accept).any(|token| {
-        if token.starts_with('.') {
-            ext == token.to_ascii_lowercase()
+        if token.is_empty() {
+            false
+        } else if token.starts_with('.') {
+            ext == token.to_lowercase()
         } else {
-            token == "*" || mime_type.is_some_and(|mime| media_type_accepted(token, mime))
+            token == "*"
+                || mime_type
+                    .is_some_and(|mime| !mime.is_empty() && media_type_accepted(token, mime))
         }
     })
 }
@@ -151,6 +155,19 @@ mod tests {
         assert!(file_accepts(Some(".pdf,.lic"), "machine.lic", None));
         assert!(!file_accepts(Some(".lic"), "machine.txt", None));
         assert!(!file_accepts(Some(".pdf"), "machine.lic", None));
+    }
+
+    #[test]
+    fn empty_mime_and_tokens_do_not_bypass_accept_rules() {
+        for accept in ["", " ", ".lic,", ",.lic"] {
+            assert_eq!(
+                validate_upload_file("machine.txt", Some(""), 1, Some(10), Some(accept)),
+                Some(format!("File type not accepted. Accepted types: {accept}"))
+            );
+        }
+        assert!(file_accepts(Some(".lic,"), "machine.lic", Some("")));
+        assert!(file_accepts(Some("*,"), "machine.txt", Some("")));
+        assert!(file_accepts(Some(".É"), "machine.é", None));
     }
 
     #[test]

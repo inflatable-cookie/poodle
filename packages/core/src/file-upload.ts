@@ -46,10 +46,12 @@ export function formatFileSize(bytes: number | null | undefined): string {
 export function fileTypeAccepted(accept: string, name: string, mediaType: string): boolean {
   const fileExtension = `.${name.split(".").pop()?.toLowerCase()}`;
 
-  return acceptTokens(accept).some((token) =>
-    token.startsWith(".")
-      ? fileExtension === token.toLowerCase()
-      : mediaTypeAccepted(token, mediaType),
+  return acceptTokens(accept).some(
+    (token) =>
+      token !== "" &&
+      (token.startsWith(".")
+        ? fileExtension === token.toLowerCase()
+        : token === "*" || (mediaType !== "" && mediaTypeAccepted(token, mediaType))),
   );
 }
 
