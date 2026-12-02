@@ -41,7 +41,7 @@ import {
   contractPropEntries,
   unionPropsBody,
 } from "./contract-prop-drift.ts";
-import { NO_SPEC, SPEC_NAMES } from "./contract-spec-drift.ts";
+import { ALIASES, NO_SPEC, SPEC_NAMES } from "./contract-spec-drift.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const defaultContractsDir = path.join(repoRoot, "docs/contracts/components");
@@ -72,7 +72,19 @@ export const RUST_VALUE_SPELLING: Record<
   string,
   Record<string, { map: Record<string, string>; reason: string }>
 > = {
+  "detail-shell": {
+    scrollMode: {
+      map: { content: "body" },
+      reason:
+        "DetailShellSpec::scroll_owner (aliased from scrollMode) spells scrollMode=\"body\" as ScrollOwner::Content",
+    },
+  },
   dialog: {
+    kind: {
+      map: { "alert-dialog": "alertdialog" },
+      reason:
+        "Deprecated alias of role; ARIA role literal has no hyphen while Rust spells DialogRole::AlertDialog",
+    },
     role: {
       map: { "alert-dialog": "alertdialog" },
       reason: "ARIA role literal has no hyphen; Rust spells the variant DialogRole::AlertDialog",
@@ -772,6 +784,7 @@ export interface ContractValueDomainOptions {
   docsRoot?: string;
   components?: ReadonlyArray<{ slug: string; displayName: string }>;
   noSpec?: Record<string, string>;
+  aliases?: Record<string, Record<string, string>>;
 }
 
 export interface ContractValueDomainResult {
@@ -795,6 +808,7 @@ export function contractValueDomainDrift(
   const docsRoot = options.docsRoot ?? defaultDocsRoot;
   const components = options.components ?? allComponents;
   const noSpec = options.noSpec ?? NO_SPEC;
+  const aliases = options.aliases ?? ALIASES;
 
   const docsDefs = collectDocsDefs(docsRoot);
   const { enums: rustEnumMap, structs: rustStructs } = collectRustSurface(rustDirs);
@@ -895,8 +909,9 @@ export function contractValueDomainDrift(
         tsSkipped = true;
       }
 
-      // Rust side
-      const fieldType = rustFields?.[snake(prop)];
+      // Rust side (resolve renamed Spec fields via contract-spec-drift ALIASES)
+      const rustFieldName = aliases[entry.slug]?.[prop] ?? snake(prop);
+      const fieldType = rustFields?.[rustFieldName];
       const variants = fieldType ? rustEnumMap.get(bareType(fieldType)) : undefined;
       const rRes = variants
         ? projectRustVariants(variants, contractRes.set, entry.slug, prop, errors)

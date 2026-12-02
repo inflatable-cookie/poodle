@@ -238,4 +238,69 @@ Not a markdown table.
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0]).toContain("no parseable props table found");
   });
+
+  it("resolves aliased Rust Spec fields and detects value-domain drift on the aliased enum", () => {
+    const contractsDir = makeFixtureDir("poodle-vd-contracts-");
+    const svelteDir = makeFixtureDir("poodle-vd-svelte-");
+    const rustDir = makeFixtureDir("poodle-vd-rust-");
+
+    writeFileSync(
+      path.join(contractsDir, "aliased-shell.md"),
+      `# AliasedShell
+
+## Props
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| \`scrollMode\` | \`"shell" \\| "body"\` | \`"body"\` |
+`,
+    );
+    writeFileSync(
+      path.join(svelteDir, "AliasedShell.svelte"),
+      `<script lang="ts">
+  interface Props {
+    scrollMode?: "shell" | "body";
+  }
+  let { scrollMode = "body" }: Props = $props();
+</script>
+`,
+    );
+    writeFileSync(
+      path.join(rustDir, "aliased_shell.rs"),
+      `pub enum ScrollOwner {
+    Shell,
+    Content,
+}
+
+pub struct AliasedShellSpec {
+    pub scroll_owner: ScrollOwner,
+}
+`,
+    );
+
+    const result = contractValueDomainDrift({
+      contractsDir,
+      svelteDir,
+      rustDirs: [rustDir],
+      docsRoot: contractsDir,
+      components: [{ slug: "aliased-shell", displayName: "AliasedShell" }],
+      noSpec: {},
+      aliases: { "aliased-shell": { scrollMode: "scroll_owner" } },
+    });
+
+    expect(result.errors).toEqual([]);
+    expect(result.checkedComponents).toBe(1);
+    expect(result.findings).toEqual([
+      {
+        slug: "aliased-shell",
+        prop: "scrollMode",
+        side: "rust",
+        classification: "contract-wider",
+        contract: ["body", "shell"],
+        impl: ["content", "shell"],
+        onlyContract: ["body"],
+        onlyImpl: ["content"],
+      },
+    ]);
+  });
 });

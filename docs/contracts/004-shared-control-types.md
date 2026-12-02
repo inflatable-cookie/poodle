@@ -238,6 +238,6 @@ Default: `"none"`.
 
 Consumers: `components/fader.md`, `components/knob.md`, `components/xy-pad.md`.
 
-Rust: `AudioAutomationState` in `packages/contracts/headless/src/audio.rs`.
+Rust: `AutomationState` in `packages/contracts/headless/src/audio.rs`.
 
 TypeScript: `AudioAutomationState` in `packages/core/src/audio/types.ts`.
