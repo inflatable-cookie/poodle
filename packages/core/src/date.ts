@@ -44,7 +44,13 @@ export interface ZonedDateTimeValue {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Supported ISO date range: 0000-01-01 through 9999-12-31, the span a
+ * four-digit ISO string can express. Outside it `formatIsoDate` returns null,
+ * and calendar cells there carry an empty `iso` and are never `isToday`.
+ */
 export interface CalendarDay {
+  /** Empty when the cell falls outside the supported range. */
   iso: string;
   label: string;
   inMonth: boolean;
@@ -87,12 +93,19 @@ export function parseIsoDate(value: string | null | undefined): Date | null {
 }
 
 export function formatIsoDate(date: Date | null | undefined): string | null {
-  if (!date) {
+  if (!date || Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  const rawYear = date.getUTCFullYear();
+  // Four-digit years only: a negative year would pad around its sign, and a
+  // five-digit year overflows the pattern. Both are outside the supported range.
+  if (rawYear < 0 || rawYear > 9999) {
     return null;
   }
 
   // Four-digit year, matching the Rust `format_iso_date` `{:04}` output.
-  const year = String(date.getUTCFullYear()).padStart(4, "0");
+  const year = String(rawYear).padStart(4, "0");
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
@@ -475,13 +488,14 @@ export function buildCalendarWeeks(
 
     for (let dayIndex = 0; dayIndex < 7; dayIndex += 1) {
       const date = addDays(firstVisibleDay, weekIndex * 7 + dayIndex);
-      const iso = formatIsoDate(date) ?? today;
+      // Cells outside 0000-01-01..9999-12-31 have no ISO form: empty iso, never today.
+      const iso = formatIsoDate(date) ?? "";
 
       week.push({
         iso,
         label: String(date.getUTCDate()),
         inMonth: date.getUTCMonth() === monthDate.getUTCMonth(),
-        isToday: iso === today,
+        isToday: iso !== "" && iso === today,
       });
     }
 
