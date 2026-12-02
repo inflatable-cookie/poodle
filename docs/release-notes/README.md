@@ -20,6 +20,8 @@ exists yet.
 
 ## Versions
 
+- [0.6.0](0.6.0.md) — 2026-12-02 — **breaking** core root export changes,
+  runtime custom themes, Lucide 1.85.0 and native parity fixes.
 - [0.5.3](0.5.3.md) — 2026-12-01 — resolved colours across web and GPUI,
   a 0.75 contrast default, and Solarized Light.
 - [0.5.2](0.5.2.md) — 2026-11-29 — generated input slugs turn underscores

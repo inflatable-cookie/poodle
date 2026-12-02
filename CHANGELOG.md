@@ -7,6 +7,37 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Breaking
+
+- `@inflatable-cookie/poodle-core` now exposes 148 documented exports at its
+  root. Import component prop types and meter factories from Svelte or React.
+  The `/internal` entry point is reserved for Poodle's adapters. See the
+  [0.6.0 migration guide](docs/release-notes/0.6.0.md) for import changes.
+- Svelte and React require `@inflatable-cookie/poodle-core` `>=0.6.0 <0.7`.
+
+### Added
+
+- Web applications can resolve and apply custom theme colours with
+  `themeCssProperties` and `applyCustomTheme`. Rust's `poodle-headless` now
+  mirrors the colour token mapping.
+
+### Changed
+
+- Upgraded Lucide from 1.57.0 to 1.85.0 and preserved five ISC-licensed glyphs
+  so existing icon names continue to resolve.
+- Shared TypeScript and Rust vectors enforce conformance across all 14
+  headless machines. Rust now matches the `DetailItem` span and media kind
+  value domains, clearing the last tracked value-domain differences.
+
+### Fixed
+
+- GPUI masks password input and fixes mounted block slider hit testing,
+  Pill dismissal and licence activation.
+- Web behaviour fixes cover drag lifecycle, overlay dismissal, focus trapping,
+  file uploads, embed input, meter bus reentrancy and waveform bounds.
+
 ## [0.5.3] - 2026-12-01
 
 Colours change in every built-in theme on web and GPUI. Review custom styles,
@@ -1163,3 +1194,4 @@ supersedes `0.4.3`, which was never published.
 [0.5.1]: docs/release-notes/0.5.1.md
 [0.5.2]: docs/release-notes/0.5.2.md
 [0.5.3]: docs/release-notes/0.5.3.md
+[0.6.0]: docs/release-notes/0.6.0.md
