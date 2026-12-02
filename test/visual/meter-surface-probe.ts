@@ -1,9 +1,18 @@
-import { chromium, webkit } from "playwright";
-import type { Browser, BrowserType, Page } from "playwright";
+import type { BrowserType, Page } from "playwright";
 
+import {
+  check,
+  deadline,
+  failureCount,
+  finish,
+  frames as waitFrames,
+  rewindFailures,
+  selectedEngines,
+  withBrowser,
+  withPreviews,
+} from "../browser-probe";
 import { specimenUrl } from "./capture";
 import type { Framework } from "./config";
-import { startPreviews } from "./server";
 
 /**
  * Real-browser behavior matrix for the batched meter surface (g14.024):
@@ -26,33 +35,13 @@ const AXIS = {
   contrast: 0.75,
 };
 
-let failures = 0;
-
-function check(label: string, ok: boolean, detail = ""): void {
-  if (ok) {
-    console.log(`  ok   ${label}`);
-  } else {
-    failures += 1;
-    console.error(`  FAIL ${label}${detail ? ` — ${detail}` : ""}`);
-  }
-}
-
-async function frames(page: Page, count = 3): Promise<void> {
-  await Promise.race([
-    page.evaluate(async (n) => {
-      for (let i = 0; i < n; i += 1) {
-        await new Promise((resolve) => {
-          requestAnimationFrame(() => resolve(null));
-        });
-      }
-    }, count),
-    new Promise((_, reject) => {
-      setTimeout(
-        () => reject(new Error("frames(): rAF did not tick within 15s — page suspended?")),
-        15_000,
-      );
-    }),
-  ]);
+/** Waits `count` animation frames, failing if the page stops ticking. */
+function frames(page: Page, count = 3): Promise<void> {
+  return deadline(
+    15_000,
+    "frames(): rAF did not tick within 15s — page suspended?",
+    waitFrames(page, count),
+  );
 }
 
 interface Pixel {
@@ -384,8 +373,7 @@ async function runDpr(
   framework: Framework,
   browserName: string,
 ): Promise<void> {
-  const browser = await browserType.launch();
-  try {
+  await withBrowser(browserType, async (browser) => {
     const context = await browser.newContext({
       deviceScaleFactor: 2,
       viewport: { width: 1280, height: 900 },
@@ -416,9 +404,7 @@ async function runDpr(
       result.dpr === 2 && result.width === result.expected,
       JSON.stringify(result),
     );
-  } finally {
-    await browser.close();
-  }
+  });
 }
 
 /**
@@ -435,29 +421,23 @@ async function runSection(
 ): Promise<void> {
   const attempts = 2;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    const failuresBefore = failures;
-    let browser: Browser | null = null;
+    const failuresBefore = failureCount();
     try {
-      browser = await browserType.launch();
-      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-      const page = await context.newPage();
-      await Promise.race([
-        runMatrix(page, base, framework, browserName),
-        new Promise((_, reject) => {
-          setTimeout(
-            () => reject(new Error("section watchdog: no completion within 240s")),
-            240_000,
-          );
-        }),
-      ]);
-      await browser.close();
+      await withBrowser(browserType, async (browser) => {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        const page = await context.newPage();
+        await deadline(
+          240_000,
+          "section watchdog: no completion within 240s",
+          runMatrix(page, base, framework, browserName),
+        );
+      });
       return;
     } catch (error) {
-      await browser?.close().catch(() => {});
       if (attempt === attempts) {
         throw error;
       }
-      failures = failuresBefore;
+      rewindFailures(failuresBefore);
       console.log(
         `  retrying ${browserName}/${framework} on a fresh browser after: ${String(error).slice(0, 140)}`,
       );
@@ -466,40 +446,26 @@ async function runSection(
 }
 
 async function main(): Promise<void> {
-  const servers = await startPreviews();
-  // `--browser=chromium|webkit` runs one engine per invocation. Long
-  // multi-engine sessions proved fragile locally (a wedged driver call can
-  // stall the whole matrix), and per-engine runs keep each one bounded.
-  const only = process.argv.find((arg) => arg.startsWith("--browser="))?.slice("--browser=".length);
-  const engines = (
-    [
-      ["chromium", chromium],
-      ["webkit", webkit],
-    ] as Array<[string, BrowserType]>
-  ).filter(([name]) => only === undefined || name === only);
-  try {
-    for (const [browserName, browserType] of engines) {
+  // `--browser=chromium|webkit` runs one engine per invocation (see
+  // `selectedEngines`). Long multi-engine sessions proved fragile locally: a
+  // wedged driver call can stall the whole matrix, and per-engine runs keep
+  // each one bounded.
+  await withPreviews(async (urls) => {
+    for (const [browserName, browserType] of selectedEngines()) {
       for (const framework of ["svelte", "react"] as Array<Framework>) {
-        await runSection(browserType, browserName, framework, servers.urls[framework]);
+        await runSection(browserType, browserName, framework, urls[framework]);
         try {
-          await runDpr(browserType, servers.urls[framework], framework, browserName);
+          await runDpr(browserType, urls[framework], framework, browserName);
         } catch (error) {
           console.log(
             `  retrying DPR ${browserName}/${framework} after: ${String(error).slice(0, 120)}`,
           );
-          await runDpr(browserType, servers.urls[framework], framework, browserName);
+          await runDpr(browserType, urls[framework], framework, browserName);
         }
       }
     }
-  } finally {
-    await servers.stop();
-  }
-  if (failures > 0) {
-    console.error(`\nmeter-surface probe: ${failures} failing check(s)`);
-    process.exit(1);
-  }
-  console.log("\nmeter-surface probe: all checks passed");
-  process.exit(0);
+  });
+  finish("meter-surface");
 }
 
 await main();
