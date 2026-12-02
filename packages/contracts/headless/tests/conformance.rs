@@ -1427,7 +1427,9 @@ fn drag_drop_conformance(group: &Fixture<'_>) {
         let actual = resolve_drop_target(&candidates)
             .as_ref()
             .map_or(Value::Null, drop_intent_json);
-        case.get("expect").assert_eq("intent", actual);
+        case.get("expect")
+            .shape(&["intent"])
+            .assert_eq("intent", actual);
     }
 }
 
@@ -1979,4 +1981,13 @@ fn unknown_expectation_field_is_rejected() {
 #[should_panic(expected = "missing field effects")]
 fn missing_effects_expectation_is_rejected() {
     assert_active_option_expectation_rejected(json!({ "context": { "activeValue": "a" } }));
+}
+
+#[test]
+#[should_panic(expected = "unknown field context")]
+fn drag_drop_arbitration_rejects_unsupported_expectations() {
+    let mut value: Value = serde_json::from_str(include_str!("../vectors/machines.json"))
+        .expect("checked-in machine vectors are valid JSON");
+    value["dragDrop"]["arbitration"][0]["expect"]["context"] = json!({});
+    drag_drop_conformance(&document(&value["dragDrop"], "malformed/dragDrop"));
 }
