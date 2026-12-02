@@ -361,7 +361,9 @@ At `@container (max-width: 26rem)` all layout modes collapse to `grid-template-c
 
 ### Known Deltas
 
-Native detail sections use flex cells and do not yet apply column spans to those cells; span values are preserved in the rendered item metadata.
+| Delta | Why Allowed | Approval Status | Follow-Up |
+|-------|-------------|-----------------|-----------|
+| Native detail sections use flex cells and do not apply column spans to those cells. The renderer preserves span values in item metadata, but `1`, `3`, and `4` do not produce the corresponding grid layout. | Not allowed: Svelte is the reference. | open gap to port | Implement GPUI column spans for `1`, `3`, and `4` and verify span behavior in native detail sections; keep the Tier 1 span row unchecked until parity is proven. |
 
 ## 11. Specimen Definitions
 
