@@ -24,9 +24,7 @@ type MediaKind = "image" | "audio" | "video" | "document" | "embed" | "pdf" | "o
 ```
 
 `pdf` and `other` render with the document placeholder, the same as
-`document` (see MediaThumbnail). Svelte is the reference for this domain. The
-Rust `MediaKind` has five variants and no `pdf` or `other`; that is an open gap
-to port, not an accepted delta.
+`document` (see MediaThumbnail).
 
 ### MediaState
 
@@ -252,9 +250,7 @@ with no shadow by default.
 
 ### Known Deltas
 
-| Delta | Why Allowed | Approval Status | Follow-Up |
-|-------|-------------|-----------------|-----------|
-| `kind` values `pdf` and `other` exist in Svelte and React only. The Rust `MediaKind` has `Image`, `Audio`, `Video`, `Document` and `Embed`, so the Rust spec and GPUI cannot represent them. | Not allowed: Svelte is the reference, so this is an open gap to port, not an accepted delta. | open gap to port | Add `Pdf` and `Other` to the Rust `MediaKind`, its render mapping and GPUI, then clear the value-domain baseline key `media-preview\|kind\|rust\|contract-wider`. |
+None.
 
 ## 11. Specimen Definitions
 

@@ -7,6 +7,8 @@ pub enum MediaKind {
     Video,
     Document,
     Embed,
+    Pdf,
+    Other,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

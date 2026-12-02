@@ -170,6 +170,8 @@ pub fn media_browse_panel(
             "audio" => MediaKind::Audio,
             "video" => MediaKind::Video,
             "document" => MediaKind::Document,
+            "pdf" => MediaKind::Pdf,
+            "other" => MediaKind::Other,
             _ => MediaKind::Embed,
         })
         .with_aspect_ratio(AspectRatio::Square)

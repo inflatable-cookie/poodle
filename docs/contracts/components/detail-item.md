@@ -66,7 +66,7 @@ Status: detailed contract
 | `ariaLabel` | `string \| null` | `null` | no | accessible label for the root element |
 | `layout` | `"inline" \| "stacked"` | `"inline"` | no | inline renders label and value side-by-side; stacked renders them vertically |
 | `presentation` | `"simple" \| "surface"` | `"surface"` | no | surface adds elevated card-like styling with background and padding |
-| `span` | `"full" \| "half" \| 1 \| 2 \| 3 \| 4 \| null` | `null` | no | `"full"` spans all columns via `grid-column: 1 / -1`; `"half"`/`2` span 2 columns; `3`/`4` span the named column count. Rust does not carry `1` to `4` yet; see Known Deltas. |
+| `span` | `"full" \| "half" \| 1 \| 2 \| 3 \| 4 \| null` | `null` | no | `"full"` spans all columns via `grid-column: 1 / -1`; `"half"`/`2` span 2 columns; `3`/`4` span the named column count. |
 | `valueContent` | `Snippet` | -- | no | custom value content; replaces text value rendering (see Snippets table) |
 | `action` | `Snippet` | -- | no | trailing action content rendered in the action column |
 | `children` | `Snippet` | -- | no | fallback custom value content when `valueContent` is not used |
@@ -363,7 +363,7 @@ At `@container (max-width: 26rem)` all layout modes collapse to `grid-template-c
 
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
-| Numeric `span` values `1` to `4` exist in Svelte only. The Rust `DetailItemSpan` has `Full` and `Half`, so the Rust spec and GPUI cannot span 1 to 4 columns. | Not allowed: Svelte is the reference, so this is an open gap to port, not an accepted delta. | open gap to port | Add `1` to `4` to the Rust spec, its render mapping and GPUI. Keep the span row in Tier 1 unchecked until then. |
+| Native detail sections use flex cells and do not apply column spans to those cells. The renderer preserves span values in item metadata, but `1`, `3`, and `4` do not produce the corresponding grid layout. | Not allowed: Svelte is the reference. | open gap to port | Implement GPUI column spans for `1`, `3`, and `4` and verify span behavior in native detail sections; keep the Tier 1 span row unchecked until parity is proven. |
 
 ## 11. Specimen Definitions
 

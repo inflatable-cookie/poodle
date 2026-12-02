@@ -72,6 +72,12 @@ export const RUST_VALUE_SPELLING: Record<
   string,
   Record<string, { map: Record<string, string>; reason: string }>
 > = {
+  "detail-item": {
+    span: {
+      map: { one: "1", two: "2", three: "3", four: "4" },
+      reason: "Rust enum variants spell the numeric span values as words",
+    },
+  },
   "detail-shell": {
     scrollMode: {
       map: { content: "body" },
@@ -758,30 +764,20 @@ export function unresolvedTypeKey(finding: UnresolvedTypeFinding): string {
   return `unresolved|${finding.slug}|${finding.prop}|${finding.typeName}`;
 }
 
-/**
- * Remaining value-domain ratchet entries. Each is an open gap to port in the
- * Rust spec, not a docs defect: Svelte has numeric `DetailItem` spans 1–4 and
- * `MediaKind` values `pdf` and `other` that `packages/contracts/components`
- * does not carry. The owning contracts record them as open gaps. New keys
- * fail; stale keys must be deleted.
- */
-export const VALUE_DOMAIN_BASELINE = new Set<string>([
-  "detail-item|span|rust|contract-wider",
-  "media-preview|kind|rust|contract-wider",
-  "media-thumbnail|kind|rust|contract-wider",
-]);
+/** New value-domain drift fails; stale baseline keys must be deleted. */
+export const VALUE_DOMAIN_BASELINE = new Set<string>();
 
-export function valueDomainRatchet(result: {
-  findings: ValueDomainFinding[];
-  unresolved: UnresolvedTypeFinding[];
-}): { live: string[]; fresh: string[]; stale: string[] } {
+export function valueDomainRatchet(
+  result: { findings: ValueDomainFinding[]; unresolved: UnresolvedTypeFinding[] },
+  baseline: ReadonlySet<string> = VALUE_DOMAIN_BASELINE,
+): { live: string[]; fresh: string[]; stale: string[] } {
   const live = [
     ...result.findings.map(valueDomainFindingKey),
     ...result.unresolved.map(unresolvedTypeKey),
   ].sort();
   const liveSet = new Set(live);
-  const fresh = live.filter((key) => !VALUE_DOMAIN_BASELINE.has(key));
-  const stale = [...VALUE_DOMAIN_BASELINE].filter((key) => !liveSet.has(key)).sort();
+  const fresh = live.filter((key) => !baseline.has(key));
+  const stale = [...baseline].filter((key) => !liveSet.has(key)).sort();
   return { live, fresh, stale };
 }
 
