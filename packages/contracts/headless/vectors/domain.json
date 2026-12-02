@@ -64,6 +64,12 @@
     },
     {
       "op": "parse",
+      "name": "four-digit year below 100 round-trips",
+      "iso": "0050-01-01",
+      "expect": "0050-01-01"
+    },
+    {
+      "op": "parse",
       "iso": "2026-13-01",
       "expect": null
     },
@@ -2564,6 +2570,13 @@
     }
   ],
   "pagination": [
+    {
+      "op": "visiblePages",
+      "page": 1,
+      "count": 0,
+      "siblings": 1,
+      "expect": []
+    },
     {
       "op": "visiblePages",
       "page": 5,
@@ -6039,6 +6052,12 @@
     {"name": "appends new tokens", "current": ["a"], "next": ["b", "a"], "dedupe": true, "expect": ["a", "b"]},
     {"name": "drops duplicates already held", "current": ["a", "b", "a"], "next": ["c"], "dedupe": true, "expect": ["a", "b", "c"]},
     {"name": "keeps repeats without dedupe", "current": ["a", "a"], "next": ["a"], "dedupe": false, "expect": ["a", "a", "a"]}
+  ],
+  "tokenSplit": [
+    {"name": "hyphen is a literal separator", "raw": "a-b!c", "separators": ["!", "-", "z"], "expect": {"committed": ["a", "b"], "remainder": "c"}},
+    {"name": "hyphen does not make a range", "raw": "abc", "separators": ["!", "-", "z"], "expect": null},
+    {"name": "astral separator matches a whole code point", "raw": "a😀b😀c", "separators": ["😀"], "expect": {"committed": ["a", "b"], "remainder": "c"}},
+    {"name": "another emoji sharing a surrogate stays intact", "raw": "a😁b", "separators": ["😀"], "expect": null}
   ],
   "fileAccept": [
     {"name": "type wildcard", "accept": "text/*", "file": "a.txt", "mediaType": "text/plain", "expect": true},

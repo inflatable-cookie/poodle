@@ -94,7 +94,7 @@ import {
 } from "../src/number-input.ts";
 import { fileTypeAccepted, formatFileSize } from "../src/file-upload.ts";
 import { clampRatingDisplayValue, trimRatingFraction } from "../src/rating.ts";
-import { mergeTokens } from "../src/token.ts";
+import { mergeTokens, splitTokenInput } from "../src/token.ts";
 import { isCrossWindowDragReceipt } from "../src/cross-window-drag.ts";
 import { isPresentableFileName, validateInboundFiles } from "../src/external-file-drag.ts";
 import { defaultVisibleValueText } from "../src/slider.ts";
@@ -120,6 +120,12 @@ interface DomainVectors {
   fileSize: FileSizeCase[];
   ratingClamp: { name: string; value: number; max: number; expect: number }[];
   tokenMerge: { name: string; current: string[]; next: string[]; dedupe: boolean; expect: string[] }[];
+  tokenSplit: {
+    name: string;
+    raw: string;
+    separators: string[];
+    expect: { committed: string[]; remainder: string } | null;
+  }[];
   fileAccept: AcceptCase[];
   inboundAccept: (Omit<AcceptCase, "file"> & { file: string | null })[];
   utf16Caps: {
@@ -146,6 +152,7 @@ interface FileSizeCase {
 }
 
 interface DateCase {
+  name?: string;
   op: string;
   iso?: string | null;
   amount?: number;
@@ -279,7 +286,7 @@ function pin(actual: unknown, expected: unknown): void {
 
 describe("domain conformance: date", () => {
   for (const case_ of vectors.date) {
-    test(`${case_.op}: ${JSON.stringify(case_.iso ?? case_.left ?? case_.start)}`, () => {
+    test(case_.name ?? `${case_.op}: ${JSON.stringify(case_.iso ?? case_.left ?? case_.start)}`, () => {
       switch (case_.op) {
         case "addDays": {
           const date = parseIsoDate(case_.iso ?? null);
@@ -817,6 +824,14 @@ describe("domain conformance: tokenMerge", () => {
   for (const { name, current, next, dedupe, expect: expected } of vectors.tokenMerge) {
     test(name, () => {
       expect(mergeTokens(current, next, dedupe)).toEqual(expected);
+    });
+  }
+});
+
+describe("domain conformance: tokenSplit", () => {
+  for (const { name, raw, separators, expect: expected } of vectors.tokenSplit) {
+    test(name, () => {
+      expect(splitTokenInput(raw, separators)).toEqual(expected);
     });
   }
 });

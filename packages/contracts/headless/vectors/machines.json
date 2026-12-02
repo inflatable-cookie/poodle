@@ -220,6 +220,24 @@
       "context": {"items": [{"value": "a", "label": "A"}, {"value": "b", "disabled": true, "label": "B"}, {"value": "c", "label": "C"}, {"value": "d", "label": "D"}, {"value": "e", "disabled": true, "label": "E"}], "selectionMode": "multiple", "orientation": "vertical", "disabled": false, "selectedValues": ["a"], "focusedValue": "a", "anchorValue": null, "typeahead": "", "typeaheadAt": 0},
       "event": {"type": "SELECT", "value": "b", "additive": true},
       "expect": {"context": {"focusedValue": "a", "anchorValue": null, "selectedValues": ["a"]}, "effects": []}
+    },
+    {
+      "name": "shift move re-anchors on focus after an item is removed",
+      "context": {"items": [{"value": "a", "label": "A"}, {"value": "b", "disabled": true, "label": "B"}, {"value": "c", "label": "C"}], "selectionMode": "multiple", "orientation": "vertical", "disabled": false, "selectedValues": ["a"], "focusedValue": "a", "anchorValue": "removed", "typeahead": "", "typeaheadAt": 0},
+      "event": {"type": "MOVE", "direction": 1, "extendSelection": true},
+      "expect": {"context": {"focusedValue": "c", "anchorValue": "a", "selectedValues": ["a", "c"]}, "effects": [{"type": "focus", "value": "c"}, {"type": "selectionChanged", "values": ["a", "c"]}]}
+    },
+    {
+      "name": "range select re-anchors on focus after an item is removed",
+      "context": {"items": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}, {"value": "c", "label": "C"}], "selectionMode": "multiple", "orientation": "vertical", "disabled": false, "selectedValues": [], "focusedValue": "a", "anchorValue": "removed", "typeahead": "", "typeaheadAt": 0},
+      "event": {"type": "SELECT", "value": "c", "range": true},
+      "expect": {"context": {"focusedValue": "c", "anchorValue": "a", "selectedValues": ["a", "b", "c"]}, "effects": [{"type": "focus", "value": "c"}, {"type": "selectionChanged", "values": ["a", "b", "c"]}]}
+    },
+    {
+      "name": "range select re-anchors on target when both anchor and focus are stale",
+      "context": {"items": [{"value": "a", "label": "A"}, {"value": "c", "label": "C"}], "selectionMode": "multiple", "orientation": "vertical", "disabled": false, "selectedValues": [], "focusedValue": "also-removed", "anchorValue": "removed", "typeahead": "", "typeaheadAt": 0},
+      "event": {"type": "SELECT", "value": "c", "range": true},
+      "expect": {"context": {"focusedValue": "c", "anchorValue": "c", "selectedValues": ["c"]}, "effects": [{"type": "focus", "value": "c"}, {"type": "selectionChanged", "values": ["c"]}]}
     }
   ],
   "checkbox": [
@@ -655,6 +673,12 @@
       "context": { "items": [{ "value": "a" }, { "value": "b" }], "value": "a", "focusIndex": 0, "activationMode": "automatic", "reorderable": true },
       "event": { "type": "REORDER_STEP", "direction": -1 },
       "expect": { "context": { "focusIndex": 0 }, "effects": [] }
+    },
+    {
+      "name": "reorder cannot cross the pinned end partition",
+      "context": { "items": [{ "value": "start", "pinned": "start" }, { "value": "a", "pinned": null }, { "value": "end", "pinned": "end" }], "value": "a", "focusIndex": 1, "activationMode": "automatic", "reorderable": true },
+      "event": { "type": "REORDER", "fromIndex": 1, "toIndex": 2 },
+      "expect": { "context": { "focusIndex": 1 }, "order": ["start", "a", "end"], "effects": [] }
     }
   ],
   "switch": [

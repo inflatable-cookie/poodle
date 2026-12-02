@@ -3,8 +3,6 @@
 
 #[path = "audio.rs"]
 mod audio;
-#[path = "fixtures.rs"]
-mod fixtures;
 #[path = "update.rs"]
 mod update;
 
@@ -13,6 +11,7 @@ use poodle_headless::{
 };
 use serde_json::{json, Value};
 
+use super::fixtures;
 use fixtures::{cases, steps, Fixture};
 
 fn behavior(group: &str, run: impl Fn(Fixture<'_>)) {

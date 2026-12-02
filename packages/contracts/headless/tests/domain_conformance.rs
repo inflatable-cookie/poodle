@@ -9,45 +9,55 @@ use poodle_headless::date::*;
 use poodle_headless::rating::trim_rating_fraction;
 use poodle_headless::slider::default_visible_value_text;
 
-fn canonicalize(value: &Value) -> Value {
-    match value {
-        Value::Number(number) => json!(number.as_f64().unwrap_or(0.0)),
-        Value::Array(entries) => Value::Array(entries.iter().map(canonicalize).collect()),
-        Value::Object(map) => Value::Object(
-            map.iter()
-                .map(|(key, entry)| (key.clone(), canonicalize(entry)))
-                .collect(),
-        ),
-        other => other.clone(),
-    }
+#[path = "conformance/fixtures.rs"]
+#[allow(dead_code, reason = "the machine runner also uses this fixture module")]
+mod fixtures;
+
+use fixtures::{document, Fixture};
+
+fixtures::fixture_tests!(include_str!("../vectors/domain.json"), "domain.json";
+    date_conformance("date"),
+    color_conformance("color"),
+    pagination_conformance("pagination"),
+    tree_conformance("tree", "treeNodes"),
+    duration_conformance("duration"),
+    nav_conformance("nav"),
+    time_input_conformance("timeInput"),
+    number_input_conformance("numberInput"),
+    slider_display_vectors_match("sliderDisplay"),
+    rating_display_vectors_match("ratingDisplay"),
+    file_size_vectors_match("fileSize"),
+    rating_clamp_vectors_match("ratingClamp"),
+    token_merge_vectors_match("tokenMerge"),
+    token_split_vectors_match("tokenSplit"),
+    file_accept_vectors_match("fileAccept"),
+    inbound_accept_vectors_match("inboundAccept"),
+    utf16_cap_vectors_match("utf16Caps"),
+);
+
+fn s<'a>(case: &Fixture<'a>, key: &str) -> &'a str {
+    case.get(key).string()
 }
 
-fn vectors() -> Value {
-    serde_json::from_str(include_str!("../vectors/domain.json")).expect("vectors parse")
-}
-
-fn s<'a>(case: &'a Value, key: &str) -> &'a str {
-    case[key].as_str().unwrap_or("")
-}
-
-#[test]
-fn slider_and_rating_display_rounding_match_web() {
-    let vectors = vectors();
-    for case in vectors["sliderDisplay"].as_array().unwrap() {
+fn slider_display_vectors_match(group: &Fixture<'_>) {
+    for case in &group.rows() {
         assert_eq!(
             default_visible_value_text(
-                case["value"].as_f64().unwrap(),
-                case["min"].as_f64().unwrap(),
-                case["step"].as_f64().unwrap(),
+                case.get("value").number(),
+                case.get("min").number(),
+                case.get("step").number(),
             ),
             s(case, "expect"),
             "{}",
             s(case, "name")
         );
     }
-    for case in vectors["ratingDisplay"].as_array().unwrap() {
+}
+
+fn rating_display_vectors_match(group: &Fixture<'_>) {
+    for case in &group.rows() {
         assert_eq!(
-            trim_rating_fraction(case["value"].as_f64().unwrap()),
+            trim_rating_fraction(case.get("value").number()),
             s(case, "expect"),
             "{}",
             s(case, "name")
@@ -55,49 +65,48 @@ fn slider_and_rating_display_rounding_match_web() {
     }
 }
 
-fn week_start(case: &Value) -> WeekStart {
-    if s(case, "weekStartsOn") == "sunday" {
-        WeekStart::Sunday
-    } else {
-        WeekStart::Monday
-    }
+fn week_start(case: &Fixture<'_>) -> WeekStart {
+    case.get("weekStartsOn")
+        .parse(&[("sunday", WeekStart::Sunday), ("monday", WeekStart::Monday)])
 }
 
-#[test]
-fn date_conformance() {
-    for case in vectors()["date"].as_array().unwrap() {
+fn date_conformance(group: &Fixture<'_>) {
+    for case in &group.rows() {
         let op = s(case, "op");
-        let expect = &case["expect"];
+        let expect = &case.get("expect");
 
         match op {
             "addDays" => {
-                let date = parse_iso_date(s(case, "iso")).unwrap();
-                let result = format_iso_date(add_days(date, case["amount"].as_i64().unwrap()));
-                assert_eq!(result, expect.as_str().unwrap(), "addDays {case}");
+                let date = parse_iso_date(s(case, "iso"))
+                    .unwrap_or_else(|| case.fail("iso must be a valid date"));
+                let result = format_iso_date(add_days(date, case.get("amount").integer()));
+                assert_eq!(result, expect.string(), "addDays {case}");
             }
             "addMonths" => {
-                let date = parse_iso_date(s(case, "iso")).unwrap();
-                let result =
-                    format_iso_date(add_months(date, case["amount"].as_i64().unwrap() as i32));
-                assert_eq!(result, expect.as_str().unwrap(), "addMonths {case}");
+                let date = parse_iso_date(s(case, "iso"))
+                    .unwrap_or_else(|| case.fail("iso must be a valid date"));
+                let result = format_iso_date(add_months(date, case.get("amount").i32()));
+                assert_eq!(result, expect.string(), "addMonths {case}");
             }
             "parse" => {
-                let result = parse_iso_date(s(case, "iso")).map(format_iso_date);
-                let expected = expect.as_str().map(str::to_string);
+                let result = case
+                    .get("iso")
+                    .nullable(Fixture::string)
+                    .and_then(parse_iso_date)
+                    .map(format_iso_date);
+                let expected = expect.nullable(|field| field.string().to_owned());
                 assert_eq!(result, expected, "parse {case}");
             }
             "compare" => {
-                let result = compare_iso_date(s(case, "left"), s(case, "right")).unwrap();
-                assert_eq!(
-                    i64::from(result),
-                    expect.as_i64().unwrap(),
-                    "compare {case}"
-                );
+                let result = compare_iso_date(s(case, "left"), s(case, "right"))
+                    .unwrap_or_else(|| case.fail("expected comparable ISO dates"));
+                assert_eq!(i64::from(result), expect.integer(), "compare {case}");
             }
             "monthAnchor" => {
                 assert_eq!(
-                    month_anchor_iso(s(case, "iso")).unwrap(),
-                    expect.as_str().unwrap(),
+                    month_anchor_iso(s(case, "iso"))
+                        .unwrap_or_else(|| case.fail("expected a valid month anchor")),
+                    expect.string(),
                     "monthAnchor {case}"
                 );
             }
@@ -106,12 +115,12 @@ fn date_conformance() {
                     normalize_date_range(Some(s(case, "start")), Some(s(case, "end")));
                 assert_eq!(
                     start.as_deref(),
-                    expect["start"].as_str(),
+                    expect.get("start").nullable(Fixture::string),
                     "normalizeRange start {case}"
                 );
                 assert_eq!(
                     end.as_deref(),
-                    expect["end"].as_str(),
+                    expect.get("end").nullable(Fixture::string),
                     "normalizeRange end {case}"
                 );
             }
@@ -121,30 +130,30 @@ fn date_conformance() {
                     Some(s(case, "start")),
                     Some(s(case, "end")),
                 );
-                assert_eq!(result, expect.as_bool().unwrap(), "withinRange {case}");
+                assert_eq!(result, expect.bool(), "withinRange {case}");
             }
             "startOfWeek" => {
-                let date = parse_iso_date(s(case, "iso")).unwrap();
+                let date = parse_iso_date(s(case, "iso"))
+                    .unwrap_or_else(|| case.fail("iso must be a valid date"));
                 let result = format_iso_date(start_of_week(date, week_start(case)));
-                assert_eq!(result, expect.as_str().unwrap(), "startOfWeek {case}");
+                assert_eq!(result, expect.string(), "startOfWeek {case}");
             }
             "weekBoundaryDelta" => {
-                let boundary = if s(case, "edge") == "end" {
-                    WeekBoundary::End
-                } else {
-                    WeekBoundary::Start
-                };
+                let boundary = case
+                    .get("edge")
+                    .parse(&[("start", WeekBoundary::Start), ("end", WeekBoundary::End)]);
                 let result =
                     day_delta_for_week_boundary(s(case, "iso"), week_start(case), boundary);
                 assert_eq!(
                     i64::from(result),
-                    expect.as_i64().unwrap(),
+                    expect.integer(),
                     "weekBoundaryDelta {case}"
                 );
             }
             "daysBetween" => {
-                let result = days_between(s(case, "start"), s(case, "end")).unwrap();
-                assert_eq!(result, expect.as_i64().unwrap(), "daysBetween {case}");
+                let result = days_between(s(case, "start"), s(case, "end"))
+                    .unwrap_or_else(|| case.fail("expected valid start and end dates"));
+                assert_eq!(result, expect.integer(), "daysBetween {case}");
             }
             "calendarWeeks" => {
                 // today far outside every vector month so isToday never fires
@@ -157,9 +166,9 @@ fn date_conformance() {
                         .map(|day| json!({ "iso": day.iso, "label": day.label, "inMonth": day.in_month, "selectable": day.selectable }))
                         .collect::<Vec<_>>())
                     .collect::<Vec<_>>());
-                assert_eq!(&actual, expect, "calendarWeeks {}", s(case, "visibleMonth"));
+                expect.assert_value(&actual);
             }
-            other => panic!("unknown date op {other}"),
+            other => case.fail(&format!("unknown date op {other}")),
         }
     }
 }
@@ -175,44 +184,36 @@ fn hex_parser_rejects_invalid_digits_before_slicing() {
     }
 }
 
-#[test]
-fn color_conformance() {
-    for case in vectors()["color"].as_array().unwrap() {
+fn color_conformance(group: &Fixture<'_>) {
+    for case in &group.rows() {
         let op = s(case, "op");
-        let expect = &case["expect"];
-        let ri = || case["r"].as_u64().unwrap() as u8;
-        let gi = || case["g"].as_u64().unwrap() as u8;
-        let bi = || case["b"].as_u64().unwrap() as u8;
-        let hf = || case["h"].as_f64().unwrap();
-        let sf = || case["s"].as_f64().unwrap();
+        let expect = &case.get("expect");
+        let ri = || case.get("r").unsigned();
+        let gi = || case.get("g").unsigned();
+        let bi = || case.get("b").unsigned();
+        let hf = || case.get("h").number();
+        let sf = || case.get("s").number();
 
         match op {
-            "normalizeHex" => assert_eq!(
-                normalize_hex(s(case, "hex")),
-                expect.as_str().unwrap(),
-                "{case}"
-            ),
-            "isValidHex" => assert_eq!(
-                is_valid_hex(s(case, "hex")),
-                expect.as_bool().unwrap(),
-                "{case}"
-            ),
+            "normalizeHex" => assert_eq!(normalize_hex(s(case, "hex")), expect.string(), "{case}"),
+            "isValidHex" => assert_eq!(is_valid_hex(s(case, "hex")), expect.bool(), "{case}"),
             "hexToRgb" => {
-                let (rgb, alpha) = hex_to_rgb(s(case, "hex")).unwrap();
-                let mut actual = rgb_json(rgb);
-                if let Some(a) = alpha {
-                    actual["a"] = json!(a);
+                let (rgb, alpha) =
+                    hex_to_rgb(s(case, "hex")).unwrap_or_else(|| case.fail("expected a color"));
+                expect.shape(&["r", "g", "b", "a"]);
+                expect.get("r").assert_value(&json!(rgb.r));
+                expect.get("g").assert_value(&json!(rgb.g));
+                expect.get("b").assert_value(&json!(rgb.b));
+                if let Some(expected) = expect.optional("a") {
+                    let actual =
+                        alpha.unwrap_or_else(|| expected.fail("expected an alpha channel"));
+                    assert!(
+                        (actual - expected.number()).abs() < 1e-9,
+                        "{expected}: alpha mismatch"
+                    );
+                } else {
+                    assert_eq!(alpha, None, "{case}: unexpected alpha channel");
                 }
-                // expected alpha is a JS float; compare numerically
-                let mut expected = expect.clone();
-                if let Some(a) = expected.get("a").and_then(Value::as_f64) {
-                    expected["a"] = json!(a);
-                    let actual_a = actual["a"].as_f64().unwrap();
-                    assert!((actual_a - a).abs() < 1e-9, "hexToRgb alpha {case}");
-                    actual.as_object_mut().unwrap().remove("a");
-                    expected.as_object_mut().unwrap().remove("a");
-                }
-                assert_eq!(actual, expected, "hexToRgb {case}");
             }
             "rgbToHex" => assert_eq!(
                 rgb_to_hex(
@@ -223,11 +224,11 @@ fn color_conformance() {
                     },
                     None
                 ),
-                expect.as_str().unwrap(),
+                expect.string(),
                 "{case}"
             ),
             "rgbToHexAlpha" => {
-                let a = case["a"].as_f64().unwrap();
+                let a = case.get("a").number();
                 assert_eq!(
                     rgb_to_hex(
                         Rgb {
@@ -237,7 +238,7 @@ fn color_conformance() {
                         },
                         Some(a)
                     ),
-                    expect.as_str().unwrap(),
+                    expect.string(),
                     "{case}"
                 );
             }
@@ -249,7 +250,7 @@ fn color_conformance() {
                 });
                 assert_eq!(
                     json!({ "h": hsv.h, "s": hsv.s, "v": hsv.v }),
-                    *expect,
+                    *expect.value,
                     "rgbToHsv {case}"
                 );
             }
@@ -261,61 +262,61 @@ fn color_conformance() {
                 });
                 assert_eq!(
                     json!({ "h": hsl.h, "s": hsl.s, "l": hsl.l }),
-                    *expect,
+                    *expect.value,
                     "rgbToHsl {case}"
                 );
             }
             "hsvToRgb" => {
-                let v = case["v"].as_f64().unwrap();
+                let v = case.get("v").number();
                 assert_eq!(
                     rgb_json(hsv_to_rgb(hf(), sf(), v)),
-                    *expect,
+                    *expect.value,
                     "hsvToRgb {case}"
                 );
             }
             "hsvToHex" => {
-                let v = case["v"].as_f64().unwrap();
+                let v = case.get("v").number();
                 assert_eq!(
                     hsv_to_hex(hf(), sf(), v, None),
-                    expect.as_str().unwrap(),
+                    expect.string(),
                     "hsvToHex {case}"
                 );
             }
             "hslToRgb" => {
-                let l = case["l"].as_f64().unwrap();
+                let l = case.get("l").number();
                 assert_eq!(
                     rgb_json(hsl_to_rgb(hf(), sf(), l)),
-                    *expect,
+                    *expect.value,
                     "hslToRgb {case}"
                 );
             }
             "hexToHsv" => {
-                let hsv = hex_to_hsv(s(case, "hex")).unwrap();
+                let hsv =
+                    hex_to_hsv(s(case, "hex")).unwrap_or_else(|| case.fail("expected a color"));
                 assert_eq!(
                     json!({ "h": hsv.h, "s": hsv.s, "v": hsv.v }),
-                    *expect,
+                    *expect.value,
                     "hexToHsv {case}"
                 );
             }
-            other => panic!("unknown color op {other}"),
+            other => case.fail(&format!("unknown color op {other}")),
         }
     }
 }
 
-#[test]
-fn pagination_conformance() {
+fn pagination_conformance(group: &Fixture<'_>) {
     use poodle_headless::pagination::*;
 
-    for case in vectors()["pagination"].as_array().unwrap() {
+    for case in &group.rows() {
         let op = s(case, "op");
-        let expect = &case["expect"];
+        let expect = &case.get("expect");
 
         match op {
             "visiblePages" => {
                 let pages = build_visible_pages(
-                    case["page"].as_u64().unwrap() as usize,
-                    case["count"].as_u64().unwrap() as usize,
-                    case["siblings"].as_u64().unwrap() as usize,
+                    case.get("page").index(),
+                    case.get("count").index(),
+                    case.get("siblings").index(),
                 );
                 let actual: Vec<Value> = pages
                     .iter()
@@ -324,17 +325,17 @@ fn pagination_conformance() {
                         VisiblePage::Ellipsis => json!("ellipsis"),
                     })
                     .collect();
-                assert_eq!(json!(actual), *expect, "visiblePages {case}");
+                assert_eq!(json!(actual), *expect.value, "visiblePages {case}");
             }
             "canRequestPage" => {
                 let result = can_request_page(
-                    case["next"].as_i64().unwrap(),
-                    case["current"].as_i64().unwrap(),
-                    case["total"].as_i64().unwrap(),
+                    case.get("next").integer(),
+                    case.get("current").integer(),
+                    case.get("total").integer(),
                 );
-                assert_eq!(result, expect.as_bool().unwrap(), "canRequestPage {case}");
+                assert_eq!(result, expect.bool(), "canRequestPage {case}");
             }
-            other => panic!("unknown pagination op {other}"),
+            other => case.fail(&format!("unknown pagination op {other}")),
         }
     }
 }
@@ -363,80 +364,65 @@ impl poodle_headless::tree::TreeNodeLike for VecNode {
     }
 }
 
-fn nodes_from(value: &Value) -> Vec<VecNode> {
+fn nodes_from(value: &Fixture<'_>) -> Vec<VecNode> {
     value
-        .as_array()
-        .map(|entries| {
-            entries
-                .iter()
-                .map(|entry| VecNode {
-                    value: s(entry, "value").to_string(),
-                    children: nodes_from(&entry["children"]),
-                    is_branch: entry["isBranch"].as_bool().unwrap_or(false),
-                    is_disabled: entry["isDisabled"].as_bool().unwrap_or(false),
-                })
-                .collect()
+        .array()
+        .iter()
+        .map(|entry| VecNode {
+            value: s(entry, "value").to_owned(),
+            children: entry
+                .optional("children")
+                .map_or_else(Vec::new, |children| nodes_from(&children)),
+            is_branch: entry.optional("isBranch").is_some_and(|flag| flag.bool()),
+            is_disabled: entry.optional("isDisabled").is_some_and(|flag| flag.bool()),
         })
-        .unwrap_or_default()
+        .collect()
 }
 
-fn strings_from(value: &Value) -> Vec<String> {
-    value
-        .as_array()
-        .map(|entries| {
-            entries
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-#[test]
-fn tree_conformance() {
+fn tree_conformance(group: &Fixture<'_>, tree_nodes: &Fixture<'_>) {
     use poodle_headless::tree::*;
 
-    let doc = vectors();
-    let nodes = nodes_from(&doc["treeNodes"]);
+    let nodes = nodes_from(tree_nodes);
 
-    for case in doc["tree"].as_array().unwrap() {
+    for case in &group.rows() {
         let op = s(case, "op");
-        let expect = &case["expect"];
+        let expect = &case.get("expect");
 
         match op {
             "flatten" => {
-                let rows = flatten_visible_tree_rows(&nodes, &strings_from(&case["expanded"]));
+                let rows = flatten_visible_tree_rows(&nodes, &case.get("expanded").strings());
                 let actual: Vec<Value> = rows
                     .iter()
                     .map(|row| json!({ "value": row.value, "depth": row.depth, "parent": row.parent, "disabled": row.disabled }))
                     .collect();
-                assert_eq!(json!(actual), *expect, "flatten {case}");
+                assert_eq!(json!(actual), *expect.value, "flatten {case}");
             }
             "checkState" => {
-                let node = find_tree_node(&nodes, s(case, "value")).unwrap();
-                let state = tree_check_state(node, &strings_from(&case["checked"]));
+                let node = find_tree_node(&nodes, s(case, "value"))
+                    .unwrap_or_else(|| case.fail("value does not identify a tree node"));
+                let state = tree_check_state(node, &case.get("checked").strings());
                 let name = match state {
                     TreeCheckState::Checked => "checked",
                     TreeCheckState::Unchecked => "unchecked",
                     TreeCheckState::Mixed => "mixed",
                 };
-                assert_eq!(name, expect.as_str().unwrap(), "checkState {case}");
+                assert_eq!(name, expect.string(), "checkState {case}");
             }
             "toggleCheck" => {
-                let node = find_tree_node(&nodes, s(case, "value")).unwrap();
-                let mut next = tree_toggle_check(node, &strings_from(&case["checked"]));
+                let node = find_tree_node(&nodes, s(case, "value"))
+                    .unwrap_or_else(|| case.fail("value does not identify a tree node"));
+                let mut next = tree_toggle_check(node, &case.get("checked").strings());
                 next.sort();
-                assert_eq!(json!(next), *expect, "toggleCheck {case}");
+                assert_eq!(json!(next), *expect.value, "toggleCheck {case}");
             }
             "range" => {
-                let rows = flatten_visible_tree_rows(&nodes, &strings_from(&case["expanded"]));
+                let rows = flatten_visible_tree_rows(&nodes, &case.get("expanded").strings());
                 let range = tree_range_selection(&rows, Some(s(case, "anchor")), s(case, "to"));
-                assert_eq!(json!(range), *expect, "range {case}");
+                assert_eq!(json!(range), *expect.value, "range {case}");
             }
             "siblingTarget" => {
-                let siblings = strings_from(&case["siblings"]);
-                let direction = if case["up"].as_bool().unwrap() {
+                let siblings = case.get("siblings").strings();
+                let direction = if case.get("up").bool() {
                     TreeReorderDirection::Up
                 } else {
                     TreeReorderDirection::Down
@@ -449,12 +435,12 @@ fn tree_conformance() {
                     };
                     json!({ "target": step.target, "position": position })
                 });
-                assert_eq!(json!(actual), *expect, "siblingTarget {case}");
+                assert_eq!(json!(actual), *expect.value, "siblingTarget {case}");
             }
             "keydown" => {
-                let expanded = strings_from(&case["expanded"]);
+                let expanded = case.get("expanded").strings();
                 let rows = flatten_visible_tree_rows(&nodes, &expanded);
-                let shift = case["shift"].as_bool().unwrap_or(false);
+                let shift = case.get("shift").bool();
                 let intent = tree_keydown_intent(
                     &rows,
                     s(case, "value"),
@@ -481,16 +467,16 @@ fn tree_conformance() {
                     TreeKeyIntent::ToggleSelection => json!({ "type": "toggleSelection" }),
                     TreeKeyIntent::StartRename => json!({ "type": "startRename" }),
                 });
-                assert_eq!(json!(actual), *expect, "keydown {case}");
+                assert_eq!(json!(actual), *expect.value, "keydown {case}");
             }
             "virtualWindow" => {
                 let window = tree_virtual_window(
-                    case["rowCount"].as_u64().unwrap() as usize,
-                    case["rowHeight"].as_f64().unwrap(),
-                    case["scrollTop"].as_f64().unwrap(),
-                    case["viewport"].as_f64().unwrap(),
-                    case["overscan"].as_u64().unwrap() as usize,
-                    case["pinIndex"].as_u64().map(|index| index as usize),
+                    case.get("rowCount").index(),
+                    case.get("rowHeight").number(),
+                    case.get("scrollTop").number(),
+                    case.get("viewport").number(),
+                    case.get("overscan").index(),
+                    case.optional("pinIndex").map(|index| index.index()),
                 );
                 let actual = json!({
                     "startIndex": window.start_index,
@@ -498,28 +484,23 @@ fn tree_conformance() {
                     "offsetY": window.offset_y,
                     "totalHeight": window.total_height,
                 });
-                assert_eq!(
-                    canonicalize(&actual),
-                    canonicalize(expect),
-                    "virtualWindow {case}"
-                );
+                expect.assert_value(&actual);
             }
-            other => panic!("unknown tree op {other}"),
+            other => case.fail(&format!("unknown tree op {other}")),
         }
     }
 }
 
 // ── Duration ──
 
-#[test]
-fn duration_conformance() {
+fn duration_conformance(group: &Fixture<'_>) {
     use poodle_headless::duration::*;
 
-    fn duration_value_from(value: &Value) -> DurationValue {
+    fn duration_value_from(value: &Fixture<'_>) -> DurationValue {
         DurationValue {
-            hours: value["hours"].as_u64().unwrap_or(0) as u32,
-            minutes: value["minutes"].as_u64().unwrap_or(0) as u32,
-            seconds: value["seconds"].as_u64().unwrap_or(0) as u32,
+            hours: value.get("hours").unsigned(),
+            minutes: value.get("minutes").unsigned(),
+            seconds: value.get("seconds").unsigned(),
         }
     }
 
@@ -531,106 +512,101 @@ fn duration_conformance() {
         })
     }
 
-    for case in vectors()["duration"].as_array().unwrap() {
+    for case in &group.rows() {
         let op = s(case, "op");
-        let expect = &case["expect"];
+        let expect = &case.get("expect");
 
         match op {
             "totalSeconds" => {
-                let result = duration_total_seconds(duration_value_from(&case["value"]));
-                assert_eq!(result, expect.as_u64().unwrap(), "totalSeconds {case}");
+                let result = duration_total_seconds(duration_value_from(&case.get("value")));
+                assert_eq!(result, expect.count(), "totalSeconds {case}");
             }
             "adjust" => {
-                let segment = match s(case, "segment") {
-                    "hours" => DurationSegment::Hours,
-                    "minutes" => DurationSegment::Minutes,
-                    _ => DurationSegment::Seconds,
-                };
+                let segment = case.get("segment").parse(&[
+                    ("hours", DurationSegment::Hours),
+                    ("minutes", DurationSegment::Minutes),
+                    ("seconds", DurationSegment::Seconds),
+                ]);
                 let result = adjust_duration_segment(
-                    duration_value_from(&case["value"]),
+                    duration_value_from(&case.get("value")),
                     segment,
-                    case["delta"].as_i64().unwrap(),
-                    case["maxHours"].as_u64().unwrap() as u32,
+                    case.get("delta").integer(),
+                    case.get("maxHours").unsigned(),
                 );
-                assert_eq!(duration_value_to_json(result), *expect, "adjust {case}");
+                assert_eq!(
+                    duration_value_to_json(result),
+                    *expect.value,
+                    "adjust {case}"
+                );
             }
             "set" => {
-                let segment = match s(case, "segment") {
-                    "hours" => DurationSegment::Hours,
-                    "minutes" => DurationSegment::Minutes,
-                    _ => DurationSegment::Seconds,
-                };
+                let segment = case.get("segment").parse(&[
+                    ("hours", DurationSegment::Hours),
+                    ("minutes", DurationSegment::Minutes),
+                    ("seconds", DurationSegment::Seconds),
+                ]);
                 let result = set_duration_segment(
-                    duration_value_from(&case["value"]),
+                    duration_value_from(&case.get("value")),
                     segment,
-                    case["raw"].as_i64().unwrap(),
-                    case["maxHours"].as_u64().unwrap() as u32,
+                    case.get("raw").integer(),
+                    case.get("maxHours").unsigned(),
                 );
-                assert_eq!(duration_value_to_json(result), *expect, "set {case}");
+                assert_eq!(duration_value_to_json(result), *expect.value, "set {case}");
             }
             "pad" => {
-                let result = pad_duration_segment(case["value"].as_u64().unwrap() as u32);
-                assert_eq!(result, expect.as_str().unwrap(), "pad {case}");
+                let result = pad_duration_segment(case.get("value").unsigned());
+                assert_eq!(result, expect.string(), "pad {case}");
             }
-            other => panic!("unknown duration op {other}"),
+            other => case.fail(&format!("unknown duration op {other}")),
         }
     }
 }
 
 // ── Nav ──
 
-#[test]
-fn nav_conformance() {
+fn nav_conformance(group: &Fixture<'_>) {
     use poodle_headless::nav::*;
 
-    for case in vectors()["nav"].as_array().unwrap() {
+    for case in &group.rows() {
         let op = s(case, "op");
-        let expect = &case["expect"];
-        let disabled: Vec<bool> = case["disabled"]
-            .as_array()
-            .map(|entries| {
-                entries
-                    .iter()
-                    .map(|entry| entry.as_bool().unwrap_or(false))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let expect = &case.get("expect");
+        let disabled: Vec<_> = case
+            .get("disabled")
+            .array()
+            .iter()
+            .map(Fixture::bool)
+            .collect();
 
         match op {
             "findNext" => {
                 let result = find_next_enabled_index(
                     &disabled,
-                    case["startIndex"].as_u64().unwrap_or(0) as usize,
-                    case["direction"].as_i64().unwrap_or(1) as i32,
+                    case.get("startIndex").index(),
+                    case.get("direction").i32(),
                 );
-                let actual = result.map(|index| json!(index)).unwrap_or(Value::Null);
-                assert_eq!(actual, *expect, "findNext {case}");
+                let actual = json!(result);
+                assert_eq!(actual, *expect.value, "findNext {case}");
             }
             "firstEnabled" => {
                 let result = first_enabled_index(&disabled);
-                let actual = result.map(|index| json!(index)).unwrap_or(Value::Null);
-                assert_eq!(actual, *expect, "firstEnabled {case}");
+                let actual = json!(result);
+                assert_eq!(actual, *expect.value, "firstEnabled {case}");
             }
-            other => panic!("unknown nav op {other}"),
+            other => case.fail(&format!("unknown nav op {other}")),
         }
     }
 }
 
 // ── TimeInput ──
 
-#[test]
-fn time_input_conformance() {
+fn time_input_conformance(group: &Fixture<'_>) {
     use poodle_headless::time_input::*;
 
-    fn opt_string(value: &Value) -> Option<String> {
-        value.as_str().map(str::to_string)
-    }
-
-    fn parts_from(value: &Value) -> TimeParts {
+    fn parts_from(value: &Fixture<'_>) -> TimeParts {
         TimeParts {
-            hour: value["hour"].as_u64().unwrap_or(0) as u32,
-            minute: value["minute"].as_u64().unwrap_or(0) as u32,
-            second: value["second"].as_u64().unwrap_or(0) as u32,
+            hour: value.get("hour").unsigned(),
+            minute: value.get("minute").unsigned(),
+            second: value.get("second").unsigned(),
         }
     }
 
@@ -642,27 +618,31 @@ fn time_input_conformance() {
         })
     }
 
-    fn draft_from(value: &Value) -> Option<TimeInputDraft> {
-        if value.is_null() {
+    fn draft_from(value: &Fixture<'_>) -> Option<TimeInputDraft> {
+        if value.value.is_null() {
             return None;
         }
 
         Some(TimeInputDraft {
-            hour: value["hour"].as_str().unwrap_or("").to_string(),
-            minute: value["minute"].as_str().unwrap_or("").to_string(),
-            second: value["second"].as_str().unwrap_or("").to_string(),
+            hour: value.get("hour").string().to_string(),
+            minute: value.get("minute").string().to_string(),
+            second: value.get("second").string().to_string(),
         })
     }
 
-    fn context_from(value: &Value) -> TimeInputContext {
+    fn context_from(value: &Fixture<'_>) -> TimeInputContext {
         TimeInputContext {
-            committed: opt_string(&value["committed"]),
-            default_value: opt_string(&value["defaultValue"]),
-            draft: draft_from(&value["draft"]),
-            min: opt_string(&value["min"]),
-            max: opt_string(&value["max"]),
-            step: value["step"].as_f64().unwrap_or(60.0),
-            disabled: value["disabled"].as_bool().unwrap_or(false),
+            committed: value
+                .get("committed")
+                .nullable(|field| field.string().to_owned()),
+            default_value: value
+                .get("defaultValue")
+                .nullable(|field| field.string().to_owned()),
+            draft: draft_from(&value.get("draft")),
+            min: value.get("min").nullable(|field| field.string().to_owned()),
+            max: value.get("max").nullable(|field| field.string().to_owned()),
+            step: value.get("step").number(),
+            disabled: value.get("disabled").bool(),
         }
     }
 
@@ -682,26 +662,26 @@ fn time_input_conformance() {
         })
     }
 
-    fn segment_from(value: &str) -> TimeSegment {
-        match value {
-            "hour" => TimeSegment::Hour,
-            "minute" => TimeSegment::Minute,
-            _ => TimeSegment::Second,
-        }
+    fn segment_from(value: &Fixture<'_>) -> TimeSegment {
+        value.get("segment").parse(&[
+            ("hour", TimeSegment::Hour),
+            ("minute", TimeSegment::Minute),
+            ("second", TimeSegment::Second),
+        ])
     }
 
-    fn event_from(value: &Value) -> TimeInputEvent {
+    fn event_from(value: &Fixture<'_>) -> TimeInputEvent {
         match s(value, "type") {
             "DIGIT" => TimeInputEvent::Digit {
-                segment: segment_from(s(value, "segment")),
-                digit: value["digit"].as_u64().unwrap_or(0) as u32,
+                segment: segment_from(value),
+                digit: value.get("digit").unsigned(),
             },
             "CLEAR_SEGMENT" => TimeInputEvent::ClearSegment {
-                segment: segment_from(s(value, "segment")),
+                segment: segment_from(value),
             },
             "CLEAR_ALL" => TimeInputEvent::ClearAll,
             "STEP" => TimeInputEvent::Step {
-                direction: if value["direction"].as_i64().unwrap_or(1) < 0 {
+                direction: if value.get("direction").integer() < 0 {
                     TimeStepDirection::Decrement
                 } else {
                     TimeStepDirection::Increment
@@ -710,21 +690,25 @@ fn time_input_conformance() {
             "BLUR" => TimeInputEvent::Blur,
             "ESCAPE" => TimeInputEvent::Escape,
             "REPLACE" => TimeInputEvent::Replace {
-                value: opt_string(&value["value"]),
+                value: value
+                    .get("value")
+                    .nullable(|field| field.string().to_owned()),
             },
             "COMMIT_TEXT" => TimeInputEvent::CommitText {
                 text: s(value, "text").to_string(),
             },
             "SET_DISABLED" => TimeInputEvent::SetDisabled {
-                disabled: value["disabled"].as_bool().unwrap_or(false),
+                disabled: value.get("disabled").bool(),
             },
             "SET_CONSTRAINTS" => TimeInputEvent::SetConstraints {
-                min: opt_string(&value["min"]),
-                max: opt_string(&value["max"]),
-                step: value["step"].as_f64().unwrap_or(60.0),
-                default_value: opt_string(&value["defaultValue"]),
+                min: value.get("min").nullable(|field| field.string().to_owned()),
+                max: value.get("max").nullable(|field| field.string().to_owned()),
+                step: value.get("step").number(),
+                default_value: value
+                    .get("defaultValue")
+                    .nullable(|field| field.string().to_owned()),
             },
-            other => panic!("unknown timeInput event {other}"),
+            other => value.fail(&format!("unknown timeInput event {other}")),
         }
     }
 
@@ -742,65 +726,67 @@ fn time_input_conformance() {
         )
     }
 
-    for case in vectors()["timeInput"].as_array().unwrap() {
+    for case in &group.rows() {
         let op = s(case, "op");
-        let expect = &case["expect"];
+        let expect = &case.get("expect");
 
         match op {
             "parse" => {
-                let result = parse_time(case["value"].as_str()).map(parts_json);
-                let actual = result.unwrap_or(Value::Null);
-                assert_eq!(actual, *expect, "parse {case}");
+                let result =
+                    parse_time(case.get("value").nullable(Fixture::string)).map(parts_json);
+                let actual = json!(result);
+                assert_eq!(actual, *expect.value, "parse {case}");
             }
             "format" => {
                 let result = format_time(
-                    parts_from(&case["parts"]),
-                    if case["seconds"].as_bool().unwrap_or(false) {
+                    parts_from(&case.get("parts")),
+                    if case.get("seconds").bool() {
                         TimeDisplayPrecision::Seconds
                     } else {
                         TimeDisplayPrecision::Minutes
                     },
                 );
-                assert_eq!(result, expect.as_str().unwrap(), "format {case}");
+                assert_eq!(result, expect.string(), "format {case}");
             }
             "secondsVisible" => {
                 let result = time_display_precision(
-                    case["committed"].as_str(),
-                    case["defaultValue"].as_str(),
-                    case["min"].as_str(),
-                    case["max"].as_str(),
-                    case["step"].as_f64().unwrap_or(60.0),
+                    case.get("committed").nullable(Fixture::string),
+                    case.get("defaultValue").nullable(Fixture::string),
+                    case.get("min").nullable(Fixture::string),
+                    case.get("max").nullable(Fixture::string),
+                    case.get("step").number(),
                 );
                 assert_eq!(
                     result == TimeDisplayPrecision::Seconds,
-                    expect.as_bool().unwrap(),
+                    expect.bool(),
                     "secondsVisible {case}"
                 );
             }
             "inBounds" => {
                 let result = time_in_bounds(
-                    parts_from(&case["parts"]),
-                    case["min"].as_str(),
-                    case["max"].as_str(),
+                    parts_from(&case.get("parts")),
+                    case.get("min").nullable(Fixture::string),
+                    case.get("max").nullable(Fixture::string),
                 );
-                assert_eq!(result, expect.as_bool().unwrap(), "inBounds {case}");
+                assert_eq!(result, expect.bool(), "inBounds {case}");
             }
             "stepAligned" => {
                 let result = time_step_aligned(
-                    parts_from(&case["parts"]),
-                    case["min"].as_str(),
-                    case["step"].as_f64().unwrap_or(60.0),
+                    parts_from(&case.get("parts")),
+                    case.get("min").nullable(Fixture::string),
+                    case.get("step").number(),
                 );
-                assert_eq!(result, expect.as_bool().unwrap(), "stepAligned {case}");
+                assert_eq!(result, expect.bool(), "stepAligned {case}");
             }
             "step" => {
-                let current = parse_time(case["current"].as_str()).map(time_to_seconds);
-                let min = case["min"].as_str();
-                let max = case["max"].as_str();
-                let step = case["step"].as_f64().unwrap_or(60.0);
+                let current =
+                    parse_time(case.get("current").nullable(Fixture::string)).map(time_to_seconds);
+                let min = case.get("min").nullable(Fixture::string);
+                let max = case.get("max").nullable(Fixture::string);
+                let step = case.get("step").number();
                 let next = step_time_seconds(
                     current,
-                    if case["direction"].as_i64().unwrap_or(1) <= 0 {
+                    if case.get("direction").integer() <= 0 {
                         TimeStepDirection::Decrement
                     } else {
                         TimeStepDirection::Increment
@@ -809,63 +795,52 @@ fn time_input_conformance() {
                     max,
                     step,
                 );
-                let precision =
-                    time_display_precision(case["current"].as_str(), None, min, max, step);
-                let actual = next
-                    .map(|seconds| json!(format_time(seconds_to_time(seconds), precision)))
-                    .unwrap_or(Value::Null);
-                assert_eq!(actual, *expect, "step {case}");
+                let precision = time_display_precision(
+                    case.get("current").nullable(Fixture::string),
+                    None,
+                    min,
+                    max,
+                    step,
+                );
+                let actual =
+                    json!(next.map(|seconds| format_time(seconds_to_time(seconds), precision)));
+                assert_eq!(actual, *expect.value, "step {case}");
             }
             "transition" => {
                 let (context, effects) = time_input_transition(
-                    context_from(&case["context"]),
-                    event_from(&case["event"]),
+                    context_from(&case.get("context")),
+                    event_from(&case.get("event")),
                 );
                 let actual = json!({
                     "context": context_json(&context),
                     "effects": effects_json(&effects),
                     "invalid": time_input_invalid(&context),
                 });
-                assert_eq!(
-                    canonicalize(&actual),
-                    canonicalize(expect),
-                    "transition {case}"
-                );
+                expect.assert_value(&actual);
             }
-            other => panic!("unknown timeInput op {other}"),
+            other => case.fail(&format!("unknown timeInput op {other}")),
         }
     }
 }
 
 // ── NumberInput ──
 
-#[test]
-fn number_input_conformance() {
+fn number_input_conformance(group: &Fixture<'_>) {
     use poodle_headless::number_input::*;
 
-    fn opt_f64(value: &Value) -> Option<f64> {
-        if value.is_null() {
-            None
-        } else {
-            value.as_f64()
-        }
-    }
-
-    fn opt_string(value: &Value) -> Option<String> {
-        value.as_str().map(str::to_string)
-    }
-
-    fn context_from(value: &Value) -> NumberInputContext {
+    fn context_from(value: &Fixture<'_>) -> NumberInputContext {
         NumberInputContext {
-            committed: opt_f64(&value["committed"]),
-            default_value: opt_f64(&value["defaultValue"]),
-            draft: opt_string(&value["draft"]),
-            min: opt_f64(&value["min"]),
-            max: opt_f64(&value["max"]),
-            step: opt_f64(&value["step"]),
-            precision: opt_f64(&value["precision"]),
-            disabled: value["disabled"].as_bool().unwrap_or(false),
-            read_only: value["readOnly"].as_bool().unwrap_or(false),
+            committed: value.get("committed").nullable(Fixture::number),
+            default_value: value.get("defaultValue").nullable(Fixture::number),
+            draft: value
+                .get("draft")
+                .nullable(|field| field.string().to_owned()),
+            min: value.get("min").nullable(Fixture::number),
+            max: value.get("max").nullable(Fixture::number),
+            step: value.get("step").nullable(Fixture::number),
+            precision: value.get("precision").nullable(Fixture::number),
+            disabled: value.get("disabled").bool(),
+            read_only: value.get("readOnly").bool(),
         }
     }
 
@@ -883,7 +858,7 @@ fn number_input_conformance() {
         })
     }
 
-    fn event_from(value: &Value) -> NumberInputEvent {
+    fn event_from(value: &Fixture<'_>) -> NumberInputEvent {
         match s(value, "type") {
             "RAW_EDIT" => NumberInputEvent::RawEdit {
                 text: s(value, "text").to_string(),
@@ -893,7 +868,7 @@ fn number_input_conformance() {
             "BLUR" => NumberInputEvent::Blur,
             "ESCAPE" => NumberInputEvent::Escape,
             "STEP" => NumberInputEvent::Step {
-                direction: if value["direction"].as_i64().unwrap_or(1) < 0 {
+                direction: if value.get("direction").integer() < 0 {
                     NumberStepDirection::Decrement
                 } else {
                     NumberStepDirection::Increment
@@ -902,22 +877,22 @@ fn number_input_conformance() {
             "HOME" => NumberInputEvent::Home,
             "END" => NumberInputEvent::End,
             "REPLACE" => NumberInputEvent::Replace {
-                value: opt_f64(&value["value"]),
+                value: value.get("value").nullable(Fixture::number),
             },
             "SET_DISABLED" => NumberInputEvent::SetDisabled {
-                disabled: value["disabled"].as_bool().unwrap_or(false),
+                disabled: value.get("disabled").bool(),
             },
             "SET_READ_ONLY" => NumberInputEvent::SetReadOnly {
-                read_only: value["readOnly"].as_bool().unwrap_or(false),
+                read_only: value.get("readOnly").bool(),
             },
             "SET_CONSTRAINTS" => NumberInputEvent::SetConstraints {
-                min: opt_f64(&value["min"]),
-                max: opt_f64(&value["max"]),
-                step: opt_f64(&value["step"]),
-                precision: opt_f64(&value["precision"]),
-                default_value: opt_f64(&value["defaultValue"]),
+                min: value.get("min").nullable(Fixture::number),
+                max: value.get("max").nullable(Fixture::number),
+                step: value.get("step").nullable(Fixture::number),
+                precision: value.get("precision").nullable(Fixture::number),
+                default_value: value.get("defaultValue").nullable(Fixture::number),
             },
-            other => panic!("unknown numberInput event {other}"),
+            other => value.fail(&format!("unknown numberInput event {other}")),
         }
     }
 
@@ -952,9 +927,9 @@ fn number_input_conformance() {
         }
     }
 
-    for case in vectors()["numberInput"].as_array().unwrap() {
+    for case in &group.rows() {
         let op = s(case, "op");
-        let expect = &case["expect"];
+        let expect = &case.get("expect");
 
         match op {
             "classify" => {
@@ -966,103 +941,99 @@ fn number_input_conformance() {
                 });
                 // Oversized coefficients lose f64 exactness; vectors may omit
                 // `value` and assert draft kind / scale only.
-                if expect.get("value").is_none() {
-                    actual.as_object_mut().unwrap().remove("value");
+                if expect.optional("value").is_none() {
+                    actual
+                        .as_object_mut()
+                        .expect("classified draft is an object")
+                        .remove("value");
                 }
-                assert_eq!(
-                    canonicalize(&actual),
-                    canonicalize(expect),
-                    "classify {case}"
-                );
+                expect.assert_value(&actual);
             }
             "configValid" => {
                 let context = NumberInputContext {
                     committed: None,
                     default_value: None,
                     draft: None,
-                    min: opt_f64(&case["min"]),
-                    max: opt_f64(&case["max"]),
-                    step: opt_f64(&case["step"]),
-                    precision: opt_f64(&case["precision"]),
+                    min: case.get("min").nullable(Fixture::number),
+                    max: case.get("max").nullable(Fixture::number),
+                    step: case.get("step").nullable(Fixture::number),
+                    precision: case.get("precision").nullable(Fixture::number),
                     disabled: false,
                     read_only: false,
                 };
                 let actual = number_input_config_valid(&context);
-                assert_eq!(actual, expect.as_bool().unwrap(), "configValid {case}");
+                assert_eq!(actual, expect.bool(), "configValid {case}");
             }
             "inBounds" => {
                 let actual = number_in_bounds(
-                    case["value"].as_f64().unwrap(),
-                    opt_f64(&case["min"]),
-                    opt_f64(&case["max"]),
+                    case.get("value").number(),
+                    case.get("min").nullable(Fixture::number),
+                    case.get("max").nullable(Fixture::number),
                 );
-                assert_eq!(actual, expect.as_bool().unwrap(), "inBounds {case}");
+                assert_eq!(actual, expect.bool(), "inBounds {case}");
             }
             "stepAligned" => {
                 let actual = number_step_aligned(
-                    case["value"].as_f64().unwrap(),
-                    opt_f64(&case["min"]),
-                    opt_f64(&case["step"]),
+                    case.get("value").number(),
+                    case.get("min").nullable(Fixture::number),
+                    case.get("step").nullable(Fixture::number),
                 );
-                assert_eq!(actual, expect.as_bool().unwrap(), "stepAligned {case}");
+                assert_eq!(actual, expect.bool(), "stepAligned {case}");
             }
             "draftValid" => {
                 let actual = number_draft_constraint_valid(
                     s(case, "value"),
-                    opt_f64(&case["min"]),
-                    opt_f64(&case["max"]),
-                    opt_f64(&case["step"]),
-                    opt_f64(&case["precision"]),
+                    case.get("min").nullable(Fixture::number),
+                    case.get("max").nullable(Fixture::number),
+                    case.get("step").nullable(Fixture::number),
+                    case.get("precision").nullable(Fixture::number),
                 );
-                assert_eq!(actual, expect.as_bool().unwrap(), "draftValid {case}");
+                assert_eq!(actual, expect.bool(), "draftValid {case}");
             }
             "format" => {
-                let actual =
-                    format_number_committed(opt_f64(&case["value"]), opt_f64(&case["precision"]));
-                assert_eq!(actual, expect.as_str().unwrap(), "format {case}");
+                let actual = format_number_committed(
+                    case.get("value").nullable(Fixture::number),
+                    case.get("precision").nullable(Fixture::number),
+                );
+                assert_eq!(actual, expect.string(), "format {case}");
             }
             "step" => {
                 let actual = step_number_value(
-                    opt_f64(&case["current"]),
-                    if case["direction"].as_i64().unwrap_or(1) <= 0 {
+                    case.get("current").nullable(Fixture::number),
+                    if case.get("direction").integer() <= 0 {
                         NumberStepDirection::Decrement
                     } else {
                         NumberStepDirection::Increment
                     },
-                    opt_f64(&case["min"]),
-                    opt_f64(&case["max"]),
-                    opt_f64(&case["step"]),
-                    opt_f64(&case["precision"]),
+                    case.get("min").nullable(Fixture::number),
+                    case.get("max").nullable(Fixture::number),
+                    case.get("step").nullable(Fixture::number),
+                    case.get("precision").nullable(Fixture::number),
                 );
-                let actual = actual.map(|value| json!(value)).unwrap_or(Value::Null);
-                assert_eq!(canonicalize(&actual), canonicalize(expect), "step {case}");
+                let actual = json!(actual);
+                expect.assert_value(&actual);
             }
             "transition" => {
                 let (context, effects) = number_input_transition(
-                    context_from(&case["context"]),
-                    event_from(&case["event"]),
+                    context_from(&case.get("context")),
+                    event_from(&case.get("event")),
                 );
                 let actual = json!({
                     "context": context_json(&context),
                     "effects": effects_json(&effects),
                     "invalid": number_input_invalid(&context),
                 });
-                assert_eq!(
-                    canonicalize(&actual),
-                    canonicalize(expect),
-                    "transition {case}"
-                );
+                expect.assert_value(&actual);
             }
-            other => panic!("unknown numberInput op {other}"),
+            other => case.fail(&format!("unknown numberInput op {other}")),
         }
     }
 }
 
-#[test]
-fn file_size_vectors_match() {
-    for case in vectors()["fileSize"].as_array().unwrap() {
+fn file_size_vectors_match(group: &Fixture<'_>) {
+    for case in &group.rows() {
         let name = s(case, "name");
-        let bytes = case["bytes"].as_u64().expect("bytes u64");
+        let bytes = case.get("bytes").count();
         let expected = s(case, "expect");
         assert_eq!(
             poodle_headless::file_upload::format_file_size(bytes),
@@ -1072,50 +1043,55 @@ fn file_size_vectors_match() {
     }
 }
 
-fn cases<'a>(vectors: &'a Value, key: &str) -> &'a [Value] {
-    vectors[key]
-        .as_array()
-        .unwrap_or_else(|| panic!("{key} cases"))
-}
-
-#[test]
-fn rating_clamp_vectors_match() {
-    let vectors = vectors();
-    for case in cases(&vectors, "ratingClamp") {
+fn rating_clamp_vectors_match(group: &Fixture<'_>) {
+    for case in &group.rows() {
         let got = poodle_headless::rating::clamp_rating_display_value(
-            case["value"].as_f64(),
-            case["max"].as_f64().expect("max"),
+            case.get("value").nullable(Fixture::number),
+            case.get("max").number(),
         );
-        assert_eq!(got, case["expect"].as_f64(), "ratingClamp {case}");
+        assert_eq!(
+            got,
+            case.get("expect").nullable(Fixture::number),
+            "ratingClamp {case}"
+        );
     }
 }
 
-#[test]
-fn token_merge_vectors_match() {
-    let strings = |value: &Value| -> Vec<String> {
-        serde_json::from_value(value.clone()).expect("a string list")
-    };
-    let vectors = vectors();
-    for case in cases(&vectors, "tokenMerge") {
+fn token_merge_vectors_match(group: &Fixture<'_>) {
+    for case in &group.rows() {
         let got = poodle_headless::token::merge_tokens(
-            &strings(&case["current"]),
-            &strings(&case["next"]),
-            case["dedupe"].as_bool().expect("dedupe"),
+            &case.get("current").strings(),
+            &case.get("next").strings(),
+            case.get("dedupe").bool(),
         );
-        assert_eq!(got, strings(&case["expect"]), "tokenMerge {case}");
+        case.assert_eq("expect", json!(got));
     }
 }
 
-#[test]
-fn file_accept_vectors_match() {
-    let vectors = vectors();
-    for case in cases(&vectors, "fileAccept") {
+fn token_split_vectors_match(group: &Fixture<'_>) {
+    use poodle_headless::token::{separator_chars, split_token_input};
+
+    for case in &group.rows() {
+        let separators = separator_chars(&case.get("separators").strings());
+        let result = split_token_input(s(case, "raw"), &separators);
+        case.assert_eq(
+            "expect",
+            json!(result.map(|split| json!({
+                "committed": split.committed,
+                "remainder": split.remainder,
+            }))),
+        );
+    }
+}
+
+fn file_accept_vectors_match(group: &Fixture<'_>) {
+    for case in &group.rows() {
         let got = poodle_headless::file_upload::file_accepts(
             Some(s(case, "accept")),
             s(case, "file"),
             Some(s(case, "mediaType")),
         );
-        assert_eq!(Some(got), case["expect"].as_bool(), "fileAccept {case}");
+        assert_eq!(got, case.get("expect").bool(), "fileAccept {case}");
     }
 }
 
@@ -1153,30 +1129,26 @@ fn inbound_accepted(
     validate_inbound_files(&batch, &constraints, &capabilities) == InboundFileValidation::Accepted
 }
 
-#[test]
-fn inbound_accept_vectors_match() {
-    let vectors = vectors();
-    for case in cases(&vectors, "inboundAccept") {
+fn inbound_accept_vectors_match(group: &Fixture<'_>) {
+    for case in &group.rows() {
         let got = inbound_accepted(
             "receipt",
-            case["file"].as_str(),
+            case.get("file").nullable(Fixture::string),
             s(case, "mediaType"),
             Some(s(case, "accept")),
         );
-        assert_eq!(Some(got), case["expect"].as_bool(), "inboundAccept {case}");
+        assert_eq!(got, case.get("expect").bool(), "inboundAccept {case}");
     }
 }
 
-#[test]
-fn utf16_cap_vectors_match() {
+fn utf16_cap_vectors_match(group: &Fixture<'_>) {
     use poodle_headless::cross_window_drag::{
         CrossWindowDragReceipt, CROSS_WINDOW_DRAG_PROTOCOL_VERSION,
     };
     use poodle_headless::external_file_drag::is_presentable_file_name;
 
-    let vectors = vectors();
-    for case in cases(&vectors, "utf16Caps") {
-        let repeat = case["repeat"].as_u64().expect("repeat") as usize;
+    for case in &group.rows() {
+        let repeat = case.get("repeat").index();
         let value = s(case, "unit").repeat(repeat);
         let got = match s(case, "field") {
             "fileName" => is_presentable_file_name(&value),
@@ -1187,8 +1159,8 @@ fn utf16_cap_vectors_match() {
                 token: value,
             }
             .is_valid(),
-            other => panic!("unknown capped field {other}"),
+            other => case.fail(&format!("unknown capped field {other}")),
         };
-        assert_eq!(Some(got), case["expect"].as_bool(), "utf16Caps {case}");
+        assert_eq!(got, case.get("expect").bool(), "utf16Caps {case}");
     }
 }

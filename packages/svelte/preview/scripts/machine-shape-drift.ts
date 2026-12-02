@@ -27,15 +27,42 @@ const vectorsDir = path.join(repoRoot, "packages/contracts/headless/vectors");
 const tsSrcDir = path.join(repoRoot, "packages/core/src");
 const rsSrcDir = path.join(repoRoot, "packages/contracts/headless/src");
 
-/**
- * Machines present in both runtimes. Key: canonical name (TS spelling,
- * snake_case-free). Value: the vector file that pins it and the runner
- * evidence each harness must contain.
- */
-const PINNED: Record<
-  string,
-  { file: string; tsRunner: string; tsEvidence: string; rsRunner: string; rsEvidence: string }
-> = {
+type Pin = {
+  file: string;
+  vectorKeys?: readonly string[];
+  tsRunner: string;
+  tsEvidence: string | readonly string[];
+  rsRunner: string;
+  rsEvidence: string | readonly string[];
+  modules?: { ts: string; rs: string };
+};
+
+function behaviorPin(key: string, modules?: Pin["modules"]): Pin {
+  return {
+    file: "behavior.json",
+    vectorKeys: [key],
+    tsRunner: "packages/core/test/contract-conformance.test.ts",
+    tsEvidence: `cases(behavior, "${key}"`,
+    rsRunner: "packages/contracts/headless/tests/conformance/shared.rs",
+    rsEvidence: `behavior("${key}"`,
+    modules,
+  };
+}
+
+function audioPin(keys: readonly string[], modules: NonNullable<Pin["modules"]>): Pin {
+  return {
+    file: "audio.json",
+    vectorKeys: keys,
+    tsRunner: "packages/core/test/contract-conformance.test.ts",
+    tsEvidence: keys.map((key) => `cases(audio, "${key}"`),
+    rsRunner: "packages/contracts/headless/tests/conformance/audio.rs",
+    rsEvidence: keys.map((key) => `audio("${key}"`),
+    modules,
+  };
+}
+
+/** Each pin names its fixture and the evidence that both runtimes use it. */
+const PINNED: Record<string, Pin> = {
   checkbox: {
     file: "machines.json",
     tsRunner: "packages/core/test/conformance.test.ts",
@@ -176,6 +203,95 @@ const PINNED: Record<
     rsRunner: "packages/contracts/headless/tests/domain_conformance.rs",
     rsEvidence: "fn time_input_conformance",
   },
+  activeOption: {
+    file: "machines.json",
+    tsRunner: "packages/core/test/conformance.test.ts",
+    tsEvidence: 'case "activeOption"',
+    rsRunner: "packages/contracts/headless/tests/conformance.rs",
+    rsEvidence: 'active_option_conformance("activeOption")',
+  },
+  selection: {
+    file: "machines.json",
+    tsRunner: "packages/core/test/conformance.test.ts",
+    tsEvidence: 'case "selection"',
+    rsRunner: "packages/contracts/headless/tests/conformance.rs",
+    rsEvidence: 'selection_conformance("selection")',
+  },
+  listbox: {
+    file: "machines.json",
+    tsRunner: "packages/core/test/conformance.test.ts",
+    tsEvidence: 'case "listbox"',
+    rsRunner: "packages/contracts/headless/tests/conformance.rs",
+    rsEvidence: 'listbox_conformance("listbox")',
+  },
+  numberInput: {
+    file: "domain.json",
+    vectorKeys: ["numberInput"],
+    tsRunner: "packages/core/test/domain-conformance.test.ts",
+    tsEvidence: "vectors.numberInput",
+    rsRunner: "packages/contracts/headless/tests/domain_conformance.rs",
+    rsEvidence: "fn number_input_conformance",
+  },
+  rating: {
+    file: "domain.json",
+    vectorKeys: ["ratingDisplay", "ratingClamp"],
+    tsRunner: "packages/core/test/domain-conformance.test.ts",
+    tsEvidence: ["vectors.ratingDisplay", "vectors.ratingClamp"],
+    rsRunner: "packages/contracts/headless/tests/domain_conformance.rs",
+    rsEvidence: ['rating_display_vectors_match("ratingDisplay")', 'rating_clamp_vectors_match("ratingClamp")'],
+  },
+  token: {
+    file: "domain.json",
+    vectorKeys: ["tokenMerge", "tokenSplit"],
+    tsRunner: "packages/core/test/domain-conformance.test.ts",
+    tsEvidence: ["vectors.tokenMerge", "vectors.tokenSplit"],
+    rsRunner: "packages/contracts/headless/tests/domain_conformance.rs",
+    rsEvidence: ['token_merge_vectors_match("tokenMerge")', 'token_split_vectors_match("tokenSplit")'],
+  },
+  externalFileDrag: {
+    file: "domain.json",
+    vectorKeys: ["inboundAccept"],
+    tsRunner: "packages/core/test/domain-conformance.test.ts",
+    tsEvidence: "vectors.inboundAccept",
+    rsRunner: "packages/contracts/headless/tests/domain_conformance.rs",
+    rsEvidence: 'inbound_accept_vectors_match("inboundAccept")',
+  },
+  crossWindowDrag: {
+    file: "domain.json",
+    vectorKeys: ["utf16Caps"],
+    tsRunner: "packages/core/test/domain-conformance.test.ts",
+    tsEvidence: "isCrossWindowDragReceipt({ protocolVersion: 1, token: value })",
+    rsRunner: "packages/contracts/headless/tests/domain_conformance.rs",
+    rsEvidence: 'utf16_cap_vectors_match("utf16Caps")',
+  },
+  historyCenter: behaviorPin("historyCenter", {
+    ts: "history-center/machine.ts",
+    rs: "history_center/machine.rs",
+  }),
+  popover: behaviorPin("popover"),
+  fileUpload: behaviorPin("fileUpload"),
+  licence: behaviorPin("licence"),
+  valueControls: audioPin(["typeIn", "dragNumber"], {
+    ts: "audio/value-controls.ts",
+    rs: "audio/value_controls.rs",
+  }),
+  envelope: audioPin(["envelope"], { ts: "audio/envelope.ts", rs: "audio/envelope.rs" }),
+  modMatrix: audioPin(["modMatrix"], { ts: "audio/mod-matrix.ts", rs: "audio/mod_matrix.rs" }),
+  update: {
+    file: "update.json",
+    vectorKeys: ["views", "rejections", "downloadLabels"],
+    tsRunner: "packages/core/test/contract-conformance.test.ts",
+    tsEvidence: ['"update", "views", "rejections", "downloadLabels"', "updateStatusView({", "updateRejectionRetry(code)", "updateDownloadLabel(number)"],
+    rsRunner: "packages/contracts/headless/tests/conformance/update.rs",
+    rsEvidence: ['update("views"', 'update("rejections"', 'update("downloadLabels"'],
+  },
+  themeResolver: {
+    file: "theme-resolver.json",
+    tsRunner: "packages/core/test/theme-resolver.test.ts",
+    tsEvidence: "theme-resolver.json",
+    rsRunner: "packages/contracts/headless/tests/theme_resolver_conformance.rs",
+    rsEvidence: "theme-resolver.json",
+  },
   agentTranscript: {
     file: "agent-transcript.json",
     tsRunner: "packages/core/test/agent-transcript-conformance.test.ts",
@@ -214,8 +330,6 @@ const PINNED: Record<
 const BASELINE: Record<string, string> = {
   "rs:text_input":
     "text editing model (caret/selection/keyboard-table contract), not a behavior machine; no Context/Event/Effect machine shape by design.",
-  "popover":
-    "pure-transition vectors reconciled into the mounted conformance corpus (g14.005): 22 Popover cases cover open/close/escape/outside/disabled claims across Svelte, React, and GPUI through the real machine; the machine stays, exercised by both web runtimes and the Rust mirror through the corpus.",
 };
 
 /** Canonical name for a module: strip separators, lowercase. */
@@ -303,10 +417,12 @@ function pinningFindings(): Finding[] {
   for (const [name, entry] of Object.entries(PINNED)) {
     const canonical = canonicalName(name);
 
-    if (!tsSet.has(canonical) || !rsSet.has(canonical)) {
+    const hasTs = entry.modules ? existsSync(path.join(tsSrcDir, entry.modules.ts)) : tsSet.has(canonical);
+    const hasRs = entry.modules ? existsSync(path.join(rsSrcDir, entry.modules.rs)) : rsSet.has(canonical);
+    if (!hasTs || !hasRs) {
       findings.push({
         module: name,
-        detail: `PINNED registry entry has no ${!tsSet.has(canonical) ? "TS" : "Rust"} module — delete the entry`,
+        detail: `PINNED registry entry has no ${!hasTs ? "TS" : "Rust"} module — delete the entry`,
       });
       continue;
     }
@@ -318,41 +434,34 @@ function pinningFindings(): Finding[] {
       continue;
     }
 
-    const vectorText = readFileSync(vectorPath, "utf8");
-
-    if (entry.file !== "domain.json" && entry.file !== "machines.json") {
-      // Whole-file pin (agent vectors): the file exists and both runners
-      // reference it — checked below.
-    } else {
-      const needles =
-        entry.file === "machines.json"
-          ? [`"${name}"`]
-          : [`"${name}"`, `"${name.toLowerCase()}"`];
-      if (!needles.some((needle) => vectorText.includes(needle))) {
-        findings.push({ module: name, detail: `no vector key for ${name} in ${entry.file}` });
+    const keys = entry.vectorKeys ?? (entry.file === "machines.json" || entry.file === "domain.json" ? [name] : []);
+    if (keys.length > 0) {
+      const vector: unknown = JSON.parse(readFileSync(vectorPath, "utf8"));
+      for (const key of keys) {
+        if (typeof vector !== "object" || vector === null || !Object.hasOwn(vector, key)) {
+          findings.push({ module: name, detail: `no vector key ${key} in ${entry.file}` });
+        }
       }
     }
 
-    const tsRunnerPath = path.join(repoRoot, entry.tsRunner);
-
-    if (!existsSync(tsRunnerPath)) {
-      findings.push({ module: name, detail: `TS runner missing: ${entry.tsRunner}` });
-    } else if (!readFileSync(tsRunnerPath, "utf8").includes(entry.tsEvidence)) {
-      findings.push({
-        module: name,
-        detail: `TS runner ${entry.tsRunner} does not reference the vector (${entry.tsEvidence})`,
-      });
-    }
-
-    const rsRunnerPath = path.join(repoRoot, entry.rsRunner);
-
-    if (!existsSync(rsRunnerPath)) {
-      findings.push({ module: name, detail: `Rust runner missing: ${entry.rsRunner}` });
-    } else if (!readFileSync(rsRunnerPath, "utf8").includes(entry.rsEvidence)) {
-      findings.push({
-        module: name,
-        detail: `Rust runner ${entry.rsRunner} does not reference the vector (${entry.rsEvidence})`,
-      });
+    for (const [runtime, runner, evidence] of [
+      ["TS", entry.tsRunner, entry.tsEvidence],
+      ["Rust", entry.rsRunner, entry.rsEvidence],
+    ] as const) {
+      const runnerPath = path.join(repoRoot, runner);
+      if (!existsSync(runnerPath)) {
+        findings.push({ module: name, detail: `${runtime} runner missing: ${runner}` });
+        continue;
+      }
+      const source = readFileSync(runnerPath, "utf8");
+      for (const snippet of typeof evidence === "string" ? [evidence] : evidence) {
+        if (!source.includes(snippet)) {
+          findings.push({
+            module: name,
+            detail: `${runtime} runner ${runner} does not reference the vector (${snippet})`,
+          });
+        }
+      }
     }
   }
 
