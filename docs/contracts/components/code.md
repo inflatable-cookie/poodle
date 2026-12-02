@@ -428,7 +428,7 @@ face reads larger or smaller than the default sans family.
 |-------|-----------------|---------------|-------|-----------------|-----------|
 | Syntax highlighting is unspecified | — | Tokenization is implementation-specific | Syntax tokenization is platform-owned | allowed | may add token color contracts later |
 | Clipboard API differs per platform | Uses `navigator.clipboard` | Uses the native clipboard API | Clipboard access is platform-specific | allowed | keep 2s feedback timing |
-| Inline `wrap="normal"` with a long unbroken token mixed with ordinary words | Keeps the token intact at ordinary break opportunities; it overflows rather than breaking inside the token | May emergency-break the token when it exceeds the available width | GPUI 0.2.2 `LineWrapper::wrap_line` has no normal-token-boundary option and emergency-breaks overlong tokens | accepted by planner ruling (2026-09-30) | upstream GPUI line-wrapper support |
+| Inline `wrap="normal"` with a long unbroken token mixed with ordinary words | Keeps the token intact at ordinary break opportunities; it overflows rather than breaking inside the token | May emergency-break the token when it exceeds the available width | GPUI `LineWrapper::wrap_line` has no normal-token-boundary option and emergency-breaks overlong tokens | accepted by planner ruling (2026-09-30) | upstream GPUI line-wrapper support |
 
 ## 13. Specimen Definitions
 

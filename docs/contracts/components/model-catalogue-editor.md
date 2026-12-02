@@ -1,6 +1,6 @@
 # ModelCatalogueEditor
 
-Status: approved
+Status: detailed contract
 Governing spec: `../../knowledge/specs/067-model-connection-management.md`
 
 ## 1. Purpose
@@ -269,14 +269,12 @@ and disclosure transition for the hidden section.
 
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
-| — | — | no open deltas; native completion landed | — |
+| none | — | — | — |
 
 ## 13. Approval And Adoption Notes
 
-- contract status: `approved`
+- contract status: `implemented`
 - approver: operator, 2026-08-14
 - downstream adopter: Nucleus
-- native completion: landed (Rust declaration, `poodle-headless`
-  behaviour mirror, `poodle-render` composition, GPUI specimen and mounted
-  evidence)
+- native evidence: [GPUI functionality census](../../evidence/gpui/gpui-functionality-census.md)
 - future follow-up: large-catalogue virtualization only after a concrete case

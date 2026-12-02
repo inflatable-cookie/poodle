@@ -108,7 +108,7 @@ selection, accessible text, and scale limit are strict.
 
 ## 13. Specimen Definitions
 
-All four previews provide multilevel pyramid selection, zoomed viewport,
+All three previews provide multilevel pyramid selection, zoomed viewport,
 cursor, forward/reverse selection, keyboard movement, clipping bounds, empty,
 disabled, and 4,096-column ceiling evidence.
 

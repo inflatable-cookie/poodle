@@ -128,8 +128,7 @@ Open/closed state and placement state are required.
 
 Behavior classification: machine-backed
 
-Hard-case pilot: exercises the dismissable-layer, focus, and (future) anchor
-positioning machinery.
+Exercises the dismissable-layer, focus, and anchor positioning machinery.
 
 #### Context
 

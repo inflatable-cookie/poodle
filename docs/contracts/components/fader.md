@@ -123,7 +123,7 @@ gesture effects, orientation, and accessible text are strict.
 
 ## 13. Specimen Definitions
 
-All four previews provide standalone groups for vertical and horizontal
+All three previews provide standalone groups for vertical and horizontal
 orientation, linear/log/bipolar laws, detents, coarse/fine drag, automation
 touch state, type-in, disabled state, and keyboard bounds.
 

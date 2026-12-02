@@ -1,6 +1,6 @@
 # LicenceActivation
 
-Status: approved web reference; native/conformance work pending
+Status: detailed contract
 
 ## 1. Purpose
 
@@ -287,9 +287,12 @@ implemented in Poodle.
 ## 8. Framework And Runtime Parity
 
 Svelte and React share data types, submit resolver, validation copy, CSS, and
-test cases. File reading is thin framework/browser plumbing. The web reference
-is incomplete until it supplies native file-selection semantics and full
-active-cohort conformance.
+test cases; file reading uses browser adapter plumbing. Rust
+(`poodle_specs::LicenceActivationSpec`, `poodle_headless::licence`,
+`poodle_render::licence_activation`) and the GPUI preview share the submit and
+validation contract, using `poodle_gpui_node_backend::file_capability` for
+single-file selection; see
+[GPUI functionality census](../../evidence/gpui/gpui-functionality-census.md).
 
 ## 9. Acceptance Cases
 
@@ -323,13 +326,12 @@ active-cohort conformance.
 
 | Delta | Status | Follow-up |
 | --- | --- | --- |
-| no native implementation in web-reference PR | incomplete, not accepted parity | — |
-| grouped key entry depended on the new web CodeInput `groups`/`separator` props; Rust CodeInput had a legacy inferred 3+3 split | closed (§11, code-input §12) | none — explicit groups, separators, and the completion result are native-bound |
+| GPUI `PathPromptOptions` has no OS dialog filter for `fileAccept` | allowed — `fileAccept` and size limits are enforced post-selection with honest rejection | revisit if GPUI adds dialog filters |
 
 ## 11. Rust Binding Notes
 
-Status: **bound** — native implementation lands with the Rust binding work (specs,
-`poodle-render`, GPUI specimen, headless evidence).
+Bound in `poodle-specs`, `poodle-headless`, `poodle-render`, and the GPUI
+preview (see [GPUI functionality census](../../evidence/gpui/gpui-functionality-census.md)).
 
 - `LicenceActivationSpec` is cloneable data: the activation model, the
   account/offline route, the controlled key draft and its caret, the opt-in
@@ -351,7 +353,7 @@ Status: **bound** — native implementation lands with the Rust binding work (sp
   beside the spec and emits an account-activation request; tokens never
   enter render state. Offline mode composes the generic FileUpload browse
   seam with the host's `fileAccept`; accept/size rules are enforced after
-  selection and rejections are reported honestly (on the 0.2.2 pin, the file prompt has no dialog filter). File contents are base64 without a data-URL prefix and never
+  selection and rejections are reported honestly (GPUI's `PathPromptOptions` has no dialog filter). File contents are base64 without a data-URL prefix and never
   render.
 - `machineLabel` is an opt-in seed on the web; on Rust targets the host seeds
   `spec.machine_label` and drives the draft. `None` hides the control; the

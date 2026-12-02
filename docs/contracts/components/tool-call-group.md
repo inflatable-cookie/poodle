@@ -232,7 +232,7 @@ the container's block padding. Density never changes row height.
 
 ## 13. Approval And Adoption Notes
 
-- contract status: `drafted`
+- contract status: `implemented`
 - approvers: pending review
 - downstream adopters: Figmatic, Loophole, future agent surfaces
 - future follow-up: partial expansion (show 5 more), per-run copy

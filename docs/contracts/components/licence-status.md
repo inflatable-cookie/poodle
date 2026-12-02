@@ -1,6 +1,6 @@
 # LicenceStatus
 
-Status: approved web reference; native/conformance work pending
+Status: detailed contract
 
 ## 1. Purpose
 
@@ -138,11 +138,11 @@ pure core view data. It owns no entitlement or licence transition.
 
 ## 8. Framework And Runtime Parity
 
-Svelte and React share types, view derivation, copy, CSS, and tests. The web
-reference is incomplete until it adds the Rust spec, the shared renderer
-composition, specimens, and GPUI evidence. an earlier pilot rejected the conformance
-mechanism that card was originally written against; the follow-up is replanned and
-its execution method is undecided.
+Svelte and React share types, view derivation, copy, CSS, and tests. Rust
+(`poodle_specs::LicenceStatusSpec`, `poodle_headless::licence`,
+`poodle_render::licence_status`) and the GPUI preview implement the same view,
+timestamp, and copy contract; see
+[GPUI functionality census](../../evidence/gpui/gpui-functionality-census.md).
 
 ## 9. Acceptance Cases
 
@@ -159,12 +159,12 @@ its execution method is undecided.
 
 | Delta | Status | Follow-up |
 | --- | --- | --- |
-| no native implementation in web-reference PR | incomplete, not accepted parity | — |
+| none | — | — |
 
 ## 11. Rust Binding Notes
 
-Status: **bound** — native implementation lands with the Rust binding work (specs,
-`poodle-render`, GPUI specimen, headless evidence).
+Bound in `poodle-specs`, `poodle-headless`, `poodle-render`, and the GPUI
+preview (see [GPUI functionality census](../../evidence/gpui/gpui-functionality-census.md)).
 
 - `LicenceStatusSpec` is cloneable data: the authority projection, trust
   basis, both coverage windows (integer Unix seconds), `usable`, `attention`,

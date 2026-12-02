@@ -13,9 +13,14 @@ checklist.
 ```text
 docs/contracts/
   README.md
+  002-anchored-overlays.md
+  003-native-accessibility.md
+  004-shared-control-types.md
+  core-behaviour.md
   template/
     component-contract-template.md
   components/
+    README.md
     ...
 ```
 
@@ -23,8 +28,8 @@ docs/contracts/
 
 - `components/` for all reusable component contracts, from low-level primitives
   through higher-order application composites
-- workstation semantics are currently expressed through the shared contract
-  crates plus the component docs above, rather than a separate
+- workstation semantics live in the shared contract crates
+  (`packages/contracts/*`) and `components/`, rather than a separate
   `docs/contracts/workstation/` subtree
 
 App-specific DAW widgets do not belong in this contract surface. They build
@@ -36,10 +41,10 @@ Rules that bind more than one contract live beside them, and a component
 contract references the rule rather than restating it:
 
 - [working rules](../knowledge/contracts/working-rules.md) — authority, validation and parity rules
-- `002-anchored-overlays.md` — every anchored surface portals to the theme root
+- [002-anchored-overlays.md](002-anchored-overlays.md) — every anchored surface portals to the theme root
   and is positioned in viewport coordinates
-- `003-native-accessibility.md` — GPUI projects roles, names and states into AccessKit, with a bounded live proof
-- `004-shared-control-types.md` — types shared by more than one component
+- [003-native-accessibility.md](003-native-accessibility.md) — GPUI projects direct roles, names, states and values into AccessKit, with a bounded live proof
+- [004-shared-control-types.md](004-shared-control-types.md) — types shared by more than one component
   contract are defined once and referenced, never restated with fewer members
 
 ## Current Contracts

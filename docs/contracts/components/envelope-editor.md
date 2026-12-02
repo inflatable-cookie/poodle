@@ -104,12 +104,10 @@ segment rasterization may differ.
 
 ## 13. Specimen Definitions
 
-All four previews provide ADSR-like default, positive/negative curve amounts,
+All three previews provide ADSR-like default, positive/negative curve amounts,
 selected and dragging points, add/remove, snapped movement, keyboard nudges,
 curve nudges, disabled state, and a flat-segment regression case.
 
 ## 14. Approval And Adoption Notes
 
 The specimen page includes the full five-size and three-density matrices.
-
-Phase 2 VisualState extension approved 2026-08-10.

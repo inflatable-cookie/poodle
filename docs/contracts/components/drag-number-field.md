@@ -111,7 +111,7 @@ clamping, step behavior, callbacks, and accessible values remain strict.
 
 ## 13. Specimen Definitions
 
-All four previews provide default, integer step, formatted dB, coarse/fine
+All three previews provide default, integer step, formatted dB, coarse/fine
 drag, direct-entry, keyboard bounds, negative range, and disabled groups.
 
 ## 14. Approval And Adoption Notes

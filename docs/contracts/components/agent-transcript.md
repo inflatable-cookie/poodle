@@ -435,11 +435,11 @@ block's own height.
 |-------|-------------|-----------------|-----------|
 | Windowed blocks are absent from the accessibility tree | inherent to virtualization on every platform; `virtualized={false}` is the documented escape | accepted | revisit if a platform gains a virtualized-a11y API |
 | GPUI renders unwindowed | the current node backend materializes every child; the tracked viewport still owns real scrolling and anchoring | accepted, tracked | add native windowing only when measured transcript cost requires it |
-| Natives do not stream | neither native re-renders per token during spec resolution; unrelated to interaction, which GPUI does support | accepted | host drives re-render |
+| GPUI does not stream | the native renderer does not re-render per token during spec resolution; unrelated to interaction, which GPUI does support | accepted | host drives re-render |
 
 ## 13. Approval And Adoption Notes
 
-- contract status: `drafted`
+- contract status: `implemented`
 - approvers: pending review
 - downstream adopters: Figmatic, Loophole, future agent surfaces
 - future follow-up: message retry and edit affordances, branching, per-message

@@ -1,6 +1,6 @@
 # LicenceSeats
 
-Status: approved web reference; native/conformance work pending
+Status: detailed contract
 
 ## 1. Purpose
 
@@ -124,9 +124,11 @@ resulting seat refresh.
 
 ## 8. Framework And Runtime Parity
 
-Svelte and React share types, row derivation, copy, CSS, and cases. The web
-reference is incomplete until it adds native composition and full
-active-cohort conformance.
+Svelte and React share types, row derivation, copy, CSS, and cases. Rust
+(`poodle_specs::LicenceSeatsSpec`, `poodle_headless::licence`,
+`poodle_render::licence_seats`) and the GPUI preview implement the same row
+derivation, rename, and release confirmation contract; see
+[GPUI functionality census](../../evidence/gpui/gpui-functionality-census.md).
 
 ## 9. Acceptance Cases
 
@@ -145,12 +147,12 @@ active-cohort conformance.
 
 | Delta | Status | Follow-up |
 | --- | --- | --- |
-| no native implementation in web-reference PR | incomplete, not accepted parity | — |
+| none | — | — |
 
 ## 11. Rust Binding Notes
 
-Status: **bound** — native implementation lands with the Rust binding work (specs,
-`poodle-render`, GPUI specimen, headless evidence).
+Bound in `poodle-specs`, `poodle-headless`, `poodle-render`, and the GPUI
+preview (see [GPUI functionality census](../../evidence/gpui/gpui-functionality-census.md)).
 
 - `LicenceSeatsSpec` is cloneable data: authority seats, pending machine id,
   copy, and the controlled per-row confirm/edit open state (Rust targets own

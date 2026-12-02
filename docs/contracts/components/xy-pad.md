@@ -109,12 +109,10 @@ and focus semantics are strict.
 
 ## 13. Specimen Definitions
 
-All four previews provide centered/default, corners, independent nonlinear
+All three previews provide centered/default, corners, independent nonlinear
 laws, coarse/fine drag, reset, automation state, keyboard axis bounds, and
 disabled groups.
 
 ## 14. Approval And Adoption Notes
 
 The specimen page includes the full five-size and three-density matrices.
-
-Phase 2 VisualState extension approved 2026-08-10.

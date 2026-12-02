@@ -92,12 +92,10 @@ native pressed/toggled channel.
 
 ## 13. Specimen Definitions
 
-All four previews provide off/on latch, held/released momentary, three-state
+All three previews provide off/on latch, held/released momentary, three-state
 cycling with labels, lamp override independent of selection, pressed/focused,
 and disabled groups.
 
 ## 14. Approval And Adoption Notes
 
 The specimen page includes the full five-size and three-density matrices.
-
-Phase 2 VisualState extension approved 2026-08-10.

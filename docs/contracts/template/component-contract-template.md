@@ -105,7 +105,7 @@ is the source of truth for the headless core (`@inflatable-cookie/poodle-core` T
 and the Rust mirror). Rules: transitions are pure; side effects appear only in
 the Effects table as named intents; every ARIA/data attribute the machine owns
 appears in the Part Attribute Output table as a function of machine state and
-context. See `docs/knowledge/specs/archive/062-headless-core-and-dual-layer-strategy.md`.
+context. See [006 Headless Core And Machine Model](../../knowledge/architecture/006-headless-core-and-machine-model.md).
 
 Behavior classification: `machine-backed | styled-only`
 
@@ -236,7 +236,7 @@ only appear when they are the semantic source for a documented rule.
 - implementation-only details:
 - known GPUI-native deltas:
 
-## 13. Parity Checklist
+## 12. Parity Checklist
 
 ### Tier 1: Strict Parity
 
@@ -258,13 +258,13 @@ only appear when they are the semantic source for a documented rule.
 - [ ] implementation-only differences are documented
 - [ ] no implementation detail leaks into the public contract
 
-## 14. Known Deltas
+## 13. Known Deltas
 
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
 | none | | | |
 
-## 15. Approval And Adoption Notes
+## 14. Approval And Adoption Notes
 
 - contract status: `draft | approved | implemented | parity-reviewed`
 - approvers:

@@ -1,6 +1,6 @@
 # AgentPlan
 
-Status: draft
+Status: detailed contract
 
 ## 1. Purpose
 
@@ -238,9 +238,9 @@ Size-stepped text reads the per-size `agentText` type roles
 
 ## 12. GPUI Notes
 
-Deferred. Svelte is the reference implementation and the React mirror landed; the shared headless core, the conformance vectors, the spec
-structs and the `poodle-render` functions (`agent_plan`, `agent_plan_record`)
-already land, so a native variant is wiring, not design. See §14.
+Implemented through `poodle_specs::AgentPlanSpec`, `poodle_render::agent_plan`,
+and `node_compat::AgentPlan`; see
+[GPUI functionality census](../../evidence/gpui/gpui-functionality-census.md).
 
 ## 13. Parity Checklist
 
@@ -269,17 +269,15 @@ already land, so a native variant is wiring, not design. See §14.
 
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
-| GPUI variant deferred — Svelte is the reference and the React mirror landed | the consumer integrating plan mode (nucleus) is Svelte-only today; the headless core, vectors, specs and shared renderer already landed, so the native variant is wiring | pending review | build the native variant when a second target needs them |
 | Settled statuses render on `AgentPlan` at all | the badge covers the moment between the decision and the host appending the record; forbidding it would make that gap a blank flash | accepted (by design) | none |
 | `dismissible` defaults to `true`, unlike `AgentQuestion` | the turn is complete, so "don't do this" is an ordinary answer rather than an escape from a blocking prompt | pending review | none |
 
 ## 15. Approval And Adoption Notes
 
-- contract status: `draft`
+- contract status: `implemented`
 - approvers: pending review
 - downstream adopters: nucleus (Codex plan mode), future agent surfaces
-- future follow-up: the native variants, diff view of a revised
-  plan against its original
+- future follow-up: diff view of a revised plan against its original
 
 ## 16. Specimen Definitions
 

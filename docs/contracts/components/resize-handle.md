@@ -285,11 +285,10 @@ A consumer wanting a hairline divider sets `--poodle-resize-handle-thickness:
   is stateless and never derives identity from render order. A composing
   component supplies its own scope and derives the divider's from it — SplitView
   derives `{scope}:divider`.
-- `aria_value_now` / `aria_value_min` / `aria_value_max` reach the node's
-  accessibility range and stop there: GPUI 1.22.0 exposes AccessKit, but the
-  Poodle backend does not yet project these values
-  (`docs/contracts/003-native-accessibility.md`). The declaration is still the
-  component's job; the GPUI platform-tree proof owns the mapping.
+- `aria_value_now` / `aria_value_min` / `aria_value_max` are projected into
+  AccessKit by `poodle-gpui-node-backend` (`a11y.rs`). Live platform-tree
+  verification for ResizeHandle still retains its census A2 hold until covered
+  by `effigy test:gpui-ax` (`docs/contracts/003-native-accessibility.md`).
 
 ## 11. Parity Checklist
 

@@ -162,7 +162,7 @@ Size-stepped text reads the per-size `agentText` type roles
 
 ## 11. Approval And Adoption Notes
 
-- contract status: `drafted`
+- contract status: `implemented`
 - approvers: pending review
 - downstream adopters: Figmatic, Loophole, future agent surfaces
 

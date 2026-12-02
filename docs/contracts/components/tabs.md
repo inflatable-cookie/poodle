@@ -247,7 +247,7 @@ the shared node shadow layer.
 
 Behavior classification: machine-backed
 
-Moderate-case pilot: selection + roving tabindex, plus three auxiliary
+Selection + roving tabindex, plus three auxiliary
 behaviors (drag reorder, tooltip timing, overflow collapse) modeled as
 sub-machines so the main chart stays readable. URL-history sync and overflow
 measurement are environment effects, not machine states.
