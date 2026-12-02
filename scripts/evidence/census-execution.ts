@@ -225,7 +225,7 @@ function migrateNamedRunIdentities(record: ExecutionRecord, root: string): void 
     ) {
       continue;
     }
-    const needle = `"run_id": "${result.run_id}"`;
+    const needle = `"run_id": ${JSON.stringify(result.run_id)}`;
     const commits = commitsChangingText(root, EXECUTION_RECORD_PATH, needle);
     let recovered: { source_commit: string; lockfile_sha256: string } | undefined;
     for (const commit of commits) {

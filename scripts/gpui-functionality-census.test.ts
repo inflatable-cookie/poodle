@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { GPUI_LOCKFILE, NATIVE_SELECTOR } from "./evidence/census-schema";
+import { validatePinAncestry } from "./evidence/git";
+import { EXPECTED_MOUNTED_BEHAVIOUR_TESTS, HEADLESS_TEST_FILE } from "./evidence/mounted-tests";
 import {
   AXIS_TEST_SIGNALS,
   CENSUS_AXES,
@@ -9,18 +14,25 @@ import {
   admitReceiptTextAxes,
   admitTestAxes,
   CENSUS_JSON_PATH,
+  EXECUTION_RECORD_PATH,
+  EXECUTION_SCHEMA,
   MANIFEST_PATH,
   deriveLiveA2Clearances,
   expectedTestReceiptContent,
   extractTestBody,
+  loadExecutionRecord,
   observedDriver,
   observedRenderer,
   parsePreviewPackageVersion,
+  recordExpectedTestExecution,
+  recordSelectorResult,
+  sha256Hex,
+  testBodySha256,
   validateCapabilityManifest,
   validateCensusDoc,
   validateReceiptPackageVersion,
 } from "./gpui-functionality-census";
-import type { CensusDoc, ManifestEntry } from "./gpui-functionality-census";
+import type { CensusDoc, ExecutionRecord, ManifestEntry } from "./gpui-functionality-census";
 
 const axes = [...CENSUS_AXES];
 const repositoryRoot = path.resolve(import.meta.dir, "..");
@@ -398,5 +410,214 @@ describe("g18.031 census release provenance", () => {
     expect(() => validateReceiptPackageVersion(undefined, "0.3.0", "Button")).toThrow(
       /preview manifest/i,
     );
+  });
+});
+
+type ExecutionFixture = {
+  root: string;
+  recordPath: string;
+  commitWithoutLockfile: string;
+  git: (...args: Array<string>) => string;
+};
+
+function writeFixtureRecord(file: string, record: ExecutionRecord): void {
+  writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
+}
+
+function withExecutionFixture(run: (fixture: ExecutionFixture) => void): void {
+  const root = mkdtempSync(path.join(tmpdir(), "poodle-census-execution-"));
+  const git = (...args: Array<string>): string =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" }).trimEnd();
+  try {
+    git("init", "--quiet", "--template=", "--object-format=sha1");
+    git("config", "user.name", "Poodle fixture");
+    git("config", "user.email", "fixture@example.com");
+    git("config", "commit.gpgSign", "false");
+    git("config", "core.hooksPath", ".git/hooks");
+    git("commit", "--quiet", "--allow-empty", "-m", "Start fixture");
+    const commitWithoutLockfile = git("rev-parse", "HEAD");
+
+    const expectedTests = new Set(Object.values(EXPECTED_MOUNTED_BEHAVIOUR_TESTS).flat());
+    const lock = "fixture lockfile v1\n";
+    for (const [file, contents] of [
+      [GPUI_LOCKFILE, lock],
+      [
+        HEADLESS_TEST_FILE,
+        [...expectedTests]
+          .map((name) => `#[test]\nfn ${name}() {\n    assert!(true);\n}\n`)
+          .join("\n"),
+      ],
+    ] as const) {
+      const absolute = path.join(root, file);
+      mkdirSync(path.dirname(absolute), { recursive: true });
+      writeFileSync(absolute, contents);
+    }
+    git("add", "--", GPUI_LOCKFILE, HEADLESS_TEST_FILE);
+    git("commit", "--quiet", "-m", "Pin lockfile and test source");
+
+    const results: ExecutionRecord["results"] = {};
+    for (const name of expectedTests) {
+      const hash = testBodySha256(root, name);
+      if (hash === undefined) {
+        throw new Error(`Fixture test ${name} has no body.`);
+      }
+      results[name] = { outcome: "passed", body_sha256: hash };
+    }
+    const recordPath = path.join(root, EXECUTION_RECORD_PATH);
+    mkdirSync(path.dirname(recordPath), { recursive: true });
+    writeFixtureRecord(recordPath, {
+      schema: EXECUTION_SCHEMA,
+      command: NATIVE_SELECTOR,
+      source_commit: git("rev-parse", "HEAD"),
+      lockfile: GPUI_LOCKFILE,
+      lockfile_sha256: sha256Hex(lock),
+      run_id: "default-fixture-run",
+      selector_outcome: "passed",
+      results,
+    });
+    git("add", "--", EXECUTION_RECORD_PATH);
+    git("commit", "--quiet", "-m", "Record fixture run");
+    run({ root, recordPath, commitWithoutLockfile, git });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function captureGitArguments(root: string, run: () => void): Array<unknown> {
+  const trace = path.join(root, ".git", "evidence-trace.jsonl");
+  const previous = process.env.GIT_TRACE2_EVENT;
+  process.env.GIT_TRACE2_EVENT = trace;
+  try {
+    run();
+  } finally {
+    if (previous === undefined) {
+      delete process.env.GIT_TRACE2_EVENT;
+    } else {
+      process.env.GIT_TRACE2_EVENT = previous;
+    }
+  }
+  const invocations: Array<unknown> = [];
+  if (existsSync(trace)) {
+    for (const line of readFileSync(trace, "utf8").trimEnd().split("\n")) {
+      const event: unknown = JSON.parse(line);
+      if (
+        typeof event === "object" &&
+        event !== null &&
+        "event" in event &&
+        event.event === "start" &&
+        "argv" in event
+      ) {
+        invocations.push(event.argv);
+      }
+    }
+  }
+  return invocations;
+}
+
+const LEGACY_TEST = EXPECTED_MOUNTED_BEHAVIOUR_TESTS.Avatar;
+const RERUN_TEST = EXPECTED_MOUNTED_BEHAVIOUR_TESTS.Box;
+const LITERAL_RUN_ID = String.raw`fixture "quoted" '$evidence_fixture; | & < > [*] \ path`;
+
+function seedLegacyRun(root: string): ExecutionRecord {
+  const record = loadExecutionRecord(root);
+  const legacyResult = record.results[LEGACY_TEST];
+  if (legacyResult === undefined) {
+    throw new Error(`Fixture execution omitted ${LEGACY_TEST}.`);
+  }
+  legacyResult.run_id = LITERAL_RUN_ID;
+  return record;
+}
+
+describe("GPUI census execution recording", () => {
+  it("rejects malformed commit IDs before Git starts and writes nothing on failed lookups", () => {
+    withExecutionFixture(({ root, recordPath, commitWithoutLockfile, git }) => {
+      const before = readFileSync(recordPath, "utf8");
+      const malformedCommit = `${git("rev-parse", "HEAD")}; | & < >`;
+      const record = (commit: string): ExecutionRecord =>
+        recordSelectorResult(commit, "replacement-run", "passed", "", [], root);
+
+      const invocations = captureGitArguments(root, () => {
+        expect(() => record(malformedCommit)).toThrow(`Cannot read ${GPUI_LOCKFILE}`);
+        expect(() => validatePinAncestry(malformedCommit, root)).toThrow(/unknown commit/);
+        expect(() => record("--help")).toThrow(`Cannot read ${GPUI_LOCKFILE}`);
+      });
+      expect(invocations).toEqual([]);
+
+      const unknownCommit = "0".repeat(40);
+      expect(() => record(unknownCommit)).toThrow(
+        `Cannot read ${GPUI_LOCKFILE} at ${unknownCommit}`,
+      );
+      expect(() => validatePinAncestry(unknownCommit, root)).toThrow(/unknown commit/);
+      expect(() => record(commitWithoutLockfile)).toThrow(
+        `Cannot read ${GPUI_LOCKFILE} at ${commitWithoutLockfile}`,
+      );
+      expect(readFileSync(recordPath, "utf8")).toBe(before);
+      expect(git("status", "--porcelain", "--untracked-files=all")).toBe("");
+    });
+  });
+
+  it("leaves the record and worktree intact when a named run has no matching history", () => {
+    withExecutionFixture(({ root, recordPath, git }) => {
+      writeFixtureRecord(recordPath, seedLegacyRun(root));
+      const before = readFileSync(recordPath, "utf8");
+      expect(() => recordExpectedTestExecution([RERUN_TEST], "new-named-run", root)).toThrow(
+        `Cannot recover named execution identity for ${LEGACY_TEST} (${LITERAL_RUN_ID})`,
+      );
+      expect(readFileSync(recordPath, "utf8")).toBe(before);
+      expect(git("status", "--porcelain", "--untracked-files=all")).toBe(
+        ` M ${EXECUTION_RECORD_PATH}`,
+      );
+    });
+  });
+
+  it("looks up a quoted run ID as one literal Git argument and records both identities", () => {
+    withExecutionFixture(({ root, recordPath, git }) => {
+      const record = seedLegacyRun(root);
+      const legacyCommit = record.source_commit;
+      const legacyLock = record.lockfile_sha256;
+      writeFixtureRecord(recordPath, record);
+      git("add", "--", EXECUTION_RECORD_PATH);
+      git("commit", "--quiet", "-m", "Record legacy named run");
+
+      const newLock = "fixture lockfile v2\n";
+      writeFileSync(path.join(root, GPUI_LOCKFILE), newLock);
+      git("add", "--", GPUI_LOCKFILE);
+      git("commit", "--quiet", "-m", "Update fixture lockfile");
+      const newCommit = git("rev-parse", "HEAD");
+      record.source_commit = newCommit;
+      record.lockfile_sha256 = sha256Hex(newLock);
+      writeFixtureRecord(recordPath, record);
+
+      const invocations = captureGitArguments(root, () => {
+        recordExpectedTestExecution([RERUN_TEST], "new-named-run", root);
+      });
+      expect(invocations).toContainEqual([
+        "git",
+        "log",
+        "--all",
+        "--format=%H",
+        "-S",
+        `"run_id": ${JSON.stringify(LITERAL_RUN_ID)}`,
+        "--",
+        EXECUTION_RECORD_PATH,
+      ]);
+      const persisted = loadExecutionRecord(root);
+      expect(persisted.results[LEGACY_TEST]).toMatchObject({
+        run_id: LITERAL_RUN_ID,
+        command: `${NATIVE_SELECTOR} ${LEGACY_TEST} -- --exact`,
+        source_commit: legacyCommit,
+        lockfile_sha256: legacyLock,
+      });
+      expect(persisted.results[RERUN_TEST]).toMatchObject({
+        run_id: "new-named-run",
+        command: `${NATIVE_SELECTOR} ${RERUN_TEST} -- --exact`,
+        source_commit: newCommit,
+        lockfile_sha256: sha256Hex(newLock),
+      });
+      expect(persisted.run_id).toBe(record.run_id);
+      expect(git("status", "--porcelain", "--untracked-files=all")).toBe(
+        ` M ${EXECUTION_RECORD_PATH}`,
+      );
+    });
   });
 });
