@@ -87,7 +87,8 @@ which already sees every registration.
 
 | Layer | Surface |
 |-------|---------|
-| `@inflatable-cookie/poodle-core` | `resolveOverlayPosition`, `resolveClipRect`, `isAnchorClipped`, `observeAnchorMovement`, `resolvePortalTarget`, `pointAnchor`, `layerContains` |
+| `@inflatable-cookie/poodle-core` | `resolveOverlayPosition`, `observeAnchorMovement`, `pointAnchor`, `layerContains` (public root exports) |
+| `@inflatable-cookie/poodle-core/internal` | `resolveClipRect`, `isAnchorClipped`, `resolvePortalTarget` (adapter helpers, not public contract) |
 | `@inflatable-cookie/poodle-svelte` | `anchored` action (`use:anchored={{ anchor, placement, offset }}`) |
 | `@inflatable-cookie/poodle-react` | `<AnchoredSurface anchor={…} placement={…} offset={…}>` |
 | `@inflatable-cookie/poodle-core/styles` | `anchored-surface.css` — the shared `position: fixed` shell and the `data-anchor-hidden` rule |

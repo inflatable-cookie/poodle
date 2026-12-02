@@ -6,6 +6,7 @@ Use the version in the package.json beside this file. Replace VERSION in
 each URL with that exact version (the release tag is vVERSION).
 
 - Supported behaviour exports: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/contracts/core-behaviour.md
+- The package root exports only that documented subset plus the Spec 069 drag and file bridges. Adapter-only helpers live on `@inflatable-cookie/poodle-core/internal`; custom controls should not import them.
 - Svelte async tag combobox recipe: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/guides/015-async-tag-combobox.md
 - Appearance recipe hooks: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/knowledge/architecture/007-appearance-recipe-contract.md
 

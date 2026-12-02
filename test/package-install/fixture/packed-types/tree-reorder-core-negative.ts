@@ -1,8 +1,10 @@
-// Expected-failure half of the packed TreeReorderProps proof (core).
+// Expected-failure half of the packed TreeReorderProps proof (core root).
+// The package root no longer exports TreeReorder* types: they live on
+// `@inflatable-cookie/poodle-core/internal`, which is not public contract.
 import type {
   TreeReorderAuthority,
   TreeReorderProps,
-} from "@inflatable-cookie/poodle-core/internal";
+} from "@inflatable-cookie/poodle-core";
 
 const authority: TreeReorderAuthority = {
   projectMovingValues: (source) => [source],

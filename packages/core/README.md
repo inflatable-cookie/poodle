@@ -1,11 +1,11 @@
 # Poodle Core
 
 `@inflatable-cookie/poodle-core` is the framework-free web package for Poodle.
-The repository currently tracks the 0.4.15 preview release. For the published
-release and upgrade details, see the [0.4.15 release notes](https://github.com/inflatable-cookie/poodle/blob/v0.4.15/docs/release-notes/0.4.15.md).
+The repository currently tracks the 0.5.3 preview release. For the published
+release and upgrade details, see the [0.5.3 release notes](https://github.com/inflatable-cookie/poodle/blob/v0.5.3/docs/release-notes/0.5.3.md).
 
 ```sh
-npm install @inflatable-cookie/poodle-core@0.4.15
+npm install @inflatable-cookie/poodle-core@0.5.3
 ```
 
 Poodle offers three entry points.
@@ -24,7 +24,8 @@ Poodle offers three entry points.
 
 | Import | Purpose |
 | --- | --- |
-| package root | Supported behaviour for custom controls |
+| package root (`.`) | Documented behaviour subset for custom controls, plus the Spec 069 drag and file bridges. Only these names are exported. |
+| `/internal` | Adapter-only shared implementation. Not part of the public custom-control contract; custom controls should not import it. |
 | `/styles/*` | Shared component CSS |
 | `/tokens` | Token values, paths, theme metadata, and helpers |
 | `/tokens/runtime` | `applyThemeAttributes()` and mode types |
@@ -116,6 +117,12 @@ Inbound files arrive through one window-owned bridge and reach the ordinary
 target path under `INBOUND_FILE_SUBJECT_KIND`:
 
 ```ts
+import {
+  createDragDropController,
+  createInboundFileDataTransferBridge,
+  INBOUND_FILE_SUBJECT_KIND,
+} from "@inflatable-cookie/poodle-core";
+
 const inboundFileBridge = createInboundFileDataTransferBridge({
   // Optional: without it a batch resolves to receipts and no `File` leaves
   // the adapter.

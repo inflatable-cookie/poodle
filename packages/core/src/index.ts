@@ -1,1049 +1,186 @@
-export type { TransitionResult, PartAttrs, AttrValue } from "./machine";
+// Public root of @inflatable-cookie/poodle-core: the documented headless
+// behaviour subset plus the Spec 069 drag and file bridges. Adapter-only
+// internals live on @inflatable-cookie/poodle-core/internal and are not part
+// of the public custom-control contract.
 
-export {
-  abortMotion,
-  activateMotion,
-  completeMotion,
-  createMotionTrace,
-  filterMotionProperties,
-  gpuiMotionPlan,
-  isLayoutMotionProperty,
-  liveClockCount,
-  MOTION_DURATION_MS,
-  MOTION_POLICY_DATA_ATTR,
-  MOTION_ROLE,
-  motionKey,
-  resolveMotionPreference,
-  restrictMotionPolicy,
-  roleAllowsReducedOpacity,
-  sampleMotion,
-  setMotionTracePolicy,
-  shouldRunMotionLoop,
-  unmountMotion,
-  type GpuiApproximation,
-  type MotionClock,
-  type MotionDecision,
-  type MotionIntent,
-  type MotionInterruption,
-  type MotionPolicy,
-  type MotionProperty,
-  type MotionRemnant,
-  type MotionTrace,
-} from "./motion-policy";
+export type { TransitionResult } from "./machine";
 
 export { findNextEnabledIndex, firstEnabledIndex } from "./nav";
-export {
-  moveActiveOption,
-  reconcileActiveOption,
-  type ActiveOption,
-  type ActiveOptionMove,
-} from "./active-option";
-export { selectionTransition, type SelectionEvent, type SelectionOptions } from "./selection";
 
-export {
-  actionIcon,
-  actionState,
-  canSubmit,
-  contextPercentage,
-  resolveSubmitIntent,
-  type AgentChatAttachment,
-  type ComposerKeyEvent,
-  type SubmitGate,
-  type SubmitIntent,
-  type SubmitIntentOptions,
-} from "./agent-chat-input";
-
-export {
-  clauseLabel,
-  cloneOperand,
-  defaultOperatorsForKind,
-  emptyOperand,
-  findOperator,
-  isClauseComplete,
-  isOperandValid,
-  resolveDefaultOperator,
-  resolveOperators,
-  type FilterClause,
-  type FilterCombinator,
-  type FilterExpression,
-  type FilterFieldDefinition,
-  type FilterFieldKind,
-  type FilterOperand,
-  type FilterOperandKind,
-  type FilterOperatorDefinition,
-  type FilterOption,
-} from "./filter-builder";
-
+export { singleSelectTransition } from "./single-select";
 export type {
-  DrillDownConfig,
-  DrillDownContext,
-  DrillDownItem,
-  DrillDownItemsFn,
-  DrillDownLevel,
-  DrillDownSearchFn,
-  PickerFilterConfig,
-  PickerFilterOption,
-  PickerItem,
-} from "./relation-picker";
-
-export {
-  SEGMENTED_AXIS_MAX_OPTIONS,
-  applicableAxes,
-  axesForModel,
-  axisAccepts,
-  axisControlKind,
-  axisDefaultValue,
-  axisSummaryFragment,
-  axisValue,
-  groupHeadingFor,
-  initialSelection,
-  modelLabel,
-  resolveSelection,
-  summaryText,
-  type ModelAxisBinding,
-  type ModelAxisKind,
-  type ModelAxisOption,
-  type ModelAxisRef,
-  type ModelAxisValue,
-  type ModelCapabilityAxis,
-  type ModelImage,
-  type ModelOption,
-  type ModelSelection,
-} from "./model-picker";
-
-export {
-  MODEL_CATALOGUE_FIXTURES,
-  MODEL_CONNECTION_CARD_FIXTURES,
-  MODEL_CONNECTION_PICKER_FIXTURES,
-  filterModelConnectionOptions,
-  groupModelConnectionOptions,
-  hiddenModelCatalogueItems,
-  modelCatalogueFocusAfterHide,
-  modelCatalogueReorderAnnouncement,
-  modelCatalogueStateCopy,
-  modelCatalogueVisibilityAnnouncement,
-  modelConnectionAvailabilityLabel,
-  modelConnectionAvailabilityTone,
-  modelConnectionOptionSelectable,
-  modelConnectionPickerResultAnnouncement,
-  modelConnectionPickerStateCopy,
-  modelConnectionReadinessTone,
-  modelConnectionSelectedSummary,
-  modelConnectionSetupCanContinue,
-  modelConnectionSetupCanSubmit,
-  modelConnectionSetupSelectedOption,
-  modelConnectionSetupTransition,
-  requestModelCatalogueOrder,
-  requestModelCatalogueVisibility,
-  resolveModelConnectionPickerShellState,
-  shownModelCatalogueItems,
-  type ModelCatalogueItem,
-  type ModelCatalogueState,
-  type ModelCatalogueVisibilityChange,
-  type ModelConnectionAvailability,
-  type ModelConnectionBadge,
-  type ModelConnectionBadgeTone,
-  type ModelConnectionOption,
-  type ModelConnectionOptionGroup,
-  type ModelConnectionPickerShellState,
-  type ModelConnectionPickerState,
-  type ModelConnectionReadiness,
-  type ModelConnectionSetupContext,
-  type ModelConnectionSetupEffect,
-  type ModelConnectionSetupEvent,
-  type ModelConnectionSetupResult,
-  type ModelConnectionSetupStage,
-  type ModelConnectionStatusTone,
-  type ModelConnectionSummary,
-} from "./model-connection";
-
-export { getFocusableElements, trapFocusKeydown } from "./dom/focus";
-export {
-  getInputModality,
-  installInputModality,
-  INPUT_MODALITY_ATTR,
-  type InputModality,
-} from "./dom/input-modality";
-export {
-  CODE_EDITOR_FOCUS_ENTRY_ATTR,
-  installCodeEditorFocusEntry,
-} from "./dom/code-editor-focus-entry";
-
-export {
-  disclosureTransition,
-  type DisclosureContext,
-  type DisclosureEvent,
-  type DisclosureEffect,
-  type DisclosureResult,
-} from "./disclosure";
-
-export { buildVisiblePages, canRequestPage, type VisiblePage } from "./pagination";
-
-export {
-  validationStatusToState,
-  parseNumberish,
-  parseStep,
-  clampNullable,
-  slugify,
-  isValidSlugFormat,
-  type InputValidationStatus,
-  type ValidationState,
-} from "./input";
-
-export {
-  hoverTransition,
-  type HoverState,
-  type HoverContext,
-  type HoverEvent,
-  type HoverEffect,
-  type HoverResult,
-} from "./hover";
-
-export {
-  menuTransition,
-  menuNavigableItems,
-  menuListNavigate,
-  menuListCanActivate,
-  menuItemHasSubmenu,
-  type MenuListItem,
-  type MenuListMove,
-  type MenuState,
-  type MenuContext,
-  type MenuEvent,
-  type MenuEffect,
-  type MenuResult,
-} from "./menu";
-
-export {
-  listboxEnabledItems,
-  listboxInitialFocus,
-  listboxTransition,
-  type ListboxContext,
-  type ListboxEffect,
-  type ListboxEvent,
-  type ListboxItem,
-  type ListboxOrientation,
-  type ListboxResult,
-  type ListboxSelectionMode,
-} from "./listbox";
-
-export {
-  modalTransition,
-  type ModalState,
-  type ModalContext,
-  type ModalEvent,
-  type ModalEffect,
-  type ModalResult,
-} from "./modal";
-export {
-  dismissLayerStackLength,
-  layerContains,
-  registerDismissLayer,
-  resolveDismiss,
-  type DismissLayer,
-} from "./dom/dismiss";
-export { createInstanceId } from "./dom/id";
-export {
-  copyOverlayViewportRect,
-  equalOverlaySurfaceGeometry,
-  observeOverlaySurfaceGeometry,
-  type OverlaySurfaceGeometry,
-  type OverlaySurfaceGeometryChange,
-  type OverlaySurfaceGeometryChangeHandler,
-  type OverlaySurfaceGeometryObserver,
-  type OverlaySurfaceGeometryObserverOptions,
-  type OverlayViewportRect,
-} from "./dom/overlay-geometry";
-export {
-  anchorElement,
-  clipsOverflow,
-  collectClipAncestors,
-  collectScrollParents,
-  intersectClip,
-  isAnchorClipped,
-  isPointAnchorClipped,
-  observeAnchorMovement,
-  pointAnchor,
-  resolveClipRect,
-  resolveLayerZIndex,
-  resolvePortalTarget,
-  viewportClipRect,
-  type AnchorObservation,
-  type AnchorTarget,
-  type AnchorViewport,
-  type ClipRect,
-  type VirtualAnchor,
-} from "./dom/anchor";
-export {
-  createMeterSurfaceController,
-  createMeterSurfaceRegistry,
-  type MeterDrawPass,
-  type MeterPlaceholderHandle,
-  type MeterPlaceholderSpec,
-  type MeterSurfaceController,
-  type MeterSurfaceControllerOptions,
-  type MeterSurfaceElements,
-  type MeterSurfacePainter,
-  type MeterSurfacePalette,
-  type MeterSurfaceRegistry,
-  type MeterSurfaceRegistryOptions,
-} from "./dom/meter-surface";
-export { createCanvas2dMeterSurfacePainter } from "./dom/meter-surface-painter";
-
-export {
-  checkboxTransition,
-  checkboxState,
-  checkboxParts,
-  type CheckboxContext,
-  type CheckboxEvent,
-  type CheckboxEffect,
-  type CheckboxResult,
-  type CheckboxPartProps,
-  type CheckboxParts,
-} from "./checkbox";
-
-export {
-  popoverTransition,
-  popoverParts,
-  type PopoverState,
-  type PopoverInitialFocus,
-  type PopoverContext,
-  type PopoverEvent,
-  type PopoverEffect,
-  type PopoverResult,
-  type PopoverPartProps,
-  type PopoverParts,
-  type PopoverTriggerState,
-} from "./popover";
-
-export {
-  switchTransition,
-  switchState,
-  type SwitchContext,
-  type SwitchEvent,
-  type SwitchEffect,
-  type SwitchResult,
-} from "./switch";
-
-export {
-  singleSelectTransition,
-  type SelectOption,
-  type SingleSelectContext,
-  type SingleSelectEvent,
-  type SingleSelectEffect,
-  type SingleSelectResult,
+  SingleSelectContext,
+  SingleSelectEvent,
+  SelectOption,
+  SingleSelectEffect,
+  SingleSelectResult,
 } from "./single-select";
 
-export {
-  editLabelTransition,
-  editLabelContext,
-  trimEditableLabel,
-  clampEditableLabelDraft,
-  listReorderKeyIntent,
-  type EditLabelState,
-  type EditLabelContext,
-  type EditLabelEvent,
-  type EditLabelEffect,
-  type EditLabelResult,
-  type ListReorderIntent,
-} from "./edit";
+export { mergeTokens, splitTokenInput, tokenBackspaceRemoves } from "./token";
+export type { TokenSplit } from "./token";
 
-export {
-  sanitizeCodeValue,
-  clampCodePosition,
-  codeSelectionRange,
-  codeSlotSelection,
-  codeInsertReplacement,
-  codeGroupEndIndices,
-} from "./code-input";
+export { disclosureTransition } from "./disclosure";
+export type {
+  DisclosureContext,
+  DisclosureEvent,
+  DisclosureEffect,
+  DisclosureResult,
+} from "./disclosure";
 
-export { mergeTokens, splitTokenInput, tokenBackspaceRemoves, type TokenSplit } from "./token";
+export { hoverTransition } from "./hover";
+export type { HoverState, HoverContext, HoverEvent, HoverEffect, HoverResult } from "./hover";
 
-export {
-  resolveRatingStep,
-  roundRatingToStep,
-  clampRatingDisplayValue,
-  normalizeRatingValue,
-  trimRatingFraction,
-  ratingFillRatio,
-  ratingPointerValue,
-  ratingSelectValue,
-  ratingKeyboardStep,
-} from "./rating";
+export { popoverTransition } from "./popover";
+export type {
+  PopoverState,
+  PopoverContext,
+  PopoverEvent,
+  PopoverEffect,
+  PopoverResult,
+  PopoverInitialFocus,
+} from "./popover";
 
-export {
-  resizeAxisPosition,
-  resizeDragDelta,
-  resizeKeydownStep,
-  type ResizeOrientation,
-} from "./resize";
-
-export {
-  canDecidePlan,
-  decidePlan,
-  planStatusLabel,
-  planRecordSummary,
-  type AgentPlanStatus,
-  type AgentPlanSettledStatus,
-  type AgentPlanDecision,
-} from "./agent-plan";
-
-export {
-  isTerminalSubagentStatus,
-  subagentStatusLabel,
-  subagentStatusSpins,
-  type AgentSubagentStatus,
-  type AgentSubagentItem,
-} from "./agent-subagent";
-
-export {
-  submitsOnSelect,
-  toggleQuestionSelection,
-  resolveQuestionAnswer,
-  declineQuestion,
-  canSubmitQuestion,
-  questionProgress,
-  showsQuestionProgress,
-  nextQuestionIndex,
-  questionBatchComplete,
-  answeredQuestionSummary,
-  isChosenOption,
-  type AgentQuestionOption,
-  type AgentQuestionItem,
-  type AgentQuestionOutcome,
-  type AgentQuestionAnswer,
-  type QuestionProgressState,
-  type QuestionProgress,
-  type AnsweredQuestion,
-} from "./agent-question";
-
-export {
-  groupTranscriptItems,
-  toolRunLeadCall,
-  toolRunHiddenCount,
-  toolRunStatus,
-  changedFilesTotals,
-  buildChangedFileTree,
-  changedFileScopes,
-  transcriptWindow,
-  isPinnedToBottom,
-  type TranscriptRole,
-  type ToolCallStatus,
-  type TranscriptMessage,
-  type TranscriptToolCall,
-  type ChangedFile,
-  type ChangedFileStatus,
-  type TranscriptChangedFiles,
-  type TranscriptActivity,
-  type TranscriptAnsweredQuestion,
-  type TranscriptDecidedPlan,
-  type TranscriptSubagentGroup,
-  type TranscriptItem,
-  type TranscriptToolRun,
-  type TranscriptBlock,
-  type ChangedFilesTotals,
-  type ChangedFileNode,
-  type TranscriptWindow,
-} from "./agent-transcript";
-
-export {
-  blocksFromMarked,
-  blocksFromMarkdown,
-  inlineFromMarked,
-  markdownPlainText,
-  type MdBlock,
-  type MdInline,
-  type MarkedToken,
-} from "./markdown-blocks";
-
-export { decodeHtmlEntities, sanitizeMarkdownHtml, type MarkdownHtmlPolicy } from "./markdown-html";
-
-export {
-  flattenVisibleTreeRows,
-  findTreeNode,
-  isTreeBranch,
-  treeCheckableUnder,
-  treeCheckState,
-  treeToggleCheck,
-  treeRangeSelection,
-  treeSiblingReorderTarget,
-  treeKeydownIntent,
-  treeVirtualWindow,
-  treeSubtreeContains,
-  treeCanAcceptDrop,
-  treeDropEligibility,
-  treeLocate,
-  isTreeDropPosition,
-  treeMovingValuesAreValid,
-  treeLatchReorderSubject,
-  treeAuthorityDropEligibility,
-  type TreeLocation,
-  type TreeNodeLike,
-  type TreeRow,
-  type TreeCheckState,
-  type TreeKeyIntent,
-  type TreeVirtualWindow,
-  type TreeDropPosition,
-  type TreeReorderSubject,
-  type TreeReorderCandidate,
-  type TreeReorderAuthority,
-  type TreeReorderProps,
-} from "./tree";
-
-export {
-  toggleGroupTransition,
-  toggleGroupIsSelected,
-  toggleGroupEnabledValues,
-  toggleGroupTabStopValue,
-  toggleGroupArrowTarget,
-  type ToggleGroupValue,
-  type ToggleGroupContext,
-  type ToggleGroupEvent,
-  type ToggleGroupEffect,
-  type ToggleGroupResult,
-} from "./toggle-group";
-
-export {
-  historyCenterTransition,
-  historyCenterKeydownEvent,
-  historyCenterDefaultContext,
-  historyCenterVisibleRows,
-  historyCenterJoinPages,
-  historyCenterForkCount,
-  historyCenterRejectionMessage,
-  type HistoryEntry,
-  type HistoryEntryPosition,
-  type HistoryPathPage,
-  type HistoryContinuation,
-  type HistoryCenterState,
-  type HistoryCenterContext,
-  type HistoryCenterEvent,
-  type HistoryCenterEffect,
-  type HistoryCenterResult,
-  type HistoryCenterRow,
-  type HistoryCenterRowId,
-  type HistoryCenterOpenFork,
-  type HistoryCenterRejectionCode,
-} from "./history-center";
-
-export {
-  installManagerLabel,
-  updateDownloadLabel,
-  updateErrorMessage,
-  updateRejectionMessage,
-  updateRejectionRetry,
-  updateStatusView,
-  type Channel,
-  type DeferralCause,
-  type InstallManager,
-  type OfferReason,
-  type UpdateAheadOfChannel,
-  type UpdateAvailabilityProjection,
-  type UpdateControllerStatus,
-  type UpdateDeferral,
-  type UpdatePresence,
-  type UpdateProgressProjection,
-  type UpdateRejectionCode,
-  type UpdateStatusAction,
-  type UpdateStatusInput,
-  type UpdateStatusNotice,
-  type UpdateStatusTone,
-  type UpdateStatusView,
-  type UpdateStatusViewState,
-} from "./update";
-
-export {
-  LICENCE_ACCOUNT_FAILED_MESSAGE,
-  LICENCE_FILE_REQUIRED_MESSAGE,
-  LICENCE_FILE_UNREADABLE_MESSAGE,
-  LICENCE_KEY_TOO_SHORT_MESSAGE,
-  LICENCE_KEY_TYPO_MESSAGE,
-  LICENCE_KEY_UNREADABLE_MESSAGE,
-  LICENCE_MIRROR_FIELDS,
-  LICENCE_MIRROR_VARIANT_FIELDS,
-  LICENCE_RELEASE_CONFIRM_TITLE,
-  LICENCE_THIS_MACHINE,
-  LICENCE_UNNAMED_MACHINE,
-  licenceFileContentsBase64,
-  licenceKeyProblemMessage,
-  licenceMachineLabel,
-  licenceOtherSeats,
-  licenceSeatRows,
-  licenceStatusView,
-  licenceTimestampMilliseconds,
-  resolveLicenceSubmit,
-  type LicenceAccountTokenProvider,
-  type LicenceActivationMode,
-  type LicenceActivationRoute,
-  type LicenceAttention,
-  type LicenceCoverageRow,
-  type LicenceCredential,
-  type LicenceKeyCodeInputOptions,
-  type LicenceKeyFormat,
-  type LicenceKeyProblem,
-  type LicenceKeyResult,
-  type LicenceSeat,
-  type LicenceSeatRow,
-  type LicenceStatusIndicator,
-  type LicenceStatusInput,
-  type LicenceStatusState,
-  type LicenceStatusTone,
-  type LicenceStatusView,
-  type LicenceSubmitDraft,
-  type LicenceSubmitResolution,
-  type LicenceTimedText,
-  type LicenceTrustBasis,
-  type LicenceTrustRow,
-  type LicenceUsability,
-} from "./licence";
-
-export {
-  sliderTransition,
-  rangeSliderTransition,
-  normalizeSliderValue,
-  normalizeRangeValue,
-  safeSliderMax,
-  clampValue,
-  snapToStep,
-  createSliderControlContext,
-  sliderControlTransition,
-  sliderVisualState,
-  createRangeSliderControlContext,
-  rangeSliderControlTransition,
-  rangeSliderVisualState,
-  omitEmptyVisibleText,
-  defaultVisibleValueText,
-  resolveSliderVisibleValue,
-  resolveRangeVisibleValue,
-  blockRegionAvailable,
-  blockItemFits,
-  blockInlineFits,
-  physicalToValueNorm,
-  layoutSliderBlock,
-  layoutRangeSliderBlock,
-  measureInlineAdvance,
-  SLIDER_BLOCK_HIT_PX,
-  SLIDER_BLOCK_CONTENT_INSET_PX,
-  type SliderVariant,
-  type SliderPolarity,
-  type SliderDirection,
-  type SliderControlContext,
-  type SliderControlEvent,
-  type SliderVisualState,
-  type RangeSliderControlContext,
-  type RangeSliderControlEvent,
-  type RangeSliderVisualState,
-  type SliderContext,
-  type SliderEvent,
-  type SliderEffect,
-  type SliderResult,
-  type RangeSliderContext,
-  type RangeSliderEvent,
-  type RangeSliderEffect,
-  type RangeSliderResult,
-  type BlockAssignedItem,
-} from "./slider";
-
-export {
-  sliderFamilyCapsuleSpan,
-  sliderFamilyResolvedFont,
-  sliderFamilyValueNorm,
-  sliderFamilyValueDockedToMarker,
-  sliderBlockDockingFits,
-  rangeSliderBlockDockingFits,
-  rangeSliderBlockLabelFits,
-  sliderFamilyBlockMarkerPercent,
-  SLIDER_FAMILY_BLOCK_HIT_PX,
-  SLIDER_FAMILY_BLOCK_MARKER_INSET_PX,
-  SLIDER_FAMILY_BLOCK_MARKER_THICKNESS_PX,
-  SLIDER_FAMILY_BLOCK_MARKER_OFFSET_PX,
-  SLIDER_FAMILY_TEXT_DOCK_GAP_PX,
-  SLIDER_FAMILY_TEXT_END_INSET_PX,
-  SLIDER_FAMILY_INLINE_TEXT_GAP_PX,
-  type SliderFamilyOrientation,
-  type SliderFamilyRect,
-} from "./slider-family";
-
-export {
-  resolveOverlayPosition,
-  type OverlaySide,
-  type OverlayPlacement,
-  type RectLike,
-  type ViewportSize,
-  type OverlayPosition,
+export { resolveOverlayPosition } from "./position";
+export type {
+  OverlayPlacement,
+  OverlaySide,
+  RectLike,
+  ViewportSize,
+  OverlayPosition,
 } from "./position";
 
-export * from "./date";
+export { moveActiveOption, reconcileActiveOption } from "./active-option";
+export type { ActiveOption, ActiveOptionMove } from "./active-option";
 
-export * from "./color";
+export { selectionTransition } from "./selection";
+export type { SelectionOptions, SelectionEvent } from "./selection";
 
-export * from "./theme-resolver";
-export { themePresets, type ThemePreset } from "./theme-presets";
-export { themeTokens, type ThemeTokenPath } from "./theme-tokens";
+export { resolveTheme } from "./theme-resolver";
+export type {
+  ThemeSettings,
+  ResolvedTheme,
+  ThemeReport,
+  ThemeRoles,
+  ThemeRole,
+  ThemeScheme,
+  ThemeColorInput,
+  ThemeColor,
+} from "./theme-resolver";
 
-export * from "./embed-input";
+export { themePresets } from "./theme-presets";
+export type { ThemePreset } from "./theme-presets";
 
-export * from "./file-upload";
+export { themeTokens } from "./theme-tokens";
+export type { ThemeTokenPath } from "./theme-tokens";
+
+export { registerDismissLayer, layerContains } from "./dom/dismiss";
+export type { DismissLayer } from "./dom/dismiss";
+
+export { getFocusableElements, trapFocusKeydown } from "./dom/focus";
+
+export { pointAnchor, observeAnchorMovement } from "./dom/anchor";
+export type { VirtualAnchor, AnchorTarget, AnchorObservation } from "./dom/anchor";
+
+export { createDragDropController } from "./dom/drag-drop-controller";
+export type {
+  DragDropControllerOptions,
+  DragDropController,
+  DragDropCapabilities,
+  DragSourceRegistration,
+  DropTargetRegistration,
+  KeyboardDropTargetRegistration,
+  KeyboardDropCommand,
+  DragSourceHandle,
+  DropTargetHandle,
+  KeyboardDropTargetHandle,
+  DragDropSnapshot,
+  DragPreviewSnapshot,
+  DragDropTargetPosture,
+  DragAnnouncementEvent,
+  DragInputKind,
+  DragPointerPosition,
+  DragActivationConstraints,
+  DragActivationDistance,
+  DragActivationHold,
+  DragPositionResolverInput,
+  DropCommitContext,
+  KeyboardDropDirection,
+  KeyboardPositionResolverInput,
+} from "./dom/drag-drop-controller";
+
+export type {
+  DragOperation,
+  DragSubject,
+  DropPosition,
+  StandardDropPosition,
+  DropDestination,
+  DropIntent,
+  DropResolveResult,
+  ResolvedDropPosition,
+  DropEligibility,
+  DragSessionPhase,
+  DragCancelReason,
+  DragTerminalOutcome,
+  DragDropCommitResult,
+  DragAnnouncementKind,
+  DragSession,
+} from "./drag-drop";
+
+export type {
+  CrossWindowDragCapabilities,
+  CrossWindowDragReceipt,
+  CrossWindowDragTransport,
+  CrossWindowDragPrepareRequest,
+  CrossWindowDragProjection,
+  CrossWindowDragTargetEvent,
+  CrossWindowDragCommitRequest,
+  CrossWindowDragSourceBridge,
+  CrossWindowDragTargetBridge,
+} from "./cross-window-drag";
+
+export type {
+  DragExportCapabilities,
+  DragExportForm,
+  PreparedFileExport,
+  DragExportPrepareRequest,
+  DragExportTerminal,
+  DragExportBridge,
+  DragExportState,
+  DragExportSnapshot,
+  InboundFileTransport,
+  InboundFileCapabilities,
+  InboundFileReceipt,
+  InboundFileBatch,
+  InboundFileConstraints,
+  InboundFileEvent,
+  InboundFileOutcome,
+  InboundFileHostBridge,
+} from "./external-file-drag";
+
+// Spec 069 drag and file bridges.
+export {
+  INBOUND_FILE_SUBJECT_KIND,
+  INBOUND_FILE_PROTOCOL_VERSION,
+  isInboundFileDomBridge,
+} from "./external-file-drag";
+export type { InboundFileDomBridge } from "./external-file-drag";
+
+export { createInboundFileDataTransferBridge } from "./dom/inbound-file-data-transfer";
+export type {
+  InboundFileDataTransferBridge,
+  InboundFileDataTransferOptions,
+} from "./dom/inbound-file-data-transfer";
 
 export {
-  durationTotalSeconds,
-  adjustDurationSegment,
-  setDurationSegment,
-  padDurationSegment,
-  type DurationValue,
-  type DurationSegment,
-} from "./duration";
-
-export {
-  formatTime,
-  isPositiveWholeStep,
-  parseTime,
-  secondsToTime,
-  stepTimeSeconds,
-  timeConstraintValid,
-  timeHasSeconds,
-  timeInBounds,
-  timeInputContext,
-  timeInputInvalid,
-  timeInputTransition,
-  timeSecondsVisible,
-  timeStepAligned,
-  timeToSeconds,
-  wrapSeconds,
-  type TimeInputContext,
-  type TimeInputDraft,
-  type TimeInputEffect,
-  type TimeInputEvent,
-  type TimeInputResult,
-  type TimeParts,
-  type TimeSegment,
-} from "./time-input";
-
-export {
-  classifyNumberDraft,
-  formatNumberCommitted,
-  formatNumberDecimal,
-  formatShortestDecimal,
-  numberDecimalToNumber,
-  numberDraftConstraintValid,
-  numberInBounds,
-  numberInputConfigValid,
-  numberInputContext,
-  numberInputDisplayText,
-  numberInputEffectiveStep,
-  numberInputInvalid,
-  numberInputTransition,
-  NUMBER_INPUT_MAX_PRECISION,
-  numberPrecisionOk,
-  numberStepAligned,
-  numberValueConstraintValid,
-  parseNumberDecimal,
-  stepNumberValue,
-  type NumberDecimal,
-  type NumberDraftClassification,
-  type NumberDraftKind,
-  type NumberInputContext,
-  type NumberInputEffect,
-  type NumberInputEvent,
-  type NumberInputResult,
-} from "./number-input";
-
-export {
-  isSelectOptionDisabled,
-  flattenSelectOptions,
-  filterSelectOptions,
-  filterSelectGroups,
-  selectOpenHighlightIndex,
-  selectFreeformEnabled,
-  selectMatchesQuery,
-  selectVisibleOptions,
-  selectEnabledVisibleValues,
-  selectCommittedQuery,
-  selectQueryHighlightValue,
-  selectOpenHighlightValue,
-  selectTransition,
-  type SelectOptionLike,
-  type SelectGroupLike,
-  type SelectOptionState,
-  type SelectContext,
-  type SelectEvent,
-  type SelectEffect,
-  type SelectResult,
-} from "./select";
-
-export {
-  resolveToastTone,
-  normalizeToast,
-  isToastSticky,
-  uniqueToastInputs,
-  reconcileToastTimers,
-  type ToastTone,
-  type ToastHostInput,
-  type NormalizedToast,
-  type ToastTimerPlan,
-} from "./toast";
-
-export {
-  tabsTransition,
-  tabsKeydownEvent,
-  tabsTooltipTransition,
-  resolveTabsValue,
-  applyReorder,
-  isValidTabsPinnedOrder,
-  isTabsReorderAllowed,
-  tabsListParts,
-  tabsTabParts,
-  tabsPanelParts,
-  tabsTabId,
-  tabsPanelId,
-  nextTabsControlledFocusDestination,
-  resolveTabsControlledFocusDestination,
-  type TabsItem,
-  type TabsPin,
-  type TabsContext,
-  type TabsEvent,
-  type TabsEffect,
-  type TabsResult,
-  type TabsTooltipState,
-  type TabsTooltipEvent,
-  type TabsPartProps,
-  type TabsFocusOnValueChange,
-} from "./tabs";
-
-export {
-  CODE_EDITOR_PLAIN_TEXT,
-  CODE_EDITOR_MAX_BYTES,
-  codeEditorByteLength,
-  createCodeEditorLanguageRegistry,
-  isCodeEditorValueAdmissible,
-  toCodeEditorChange,
-  applyCodeEditorEdits,
-  validateCodeEditorDiagnostics,
-  type CodeEditorLanguageId,
-  type CodeEditorLanguageLoader,
-  type CodeEditorLanguageRegistry,
-  type CodeEditorLanguageRegistryInput,
-  type CodeEditorRange,
-  type CodeEditorDiagnostic,
-  type CodeEditorTextEdit,
-  type CodeEditorChange,
-  type CodeEditorTabBehavior,
-  type CodeEditorPerformanceMode,
-  type ValidatedDiagnostics,
-} from "./code-editor";
-
-export {
-  RICH_TEXT_FEATURES,
-  RICH_TEXT_COMMANDS,
-  RICH_TEXT_STANDARD_FEATURES,
-  RICH_TEXT_FEATURE_COMMANDS,
-  RICH_TEXT_BASE_COMMANDS,
-  RICH_TEXT_COMMAND_LABELS,
-  RICH_TEXT_TOGGLE_COMMANDS,
-  RICH_TEXT_COMMAND_PRESENTATION,
-  RICH_TEXT_COMMAND_GROUP_LABELS,
-  RICH_TEXT_HEADING_LEVELS,
-  RICH_TEXT_HEADING_NORMAL_VALUE,
-  RICH_TEXT_HEADING_MIXED_VALUE,
-  RICH_TEXT_HEADING_NORMAL_LABEL,
-  RICH_TEXT_HEADING_MIXED_LABEL,
-  RICH_TEXT_HEADING_SELECT_LABEL,
-  RICH_TEXT_MAX_BYTES,
-  RICH_TEXT_MAX_NODES,
-  isRichTextFeature,
-  isRichTextCommand,
-  isRichTextHeadingCommand,
-  richTextHeadingCommand,
-  richTextHeadingCommandLevel,
-  richTextHeadingModeLabel,
-  richTextHeadingOptions,
-  projectRichTextToolbar,
-  validateRichTextFeatures,
-  richTextAdmittedCommands,
-  validateRichTextToolbar,
-  resolveRichTextToolbar,
-  richTextSerializedByteLength,
-  countRichTextNodes,
-  isRichTextDocumentAdmissible,
-  type ProseMirrorMarkJSON,
-  type ProseMirrorNodeJSON,
-  type ProseMirrorDocumentJSON,
-  type RichTextImageInput,
-  type RichTextFeature,
-  type RichTextCommand,
-  type RichTextCommandGroup,
-  type RichTextCommandPresentation,
-  type RichTextFeatureValidation,
-  type RichTextHeadingMode,
-  type RichTextHeadingOption,
-  type RichTextToolbarItem,
-  type RichTextToolbarCommandItem,
-  type RichTextToolbarHeadingSelectItem,
-  type RichTextToolbarValidation,
-  type RichTextToolbarResult,
-} from "./rich-text";
-
-export {
-  decodeDockPanelSubject,
-  encodeDockPanelSubject,
-  DOCK_PANEL_SUBJECT_KIND,
-  type DockPanelDragSubject,
-} from "./dock-panel-drag";
-export {
-  CROSS_WINDOW_DRAG_MAX_TOKEN_LENGTH,
-  CROSS_WINDOW_DRAG_MIME_TYPE,
   CROSS_WINDOW_DRAG_PROTOCOL_VERSION,
+  CROSS_WINDOW_DRAG_MIME_TYPE,
   isCrossWindowDragReceipt,
   sameCrossWindowDragReceipt,
-  type CrossWindowDragCapabilities,
-  type CrossWindowDragCommitRequest,
-  type CrossWindowDragPrepareRequest,
-  type CrossWindowDragProjection,
-  type CrossWindowDragReceipt,
-  type CrossWindowDragSourceBridge,
-  type CrossWindowDragTargetBridge,
-  type CrossWindowDragTargetEvent,
-  type CrossWindowDragTransport,
 } from "./cross-window-drag";
-export {
-  canExportAnything,
-  isInboundFileDomBridge,
-  isPresentableFileName,
-  validateFileExport,
-  validateInboundFiles,
-  EXTERNAL_FILE_MAX_COUNT,
-  EXTERNAL_FILE_MAX_NAME_LENGTH,
-  EXTERNAL_FILE_MAX_RECEIPT_LENGTH,
-  INBOUND_FILE_PROTOCOL_VERSION,
-  INBOUND_FILE_SUBJECT_KIND,
-  type DragExportBridge,
-  type DragExportCapabilities,
-  type DragExportForm,
-  type DragExportPrepareRequest,
-  type DragExportRefusal,
-  type DragExportSnapshot,
-  type DragExportState,
-  type DragExportTerminal,
-  type DragExportValidation,
-  type InboundFileBatch,
-  type InboundFileCapabilities,
-  type InboundFileConstraints,
-  type InboundFileDomBridge,
-  type InboundFileEvent,
-  type InboundFileHostBridge,
-  type InboundFileOutcome,
-  type InboundFileReceipt,
-  type InboundFileRefusal,
-  type InboundFileTransport,
-  type InboundFileValidation,
-  type PreparedFileExport,
-} from "./external-file-drag";
-export {
-  createInboundFileDataTransferBridge,
-  type InboundFileDataTransferBridge,
-  type InboundFileDataTransferOptions,
-} from "./dom/inbound-file-data-transfer";
-export {
-  createCrossWindowDataTransferAdapter,
-  CROSS_WINDOW_DRAG_MAX_ENVELOPE_LENGTH,
-  type CrossWindowDataTransferAdapter,
-  type CrossWindowDataTransferAdapterOptions,
-  type CrossWindowDataTransferLike,
+
+export { createCrossWindowDataTransferAdapter } from "./dom/cross-window-data-transfer";
+export type {
+  CrossWindowDataTransferAdapter,
+  CrossWindowDataTransferAdapterOptions,
+  CrossWindowDataTransferLike,
 } from "./dom/cross-window-data-transfer";
-export {
-  dragSessionTransition,
-  dropCommitDestination,
-  asDropResolveResult,
-  resolveDropTarget,
-  type DragAnnouncementKind,
-  type DragCancelReason,
-  type DragDropCommitResult,
-  type DragOperation,
-  type DragSession,
-  type DragSessionContext,
-  type DragSessionEffect,
-  type DragSessionEvent,
-  type DragSessionPhase,
-  type DragSessionResult,
-  type DragSubject,
-  type DragTerminalOutcome,
-  type DropEligibility,
-  type DropDestination,
-  type DropIntent,
-  type DropPosition,
-  type DropResolveResult,
-  type ResolvedDropPosition,
-  type DropTargetCandidate,
-  type StandardDropPosition,
-} from "./drag-drop";
-export {
-  resolveNestedDropPosition,
-  treeResolveDropPosition,
-  treeResolveOutlineDrop,
-  treeOutlineRows,
-  treeAcceptedDropDepth,
-  type TreeOutlineDrop,
-  type TreeOutlineRow,
-  type NestedDropKind,
-  type NestedDropPositionInput,
-  type NestedDropRect,
-} from "./dom/drag-drop-geometry";
-export { readTreeDropMetrics } from "./dom/tree-drop-metrics";
-export {
-  canScrollHorizontal,
-  canScrollVertical,
-  resolveAutoScroll,
-  DEFAULT_AUTO_SCROLL_EDGE,
-  type AutoScrollCandidate,
-  type AutoScrollDelta,
-  type AutoScrollEdgeConfig,
-  type AutoScrollMetrics,
-  type AutoScrollPointer,
-  type AutoScrollRect,
-} from "./dom/drag-drop-auto-scroll";
-export {
-  afterFirstFrame,
-  applyToastExitInert,
-  bindMotionReady,
-  cancelToastPresence,
-  cancelWebMotion,
-  liveWebMotionCount,
-  playClippedHeight,
-  dropToastVisual,
-  moveToastFocus,
-  moveToastFocusFromRemovedAction,
-  settleToastVisual,
-  nextToastVisuals,
-  playToastPresence,
-  playWebAnimation,
-  tabIndicatorBox,
-  type ToastVisual,
-  type ToastVisualPhase,
-} from "./dom/motion-runtime";
-export {
-  createDragDropController,
-  type DragActivationConstraints,
-  type DragActivationDistance,
-  type DragActivationHold,
-  type DragAnnouncementEvent,
-  type DragDropCapabilities,
-  type DragDropController,
-  type DragDropControllerOptions,
-  type DragDropSnapshot,
-  type DragDropTargetPosture,
-  type DragInputKind,
-  type DragPointerPosition,
-  type DragPositionResolverInput,
-  type DragPreviewSnapshot,
-  type DragSourceHandle,
-  type DragSourceRegistration,
-  type DropCommitContext,
-  type DropTargetHandle,
-  type DropTargetRegistration,
-  type KeyboardDropCommand,
-  type KeyboardDropDirection,
-  type KeyboardDropTargetHandle,
-  type KeyboardDropTargetRegistration,
-  type KeyboardPositionResolverInput,
-} from "./dom/drag-drop-controller";
-export * from "./audio/index";
