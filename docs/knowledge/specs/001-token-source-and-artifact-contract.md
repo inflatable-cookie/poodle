@@ -64,7 +64,8 @@ and emits the schema. Its output paths and generated-file inventory are owned
 by the emitter; run `effigy tokens:build` to regenerate them and
 `effigy audit:tokens` to check for drift. See
 [token system architecture](../architecture/002-token-system-and-package-layout.md#build-flow)
-for the build flow.
+for the build flow. Equivalent tooling is allowed later only if it preserves
+the same schema contract and artifact expectations.
 
 ## Required Artifact Families
 
