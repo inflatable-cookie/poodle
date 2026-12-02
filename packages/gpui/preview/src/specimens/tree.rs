@@ -1,5 +1,6 @@
 use crate::app_state::{AppState, NodeSpecimenEvent, TreeEvent};
-use crate::node_compat::{ContextMenu, Eyebrow, Tree};
+use crate::node_compat::{ContextMenu, Eyebrow, IntoCompatNode, Tree};
+use crate::specimen_capture::TREE_TARGET;
 use crate::PreviewRoot;
 use gpui::*;
 use poodle_adapter::ThemeProvider;
@@ -337,11 +338,26 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                 })
             });
     }
+    let mut explorer = interactive.into_compat_node();
+    if state.specimen_capture {
+        // Other trees on this page reuse the same row values.
+        if let Some(row) = explorer
+            .children
+            .iter_mut()
+            .find(|row| row.id.as_deref() == Some("tree:src"))
+        {
+            row.id = Some(TREE_TARGET.to_owned());
+        }
+    }
     let examples = div()
         .flex()
         .flex_col()
         .gap(px(24.0))
-        .child(labelled(theme, "File explorer", framed(theme, interactive)))
+        .child(labelled(
+            theme,
+            "File explorer",
+            framed(theme, poodle_gpui_node_backend::to_gpui(&explorer)),
+        ))
         .child(labelled(
             theme,
             "Selection modes",
