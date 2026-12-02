@@ -966,6 +966,10 @@
 "test:codegen".group = "Tests"
 "test:codegen".description = "Test code generation"
 "test:codegen".run = "sh scripts/rust-driver.sh test --manifest-path packages/codegen/Cargo.toml {args}"
+# ci-rust.yml is Rust-only, without Bun or tsc. The full test:codegen runs
+# locally and through qa/ci:fresh, where the TypeScript check is available.
+"test:codegen-rust".visibility = "internal"
+"test:codegen-rust".run = "sh scripts/rust-driver.sh test --manifest-path packages/codegen/Cargo.toml -- --skip emitted_typescript_type_checks_with_no_framework_dependency"
 # Planted GENERATOR_VERSION restamp; ir:check is the committed-tree gate on ci:rust.
 "test:codegen-stamp".visibility = "public"
 "test:codegen-stamp".group = "Tests"
@@ -1058,7 +1062,7 @@
 "ci:rust".group = "Validation"
 "ci:rust".description = "Run the Rust pull request CI lane"
 "ci:rust".run = [
-  { task = "test:codegen" },
+  { task = "test:codegen-rust" },
   { task = "test:contracts" },
   { task = "test:specimens" },
   { task = "check:gpui-render-test-targets" },
@@ -1074,6 +1078,7 @@
 "ci".run = [
   { task = "ci:web" },
   { task = "ci:rust" },
+  { task = "test:codegen" },
   # poodle#233: the shell build runs at milestone QA (ci:fresh), not on the PR lanes.
   { task = "test:shell-build" },
 ]
