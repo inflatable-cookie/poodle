@@ -248,6 +248,10 @@ with no shadow by default.
 - `thumbnailMeta` is prepended to the preview metadata list rather than
   rendered inside the frame caption
 
+### Known Deltas
+
+None.
+
 ## 11. Specimen Definitions
 
 ### Image Preview

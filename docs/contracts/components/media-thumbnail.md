@@ -320,6 +320,10 @@ None.
 - Composes: `Icon` (from primitives)
 - Used by: `MediaPreview`
 
+### Known Deltas
+
+None.
+
 ## 11. Specimen Definitions
 
 ### Image Thumbnails
