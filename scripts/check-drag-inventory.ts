@@ -230,8 +230,8 @@ function sourcesIn(relativeDirectory: string): Array<string> {
     .sort();
 }
 
-function scan(relativePath: string, failures: Array<string>): void {
-  const source = read(relativePath);
+export function scanDragSource(relativePath: string, source: string): Array<string> {
+  const failures: Array<string> = [];
   const lines = source.split("\n");
   for (const { pattern, why } of BANNED_TOKENS) {
     lines.forEach((line, index) => {
@@ -244,6 +244,7 @@ function scan(relativePath: string, failures: Array<string>): void {
       }
     });
   }
+  return failures;
 }
 
 /**
@@ -333,7 +334,7 @@ export function runInventory(): Array<string> {
     ]);
     for (const file of [svelte, react, ...parts]) {
       if (exists(file)) {
-        scan(file, failures);
+        failures.push(...scanDragSource(file, read(file)));
       }
     }
 

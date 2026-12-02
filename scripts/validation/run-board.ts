@@ -164,6 +164,7 @@ export function collectUnits(
   const reused: Array<string> = [];
   const seenNames = new Set<string>();
   const seenCommands = new Set<string>();
+  const active: Array<string> = [];
 
   const substituteEnv = (env: Record<string, string>): Record<string, string> =>
     Object.fromEntries(Object.entries(env).map(([key, value]) => [key, substitute(value, root)]));
@@ -197,9 +198,13 @@ export function collectUnits(
       );
       return;
     }
+    if (active.includes(name)) {
+      throw new Error(`validation board cycle: ${[...active, name].join(" -> ")}`);
+    }
     if (node.steps.length === 0) {
       throw new Error(`validation board task ${name} declares no steps`);
     }
+    active.push(name);
     for (const step of node.steps) {
       if (step.kind === "task") {
         visit(step.task);
@@ -223,6 +228,7 @@ export function collectUnits(
         seenCommands,
       );
     }
+    active.pop();
   };
 
   visit(selector);
@@ -236,30 +242,11 @@ export const DEFAULT_BOUNDS: ValidationBounds = {
   readyFiles: {},
 };
 
-function numberMap(value: unknown): Record<string, number> {
-  if (!isTable(value)) {
-    return {};
+function positive(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${label} must be a positive integer`);
   }
-  const entries: Array<[string, number]> = [];
-  for (const [key, item] of Object.entries(value)) {
-    if (typeof item === "number") {
-      entries.push([key, item]);
-    }
-  }
-  return Object.fromEntries(entries);
-}
-
-function stringMap(value: unknown): Record<string, string> {
-  if (!isTable(value)) {
-    return {};
-  }
-  const entries: Array<[string, string]> = [];
-  for (const [key, item] of Object.entries(value)) {
-    if (typeof item === "string") {
-      entries.push([key, item]);
-    }
-  }
-  return Object.fromEntries(entries);
+  return value;
 }
 
 export function readBounds(path: string): ValidationBounds {
@@ -268,15 +255,44 @@ export function readBounds(path: string): ValidationBounds {
   }
   const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
   if (!isTable(raw)) {
-    return DEFAULT_BOUNDS;
+    throw new Error("validation bounds must be an object");
   }
+  for (const key of Object.keys(raw)) {
+    if (!["boardTimeoutMs", "childTimeoutMs", "tasks", "readyFiles"].includes(key)) {
+      throw new Error(`unknown validation bounds entry ${key}`);
+    }
+  }
+  const map = <T>(
+    value: unknown,
+    label: string,
+    parse: (item: unknown, key: string) => T,
+  ): Record<string, T> => {
+    if (value === undefined) {
+      return {};
+    }
+    if (!isTable(value)) {
+      throw new Error(`${label} must be an object`);
+    }
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, parse(item, `${label}.${key}`)]),
+    );
+  };
   return {
     boardTimeoutMs:
-      typeof raw.boardTimeoutMs === "number" ? raw.boardTimeoutMs : DEFAULT_BOUNDS.boardTimeoutMs,
+      raw.boardTimeoutMs === undefined
+        ? DEFAULT_BOUNDS.boardTimeoutMs
+        : positive(raw.boardTimeoutMs, "boardTimeoutMs"),
     childTimeoutMs:
-      typeof raw.childTimeoutMs === "number" ? raw.childTimeoutMs : DEFAULT_BOUNDS.childTimeoutMs,
-    tasks: numberMap(raw.tasks),
-    readyFiles: stringMap(raw.readyFiles),
+      raw.childTimeoutMs === undefined
+        ? DEFAULT_BOUNDS.childTimeoutMs
+        : positive(raw.childTimeoutMs, "childTimeoutMs"),
+    tasks: map(raw.tasks, "tasks", positive),
+    readyFiles: map(raw.readyFiles, "readyFiles", (item, key) => {
+      if (typeof item !== "string" || item.length === 0) {
+        throw new Error(`${key} must be a nonempty string`);
+      }
+      return item;
+    }),
   };
 }
 
@@ -300,7 +316,7 @@ async function runUnit(
   remainingBoardMs: number,
   log: (line: string) => void,
 ): Promise<ChildOutcome> {
-  const timeoutMs = Math.max(1, Math.min(unit.timeoutMs, remainingBoardMs));
+  const deadline = performance.now() + remainingBoardMs;
   const child = Bun.spawn(["bash", "-lc", unit.command], {
     cwd: root,
     env: { ...globalThis.process.env, ...unit.env },
@@ -330,8 +346,12 @@ async function runUnit(
     // is itself bounded by the remaining board budget, so a task that never
     // signals is still killed and named.
     if (unit.readyFile !== null) {
-      const deadline = Date.now() + remainingBoardMs;
-      while (child.exitCode === null && !existsSync(unit.readyFile) && Date.now() < deadline) {
+      const readinessDeadline = Date.now() + remainingBoardMs;
+      while (
+        child.exitCode === null &&
+        !existsSync(unit.readyFile) &&
+        Date.now() < readinessDeadline
+      ) {
         await new Promise<void>((resolve) => {
           setTimeout(resolve, 20);
         });
@@ -345,9 +365,12 @@ async function runUnit(
           return { status: "failed", exitCode: ownExit };
         }
         log(`  ✘ ${unit.label} killed before it signalled readiness (${unit.readyFile})`);
-        return { status: "timeout", exitCode: killedExit };
+        return { status: "board-timeout", exitCode: killedExit };
       }
     }
+    const remaining = Math.max(0, deadline - performance.now());
+    const boardLimited = remaining <= unit.timeoutMs;
+    const timeoutMs = Math.max(1, Math.min(unit.timeoutMs, remaining));
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -356,8 +379,10 @@ async function runUnit(
     const exitCode = await child.exited;
     clearTimeout(timer);
     if (timedOut) {
-      log(`  ✘ ${unit.label} killed after ${formatDuration(timeoutMs)} (child bound)`);
-      return { status: "timeout", exitCode };
+      log(
+        `  ✘ ${unit.label} killed after ${formatDuration(timeoutMs)} (${boardLimited ? "board cap" : "child bound"})`,
+      );
+      return { status: boardLimited ? "board-timeout" : "timeout", exitCode };
     }
     if (exitCode !== 0) {
       log(`  ✘ ${unit.label} failed with exit ${exitCode}`);
@@ -464,16 +489,26 @@ async function main(): Promise<void> {
       continue;
     }
     if (arg === "--root" || arg === "--tasks" || arg === "--bounds") {
-      options[arg] = argv[index + 1] ?? "";
+      const value = argv[index + 1];
+      if (!value || value.startsWith("-")) {
+        throw new Error(`${arg} requires a value`);
+      }
+      options[arg] = value;
       index += 1;
       continue;
+    }
+    if (arg.startsWith("-")) {
+      throw new Error(`unknown option ${arg}`);
     }
     positionals.push(arg);
   }
   const root = resolve(options["--root"] ?? process.cwd());
   const tasksPath = resolve(options["--tasks"] ?? join(root, "tasks/effigy.tasks.toml"));
   const boundsPath = resolve(options["--bounds"] ?? join(root, "quality/validation-bounds.json"));
-  const selector = positionals.pop();
+  if (positionals.length > 1) {
+    throw new Error("expected exactly one board selector");
+  }
+  const selector = positionals[0];
   if (!selector) {
     process.stderr.write(
       "usage: run-board.ts [--root DIR] [--tasks FILE] [--bounds FILE] [--json] <board-selector>\n",

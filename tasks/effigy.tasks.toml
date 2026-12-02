@@ -312,6 +312,7 @@
   { task = "release:web-archive" },
 ]
 # g18.032 validation runner. Bounded, observable, deduplicating board executor.
+"test:policy-scripts" = "bun test scripts/audit-license-compliance.test.ts scripts/check-presentation-cascade.test.ts scripts/check-drag-inventory.test.ts"
 "test:validation-runner" = "bun test scripts/validation/run-board.test.ts scripts/validation/fresh.test.ts"
 # Release automation checks run on the web CI and milestone boards.
 "check:release-automation" = [
