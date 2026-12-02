@@ -2,9 +2,10 @@
 
 pub use poodle_headless::audio::KeyboardKeyLayout;
 use poodle_headless::audio::{
-    AudioControlVisualState, AudioMeterVisualState, AudioSwitchMode, AudioSwitchVisualState,
-    AudioValueFormat, AudioValueLaw, EnvelopeVisualState, GainReductionVisualState,
-    KeyboardVisualState, KnobDragMode, ModMatrixVisualState, WaveformVisualState, XYPadVisualState,
+    AudioControlVisualState, AudioLawError, AudioMeterVisualState, AudioSwitchMode,
+    AudioSwitchVisualState, AudioValueFormat, AudioValueLaw, EnvelopeVisualState,
+    GainReductionVisualState, KeyboardVisualState, KnobDragMode, ModMatrixVisualState,
+    WaveformVisualState, XYPadVisualState,
 };
 
 use crate::types::{ControlDensity, ControlSize, Orientation, SemanticControlSizeRole};
@@ -41,12 +42,33 @@ pub struct KnobSpec {
     pub aria_label: String,
 }
 impl KnobSpec {
+    /// Build a knob spec from a value, bounds, and value law.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the law is incompatible with an ascending range. Use
+    /// [`Self::try_new`] to handle this error.
+    #[track_caller]
     pub fn new(value: f64, min: f64, max: f64, law: AudioValueLaw) -> Self {
-        Self {
+        Self::try_new(value, min, max, law).expect("invalid audio value law")
+    }
+
+    /// Build a knob spec and check that its value law fits the range.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AudioLawError`] if the law is incompatible with an ascending range.
+    pub fn try_new(
+        value: f64,
+        min: f64,
+        max: f64,
+        law: AudioValueLaw,
+    ) -> Result<Self, AudioLawError> {
+        Ok(Self {
             size: None,
             size_role: SemanticControlSizeRole::Control,
             density: None,
-            visual_state: AudioControlVisualState::from_value(value, min, max, law, true),
+            visual_state: AudioControlVisualState::try_from_value(value, min, max, law, true)?,
             min,
             max,
             law,
@@ -62,7 +84,7 @@ impl KnobSpec {
             pointer_position: 0.0,
             value_text: value.to_string(),
             aria_label: "Knob value".into(),
-        }
+        })
     }
 }
 
@@ -92,12 +114,33 @@ pub struct FaderSpec {
     pub aria_label: String,
 }
 impl FaderSpec {
+    /// Build a fader spec from a value, bounds, and value law.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the law is incompatible with an ascending range. Use
+    /// [`Self::try_new`] to handle this error.
+    #[track_caller]
     pub fn new(value: f64, min: f64, max: f64, law: AudioValueLaw) -> Self {
-        Self {
+        Self::try_new(value, min, max, law).expect("invalid audio value law")
+    }
+
+    /// Build a fader spec and check that its value law fits the range.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AudioLawError`] if the law is incompatible with an ascending range.
+    pub fn try_new(
+        value: f64,
+        min: f64,
+        max: f64,
+        law: AudioValueLaw,
+    ) -> Result<Self, AudioLawError> {
+        Ok(Self {
             size: None,
             size_role: SemanticControlSizeRole::Control,
             density: None,
-            visual_state: AudioControlVisualState::from_value(value, min, max, law, true),
+            visual_state: AudioControlVisualState::try_from_value(value, min, max, law, true)?,
             min,
             max,
             law,
@@ -113,7 +156,7 @@ impl FaderSpec {
             drag_start_position: 0.0,
             value_text: value.to_string(),
             aria_label: "Fader value".into(),
-        }
+        })
     }
 }
 
@@ -465,5 +508,110 @@ impl ModMatrixGridSpec {
             visual_state,
             aria_label: "Modulation matrix".into(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use poodle_headless::audio::{
+        keyboard_visual_state, AudioLawError, AudioValueLaw, ContinuousAudioValueLaw,
+        GainReductionContext, KeyboardContext, KeyboardOrientation, XYPadContext,
+    };
+
+    use super::{
+        DragNumberFieldSpec, FaderSpec, GainReductionMeterSpec, KeyboardKeyLayout, KeyboardSpec,
+        KnobSpec, XYPadSpec,
+    };
+
+    #[test]
+    fn scalar_spec_constructors_propagate_invalid_law_errors() {
+        let error = AudioLawError {
+            law: ContinuousAudioValueLaw::Logarithmic,
+            min: 0.0,
+            max: 100.0,
+        };
+        let law = AudioValueLaw::Logarithmic;
+        assert_eq!(KnobSpec::try_new(10.0, 0.0, 100.0, law), Err(error));
+        assert_eq!(FaderSpec::try_new(10.0, 0.0, 100.0, law), Err(error));
+    }
+
+    #[test]
+    fn scalar_specs_seed_visual_state_with_the_supplied_value_law() {
+        let law = AudioValueLaw::BipolarCenter { center: 1.0 };
+        let knob = KnobSpec::try_new(1.0, -3.0, 9.0, law).unwrap();
+        assert_eq!(knob.visual_state.value_norm, 0.5);
+        assert_eq!(knob.visual_state.bipolar_center, Some(1.0));
+        assert_eq!(knob.drag_start_value, 1.0);
+
+        let fader = FaderSpec::try_new(5.0, -3.0, 9.0, law).unwrap();
+        assert_eq!(fader.visual_state.value_norm, 0.75);
+        assert_eq!(fader.visual_state.raw_value, 5.0);
+        assert_eq!(fader.drag_start_value, 5.0);
+    }
+
+    #[test]
+    fn drag_number_spec_uses_the_host_step_for_visuals_and_interaction() {
+        let mut spec = DragNumberFieldSpec::new(0.36, 0.0, 1.0, 0.25, "36%");
+        assert_eq!(spec.visual_state.value_norm, 0.25);
+        assert_eq!(spec.visual_state.raw_value, 0.36);
+        assert_eq!(spec.text, "36%");
+        spec.step = 0.5;
+        assert_eq!(
+            spec.law(),
+            AudioValueLaw::Stepped {
+                step: 0.5,
+                law: ContinuousAudioValueLaw::Linear
+            }
+        );
+    }
+
+    #[test]
+    fn keyboard_builders_reposition_rows_and_preserve_focused_notes() {
+        let state = keyboard_visual_state(&KeyboardContext {
+            first_note: 60,
+            last_note: 61,
+            orientation: KeyboardOrientation::Vertical,
+            key_layout: KeyboardKeyLayout::EqualRows,
+            focused_note: Some(61),
+            ..KeyboardContext::default()
+        });
+        let spec = KeyboardSpec::new(state)
+            .with_row_height_px(24.0)
+            .with_scroll_offset_px(6.0);
+        let [lower, upper] = spec.visual_state.keys.as_slice() else {
+            panic!("expected two keyboard rows");
+        };
+        assert_eq!(lower.start_px, Some(18.0));
+        assert_eq!(upper.start_px, Some(-6.0));
+        assert_eq!(upper.length_px, Some(24.0));
+        assert!(upper.focused);
+
+        let spec = spec.with_row_height_px(0.0).with_scroll_offset_px(f64::NAN);
+        assert_eq!(spec.visual_state.keys[0].start_px, Some(1.0));
+        assert_eq!(spec.visual_state.keys[1].start_px, Some(0.0));
+    }
+
+    #[test]
+    fn xy_and_gain_reduction_specs_use_plain_values_for_readouts() {
+        let pad = XYPadSpec::new(
+            XYPadContext {
+                x: -2.0,
+                y: 0.5,
+                ..XYPadContext::default()
+            }
+            .visual_state(),
+        );
+        assert_eq!(pad.x_value_text, "-2");
+        assert_eq!(pad.y_value_text, "0.5");
+
+        let meter = GainReductionMeterSpec::new(
+            GainReductionContext {
+                reduction_db: 3.5,
+                ..GainReductionContext::default()
+            }
+            .visual_state(),
+            12.0,
+        );
+        assert_eq!(meter.value_text, "3.5 dB reduction");
     }
 }
