@@ -1,6 +1,6 @@
 # Range Slider
 
-Status: approved contract — shared-family implementation queued
+Status: approved contract
 
 
 ## 1. Purpose
@@ -634,7 +634,7 @@ overflow without participating in layout.
 | two overlapping inputs vs single custom control | DOM pattern is Svelte-specific | allowed | same interaction and a11y result required |
 | vertical via CSS rotation vs native | Svelte uses rotate(-90deg); GPUI implements natively | allowed | same visual and interaction result required |
 | color-mix formulas | GPUI must achieve same visual result by any means | allowed | verify visual parity |
-| embedded `aria-orientation` absent on native targets | `poodle-node` carries no orientation channel in its accessibility vocabulary, so neither native adapter can project it today | temporary | add an orientation field to the node a11y vocabulary; lands with native vertical orientation (which is itself unimplemented on both Rust targets) |
+| embedded `aria-orientation` absent on native targets | `poodle-node` carries no orientation channel in its accessibility vocabulary, so the GPUI backend cannot project it today | temporary | add an orientation field to the node a11y vocabulary; lands with native vertical orientation (which is itself unimplemented in the Rust renderer and GPUI) |
 | block handle realization | web paints one bounded inset marker line per thumb; GPUI paints the shared circular thumb for both thumbs | documented pre-v1 divergence | align GPUI to the inset marker line before visual-parity closure |
 
 ## 13. Specimen Definitions

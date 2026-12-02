@@ -2,8 +2,6 @@
 
 Status: promoted decision — **go**
 Created: 2026-08-21
-Card: task g15.044 (Git history)
-Parent: task g15.012 (Git history)
 Log: the retired logs (Git history)
 Reproduction: the retired logs (Git history) (complete recipe)
 Receipt: the retired logs (Git history) (verbatim run output)
@@ -53,8 +51,8 @@ while the regression count had drifted. That gap is closed, and the gate was
 negative-tested: seeding two wrong `EXPECT` values produced exit 1 with both
 mismatches named.
 
-The production pin is unchanged by this card. `g15.045` remains the only
-adoption authority and needs operator review of this verdict first.
+The production pin is unchanged by this study. Pin adoption is a separate
+decision, and it needs operator review of this verdict first.
 
 ## Current Pin: What 0.2.2 Cannot Do
 
@@ -177,7 +175,7 @@ gpui_platform = { git = "https://github.com/zed-industries/zed",
 
 ### Result
 
-`button-offscreen.png` (g15.044 log assets, Git history) — 480×160 RGBA,
+`button-offscreen.png` (retired log assets, Git history) — 480×160 RGBA,
 SHA-256 `be94eaceb6c310c4e067c012b579c53d2c6d4147fc63160673316538c9997c6d`.
 A primary Button with the resolved fill token, corner radii, real Core Text
 glyph shaping, and antialiased edges. Rendered pixels, not a geometry dump.
@@ -229,7 +227,7 @@ fails if the distinct-hash count is not exactly 1. Per-file hash output is in
 `receipt.txt`.
 
 Independent confirmation: a full clean run of `reproduce.sh` in a fresh
-`mktemp -d` workspace produced that same hash, matching the PNG committed with the g15.044 log (Git history).
+`mktemp -d` workspace produced that same hash, matching the PNG committed with the retired log (Git history).
 
 Scope of that claim: one machine, one OS, one GPU, one font set. It proves the
 pipeline is not frame-timing- or GC-sensitive. It does **not** prove
@@ -325,8 +323,8 @@ The suite counts **56** at this branch's base, and the count is base-dependent:
 | Base | Count | What moved it |
 | --- | --- | --- |
 | `eb4bc165` (card start) | 53 | — |
-| `dd00ab26` | 54 | `ae838e67` — g15.041 Popover interactive triggers |
-| `5e72e2d5` (current) | 56 | `408577ab` — g15.042 Stepper native interaction parity |
+| `dd00ab26` | 54 | `ae838e67` — Popover interactive triggers |
+| `5e72e2d5` (current) | 56 | `408577ab` — Stepper native interaction parity |
 
 This is a sibling-lane coupling, not instability in the migration: each rebase
 that picks up a new native regression moves the number. `reproduce.sh` asserts
@@ -367,7 +365,7 @@ input — survives the migration unchanged.
 - A **real Metal device is required**. `MetalRenderer::create_device`
   (`metal_renderer.rs:189`) calls `std::process::exit(1)` when no compatible
   device is available. Whether the project's macOS runners expose Metal is
-  unverified and belongs to `g15.045`.
+  unverified and belongs to the pin-adoption decision.
 - `MacTextSystem` is `pub(crate)` in `gpui_macos`. The only supported public
   route to it is `gpui_platform::current_platform(true).text_system()`, which
   constructs a `MacPlatform` purely to borrow its text system. It works and
@@ -389,7 +387,7 @@ is also device-dependent in principle; the readback path even branches on
 unified memory (`metal_renderer.rs:596`), and only the unified-memory branch was
 exercised here.
 
-Consequence for `g15.047`: native baselines need renderer-aware tolerance and a
+Consequence for the native comparator: native baselines need renderer-aware tolerance and a
 recorded capture environment. They are not safe as strict byte comparisons across
 machines. That was already the lane's stated posture; this proof does not soften
 it.
@@ -420,9 +418,9 @@ real pixels over local IPC, which is exactly the provider-seam shape contract
 
 ## What This Does Not Decide
 
-- It does not change the production pin. `g15.045` owns adoption.
+- It does not change the production pin. Adoption is a separate decision.
 - It does not create named fixtures, a comparator, tolerances, or a scene
-  language. `g15.046` and `g15.047` own those.
+  language. Those belong to follow-up work.
 - It does not build the Tauri conformance lab, and does not make it a v0.2.0
   prerequisite.
-- It does not revive the rejected g14 executable corpus in any form.
+- It does not revive the rejected executable corpus in any form.

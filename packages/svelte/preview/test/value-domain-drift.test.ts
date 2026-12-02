@@ -39,6 +39,12 @@ describe("value-domain drift ratchet", () => {
     expect(ratchet.live).toHaveLength(VALUE_DOMAIN_BASELINE.size);
   });
 
+  it("resolves UpdatePresence from packages/core when docs do not restate it", () => {
+    const live = contractValueDomainDrift();
+    expect(live.unresolved).toEqual([]);
+    expect(live.findings.filter((finding) => finding.slug === "update-center")).toEqual([]);
+  });
+
   it("fails on a planted finding that is not in the baseline", () => {
     const live = contractValueDomainDrift();
     const planted: ValueDomainFinding = {

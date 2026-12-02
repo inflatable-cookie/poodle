@@ -51,12 +51,12 @@ actual Svelte prop, snippet, bindable, and callback types; a bare generic
 Optional `marked` is required when a consumer imports `./markdown`. Ordinary
 root or direct Button/Select graphs must not resolve `marked`. The pinned base
 `@codemirror/*` dependencies (`commands`, `language`, `search`, `state`,
-`view`) and the pinned `@lezer/highlight` tag substrate (g18.021, the
+`view`) and the pinned `@lezer/highlight` tag substrate (the
 highlight style's tag import — not a grammar package) are required when a
 consumer imports `./editor` or
 `./editor/codemirror`; root-only graphs must not resolve them. No
 `@codemirror/lang-*` or `@codemirror/legacy-modes` package is a Poodle
-dependency: language support is consumer-owned (g18.012), and consumers
+dependency: language support is consumer-owned, and consumers
 install exactly the grammar packages their registry loaders name. The pinned
 `@tiptap/*` dependencies are required when a consumer imports `./rich-text`;
 root-only, `./markdown`, and `./editor` graphs must not resolve them. Lowering
@@ -87,8 +87,12 @@ a blocking defect.
 
 Markdown members stay in the 177. They leave shell **root barrels**. They
 remain reachable through `./markdown` and through the direct subpaths below.
-Listbox is the additional web export in this roster. Its Rust specification,
-renderer and GPUI implementation remain native-deferred to lane part 2.
+Listbox is the additional web export in this roster. It is not native-deferred.
+Its Rust specification is `packages/contracts/components/src/listbox.rs`, its
+renderer is `packages/render/src/listbox.rs`, and its GPUI implementation is
+proved by the mounted receipt
+`docs/evidence/gpui/mounted-receipts/Listbox--listbox-keyboard-selection-and-focus-rebuild-the-host-spec.json`.
+Its accessibility claim stays on the A2 platform hold in the GPUI census.
 
 Sorted names:
 
@@ -722,7 +726,7 @@ Laws:
   `AgentPlanRecord`, `AgentTranscript`, or `MarkdownEditor`.
 - `./markdown` exports those five components and their public types. No root
   alias points at it.
-- `./markdown` additionally exports the web-only `MarkdownRenderer` (g18.019).
+- `./markdown` additionally exports the web-only `MarkdownRenderer`.
   It has no native counterpart and is not a member of the 177-name roster; it is
   certified through the web-only catalogue supplement and the installed
   `./markdown` SSR/declaration smoke.
@@ -733,7 +737,7 @@ Laws:
   They are not a compatibility shim for the retired root import.
 
 ## Editor entries
-`CodeEditor` (g18.002) ships behind dedicated `./editor` entries so the
+`CodeEditor` ships behind dedicated `./editor` entries so the
 CodeMirror engine and its admitted language chunks never enter root-only
 consumers. `CodeEditor` is not a member of the 177-name denominator, the root
 barrel, or any successor denominator: the roster, the `./*.svelte` match law,
@@ -747,7 +751,7 @@ Laws:
 - `./editor` exports `CodeEditor` and its public contract types only. No
   engine type crosses the entry.
 - `./editor/codemirror` exports only the opaque language-registry constructor
-  and its loader/input types (g18.012). It is the one supported registry
+  and its loader/input types. It is the one supported registry
   constructor; loaders are typed to resolve a CodeMirror `LanguageSupport`, so
   arbitrary editor extensions, themes, keymaps, plugins, and DOM hooks have no
   public path. Like `./types`, it is a single isomorphic compiled file used
@@ -758,7 +762,7 @@ Laws:
   `@codemirror/*` module or the editor engine from a root-only import.
 - No `@codemirror/lang-*` or `@codemirror/legacy-modes` module may appear in
   any dependency section of the shell manifests or in any emitted graph of
-  the shell packages (g18.012). Consumers own grammar installation through
+  the shell packages. Consumers own grammar installation through
   the loaders they pass to `createCodeEditorLanguageRegistry`.
 
 ## Rich-text entries
@@ -828,7 +832,7 @@ export `./N` → `./dist/N.js` + `./dist/N.d.ts`. A wildcard that can resolve
 
 Root `.` keeps today's non-component helpers and the 172 non-markdown
 components. `AgentMessage`, `AgentPlan`, `AgentPlanRecord`, `AgentTranscript`,
-and `MarkdownEditor` move to `./markdown`. `MarkdownRenderer` (g18.019) is a
+and `MarkdownEditor` move to `./markdown`. `MarkdownRenderer` is a
 new web-only `./markdown` export with no native counterpart and no roster
 membership.
 `./types` keeps runtime plus declaration reachability even when the source

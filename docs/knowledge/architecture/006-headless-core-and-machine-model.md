@@ -55,8 +55,8 @@ machinery`, `adapter-owned interaction` (recorded extraction debt), or
 
 ## Cross-Runtime Contract
 
-Core unit tests double as conformance vectors for the Rust mirror
-(`g11.006`): pure transitions and pure math port mechanically; adapters map
+Core unit tests double as conformance vectors for the Rust mirror: pure
+transitions and pure math port mechanically; adapters map
 part-attribute output to native accessibility exposure.
 
 Machine traces remain useful evidence for components that expose a portable

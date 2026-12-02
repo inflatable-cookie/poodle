@@ -31,7 +31,7 @@ follow their individual contracts.
   not a silently narrower union.
 - **T3 — Full delivery.** Every member of a shared type must be delivered by
   every consuming component in every runtime that implements the component:
-  the web stylesheet, the Rust renderer, and both native adapters. A member that
+  the web stylesheet, the Rust renderer, and the GPUI native backend. A member that
   type-checks but has no visual treatment is a defect, not an accepted delta.
 - **T4 — Derivation over duplication.** Where a family of members shares one
   structure, state the derivation rule once and let each contract's tone

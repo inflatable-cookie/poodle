@@ -14,7 +14,7 @@ sanctioned ladder (tokens → style → recipe), and the
 mechanism apps use to restyle individual components
 without forking them or redefining shared meaning.
 
-Decision (g11.005): recipes are **CSS custom-property contracts, not a
+Decision: recipes are **CSS custom-property contracts, not a
 JavaScript API**. They are plain data by nature — a variable name and a
 value — which keeps them framework-free, SSR-safe, zero-runtime, and
 mappable to the Rust runtimes (each public recipe variable corresponds to a
@@ -30,7 +30,7 @@ spec field / token override on the GPUI side).
   wins through the cascade. (Component-local `--poodle-<component>-*`
   variables are internal resolution variables — components define them, so
   ancestor overrides cannot reach them. This distinction was verified live
-  in g11.005.)
+  when the recipe layer landed (Git history).)
 - Components read the recipe hook first, then the style-adjusted semantic
   token and its base fallback. A style applies across a subtree independently
   of its colour theme. The `fill`, `surface`, `selection` and `typography` switches expand
@@ -122,7 +122,7 @@ cohort. The SettingsShell group-title accent is in `sidebar-nav.css`, outside
 this cohort, and needs a text role there.
 
 The fill and surface roles also reach the controls and containers that
-only took the selection switch (poodle#186). A control or item reads
+only took the selection switch. A control or item reads
 `--poodle-style-control-fill`, `-fillHover`, `-border` and `-shadow` at rest
 and on hover, through the same recipe, role, literal chain. A container reads
 the surface roles, and a floating one reads `-floatingFill` before `-fill`.
@@ -147,7 +147,7 @@ Two classes, machine-classified by
 
 - **Recipe hooks** (`--poodle-recipe-*`, public): the supported override
   surface. Stable: renaming or removing one is a breaking change handled
-  via the g11.001 wave process. Three pre-existing internal tone variables
+  via the wave process. Three pre-existing internal tone variables
   remain classified as candidates; new audio controls add no candidates. Two
   mechanical shapes: components with local appearance variables wrap the
   variable definition; components without them hook inline at the property.

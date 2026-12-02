@@ -1,6 +1,6 @@
 # Slider
 
-Status: approved contract — shared-family implementation queued
+Status: approved contract
 
 
 ## 1. Purpose

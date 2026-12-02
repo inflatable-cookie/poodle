@@ -59,7 +59,7 @@ colours keep. The port into the packages implements the ruling.
 
 ## Rulings on the role mapping (Tom, 2026-11-29)
 
-The role mapping study (poodle#228) asked how the resolver's roles feed the
+The role mapping study asked how the resolver's roles feed the
 `--poodle-color-*` names, which stay the public contract (ruled 2026-11-27).
 
 - D1: light themes keep today's layer order. In light only,

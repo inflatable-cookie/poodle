@@ -33,7 +33,7 @@ prefer the narrower current authority and repair the stale document.
 - The Svelte and React preview headers follow the specimen Size selection
   (xs–xl) and ambient density, so every header control resolves the same
   shared ladder stop. The operator's 2026-10-06 ruling supersedes the fixed
-  `md` header from g18.025 (Git history).
+  `md` header from before that ruling (Git history).
 - Component and portable-route counts are derived from one generated source
   that every gate consumes; adding a public component never needs a
   hand-bumped count in several files (operator ruling 2026-09-29).
@@ -334,10 +334,14 @@ Use Effigy as the command surface. Match proof cost to the delivery stage:
    Tasks merge on targeted checks, exact-head review and required PR CI.
 3. **Milestone proof:** the planner runs `effigy ci:fresh` on `main` at
    release points and after a major chunk of work through Nucleus
-   (`project.qa.run`). It runs a frozen install and the required PR CI lanes with
-   the Bun pinned in `package.json` `packageManager`, fetched through `bunx`
+   (`project.qa.run`). It runs a frozen install, then `effigy ci`, with the Bun
+   pinned in `package.json` `packageManager`, fetched through `bunx`
    when the host Bun differs, because Bun versions lay out `node_modules`
-   differently and that changes declaration emit. It must leave
+   differently and that changes declaration emit. `effigy ci` runs the
+   `ci:web` and `ci:rust` lanes, `test:codegen`, and `test:shell-build`; the
+   shell build runs only at this milestone, not on the PR lanes. The selectors
+   are defined in [`tasks/effigy.tasks.toml`](../../../tasks/effigy.tasks.toml).
+   It must leave
    `git status --porcelain` empty. Native, windowed and release gates stay
    out. The planner also runs `effigy check:gpui` locally on macOS, which carries the
    macOS-only GPUI preview unit tests (`test:gpui-preview`) that the Ubuntu
