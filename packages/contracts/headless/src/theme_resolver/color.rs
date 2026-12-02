@@ -15,7 +15,7 @@ pub(super) fn rgb(r: f64, g: f64, b: f64) -> ThemeColor {
     [byte(r), byte(g), byte(b), 255]
 }
 
-pub(super) fn alpha([r, g, b, _]: ThemeColor, a: f64) -> ThemeColor {
+pub(crate) fn alpha([r, g, b, _]: ThemeColor, a: f64) -> ThemeColor {
     [r, g, b, byte(a)]
 }
 
@@ -49,7 +49,7 @@ fn contrast(fg: ThemeColor, bg: ThemeColor) -> f64 {
     (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
-pub(super) fn over(fg: ThemeColor, bg: ThemeColor) -> ThemeColor {
+pub(crate) fn over(fg: ThemeColor, bg: ThemeColor) -> ThemeColor {
     let a = unit(fg[3]);
     let channel = |i: usize| unit(fg[i]) * a + unit(bg[i]) * (1.0 - a);
     rgb(channel(0), channel(1), channel(2))
@@ -172,12 +172,12 @@ const ON_STRONG: f64 = 7.0;
 /// ink takes over.
 const ON_FLOOR: f64 = 3.0;
 
-pub(super) struct Fit {
+pub(crate) struct Fit {
     pub color: ThemeColor,
     pub moved: bool,
 }
 
-pub(super) fn fit_away(
+pub(crate) fn fit_away(
     start: ThemeColor,
     backgrounds: &[ThemeColor],
     target: f64,

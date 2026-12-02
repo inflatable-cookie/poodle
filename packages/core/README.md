@@ -181,6 +181,24 @@ applyThemeAttributes(document.documentElement, {
 Framework components import their own shared component styles. Application
 code normally does not import `/styles/*` directly.
 
+### Custom themes
+
+Apply custom theme settings to one element at run time. The returned cleanup
+restores the element's previous values.
+
+```ts
+import { applyCustomTheme } from "@inflatable-cookie/poodle-core";
+
+const restore = applyCustomTheme(panel, {
+  scheme: "light",
+  base: "#4b6b8a",
+  accent: "#e0457b",
+});
+
+// On unmount:
+restore();
+```
+
 ## Icons
 
 Poodle includes only the Lucide icons required by its components. Generate an

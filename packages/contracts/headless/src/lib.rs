@@ -45,6 +45,7 @@ pub mod switch;
 pub mod tabs;
 pub mod text_input;
 pub mod theme_resolver;
+pub mod theme_tokens;
 pub mod time_input;
 pub mod toggle_group;
 pub mod token;

@@ -70,7 +70,7 @@ export type {
 export { themePresets } from "./theme-presets";
 export type { ThemePreset } from "./theme-presets";
 
-export { themeTokens } from "./theme-tokens";
+export { applyCustomTheme, themeCssProperties, themeTokens } from "./theme-tokens";
 export type { ThemeTokenPath } from "./theme-tokens";
 
 export { registerDismissLayer, layerContains } from "./dom/dismiss";

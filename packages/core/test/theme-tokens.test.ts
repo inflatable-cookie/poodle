@@ -1,11 +1,20 @@
 import { expect, test } from "bun:test";
+import { Window } from "happy-dom";
 
-import { resolveTheme, themePresets, themeTokens, type ThemeSettings } from "../src/index";
+import {
+  applyCustomTheme,
+  resolveTheme,
+  themeCssProperties,
+  themePresets,
+  themeTokens,
+  type ThemeSettings,
+} from "../src/index";
 import { contrast, parseColor, type ThemeColor } from "../src/theme-color";
 import { themeRoleTokens } from "../src/theme-tokens";
 import { cssVars } from "../src/tokens/generated/ts/index";
-import { presetSettings, schemes, themeTokenCases } from "./theme-cases";
+import { customThemeTokenCases, presetSettings, schemes, themeTokenCases } from "./theme-cases";
 
+import customVectors from "./theme-tokens.custom.vectors.json";
 import vectors from "./theme-tokens.vectors.json";
 
 const colorTokens = Object.keys(cssVars).filter((path) => path.startsWith("color.")).sort();
@@ -64,4 +73,68 @@ test("emits standalone CSS hex colours for all presets and contrast extremes", (
       expect(color, path).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/);
     }
   }
+});
+
+test("pins the tokens of custom, non-preset settings", () => {
+  expect<unknown>(customThemeTokenCases()).toEqual(customVectors);
+});
+
+test("themeCssProperties keys every colour token by its custom property", () => {
+  const settings: ThemeSettings = { scheme: "light", base: "#4b6b8a", accent: "#e0457b", accentBlend: 0.6 };
+  const properties = themeCssProperties(settings);
+  const tokens = themeTokens(resolveTheme(settings).roles, "light");
+  expect(Object.keys(properties).sort()).toEqual(
+    Object.keys(tokens).map((path) => cssVars[path as keyof typeof cssVars]).sort(),
+  );
+  for (const [path, color] of Object.entries(tokens)) {
+    expect(properties[cssVars[path as keyof typeof cssVars]], path).toBe(color);
+  }
+  expect(themeCssProperties({})).toEqual(themeCssProperties({ scheme: "dark" }));
+});
+
+function element(): HTMLElement {
+  return new Window().document.createElement("div") as unknown as HTMLElement;
+}
+
+test("applyCustomTheme writes the properties and colour-scheme, and cleans up to the prior values", () => {
+  const node = element();
+  const accent = cssVars["color.accent.base"];
+  node.style.setProperty(accent, "#123456");
+  node.style.setProperty("color-scheme", "light");
+
+  const dark: ThemeSettings = { scheme: "dark", base: "#2a3550", baseBlend: 0.6, accent: "#ffd400" };
+  const cleanup = applyCustomTheme(node, dark);
+  expect(node.style.getPropertyValue(accent)).toBe(themeCssProperties(dark)[accent]!);
+  expect(node.style.getPropertyValue("color-scheme")).toBe("dark");
+
+  cleanup();
+  expect(node.style.getPropertyValue(accent)).toBe("#123456");
+  expect(node.style.getPropertyValue("color-scheme")).toBe("light");
+});
+
+test("applyCustomTheme removes what it wrote when nothing was set before", () => {
+  const node = element();
+  const accent = cssVars["color.accent.base"];
+  const cleanup = applyCustomTheme(node, { scheme: "light" });
+  expect(node.style.getPropertyValue(accent)).not.toBe("");
+  expect(node.style.getPropertyValue("color-scheme")).toBe("light");
+  cleanup();
+  expect(node.style.getPropertyValue(accent)).toBe("");
+  expect(node.style.getPropertyValue("color-scheme")).toBe("");
+});
+
+test("re-applying replaces the theme, and a stale cleanup leaves the current one alone", () => {
+  const node = element();
+  const accent = cssVars["color.accent.base"];
+  const first = applyCustomTheme(node, { scheme: "light", accent: "#e0457b" });
+  const second: ThemeSettings = { scheme: "dark", accent: "#7ad0c2" };
+  const current = applyCustomTheme(node, second);
+
+  first();
+  expect(node.style.getPropertyValue(accent)).toBe(themeCssProperties(second)[accent]!);
+  expect(node.style.getPropertyValue("color-scheme")).toBe("dark");
+
+  current();
+  expect(node.style.getPropertyValue(accent)).toBe("");
+  expect(node.style.getPropertyValue("color-scheme")).toBe("");
 });

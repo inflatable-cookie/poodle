@@ -1,7 +1,8 @@
 import { alpha, fitAway, hex, over } from "./theme-color";
 import type { ThemeColor } from "./theme-color";
-import type { ThemeRole, ThemeRoles, ThemeScheme } from "./theme-resolver";
-import type { cssVars } from "./tokens/generated/ts/index";
+import { resolveTheme } from "./theme-resolver";
+import type { ThemeRole, ThemeRoles, ThemeScheme, ThemeSettings } from "./theme-resolver";
+import { cssVars } from "./tokens/generated/ts/index";
 
 export type ThemeTokenPath = Extract<keyof typeof cssVars, `color.${string}`>;
 
@@ -136,4 +137,56 @@ export function themeTokens(
   return Object.fromEntries(
     Object.entries({ ...fed, ...derived }).map(([path, color]) => [path, hex(color)]),
   ) as Record<ThemeTokenPath, string>;
+}
+
+/**
+ * The semantic colour tokens for custom theme settings, keyed by their
+ * `--poodle-color-*` custom property. Pure and SSR-safe.
+ */
+export function themeCssProperties(settings: ThemeSettings): Record<string, string> {
+  const colors = themeTokens(resolveTheme(settings).roles, settings.scheme ?? "dark");
+  return Object.fromEntries(
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.entries widens the token keys to string; themeTokens returns every ThemeTokenPath.
+    Object.entries(colors).map(([path, color]) => [cssVars[path as ThemeTokenPath], color]),
+  );
+}
+
+const appliedCustomThemes = new WeakMap<HTMLElement, () => void>();
+
+/**
+ * Apply custom theme settings to an element as inline colour properties and
+ * `color-scheme`. Returns a function that restores the element's prior values.
+ * Applying again to the same element replaces the earlier theme, and an
+ * earlier cleanup is then a no-op.
+ */
+export function applyCustomTheme(element: HTMLElement, settings: ThemeSettings): () => void {
+  appliedCustomThemes.get(element)?.();
+
+  const properties = {
+    ...themeCssProperties(settings),
+    "color-scheme": settings.scheme ?? "dark",
+  };
+  const style = element.style;
+  const prior = Object.keys(properties).map(
+    (name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)] as const,
+  );
+  for (const [name, value] of Object.entries(properties)) {
+    style.setProperty(name, value);
+  }
+
+  const restore = (): void => {
+    if (appliedCustomThemes.get(element) !== restore) {
+      return;
+    }
+    appliedCustomThemes.delete(element);
+    for (const [name, value, priority] of prior) {
+      if (value) {
+        style.setProperty(name, value, priority);
+      } else {
+        style.removeProperty(name);
+      }
+    }
+  };
+  appliedCustomThemes.set(element, restore);
+  return restore;
 }

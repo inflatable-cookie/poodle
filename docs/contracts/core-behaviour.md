@@ -86,6 +86,19 @@ the scheme the roles were resolved for. See the
 [theme resolution architecture](../knowledge/architecture/015-theme-resolution.md)
 for fit targets, the token mapping and the Rust mirror.
 
+`themeCssProperties(settings)` resolves custom `ThemeSettings` and returns a
+`--poodle-color-*` custom property for each colour token, keyed by its name,
+such as `{ "--poodle-color-accent-base": "#1668d6" }`. It is pure and SSR-safe.
+Settings default as above, and a missing scheme means dark.
+
+`applyCustomTheme(element, settings)` writes those properties to
+`element.style`, sets `color-scheme` to the scheme, and returns a cleanup
+function. The cleanup restores each property and `color-scheme` to the values
+the element held before. Applying again to the same element replaces the
+earlier theme, and an earlier cleanup then does nothing. Call the cleanup when
+the element unmounts. Derived tokens are fixed values, so overriding one
+source property afterwards does not move them.
+
 ## Browser helpers
 
 | Export | Inputs and defaults | Effect and cleanup |

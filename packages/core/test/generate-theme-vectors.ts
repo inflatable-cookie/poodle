@@ -2,7 +2,7 @@
 import { writeFileSync } from "node:fs";
 import { hex } from "../src/theme-color";
 import { resolveTheme } from "../src/theme-resolver";
-import { themeCases, themeTokenCases } from "./theme-cases";
+import { customThemeTokenCases, themeCases, themeTokenCases } from "./theme-cases";
 
 const cases = themeCases();
 const roles = Object.keys(resolveTheme({ scheme: "dark" }).roles).sort();
@@ -25,3 +25,10 @@ console.log(`Wrote ${vectors.length} theme vectors with ${roles.length} roles ea
 const tokenCases = themeTokenCases().map(({ id, tokens }) => `  ${JSON.stringify(id)}: ${JSON.stringify(tokens)}`);
 writeFileSync(new URL("./theme-tokens.vectors.json", import.meta.url), `{\n${tokenCases.join(",\n")}\n}\n`);
 console.log(`Wrote theme token vectors for ${tokenCases.length} presets.`);
+
+const customTokenCases = customThemeTokenCases();
+writeFileSync(
+  new URL("./theme-tokens.custom.vectors.json", import.meta.url),
+  `${JSON.stringify(customTokenCases, null, 2)}\n`,
+);
+console.log(`Wrote ${customTokenCases.length} custom theme token vectors.`);

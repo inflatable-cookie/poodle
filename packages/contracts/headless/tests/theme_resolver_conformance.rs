@@ -4,6 +4,7 @@ use poodle_headless::color::{rgb_to_hex, Rgb};
 use poodle_headless::theme_resolver::{
     resolve_theme, ThemeColorInput, ThemeReport, ThemeScheme, ThemeSettings, ThemeTintMode,
 };
+use poodle_headless::theme_tokens::theme_tokens;
 use serde_json::{json, Value};
 
 fn color_input(value: &Value) -> ThemeColorInput<'_> {
@@ -96,5 +97,73 @@ fn theme_roles_and_reports_match_typescript() {
             assert_eq!(Some(actual.as_str()), expected.as_str(), "{id} {key}");
         }
         assert_eq!(report_json(theme.report), vector["report"], "{id}");
+    }
+}
+
+/// A preset's settings in its own scheme with even tint on, as TypeScript's
+/// `presetSettings` builds them. The JSON writes `mono` as a string, which the
+/// settings reader takes as an absent colour.
+fn preset_settings(preset: &Value) -> Value {
+    let colour = |key: &str| match preset[key].as_str() {
+        Some("mono") | None => Value::Null,
+        Some(hex) => Value::String(hex.to_owned()),
+    };
+    json!({
+        "scheme": preset["scheme"],
+        "base": colour("base"),
+        "baseBlend": preset["baseBlend"],
+        "accent": colour("accent"),
+        "accentBlend": preset["accentBlend"],
+        "contrast": preset["contrast"],
+        "evenTint": true,
+    })
+}
+
+fn assert_theme_tokens(id: &str, settings: &Value, expected: &Value) {
+    let input = theme_settings(settings);
+    let theme = resolve_theme(input);
+    let tokens = theme_tokens(&theme.roles, input.scheme);
+    let expected = expected
+        .as_object()
+        .unwrap_or_else(|| panic!("{id} tokens"));
+    assert_eq!(tokens.len(), expected.len(), "{id} token count");
+    for (path, hex) in expected {
+        assert_eq!(
+            tokens.get(path.as_str()).map(String::as_str),
+            Some(hex.as_str().expect("token hex")),
+            "{id} {path}"
+        );
+    }
+}
+
+#[test]
+fn theme_tokens_match_typescript_presets() {
+    let presets: Value =
+        serde_json::from_str(include_str!("../../../tokens/schema/theme-presets.json"))
+            .expect("preset source");
+    let vectors: Value =
+        serde_json::from_str(include_str!("../../../core/test/theme-tokens.vectors.json"))
+            .expect("preset token vectors");
+    let presets = presets["presets"].as_array().expect("preset list");
+    let vectors = vectors.as_object().expect("preset token vectors object");
+    assert_eq!(vectors.len(), 13);
+    assert_eq!(presets.len(), vectors.len());
+    for preset in presets {
+        let id = preset["id"].as_str().expect("preset id");
+        assert_theme_tokens(id, &preset_settings(preset), &vectors[id]);
+    }
+}
+
+#[test]
+fn theme_tokens_match_typescript_custom_settings() {
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../core/test/theme-tokens.custom.vectors.json"
+    ))
+    .expect("custom token vectors");
+    let cases = fixture.as_array().expect("custom token vectors list");
+    assert_eq!(cases.len(), 3);
+    for case in cases {
+        let id = case["id"].as_str().expect("custom vector id");
+        assert_theme_tokens(id, &case["settings"], &case["tokens"]);
     }
 }

@@ -1,5 +1,5 @@
 //! Preview theme resolution. Mirrors poodle-core's `theme-resolver.ts`.
-mod color;
+pub(crate) mod color;
 
 use std::collections::BTreeMap;
 
