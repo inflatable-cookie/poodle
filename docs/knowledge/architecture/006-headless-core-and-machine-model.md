@@ -11,7 +11,8 @@ Poodle is a dual-layer system:
 - `packages/core` → `@inflatable-cookie/poodle-core`: framework-free TypeScript behavior —
   component state machines, shared interaction machinery, and domain math.
   No framework imports; DOM APIs only in the thin `dom/` machinery modules.
-- Framework layers (`@inflatable-cookie/poodle-svelte` today; future adapters) own rendering,
+- Framework layers (`@inflatable-cookie/poodle-svelte` and
+  `@inflatable-cookie/poodle-react`) own rendering,
   reactivity, effect execution, and styling. They consume core; they do not
   duplicate behavior.
 

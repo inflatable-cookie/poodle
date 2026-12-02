@@ -453,9 +453,10 @@ activates the button or emits a pressed-state callback.
 
 ## 10. GPUI Notes
 
-- expected crate/module surface: `poodle_gpui::components::icon_button`
-- Spec struct: `IconButtonSpec` in primitives crate holds variant + size + icon
-- Component struct: `PoodleIconButton` in components crate renders via `IntoElement`
+- Native input: renderer-neutral `IconButtonSpec` carries variant, size, and icon
+- Composition path: `IconButtonSpec` → `poodle-render` → `poodle-node` → GPUI backend
+- GPUI interprets the shared node composition; the contract does not prescribe
+  a GPUI component struct or module path
 - GPUI must not rely on tooltip text as the only accessible name
 - Native tooltip text projects through `Node.tooltip`. Explicit `tooltip` wins;
   otherwise a non-empty `ariaLabel` is the fallback. Empty text is omitted.
