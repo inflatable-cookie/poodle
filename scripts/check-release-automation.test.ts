@@ -67,7 +67,7 @@ function makeTempRepoCopy(): string {
 
 describe("check-release-automation", () => {
   const toolchain = "1.100.0";
-  const effigyVersion = "0.16.0";
+  const effigyVersion = "0.17.0";
   const publication: NpmPublication = readNpmPublicationAuthority(repoRoot);
 
   test("live repository passes with zero failures", () => {

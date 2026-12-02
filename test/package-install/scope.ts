@@ -27,7 +27,7 @@ import {
   assertCandidateReleaseHonesty,
   ordinaryChangelogMaintenancePermitted,
 } from "./scope-release";
-import { withoutSetupBunVersionChanges } from "./scope-workflows";
+import { withoutSetupActionVersionChanges } from "./scope-workflows";
 
 export { CERTIFICATION_WRITABLE_PATHS } from "./certification-paths";
 export {
@@ -109,7 +109,7 @@ export type {
 export { changelogInventory } from "./scope-release";
 /** @public */
 export type { ChangelogInventory } from "./scope-release";
-export { isSetupBunVersionOnlyChange } from "./scope-workflows";
+export { isSetupBunVersionOnlyChange, isSetupEffigyVersionOnlyChange } from "./scope-workflows";
 
 async function assertClosedCandidateRange(
   checkoutRoot: string,
@@ -201,7 +201,7 @@ export async function assertInstalledScope(
         ({ path, surface }) => path !== CHANGELOG_PATH || surface !== "release",
       );
     }
-    forbidden = await withoutSetupBunVersionChanges(
+    forbidden = await withoutSetupActionVersionChanges(
       checkoutRoot,
       requiredBaseCommit,
       sourceCommit,

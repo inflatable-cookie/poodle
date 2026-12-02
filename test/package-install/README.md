@@ -26,9 +26,12 @@ registry, source, `[patch]`, and `[replace]` content. Ordinary JS
 package-manifest classification is content-aware the same way. Ordinary
 changelog maintenance is the single content-aware release-path exception.
 Ordinary runs emit no certification receipt or receipt hash, and never promote
-into historical candidate policies or workflow-repair exceptions (non-`setup-bun`
-workflow edits, including `release.yml` repairs, fail ordinary scope and merge
-by operator override).
+into historical candidate policies or workflow-repair exceptions. Ordinary
+scope admits only setup-bun version-input changes and setup-effigy's quoted
+semver `version` input inside its `with:` block; all other workflow lines,
+including `uses:`, remain byte-identical, and no lines may be added or removed.
+Every other workflow edit, including `release.yml` repairs, fails ordinary
+scope and merges by operator override.
 
 ## npm web-candidate admission (generic)
 
