@@ -24,8 +24,8 @@ export interface GainReductionMeterResult {
   effects: [];
 }
 
-export const GAIN_REDUCTION_ATTACK_MS = 10;
-export const GAIN_REDUCTION_RELEASE_MS = 300;
+const GAIN_REDUCTION_ATTACK_MS = 10;
+const GAIN_REDUCTION_RELEASE_MS = 300;
 
 const clamp = (value: number, max: number): number => Math.min(Math.max(value, 0), max);
 const normalizeMax = (value: number): number => (Number.isFinite(value) && value > 0 ? value : 30);

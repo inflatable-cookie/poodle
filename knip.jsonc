@@ -33,14 +33,18 @@
     "packages/core": {
       "entry": [
         "src/index.ts",
+        "src/internal.ts",
         "src/icons/index.ts",
         "src/icons/build.mjs",
         "src/icons/geometry-realize.ts",
         "test/**/*.ts"
       ],
       "project": ["src/**/*.{ts,mjs}", "test/**/*.ts"],
-      // Core export hygiene belongs to the separate core-exports verdict.
-      "ignoreIssues": { "src/**": ["exports", "types"] }
+      "ignoreIssues": {
+        // The Svelte and React IconGeometryShell test fixtures import this runtime
+        // by relative src path, which knip does not count as a usage.
+        "src/icons/geometry-runtime.ts": ["exports"]
+      }
     }
   }
 }

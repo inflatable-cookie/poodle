@@ -127,7 +127,7 @@ export interface ModMatrixHeader {
   id: string;
   label: string;
 }
-export interface ModMatrixCellParameters {
+interface ModMatrixCellParameters {
   min?: number;
   max?: number;
   step?: number;
@@ -146,7 +146,7 @@ export interface ModMatrixCell {
   enabled: boolean;
   parameters?: ModMatrixCellParameters;
 }
-export interface ModMatrixVisualCell extends Omit<ModMatrixCell, "parameters"> {
+interface ModMatrixVisualCell extends Omit<ModMatrixCell, "parameters"> {
   parameters: ResolvedModMatrixCellParameters;
   amountNorm: number;
   zeroNorm: number;

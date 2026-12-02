@@ -90,7 +90,7 @@ export type HistoryCenterEvent =
    */
   | { type: "PAGES_CHANGED" };
 
-export type HistoryCenterEffect =
+type HistoryCenterEffect =
   | { type: "emitOpenChange"; open: boolean }
   | { type: "focusRow"; row: HistoryCenterRowId }
   | { type: "emitNavigateEntry"; branchId: string | null; entryId: string }

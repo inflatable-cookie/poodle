@@ -11,7 +11,7 @@ import type { DropIntent } from "../drag-drop";
 import { flattenVisibleTreeRows, isTreeBranch } from "../tree";
 import type { TreeNodeLike } from "../tree";
 
-export type NestedDropKind = "item" | "container";
+type NestedDropKind = "item" | "container";
 
 export interface NestedDropRect {
   readonly top: number;

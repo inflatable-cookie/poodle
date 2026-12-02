@@ -13,9 +13,9 @@ import { applyReorder } from "./tabs";
 
 // ── Shared display vocabulary ────────────────────────────────────────────
 
-export type ModelConnectionBadgeTone = "neutral" | "info" | "success" | "warning" | "danger";
+type ModelConnectionBadgeTone = "neutral" | "info" | "success" | "warning" | "danger";
 
-export type ModelConnectionBadge = {
+type ModelConnectionBadge = {
   label: string;
   tone?: ModelConnectionBadgeTone;
 };
@@ -249,7 +249,7 @@ export type ModelConnectionSetupEvent =
   | { type: "SUBMIT" }
   | { type: "CANCEL" };
 
-export type ModelConnectionSetupEffect =
+type ModelConnectionSetupEffect =
   | { type: "emitValueChange"; id: string }
   | { type: "emitQueryChange"; query: string }
   | { type: "emitStageChange"; stage: ModelConnectionSetupStage }

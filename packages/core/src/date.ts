@@ -14,7 +14,7 @@
 
 export type CalendarWeekStart = "sunday" | "monday";
 
-export interface TimeZoneOption {
+interface TimeZoneOption {
   value: string;
   label: string;
   disabled?: boolean;
@@ -35,7 +35,7 @@ export interface DateTimeRangeValue {
   end: DateTimeValue;
 }
 
-export interface ZonedDateTimeValue {
+interface ZonedDateTimeValue {
   date: string | null;
   time: string | null;
   timeZone: string | null;

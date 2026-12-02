@@ -59,7 +59,7 @@ export interface NumberInputResult {
   effects: Array<NumberInputEffect>;
 }
 
-export type NumberDraftKind = "empty" | "incomplete" | "malformed" | "complete";
+type NumberDraftKind = "empty" | "incomplete" | "malformed" | "complete";
 
 export interface NumberDecimal {
   negative: boolean;
@@ -90,7 +90,7 @@ function isNonNegativeInteger(value: number): boolean {
 }
 
 /** Effective step used for alignment and stepping when config is valid. */
-export function numberInputEffectiveStep(step: number | null): number {
+function numberInputEffectiveStep(step: number | null): number {
   return step === null ? 1 : step;
 }
 
@@ -216,7 +216,7 @@ function commonScale(...scales: Array<number>): number {
   return Math.max(0, ...scales);
 }
 
-export function formatNumberDecimal(decimal: NumberDecimal, precision: number | null): string {
+function formatNumberDecimal(decimal: NumberDecimal, precision: number | null): string {
   if (precision !== null) {
     precision = Math.min(precision, NUMBER_INPUT_MAX_PRECISION);
     const scaled = rescaleDigits(decimal, precision);
@@ -334,7 +334,7 @@ export function numberStepAligned(value: number, min: number | null, step: numbe
   return delta % stepDigits === 0n;
 }
 
-export function numberPrecisionOk(fractionalDigits: number, precision: number | null): boolean {
+function numberPrecisionOk(fractionalDigits: number, precision: number | null): boolean {
   return precision === null || fractionalDigits <= precision;
 }
 
@@ -370,7 +370,7 @@ export function numberDecimalToNumber(decimal: NumberDecimal): number {
   return Number(formatNumberDecimal(decimal, null));
 }
 
-export function numberValueConstraintValid(
+function numberValueConstraintValid(
   value: number | null,
   min: number | null,
   max: number | null,

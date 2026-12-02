@@ -40,7 +40,7 @@ export type ListboxEvent =
   | { type: "SELECT_ALL" }
   | { type: "ACTIVATE"; value?: string };
 
-export type ListboxEffect =
+type ListboxEffect =
   | { type: "focus"; value: string }
   | { type: "selectionChanged"; values: Array<string> }
   | { type: "activate"; value: string };
@@ -52,7 +52,7 @@ export interface ListboxResult {
 
 const TYPEAHEAD_TIMEOUT_MS = 500;
 
-export function listboxEnabledItems(
+function listboxEnabledItems(
   context: Pick<ListboxContext, "items" | "disabled">,
 ): Array<ListboxItem> {
   return context.disabled ? [] : context.items.filter((item) => item.disabled !== true);

@@ -22,7 +22,7 @@ export interface MeterBusChannel {
   readonly slot: number;
 }
 
-export interface MeterBusRegistration {
+interface MeterBusRegistration {
   mode: AudioMeterMode;
   minDb?: number;
   maxDb?: number;
@@ -39,7 +39,7 @@ export interface ManualMeterFrameScheduler extends MeterFrameScheduler {
   pendingCount(): number;
 }
 
-export interface MeterBusView {
+interface MeterBusView {
   generation: number;
   capacity: number;
   active: Uint8Array;
@@ -73,9 +73,9 @@ export interface MeterBus {
   readonly view: MeterBusView;
 }
 
-export const METER_BUS_MODES: ReadonlyArray<AudioMeterMode> = ["vu", "ppm", "sample-peak", "rms"];
+const METER_BUS_MODES: ReadonlyArray<AudioMeterMode> = ["vu", "ppm", "sample-peak", "rms"];
 
-export function meterBusModeCode(mode: AudioMeterMode): number {
+function meterBusModeCode(mode: AudioMeterMode): number {
   const code = METER_BUS_MODES.indexOf(mode);
   if (code < 0) {
     throw new RangeError(`MeterBus: unknown meter mode "${mode}"`);
@@ -87,7 +87,7 @@ const MODE_VU = 0;
 const MODE_PPM = 1;
 const MODE_SAMPLE_PEAK = 2;
 
-export function createAnimationFrameMeterScheduler(): MeterFrameScheduler {
+function createAnimationFrameMeterScheduler(): MeterFrameScheduler {
   return {
     request(callback) {
       return typeof requestAnimationFrame === "function" ? requestAnimationFrame(callback) : 0;

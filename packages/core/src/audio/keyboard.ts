@@ -7,7 +7,7 @@ import type {
   KeyboardVisualState,
 } from "./types";
 
-export const DEFAULT_COMPUTER_KEY_MAP: Readonly<Record<string, number>> = Object.freeze({
+const DEFAULT_COMPUTER_KEY_MAP: Readonly<Record<string, number>> = Object.freeze({
   a: 0,
   w: 1,
   s: 2,
@@ -273,7 +273,7 @@ export function keyboardTransition(context: KeyboardContext, event: KeyboardEven
   }
 }
 
-export function keyboardKeyGeometry(
+function keyboardKeyGeometry(
   firstNote: number,
   lastNote: number,
   orientation: KeyboardOrientation,

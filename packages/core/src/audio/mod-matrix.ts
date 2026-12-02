@@ -63,7 +63,7 @@ function normalizeHeaders(headers: Array<ModMatrixHeader>, axis: string): Array<
 const cellKey = (sourceId: string, destinationId: string): string =>
   `${sourceId}\u0000${destinationId}`;
 
-export function resolveModMatrixCellParameters(
+function resolveModMatrixCellParameters(
   cell: Pick<ModMatrixCell, "parameters">,
   fallbackStep = 0.01,
 ): ResolvedModMatrixCellParameters {

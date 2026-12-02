@@ -13,7 +13,7 @@ function byte(value: number): number {
   return Math.round(clamp(value, 0, 1) * 255);
 }
 
-export function rgb(r: number, g: number, b: number): ThemeColor {
+function rgb(r: number, g: number, b: number): ThemeColor {
   return [byte(r), byte(g), byte(b), 255];
 }
 
@@ -186,7 +186,7 @@ export function lowestIn(test: (v: number) => boolean, low: number, high: number
   return high;
 }
 
-export function highestIn(test: (v: number) => boolean, low: number, high: number): number | null {
+function highestIn(test: (v: number) => boolean, low: number, high: number): number | null {
   if (!test(low)) {
     return null;
   }

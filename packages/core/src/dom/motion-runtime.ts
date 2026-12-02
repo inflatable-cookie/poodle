@@ -18,7 +18,7 @@ import {
 } from "../motion-policy";
 import type { MotionDecision, MotionIntent, MotionPolicy, MotionTrace } from "../motion-policy";
 
-export interface WebMotionHandle {
+interface WebMotionHandle {
   cancel(): void;
 }
 
@@ -87,7 +87,7 @@ function retainedTrace(key: string, policy: MotionPolicy): MotionTrace {
   return existing;
 }
 
-export function afterFirstFrame(onReady: () => void): () => void {
+function afterFirstFrame(onReady: () => void): () => void {
   let cancelled = false;
   const raf = globalThis.requestAnimationFrame;
   if (typeof raf !== "function") {
@@ -341,7 +341,7 @@ export function tabIndicatorBox(
   };
 }
 
-export type ToastVisualPhase = "enter" | "settled" | "exit";
+type ToastVisualPhase = "enter" | "settled" | "exit";
 
 export interface ToastVisual {
   id: string;

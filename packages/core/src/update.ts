@@ -22,9 +22,9 @@
 
 export type Channel = "production" | "beta" | "nightly";
 
-export type OfferReason = "staged" | "belowMinimumVersion" | "userInitiated";
+type OfferReason = "staged" | "belowMinimumVersion" | "userInitiated";
 
-export type InstallManager =
+type InstallManager =
   | "macAppStore"
   | "homebrewCask"
   | "homebrewFormula"
@@ -50,7 +50,7 @@ export type UpdateProgressProjection =
   | { state: "readyToInstall"; version: string }
   | { state: "installing"; version: string };
 
-export type DeferralCause =
+type DeferralCause =
   | { cause: "userPostponed" }
   | { cause: "workInFlight"; detail: string }
   | { cause: "installationNotWritable"; detail: string }
@@ -92,7 +92,7 @@ export interface UpdateAheadOfChannel {
 
 // ── Display copy ─────────────────────────────────────────────────────────
 
-export function installManagerLabel(manager: InstallManager): string {
+function installManagerLabel(manager: InstallManager): string {
   switch (manager) {
     case "macAppStore":
       return "Mac App Store";
@@ -169,7 +169,7 @@ export function updateDownloadLabel(fraction: number | null): string {
   return `Downloading update, ${Math.round(clamped * 100)}%`;
 }
 
-export function updateErrorMessage(error: unknown): string {
+function updateErrorMessage(error: unknown): string {
   if (typeof error === "string" && error.length > 0) {
     return error;
   }
@@ -183,15 +183,15 @@ export function updateErrorMessage(error: unknown): string {
 
 export type UpdateStatusAction = { type: "check" | "install" | "defer" | "downloadAgain" };
 
-export type UpdateStatusNotice = {
+type UpdateStatusNotice = {
   tone: "neutral" | "danger";
   message: string;
   retry: UpdateStatusAction | null;
 };
 
-export type UpdateStatusTone = "neutral" | "info" | "attention" | "warning" | "danger";
+type UpdateStatusTone = "neutral" | "info" | "attention" | "warning" | "danger";
 
-export type UpdateStatusViewState =
+type UpdateStatusViewState =
   | "offer"
   | "unavailableForTarget"
   | "upToDate"

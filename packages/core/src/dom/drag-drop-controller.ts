@@ -11,4 +11,3 @@
 
 export { createDragDropController } from "./drag-drop-controller/controller";
 export type * from "./drag-drop-controller/types";
-export type { DragDropCommitResult, ResolvedDropPosition } from "../drag-drop";

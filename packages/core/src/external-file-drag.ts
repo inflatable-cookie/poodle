@@ -39,7 +39,7 @@ export const EXTERNAL_FILE_MAX_RECEIPT_LENGTH = 512;
 export const EXTERNAL_FILE_MAX_NAME_LENGTH = 255;
 
 /** The most files one inbound batch or prepared export may name. */
-export const EXTERNAL_FILE_MAX_COUNT = 1024;
+const EXTERNAL_FILE_MAX_COUNT = 1024;
 
 /**
  * Whether a name is presentable rather than a location.
@@ -184,7 +184,7 @@ export interface DragExportBridge {
 }
 
 /** Why a prepared export cannot arm a native drag. */
-export type DragExportRefusal =
+type DragExportRefusal =
   | "no-receipt"
   | "files-unsupported"
   | "multiple-files-unsupported"
@@ -376,7 +376,7 @@ export interface InboundFileConstraints {
 }
 
 /** Why an inbound batch cannot be offered to a target. */
-export type InboundFileRefusal =
+type InboundFileRefusal =
   | "unsupported-protocol"
   | "files-unsupported"
   | "empty"

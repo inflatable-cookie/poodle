@@ -16,7 +16,7 @@ export type SwitchEvent =
   | { type: "TOGGLE"; nextChecked: boolean }
   | { type: "SET_CHECKED"; checked: boolean };
 
-export type SwitchEffect =
+type SwitchEffect =
   | { type: "revertNativeChecked" }
   | { type: "emitCheckedChange"; checked: boolean };
 
@@ -45,8 +45,4 @@ export function switchTransition(context: SwitchContext, event: SwitchEvent): Sw
       return { context: { ...context, checked: event.checked }, effects: [] };
     }
   }
-}
-
-export function switchState(context: SwitchContext): "checked" | "unchecked" {
-  return context.checked ? "checked" : "unchecked";
 }

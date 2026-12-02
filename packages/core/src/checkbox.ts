@@ -19,7 +19,7 @@ export type CheckboxEvent =
   | { type: "TOGGLE"; nextChecked: boolean }
   | { type: "SET_CHECKED"; checked: boolean };
 
-export type CheckboxEffect =
+type CheckboxEffect =
   | { type: "revertNativeChecked" }
   | { type: "emitCheckedChange"; checked: boolean };
 

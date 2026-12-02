@@ -11,9 +11,6 @@
 
 export type MotionPolicy = "full" | "reduced" | "frozen";
 
-/** Inherited CSS/DOM hook. Carries only the effective policy. */
-export const MOTION_POLICY_DATA_ATTR = "data-poodle-motion-policy";
-
 export const MOTION_DURATION_MS = {
   fast: 120,
   standard: 180,
@@ -41,8 +38,8 @@ export type MotionProperty =
   | "height";
 
 export type MotionInterruption = "none" | "inert" | "reverse" | "retarget";
-export type MotionRemnant = "endpoint" | "none";
-export type GpuiApproximation = "none" | "opacity-stand-in" | "static-endpoint";
+type MotionRemnant = "endpoint" | "none";
+type GpuiApproximation = "none" | "opacity-stand-in" | "static-endpoint";
 
 const POLICY_RANK: Record<MotionPolicy, number> = {
   full: 0,
@@ -68,7 +65,7 @@ export function motionKey(owner: string, role: string, channel: string): string 
   return `${owner}\u001f${role}\u001f${channel}`;
 }
 
-export function roleAllowsReducedOpacity(role: string): boolean {
+function roleAllowsReducedOpacity(role: string): boolean {
   return (
     role === MOTION_ROLE.toastEnter ||
     role === MOTION_ROLE.toastExit ||
@@ -76,17 +73,8 @@ export function roleAllowsReducedOpacity(role: string): boolean {
   );
 }
 
-export function isLayoutMotionProperty(property: MotionProperty): boolean {
+function isLayoutMotionProperty(property: MotionProperty): boolean {
   return property === "height";
-}
-
-/** Loading loops may start only in full, after the first committed frame. */
-export function shouldRunMotionLoop(
-  policy: MotionPolicy,
-  animated: boolean,
-  firstFrameCommitted: boolean,
-): boolean {
-  return animated && policy === "full" && firstFrameCommitted;
 }
 
 export function filterMotionProperties(
@@ -163,7 +151,7 @@ export interface MotionDecision {
   paintEndpoint: boolean;
 }
 
-export interface MotionClock {
+interface MotionClock {
   key: string;
   target: string;
   progress: number;

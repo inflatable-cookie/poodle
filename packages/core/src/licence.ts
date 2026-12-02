@@ -139,15 +139,15 @@ export const LICENCE_MIRROR_VARIANT_FIELDS: LicenceMirrorVariantFields = {
 
 // ── LicenceStatus view ───────────────────────────────────────────────────
 
-export type LicenceStatusState = LicenceUsability["state"];
+type LicenceStatusState = LicenceUsability["state"];
 
 /** Copy carrying web milliseconds after the shared authority-seconds conversion. */
-export interface LicenceTimedText {
+interface LicenceTimedText {
   text: string;
   timestamp: number | null;
 }
 
-export interface LicenceCoverageRow {
+interface LicenceCoverageRow {
   id: "use" | "update";
   term: string;
   /** Value text when there is no window; `null` when `timestamp` renders. */
@@ -157,17 +157,17 @@ export interface LicenceCoverageRow {
   pastPrefix: string | null;
 }
 
-export interface LicenceTrustRow {
+interface LicenceTrustRow {
   term: string;
   text: string;
   timestamp: number | null;
 }
 
 /** Dot tone for the status indicator. */
-export type LicenceStatusIndicator = "neutral" | "success" | "warning" | "danger";
+type LicenceStatusIndicator = "neutral" | "success" | "warning" | "danger";
 
 /** Block tone for surface/border tokens. */
-export type LicenceStatusTone = "neutral" | "info" | "warning" | "danger";
+type LicenceStatusTone = "neutral" | "info" | "warning" | "danger";
 
 export interface LicenceStatusView {
   state: LicenceStatusState;
@@ -197,7 +197,7 @@ export interface LicenceStatusInput {
 }
 
 /** Convert one authority timestamp at the shared view boundary. */
-export function licenceTimestampMilliseconds(timestampSeconds: number): number {
+function licenceTimestampMilliseconds(timestampSeconds: number): number {
   return timestampSeconds * 1000;
 }
 

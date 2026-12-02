@@ -12,7 +12,7 @@
 import type { TransitionResult } from "./machine";
 import type { MenuState, MenuContext, MenuEvent, MenuEffect } from "./generated/machines/menu";
 
-export type { MenuState, MenuContext, MenuEvent, MenuEffect };
+export type { MenuState, MenuContext, MenuEvent };
 
 export type MenuResult = TransitionResult<MenuState, MenuContext, MenuEffect>;
 

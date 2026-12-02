@@ -14,7 +14,7 @@ export interface TimeParts {
   second: number;
 }
 
-export type TimeSegment = "hour" | "minute" | "second";
+type TimeSegment = "hour" | "minute" | "second";
 
 export interface TimeInputDraft {
   hour: string;
@@ -50,7 +50,7 @@ export type TimeInputEvent =
       defaultValue: string | null;
     };
 
-export type TimeInputEffect = { type: "emitValueChange"; value: string | null };
+type TimeInputEffect = { type: "emitValueChange"; value: string | null };
 
 export interface TimeInputResult {
   context: TimeInputContext;
@@ -67,11 +67,11 @@ function emptyDraft(): TimeInputDraft {
   return { hour: "", minute: "", second: "" };
 }
 
-export function isPositiveWholeStep(step: number): boolean {
+function isPositiveWholeStep(step: number): boolean {
   return Number.isInteger(step) && step > 0;
 }
 
-export function timeHasSeconds(value: string | null | undefined): boolean {
+function timeHasSeconds(value: string | null | undefined): boolean {
   if (value === null || value === undefined) {
     return false;
   }
@@ -121,7 +121,7 @@ export function secondsToTime(total: number): TimeParts {
   };
 }
 
-export function wrapSeconds(total: number): number {
+function wrapSeconds(total: number): number {
   return ((total % SECONDS_PER_DAY) + SECONDS_PER_DAY) % SECONDS_PER_DAY;
 }
 
