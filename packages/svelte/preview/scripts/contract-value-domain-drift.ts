@@ -767,17 +767,17 @@ export function unresolvedTypeKey(finding: UnresolvedTypeFinding): string {
 /** New value-domain drift fails; stale baseline keys must be deleted. */
 export const VALUE_DOMAIN_BASELINE = new Set<string>();
 
-export function valueDomainRatchet(result: {
-  findings: ValueDomainFinding[];
-  unresolved: UnresolvedTypeFinding[];
-}): { live: string[]; fresh: string[]; stale: string[] } {
+export function valueDomainRatchet(
+  result: { findings: ValueDomainFinding[]; unresolved: UnresolvedTypeFinding[] },
+  baseline: ReadonlySet<string> = VALUE_DOMAIN_BASELINE,
+): { live: string[]; fresh: string[]; stale: string[] } {
   const live = [
     ...result.findings.map(valueDomainFindingKey),
     ...result.unresolved.map(unresolvedTypeKey),
   ].sort();
   const liveSet = new Set(live);
-  const fresh = live.filter((key) => !VALUE_DOMAIN_BASELINE.has(key));
-  const stale = [...VALUE_DOMAIN_BASELINE].filter((key) => !liveSet.has(key)).sort();
+  const fresh = live.filter((key) => !baseline.has(key));
+  const stale = [...baseline].filter((key) => !liveSet.has(key)).sort();
   return { live, fresh, stale };
 }
 

@@ -65,14 +65,12 @@ describe("value-domain drift ratchet", () => {
   });
 
   it("fails when a baseline key disappears", () => {
-    const live = contractValueDomainDrift();
-    const dropped = live.findings[0];
-    expect(dropped).toBeDefined();
-    const ratchet = valueDomainRatchet({
-      findings: live.findings.filter((finding) => finding !== dropped),
-      unresolved: live.unresolved,
-    });
-    expect(ratchet.stale).toEqual([valueDomainFindingKey(dropped!)]);
+    const staleKey = "button|tone|ts|impl-wider";
+    const ratchet = valueDomainRatchet(
+      { findings: [], unresolved: [] },
+      new Set([staleKey]),
+    );
+    expect(ratchet.stale).toEqual([staleKey]);
   });
 
   it("keys unresolved types separately from enumerated drift", () => {
