@@ -45,7 +45,7 @@ const CLEANUP_MS = 30_000;
 const childEnv = { ...process.env };
 delete childEnv.FORCE_COLOR;
 
-let coldRoot: string | undefined;
+const coldRoots: Array<string> = [];
 
 function run(
   command: string,
@@ -146,6 +146,9 @@ function copyWorkspaceNodeModules(fromRoot: string, toRoot: string): void {
 function createColdCheckout(): string {
   const parent = mkdtempSync(join(tmpdir(), "poodle-cold-web-"));
   const root = join(parent, "checkout");
+  // Register immediately so afterAll always cleans up the temp dir and any
+  // created worktree even if a later setup step throws.
+  coldRoots.push(root);
   const added = run(
     "git",
     ["worktree", "add", "--detach", root, "HEAD"],
@@ -213,9 +216,11 @@ async function runColdSuites(cwd: string): Promise<{ status: number | null; outp
 }
 
 afterAll(() => {
-  if (coldRoot) {
-    removeColdCheckout(coldRoot);
-    coldRoot = undefined;
+  while (coldRoots.length > 0) {
+    const root = coldRoots.pop();
+    if (root !== undefined) {
+      removeColdCheckout(root);
+    }
   }
 }, CLEANUP_MS);
 
@@ -247,7 +252,7 @@ describe("g16.098 cold-checkout react-preview", () => {
   test(
     "the three react-preview suites pass in a detached worktree with no shell dist",
     async () => {
-      coldRoot = createColdCheckout();
+      const coldRoot = createColdCheckout();
       expect(existsSync(join(coldRoot, "packages/react/components/dist"))).toBe(false);
       expect(existsSync(join(coldRoot, "packages/svelte/components/dist"))).toBe(false);
       expect(

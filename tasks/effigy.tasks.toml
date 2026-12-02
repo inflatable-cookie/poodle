@@ -16,7 +16,7 @@
 "tokens:build".description = "Generate shared token artifacts"
 "tokens:build".run = "bun packages/tokens/scripts/build-tokens.ts"
 "check:token-colours".visibility = "internal"
-"check:token-colours".run = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node --skipLibCheck node_modules/.bun/node_modules/bun-types/index.d.ts packages/tokens/scripts/theme-colours.test.ts"
+"check:token-colours".run = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --typeRoots node_modules/@types,packages/core/node_modules/@types --types bun,node --skipLibCheck packages/tokens/scripts/theme-colours.test.ts"
 "test:token-colours".visibility = "internal"
 "test:token-colours".run = "bun test packages/tokens/scripts/theme-colours.test.ts"
 "tokens:contrast".visibility = "public"
@@ -29,8 +29,11 @@
 "icons:build".run = "bun scripts/build-default-icons.ts"
 "audit:icons".visibility = "public"
 "audit:icons".group = "Validation"
-"audit:icons".description = "Check generated icon assets for drift"
-"audit:icons".run = "bun scripts/build-default-icons.ts --check"
+"audit:icons".description = "Check generated icon assets and their build tests"
+"audit:icons".run = [
+  { run = "bun scripts/build-default-icons.ts --check" },
+  { run = "bun test scripts/build-default-icons.test.ts" },
+]
 # Generated token artifacts are committed so a clean clone packs a complete
 # tarball with no build step. Committing generated source is only safe when
 # something fails if the tree and the generator disagree -- this is that.
@@ -317,6 +320,7 @@
 # Release automation checks run on the web CI and milestone boards.
 "check:release-automation" = [
   { run = "bun scripts/check-release-automation.ts" },
+  { run = "bun test scripts/check-release-automation.test.ts" },
 ]
 "core:build" = "bun scripts/web-distribution/core-build.ts"
 "svelte:package" = [{ task = "core:build" }, { run = "bun scripts/web-distribution/svelte-build.ts" }]
@@ -664,10 +668,10 @@
 # Reads named Poodle controls from a live GPUI AccessKit tree through
 # AXUIElement. Its focus:false window is monitored and never activated; the
 # selector also proves its name audit rejects a planted unnamed control.
-"test:gpui-ax".visibility = "public"
-"test:gpui-ax".group = "Tests"
-"test:gpui-ax".description = "Test GPUI accessibility"
-"test:gpui-ax".run = "bun packages/gpui/preview/scripts/gpui-ax-audit.ts"
+"test:gpui-ax-windowed".visibility = "public"
+"test:gpui-ax-windowed".group = "Tests"
+"test:gpui-ax-windowed".description = "Test GPUI accessibility"
+"test:gpui-ax-windowed".run = "bun packages/gpui/preview/scripts/gpui-ax-audit.ts"
 # Svelte type gate over @inflatable-cookie/poodle-svelte. Driven through the install-smoke consumer
 # because svelte-check needs a tsconfig + a resolved `svelte` — and it type-checks
 # the WHOLE linked component package, not just what the smoke app imports
