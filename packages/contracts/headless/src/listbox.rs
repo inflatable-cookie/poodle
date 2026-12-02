@@ -259,6 +259,17 @@ fn enabled_index(context: &ListboxContext, value: Option<&str>) -> Option<usize>
         .position(|item| Some(item.value.as_str()) == value)
 }
 
+fn resolve_range_anchor<'a>(context: &'a ListboxContext, target: &'a str) -> &'a str {
+    [
+        context.anchor_value.as_deref(),
+        context.focused_value.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    .find(|&value| context.items.iter().any(|item| item.value == value))
+    .unwrap_or(target)
+}
+
 fn enabled_range(context: &ListboxContext, start_value: &str, end_value: &str) -> Vec<String> {
     let Some(start) = context
         .items
@@ -323,11 +334,7 @@ fn move_focus(
             selected
         }
         ListboxSelectionMode::Multiple if extend_selection => {
-            let anchor = context
-                .anchor_value
-                .as_deref()
-                .or(context.focused_value.as_deref())
-                .unwrap_or(next);
+            let anchor = resolve_range_anchor(context, next);
             let range = enabled_range(context, anchor, next);
             let mut selected = with_selection(context, &range);
             selected.context.focused_value = Some(next.to_owned());
@@ -430,11 +437,7 @@ fn focus_typeahead(context: &ListboxContext, character: &str, now: u64) -> Listb
 }
 
 fn select_range(context: &ListboxContext, value: &str, additive: bool) -> ListboxResult {
-    let anchor = context
-        .anchor_value
-        .as_deref()
-        .or(context.focused_value.as_deref())
-        .unwrap_or(value);
+    let anchor = resolve_range_anchor(context, value);
     let range = enabled_range(context, anchor, value);
     if range.is_empty() {
         return ListboxResult {

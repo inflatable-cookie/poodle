@@ -8,6 +8,11 @@
 #[path = "conformance/shared.rs"]
 mod shared;
 
+#[path = "conformance/fixtures.rs"]
+mod fixtures;
+
+use fixtures::{document, Fixture};
+
 use serde_json::{json, Value};
 
 use poodle_headless::active_option::{
@@ -21,7 +26,7 @@ use poodle_headless::edit::*;
 use poodle_headless::hover::*;
 use poodle_headless::listbox::{
     listbox_transition, ListboxBoundary, ListboxContext, ListboxDirection, ListboxEffect,
-    ListboxEvent, ListboxItem, ListboxSelectionAction, ListboxSelectionMode,
+    ListboxEvent, ListboxItem, ListboxOrientation, ListboxSelectionAction, ListboxSelectionMode,
 };
 use poodle_headless::menu::*;
 use poodle_headless::modal::*;
@@ -38,128 +43,108 @@ use poodle_headless::switch::*;
 use poodle_headless::tabs::*;
 use poodle_headless::toggle_group::*;
 
-fn vectors() -> Value {
-    let raw = include_str!("../vectors/machines.json");
-    serde_json::from_str(raw).expect("vectors parse")
+fixtures::fixture_tests!(include_str!("../vectors/machines.json"), "machines.json";
+    active_option_conformance("activeOption"),
+    selection_conformance("selection"),
+    listbox_conformance("listbox"),
+    checkbox_conformance("checkbox"),
+    modal_conformance("modal"),
+    hover_conformance("hover"),
+    single_select_conformance("singleSelect"),
+    slider_conformance("slider"),
+    slider_snap_conformance("sliderSnap"),
+    range_slider_conformance("rangeSlider"),
+    menu_conformance("menu"),
+    disclosure_conformance("disclosure"),
+    switch_conformance("switch"),
+    toggle_group_conformance("toggleGroup"),
+    tabs_conformance("tabs"),
+    select_conformance("select"),
+    edit_conformance("edit"),
+    drag_drop_conformance("dragDrop"),
+    audio_controls_conformance("audioControls"),
+);
+
+fn b(value: &Fixture<'_>, key: &str) -> bool {
+    value.get(key).bool()
 }
 
-fn b(value: &Value, key: &str) -> bool {
-    value.get(key).and_then(Value::as_bool).unwrap_or(false)
+fn f(value: &Fixture<'_>, key: &str) -> f64 {
+    value.get(key).number()
 }
 
-fn f(value: &Value, key: &str) -> f64 {
-    value.get(key).and_then(Value::as_f64).unwrap_or(0.0)
+fn s<'a>(value: &Fixture<'a>, key: &str) -> &'a str {
+    value.get(key).string()
 }
 
-fn s<'a>(value: &'a Value, key: &str) -> &'a str {
-    value.get(key).and_then(Value::as_str).unwrap_or("")
+fn optional_bool(value: &Fixture<'_>, key: &str, default: bool) -> bool {
+    value.optional(key).map_or(default, |field| field.bool())
 }
 
-fn opt_string(value: &Value, key: &str) -> Option<String> {
-    value.get(key).and_then(Value::as_str).map(str::to_string)
-}
-
-fn opt_usize(value: &Value, key: &str) -> Option<usize> {
-    match value.get(key) {
-        None | Some(Value::Null) => None,
-        Some(entry) => entry.as_u64().map(|n| n as usize),
-    }
-}
-
-fn options_from(value: &Value) -> Vec<SelectOption> {
-    value["options"]
-        .as_array()
-        .map(|entries| {
-            entries
-                .iter()
-                .map(|entry| SelectOption {
-                    value: s(entry, "value").to_string(),
-                    disabled: b(entry, "disabled"),
-                })
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// Canonicalize numbers (all become f64) so `300` and `300.0` compare equal
-/// across the two runtimes' serializers.
-fn canonicalize(value: &Value) -> Value {
-    match value {
-        Value::Number(number) => json!(number.as_f64().unwrap_or(0.0)),
-        Value::Array(entries) => Value::Array(entries.iter().map(canonicalize).collect()),
-        Value::Object(map) => Value::Object(
-            map.iter()
-                .map(|(key, entry)| (key.clone(), canonicalize(entry)))
-                .collect(),
-        ),
-        other => other.clone(),
-    }
-}
-
-fn assert_case(
-    machine: &str,
-    case: &Value,
-    actual_effects: Vec<Value>,
-    actual_state: Option<&str>,
-    actual_context: Option<Value>,
-) {
-    let name = s(case, "name");
-    let expect = &case["expect"];
-
-    if let Some(expected_state) = expect.get("state").and_then(Value::as_str) {
-        assert_eq!(
-            actual_state,
-            Some(expected_state),
-            "{machine}/{name}: state"
-        );
-    }
-
-    let expected_effects: Vec<Value> = expect["effects"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .iter()
-        .map(canonicalize)
-        .collect();
-    let actual_effects: Vec<Value> = actual_effects.iter().map(canonicalize).collect();
-    assert_eq!(
-        actual_effects, expected_effects,
-        "{machine}/{name}: effects"
-    );
-
-    if let (Some(expected_context), Some(actual)) = (
-        expect.get("context").and_then(Value::as_object),
-        actual_context,
-    ) {
-        for (key, expected_value) in expected_context {
-            assert_eq!(
-                canonicalize(&actual[key]),
-                canonicalize(expected_value),
-                "{machine}/{name}: context.{key}"
-            );
-        }
-    }
-}
-
-fn active_options(value: &Value) -> Vec<ActiveOption<'_>> {
+fn opt_string(value: &Fixture<'_>, key: &str) -> Option<String> {
     value
-        .as_array()
-        .unwrap()
+        .optional(key)?
+        .nullable(|field| field.string().to_owned())
+}
+
+fn opt_usize(value: &Fixture<'_>, key: &str) -> Option<usize> {
+    value.optional(key)?.nullable(Fixture::index)
+}
+
+fn options_from(value: &Fixture<'_>) -> Vec<SelectOption> {
+    value
+        .get("options")
+        .array()
         .iter()
-        .map(|item| ActiveOption {
-            value: s(item, "value"),
-            disabled: b(item, "disabled"),
+        .map(|entry| SelectOption {
+            value: s(entry, "value").to_owned(),
+            disabled: optional_bool(entry, "disabled", false),
         })
         .collect()
 }
 
-#[test]
-fn active_option_conformance() {
-    for case in vectors()["activeOption"].as_array().unwrap() {
-        let context = &case["context"];
-        let event = &case["event"];
-        let items = active_options(&context["items"]);
-        let active = context["activeValue"].as_str();
+fn assert_effects(expected: &Fixture<'_>, actual: Vec<Value>) {
+    expected.get("effects").assert_array(actual);
+}
+
+fn assert_case(
+    case: &Fixture<'_>,
+    actual_effects: Vec<Value>,
+    actual_state: Option<&str>,
+    actual_context: Option<Value>,
+) {
+    let expected = case.get("expect");
+    expected.shape(&["state", "context", "effects", "order"]);
+    if let Some(state) = actual_state {
+        expected.assert_eq("state", json!(state));
+    } else if let Some(state) = expected.optional("state") {
+        state.fail("runner has no state to compare");
+    }
+    assert_effects(&expected, actual_effects);
+    if let Some(context) = expected.optional("context") {
+        let actual =
+            actual_context.unwrap_or_else(|| context.fail("runner has no context to compare"));
+        context.assert_fields(&actual);
+    }
+}
+
+fn active_options<'a>(value: &Fixture<'a>) -> Vec<ActiveOption<'a>> {
+    value
+        .array()
+        .iter()
+        .map(|item| ActiveOption {
+            value: s(item, "value"),
+            disabled: optional_bool(item, "disabled", false),
+        })
+        .collect()
+}
+
+fn active_option_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let context = &case.get("context");
+        let event = &case.get("event");
+        let items = active_options(&context.get("items"));
+        let active = context.get("activeValue").nullable(Fixture::string);
         let value = match s(event, "type") {
             "MOVE" => {
                 let movement = match s(event, "movement") {
@@ -167,121 +152,142 @@ fn active_option_conformance() {
                     "last" => ActiveOptionMove::Last,
                     "next" => ActiveOptionMove::Next,
                     "previous" => ActiveOptionMove::Previous,
-                    other => panic!("unknown active-option movement: {other}"),
+                    other => case.fail(&format!("unknown active-option movement: {other}")),
                 };
-                let wrap = context["wrap"].as_bool().unwrap_or(true);
+                let wrap = optional_bool(context, "wrap", true);
                 move_active_option(items, active, movement, wrap)
             }
-            "REPLACE" => reconcile_active_option(&items, &active_options(&event["items"]), active),
-            other => panic!("unknown active-option event: {other}"),
+            "REPLACE" => {
+                reconcile_active_option(&items, &active_options(&event.get("items")), active)
+            }
+            other => case.fail(&format!("unknown active-option event: {other}")),
         };
-        assert_case(
-            "activeOption",
-            case,
-            vec![],
-            None,
-            Some(json!({ "activeValue": value })),
-        );
+        assert_case(case, vec![], None, Some(json!({ "activeValue": value })));
     }
 }
 
-#[test]
-fn selection_conformance() {
-    for case in vectors()["selection"].as_array().unwrap() {
-        let context = &case["context"];
-        let event = &case["event"];
-        let selected = context["selected"].as_array().unwrap();
-        let item = &event["item"];
-        let disabled = b(event, "disabled");
+fn selection_item(item: Fixture<'_>) -> Fixture<'_> {
+    item.get("value").string();
+    if let Some(label) = item.optional("label") {
+        label.string();
+    }
+    item
+}
+
+fn selection_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let context = &case.get("context");
+        let event = &case.get("event");
+        let selected: Vec<_> = context
+            .get("selected")
+            .array()
+            .into_iter()
+            .map(selection_item)
+            .collect();
+        let disabled = optional_bool(event, "disabled", false);
+        let item = event.optional("item").map(selection_item);
+        let item = || {
+            item.as_ref()
+                .unwrap_or_else(|| event.fail("missing field item"))
+        };
+        let items;
         let action = match s(event, "type") {
-            "SELECT" => SelectionEvent::Select { item, disabled },
-            "TOGGLE" => SelectionEvent::Toggle { item, disabled },
-            "REMOVE" => SelectionEvent::Remove { item },
-            "CLEAR" => SelectionEvent::Clear,
-            "REPLACE" => SelectionEvent::Replace {
-                items: event["items"].as_array().unwrap(),
+            "SELECT" => SelectionEvent::Select {
+                item: item(),
+                disabled,
             },
-            other => panic!("unknown selection event: {other}"),
+            "TOGGLE" => SelectionEvent::Toggle {
+                item: item(),
+                disabled,
+            },
+            "REMOVE" => SelectionEvent::Remove { item: item() },
+            "CLEAR" => SelectionEvent::Clear,
+            "REPLACE" => {
+                items = event
+                    .get("items")
+                    .array()
+                    .into_iter()
+                    .map(selection_item)
+                    .collect::<Vec<_>>();
+                SelectionEvent::Replace { items: &items }
+            }
+            other => case.fail(&format!("unknown selection event {other}")),
         };
         let options = SelectionOptions {
-            mode: if s(context, "mode") == "multiple" {
-                PortableSelectionMode::Multiple
-            } else {
-                PortableSelectionMode::Single
-            },
+            mode: context
+                .optional("mode")
+                .map_or(PortableSelectionMode::Single, |mode| {
+                    mode.parse(&[
+                        ("single", PortableSelectionMode::Single),
+                        ("multiple", PortableSelectionMode::Multiple),
+                    ])
+                }),
             max: opt_usize(context, "max"),
         };
-        let next = selection_transition(selected, action, options, |item| s(item, "value"));
-        assert_case(
-            "selection",
-            case,
-            vec![],
-            None,
-            Some(json!({ "selected": next })),
-        );
+        let next = selection_transition(&selected, action, options, |item| s(item, "value"));
+        let next: Vec<_> = next.iter().map(|item| item.value).collect();
+        assert_case(case, vec![], None, Some(json!({ "selected": next })));
     }
 }
 
-#[test]
-fn listbox_conformance() {
-    for case in vectors()["listbox"].as_array().unwrap() {
-        let ctx = &case["context"];
-        let event = &case["event"];
+fn listbox_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
+        let event = &case.get("event");
         let context = ListboxContext {
-            items: ctx["items"]
-                .as_array()
-                .unwrap()
+            items: ctx
+                .get("items")
+                .array()
                 .iter()
                 .map(|item| {
                     ListboxItem::new(s(item, "value"), s(item, "label"))
-                        .with_disabled(b(item, "disabled"))
+                        .with_disabled(optional_bool(item, "disabled", false))
                 })
                 .collect(),
-            selection_mode: if s(ctx, "selectionMode") == "multiple" {
-                ListboxSelectionMode::Multiple
-            } else {
-                ListboxSelectionMode::Single
-            },
-            orientation: Default::default(),
+            selection_mode: ctx.get("selectionMode").parse(&[
+                ("single", ListboxSelectionMode::Single),
+                ("multiple", ListboxSelectionMode::Multiple),
+            ]),
+            orientation: ctx.get("orientation").parse(&[
+                ("vertical", ListboxOrientation::Vertical),
+                ("horizontal", ListboxOrientation::Horizontal),
+            ]),
             disabled: b(ctx, "disabled"),
-            selected_values: ctx["selectedValues"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|value| value.as_str().unwrap().to_owned())
-                .collect(),
+            selected_values: ctx.get("selectedValues").strings(),
             focused_value: opt_string(ctx, "focusedValue"),
             anchor_value: opt_string(ctx, "anchorValue"),
-            typeahead: String::new(),
-            typeahead_at: 0,
+            typeahead: s(ctx, "typeahead").to_owned(),
+            typeahead_at: ctx.get("typeaheadAt").count(),
         };
         let event = match s(event, "type") {
             "MOVE" => ListboxEvent::Move {
-                direction: if event["direction"].as_i64() == Some(1) {
-                    ListboxDirection::Next
-                } else {
-                    ListboxDirection::Previous
+                direction: match event.get("direction").integer() {
+                    1 => ListboxDirection::Next,
+                    -1 => ListboxDirection::Previous,
+                    _ => event.fail("direction must be 1 or -1"),
                 },
-                extend_selection: b(event, "extendSelection"),
+                extend_selection: optional_bool(event, "extendSelection", false),
             },
             "BOUNDARY" => ListboxEvent::Boundary {
-                boundary: if s(event, "boundary") == "first" {
-                    ListboxBoundary::First
-                } else {
-                    ListboxBoundary::Last
-                },
+                boundary: event.get("boundary").parse(&[
+                    ("first", ListboxBoundary::First),
+                    ("last", ListboxBoundary::Last),
+                ]),
             },
             "SPACE" => ListboxEvent::Space,
             "SELECT" => ListboxEvent::Select {
                 value: s(event, "value").to_owned(),
-                action: match (b(event, "additive"), b(event, "range")) {
+                action: match (
+                    optional_bool(event, "additive", false),
+                    optional_bool(event, "range", false),
+                ) {
                     (false, false) => ListboxSelectionAction::Replace,
                     (true, false) => ListboxSelectionAction::Toggle,
                     (false, true) => ListboxSelectionAction::ReplaceRange,
                     (true, true) => ListboxSelectionAction::AddRange,
                 },
             },
-            other => panic!("unknown listbox event: {other}"),
+            other => case.fail(&format!("unknown listbox event: {other}")),
         };
         let result = listbox_transition(&context, event);
         let effects = result
@@ -296,7 +302,6 @@ fn listbox_conformance() {
             })
             .collect();
         assert_case(
-            "listbox",
             case,
             effects,
             None,
@@ -309,24 +314,23 @@ fn listbox_conformance() {
     }
 }
 
-#[test]
-fn checkbox_conformance() {
-    for case in vectors()["checkbox"].as_array().unwrap() {
-        let ctx = &case["context"];
+fn checkbox_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
         let context = CheckboxContext {
             checked: b(ctx, "checked"),
             mixed: b(ctx, "mixed"),
             disabled: b(ctx, "disabled"),
             read_only: b(ctx, "readOnly"),
         };
-        let event = match s(&case["event"], "type") {
+        let event = match s(&case.get("event"), "type") {
             "TOGGLE" => CheckboxEvent::Toggle {
-                next_checked: b(&case["event"], "nextChecked"),
+                next_checked: b(&case.get("event"), "nextChecked"),
             },
             "SET_CHECKED" => CheckboxEvent::SetChecked {
-                checked: b(&case["event"], "checked"),
+                checked: b(&case.get("event"), "checked"),
             },
-            other => panic!("unknown checkbox event {other}"),
+            other => case.fail(&format!("unknown checkbox event {other}")),
         };
 
         let (next, effects) = checkbox_transition(context, event);
@@ -341,7 +345,6 @@ fn checkbox_conformance() {
             .collect();
 
         assert_case(
-            "checkbox",
             case,
             effects,
             None,
@@ -350,26 +353,23 @@ fn checkbox_conformance() {
     }
 }
 
-#[test]
-fn modal_conformance() {
-    for case in vectors()["modal"].as_array().unwrap() {
-        let ctx = &case["context"];
+fn modal_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
         let context = ModalContext {
             dismiss_on_escape: b(ctx, "dismissOnEscape"),
             dismiss_on_backdrop: b(ctx, "dismissOnBackdrop"),
         };
-        let state = if s(case, "state") == "open" {
-            ModalState::Open
-        } else {
-            ModalState::Closed
-        };
-        let event = match s(&case["event"], "type") {
+        let state = case
+            .get("state")
+            .parse(&[("open", ModalState::Open), ("closed", ModalState::Closed)]);
+        let event = match s(&case.get("event"), "type") {
             "OPEN" => ModalEvent::Open,
             "CLOSE" => ModalEvent::Close,
             "REQUEST_CLOSE" => ModalEvent::RequestClose,
             "ESCAPE" => ModalEvent::Escape,
             "BACKDROP_CLICK" => ModalEvent::BackdropClick,
-            other => panic!("unknown modal event {other}"),
+            other => case.fail(&format!("unknown modal event {other}")),
         };
 
         let (next_state, effects) = modal_transition(state, context, event);
@@ -392,14 +392,13 @@ fn modal_conformance() {
             "closed"
         };
 
-        assert_case("modal", case, effects, Some(state_name), None);
+        assert_case(case, effects, Some(state_name), None);
     }
 }
 
-#[test]
-fn hover_conformance() {
-    for case in vectors()["hover"].as_array().unwrap() {
-        let ctx = &case["context"];
+fn hover_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
         let context = HoverContext {
             open_delay_ms: f(ctx, "openDelayMs"),
             close_delay_ms: f(ctx, "closeDelayMs"),
@@ -408,17 +407,18 @@ fn hover_conformance() {
             "opening" => HoverState::Opening,
             "open" => HoverState::Open,
             "closing" => HoverState::Closing,
-            _ => HoverState::Closed,
+            "closed" => HoverState::Closed,
+            other => case.fail(&format!("unknown hover state {other}")),
         };
-        let event = match s(&case["event"], "type") {
+        let event = match s(&case.get("event"), "type") {
             "ENTER" => HoverEvent::Enter,
             "LEAVE" => HoverEvent::Leave,
             "TIMER_FIRE" => HoverEvent::TimerFire,
             "DISMISS" => HoverEvent::Dismiss,
             "SET_OPEN" => HoverEvent::SetOpen {
-                open: b(&case["event"], "open"),
+                open: b(&case.get("event"), "open"),
             },
-            other => panic!("unknown hover event {other}"),
+            other => case.fail(&format!("unknown hover event {other}")),
         };
 
         let (next_state, effects) = hover_transition(state, context, event);
@@ -439,27 +439,26 @@ fn hover_conformance() {
             HoverState::Closing => "closing",
         };
 
-        assert_case("hover", case, effects, Some(state_name), None);
+        assert_case(case, effects, Some(state_name), None);
     }
 }
 
-#[test]
-fn single_select_conformance() {
-    for case in vectors()["singleSelect"].as_array().unwrap() {
-        let ctx = &case["context"];
+fn single_select_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
         let context = SingleSelectContext {
             value: opt_string(ctx, "value"),
             options: options_from(ctx),
             disabled: b(ctx, "disabled"),
         };
-        let event = match s(&case["event"], "type") {
+        let event = match s(&case.get("event"), "type") {
             "SELECT" => SingleSelectEvent::Select {
-                value: s(&case["event"], "value").to_string(),
+                value: s(&case.get("event"), "value").to_string(),
             },
             "SET_VALUE" => SingleSelectEvent::SetValue {
-                value: opt_string(&case["event"], "value"),
+                value: opt_string(&case.get("event"), "value"),
             },
-            other => panic!("unknown singleSelect event {other}"),
+            other => case.fail(&format!("unknown singleSelect event {other}")),
         };
 
         let (next, effects) = single_select_transition(context, event);
@@ -472,20 +471,13 @@ fn single_select_conformance() {
             })
             .collect();
 
-        assert_case(
-            "singleSelect",
-            case,
-            effects,
-            None,
-            Some(json!({ "value": next.value })),
-        );
+        assert_case(case, effects, None, Some(json!({ "value": next.value })));
     }
 }
 
-#[test]
-fn slider_conformance() {
-    for case in vectors()["slider"].as_array().unwrap() {
-        let ctx = &case["context"];
+fn slider_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
         let context = SliderContext {
             value: f(ctx, "value"),
             min: f(ctx, "min"),
@@ -493,17 +485,17 @@ fn slider_conformance() {
             step: f(ctx, "step"),
             disabled: b(ctx, "disabled"),
         };
-        let event = match s(&case["event"], "type") {
+        let event = match s(&case.get("event"), "type") {
             "INPUT" => SliderEvent::Input {
-                raw: f(&case["event"], "raw"),
+                raw: f(&case.get("event"), "raw"),
             },
             "COMMIT" => SliderEvent::Commit {
-                raw: f(&case["event"], "raw"),
+                raw: f(&case.get("event"), "raw"),
             },
             "SET_VALUE" => SliderEvent::SetValue {
-                value: f(&case["event"], "value"),
+                value: f(&case.get("event"), "value"),
             },
-            other => panic!("unknown slider event {other}"),
+            other => case.fail(&format!("unknown slider event {other}")),
         };
 
         let (next, effects) = slider_transition(context, event);
@@ -519,73 +511,48 @@ fn slider_conformance() {
             })
             .collect();
 
-        assert_case(
-            "slider",
-            case,
-            effects,
-            None,
-            Some(json!({ "value": next.value })),
-        );
+        assert_case(case, effects, None, Some(json!({ "value": next.value })));
     }
 }
 
 /// Shared step-quantization tie-law vectors: `sliderSnap` drives
 /// `snap_to_step` directly so the portable half-toward-+infinity law stays
 /// pinned even where the min clamp would mask a drifted tie law.
-#[test]
-fn slider_snap_conformance() {
-    for case in vectors()["sliderSnap"].as_array().unwrap() {
-        let ctx = &case["context"];
-        let value = snap_to_step(f(&case["event"], "raw"), f(ctx, "min"), f(ctx, "step"));
-        assert_case(
-            "sliderSnap",
-            case,
-            Vec::new(),
-            None,
-            Some(json!({ "value": value })),
-        );
+fn slider_snap_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
+        let event = case.get("event");
+        event.get("type").parse(&[("SNAP", ())]);
+        let value = snap_to_step(f(&event, "raw"), f(ctx, "min"), f(ctx, "step"));
+        case.get("expect")
+            .shape(&["context"])
+            .assert_eq("context", json!({ "value": value }));
     }
 }
 
-#[test]
-fn range_slider_conformance() {
-    for case in vectors()["rangeSlider"].as_array().unwrap() {
-        let ctx = &case["context"];
-        let pair = ctx["value"]
-            .as_array()
-            .map(|entries| {
-                (
-                    entries[0].as_f64().unwrap_or(0.0),
-                    entries[1].as_f64().unwrap_or(0.0),
-                )
-            })
-            .unwrap_or((0.0, 0.0));
+fn range_slider_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
         let context = RangeSliderContext {
-            value: pair,
+            value: range_pair(&ctx.get("value")),
             min: f(ctx, "min"),
             max: f(ctx, "max"),
             step: f(ctx, "step"),
             disabled: b(ctx, "disabled"),
         };
-        let event = match s(&case["event"], "type") {
+        let event = match s(&case.get("event"), "type") {
             "INPUT" => RangeSliderEvent::Input {
-                thumb: range_thumb(&case["event"]),
-                raw: f(&case["event"], "raw"),
+                thumb: range_thumb(&case.get("event")),
+                raw: f(&case.get("event"), "raw"),
             },
             "COMMIT" => RangeSliderEvent::Commit {
-                thumb: range_thumb(&case["event"]),
-                raw: f(&case["event"], "raw"),
+                thumb: range_thumb(&case.get("event")),
+                raw: f(&case.get("event"), "raw"),
             },
-            "SET_VALUE" => {
-                let value = &case["event"]["value"];
-                RangeSliderEvent::SetValue {
-                    value: (
-                        value[0].as_f64().unwrap_or(0.0),
-                        value[1].as_f64().unwrap_or(0.0),
-                    ),
-                }
-            }
-            other => panic!("unknown range slider event {other}"),
+            "SET_VALUE" => RangeSliderEvent::SetValue {
+                value: range_pair(&case.get("event").get("value")),
+            },
+            other => case.fail(&format!("unknown range slider event {other}")),
         };
 
         let (next, effects) = range_slider_transition(context, event);
@@ -604,7 +571,6 @@ fn range_slider_conformance() {
             .collect();
 
         assert_case(
-            "rangeSlider",
             case,
             effects,
             None,
@@ -613,35 +579,40 @@ fn range_slider_conformance() {
     }
 }
 
-fn range_thumb(event: &Value) -> RangeThumb {
+fn range_pair(value: &Fixture<'_>) -> (f64, f64) {
+    let entries = value.array();
+    let [lower, upper] = entries.as_slice() else {
+        value.fail("expected exactly two numbers");
+    };
+    (lower.number(), upper.number())
+}
+
+fn range_thumb(event: &Fixture<'_>) -> RangeThumb {
     match s(event, "thumb") {
         "lower" => RangeThumb::Lower,
         "upper" => RangeThumb::Upper,
-        other => panic!("unknown range slider thumb {other}"),
+        other => event.fail(&format!("unknown range slider thumb {other}")),
     }
 }
 
-#[test]
-fn menu_conformance() {
-    for case in vectors()["menu"].as_array().unwrap() {
+fn menu_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
         let context = MenuContext {
-            disabled: b(&case["context"], "disabled"),
+            disabled: optional_bool(&case.get("context"), "disabled", false),
         };
-        let state = if s(case, "state") == "open" {
-            MenuState::Open
-        } else {
-            MenuState::Closed
-        };
-        let event = match s(&case["event"], "type") {
+        let state = case
+            .get("state")
+            .parse(&[("open", MenuState::Open), ("closed", MenuState::Closed)]);
+        let event = match s(&case.get("event"), "type") {
             "TOGGLE" => MenuEvent::Toggle,
             "OPEN" => MenuEvent::Open,
             "CLOSE" => MenuEvent::Close,
             "ESCAPE" => MenuEvent::Escape,
             "OUTSIDE_INTERACT" => MenuEvent::OutsideInteract,
             "ACTION" => MenuEvent::Action {
-                value: s(&case["event"], "value").to_string(),
+                value: s(&case.get("event"), "value").to_string(),
             },
-            other => panic!("unknown menu event {other}"),
+            other => case.fail(&format!("unknown menu event {other}")),
         };
 
         let (next_state, effects) = menu_transition(state, context, event);
@@ -661,24 +632,23 @@ fn menu_conformance() {
             "closed"
         };
 
-        assert_case("menu", case, effects, Some(state_name), None);
+        assert_case(case, effects, Some(state_name), None);
     }
 }
 
-#[test]
-fn disclosure_conformance() {
-    for case in vectors()["disclosure"].as_array().unwrap() {
-        let ctx = &case["context"];
+fn disclosure_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
         let context = DisclosureContext {
             open: b(ctx, "open"),
             disabled: b(ctx, "disabled"),
         };
-        let event = match s(&case["event"], "type") {
+        let event = match s(&case.get("event"), "type") {
             "TOGGLE" => DisclosureEvent::Toggle,
             "SET_OPEN" => DisclosureEvent::SetOpen {
-                open: b(&case["event"], "open"),
+                open: b(&case.get("event"), "open"),
             },
-            other => panic!("unknown disclosure event {other}"),
+            other => case.fail(&format!("unknown disclosure event {other}")),
         };
 
         let (next, effects) = disclosure_transition(context, event);
@@ -691,33 +661,26 @@ fn disclosure_conformance() {
             })
             .collect();
 
-        assert_case(
-            "disclosure",
-            case,
-            effects,
-            None,
-            Some(json!({ "open": next.open })),
-        );
+        assert_case(case, effects, None, Some(json!({ "open": next.open })));
     }
 }
 
-#[test]
-fn switch_conformance() {
-    for case in vectors()["switch"].as_array().unwrap() {
-        let ctx = &case["context"];
+fn switch_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
         let context = SwitchContext {
             checked: b(ctx, "checked"),
             disabled: b(ctx, "disabled"),
             read_only: b(ctx, "readOnly"),
         };
-        let event = match s(&case["event"], "type") {
+        let event = match s(&case.get("event"), "type") {
             "TOGGLE" => SwitchEvent::Toggle {
-                next_checked: b(&case["event"], "nextChecked"),
+                next_checked: b(&case.get("event"), "nextChecked"),
             },
             "SET_CHECKED" => SwitchEvent::SetChecked {
-                checked: b(&case["event"], "checked"),
+                checked: b(&case.get("event"), "checked"),
             },
-            other => panic!("unknown switch event {other}"),
+            other => case.fail(&format!("unknown switch event {other}")),
         };
 
         let (next, effects) = switch_transition(context, event);
@@ -732,7 +695,6 @@ fn switch_conformance() {
             .collect();
 
         assert_case(
-            "switch",
             case,
             effects,
             None,
@@ -741,20 +703,12 @@ fn switch_conformance() {
     }
 }
 
-fn toggle_value_from(value: &Value, mode: SelectionMode) -> ToggleGroupValue {
-    match value {
-        Value::Array(entries) => ToggleGroupValue::Multiple(
-            entries
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_string)
-                .collect(),
-        ),
-        Value::String(single) => ToggleGroupValue::Single(Some(single.clone())),
-        _ => match mode {
-            SelectionMode::Multiple => ToggleGroupValue::Multiple(vec![]),
-            SelectionMode::Single => ToggleGroupValue::Single(None),
-        },
+fn toggle_value_from(value: &Fixture<'_>, mode: SelectionMode) -> ToggleGroupValue {
+    match mode {
+        SelectionMode::Multiple => ToggleGroupValue::Multiple(value.strings()),
+        SelectionMode::Single => {
+            ToggleGroupValue::Single(value.nullable(|item| item.string().to_owned()))
+        }
     }
 }
 
@@ -766,26 +720,24 @@ fn toggle_value_to_json(value: &ToggleGroupValue) -> Value {
     }
 }
 
-#[test]
-fn toggle_group_conformance() {
-    for case in vectors()["toggleGroup"].as_array().unwrap() {
-        let ctx = &case["context"];
-        let mode = if s(ctx, "selectionMode") == "multiple" {
-            SelectionMode::Multiple
-        } else {
-            SelectionMode::Single
-        };
+fn toggle_group_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
+        let mode = ctx.get("selectionMode").parse(&[
+            ("single", SelectionMode::Single),
+            ("multiple", SelectionMode::Multiple),
+        ]);
         let context = ToggleGroupContext {
-            value: toggle_value_from(&ctx["value"], mode),
+            value: toggle_value_from(&ctx.get("value"), mode),
             options: options_from(ctx),
             allow_deactivation: b(ctx, "allowDeactivation"),
             disabled: b(ctx, "disabled"),
         };
-        let event = match s(&case["event"], "type") {
+        let event = match s(&case.get("event"), "type") {
             "TOGGLE" => ToggleGroupEvent::Toggle {
-                value: s(&case["event"], "value").to_string(),
+                value: s(&case.get("event"), "value").to_string(),
             },
-            other => panic!("unknown toggleGroup event {other}"),
+            other => case.fail(&format!("unknown toggleGroup event {other}")),
         };
 
         let (next, effects) = toggle_group_transition(context, event);
@@ -799,7 +751,6 @@ fn toggle_group_conformance() {
             .collect();
 
         assert_case(
-            "toggleGroup",
             case,
             effects,
             None,
@@ -808,66 +759,62 @@ fn toggle_group_conformance() {
     }
 }
 
-#[test]
-fn tabs_conformance() {
-    for case in vectors()["tabs"].as_array().unwrap() {
-        let ctx = &case["context"];
-        let items: Vec<TabsItem> = ctx["items"]
-            .as_array()
-            .unwrap()
+fn tabs_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
+        let items = ctx
+            .get("items")
+            .array()
             .iter()
             .map(|item| TabsItem {
-                value: s(item, "value").to_string(),
-                disabled: b(item, "disabled"),
-                closable: b(item, "closable"),
-                pinned: None,
+                value: s(item, "value").to_owned(),
+                disabled: optional_bool(item, "disabled", false),
+                closable: optional_bool(item, "closable", false),
+                pinned: item.optional("pinned").and_then(|pin| {
+                    pin.nullable(|pin| pin.parse(&[("start", TabPin::Start), ("end", TabPin::End)]))
+                }),
             })
             .collect();
         let context = TabsContext {
             items,
             value: opt_string(ctx, "value"),
-            focus_index: f(ctx, "focusIndex") as usize,
-            activation_mode: if s(ctx, "activationMode") == "manual" {
-                ActivationMode::Manual
-            } else {
-                ActivationMode::Automatic
-            },
+            focus_index: ctx.get("focusIndex").index(),
+            activation_mode: ctx.get("activationMode").parse(&[
+                ("manual", ActivationMode::Manual),
+                ("automatic", ActivationMode::Automatic),
+            ]),
             reorderable: b(ctx, "reorderable"),
         };
-        let event_value = &case["event"];
-        let from_index = event_value
-            .get("fromIndex")
-            .and_then(Value::as_u64)
-            .map(|index| index as usize);
+        let event_value = &case.get("event");
+        let from_index = || opt_usize(event_value, "fromIndex");
         let event = match s(event_value, "type") {
             "SELECT" => TabsEvent::Select {
                 value: s(event_value, "value").to_string(),
             },
             "FOCUS_MOVE" => TabsEvent::FocusMove {
-                direction: match s(event_value, "direction") {
-                    "prev" => FocusDirection::Prev,
-                    "first" => FocusDirection::First,
-                    "last" => FocusDirection::Last,
-                    _ => FocusDirection::Next,
-                },
-                from_index,
+                direction: event_value.get("direction").parse(&[
+                    ("prev", FocusDirection::Prev),
+                    ("first", FocusDirection::First),
+                    ("last", FocusDirection::Last),
+                    ("next", FocusDirection::Next),
+                ]),
+                from_index: from_index(),
             },
-            "ACTIVATE" => TabsEvent::Activate { index: from_index },
+            "ACTIVATE" => TabsEvent::Activate {
+                index: from_index(),
+            },
             "CLOSE" => TabsEvent::Close {
                 value: s(event_value, "value").to_string(),
             },
             "REORDER_STEP" => TabsEvent::ReorderStep {
-                direction: event_value
-                    .get("direction")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(1) as i32,
-                from_index,
+                direction: event_value.get("direction").i32(),
+                from_index: from_index(),
             },
             "REORDER" => TabsEvent::Reorder {
-                from_index: f(event_value, "fromIndex") as usize,
-                to_index: f(event_value, "toIndex") as usize,
+                from_index: event_value.get("fromIndex").index(),
+                to_index: event_value.get("toIndex").index(),
             },
-            other => panic!("unknown tabs event {other}"),
+            other => case.fail(&format!("unknown tabs event {other}")),
         };
 
         let (next, effects) = tabs_transition(context, event);
@@ -885,16 +832,12 @@ fn tabs_conformance() {
             })
             .collect();
 
-        let name = s(case, "name");
-
-        if let Some(order) = case["expect"].get("order").and_then(Value::as_array) {
-            let actual_order: Vec<Value> =
-                next.items.iter().map(|item| json!(item.value)).collect();
-            assert_eq!(&actual_order, order, "tabs/{name}: order");
+        if let Some(order) = case.get("expect").optional("order") {
+            let actual: Vec<_> = next.items.iter().map(|item| &item.value).collect();
+            order.assert_value(&json!(actual));
         }
 
         assert_case(
-            "tabs",
             case,
             effects,
             None,
@@ -903,26 +846,22 @@ fn tabs_conformance() {
     }
 }
 
-fn select_options_from(value: &Value) -> Vec<SelectOptionState> {
-    value["options"]
-        .as_array()
-        .map(|entries| {
-            entries
-                .iter()
-                .map(|entry| SelectOptionState {
-                    value: s(entry, "value").to_string(),
-                    label: s(entry, "label").to_string(),
-                    disabled: b(entry, "disabled"),
-                })
-                .collect()
+fn select_options_from(value: &Fixture<'_>) -> Vec<SelectOptionState> {
+    value
+        .get("options")
+        .array()
+        .iter()
+        .map(|entry| SelectOptionState {
+            value: s(entry, "value").to_owned(),
+            label: s(entry, "label").to_owned(),
+            disabled: b(entry, "disabled"),
         })
-        .unwrap_or_default()
+        .collect()
 }
 
-#[test]
-fn select_conformance() {
-    for case in vectors()["select"].as_array().unwrap() {
-        let ctx = &case["context"];
+fn select_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
         let context = SelectMachineContext {
             value: s(ctx, "value").to_string(),
             open: b(ctx, "open"),
@@ -934,7 +873,7 @@ fn select_conformance() {
             freeform: b(ctx, "freeform"),
             disabled: b(ctx, "disabled"),
         };
-        let event_value = &case["event"];
+        let event_value = &case.get("event");
         let event = match s(event_value, "type") {
             "OPEN" => SelectMachineEvent::Open,
             "CLOSE" => SelectMachineEvent::Close,
@@ -958,7 +897,7 @@ fn select_conformance() {
             "OPTIONS_CHANGED" => SelectMachineEvent::OptionsChanged {
                 options: select_options_from(event_value),
             },
-            other => panic!("unknown select event {other}"),
+            other => case.fail(&format!("unknown select event {other}")),
         };
 
         let (next, effects) = select_transition(context, event);
@@ -978,7 +917,6 @@ fn select_conformance() {
             .collect();
 
         assert_case(
-            "select",
             case,
             effects,
             None,
@@ -1003,12 +941,12 @@ fn select_conformance() {
 // same shape (packages/core/test/conformance.test.ts).
 // ---------------------------------------------------------------------------
 
-fn drag_operation(value: &Value) -> DragOperation {
-    match value.as_str().expect("drag operation") {
+fn drag_operation(value: &Fixture<'_>) -> DragOperation {
+    match value.string() {
         "move" => DragOperation::Move,
         "copy" => DragOperation::Copy,
         "link" => DragOperation::Link,
-        other => panic!("unknown drag operation {other}"),
+        other => value.fail(&format!("unknown drag operation {other}")),
     }
 }
 
@@ -1020,7 +958,7 @@ fn drag_operation_json(operation: DragOperation) -> Value {
     })
 }
 
-fn drag_subject(value: &Value) -> DragSubject {
+fn drag_subject(value: &Fixture<'_>) -> DragSubject {
     DragSubject {
         kind: s(value, "kind").to_string(),
         id: s(value, "id").to_string(),
@@ -1031,15 +969,17 @@ fn drag_subject_json(subject: &DragSubject) -> Value {
     json!({ "kind": subject.kind, "id": subject.id })
 }
 
-fn drop_intent(value: &Value) -> DropIntent {
+fn drop_intent(value: &Fixture<'_>) -> DropIntent {
     DropIntent {
         target_id: s(value, "targetId").to_string(),
         position: s(value, "position").to_string(),
-        operation: drag_operation(&value["operation"]),
-        destination: value.get("destination").map(|destination| DropDestination {
-            target_id: s(destination, "targetId").to_string(),
-            position: s(destination, "position").to_string(),
-        }),
+        operation: drag_operation(&value.get("operation")),
+        destination: value
+            .optional("destination")
+            .map(|destination| DropDestination {
+                target_id: s(&destination, "targetId").to_string(),
+                position: s(&destination, "position").to_string(),
+            }),
     }
 }
 
@@ -1058,8 +998,8 @@ fn drop_intent_json(intent: &DropIntent) -> Value {
     value
 }
 
-fn drag_cancel_reason(value: &Value) -> DragCancelReason {
-    match value.as_str().expect("cancel reason") {
+fn drag_cancel_reason(value: &Fixture<'_>) -> DragCancelReason {
+    match value.string() {
         "preparation-declined" => DragCancelReason::PreparationDeclined,
         "preparation-failed" => DragCancelReason::PreparationFailed,
         "superseded" => DragCancelReason::Superseded,
@@ -1069,16 +1009,16 @@ fn drag_cancel_reason(value: &Value) -> DragCancelReason {
         "target-lost" => DragCancelReason::TargetLost,
         "transport-lost" => DragCancelReason::TransportLost,
         "window-lost" => DragCancelReason::WindowLost,
-        other => panic!("unknown drag cancel reason {other}"),
+        other => value.fail(&format!("unknown drag cancel reason {other}")),
     }
 }
 
 /// The host-authoritative outcome a cross-window bridge reports, decoded from
 /// the same JSON shape `drag_outcome_json` emits.
-fn drag_terminal_outcome(value: &Value) -> DragTerminalOutcome {
+fn drag_terminal_outcome(value: &Fixture<'_>) -> DragTerminalOutcome {
     match s(value, "status") {
         "committed" => DragTerminalOutcome::Committed {
-            intent: drop_intent(&value["intent"]),
+            intent: drop_intent(&value.get("intent")),
         },
         "rejected" => DragTerminalOutcome::Rejected {
             reason: opt_string(value, "reason"),
@@ -1087,33 +1027,30 @@ fn drag_terminal_outcome(value: &Value) -> DragTerminalOutcome {
             reason: opt_string(value, "reason"),
         },
         "cancelled" => DragTerminalOutcome::Cancelled {
-            reason: drag_cancel_reason(&value["reason"]),
+            reason: drag_cancel_reason(&value.get("reason")),
         },
-        other => panic!("unknown drag terminal status {other}"),
+        other => value.fail(&format!("unknown drag terminal status {other}")),
     }
 }
 
-fn drag_fallback_transport(value: &Value) -> Option<DragFallbackTransport> {
+fn drag_fallback_transport(value: &Fixture<'_>) -> Option<DragFallbackTransport> {
     value
-        .get("transport")
-        .map(|transport| match transport.as_str() {
-            Some("local") => DragFallbackTransport::Local,
-            other => panic!("unknown drag fallback transport {other:?}"),
-        })
+        .optional("transport")
+        .map(|transport| transport.parse(&[("local", DragFallbackTransport::Local)]))
 }
 
-fn drag_event(value: &Value) -> DragSessionEvent {
+fn drag_event(value: &Fixture<'_>) -> DragSessionEvent {
     let session_id = s(value, "sessionId").to_string();
 
     match s(value, "type") {
         "PREPARE" => DragSessionEvent::Prepare {
             session_id,
             source_id: s(value, "sourceId").to_string(),
-            subject: drag_subject(&value["subject"]),
-            operation: drag_operation(&value["operation"]),
-            allowed_operations: value["allowedOperations"]
-                .as_array()
-                .expect("allowedOperations")
+            subject: drag_subject(&value.get("subject")),
+            operation: drag_operation(&value.get("operation")),
+            allowed_operations: value
+                .get("allowedOperations")
+                .array()
                 .iter()
                 .map(drag_operation)
                 .collect(),
@@ -1130,17 +1067,17 @@ fn drag_event(value: &Value) -> DragSessionEvent {
         "ACTIVATE" => DragSessionEvent::Activate { session_id },
         "TARGET_INTENT" => DragSessionEvent::TargetIntent {
             session_id,
-            intent: drop_intent(&value["intent"]),
+            intent: drop_intent(&value.get("intent")),
         },
         "TARGET_CLEARED" => DragSessionEvent::TargetCleared { session_id },
         "OPERATION_CHANGED" => DragSessionEvent::OperationChanged {
             session_id,
-            operation: drag_operation(&value["operation"]),
+            operation: drag_operation(&value.get("operation")),
         },
         "DROP_REQUESTED" => DragSessionEvent::DropRequested { session_id },
         "DROP_COMMITTED" => DragSessionEvent::DropCommitted {
             session_id,
-            intent: drop_intent(&value["intent"]),
+            intent: drop_intent(&value.get("intent")),
         },
         "DROP_REJECTED" => DragSessionEvent::DropRejected {
             session_id,
@@ -1161,10 +1098,10 @@ fn drag_event(value: &Value) -> DragSessionEvent {
         "WINDOW_LOST" => DragSessionEvent::WindowLost { session_id },
         "HOST_TERMINAL" => DragSessionEvent::HostTerminal {
             session_id,
-            outcome: drag_terminal_outcome(&value["outcome"]),
+            outcome: drag_terminal_outcome(&value.get("outcome")),
         },
         "RESET" => DragSessionEvent::Reset { session_id },
-        other => panic!("unknown dragDrop event {other}"),
+        other => value.fail(&format!("unknown dragDrop event {other}")),
     }
 }
 
@@ -1302,18 +1239,18 @@ fn drag_session_json(session: &Option<DragSession>) -> Value {
     }
 }
 
-fn drop_target_candidate(value: &Value) -> DropTargetCandidate {
-    let eligibility = &value["eligibility"];
+fn drop_target_candidate(value: &Fixture<'_>) -> DropTargetCandidate {
+    let eligibility = &value.get("eligibility");
 
     DropTargetCandidate {
         target_id: s(value, "targetId").to_string(),
-        depth: f(value, "depth") as i32,
-        order: f(value, "order") as i32,
-        priority: value.get("priority").and_then(Value::as_f64).unwrap_or(0.0) as i32,
+        depth: value.get("depth").i32(),
+        order: value.get("order").i32(),
+        priority: value.optional("priority").map_or(0, |field| field.i32()),
         contains_point: b(value, "containsPoint"),
         eligibility: if b(eligibility, "accepted") {
             DropEligibility::Accepted {
-                intent: drop_intent(&eligibility["intent"]),
+                intent: drop_intent(&eligibility.get("intent")),
             }
         } else {
             DropEligibility::Rejected {
@@ -1323,10 +1260,9 @@ fn drop_target_candidate(value: &Value) -> DropTargetCandidate {
     }
 }
 
-#[test]
-fn edit_conformance() {
-    for case in vectors()["edit"].as_array().unwrap() {
-        let ctx = &case["context"];
+fn edit_conformance(group: &Fixture<'_>) {
+    for case in &group.named_rows() {
+        let ctx = &case.get("context");
         let context = EditLabelContext {
             value: s(ctx, "value").to_string(),
             draft: s(ctx, "draft").to_string(),
@@ -1335,24 +1271,25 @@ fn edit_conformance() {
         };
         let state = match s(case, "state") {
             "editing" => EditLabelState::Editing,
-            _ => EditLabelState::View,
+            "view" => EditLabelState::View,
+            other => case.fail(&format!("unknown edit state {other}")),
         };
-        let event = match s(&case["event"], "type") {
+        let event = match s(&case.get("event"), "type") {
             "START_EDIT" => EditLabelEvent::StartEdit,
             "SET_DRAFT" => EditLabelEvent::SetDraft {
-                draft: s(&case["event"], "draft").to_string(),
+                draft: s(&case.get("event"), "draft").to_string(),
             },
             "COMMIT" => EditLabelEvent::Commit,
             "COMMIT_BLUR" => EditLabelEvent::CommitBlur,
             "CANCEL" => EditLabelEvent::Cancel,
             "REPLACE_VALUE" => EditLabelEvent::ReplaceValue {
-                value: s(&case["event"], "value").to_string(),
+                value: s(&case.get("event"), "value").to_string(),
             },
             "SET_DISABLED" => EditLabelEvent::SetDisabled {
-                disabled: b(&case["event"], "disabled"),
+                disabled: b(&case.get("event"), "disabled"),
             },
             "TEARDOWN" => EditLabelEvent::Teardown,
-            other => panic!("unknown edit event {other}"),
+            other => case.fail(&format!("unknown edit event {other}")),
         };
 
         let (next_state, next, effects) = edit_label_transition(state, context, event);
@@ -1383,7 +1320,6 @@ fn edit_conformance() {
         };
 
         assert_case(
-            "edit",
             case,
             effects,
             Some(state_name),
@@ -1397,50 +1333,25 @@ fn edit_conformance() {
     }
 }
 
-#[test]
-fn drag_drop_conformance() {
-    let vectors = vectors();
-    let drag_drop = &vectors["dragDrop"];
-
-    for case in drag_drop["sessions"].as_array().unwrap() {
-        let name = s(case, "name");
+fn drag_drop_conformance(group: &Fixture<'_>) {
+    let [sessions, arbitration] = group.groups(["sessions", "arbitration"]);
+    for case in &sessions.named_rows() {
         let mut phase = DragSessionPhase::Idle;
         let mut context = DragSessionContext::default();
 
-        for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
-            let event_type = s(&step["event"], "type");
+        for step in &case.get("steps").rows() {
+            step.shape(&["event", "phase", "effects", "session"]);
             let (next_phase, next_context, effects) =
-                drag_session_transition(phase, context, drag_event(&step["event"]));
+                drag_session_transition(phase, context, drag_event(&step.get("event")));
 
-            assert_eq!(
-                drag_phase_json(next_phase),
-                step["phase"],
-                "dragDrop/{name} step {index} ({event_type}): phase"
-            );
-
-            let actual: Vec<Value> = effects.iter().map(drag_effect_json).collect();
-            let expected: Vec<Value> = step["effects"].as_array().cloned().unwrap_or_default();
-            assert_eq!(
-                actual, expected,
-                "dragDrop/{name} step {index} ({event_type}): effects"
-            );
-
-            if let Some(expected_session) = step.get("session") {
-                let actual_session = drag_session_json(&next_context.session);
-
-                if expected_session.is_null() {
-                    assert_eq!(
-                        actual_session,
-                        Value::Null,
-                        "dragDrop/{name} step {index} ({event_type}): session"
-                    );
+            step.assert_eq("phase", drag_phase_json(next_phase));
+            assert_effects(step, effects.iter().map(drag_effect_json).collect());
+            if let Some(expected) = step.optional("session") {
+                let actual = drag_session_json(&next_context.session);
+                if expected.value.is_null() {
+                    expected.assert_value(&actual);
                 } else {
-                    for (key, value) in expected_session.as_object().expect("session object") {
-                        assert_eq!(
-                            &actual_session[key], value,
-                            "dragDrop/{name} step {index} ({event_type}): session.{key}"
-                        );
-                    }
+                    expected.assert_fields(&actual);
                 }
             }
 
@@ -1449,19 +1360,17 @@ fn drag_drop_conformance() {
         }
     }
 
-    for case in drag_drop["arbitration"].as_array().unwrap() {
-        let name = s(case, "name");
-        let candidates: Vec<DropTargetCandidate> = case["candidates"]
-            .as_array()
-            .unwrap()
+    for case in &arbitration.named_rows() {
+        let candidates: Vec<_> = case
+            .get("candidates")
+            .array()
             .iter()
             .map(drop_target_candidate)
             .collect();
         let actual = resolve_drop_target(&candidates)
             .as_ref()
             .map_or(Value::Null, drop_intent_json);
-
-        assert_eq!(actual, case["expect"]["intent"], "dragDrop/{name}: intent");
+        case.get("expect").assert_eq("intent", actual);
     }
 }
 
@@ -1476,10 +1385,7 @@ fn drag_drop_conformance() {
 // (packages/core/test/conformance.test.ts).
 // ---------------------------------------------------------------------------
 
-fn audio_law(value: Option<&Value>) -> AudioValueLaw {
-    let Some(value) = value else {
-        return AudioValueLaw::Linear;
-    };
+fn audio_law(value: &Fixture<'_>) -> AudioValueLaw {
     match s(value, "type") {
         "linear" => AudioValueLaw::Linear,
         "logarithmic" => AudioValueLaw::Logarithmic,
@@ -1491,7 +1397,10 @@ fn audio_law(value: Option<&Value>) -> AudioValueLaw {
         },
         "stepped" => AudioValueLaw::Stepped {
             step: f(value, "step"),
-            law: match audio_law(value.get("law")) {
+            law: match value
+                .optional("law")
+                .map_or(AudioValueLaw::Linear, |law| audio_law(&law))
+            {
                 AudioValueLaw::Logarithmic => ContinuousAudioValueLaw::Logarithmic,
                 AudioValueLaw::Exponential { exponent } => {
                     ContinuousAudioValueLaw::Exponential { exponent }
@@ -1499,21 +1408,18 @@ fn audio_law(value: Option<&Value>) -> AudioValueLaw {
                 AudioValueLaw::BipolarCenter { center } => {
                     ContinuousAudioValueLaw::BipolarCenter { center }
                 }
-                _ => ContinuousAudioValueLaw::Linear,
+                AudioValueLaw::Linear => ContinuousAudioValueLaw::Linear,
+                AudioValueLaw::Stepped { .. } => {
+                    value.fail("stepped law requires a continuous law")
+                }
             },
         },
-        other => panic!("unknown audio law {other}"),
+        other => value.fail(&format!("unknown audio law {other}")),
     }
 }
 
-fn audio_format(value: Option<&Value>) -> AudioValueFormat {
-    let Some(value) = value else {
-        return AudioValueFormat::Number { decimals: 2 };
-    };
-    let decimals = value
-        .get("decimals")
-        .and_then(Value::as_u64)
-        .map(|places| places as usize);
+fn audio_format(value: &Fixture<'_>) -> AudioValueFormat {
+    let decimals = value.optional("decimals").map(|places| places.unsigned());
     match s(value, "type") {
         "number" => AudioValueFormat::Number {
             decimals: decimals.unwrap_or(2),
@@ -1540,18 +1446,18 @@ fn audio_format(value: Option<&Value>) -> AudioValueFormat {
         "semitones" => AudioValueFormat::Semitones {
             decimals: decimals.unwrap_or(1),
         },
-        other => panic!("unknown audio format {other}"),
+        other => value.fail(&format!("unknown audio format {other}")),
     }
 }
 
-fn automation_state(name: &str) -> AutomationState {
-    match name {
+fn automation_state(value: &Fixture<'_>) -> AutomationState {
+    match value.string() {
         "none" => AutomationState::None,
         "touched" => AutomationState::Touched,
         "latched" => AutomationState::Latched,
         "writing" => AutomationState::Writing,
         "read" => AutomationState::Read,
-        other => panic!("unknown automation state {other}"),
+        other => value.fail(&format!("unknown automation state {other}")),
     }
 }
 
@@ -1565,12 +1471,12 @@ fn automation_state_json(state: AutomationState) -> Value {
     })
 }
 
-fn drag_state(name: &str) -> DragState {
-    match name {
+fn drag_state(value: &Fixture<'_>) -> DragState {
+    match value.string() {
         "none" => DragState::None,
         "coarse" => DragState::Coarse,
         "fine" => DragState::Fine,
-        other => panic!("unknown drag state {other}"),
+        other => value.fail(&format!("unknown drag state {other}")),
     }
 }
 
@@ -1582,78 +1488,80 @@ fn drag_state_json(state: DragState) -> Value {
     })
 }
 
-fn override_f(value: &Value, key: &str, current: f64) -> f64 {
-    value.get(key).and_then(Value::as_f64).unwrap_or(current)
+fn override_f(value: &Fixture<'_>, key: &str, current: f64) -> f64 {
+    value.optional(key).map_or(current, |field| field.number())
 }
 
 /// Case overrides applied over the control's default scalar context.
-fn audio_value_context(value: &Value) -> AudioValueContext {
+fn audio_value_context(value: &Fixture<'_>) -> AudioValueContext {
     let base = AudioValueContext::default();
     AudioValueContext {
         value: override_f(value, "value", base.value),
         min: override_f(value, "min", base.min),
         max: override_f(value, "max", base.max),
         law: value
-            .get("law")
-            .map_or(base.law, |law| audio_law(Some(law))),
+            .optional("law")
+            .map_or(base.law, |law| audio_law(&law)),
         default_value: override_f(value, "defaultValue", base.default_value),
         keyboard_step: override_f(value, "keyboardStep", base.keyboard_step),
         format: value
-            .get("format")
-            .map_or(base.format, |format| audio_format(Some(format))),
-        hover: b(value, "hover"),
-        focus: b(value, "focus"),
+            .optional("format")
+            .map_or(base.format, |format| audio_format(&format)),
+        hover: optional_bool(value, "hover", base.hover),
+        focus: optional_bool(value, "focus", base.focus),
         drag: value
-            .get("drag")
-            .and_then(Value::as_str)
-            .map_or(base.drag, drag_state),
+            .optional("drag")
+            .map_or(base.drag, |field| drag_state(&field)),
         automation: value
-            .get("automation")
-            .and_then(Value::as_str)
-            .map_or(base.automation, automation_state),
-        entry_open: b(value, "entryOpen"),
+            .optional("automation")
+            .map_or(base.automation, |field| automation_state(&field)),
+        entry_open: optional_bool(value, "entryOpen", base.entry_open),
         drag_start_value: override_f(value, "dragStartValue", base.drag_start_value),
         drag_start_position: override_f(value, "dragStartPosition", base.drag_start_position),
-        disabled: b(value, "disabled"),
+        disabled: optional_bool(value, "disabled", base.disabled),
     }
 }
 
-fn knob_context(value: &Value) -> KnobContext {
+fn knob_context(value: &Fixture<'_>) -> KnobContext {
     let defaults = KnobContext::default();
     KnobContext {
         base: audio_value_context(value),
-        drag_mode: match value.get("dragMode").and_then(Value::as_str) {
-            Some("circular") => KnobDragMode::Circular,
-            Some("vertical") | None => KnobDragMode::Vertical,
-            Some(other) => panic!("unknown knob drag mode {other}"),
-        },
+        drag_mode: value
+            .optional("dragMode")
+            .map_or(defaults.drag_mode, |mode| {
+                mode.parse(&[
+                    ("circular", KnobDragMode::Circular),
+                    ("vertical", KnobDragMode::Vertical),
+                ])
+            }),
         drag_sensitivity: override_f(value, "dragSensitivity", defaults.drag_sensitivity),
     }
 }
 
-fn fader_context(value: &Value) -> FaderContext {
+fn fader_context(value: &Fixture<'_>) -> FaderContext {
     let defaults = FaderContext::default();
     FaderContext {
         base: audio_value_context(value),
-        orientation: fader_orientation(value.get("orientation").and_then(Value::as_str)),
-        detents: value
-            .get("detents")
-            .and_then(Value::as_array)
-            .map(|entries| entries.iter().filter_map(Value::as_f64).collect())
-            .unwrap_or(defaults.detents),
+        orientation: fader_orientation(value),
+        detents: value.optional("detents").map_or(defaults.detents, |field| {
+            field.array().iter().map(Fixture::number).collect()
+        }),
         detent_snap: override_f(value, "detentSnap", defaults.detent_snap),
     }
 }
 
-fn fader_orientation(name: Option<&str>) -> FaderOrientation {
-    match name {
-        Some("horizontal") => FaderOrientation::Horizontal,
-        Some("vertical") | None => FaderOrientation::Vertical,
-        Some(other) => panic!("unknown fader orientation {other}"),
-    }
+fn fader_orientation(value: &Fixture<'_>) -> FaderOrientation {
+    value
+        .optional("orientation")
+        .map_or(FaderOrientation::Vertical, |orientation| {
+            orientation.parse(&[
+                ("horizontal", FaderOrientation::Horizontal),
+                ("vertical", FaderOrientation::Vertical),
+            ])
+        })
 }
 
-fn xy_pad_context(value: &Value) -> XYPadContext {
+fn xy_pad_context(value: &Fixture<'_>) -> XYPadContext {
     let base = XYPadContext::default();
     XYPadContext {
         x: override_f(value, "x", base.x),
@@ -1663,51 +1571,53 @@ fn xy_pad_context(value: &Value) -> XYPadContext {
         min_y: override_f(value, "minY", base.min_y),
         max_y: override_f(value, "maxY", base.max_y),
         law_x: value
-            .get("lawX")
-            .map_or(base.law_x, |law| audio_law(Some(law))),
+            .optional("lawX")
+            .map_or(base.law_x, |law| audio_law(&law)),
         law_y: value
-            .get("lawY")
-            .map_or(base.law_y, |law| audio_law(Some(law))),
+            .optional("lawY")
+            .map_or(base.law_y, |law| audio_law(&law)),
         default_x: override_f(value, "defaultX", base.default_x),
         default_y: override_f(value, "defaultY", base.default_y),
         keyboard_step_x: override_f(value, "keyboardStepX", base.keyboard_step_x),
         keyboard_step_y: override_f(value, "keyboardStepY", base.keyboard_step_y),
-        hover: b(value, "hover"),
-        focus: b(value, "focus"),
+        hover: optional_bool(value, "hover", base.hover),
+        focus: optional_bool(value, "focus", base.focus),
         drag: value
-            .get("drag")
-            .and_then(Value::as_str)
-            .map_or(base.drag, drag_state),
+            .optional("drag")
+            .map_or(base.drag, |field| drag_state(&field)),
         automation: value
-            .get("automation")
-            .and_then(Value::as_str)
-            .map_or(base.automation, automation_state),
+            .optional("automation")
+            .map_or(base.automation, |field| automation_state(&field)),
         drag_start_x: override_f(value, "dragStartX", base.drag_start_x),
         drag_start_y: override_f(value, "dragStartY", base.drag_start_y),
         drag_start_norm_x: override_f(value, "dragStartNormX", base.drag_start_norm_x),
         drag_start_norm_y: override_f(value, "dragStartNormY", base.drag_start_norm_y),
-        disabled: b(value, "disabled"),
+        disabled: optional_bool(value, "disabled", base.disabled),
     }
 }
 
-fn value_bound(name: &str) -> ValueBound {
-    match name {
+fn value_bound(value: &Fixture<'_>) -> ValueBound {
+    match value.string() {
         "min" => ValueBound::Min,
         "max" => ValueBound::Max,
-        other => panic!("unknown bound {other}"),
+        other => value.fail(&format!("unknown bound {other}")),
     }
 }
 
-fn xy_pad_axis(name: &str) -> XYPadAxis {
-    match name {
+fn xy_pad_axis(value: &Fixture<'_>) -> XYPadAxis {
+    match value.string() {
         "x" => XYPadAxis::X,
         "y" => XYPadAxis::Y,
-        other => panic!("unknown axis {other}"),
+        other => value.fail(&format!("unknown axis {other}")),
     }
 }
 
-fn audio_value_event(value: &Value) -> AudioValueEvent {
-    let fine = b(value, "fine");
+fn audio_direction(value: &Fixture<'_>) -> i8 {
+    i8::try_from(value.integer()).unwrap_or_else(|_| value.fail("direction outside i8 range"))
+}
+
+fn audio_value_event(value: &Fixture<'_>) -> AudioValueEvent {
+    let fine = optional_bool(value, "fine", false);
     match s(value, "type") {
         "HOVER" => AudioValueEvent::Hover {
             value: b(value, "value"),
@@ -1716,7 +1626,7 @@ fn audio_value_event(value: &Value) -> AudioValueEvent {
             value: b(value, "value"),
         },
         "SET_AUTOMATION" => AudioValueEvent::SetAutomation {
-            value: automation_state(s(value, "value")),
+            value: automation_state(&value.get("value")),
         },
         "SET_VALUE" => AudioValueEvent::SetValue {
             value: f(value, "value"),
@@ -1736,32 +1646,29 @@ fn audio_value_event(value: &Value) -> AudioValueEvent {
         "DRAG_END" => AudioValueEvent::DragEnd,
         "DRAG_CANCEL" => AudioValueEvent::DragCancel,
         "WHEEL" => AudioValueEvent::Wheel {
-            direction: f(value, "direction") as i8,
+            direction: audio_direction(&value.get("direction")),
             fine,
         },
         "RESET" => AudioValueEvent::Reset,
         "KEY_NUDGE" => AudioValueEvent::KeyNudge {
-            direction: f(value, "direction") as i8,
-            multiplier: value
-                .get("multiplier")
-                .and_then(Value::as_f64)
-                .unwrap_or(1.0),
+            direction: audio_direction(&value.get("direction")),
+            multiplier: override_f(value, "multiplier", 1.0),
             fine,
         },
         "KEY_BOUND" => AudioValueEvent::KeyBound {
-            bound: value_bound(s(value, "bound")),
+            bound: value_bound(&value.get("bound")),
         },
         "ENTRY_OPEN" => AudioValueEvent::EntryOpen,
         "ENTRY_CANCEL" => AudioValueEvent::EntryCancel,
         "ENTRY_COMMIT" => AudioValueEvent::EntryCommit {
             text: s(value, "text").to_string(),
         },
-        other => panic!("unknown audio value event {other}"),
+        other => value.fail(&format!("unknown audio value event {other}")),
     }
 }
 
-fn xy_pad_event(value: &Value) -> XYPadEvent {
-    let fine = b(value, "fine");
+fn xy_pad_event(value: &Fixture<'_>) -> XYPadEvent {
+    let fine = optional_bool(value, "fine", false);
     match s(value, "type") {
         "SET_VALUES" => XYPadEvent::SetValues {
             x: f(value, "x"),
@@ -1774,7 +1681,7 @@ fn xy_pad_event(value: &Value) -> XYPadEvent {
             value: b(value, "value"),
         },
         "SET_AUTOMATION" => XYPadEvent::SetAutomation {
-            value: automation_state(s(value, "value")),
+            value: automation_state(&value.get("value")),
         },
         "DRAG_BEGIN" => XYPadEvent::DragBegin {
             x_norm: f(value, "xNorm"),
@@ -1790,19 +1697,16 @@ fn xy_pad_event(value: &Value) -> XYPadEvent {
         "DRAG_CANCEL" => XYPadEvent::DragCancel,
         "RESET" => XYPadEvent::Reset,
         "NUDGE" => XYPadEvent::Nudge {
-            axis: xy_pad_axis(s(value, "axis")),
-            direction: f(value, "direction") as i8,
-            multiplier: value
-                .get("multiplier")
-                .and_then(Value::as_f64)
-                .unwrap_or(1.0),
+            axis: xy_pad_axis(&value.get("axis")),
+            direction: audio_direction(&value.get("direction")),
+            multiplier: override_f(value, "multiplier", 1.0),
             fine,
         },
         "BOUND" => XYPadEvent::Bound {
-            axis: xy_pad_axis(s(value, "axis")),
-            bound: value_bound(s(value, "bound")),
+            axis: xy_pad_axis(&value.get("axis")),
+            bound: value_bound(&value.get("bound")),
         },
-        other => panic!("unknown xy pad event {other}"),
+        other => value.fail(&format!("unknown xy pad event {other}")),
     }
 }
 
@@ -1829,36 +1733,11 @@ fn xy_pad_effect_json(effect: &XYPadEffect) -> Value {
     }
 }
 
-fn assert_audio_step(
-    control: &str,
-    name: &str,
-    index: usize,
-    step: &Value,
-    actual_effects: Vec<Value>,
-    actual_context: Value,
-) {
-    let event_type = s(&step["event"], "type");
-    let expected: Vec<Value> = step["effects"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .iter()
-        .map(canonicalize)
-        .collect();
-    let actual: Vec<Value> = actual_effects.iter().map(canonicalize).collect();
-    assert_eq!(
-        actual, expected,
-        "audioControls/{control}/{name} step {index} ({event_type}): effects"
-    );
-
-    if let Some(expected_context) = step.get("context").and_then(Value::as_object) {
-        for (key, value) in expected_context {
-            assert_eq!(
-                canonicalize(&actual_context[key]),
-                canonicalize(value),
-                "audioControls/{control}/{name} step {index} ({event_type}): context.{key}"
-            );
-        }
+fn assert_audio_step(step: &Fixture<'_>, actual_effects: Vec<Value>, actual_context: Value) {
+    step.shape(&["event", "effects", "context"]);
+    assert_effects(step, actual_effects);
+    if let Some(expected) = step.optional("context") {
+        expected.assert_fields(&actual_context);
     }
 }
 
@@ -1875,14 +1754,14 @@ fn scalar_context_json(context: &AudioValueContext) -> Value {
     })
 }
 
-fn point_from(value: &Value) -> AudioPoint {
+fn point_from(value: &Fixture<'_>) -> AudioPoint {
     AudioPoint {
         x: f(value, "x"),
         y: f(value, "y"),
     }
 }
 
-fn rect_from(value: &Value) -> AudioRect {
+fn rect_from(value: &Fixture<'_>) -> AudioRect {
     AudioRect {
         left: f(value, "left"),
         top: f(value, "top"),
@@ -1891,21 +1770,17 @@ fn rect_from(value: &Value) -> AudioRect {
     }
 }
 
-#[test]
-fn audio_controls_conformance() {
-    let vectors = vectors();
-    let audio = &vectors["audioControls"];
+fn audio_controls_conformance(group: &Fixture<'_>) {
+    let [description, knob, fader, xy_pad, geometry] =
+        group.groups(["description", "knob", "fader", "xyPad", "geometry"]);
+    description.string();
 
-    for case in audio["knob"].as_array().unwrap() {
-        let name = s(case, "name");
-        let mut context = knob_context(&case["context"]);
+    for case in &knob.named_rows() {
+        let mut context = knob_context(&case.get("context"));
 
-        for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
-            let (next, effects) = knob_transition(context, audio_value_event(&step["event"]));
+        for step in &case.get("steps").rows() {
+            let (next, effects) = knob_transition(context, audio_value_event(&step.get("event")));
             assert_audio_step(
-                "knob",
-                name,
-                index,
                 step,
                 effects.iter().map(audio_value_effect_json).collect(),
                 scalar_context_json(&next.base),
@@ -1914,16 +1789,12 @@ fn audio_controls_conformance() {
         }
     }
 
-    for case in audio["fader"].as_array().unwrap() {
-        let name = s(case, "name");
-        let mut context = fader_context(&case["context"]);
+    for case in &fader.named_rows() {
+        let mut context = fader_context(&case.get("context"));
 
-        for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
-            let (next, effects) = fader_transition(context, audio_value_event(&step["event"]));
+        for step in &case.get("steps").rows() {
+            let (next, effects) = fader_transition(context, audio_value_event(&step.get("event")));
             assert_audio_step(
-                "fader",
-                name,
-                index,
                 step,
                 effects.iter().map(audio_value_effect_json).collect(),
                 scalar_context_json(&next.base),
@@ -1932,12 +1803,11 @@ fn audio_controls_conformance() {
         }
     }
 
-    for case in audio["xyPad"].as_array().unwrap() {
-        let name = s(case, "name");
-        let mut context = xy_pad_context(&case["context"]);
+    for case in &xy_pad.named_rows() {
+        let mut context = xy_pad_context(&case.get("context"));
 
-        for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
-            let (next, effects) = xy_pad_transition(context, xy_pad_event(&step["event"]));
+        for step in &case.get("steps").rows() {
+            let (next, effects) = xy_pad_transition(context, xy_pad_event(&step.get("event")));
             let actual_context = json!({
                 "x": next.x,
                 "y": next.y,
@@ -1947,9 +1817,6 @@ fn audio_controls_conformance() {
                 "automation": automation_state_json(next.automation),
             });
             assert_audio_step(
-                "xyPad",
-                name,
-                index,
                 step,
                 effects.iter().map(xy_pad_effect_json).collect(),
                 actual_context,
@@ -1958,54 +1825,42 @@ fn audio_controls_conformance() {
         }
     }
 
-    let geometry = &audio["geometry"];
-
-    for case in geometry["knob"].as_array().unwrap() {
-        let name = s(case, "name");
-        assert_eq!(
-            knob_point_to_norm(point_from(&case["point"]), rect_from(&case["rect"])),
-            f(case, "expect"),
-            "audioControls/geometry/knob/{name}"
+    let [knob, fader, xy_pad, hit_test] = geometry.groups(["knob", "fader", "xyPad", "hitTest"]);
+    for case in &knob.named_rows() {
+        case.assert_eq(
+            "expect",
+            json!(knob_point_to_norm(
+                point_from(&case.get("point")),
+                rect_from(&case.get("rect"))
+            )),
         );
     }
 
-    for case in geometry["fader"].as_array().unwrap() {
-        let name = s(case, "name");
-        assert_eq!(
-            fader_point_to_norm(
-                point_from(&case["point"]),
-                rect_from(&case["rect"]),
-                fader_orientation(case.get("orientation").and_then(Value::as_str)),
-            ),
-            f(case, "expect"),
-            "audioControls/geometry/fader/{name}"
+    for case in &fader.named_rows() {
+        case.assert_eq(
+            "expect",
+            json!(fader_point_to_norm(
+                point_from(&case.get("point")),
+                rect_from(&case.get("rect")),
+                fader_orientation(case),
+            )),
         );
     }
 
-    for case in geometry["xyPad"].as_array().unwrap() {
-        let name = s(case, "name");
+    for case in &xy_pad.named_rows() {
         let (x_norm, y_norm) =
-            xy_pad_point_to_norm(point_from(&case["point"]), rect_from(&case["rect"]));
-        assert_eq!(
-            json!({ "xNorm": x_norm, "yNorm": y_norm }),
-            canonicalize(&case["expect"]),
-            "audioControls/geometry/xyPad/{name}"
-        );
+            xy_pad_point_to_norm(point_from(&case.get("point")), rect_from(&case.get("rect")));
+        case.assert_eq("expect", json!({ "xNorm": x_norm, "yNorm": y_norm }));
     }
 
-    for case in geometry["hitTest"].as_array().unwrap() {
-        let name = s(case, "name");
-        let point = point_from(&case["point"]);
-        let rect = rect_from(&case["rect"]);
+    for case in &hit_test.named_rows() {
+        let point = point_from(&case.get("point"));
+        let rect = rect_from(&case.get("rect"));
         let hit = match s(case, "shape") {
             "circle" => hit_test_circle(point, rect),
             "rect" => hit_test_rect(point, rect),
-            other => panic!("unknown hit-test shape {other}"),
+            other => case.fail(&format!("unknown hit-test shape {other}")),
         };
-        assert_eq!(
-            hit,
-            b(case, "expect"),
-            "audioControls/geometry/hitTest/{name}"
-        );
+        case.assert_eq("expect", json!(hit));
     }
 }
