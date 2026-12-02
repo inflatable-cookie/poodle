@@ -14,16 +14,10 @@ may include native and GPUI proof, but the npm lane never does.
 
 ## Release channels
 
-The npm packages and native Cargo crates share one version and one immutable
-`vX.Y.Z` release tag. The npm workflow remains a bounded web-only operation:
-it builds and publishes core and Svelte archives, while the native gates and
-tag-based consumer proof run separately under the procedure in
-[`release.md`](../contracts/release.md). React remains unpublished but follows
-the shared version so paired web certification stays truthful.
-
-The machine-readable npm publication set belongs in
-`packages/release-manifest.json`. Scripts and workflow checks derive it from
-that authority instead of repeating package paths.
+The [release manifest](../../../packages/release-manifest.json) owns npm
+publication membership. Scripts and workflow checks derive the set from that
+authority. The npm workflow is web-only; native proof and the shared tag are
+covered by the [release contract](../contracts/release.md).
 
 ## Candidate admission
 
@@ -74,30 +68,11 @@ summary names the slowest leaves, cached/reused work and failure.
 
 ## Hosted npm protocol
 
-One retained `.github/workflows/release.yml` supports two explicit modes:
-
-1. **candidate** — on the exact merged candidate commit, run the npm archive
-   certificate and upload the two tarballs plus a manifest containing source
-   commit, version and SHA-256 values;
-2. **publish** — on the matching `vX.Y.Z` tag, download the named candidate-run
-   artifact, verify tag, source commit, version, package names and hashes, then
-   publish those exact tarballs with npm trusted publishing and verify registry
-   availability.
-
-If the tagged workflow wrapper itself blocks before publication, a reviewed
-wrapper-only repair may dispatch publish from the default branch with an
-explicit existing `release-tag`. Checkout and identity verification still
-resolve that immutable tag, and the same successful candidate run supplies the
-archives. This recovery route cannot rebuild, move the tag, or substitute a
-different source commit.
-
-Registry availability is checked with a bounded read-only retry because npm
-may acknowledge a provenance-backed publish before the version becomes
-queryable. The retry never encloses or repeats `npm publish`.
-
-There is no tag dry run and no rebuild during publish. A publish invocation
-without a successful candidate run ID or exact identity fails before npm
-mutation.
+The hosted workflow certifies a candidate archive set, then verifies and
+publishes those exact archives from the named candidate run. It does not rebuild
+during publication. Registry availability uses a bounded read-only retry; it
+never repeats publication. The [release contract](../contracts/release.md)
+contains the steps and recovery route.
 
 ## Runtime budgets
 
@@ -126,24 +101,7 @@ steps. It requires:
 - candidate artifact and publish-time identity checks;
 - publication of archives rather than package directories;
 - tag plus explicit publish-mode mutation guards;
-- core and Svelte only in the publication set.
+- publication membership derived from the release manifest.
 
 The root Effigy release gate points at the same npm certificate. Aggregate
 repository QA keeps its own name and is never release authority.
-
-## Evidence
-
-The failed `0.4.0` run `34728955353` spent 5h45m inside the former aggregate
-gate and produced no child progress before cancellation. Repaired candidate
-run `34743528777` completed in 3m41s, including 1m52s installing unused
-`cargo-deny`; its npm/web proof took 49s. Tag dry run `34743709181` and publish
-run `34743884234` repeated the same build and proof.
-
-Current `ci:web` takes about eight minutes on GitHub. The current `qa` graph
-serially nests `ci`, `ci:native`, installed-package proof and audits, including
-work already performed by child boards. This spec requires measured graph
-deduplication, reuse and visible timing rather than another wrapper around the
-same work.
-
-This spec supersedes the three-hosted-run, native-lockstep and opaque aggregate
-assumptions in `docs/knowledge/contracts/working-rules.md`.

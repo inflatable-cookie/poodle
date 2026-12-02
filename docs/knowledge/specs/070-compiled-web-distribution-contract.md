@@ -9,27 +9,11 @@ Depends on: `../architecture/014-compiled-web-package-distribution.md`,
 
 ## Purpose
 
-Freeze the exact compiled web package inventories, export maps, naming laws,
-receipt schemas, forbidden archive content, markdown migration, and successor
-oracles. Architecture 014 is the decision. This spec is the reviewable
-denominator later build cards must implement without choosing package
-semantics.
-
-Current manifests still ship `src/` and older floors. That is evidence of
-present drift, not permission to keep it. Do not repair manifests, builds, or
-release metadata here.
-
-## Package ownership
-
-| Package | Role | Publication |
-| --- | --- | --- |
-| `@inflatable-cookie/poodle-core` | public runtime | preview-channel public release set |
-| `@inflatable-cookie/poodle-svelte` | public runtime | preview-channel public release set |
-| `@inflatable-cookie/poodle-react` | private runtime | compiled and certified; unpublished until a named consumer is admitted |
-
-`packages/release-manifest.json` still lists React as preview `publicIntent`.
-That classification mutation is release-candidate work (`g16.054`), not this
-contract. React `publicIntent: true` is not publication authority.
+This spec owns the compiled web package inventories, export maps, naming laws,
+receipt schemas, forbidden archive content and markdown migration. The
+[release manifest](../../../packages/release-manifest.json) owns publication
+membership; public-intent classification alone does not authorize publication.
+The [release contract](../contracts/release.md) owns release steps.
 
 ## Files, side effects, declarations
 
@@ -1000,8 +984,6 @@ Pretty-printed JSON, a trailing LF, or role order core/Svelte/React each
 produce a different digest and fail.
 
 The harness compares two builds and two packs, then records this object.
-`g16.054` may copy identity into candidate history; it does not change this
-schema.
 
 ## Root markdown migration
 
@@ -1023,84 +1005,4 @@ import { AgentMessage, AgentPlan, AgentPlanRecord, AgentTranscript, MarkdownEdit
 
 Direct Svelte `./AgentMessage.svelte` / `./AgentPlan.svelte` /
 `./AgentPlanRecord.svelte` / `./AgentTranscript.svelte` /
-`./MarkdownEditor.svelte` and matching React direct entries stay. `g16.054`
-writes the `0.3.0`
-release notes and candidate history. This spec does not edit those files.
-
-Current-state drift this card does not repair: Svelte peer `>=5.38.6 <6`;
-`marked` as a hard shell dependency; core `marked` devDependency; source
-`files`/`exports`; React missing `./types` and `./markdown`; Svelte `svelte`
-condition and field.
-
-## Successor writable scopes and oracles
-
-Successors inherit these rows. They do not reopen inventories.
-
-### g16.057 core substrate
-
-Writable: core build/staging driver, core manifest/export targets, core
-declaration config, core asset-copy and receipt logic, focused build tests,
-that card, one log, papercuts.
-
-| Invariant | Smallest counterexample | Proof |
-| --- | --- | --- |
-| Stable public names | Vite hashes `index.js` or a token CSS basename | installed target check fails |
-| CSS inventory complete | `./styles/button.css` or one theme CSS missing from `dist` | export/content test fails |
-| Icons complete | `./icons/x` missing JS or declarations | export check fails |
-| Source-free | staged non-declaration `.ts` | source audit fails |
-| Receipt reproducible | timestamp or absolute path in JSON | second-build hash differs |
-| Core import is format fallback | core `.` omits `import`, or `import` and `default` differ | export-map check fails |
-| Parser isolation | `marked` in core output or receipt | dependency audit fails |
-| Card stays core-only | Svelte component compilation | diff-scope check fails |
-
-### g16.058 shell distributions
-
-Writable: Svelte/React build and staging, their manifests/exports, root and
-markdown barrels, peer/CSS declarations, focused build and disposable smoke
-fixtures, that card, one log, papercuts, and only the existing package-install
-roster, compiled-path, Svelte-floor, CSS-execution, and markdown-import
-retargeting needed to keep the accepted 171-root/five-markdown split green. No new permanent
-certification behavior or receipt.
-
-| Invariant | Smallest counterexample | Proof |
-| --- | --- | --- |
-| Lanes are distinct | client artifact renders through `svelte/server` | negative fixture fails |
-| Conditions describe environment | `import` before `default`, or `import` selects client | worker/Node proof fails |
-| Source-free Svelte | `./*.svelte` resolves raw `.svelte` | archive/export audit fails |
-| Public wildcard is exact | `dist/MenuSurface.client.js` importable as `./MenuSurface.svelte` | unreviewed-file audit fails |
-| Markdown isolated | Button root or `./Button.svelte` resolves `marked` | graph assertion fails |
-| Types reachable | `./types` declarations-only | inventory check fails |
-| Floor | browser or SSR fails at `5.56.8` | floor check fails |
-| React private | `private` cleared or publishConfig public | publication-state check fails |
-| Harness serial | card adds certification behavior beyond the current roster expectation | scope check fails |
-
-### g16.059 installed certification
-
-Writable: `test:web-pack-install` and permanent fixtures, installed probes,
-deterministic receipt evidence, package-install docs, that card, one log,
-papercuts. Minimal package/build repairs only after explicit review.
-
-| Invariant | Smallest counterexample | Proof |
-| --- | --- | --- |
-| Archives, not source | consumer resolves workspace core | realpath/export check fails |
-| Browser and SSR | only browser fixture passes | server oracle blocks receipt |
-| Floor truthful | `5.56.8` server render fails | floor leg blocks acceptance |
-| Negatives bite | `branchCount` compiles | unsuppressed fixture fails |
-| Receipt matches tree | evidence edit changes package tree | certified tree hash changes |
-| Roster canonical | fixture remains 177, or names disagree with this spec | denominator gate fails |
-| Receipt bytes are exact | `rosterNamesSha256` joins names with LF between them and omits the final LF, or `artifactSetId` pretty-prints JSON, appends LF, or orders core/Svelte/React | installed receipt comparison fails |
-| Dotfile membership | receipt missing from tarball | archive member check fails |
-| Not a release | tag, workflow, or npm change | scope gate fails |
-
-## Current-state evidence
-
-Inspected at the Listbox web-roster update (2026-10-08):
-
-- core, Svelte, and React `files` still include `src`
-- Svelte exports use `svelte` conditions and a top-level `svelte` field
-- Svelte peer is `>=5.38.6 <6`; `marked` is a hard dependency
-- React public exports are `.` only; `private: true` already
-- 179 Svelte `*.svelte` files exist; 177 are roster components
-- core has `marked` as a devDependency
-
-Successors rewrite to this target. They do not preserve the drifted shape.
+`./MarkdownEditor.svelte` and matching React direct entries stay.
