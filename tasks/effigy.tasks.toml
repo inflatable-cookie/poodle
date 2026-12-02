@@ -977,7 +977,6 @@
 "test:codegen".visibility = "public"
 "test:codegen".group = "Tests"
 "test:codegen".description = "Test code generation"
-"test:codegen".platform = "any"
 "test:codegen".run = "sh scripts/rust-driver.sh test --manifest-path packages/codegen/Cargo.toml {args}"
 # ci-rust.yml is Rust-only, without Bun or tsc. The full test:codegen runs
 # locally and through qa/ci:fresh, where the TypeScript check is available.
