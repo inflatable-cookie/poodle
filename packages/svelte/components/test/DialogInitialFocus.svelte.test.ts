@@ -94,6 +94,43 @@ describe("Dialog initialFocus (svelte)", () => {
     expect(document.activeElement).toBe(document.querySelector(".poodle-dialog__surface"));
   });
 
+  it("bare mode focuses the surface even when consumer content contains .poodle-dialog__body", async () => {
+    const autoRender = render(DialogInitialFocusHarness, {
+      props: {
+        bare: true,
+        wrapInDialogBody: true,
+        initialFocus: "auto",
+        ariaLabel: "Bare with body class",
+      },
+    });
+    await flush();
+    expect(document.activeElement).toBe(document.querySelector(".poodle-dialog__surface"));
+    autoRender.unmount();
+
+    const fallbackRender = render(DialogInitialFocusHarness, {
+      props: {
+        bare: true,
+        wrapInDialogBody: true,
+        initialFocus: "#does-not-exist",
+        ariaLabel: "Bare with body class",
+      },
+    });
+    await flush();
+    expect(document.activeElement).toBe(document.querySelector(".poodle-dialog__surface"));
+    fallbackRender.unmount();
+
+    render(DialogInitialFocusHarness, {
+      props: {
+        bare: true,
+        wrapInDialogBody: true,
+        initialFocus: "[data-testid='first-field']",
+        ariaLabel: "Bare with body class",
+      },
+    });
+    await flush();
+    expect(document.activeElement).toBe(screen.getByTestId("first-field"));
+  });
+
   it("bare mode omits dangling aria-labelledby and preserves aria-label even when title is passed", async () => {
     const bareRender = render(DialogInitialFocusHarness, {
       props: { bare: true, title: "Ignored title", ariaLabel: "Bare dialog label" },

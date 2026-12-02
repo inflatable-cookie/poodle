@@ -204,6 +204,11 @@ export function Dialog({
       }
     }
 
+    if (bare) {
+      node.focus();
+      return;
+    }
+
     const body = node.querySelector<HTMLElement>(".poodle-dialog__body");
     const target = body ? (getFocusableElements(body)[0] ?? node) : node;
     target.focus();

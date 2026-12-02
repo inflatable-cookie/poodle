@@ -242,6 +242,11 @@
       }
     }
 
+    if (bare) {
+      surface.focus();
+      return;
+    }
+
     const body = surface.querySelector<HTMLElement>(".poodle-dialog__body");
     const target = body ? (getFocusableElements(body)[0] ?? surface) : surface;
     target.focus();
