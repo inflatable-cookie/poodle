@@ -12,6 +12,7 @@ import { join } from "node:path";
 
 import { SVELTE_SMOKE_LOCK_PATH } from "../../scripts/release-versioning";
 import {
+  assertCandidateCargoManifestHonesty,
   internalJsDependencyRange,
   LOCKSTEP_CARGO_LOCK_PATHS,
   LOCKSTEP_CARGO_MANIFEST_PATHS,
@@ -287,6 +288,19 @@ function renderManifestWithRequirement(version: string, fields: string): string 
   );
 }
 
+function minimalCargoManifestWithRequirement(version: string, fields: string): string {
+  return [
+    "[package]",
+    'name = "poodle-render"',
+    `version = "${version}"`,
+    "publish = false",
+    "",
+    "[dependencies]",
+    `poodle-node = { version = "${version}", path = "../contracts/node"${fields ? `, ${fields}` : ""} }`,
+    "",
+  ].join("\n");
+}
+
 function renderManifestWithCandidateRequirements(version: string): string {
   return [
     renderManifestWithRequirement(version, 'features = ["fixtures"]'),
@@ -396,6 +410,29 @@ async function plantCandidate(
     plantTemplates.set(target, planted);
   }
   return extras ? planted : clonePlant(planted);
+}
+
+async function expectCargoRequirementFieldChangeRejected(
+  before: string,
+  after: string,
+  expected:
+    | string
+    | RegExp = /candidate scope rejected unauthorized Cargo manifest change in packages\/render\/Cargo\.toml/,
+): Promise<void> {
+  const renderPath = "packages/render/Cargo.toml";
+  const root = await initPlant();
+  await writeFiles(root, { [renderPath]: minimalCargoManifestWithRequirement("0.4.0", before) });
+  const base = await commitAll(root, "Cargo requirement base");
+  await writeFiles(root, { [renderPath]: minimalCargoManifestWithRequirement("0.5.0", after) });
+  const head = await commitAll(root, "Cargo requirement mutation");
+  await expectRejection(
+    assertCandidateCargoManifestHonesty(root, base, head, [renderPath], {
+      sourceVersion: "0.4.0",
+      targetVersion: "0.5.0",
+      cargoManifestPaths: [renderPath],
+    }),
+    expected,
+  );
 }
 
 describe("web candidate versions", () => {
@@ -615,36 +652,30 @@ describe("web candidate admission", () => {
     expect(proof.targetVersion).toBe("0.5.0");
   });
 
-  test("reject Cargo requirement field changes alongside a version bump", async () => {
-    const renderPath = "packages/render/Cargo.toml";
-    const changes = [
-      { before: 'features = ["a"]', after: 'features = ["b"]' },
-      { before: "", after: 'features = ["fixtures"]' },
-      { before: 'features = ["fixtures"]', after: "" },
-      { before: "optional = false", after: "optional = true" },
+  test("reject changed Cargo feature values alongside a version bump", () =>
+    expectCargoRequirementFieldChangeRejected('features = ["a"]', 'features = ["b"]'));
+
+  test("reject adding a Cargo feature alongside a version bump", () =>
+    expectCargoRequirementFieldChangeRejected('features = ["a"]', 'features = ["a", "b"]'));
+
+  test("reject adding the Cargo features field alongside a version bump", () =>
+    expectCargoRequirementFieldChangeRejected("", 'features = ["fixtures"]'));
+
+  test("reject removing the Cargo features field alongside a version bump", () =>
+    expectCargoRequirementFieldChangeRejected('features = ["fixtures"]', ""));
+
+  test("reject changing another Cargo dependency field alongside a version bump", () =>
+    expectCargoRequirementFieldChangeRejected("optional = false", "optional = true"));
+
+  test("reject unchanged Cargo registry, source, Git, and selector keys", async () => {
+    const transportFields = [
+      'registry = "internal", source = "registry+https://example.invalid"',
+      'git = "https://example.invalid/poodle.git", branch = "main", tag = "v0.5.3", rev = "abcdef123456"',
     ];
-
-    for (const { before, after } of changes) {
-      const { root, base, head } = await plantCandidate("0.5.0", {
-        baseExtra: { [renderPath]: renderManifestWithRequirement("0.4.0", before) },
-        frozenExtra: { [renderPath]: renderManifestWithRequirement("0.5.0", after) },
-      });
-      await expectRejection(
-        assertWebCandidateScope(root, base, head),
-        /candidate scope rejected unauthorized Cargo manifest change in packages\/render\/Cargo\.toml/,
-      );
-    }
-  });
-
-  test("reject Cargo dependency registry and source keys inside inline tables", async () => {
-    const renderPath = "packages/render/Cargo.toml";
-    for (const field of ['registry = "internal"', 'source = "registry+https://example.invalid"']) {
-      const { root, base, head } = await plantCandidate("0.5.0", {
-        baseExtra: { [renderPath]: renderManifestWithRequirement("0.4.0", "") },
-        frozenExtra: { [renderPath]: renderManifestWithRequirement("0.5.0", field) },
-      });
-      await expectRejection(
-        assertWebCandidateScope(root, base, head),
+    for (const fields of transportFields) {
+      await expectCargoRequirementFieldChangeRejected(
+        fields,
+        fields,
         /Cargo publication\/registry\/source content/,
       );
     }

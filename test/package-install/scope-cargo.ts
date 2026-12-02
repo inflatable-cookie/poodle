@@ -334,7 +334,9 @@ function hasInlineCargoTransportKey(line: string): boolean {
   const requirement = parseInlineCargoRequirement(line);
   return (
     requirement !== null &&
-    (Object.hasOwn(requirement.fields, "source") || Object.hasOwn(requirement.fields, "registry"))
+    ["source", "registry", "registry-index", "git", "branch", "tag", "rev"].some((key) =>
+      Object.hasOwn(requirement.fields, key),
+    )
   );
 }
 
