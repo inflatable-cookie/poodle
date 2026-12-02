@@ -60,7 +60,9 @@ export function parseIsoDate(value: string | null | undefined): Date | null {
   const year = Number(yearPart);
   const month = Number(monthPart);
   const day = Number(dayPart);
-  const date = new Date(Date.UTC(year, month - 1, day));
+  // Date.UTC maps years 0..99 to 1900..1999, so set the full year explicitly.
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
 
   if (
     Number.isNaN(date.getTime()) ||
@@ -79,7 +81,8 @@ export function formatIsoDate(date: Date | null | undefined): string | null {
     return null;
   }
 
-  const year = date.getUTCFullYear();
+  // Four-digit year, matching the Rust `format_iso_date` `{:04}` output.
+  const year = String(date.getUTCFullYear()).padStart(4, "0");
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;

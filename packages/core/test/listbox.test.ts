@@ -70,6 +70,36 @@ describe("listboxTransition", () => {
     expect(next.context.focusedValue).toBe("alpine");
   });
 
+  test("a stale anchor removed from items re-anchors on the focused option instead of wiping selection", () => {
+    const moved = listboxTransition(ctx({
+      selectionMode: "multiple",
+      focusedValue: "alpha",
+      anchorValue: "removed",
+      selectedValues: ["alpha"],
+    }), { type: "MOVE", direction: 1, extendSelection: true });
+    expect(moved.context.focusedValue).toBe("alpine");
+    expect(moved.context.anchorValue).toBe("alpha");
+    expect(moved.context.selectedValues).toEqual(["alpha", "alpine"]);
+  });
+
+  test("SELECT range with a stale anchor falls back to the focused option, else the target", () => {
+    const fromFocus = listboxTransition(ctx({
+      selectionMode: "multiple",
+      focusedValue: "alpha",
+      anchorValue: "removed",
+    }), { type: "SELECT", value: "beta", range: true });
+    expect(fromFocus.context.selectedValues).toEqual(["alpha", "alpine", "beta"]);
+    expect(fromFocus.context.anchorValue).toBe("alpha");
+
+    const fromTarget = listboxTransition(ctx({
+      selectionMode: "multiple",
+      focusedValue: null,
+      anchorValue: "removed",
+    }), { type: "SELECT", value: "beta", range: true });
+    expect(fromTarget.context.selectedValues).toEqual(["beta"]);
+    expect(fromTarget.context.anchorValue).toBe("beta");
+  });
+
   test("Shift+arrow and Shift+click selection span enabled options from the range anchor", () => {
     const moved = listboxTransition(ctx({
       selectionMode: "multiple",

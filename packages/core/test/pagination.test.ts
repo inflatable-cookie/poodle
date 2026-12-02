@@ -8,6 +8,15 @@ describe("buildVisiblePages", () => {
     expect(buildVisiblePages(1, 3, 1)).toEqual([1, 2, 3]);
     expect(buildVisiblePages(1, 1, 1)).toEqual([1]);
   });
+
+  test("no pages gives an empty window, matching the Rust mirror", () => {
+    expect(buildVisiblePages(1, 0, 1)).toEqual([]);
+    expect(buildVisiblePages(1, -2, 1)).toEqual([]);
+  });
+
+  test("a huge sibling count clamps to the page range instead of iterating it", () => {
+    expect(buildVisiblePages(2, 3, Number.MAX_SAFE_INTEGER)).toEqual([1, 2, 3]);
+  });
 });
 
 describe("canRequestPage", () => {

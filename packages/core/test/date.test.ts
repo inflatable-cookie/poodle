@@ -19,6 +19,14 @@ describe("iso parse/format/arithmetic", () => {
     expect(parseIsoDate(null)).toBeNull();
   });
 
+  test("years 0000-0099 parse as literal years, matching the Rust parser", () => {
+    expect(parseIsoDate("0050-01-01")?.getUTCFullYear()).toBe(50);
+    expect(formatIsoDate(parseIsoDate("0001-01-01"))).toBe("0001-01-01");
+    expect(formatIsoDate(parseIsoDate("0099-12-31"))).toBe("0099-12-31");
+    expect(formatIsoDate(parseIsoDate("0000-02-29"))).toBe("0000-02-29");
+    expect(parseIsoDate("0050-02-30")).toBeNull();
+  });
+
   test("addMonthsPreservingDay keeps the day when paging months", () => {
     expect(formatIsoDate(addMonthsPreservingDay(parseIsoDate("2026-03-14")!, 1))).toBe("2026-04-14");
     expect(formatIsoDate(addMonthsPreservingDay(parseIsoDate("2026-03-14")!, -1))).toBe("2026-02-14");

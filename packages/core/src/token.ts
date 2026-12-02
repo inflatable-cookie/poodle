@@ -21,8 +21,9 @@ export interface TokenSplit {
   remainder: string;
 }
 
-function escapeRegExp(value: string): string {
-  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+/** Escapes character-class metacharacters so each separator matches literally. */
+function escapeCharacterClass(value: string): string {
+  return value.replaceAll(/[\\\]^-]/gu, String.raw`\$&`);
 }
 
 /**
@@ -42,7 +43,9 @@ export function splitTokenInput(
     return null;
   }
 
-  const splitPattern = new RegExp(`[${escapeRegExp(separatorChars.join(""))}]+`);
+  // `u` makes the class match whole code points, so astral separators such as
+  // emoji are not split into lone surrogates.
+  const splitPattern = new RegExp(`[${escapeCharacterClass(separatorChars.join(""))}]+`, "u");
   const rawParts = rawValue.split(splitPattern);
   const endsWithSeparator = separatorChars.some((separator) => rawValue.endsWith(separator));
 
