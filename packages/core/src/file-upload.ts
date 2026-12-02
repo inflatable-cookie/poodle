@@ -31,7 +31,7 @@ export function formatFileSize(bytes: number | null | undefined): string {
   }
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
   return `${Number.parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }
 
@@ -94,55 +94,54 @@ export async function compressImage(
   const { maxWidth = 1920, maxHeight = 1080, quality = 0.85, format } = options;
 
   return new Promise((resolve) => {
-    const img = new Image();
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-
-    img.onload = () => {
-      let { width, height } = img;
-
-      if (width > maxWidth || height > maxHeight) {
-        const ratio = Math.min(maxWidth / width, maxHeight / height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
+    let objectUrl: string | undefined;
+    const finish = (result: File) => {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
       }
+      resolve(result);
+    };
 
-      canvas.width = width;
-      canvas.height = height;
-
-      if (ctx) {
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const outputFormat = format || (file.type === "image/png" ? "image/png" : "image/jpeg");
-
-        canvas.toBlob(
-          (blob) => {
-            if (blob && blob.size < file.size) {
-              resolve(
-                new File([blob], file.name, {
-                  type: outputFormat,
-                  lastModified: Date.now(),
-                }),
+    try {
+      const img = new Image();
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      img.onload = () => {
+        try {
+          let { width, height } = img;
+          if (width > maxWidth || height > maxHeight) {
+            const ratio = Math.min(maxWidth / width, maxHeight / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          canvas.width = width;
+          canvas.height = height;
+          if (!ctx) {
+            finish(file);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const outputFormat = format || (file.type === "image/png" ? "image/png" : "image/jpeg");
+          canvas.toBlob(
+            (blob) => {
+              finish(
+                blob && blob.size < file.size
+                  ? new File([blob], file.name, { type: blob.type, lastModified: Date.now() })
+                  : file,
               );
-            } else {
-              resolve(file);
-            }
-          },
-          outputFormat,
-          quality,
-        );
-      } else {
-        resolve(file);
-      }
-
-      URL.revokeObjectURL(img.src);
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(img.src);
-      resolve(file);
-    };
-
-    img.src = URL.createObjectURL(file);
+            },
+            outputFormat,
+            quality,
+          );
+        } catch {
+          finish(file);
+        }
+      };
+      img.onerror = () => finish(file);
+      objectUrl = URL.createObjectURL(file);
+      img.src = objectUrl;
+    } catch {
+      finish(file);
+    }
   });
 }

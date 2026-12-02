@@ -34,6 +34,23 @@ export function detectParsedEmbed(input: string): ParsedEmbed | null {
     return null;
   }
 
+  if (trimmed.startsWith("<") && trimmed.includes("iframe")) {
+    const src = extractAttribute(trimmed, "src");
+    const width = parseOptionalDimension(extractAttribute(trimmed, "width"));
+    const height = parseOptionalDimension(extractAttribute(trimmed, "height"));
+    const embedded = src ? detectParsedEmbed(src) : null;
+
+    return {
+      provider: embedded?.provider ?? "generic",
+      id: embedded?.id ?? src ?? trimmed,
+      originalUrl: src ?? undefined,
+      originalEmbed: trimmed,
+      width,
+      height,
+      embedType: embedded?.embedType ?? "generic",
+    };
+  }
+
   const youtubeShortId = extractAfter(trimmed, "youtu.be/");
   if (youtubeShortId) {
     return {
@@ -61,7 +78,9 @@ export function detectParsedEmbed(input: string): ParsedEmbed | null {
     };
   }
 
-  const vimeoId = extractDigitsAfter(trimmed, "vimeo.com/");
+  const vimeoId =
+    extractDigitsAfter(trimmed, "vimeo.com/") ??
+    extractDigitsAfter(trimmed, "player.vimeo.com/video/");
   if (vimeoId) {
     return {
       provider: "vimeo",
@@ -78,23 +97,6 @@ export function detectParsedEmbed(input: string): ParsedEmbed | null {
       id: audioboomId,
       originalUrl: trimmed,
       embedType: "audio",
-    };
-  }
-
-  if (trimmed.startsWith("<") && trimmed.includes("iframe")) {
-    const src = extractAttribute(trimmed, "src");
-    const width = parseOptionalDimension(extractAttribute(trimmed, "width"));
-    const height = parseOptionalDimension(extractAttribute(trimmed, "height"));
-    const embedded = src ? detectParsedEmbed(src) : null;
-
-    return {
-      provider: embedded?.provider ?? "generic",
-      id: embedded?.id ?? src ?? trimmed,
-      originalUrl: src ?? undefined,
-      originalEmbed: trimmed,
-      width,
-      height,
-      embedType: embedded?.embedType ?? "generic",
     };
   }
 
@@ -237,21 +239,21 @@ export async function lookupMeta(
       return null;
     }
 
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Preserve provider fields as received by the existing oEmbed mapping.
-    const data = (await response.json()) as {
-      title?: string;
-      description?: string;
-      duration?: number;
-      thumbnail_url?: string;
-      author_name?: string;
-    };
+    const data: unknown = await response.json();
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      return null;
+    }
+    const fields = Object.fromEntries(Object.entries(data));
 
     return {
-      title: data.title,
-      description: data.description,
-      duration: data.duration,
-      thumbnailUrl: data.thumbnail_url,
-      authorName: data.author_name,
+      title: typeof fields.title === "string" ? fields.title : undefined,
+      description: typeof fields.description === "string" ? fields.description : undefined,
+      duration:
+        typeof fields.duration === "number" && Number.isFinite(fields.duration)
+          ? fields.duration
+          : undefined,
+      thumbnailUrl: typeof fields.thumbnail_url === "string" ? fields.thumbnail_url : undefined,
+      authorName: typeof fields.author_name === "string" ? fields.author_name : undefined,
     };
   } catch {
     return null;

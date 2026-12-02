@@ -93,14 +93,14 @@ type EmbedParseState = {
 
 Both runtimes are expected to resolve `parsed` using the same pattern set:
 
-Detection order matters: YouTube short, YouTube watch, YouTube embed, Vimeo, Audioboom, iframe embed code, then generic URL.
+Web detects iframe markup first and resolves its source using the URL rules below. Native currently checks provider patterns before iframe markup.
 
 | Input Pattern | Result |
 |---------------|--------|
 | `youtu.be/{id}` | `provider="youtube"`, `id={id}`, `originalUrl=input` |
 | `youtube.com/watch?v={id}` | `provider="youtube"`, `id={id}`, `originalUrl=input` |
 | `youtube.com/embed/{id}` | `provider="youtube"`, `id={id}`, `originalUrl=input` |
-| `vimeo.com/{digits}` | `provider="vimeo"`, `id={digits}`, `originalUrl=input`, `embedType="video"` |
+| `vimeo.com/{digits}` or `player.vimeo.com/video/{digits}` (web) | `provider="vimeo"`, `id={digits}`, `originalUrl=input`, `embedType="video"` |
 | `audioboom.com/posts/{digits}` | `provider="audioboom"`, `id={digits}`, `originalUrl=input`, `embedType="audio"` |
 | valid `http://` or `https://` URL (no whitespace) | `provider="generic"`, `id=input`, `originalUrl=input`, `embedType="generic"` |
 | `<iframe ... src="...">` embed code | provider/`id`/`embedType` resolved by recursively detecting the `src`; falls back to `provider="generic"`, `id=src or raw input`, `embedType="generic"`. `originalUrl=src when present`, `originalEmbed=input`, `width`/`height` parsed when numeric |

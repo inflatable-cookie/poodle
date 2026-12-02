@@ -18,7 +18,7 @@
 fn extension_token(file_name: &str) -> String {
     let lower = file_name.to_ascii_lowercase();
     match lower.rsplit_once('.') {
-        Some((_, ext)) if !ext.is_empty() => format!(".{ext}"),
+        Some((_, ext)) => format!(".{ext}"),
         _ => format!(".{lower}"),
     }
 }
@@ -201,6 +201,12 @@ mod tests {
     }
 
     #[test]
+    fn trailing_dot_matches_the_empty_extension_like_web() {
+        assert!(file_accepts(Some("."), "name.", None));
+        assert!(!file_accepts(Some(".name"), "name.", None));
+    }
+
+    #[test]
     fn size_rule_precedes_accept_and_uses_the_web_copy() {
         assert_eq!(
             validate_upload_file("big.lic", None, 5 * 1024 * 1024, Some(1024), None),
@@ -242,6 +248,7 @@ mod tests {
         assert_eq!(format_file_size(10 * 1024 * 1024), "10 MB");
         assert_eq!(format_file_size(10 * 1024 * 1024 + 1), "10 MB");
         assert_eq!(format_file_size(1024 * 1024 * 1024), "1 GB");
+        assert_eq!(format_file_size(1024_u64.pow(4)), "1024 GB");
         assert_eq!(
             validate_upload_file("a.bin", None, 2 * 1024 * 1024, Some(1024 * 1024), None),
             Some("File too large. Maximum size is 1 MB".to_string())
