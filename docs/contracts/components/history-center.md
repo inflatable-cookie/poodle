@@ -208,7 +208,7 @@ data — the component keeps no second store of entries, branches, or status.
 | busy | `busy` | Undo and redo disabled and visually inert |
 | open | list trigger click / programmatic | Popover anchored to the trigger, focus moved into the surface |
 | list | `pages` supplied | The flat list renders: spine entries at depth 0, open fork runs at their true depth, one loop (R1) |
-| disclosed | a fork disclosure toggled | `forkCount === 1` → the run's not-yet-loaded row, then the run when its pages arrive; `forkCount > 1` → the picker row (R3 selects the current fork and shows its run under the select; the picker persists) |
+| disclosed | a fork disclosure toggled | `forkCount >= 1` → the persistent picker row and the chosen run's not-yet-loaded row, then the run when its pages arrive; the select is disabled for a single fork (R3) |
 | empty | `pages` null or zero visible rows | No list; empty state (or the status row when loading/failed) |
 | loading | `status === "loading"` | Spinner status row |
 | failed | `status === "failed"` | `statusMessage` status row |
@@ -220,7 +220,7 @@ The list is **presence-driven**: when `pages` is not supplied the machine has
 no rows and the popover shows the empty state — absence is the signal,
 matching `AppHeader`'s `center` region. There is no `mode` prop. The root
 path alone is the linear spine; forks appear on entries as disclosure
-affordances (a picker when `forkCount > 1`, the run when one fork is open).
+affordances (a persistent picker for every open fork, with a disabled select when `forkCount === 1`).
 
 Behavior classification: `machine-backed`.
 

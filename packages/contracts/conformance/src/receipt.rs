@@ -238,6 +238,20 @@ impl Receipt {
                     entry.id
                 ));
             }
+            if entry.status == Status::Pass && !case.requires_dispatch() {
+                let Some(observations) = entry.observation.as_array() else {
+                    return invalid(format!("invalid passing observations for {}", entry.id));
+                };
+                if observations.len() != case.checks.len()
+                    || !case
+                        .checks
+                        .iter()
+                        .zip(observations)
+                        .all(|(check, actual)| check.matches(actual))
+                {
+                    return invalid(format!("invalid passing observations for {}", entry.id));
+                }
+            }
         }
         if let Some(missing) = expected.keys().find(|id| !seen.contains(*id)) {
             return invalid(format!("missing case {missing}"));

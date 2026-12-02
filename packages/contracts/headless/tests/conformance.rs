@@ -113,8 +113,22 @@ fn assert_case(
     actual_state: Option<&str>,
     actual_context: Option<Value>,
 ) {
+    assert_case_with_order(case, actual_effects, actual_state, actual_context, false);
+}
+
+fn assert_case_with_order(
+    case: &Fixture<'_>,
+    actual_effects: Vec<Value>,
+    actual_state: Option<&str>,
+    actual_context: Option<Value>,
+    allow_order: bool,
+) {
     let expected = case.get("expect");
-    expected.shape(&["state", "context", "effects", "order"]);
+    if allow_order {
+        expected.shape(&["state", "context", "effects", "order"]);
+    } else {
+        expected.shape(&["state", "context", "effects"]);
+    }
     if let Some(state) = actual_state {
         expected.assert_eq("state", json!(state));
     } else if let Some(state) = expected.optional("state") {
@@ -837,11 +851,12 @@ fn tabs_conformance(group: &Fixture<'_>) {
             order.assert_value(&json!(actual));
         }
 
-        assert_case(
+        assert_case_with_order(
             case,
             effects,
             None,
             Some(json!({ "value": next.value, "focusIndex": next.focus_index })),
+            true,
         );
     }
 }
@@ -1867,3 +1882,15 @@ fn audio_controls_conformance(group: &Fixture<'_>) {
 
 #[path = "integration_conformance.rs"]
 mod integration_conformance;
+
+#[test]
+#[should_panic(expected = "unknown field order")]
+fn unsupported_machine_expectation_is_rejected() {
+    let value = json!({ "expect": { "effects": [], "context": {}, "order": [] } });
+    assert_case(
+        &document(&value, "malformed"),
+        vec![],
+        None,
+        Some(json!({})),
+    );
+}
