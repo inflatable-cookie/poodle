@@ -16,7 +16,7 @@
 "tokens:build".description = "Generate shared token artifacts"
 "tokens:build".run = "bun packages/tokens/scripts/build-tokens.ts"
 "check:token-colours".visibility = "internal"
-"check:token-colours".run = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node --skipLibCheck node_modules/.bun/bun-types@1.4.5/node_modules/bun-types/index.d.ts packages/tokens/scripts/theme-colours.test.ts"
+"check:token-colours".run = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node --skipLibCheck node_modules/.bun/node_modules/bun-types/index.d.ts packages/tokens/scripts/theme-colours.test.ts"
 "test:token-colours".visibility = "internal"
 "test:token-colours".run = "bun test packages/tokens/scripts/theme-colours.test.ts"
 "tokens:contrast".visibility = "public"
@@ -102,24 +102,24 @@
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- packages/codegen/fixtures/specimens-model.json --out packages/gpui/preview/src --target specimen-rust --check" },
 ]
 
-    "catalogue:build".visibility = "public"
-    "catalogue:build".group = "Build"
-    "catalogue:build".description = "Generate the preview catalogues"
-    "catalogue:build".run = [
-      { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/svelte/preview/src --target catalogue-ts" },
-      { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/react/preview/src --target catalogue-ts" },
-      { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/gpui/preview/src --target catalogue-rust" },
-    ]
-    "catalogue:check".visibility = "public"
-    "catalogue:check".group = "Validation"
-    "catalogue:check".description = "Check generated preview catalogues for drift"
-    "catalogue:check".run = [
-      { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/svelte/preview/src --target catalogue-ts --check" },
-      { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/react/preview/src --target catalogue-ts --check" },
-      { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/gpui/preview/src --target catalogue-rust --check" },
-    ]
+"catalogue:build".visibility = "public"
+"catalogue:build".group = "Build"
+"catalogue:build".description = "Generate the preview catalogues"
+"catalogue:build".run = [
+  { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/svelte/preview/src --target catalogue-ts" },
+  { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/react/preview/src --target catalogue-ts" },
+  { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/gpui/preview/src --target catalogue-rust" },
+]
+"catalogue:check".visibility = "public"
+"catalogue:check".group = "Validation"
+"catalogue:check".description = "Check generated preview catalogues for drift"
+"catalogue:check".run = [
+  { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/svelte/preview/src --target catalogue-ts --check" },
+  { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/react/preview/src --target catalogue-ts --check" },
+  { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/gpui/preview/src --target catalogue-rust --check" },
+]
 
-    # Focused native regression board (g14.021).
+# Focused native regression board (g14.021).
 #
 # The g14 executable-conformance pilot was REJECTED by g14.008: no portable
 # interface authority, no shared case corpus, no normalized observation
@@ -350,6 +350,7 @@
   { run = "bun install --frozen-lockfile --cwd scripts/web-distribution/declaration-tools" },
   { run = "bun test --timeout 120000 scripts/web-distribution/driver.test.ts scripts/web-distribution/svelte-build.test.ts scripts/web-distribution/react-build.test.ts scripts/web-distribution/shell-smoke.test.ts" },
 ]
+"test:cold-checkout-react-preview" = "bun test scripts/web-distribution/cold-checkout-react-preview.test.ts"
 # g18.015: public `*:preview` rebuilds package dist before Vite. Isolated
 # stale/missing distributions, live HTTP module-graph proof, fail-closed
 # startup, and process/port cleanup. Does not touch live ignored output.
@@ -384,13 +385,6 @@
 "test:web-pack-install".run = "bun test/package-install/web-preview.ts"
 "test:web-type-proof".visibility = "internal"
 "test:web-type-proof".run = "bun test test/package-install/type-proof.test.ts"
-"check:web-type-proof".visibility = "internal"
-"check:web-type-proof".run = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node --skipLibCheck node_modules/.bun/bun-types@1.4.5/node_modules/bun-types/index.d.ts test/package-install/type-proof.ts test/package-install/type-proof.test.ts"
-"check:web-pack-install-roster".visibility = "internal"
-"check:web-pack-install-roster".run = "bunx tsc --ignoreConfig --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --types node test/package-install/roster.ts"
-# Compatibility selector for existing downstream handoffs and historical docs.
-"test:svelte-pack-install".visibility = "internal"
-"test:svelte-pack-install".run = [{ task = "test:web-pack-install" }]
 # cargo deny runs through scripts/rust-driver.sh: `oxide deny` locally, `cargo` under
 # GITHUB_ACTIONS=true.
 "audit:security" = [
@@ -853,8 +847,8 @@
 "test:headless-listbox".run = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/contracts/headless/Cargo.toml listbox::tests"
 "test:headless-conformance".visibility = "public"
 "test:headless-conformance".group = "Tests"
-"test:headless-conformance".description = "Test headless conformance"
-"test:headless-conformance".run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/headless/Cargo.toml --test conformance"
+"test:headless-conformance".description = "Test headless machine and domain conformance"
+"test:headless-conformance".run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/headless/Cargo.toml --test conformance --test domain_conformance"
 "test:headless-theme-resolver".visibility = "internal"
 "test:headless-theme-resolver".run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/headless/Cargo.toml --test theme_resolver_conformance"
 "check:headless-theme-resolver".visibility = "internal"
@@ -922,7 +916,7 @@
   # already has `react:package` dist. 2026-09-28 loaded host (141/143/130):
   # checkout 2.9s, passing suites 15.5s, planted 6.3s. Vitest child 120s
   # (~8x); bun:test wrappers 120s. Process group kill on timeout.
-  { run = "bun test scripts/web-distribution/cold-checkout-react-preview.test.ts" },
+  { task = "test:cold-checkout-react-preview" },
   # g18.015: preview selectors that skip package preflight serve a stale
   # core export graph. Bind composition and the live rebuild-before-listen
   # proof, not merely TOML text.
@@ -941,6 +935,7 @@
   # component import its generated artifact from the preview package, which
   # every other gate accepted while the published tarball could not resolve it.
   { task = "test:web-pack-install" },
+  { task = "test:web-type-proof" },
   { task = "svelte:surface-audit" },
   { task = "check:core" },
   { task = "check:svelte" },
@@ -949,6 +944,8 @@
   { task = "check:react" },
   { task = "docs:lint" },
   { task = "check:parity-evidence-ledger" },
+  { task = "test:parity-evidence-ledger" },
+  { task = "test:nucleus-parity-receipts" },
   # Cheap docs:check leaves that need no Rust. Stale GPUI census used to land
   # with every required gate green because check:gpui-census lived only on
   # docs:check. Same for Svelte/React prop-domain drift. Runtimes recorded
@@ -956,6 +953,7 @@
   # react-prop-drift 0.25s idle / 0.31s loaded; value-domain-drift 0.20s idle
   # / 0.24s loaded.
   { task = "check:gpui-census" },
+  { task = "test:gpui-census" },
   { task = "docs:react-prop-drift" },
   { task = "docs:value-domain-drift" },
   { task = "docs:capability-drift" },
@@ -968,6 +966,10 @@
 "test:codegen".group = "Tests"
 "test:codegen".description = "Test code generation"
 "test:codegen".run = "sh scripts/rust-driver.sh test --manifest-path packages/codegen/Cargo.toml {args}"
+# ci-rust.yml is Rust-only, without Bun or tsc. The full test:codegen runs
+# locally and through qa/ci:fresh, where the TypeScript check is available.
+"test:codegen-rust".visibility = "internal"
+"test:codegen-rust".run = "sh scripts/rust-driver.sh test --manifest-path packages/codegen/Cargo.toml -- --skip emitted_typescript_type_checks_with_no_framework_dependency"
 # Planted GENERATOR_VERSION restamp; ir:check is the committed-tree gate on ci:rust.
 "test:codegen-stamp".visibility = "public"
 "test:codegen-stamp".group = "Tests"
@@ -1060,6 +1062,7 @@
 "ci:rust".group = "Validation"
 "ci:rust".description = "Run the Rust pull request CI lane"
 "ci:rust".run = [
+  { task = "test:codegen-rust" },
   { task = "test:contracts" },
   { task = "test:specimens" },
   { task = "check:gpui-render-test-targets" },
@@ -1075,6 +1078,7 @@
 "ci".run = [
   { task = "ci:web" },
   { task = "ci:rust" },
+  { task = "test:codegen" },
   # poodle#233: the shell build runs at milestone QA (ci:fresh), not on the PR lanes.
   { task = "test:shell-build" },
 ]
@@ -1278,6 +1282,8 @@ qa.run = "bun scripts/validation/run-board.ts qa:board"
 "probes:browser".run = "bun test/browser-probe/run-all.ts probes:browser:members"
 "probes:browser:members".visibility = "internal"
 "probes:browser:members".run = [
+  { task = "test:meter-surface-browser" },
+  { task = "test:overlay-portal-browser" },
   { task = "test:markdown-editor-preview-scroll" },
   { task = "test:motion-policy-browser" },
   { task = "test:block-slider-hit" },
