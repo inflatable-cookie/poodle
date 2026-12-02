@@ -335,17 +335,12 @@ fn shared_vectors_cover_both_normalization_and_pair_planning() {
                 let forward_points = &forward.contours[mapping.left_index].points;
                 let reverse_points = &reverse.contours[mapping.right_index].points;
                 for (index, forward_point) in forward_points.iter().enumerate() {
-                    let reverse_index = if mapping.reversed {
-                        modulo(
-                            mapping.offset as isize - index as isize,
-                            reverse_points.len(),
-                        )
-                    } else {
-                        modulo(
-                            mapping.offset as isize + index as isize,
-                            reverse_points.len(),
-                        )
-                    };
+                    let reverse_index = correspondence::oriented_index(
+                        mapping.offset,
+                        index,
+                        reverse_points.len(),
+                        mapping.reversed,
+                    );
                     assert_eq!(
                         reverse_points[reverse_index], *forward_point,
                         "{}",
@@ -393,4 +388,26 @@ fn generated_registry_has_complete_lineage_and_candidate_gate() {
         }
         assert!(pair.payload_bytes <= 16 * 1024);
     }
+}
+
+#[test]
+fn quantization_rejects_unrepresentable_values() {
+    for value in [
+        f64::NAN,
+        f64::INFINITY,
+        f64::MAX,
+        9_223_372_036_854_775_808.0,
+    ] {
+        assert!(checked_round(value).is_err(), "{value}");
+    }
+    assert_eq!(
+        checked_round(-9_223_372_036_854_775_808.0).unwrap(),
+        i64::MIN
+    );
+}
+
+#[test]
+fn orientation_handles_large_offsets_without_overflow() {
+    assert_eq!(correspondence::oriented_index(usize::MAX, 1, 64, false), 0);
+    assert_eq!(correspondence::oriented_index(usize::MAX, 1, 64, true), 62);
 }
