@@ -29,6 +29,7 @@ const rsSrcDir = path.join(repoRoot, "packages/contracts/headless/src");
 
 type Pin = {
   file: string;
+  coverage?: string; // Scope of a rule pin; omitted for transition sequences.
   vectorKeys?: readonly string[];
   tsRunner: string;
   tsEvidence: string | readonly string[];
@@ -49,15 +50,33 @@ function behaviorPin(key: string, modules?: Pin["modules"]): Pin {
   };
 }
 
-function audioPin(keys: readonly string[], modules: NonNullable<Pin["modules"]>): Pin {
+function audioPin(
+  keys: readonly string[],
+  modules: NonNullable<Pin["modules"]>,
+  coverage?: string,
+): Pin {
   return {
     file: "audio.json",
+    coverage,
     vectorKeys: keys,
     tsRunner: "packages/core/test/contract-conformance.test.ts",
     tsEvidence: keys.map((key) => `cases(audio, "${key}"`),
     rsRunner: "packages/contracts/headless/tests/conformance/audio.rs",
     rsEvidence: keys.map((key) => `audio("${key}"`),
     modules,
+  };
+}
+
+function integrationPin(key: string, ts: string, rs: string, coverage: string): Pin {
+  return {
+    file: "integration.json",
+    vectorKeys: [key],
+    tsRunner: "packages/core/test/integration-conformance.test.ts",
+    tsEvidence: `vectors.${key}`,
+    rsRunner: "packages/contracts/headless/tests/integration_conformance.rs",
+    rsEvidence: `rows(&v, "${key}")`,
+    modules: { ts, rs },
+    coverage,
   };
 }
 
@@ -155,6 +174,7 @@ const PINNED: Record<string, Pin> = {
     rsEvidence: "fn edit_conformance",
   },
   color: {
+    coverage: "shared helper rules",
     file: "domain.json",
     tsRunner: "packages/core/test/domain-conformance.test.ts",
     tsEvidence: "vectors.color",
@@ -162,6 +182,7 @@ const PINNED: Record<string, Pin> = {
     rsEvidence: "fn color_conformance",
   },
   date: {
+    coverage: "shared helper rules",
     file: "domain.json",
     tsRunner: "packages/core/test/domain-conformance.test.ts",
     tsEvidence: "vectors.date",
@@ -169,6 +190,7 @@ const PINNED: Record<string, Pin> = {
     rsEvidence: "fn date_conformance",
   },
   duration: {
+    coverage: "shared helper rules",
     file: "domain.json",
     tsRunner: "packages/core/test/domain-conformance.test.ts",
     tsEvidence: "vectors.duration",
@@ -176,6 +198,7 @@ const PINNED: Record<string, Pin> = {
     rsEvidence: "fn duration_conformance",
   },
   nav: {
+    coverage: "shared helper rules",
     file: "domain.json",
     tsRunner: "packages/core/test/domain-conformance.test.ts",
     tsEvidence: "vectors.nav",
@@ -183,6 +206,7 @@ const PINNED: Record<string, Pin> = {
     rsEvidence: "fn nav_conformance",
   },
   pagination: {
+    coverage: "shared helper rules",
     file: "domain.json",
     tsRunner: "packages/core/test/domain-conformance.test.ts",
     tsEvidence: "vectors.pagination",
@@ -190,6 +214,7 @@ const PINNED: Record<string, Pin> = {
     rsEvidence: "fn pagination_conformance",
   },
   tree: {
+    coverage: "shared helper rules",
     file: "domain.json",
     tsRunner: "packages/core/test/domain-conformance.test.ts",
     tsEvidence: "vectors.tree",
@@ -197,6 +222,7 @@ const PINNED: Record<string, Pin> = {
     rsEvidence: "fn tree_conformance",
   },
   timeInput: {
+    coverage: "shared helper rules",
     file: "domain.json",
     tsRunner: "packages/core/test/domain-conformance.test.ts",
     tsEvidence: "vectors.timeInput",
@@ -225,6 +251,7 @@ const PINNED: Record<string, Pin> = {
     rsEvidence: 'listbox_conformance("listbox")',
   },
   numberInput: {
+    coverage: "shared helper rules",
     file: "domain.json",
     vectorKeys: ["numberInput"],
     tsRunner: "packages/core/test/domain-conformance.test.ts",
@@ -233,22 +260,31 @@ const PINNED: Record<string, Pin> = {
     rsEvidence: "fn number_input_conformance",
   },
   rating: {
+    coverage: "shared helper rules",
     file: "domain.json",
     vectorKeys: ["ratingDisplay", "ratingClamp"],
     tsRunner: "packages/core/test/domain-conformance.test.ts",
     tsEvidence: ["vectors.ratingDisplay", "vectors.ratingClamp"],
     rsRunner: "packages/contracts/headless/tests/domain_conformance.rs",
-    rsEvidence: ['rating_display_vectors_match("ratingDisplay")', 'rating_clamp_vectors_match("ratingClamp")'],
+    rsEvidence: [
+      'rating_display_vectors_match("ratingDisplay")',
+      'rating_clamp_vectors_match("ratingClamp")',
+    ],
   },
   token: {
+    coverage: "shared helper rules",
     file: "domain.json",
     vectorKeys: ["tokenMerge", "tokenSplit"],
     tsRunner: "packages/core/test/domain-conformance.test.ts",
     tsEvidence: ["vectors.tokenMerge", "vectors.tokenSplit"],
     rsRunner: "packages/contracts/headless/tests/domain_conformance.rs",
-    rsEvidence: ['token_merge_vectors_match("tokenMerge")', 'token_split_vectors_match("tokenSplit")'],
+    rsEvidence: [
+      'token_merge_vectors_match("tokenMerge")',
+      'token_split_vectors_match("tokenSplit")',
+    ],
   },
   externalFileDrag: {
+    coverage: "inbound acceptance only",
     file: "domain.json",
     vectorKeys: ["inboundAccept"],
     tsRunner: "packages/core/test/domain-conformance.test.ts",
@@ -257,6 +293,7 @@ const PINNED: Record<string, Pin> = {
     rsEvidence: 'inbound_accept_vectors_match("inboundAccept")',
   },
   crossWindowDrag: {
+    coverage: "receipt size caps only",
     file: "domain.json",
     vectorKeys: ["utf16Caps"],
     tsRunner: "packages/core/test/domain-conformance.test.ts",
@@ -264,6 +301,31 @@ const PINNED: Record<string, Pin> = {
     rsRunner: "packages/contracts/headless/tests/domain_conformance.rs",
     rsEvidence: 'utf16_cap_vectors_match("utf16Caps")',
   },
+  motionPolicy: integrationPin(
+    "motionPolicy",
+    "motion-policy.ts",
+    "motion_policy.rs",
+    "restriction only",
+  ),
+  modelConnection: integrationPin(
+    "modelConnection",
+    "model-connection.ts",
+    "model_connection/mod.rs",
+    "setup guards only",
+  ),
+  meter: integrationPin("meter", "audio/meter.ts", "audio/meter.rs", "frame sequence only"),
+  keyboard: integrationPin(
+    "keyboard",
+    "audio/keyboard.ts",
+    "audio/keyboard.rs",
+    "note ownership only",
+  ),
+  waveform: integrationPin(
+    "waveform",
+    "audio/waveform.ts",
+    "audio/waveform.rs",
+    "selection begin and move only",
+  ),
   historyCenter: behaviorPin("historyCenter", {
     ts: "history-center/machine.ts",
     rs: "history_center/machine.rs",
@@ -275,17 +337,32 @@ const PINNED: Record<string, Pin> = {
     ts: "audio/value-controls.ts",
     rs: "audio/value_controls.rs",
   }),
-  envelope: audioPin(["envelope"], { ts: "audio/envelope.ts", rs: "audio/envelope.rs" }),
-  modMatrix: audioPin(["modMatrix"], { ts: "audio/mod-matrix.ts", rs: "audio/mod_matrix.rs" }),
+  envelope: audioPin(
+    ["envelope"],
+    { ts: "audio/envelope.ts", rs: "audio/envelope.rs" },
+    "envelope helper rules",
+  ),
+  modMatrix: audioPin(
+    ["modMatrix"],
+    { ts: "audio/mod-matrix.ts", rs: "audio/mod_matrix.rs" },
+    "matrix helper rules",
+  ),
   update: {
+    coverage: "shared helper rules",
     file: "update.json",
     vectorKeys: ["views", "rejections", "downloadLabels"],
     tsRunner: "packages/core/test/contract-conformance.test.ts",
-    tsEvidence: ['"update", "views", "rejections", "downloadLabels"', "updateStatusView({", "updateRejectionRetry(code)", "updateDownloadLabel(number)"],
+    tsEvidence: [
+      '"update", "views", "rejections", "downloadLabels"',
+      "updateStatusView({",
+      "updateRejectionRetry(code)",
+      "updateDownloadLabel(number)",
+    ],
     rsRunner: "packages/contracts/headless/tests/conformance/update.rs",
     rsEvidence: ['update("views"', 'update("rejections"', 'update("downloadLabels"'],
   },
   themeResolver: {
+    coverage: "shared helper rules",
     file: "theme-resolver.json",
     tsRunner: "packages/core/test/theme-resolver.test.ts",
     tsEvidence: "theme-resolver.json",
@@ -417,8 +494,12 @@ function pinningFindings(): Finding[] {
   for (const [name, entry] of Object.entries(PINNED)) {
     const canonical = canonicalName(name);
 
-    const hasTs = entry.modules ? existsSync(path.join(tsSrcDir, entry.modules.ts)) : tsSet.has(canonical);
-    const hasRs = entry.modules ? existsSync(path.join(rsSrcDir, entry.modules.rs)) : rsSet.has(canonical);
+    const hasTs = entry.modules
+      ? existsSync(path.join(tsSrcDir, entry.modules.ts))
+      : tsSet.has(canonical);
+    const hasRs = entry.modules
+      ? existsSync(path.join(rsSrcDir, entry.modules.rs))
+      : rsSet.has(canonical);
     if (!hasTs || !hasRs) {
       findings.push({
         module: name,
@@ -434,7 +515,9 @@ function pinningFindings(): Finding[] {
       continue;
     }
 
-    const keys = entry.vectorKeys ?? (entry.file === "machines.json" || entry.file === "domain.json" ? [name] : []);
+    const keys =
+      entry.vectorKeys ??
+      (entry.file === "machines.json" || entry.file === "domain.json" ? [name] : []);
     if (keys.length > 0) {
       const vector: unknown = JSON.parse(readFileSync(vectorPath, "utf8"));
       for (const key of keys) {
@@ -483,7 +566,8 @@ function shapeFindings(): Finding[] {
     if (shape.state && !shape.transitionResult) {
       findings.push({
         module: `ts:${file}`,
-        detail: "declares a State type but does not import TransitionResult (stateful machines must use the canonical Result)",
+        detail:
+          "declares a State type but does not import TransitionResult (stateful machines must use the canonical Result)",
       });
     }
 
@@ -529,7 +613,7 @@ if (import.meta.main) {
   const { findings, baselined } = machineShapeDrift();
 
   console.log(
-    `machine-shape-drift: checked ${Object.keys(PINNED).length} pinned machines, ` +
+    `machine-shape-drift: checked ${Object.keys(PINNED).length} pins (${Object.values(PINNED).filter((pin) => pin.coverage).length} partial-rule), ` +
       `${tsMachineModules().length} TS modules, ${rsMachineModules().length} Rust modules\n`,
   );
 
@@ -541,7 +625,10 @@ if (import.meta.main) {
     console.log(`\nFAIL — ${findings.length} finding(s):`);
     for (const finding of findings) console.log(`  [${finding.module}] ${finding.detail}`);
   } else {
-    console.log("OK — every duplicated machine is pinned by both harnesses; every transition follows the convention.");
+    console.log("OK — shared pins have both runners; every transition follows the convention.");
+    for (const [name, pin] of Object.entries(PINNED)) {
+      if (pin.coverage) console.log(`  partial: ${name} — ${pin.coverage}`);
+    }
   }
 
   if (findings.length > 0 && process.env.DRIFT_REPORT !== "1") {

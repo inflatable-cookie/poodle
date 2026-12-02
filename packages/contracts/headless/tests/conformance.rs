@@ -1864,3 +1864,6 @@ fn audio_controls_conformance(group: &Fixture<'_>) {
         case.assert_eq("expect", json!(hit));
     }
 }
+
+#[path = "integration_conformance.rs"]
+mod integration_conformance;
