@@ -29,7 +29,11 @@ impl std::error::Error for InvalidRemError {}
 pub struct Rem(f32);
 
 impl Rem {
-    /// Construct a validated `rem` length, rejecting negative or non-finite values.
+    /// Construct a validated `rem` length.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidRemError`] if the value is negative or non-finite.
     pub const fn try_new(value: f32) -> Result<Self, InvalidRemError> {
         if value.is_finite() && value >= 0.0 {
             Ok(Self(value))

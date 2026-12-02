@@ -1,8 +1,18 @@
-//! Composite component types. Split into concern files; public surface
-//! unchanged via glob re-export.
+//! Shared composite declarations, grouped by domain.
 
-mod form_types;
-mod media_types;
+mod discovery;
+mod form;
+mod media;
+mod picker;
+mod shell;
+mod table;
 
-pub use form_types::*;
-pub use media_types::*;
+pub use discovery::{ActionDiscoverySection, CommandActionItem, DiscoveryState};
+pub use form::{
+    FormActionLayout, FormFieldState, FormSectionSpec, FormStatusSummary, RemediationAction,
+    ValidationSummaryEntry,
+};
+pub use media::{AspectRatio, MediaKind, MediaState, ParsedEmbed};
+pub use picker::{BrowseState, PickerItemSpec, PickerVariant, SelectionMode, SelectionSummaryItem};
+pub use shell::{EmptyStateVariant, PanelTabItem, ScrollOwner, SplitToggleVisibility};
+pub use table::{TableColumnSpec, TableFilter, TablePagination, TableRowSpec};

@@ -25,8 +25,7 @@ impl Default for GridSpec {
 
 /// One parsed column track from `grid-template-columns`.
 ///
-/// Only the two forms the contract specimens use are modelled precisely; any
-/// other CSS grid track syntax degrades to `Fr(1.0)` so it still renders.
+/// The native flex layout supports fractional and fixed rem tracks.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum GridTrack {
     /// A fractional track (`1fr`, `2fr`). The weight drives `flex-grow`.
@@ -81,12 +80,14 @@ impl GridSpec {
 
     /// Parse `columns` into a track model the Rust targets can approximate with
     /// flex. Recognises:
-    /// - `repeat(auto-fit | auto-fill, minmax(<n>rem, 1fr))` → `AutoFit`
+    /// - `repeat(auto-fit | auto-fill, minmax(<n>rem, <max>))` → `AutoFit` using
+    ///   the minimum for wrapping
     /// - space-separated `<n>fr` / `<n>rem` tracks → `Tracks`
-    /// - `repeat(<n>, 1fr)` → `n` equal `Fr(1.0)` tracks
+    /// - `repeat(<n>, <track>)` → `n` copies of one supported track, capped
+    ///   at [`MAX_GRID_REPEAT_TRACKS`]
     ///
-    /// Anything unrecognised falls back to a single `Fr(1.0)` track so the grid
-    /// still renders (equal-width approximation).
+    /// An unresolved declaration uses the default `1fr` track. This treats
+    /// the declaration as a unit, like CSS does with an invalid track list.
     pub fn parsed_columns(&self) -> GridColumns {
         parse_columns(self.columns.as_str())
     }
@@ -98,22 +99,17 @@ pub const MAX_GRID_REPEAT_TRACKS: usize = 64;
 
 fn parse_columns(raw: &str) -> GridColumns {
     let columns = raw.trim();
-    let tracks = if columns.starts_with("repeat(") {
-        if let Some(repeat) = parse_repeat(columns) {
-            return repeat;
-        }
-        Vec::new()
+    let parsed = if columns.starts_with("repeat(") {
+        parse_repeat(columns)
     } else {
         columns
             .split_whitespace()
-            .map(|token| parse_track(token).unwrap_or(GridTrack::Fr(1.0)))
-            .collect()
+            .map(parse_track)
+            .collect::<Option<Vec<_>>>()
+            .filter(|tracks| !tracks.is_empty())
+            .map(GridColumns::Tracks)
     };
-    GridColumns::Tracks(if tracks.is_empty() {
-        vec![GridTrack::Fr(1.0)]
-    } else {
-        tracks
-    })
+    parsed.unwrap_or_else(|| GridColumns::Tracks(vec![GridTrack::Fr(1.0)]))
 }
 
 fn parse_repeat(columns: &str) -> Option<GridColumns> {
@@ -135,7 +131,7 @@ fn parse_repeat(columns: &str) -> Option<GridColumns> {
         }
         count => {
             let count = count.parse::<usize>().ok()?.min(MAX_GRID_REPEAT_TRACKS);
-            let track = parse_track(track).unwrap_or(GridTrack::Fr(1.0));
+            let track = parse_track(track)?;
             (count > 0).then(|| GridColumns::Tracks(vec![track; count]))
         }
     }
@@ -266,14 +262,12 @@ mod tests {
     }
 
     #[test]
-    fn unrecognised_columns_fall_back_to_single_fr() {
-        let cols = GridSpec::new().with_columns("auto").parsed_columns();
-        assert_eq!(cols, GridColumns::Tracks(vec![GridTrack::Fr(1.0)]));
-    }
-
-    #[test]
-    fn malformed_or_non_finite_repeat_does_not_create_invalid_tracks() {
+    fn unresolved_declarations_use_one_default_track() {
         for columns in [
+            "",
+            "auto",
+            "1fr invalid 2fr",
+            "repeat(3, invalid)",
             "repeat(3, 1fr",
             "repeat(auto-fit, minmax(8rem))",
             "repeat(auto-fit, minmax(8rem, ))",

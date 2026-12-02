@@ -216,3 +216,69 @@ impl DataTableSpec {
         self
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn select_all_uses_selection_on_the_visible_page() {
+        let rows = ["first", "second"].map(|id| TableRowSpec::new(id, Vec::new()));
+        let spec = DataTableSpec::new(Vec::new(), rows.into()).with_selectable(true);
+
+        for (selected, expected_count, expected_state) in [
+            (&[][..], 0, CheckState::Unchecked),
+            (&["another-page"][..], 0, CheckState::Unchecked),
+            (
+                &["first", "first", "another-page"][..],
+                1,
+                CheckState::Mixed,
+            ),
+            (
+                &["second", "another-page", "first"][..],
+                2,
+                CheckState::Checked,
+            ),
+        ] {
+            let spec = spec
+                .clone()
+                .with_selected_row_ids(selected.iter().map(|id| (*id).to_owned()).collect());
+            assert_eq!(spec.visible_row_count(), 2);
+            assert_eq!(
+                spec.selected_visible_row_count(),
+                expected_count,
+                "{selected:?}"
+            );
+            assert_eq!(spec.select_all_state(), expected_state, "{selected:?}");
+        }
+    }
+
+    #[test]
+    fn select_all_is_unchecked_on_an_empty_page() {
+        let spec = DataTableSpec::new(Vec::new(), Vec::new())
+            .with_selectable(true)
+            .with_selected_row_ids(vec!["another-page".into()]);
+
+        assert_eq!(spec.visible_row_count(), 0);
+        assert_eq!(spec.selected_visible_row_count(), 0);
+        assert_eq!(spec.select_all_state(), CheckState::Unchecked);
+    }
+
+    #[test]
+    fn visible_columns_keep_their_declared_order() {
+        let columns = [
+            TableColumnSpec::new("name", "Name"),
+            TableColumnSpec::new("email", "Email"),
+            TableColumnSpec::new("role", "Role"),
+        ];
+        let spec = DataTableSpec::new(columns.into(), Vec::new())
+            .with_hidden_column_ids(vec!["email".into(), "unknown".into()]);
+
+        assert!(!spec.is_column_visible("email"));
+        let visible_ids: Vec<_> = spec
+            .visible_columns()
+            .map(|column| column.id.as_str())
+            .collect();
+        assert_eq!(visible_ids, ["name", "role"]);
+    }
+}

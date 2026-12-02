@@ -375,8 +375,7 @@ impl ListCardSpec {
         }
     }
 
-    /// Leading text font-size in rem — the ladder's font row. Was a flat
-    /// `0.875rem`, which is the `md` cell.
+    /// Leading text font size in rem, resolved from the leading size ladder.
     pub fn leading_font_size_rem(&self, size: ControlSize) -> f32 {
         match self.resolved_leading_size(size) {
             ControlSize::Xs => 0.6875,

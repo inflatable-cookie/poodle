@@ -483,6 +483,9 @@ The Mode X token (`--poodle-md-editor-mode-x`) scales the mode-switcher horizont
 - Both native backends interpret the same rendered component.
 - The native edit pane uses the backend text-input path. Markdown toolbar
   insertion and rendered-HTML override policy remain host-owned.
+- Native `minHeight` accepts finite, non-negative `px` and `rem` lengths.
+  Omitting it uses `12rem`. An invalid or unsupported override adds no
+  minimum height. Web passes the value through to CSS.
 - Preview vertical scroll ownership uses existing node overflow vocabulary
   (`LayoutOverflow::Scroll` on the preview pane, body `min_height: 0` /
   overflow hidden). Source-text versus rendered-HTML remains Tier-3 freedom.

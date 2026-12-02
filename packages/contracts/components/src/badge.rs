@@ -1,5 +1,4 @@
-//! `BadgeSpec` — no Svelte/web contract. If a web component is added, create
-//! `docs/contracts/components/badge.md` to match.
+//! Native badge declaration and fill tokens.
 
 use poodle_tokens::semantic;
 
