@@ -15,6 +15,7 @@ import {
   normalizeDateRange,
   parseIsoDate,
   todayIsoDate,
+  utcDate,
 } from "@inflatable-cookie/poodle-core";
 
 import "@inflatable-cookie/poodle-core/styles/calendar.css";
@@ -246,7 +247,10 @@ export function Calendar({
       return;
     }
 
-    focusDate(formatIsoDate(nextDate) ?? todayIsoDate());
+    const nextIso = formatIsoDate(nextDate);
+    // Stop at the supported edge (0000-01-01 .. 9999-12-31) rather than jump away.
+    if (nextIso === null) return;
+    focusDate(nextIso);
   }
 
   function commitMonthDraft(draft: string): void {
@@ -255,7 +259,7 @@ export function Calendar({
       setEditingMonth(false);
       return;
     }
-    const nextDate = new Date(Date.UTC(currentMonthDate.getUTCFullYear(), parsedMonth, 1));
+    const nextDate = utcDate(currentMonthDate.getUTCFullYear(), parsedMonth, 1);
     setMonth(monthAnchorIso(formatIsoDate(nextDate) ?? currentMonth));
     setEditingMonth(false);
   }
@@ -267,7 +271,7 @@ export function Calendar({
       setEditingYear(false);
       return;
     }
-    const nextDate = new Date(Date.UTC(parsedYear, currentMonthDate.getUTCMonth(), 1));
+    const nextDate = utcDate(parsedYear, currentMonthDate.getUTCMonth(), 1);
     setMonth(monthAnchorIso(formatIsoDate(nextDate) ?? currentMonth));
     setEditingYear(false);
   }
@@ -416,29 +420,38 @@ export function Calendar({
       <div id={gridId} className="poodle-calendar__grid" role="grid" aria-label={ariaLabel ?? monthLabel}>
         {weeks.map((week, wi) => (
           <div key={wi} className="poodle-calendar__week" role="row">
-            {week.map((day) => (
-              <div key={day.iso} className="poodle-calendar__cell" role="gridcell" aria-selected={isSelected(day.iso)}>
-                <button
-                  ref={(node) => {
-                    dayElements.current[day.iso] = node ?? undefined;
-                  }}
-                  type="button"
-                  className="poodle-calendar__day"
-                  data-current-month={day.inMonth}
-                  data-selected={mode === "single" && currentSingleValue === day.iso}
-                  data-today={day.isToday}
-                  data-range-start={isRangeStart(day.iso)}
-                  data-range-end={isRangeEnd(day.iso)}
-                  data-in-range={isInRange(day.iso)}
-                  disabled={disabled}
-                  aria-label={formatDateLabel(day.iso, locale)}
-                  tabIndex={focusIso === day.iso ? 0 : -1}
-                  onClick={() => selectDate(day.iso)}
-                  onFocus={() => setFocusIso(day.iso)}
-                  onKeyDown={(event) => handleDayKeydown(event, day.iso)}
-                >
-                  {day.label}
-                </button>
+            {week.map((day, dayIndex) => (
+              <div
+                key={`${wi}-${dayIndex}`}
+                className="poodle-calendar__cell"
+                role="gridcell"
+                aria-selected={day.selectable && isSelected(day.iso)}
+                aria-disabled={day.selectable ? undefined : true}
+                data-out-of-range={day.selectable ? undefined : true}
+              >
+                {day.selectable ? (
+                  <button
+                    ref={(node) => {
+                      dayElements.current[day.iso] = node ?? undefined;
+                    }}
+                    type="button"
+                    className="poodle-calendar__day"
+                    data-current-month={day.inMonth}
+                    data-selected={mode === "single" && currentSingleValue === day.iso}
+                    data-today={day.isToday}
+                    data-range-start={isRangeStart(day.iso)}
+                    data-range-end={isRangeEnd(day.iso)}
+                    data-in-range={isInRange(day.iso)}
+                    disabled={disabled}
+                    aria-label={formatDateLabel(day.iso, locale)}
+                    tabIndex={focusIso === day.iso ? 0 : -1}
+                    onClick={() => selectDate(day.iso)}
+                    onFocus={() => setFocusIso(day.iso)}
+                    onKeyDown={(event) => handleDayKeydown(event, day.iso)}
+                  >
+                    {day.label}
+                  </button>
+                ) : null}
               </div>
             ))}
           </div>

@@ -154,7 +154,7 @@ fn date_conformance() {
                     .iter()
                     .map(|week| week
                         .iter()
-                        .map(|day| json!({ "iso": day.iso, "label": day.label, "inMonth": day.in_month }))
+                        .map(|day| json!({ "iso": day.iso, "label": day.label, "inMonth": day.in_month, "selectable": day.selectable }))
                         .collect::<Vec<_>>())
                     .collect::<Vec<_>>());
                 assert_eq!(&actual, expect, "calendarWeeks {}", s(case, "visibleMonth"));

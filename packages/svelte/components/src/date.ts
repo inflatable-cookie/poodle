@@ -37,5 +37,6 @@ export {
   getWeekdayLabels,
   dayDeltaForWeekBoundary,
   daysBetween,
+  utcDate,
   type CalendarDay,
 } from "@inflatable-cookie/poodle-core";

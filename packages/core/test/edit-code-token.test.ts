@@ -82,6 +82,20 @@ describe("token machinery", () => {
     expect(splitTokenInput("plain", [""])).toBeNull();
   });
 
+  test("separators are literal in the character class, including '-', ']', '\\\\' and '^'", () => {
+    expect(splitTokenInput("a-b!c", ["!", "-", "z"])).toEqual({ committed: ["a", "b"], remainder: "c" });
+    expect(splitTokenInput("abc", ["!", "-", "z"])).toBeNull();
+    expect(splitTokenInput("a]b\\c^d", ["]", "\\", "^"])).toEqual({
+      committed: ["a", "b", "c"],
+      remainder: "d",
+    });
+  });
+
+  test("astral separators match whole code points, not surrogate halves", () => {
+    expect(splitTokenInput("a😀b😀c", ["😀"])).toEqual({ committed: ["a", "b"], remainder: "c" });
+    expect(splitTokenInput("a😁b", ["😀"])).toBeNull();
+  });
+
   test("backspace removes the last chip only on empty input", () => {
     expect(tokenBackspaceRemoves("", 3)).toBe(true);
     expect(tokenBackspaceRemoves("x", 3)).toBe(false);

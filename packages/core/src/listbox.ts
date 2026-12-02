@@ -102,6 +102,19 @@ function withSelection(context: ListboxContext, values: ReadonlyArray<string>): 
   };
 }
 
+/**
+ * The range anchor, falling back when the stored one was removed from a
+ * dynamic `items` list: first the focused value, then `fallback`.
+ */
+function resolveAnchor(context: ListboxContext, fallback: string): string {
+  for (const candidate of [context.anchorValue, context.focusedValue]) {
+    if (candidate !== null && context.items.some((item) => item.value === candidate)) {
+      return candidate;
+    }
+  }
+  return fallback;
+}
+
 function enabledIndex(context: ListboxContext, value: string | null): number {
   return listboxEnabledItems(context).findIndex((item) => item.value === value);
 }
@@ -131,7 +144,7 @@ function moveFocus(
   }
 
   if (extendSelection) {
-    const anchor = context.anchorValue ?? context.focusedValue ?? next;
+    const anchor = resolveAnchor(context, next);
     const all = context.items;
     const anchorIndex = all.findIndex((item) => item.value === anchor);
     const targetIndex = all.findIndex((item) => item.value === next);
@@ -220,7 +233,7 @@ function focusTypeahead(context: ListboxContext, character: string, now: number)
 }
 
 function selectRange(context: ListboxContext, value: string, additive: boolean): ListboxResult {
-  const anchor = context.anchorValue ?? context.focusedValue ?? value;
+  const anchor = resolveAnchor(context, value);
   const anchorIndex = context.items.findIndex((item) => item.value === anchor);
   const targetIndex = context.items.findIndex((item) => item.value === value);
   if (anchorIndex < 0 || targetIndex < 0) {

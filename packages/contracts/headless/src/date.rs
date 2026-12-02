@@ -46,12 +46,16 @@ pub enum WeekBoundary {
     End,
 }
 
+/// One grid cell. Cells outside the supported range 0000-01-01 ..= 9999-12-31
+/// are not selectable: `selectable` is false, `iso` and `label` are empty, and
+/// they are never `is_today`. Mirror of the TS `CalendarDay`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CalendarDay {
     pub iso: String,
     pub label: String,
     pub in_month: bool,
     pub is_today: bool,
+    pub selectable: bool,
 }
 
 pub fn days_in_month(year: i32, month: u32) -> u32 {
@@ -297,13 +301,24 @@ pub fn build_calendar_weeks(
             (0..7)
                 .map(|day_index| {
                     let date = from_epoch_days(first_epoch + week_index * 7 + day_index);
-                    let iso = format_iso_date(date);
+                    // Four-digit years only; outside 0000..=9999 the cell has no ISO form.
+                    let selectable = (0..=9999).contains(&date.year);
+                    let iso = if selectable {
+                        format_iso_date(date)
+                    } else {
+                        String::new()
+                    };
 
                     CalendarDay {
-                        is_today: iso == today_iso,
-                        label: date.day.to_string(),
+                        is_today: selectable && iso == today_iso,
+                        label: if selectable {
+                            date.day.to_string()
+                        } else {
+                            String::new()
+                        },
                         in_month: date.month == anchor.month && date.year == anchor.year,
                         iso,
+                        selectable,
                     }
                 })
                 .collect()

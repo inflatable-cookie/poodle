@@ -44,11 +44,33 @@ export interface ZonedDateTimeValue {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Supported ISO date range: 0000-01-01 through 9999-12-31, the span a
+ * four-digit ISO string can express. Outside it `formatIsoDate` returns null.
+ * Calendar cells there are not selectable: `selectable` is false, `iso` and
+ * `label` are empty, and they are never `isToday`.
+ */
 export interface CalendarDay {
+  /** Empty when the cell falls outside the supported range. */
   iso: string;
+  /** Empty when the cell is not selectable. */
   label: string;
   inMonth: boolean;
   isToday: boolean;
+  /** False for cells outside the supported range. Renderers must not offer them. */
+  selectable: boolean;
+}
+
+/**
+ * UTC midnight for calendar parts. Unlike `Date.UTC`, which maps years 0..99
+ * to 1900..1999, the year is set explicitly, so early years keep their
+ * century through every helper that builds a date from parts. Month and day
+ * overflow normalise as `Date.UTC` does.
+ */
+export function utcDate(year: number, monthIndex: number, day: number): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(year, monthIndex, day);
+  return date;
 }
 
 export function parseIsoDate(value: string | null | undefined): Date | null {
@@ -60,7 +82,7 @@ export function parseIsoDate(value: string | null | undefined): Date | null {
   const year = Number(yearPart);
   const month = Number(monthPart);
   const day = Number(dayPart);
-  const date = new Date(Date.UTC(year, month - 1, day));
+  const date = utcDate(year, month - 1, day);
 
   if (
     Number.isNaN(date.getTime()) ||
@@ -75,11 +97,19 @@ export function parseIsoDate(value: string | null | undefined): Date | null {
 }
 
 export function formatIsoDate(date: Date | null | undefined): string | null {
-  if (!date) {
+  if (!date || Number.isNaN(date.getTime())) {
     return null;
   }
 
-  const year = date.getUTCFullYear();
+  const rawYear = date.getUTCFullYear();
+  // Four-digit years only: a negative year would pad around its sign, and a
+  // five-digit year overflows the pattern. Both are outside the supported range.
+  if (rawYear < 0 || rawYear > 9999) {
+    return null;
+  }
+
+  // Four-digit year, matching the Rust `format_iso_date` `{:04}` output.
+  const year = String(rawYear).padStart(4, "0");
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
@@ -87,28 +117,28 @@ export function formatIsoDate(date: Date | null | undefined): string | null {
 
 export function todayIsoDate(): string {
   const today = new Date();
-  const localDate = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const localDate = utcDate(today.getFullYear(), today.getMonth(), today.getDate());
   return formatIsoDate(localDate) ?? "1970-01-01";
 }
 
 export function addDays(date: Date, amount: number): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + amount));
+  return utcDate(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + amount);
 }
 
 export function addMonths(date: Date, amount: number): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + amount, 1));
+  return utcDate(date.getUTCFullYear(), date.getUTCMonth() + amount, 1);
 }
 
 export function addMonthsPreservingDay(date: Date, amount: number): Date {
   const year = date.getUTCFullYear();
   const month = date.getUTCMonth() + amount;
-  const lastDayOfTargetMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const lastDayOfTargetMonth = utcDate(year, month + 1, 0).getUTCDate();
   const day = Math.min(date.getUTCDate(), lastDayOfTargetMonth);
-  return new Date(Date.UTC(year, month, day));
+  return utcDate(year, month, day);
 }
 
 export function startOfMonth(date: Date): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+  return utcDate(date.getUTCFullYear(), date.getUTCMonth(), 1);
 }
 
 export function monthAnchorIso(value: string | null | undefined): string {
@@ -462,13 +492,17 @@ export function buildCalendarWeeks(
 
     for (let dayIndex = 0; dayIndex < 7; dayIndex += 1) {
       const date = addDays(firstVisibleDay, weekIndex * 7 + dayIndex);
-      const iso = formatIsoDate(date) ?? today;
+      // Cells outside 0000-01-01..9999-12-31 have no ISO form: not selectable, never today.
+      const formatted = formatIsoDate(date);
+      const selectable = formatted !== null;
+      const iso = formatted ?? "";
 
       week.push({
         iso,
-        label: String(date.getUTCDate()),
+        label: selectable ? String(date.getUTCDate()) : "",
         inMonth: date.getUTCMonth() === monthDate.getUTCMonth(),
-        isToday: iso === today,
+        isToday: selectable && iso === today,
+        selectable,
       });
     }
 

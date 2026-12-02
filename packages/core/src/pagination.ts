@@ -17,12 +17,17 @@ export function buildVisiblePages(
   count: number,
   siblings: number,
 ): Array<VisiblePage> {
-  const pages = new Set<number>([1, count]);
+  if (count <= 0) {
+    return [];
+  }
 
-  for (let candidate = page - siblings; candidate <= page + siblings; candidate += 1) {
-    if (candidate >= 1 && candidate <= count) {
-      pages.add(candidate);
-    }
+  const pages = new Set<number>([1, count]);
+  // Clamp the window before iterating so a huge `siblings` cannot spin.
+  const low = Math.max(page - siblings, 1);
+  const high = Math.min(page + siblings, count);
+
+  for (let candidate = low; candidate <= high; candidate += 1) {
+    pages.add(candidate);
   }
 
   const sorted = Array.from(pages).sort((left, right) => left - right);
