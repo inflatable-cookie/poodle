@@ -161,8 +161,79 @@ describe("createDragDropController", () => {
     expect(() => controller.connect(root)).toThrow(/already connected/);
     disconnect();
     const again = controller.connect(root);
+    disconnect();
+    expect(() => controller.connect(root)).toThrow(/already connected/);
     again();
     controller.destroy();
+  });
+
+  it("rolls back partial connection setup and can connect again", () => {
+    const unsubscribe = vi.fn();
+    const stopObserving = vi.fn();
+    const observe = vi.fn().mockImplementationOnce(() => {
+      throw new Error("cannot observe root");
+    });
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = observe;
+        disconnect = stopObserving;
+      },
+    );
+    const removeDocumentListener = vi.spyOn(document, "removeEventListener");
+    const controller = createDragDropController({
+      crossWindowTargetBridge: {
+        capabilities: { pointer: true, touch: false, keyboardTargetPicker: false },
+        subscribe: () => unsubscribe,
+        commit: () => Promise.resolve({ status: "committed" }),
+      },
+    });
+
+    try {
+      expect(() => controller.connect(root)).toThrow("cannot observe root");
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
+      expect(stopObserving).toHaveBeenCalledTimes(1);
+      expect(removeDocumentListener).toHaveBeenCalledWith(
+        "pointerdown",
+        expect.any(Function),
+        true,
+      );
+      const disconnect = controller.connect(root);
+      disconnect();
+      expect(unsubscribe).toHaveBeenCalledTimes(2);
+      expect(stopObserving).toHaveBeenCalledTimes(2);
+    } finally {
+      controller.destroy();
+      removeDocumentListener.mockRestore();
+    }
+  });
+
+  it("cleans up the connected observer and active gesture when destroyed first", () => {
+    const stopObserving = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = stopObserving;
+      },
+    );
+    const onDragEnd = vi.fn();
+    const controller = createDragDropController();
+    const disconnect = controller.connect(root);
+    controller.registerSource(sourceEl, sourceReg({ onDragEnd }));
+
+    sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
+    document.dispatchEvent(pointer("pointermove", { clientX: 40, clientY: 90 }));
+    expect(controller.getSnapshot().phase).toBe("dragging");
+    controller.destroy();
+    disconnect();
+
+    expect(controller.getSnapshot().phase).toBe("idle");
+    expect(onDragEnd.mock.calls).toEqual([[{ status: "cancelled", reason: "explicit" }]]);
+    expect(sourceEl.releasePointerCapture).toHaveBeenCalledTimes(1);
+    expect(stopObserving).toHaveBeenCalledTimes(1);
+    expect(sourceEl.hasAttribute("data-poodle-drag-source")).toBe(false);
   });
 
   it("rejects duplicate live source and target ids", () => {

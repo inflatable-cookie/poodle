@@ -40,7 +40,7 @@
 //! in, and one move produces exactly one resolved intent.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
 use gpui::{
@@ -66,7 +66,7 @@ use poodle_node::{
     NodeDropPositionInput, NodeDropTarget, NodeKeyboardDropDirection, NodeKeyboardPositionInput,
     PreparedFileExport, INBOUND_FILE_SUBJECT_KIND,
 };
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, Weak};
 
 /// What crates.io GPUI 0.2.2 certifies for this transport.
 ///
@@ -300,25 +300,6 @@ struct ControllerState {
     inbound_unsubscribe: Option<CrossWindowCleanup>,
     /// The external batch this window is currently being offered.
     inbound: Option<InboundFileTransaction>,
-    /// Every batch id already answered, keyed by the installation that
-    /// answered it, for the whole of that installation's lifetime.
-    ///
-    /// A release is the *end* of an id, not the end of one observation of it:
-    /// a host that re-publishes `Entered` for a batch that already committed,
-    /// was refused, or was cancelled would otherwise open a second session
-    /// over one batch and release it twice. The generation is part of the key
-    /// so a *replacement* host may legitimately use the same opaque text —
-    /// an id is one host's own name for something, not a global identity. It
-    /// also keeps a replaced installation's answers intact, because that host
-    /// may still deliver stale news long after it was swapped out.
-    ///
-    /// Deliberately unbounded. Once-per-id is an exactness rule, and a cap is
-    /// a false negative with a counter on it: the key evicted to make room is
-    /// exactly the one a repeating host is most likely to send again. One
-    /// entry appears per *answered batch* — one per external drag gesture,
-    /// not one per event — and the host growing it is this window's own
-    /// adapter, so the cost is proportional to work that host already did.
-    inbound_answered: std::collections::HashSet<(u64, String)>,
     /// The host's own name for a subject this window has no source for.
     external_source_label: Option<String>,
     /// Host answers that arrived without an `App` in reach.
@@ -329,10 +310,9 @@ struct ControllerState {
     /// controller reliably has one, so answers queue here and drain there, the
     /// same reason `pending_stop_active_drag` exists.
     ///
-    /// Shared and lockable rather than owned, because it is the *only* thing a
-    /// host callback captures. The controller is an `Rc` and cannot cross a
-    /// thread; a channel can.
-    host_inbox: DragHostInbox,
+    /// The foreground pump can drain this after the controller is dropped.
+    /// Host callbacks hold weak references so they cannot strand queued work.
+    host_inbox: Arc<DragHostInbox>,
     /// Wakes the main thread when a host answer arrives.
     ///
     /// Without it a host that answers asynchronously — which the contract
@@ -405,14 +385,43 @@ impl PreparationRefusal {
 struct InboundFileTransaction {
     session_id: String,
     batch_id: String,
-    /// The installation that observed this batch; see `inbound_answered`.
-    generation: u64,
-    /// The bridge that published this batch, held for the same reason the
-    /// projection holds its own: a receipt belongs to the host that issued it.
-    bridge: Arc<dyn InboundFileHostBridge>,
+    installation: Arc<InboundFileInstallation>,
     /// Replaced by the fully disclosed batch at drop, then revalidated.
     batch: InboundFileBatch,
-    released: bool,
+}
+
+/// An inbound bridge's batches are answered once per installation, including
+/// callbacks that arrive after its subscription has been retired.
+struct InboundFileInstallation {
+    generation: u64,
+    bridge: Arc<dyn InboundFileHostBridge>,
+    answered: Mutex<HashSet<String>>,
+}
+
+impl InboundFileInstallation {
+    fn has_answered(&self, batch_id: &str) -> bool {
+        self.answered
+            .lock()
+            .expect("inbound file answers")
+            .contains(batch_id)
+    }
+
+    fn answer(&self, batch_id: &str, outcome: InboundFileOutcome) {
+        let first_answer = self
+            .answered
+            .lock()
+            .expect("inbound file answers")
+            .insert(batch_id.to_owned());
+        if first_answer {
+            self.bridge.release(batch_id, outcome);
+        }
+    }
+
+    fn refuse(&self, event: InboundFileEvent) {
+        if let InboundFileEvent::Entered { batch, .. } = event {
+            self.answer(&batch.batch_id, InboundFileOutcome::Rejected);
+        }
+    }
 }
 
 /// The incoming host transaction this window is projecting.
@@ -439,21 +448,47 @@ struct CrossWindowTargetTransaction {
 /// Shared by every host bridge — cross-window transfer, file export, and
 /// inbound files all answer from wherever their work resolves, and all need
 /// the same frame boundary to be applied on.
-type DragHostInbox = Arc<std::sync::Mutex<VecDeque<DragHostMessage>>>;
+#[derive(Default)]
+struct DragHostInbox {
+    messages: Mutex<VecDeque<DragHostMessage>>,
+}
+
+impl DragHostInbox {
+    fn pop(&self) -> Option<DragHostMessage> {
+        self.messages.lock().expect("drag host inbox").pop_front()
+    }
+
+    fn return_pending(&self) {
+        let pending = std::mem::take(&mut *self.messages.lock().expect("drag host inbox"));
+        for message in pending {
+            message.return_unclaimed();
+        }
+    }
+}
+
+impl Drop for DragHostInbox {
+    fn drop(&mut self) {
+        self.return_pending();
+    }
+}
 
 /// The `Send + Sync` half of the wake path: a host callback's only handle on
 /// the main thread.
 type DragHostWaker = futures::channel::mpsc::UnboundedSender<()>;
 
-/// Post a host answer and wake the main thread to process it.
-///
-/// One function, used by every callback, so a new host answer cannot be added
-/// that queues without waking — which is exactly the hang this exists to stop.
-fn post(inbox: &DragHostInbox, waker: &Option<DragHostWaker>, message: DragHostMessage) {
-    inbox.lock().expect("drag host inbox").push_back(message);
+/// Post a host answer and wake the main thread to process it. If the app's
+/// pump and the controller are both gone, return any unclaimed receipt here.
+fn post(inbox: &Weak<DragHostInbox>, waker: &Option<DragHostWaker>, message: DragHostMessage) {
+    let Some(inbox) = inbox.upgrade() else {
+        message.return_unclaimed();
+        return;
+    };
+    inbox
+        .messages
+        .lock()
+        .expect("drag host inbox")
+        .push_back(message);
     if let Some(waker) = waker {
-        // Unbounded: the send only fails once the pump is gone, and a dropped
-        // pump means the controller is gone too.
         let _ = waker.unbounded_send(());
     }
 }
@@ -508,10 +543,31 @@ enum DragHostMessage {
     /// introduced still has to be answered — through the host that observed
     /// it, not through whichever bridge happens to be current.
     Inbound {
-        generation: u64,
-        bridge: Arc<dyn InboundFileHostBridge>,
+        installation: Arc<InboundFileInstallation>,
         event: InboundFileEvent,
     },
+}
+
+impl DragHostMessage {
+    fn return_unclaimed(self) {
+        match self {
+            Self::Prepared {
+                bridge,
+                receipt: Some(receipt),
+                ..
+            } if receipt.is_valid() => bridge.cancel(receipt, DragCancelReason::Superseded),
+            Self::ExportPrepared {
+                bridge,
+                prepared: Some(prepared),
+                ..
+            } => bridge.cancel(prepared, DragCancelReason::Superseded),
+            Self::Inbound {
+                installation,
+                event,
+            } => installation.refuse(event),
+            _ => {}
+        }
+    }
 }
 
 /// One provider's drag session, registries, and native input translation.
@@ -613,9 +669,8 @@ impl DragDropController {
                 inbound_generation: 0,
                 inbound_unsubscribe: None,
                 inbound: None,
-                inbound_answered: std::collections::HashSet::new(),
                 external_source_label: None,
-                host_inbox: DragHostInbox::default(),
+                host_inbox: Arc::default(),
                 wake: None,
                 preview: None,
                 describe_announcement: None,
@@ -824,8 +879,8 @@ impl DragDropController {
         }
     }
 
-    fn inbox(&self) -> DragHostInbox {
-        Arc::clone(&self.state.borrow().host_inbox)
+    fn inbox(&self) -> Weak<DragHostInbox> {
+        Arc::downgrade(&self.state.borrow().host_inbox)
     }
 
     fn waker(&self) -> Option<DragHostWaker> {
@@ -847,23 +902,23 @@ impl DragDropController {
         let (sender, mut receiver) = futures::channel::mpsc::unbounded::<()>();
         self.state.borrow_mut().wake = Some(sender);
 
-        // Weak, and upgraded per wake. A strong clone here would be a cycle:
-        // the controller owns the sender, the detached task would own the
-        // controller, and the receiver only ends when every sender drops — so
-        // neither could ever be released. With a weak handle an ordinary drop
-        // takes the sender with it, the stream ends, and the task exits.
+        // The pump keeps the inbox alive for late answers, even if provider
+        // removal drops the last controller handle. With a weak controller
+        // reference, the stream ends once the host callbacks let go.
         let weak = Rc::downgrade(&self.state);
+        let inbox = Arc::clone(&self.state.borrow().host_inbox);
         cx.spawn(async move |cx: &mut gpui::AsyncApp| {
             use futures::StreamExt as _;
             while receiver.next().await.is_some() {
-                let Some(state) = weak.upgrade() else {
-                    return;
-                };
-                let controller = DragDropController { state };
-                cx.update(|cx| {
-                    controller.drain_host_answers(cx);
-                    cx.refresh_windows();
-                });
+                if let Some(state) = weak.upgrade() {
+                    let controller = DragDropController { state };
+                    cx.update(|cx| {
+                        controller.drain_host_answers(cx);
+                        cx.refresh_windows();
+                    });
+                } else {
+                    inbox.return_pending();
+                }
             }
         })
         .detach();
@@ -1027,7 +1082,8 @@ impl DragDropController {
     /// session as it is applied: a queue is not a licence to act on stale news.
     fn drain_host_answers(&self, cx: &mut App) {
         loop {
-            let Some(message) = self.inbox().lock().expect("drag host inbox").pop_front() else {
+            let message = self.state.borrow().host_inbox.pop();
+            let Some(message) = message else {
                 return;
             };
             match message {
@@ -1058,10 +1114,9 @@ impl DragDropController {
                     terminal,
                 } => self.apply_export_terminal(&session_id, terminal, cx),
                 DragHostMessage::Inbound {
-                    generation,
-                    bridge,
+                    installation,
                     event,
-                } => self.apply_inbound_event(generation, bridge, event, cx),
+                } => self.apply_inbound_event(installation, event, cx),
             }
         }
     }
@@ -1535,14 +1590,17 @@ impl DragDropController {
         };
         let inbox = self.inbox();
         let waker = self.waker();
-        let publishing = Arc::clone(&bridge);
+        let installation = Arc::new(InboundFileInstallation {
+            generation,
+            bridge: Arc::clone(&bridge),
+            answered: Mutex::default(),
+        });
         let unsubscribe = bridge.subscribe(Box::new(move |event| {
             post(
                 &inbox,
                 &waker,
                 DragHostMessage::Inbound {
-                    generation,
-                    bridge: Arc::clone(&publishing),
+                    installation: Arc::clone(&installation),
                     event,
                 },
             );
@@ -1560,55 +1618,14 @@ impl DragDropController {
         }
     }
 
-    /// Answer a batch, exactly once for the lifetime of its installation.
-    ///
-    /// A notification, not a command: the host decides whether the copy it
-    /// made survives, and when. Poodle holds no files and removes none. Every
-    /// path that ends a batch comes through here, so this is the only place
-    /// the once-per-id rule needs to hold.
-    fn answer_inbound_batch(
-        &self,
-        bridge: &Arc<dyn InboundFileHostBridge>,
-        generation: u64,
-        batch_id: &str,
-        outcome: InboundFileOutcome,
-    ) {
-        {
-            let mut state = self.state.borrow_mut();
-            if !state
-                .inbound_answered
-                .insert((generation, batch_id.to_string()))
-            {
-                return;
-            }
-        }
-        bridge.release(batch_id, outcome);
-    }
-
-    /// Whether this installation has already answered `batch_id`.
-    fn inbound_already_answered(&self, generation: u64, batch_id: &str) -> bool {
-        self.state
-            .borrow()
-            .inbound_answered
-            .contains(&(generation, batch_id.to_string()))
-    }
-
     /// Tell the host the live batch is finished with, exactly once.
     fn release_inbound_files(&self, outcome: InboundFileOutcome) {
-        let Some(mut transaction) = self.state.borrow_mut().inbound.take() else {
-            return;
-        };
-        if transaction.released {
-            return;
+        let transaction = self.state.borrow_mut().inbound.take();
+        if let Some(transaction) = transaction {
+            transaction
+                .installation
+                .answer(&transaction.batch_id, outcome);
         }
-        transaction.released = true;
-        let bridge = Arc::clone(&transaction.bridge);
-        self.answer_inbound_batch(
-            &bridge,
-            transaction.generation,
-            &transaction.batch_id,
-            outcome,
-        );
     }
 
     fn inbound_outcome(outcome: Option<&DragTerminalOutcome>) -> InboundFileOutcome {
@@ -1630,24 +1647,12 @@ impl DragDropController {
     /// supersede a drag the user is still making.
     fn apply_inbound_event(
         &self,
-        generation: u64,
-        bridge: Arc<dyn InboundFileHostBridge>,
+        installation: Arc<InboundFileInstallation>,
         event: InboundFileEvent,
         cx: &mut App,
     ) {
-        if self.state.borrow().inbound_generation != generation {
-            // News from an unsubscribed or replaced installation. Only an
-            // `Entered` introduces a batch this window has not yet answered,
-            // so only that one is refused — and through the bridge that
-            // published it, which is the only host that knows what it holds.
-            if let InboundFileEvent::Entered { batch, .. } = &event {
-                self.answer_inbound_batch(
-                    &bridge,
-                    generation,
-                    &batch.batch_id,
-                    InboundFileOutcome::Rejected,
-                );
-            }
+        if self.state.borrow().inbound_generation != installation.generation {
+            installation.refuse(event);
             return;
         }
 
@@ -1671,7 +1676,7 @@ impl DragDropController {
                 // host that re-publishes a committed, refused, or cancelled
                 // batch is repeating itself, not offering a new one, and
                 // taking it again would release the same id twice.
-                if self.inbound_already_answered(generation, &batch.batch_id) {
+                if installation.has_answered(&batch.batch_id) {
                     return;
                 }
 
@@ -1684,30 +1689,20 @@ impl DragDropController {
                     state.inbound.is_some() || state.phase != DragSessionPhase::Idle
                 };
                 if busy {
-                    self.answer_inbound_batch(
-                        &bridge,
-                        generation,
-                        &batch.batch_id,
-                        InboundFileOutcome::Rejected,
-                    );
+                    installation.answer(&batch.batch_id, InboundFileOutcome::Rejected);
                     return;
                 }
 
                 if let InboundFileValidation::Refused { .. } = validate_inbound_files(
                     &batch,
                     &InboundFileConstraints::default(),
-                    &bridge.capabilities(),
+                    &installation.bridge.capabilities(),
                 ) {
                     // A batch this window cannot carry never becomes a session.
-                    self.answer_inbound_batch(
-                        &bridge,
-                        generation,
-                        &batch.batch_id,
-                        InboundFileOutcome::Rejected,
-                    );
+                    installation.answer(&batch.batch_id, InboundFileOutcome::Rejected);
                     return;
                 }
-                self.begin_inbound_session(&bridge, batch, x, y, cx);
+                self.begin_inbound_session(installation, batch, x, y, cx);
             }
             InboundFileEvent::Moved { batch_id, x, y } => {
                 let session_id = {
@@ -1797,7 +1792,7 @@ impl DragDropController {
 
     fn begin_inbound_session(
         &self,
-        bridge: &Arc<dyn InboundFileHostBridge>,
+        installation: Arc<InboundFileInstallation>,
         batch: InboundFileBatch,
         x: f32,
         y: f32,
@@ -1820,10 +1815,8 @@ impl DragDropController {
             state.inbound = Some(InboundFileTransaction {
                 session_id: session_id.clone(),
                 batch_id: batch.batch_id.clone(),
-                generation: state.inbound_generation,
-                bridge: Arc::clone(bridge),
+                installation,
                 batch: batch.clone(),
-                released: false,
             });
             session_id
         };
@@ -2484,12 +2477,7 @@ impl DragDropController {
         true
     }
 
-    /// Drop every registration this controller holds.
-    ///
-    /// Used only when the provider that owned them is gone: the tree that
-    /// declared them will never build again, so keeping them would leave a
-    /// registry describing elements that are not on screen.
-    /// Release this controller's host bridges. Idempotent.
+    /// Release this controller's host bridges and return any queued receipts.
     fn release_cross_window(&self) {
         let unsubscribe = self.state.borrow_mut().cross_window_unsubscribe.take();
         if let Some(unsubscribe) = unsubscribe {
@@ -2503,15 +2491,18 @@ impl DragDropController {
             unsubscribe();
         }
         self.release_inbound_files(InboundFileOutcome::Cancelled);
-        self.inbox().lock().expect("drag host inbox").clear();
-        let mut state = self.state.borrow_mut();
-        state.cross_window_target = None;
-        state.cross_window_target_generation += 1;
-        state.inbound_bridge = None;
-        state.inbound_generation += 1;
-        state.wake = None;
+        let inbox = {
+            let mut state = self.state.borrow_mut();
+            state.cross_window_target = None;
+            state.cross_window_target_generation += 1;
+            state.inbound_bridge = None;
+            state.inbound_generation += 1;
+            Arc::clone(&state.host_inbox)
+        };
+        inbox.return_pending();
     }
 
+    /// Drop the registrations left by a provider that will no longer build.
     fn forget_registrations(&self) {
         let mut state = self.state.borrow_mut();
         state.sources.clear();
@@ -3601,7 +3592,7 @@ fn inbound_context(state: &ControllerState) -> Option<InboundContext> {
     let live = state.inbound.as_ref()?;
     Some(InboundContext {
         batch: live.batch.clone(),
-        capabilities: live.bridge.capabilities(),
+        capabilities: live.installation.bridge.capabilities(),
     })
 }
 
@@ -4009,6 +4000,83 @@ mod tests {
         DragSubject {
             kind: "track".to_string(),
             id: "kick".to_string(),
+        }
+    }
+
+    #[derive(Default)]
+    struct PreparingHost {
+        complete: Mutex<Option<poodle_node::CrossWindowPrepareComplete>>,
+        returned: Mutex<Vec<(String, DragCancelReason)>>,
+    }
+
+    impl CrossWindowDragSourceBridge for PreparingHost {
+        fn capabilities(&self) -> poodle_node::CrossWindowDragCapabilities {
+            poodle_node::CrossWindowDragCapabilities {
+                pointer: true,
+                touch: false,
+                keyboard_target_picker: false,
+            }
+        }
+
+        fn prepare(
+            &self,
+            _request: poodle_node::CrossWindowDragPrepareRequest,
+            _abort: CrossWindowAbort,
+            complete: poodle_node::CrossWindowPrepareComplete,
+        ) {
+            *self.complete.lock().expect("completion slot") = Some(complete);
+        }
+
+        fn start(
+            &self,
+            _receipt: CrossWindowDragReceipt,
+            _transport: CrossWindowDragTransport,
+            _on_terminal: poodle_node::CrossWindowTerminal,
+        ) -> CrossWindowCleanup {
+            panic!("a preparation alone cannot start a drag");
+        }
+
+        fn cancel(&self, receipt: CrossWindowDragReceipt, reason: DragCancelReason) {
+            self.returned
+                .lock()
+                .expect("returned receipts")
+                .push((receipt.token, reason));
+        }
+    }
+
+    #[test]
+    fn provider_teardown_returns_queued_and_late_preparations_to_their_hosts() {
+        let source = NodeDragSource::new("track", subject(), "Kick");
+
+        for (token, answer_before_teardown) in [("queued", true), ("late", false)] {
+            let controller = DragDropController::new();
+            let host = Arc::new(PreparingHost::default());
+            controller.begin_cross_window_preparation(token, &source, host.clone());
+            let complete = host
+                .complete
+                .lock()
+                .expect("completion slot")
+                .take()
+                .expect("host was asked to prepare");
+            let receipt = CrossWindowDragReceipt {
+                protocol_version: poodle_node::CROSS_WINDOW_DRAG_PROTOCOL_VERSION,
+                token: token.to_owned(),
+            };
+
+            if answer_before_teardown {
+                complete(Some(receipt));
+                assert!(host.returned.lock().expect("returned receipts").is_empty());
+                controller.release_cross_window();
+            } else {
+                controller.release_cross_window();
+                drop(controller);
+                complete(Some(receipt));
+            }
+
+            assert_eq!(
+                *host.returned.lock().expect("returned receipts"),
+                [(token.to_owned(), DragCancelReason::Superseded)],
+            );
         }
     }
 

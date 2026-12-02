@@ -2078,9 +2078,6 @@ version = "0.5.3"
 [[package]]
 name = "poodle-layout"
 version = "0.5.3"
-dependencies = [
- "poodle-tokens",
-]
 
 [[package]]
 name = "poodle-node"

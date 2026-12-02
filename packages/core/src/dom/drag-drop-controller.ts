@@ -410,11 +410,8 @@ interface PointerGesture {
   /**
    * The activation constraint is already satisfied.
    *
-   * Distinct from `activated` only for a cross-window source, whose host
-   * preparation may still be in flight when the pointer passes its distance
-   * or hold: the gesture is committed, but the session cannot enter
-   * `dragging` until its receipt is armed. Every other source arms
-   * synchronously and the two flip together.
+   * A host-backed source can satisfy this before preparation finishes or
+   * before the browser starts its native gesture.
    */
   thresholdReached: boolean;
   holdTimer: ReturnType<typeof setTimeout> | null;
@@ -904,9 +901,12 @@ export function createDragDropController(
   const crossWindowCodec: CrossWindowDataTransferAdapter = createCrossWindowDataTransferAdapter();
 
   let destroyed = false;
+  let destroying = false;
   let connectedRoot: Element | null = null;
   let connectedDocument: Document | null = null;
   let connectedWindow: Window | null = null;
+  let disconnectRoot: (() => void) | null = null;
+  const hostCleanups: Array<() => void> = [];
 
   let phase: DragSessionPhase = "idle";
   let context: DragSessionContext = { session: null };
@@ -960,7 +960,6 @@ export function createDragDropController(
    */
   let externalSourceLabel: string | null = null;
   let crossWindowTarget: CrossWindowTargetTransaction | null = null;
-  let crossWindowUnsubscribe: (() => void) | null = null;
   /** The native gesture handed to the browser for a `data-transfer` source. */
   let nativeDragSessionId: string | null = null;
 
@@ -1003,8 +1002,6 @@ export function createDragDropController(
    * log is bounded because pointer motion writes to it; this is not that.
    */
   let inboundAnswered = new Set<string>();
-  let inboundUnsubscribe: (() => void) | null = null;
-  let inboundDisconnect: (() => void) | null = null;
 
   const documentListeners: Array<
     [string, EventListener, AddEventListenerOptions | boolean | undefined]
@@ -1025,7 +1022,7 @@ export function createDragDropController(
   }
 
   function assertLive(): void {
-    if (destroyed) {
+    if (destroyed || destroying) {
       throw new Error("DragDropController has been destroyed");
     }
   }
@@ -1464,7 +1461,7 @@ export function createDragDropController(
     }
     releaseSourceTransaction(sessionId, reason);
     dispatch({ type, sessionId, transport: "local" });
-    activatePendingGesture(sessionId);
+    tryActivatePointerGesture(sessionId);
   }
 
   function gestureCanContinueLocally(sessionId: string): boolean {
@@ -1473,29 +1470,6 @@ export function createDragDropController(
     }
     const source = sources.get(gesture.sourceId);
     return source !== undefined && !source.registration.disabled && source.element.isConnected;
-  }
-
-  /**
-   * Preparation is over: honour an activation that was waiting on it, rather
-   * than waiting for another pointer move that may never come.
-   */
-  function activatePendingGesture(sessionId: string): void {
-    if (
-      gesture?.sessionId !== sessionId ||
-      !gesture.thresholdReached ||
-      currentPhase() !== "armed"
-    ) {
-      return;
-    }
-    const source = sources.get(gesture.sourceId);
-    if (!source) {
-      return;
-    }
-    const handle = resolveHandle(source.element, source.registration.handle);
-    activate(sessionId, handle, gesture.pointerId);
-    if (gesture) {
-      hitTest(gesture.x, gesture.y);
-    }
   }
 
   /**
@@ -1574,7 +1548,7 @@ export function createDragDropController(
           applySourceDom(advertised);
         }
         dispatch({ type: "PREPARED", sessionId });
-        activatePendingGesture(sessionId);
+        tryActivatePointerGesture(sessionId);
       },
       () => {
         if (crossWindowSource !== transaction || abort.signal.aborted) {
@@ -1598,14 +1572,15 @@ export function createDragDropController(
     if (!transaction || transaction.sessionId !== sessionId) {
       return;
     }
-    if (transaction.stopTerminal !== null || transaction.receipt === null) {
+    if (transaction.transport !== null || transaction.receipt === null) {
       return;
     }
 
     transaction.transport = transport;
     const receipt = transaction.receipt;
+    let stop: () => void;
     try {
-      transaction.stopTerminal = transaction.bridge.start(receipt, transport, (outcome) => {
+      stop = transaction.bridge.start(receipt, transport, (outcome) => {
         if (crossWindowSource !== transaction || transaction.settled) {
           return;
         }
@@ -1613,8 +1588,16 @@ export function createDragDropController(
         dispatch({ type: "HOST_TERMINAL", sessionId, outcome });
       });
     } catch {
-      transaction.stopTerminal = null;
       dispatch({ type: "TRANSPORT_LOST", sessionId });
+      return;
+    }
+
+    // A terminal delivered inside start can release the transaction before
+    // the subscription cleanup is available.
+    if (crossWindowSource === transaction) {
+      transaction.stopTerminal = stop;
+    } else {
+      safeCancel(stop);
     }
   }
 
@@ -1797,7 +1780,7 @@ export function createDragDropController(
           applySourceDom(advertised);
         }
         dispatch({ type: "PREPARED", sessionId });
-        activatePendingGesture(sessionId);
+        tryActivatePointerGesture(sessionId);
       },
       (error: unknown) => {
         if (fileExport !== transaction || abort.signal.aborted) {
@@ -1983,14 +1966,18 @@ export function createDragDropController(
    * material for a gesture nobody will ever finish. Refusing is still an
    * answer, and it is the only one this path can honestly give.
    */
-  function refuseInboundBatch(batchId: string, outcome: InboundFileOutcome): void {
+  function refuseInboundBatch(
+    batchId: string,
+    outcome: InboundFileOutcome,
+    answered = inboundAnswered,
+  ): void {
     // Exactly once, for the lifetime of this installation. Every path that
     // ends a batch comes through here, so this is the only place the rule
     // needs to hold.
-    if (inboundAnswered.has(batchId)) {
+    if (answered.has(batchId)) {
       return;
     }
-    inboundAnswered.add(batchId);
+    answered.add(batchId);
 
     try {
       inboundFileBridge?.release(batchId, outcome);
@@ -2034,16 +2021,6 @@ export function createDragDropController(
     if (!inboundFileBridge) {
       return;
     }
-    if (destroyed || !connectedRoot) {
-      // News from a surface that is gone. Only an `entered` introduces a batch
-      // this window has not yet answered, so only that one is refused —
-      // answering a later event would be a second release for one batch.
-      if (event.type === "entered") {
-        refuseInboundBatch(event.batch.batchId, "rejected");
-      }
-      return;
-    }
-
     if (event.type === "entered") {
       // The same batch again is one observation, not two: it is already
       // owned, and answering it here would be a second release.
@@ -2716,9 +2693,7 @@ export function createDragDropController(
       throw new Error(`Source "${source.registration.sourceId}" has no allowed operations`);
     }
 
-    // A cross-window gesture prepares at pointer-down, so the session it
-    // creates is the one the gesture already carries: minting a second id here
-    // would leave the host's completion naming a session nobody is waiting on.
+    // Pointer gestures and their preparation share one session identity.
     const sessionId = reuseSessionId ?? createSessionId();
     inputKind = kind;
     sessionOwnsAnnouncements = source.registration.ownsAnnouncements === true;
@@ -2735,67 +2710,35 @@ export function createDragDropController(
     return sessionId;
   }
 
-  function armAndActivate(
-    source: SourceEntry,
-    kind: DragInputKind,
-    x: number,
-    y: number,
-    captureElement: Element | null,
-    pointerId: number | null,
-  ): void {
-    const sessionId = beginSession(source, kind, x, y);
-    if (gesture) {
-      gesture.sessionId = sessionId;
-    }
-    activate(sessionId, captureElement, pointerId);
-  }
-
   /**
-   * The activation constraint is satisfied. Enter `dragging` if the session is
-   * ready, and otherwise wait for the host.
-   *
-   * A local source arms synchronously, so this is `armAndActivate` under
-   * another name. A cross-window source may still be `preparing`: the gesture
-   * is committed but the receipt is not armed, and starting the drag anyway
-   * would advertise a transfer the host has not agreed to. The preparation's
-   * own resolution activates it instead.
+   * Movement, the hold timer, and preparation can each supply the last
+   * prerequisite. A data-transfer receipt always waits for browser dragstart.
    */
-  function reachThreshold(
-    source: SourceEntry,
-    kind: DragInputKind,
-    x: number,
-    y: number,
-    captureElement: Element | null,
-    pointerId: number | null,
-  ): void {
+  function tryActivatePointerGesture(sessionId: string): void {
     const pending = gesture;
-    if (pending && context.session?.sessionId === pending.sessionId) {
-      if (phase === "preparing") {
-        return;
-      }
-      const bridge = source.registration.crossWindowSourceBridge;
-      // The browser's own `dragstart` activates a native cross-window gesture,
-      // because that is the only moment its envelope can be written. Arming
-      // here as well would start the session with the wrong transport.
-      if (
-        bridge &&
-        crossWindowUsesNativeDrag(bridge, kind) &&
-        crossWindowSource?.sessionId === pending.sessionId
-      ) {
-        return;
-      }
-      if (phase === "armed") {
-        activate(pending.sessionId, captureElement, pointerId);
-        if (gesture) {
-          hitTest(x, y);
-        }
-      }
+    if (pending?.sessionId !== sessionId || pending.activated || !pending.thresholdReached) {
       return;
     }
-
-    armAndActivate(source, kind, x, y, captureElement, pointerId);
-    if (gesture) {
-      hitTest(x, y);
+    const source = sources.get(pending.sourceId);
+    if (!source || source.registration.disabled) {
+      return;
+    }
+    if (phase === "idle") {
+      beginSession(source, pending.pointerType, pending.x, pending.y, sessionId);
+    }
+    if (
+      gesture !== pending ||
+      context.session?.sessionId !== sessionId ||
+      currentPhase() !== "armed" ||
+      (crossWindowSource?.sessionId === sessionId &&
+        crossWindowTransport(pending.pointerType) === "data-transfer")
+    ) {
+      return;
+    }
+    const handle = resolveHandle(source.element, source.registration.handle);
+    activate(sessionId, handle, pending.pointerId);
+    if (gesture === pending && pending.activated) {
+      hitTest(pending.x, pending.y);
     }
   }
 
@@ -2805,7 +2748,7 @@ export function createDragDropController(
     pointerId: number | null,
   ): void {
     dispatch({ type: "ACTIVATE", sessionId });
-    if (phase !== "dragging") {
+    if (phase !== "dragging" || context.session?.sessionId !== sessionId) {
       return;
     }
 
@@ -2833,7 +2776,10 @@ export function createDragDropController(
     }
     startAutoScroll();
     if (crossWindowSource?.sessionId === sessionId) {
-      startCrossWindowTransport(sessionId, crossWindowTransport(inputKind ?? "mouse"));
+      const transport = crossWindowTransport(inputKind ?? "mouse");
+      if (transport !== "data-transfer") {
+        startCrossWindowTransport(sessionId, transport);
+      }
     }
     notify();
   }
@@ -3515,6 +3461,9 @@ export function createDragDropController(
       (exportBridge && exportCarries(exportBridge, kind))
     ) {
       beginSession(source, kind, event.clientX, event.clientY, sessionId);
+      if (gesture?.sessionId !== sessionId) {
+        return;
+      }
     }
 
     // Accepted press: suppress native text selection before the pointer can
@@ -3531,13 +3480,8 @@ export function createDragDropController(
         if (!gesture || gesture.sessionId !== sessionId || gesture.activated) {
           return;
         }
-        const live = sources.get(source.registration.sourceId);
-        if (!live || live.registration.disabled) {
-          return;
-        }
-        const capture = resolveHandle(live.element, live.registration.handle);
         gesture.thresholdReached = true;
-        reachThreshold(live, kind, gesture.x, gesture.y, capture, event.pointerId);
+        tryActivatePointerGesture(sessionId);
       }, touch.holdMs);
       return;
     }
@@ -3570,9 +3514,8 @@ export function createDragDropController(
 
       const constraint = activationFor(source.registration, kind);
       if (travelled >= constraint.distance) {
-        const handle = resolveHandle(source.element, source.registration.handle);
         gesture.thresholdReached = true;
-        reachThreshold(source, kind, x, y, handle, gesture.pointerId);
+        tryActivatePointerGesture(gesture.sessionId);
       }
       return;
     }
@@ -4170,12 +4113,11 @@ export function createDragDropController(
     if (phase === "armed") {
       activate(transaction.sessionId, null, null);
     }
-    if (phase !== "dragging") {
+    if (currentPhase() !== "dragging" || crossWindowSource !== transaction) {
       event.preventDefault();
       return;
     }
 
-    startCrossWindowTransport(transaction.sessionId, "data-transfer");
     nativeDragSessionId = transaction.sessionId;
 
     // The browser owns the gesture from here: our capture, touch-action, and
@@ -4183,6 +4125,10 @@ export function createDragDropController(
     // release them.
     releasePointerHardware();
     gesture = null;
+    startCrossWindowTransport(transaction.sessionId, "data-transfer");
+    if (currentPhase() !== "dragging" || context.session?.sessionId !== transaction.sessionId) {
+      event.preventDefault();
+    }
   }
 
   /**
@@ -4420,6 +4366,40 @@ export function createDragDropController(
     keyboardTargets.delete(id);
   }
 
+  function teardownConnection(): void {
+    disconnectRoot = null;
+    unbindDocument();
+    try {
+      stopCandidate();
+      if (context.session) {
+        dispatch({ type: "CANCEL", sessionId: context.session.sessionId });
+      }
+    } finally {
+      stopAutoScroll();
+      clearCompatibilityClickGuard();
+      if (announceTimer !== null) {
+        clearTimeout(announceTimer);
+        announceTimer = null;
+        pendingIntentAnnouncement = null;
+      }
+      releasePointerHardware();
+      gesture = null;
+      releaseCrossWindowSource("transport-lost");
+      releaseCrossWindowTarget();
+      releaseFileExport("transport-lost");
+      releaseInboundFiles("cancelled");
+      for (const cleanup of hostCleanups.reverse()) {
+        safeCancel(cleanup);
+      }
+      hostCleanups.length = 0;
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+      connectedRoot = null;
+      connectedDocument = null;
+      connectedWindow = null;
+    }
+  }
+
   return {
     capabilities: CAPABILITIES,
 
@@ -4435,90 +4415,90 @@ export function createDragDropController(
         throw new Error("DragDropController.connect requires a window");
       }
 
-      connectedRoot = root;
-      connectedDocument = doc;
-      connectedWindow = win;
-      bindDocument(doc, win);
-      // Installed with the document, not with the controller: a projection
-      // arriving before there is a window to render it into has nowhere to go.
-      if (crossWindowTargetBridge) {
-        if (
-          crossWindowTargetBridge.capabilities.keyboardTargetPicker &&
-          !crossWindowTargetBridge.pickTarget
-        ) {
-          throw new Error(
-            "crossWindowTargetBridge advertises keyboardTargetPicker but implements no pickTarget",
-          );
-        }
-        crossWindowUnsubscribe = crossWindowTargetBridge.subscribe(onCrossWindowTargetEvent);
-      }
-      // The transport claim is checked here, once, rather than being inferred
-      // from which methods a bridge happens to have: a `data-transfer` bridge
-      // that cannot bind the document observes nothing, and a native host that
-      // could bind it would be the second listener this window refuses to have.
-      if (inboundFileBridge) {
-        const dom = inboundFileBridge as Partial<InboundFileDomBridge>;
-        const bindsDocument = typeof dom.connect === "function";
-        if (inboundFileBridge.capabilities.transport === "data-transfer" && !bindsDocument) {
-          throw new Error(
-            "inboundFileBridge claims the data-transfer transport but cannot connect to a document",
-          );
-        }
-        if (inboundFileBridge.capabilities.transport === "host" && bindsDocument) {
-          throw new Error(
-            "inboundFileBridge claims the host transport and must not also bind document drag events",
-          );
-        }
-        // A new installation is a new host relationship: whatever the last
-        // one answered is no longer this one's history, and the same opaque
-        // text may legitimately name a different batch.
-        inboundAnswered = new Set();
-        inboundUnsubscribe = inboundFileBridge.subscribe(onInboundFileEvent);
-        if (bindsDocument) {
-          inboundDisconnect = dom.connect?.(doc) ?? null;
-        }
-      }
-      if (typeof ResizeObserver === "function") {
-        resizeObserver = new ResizeObserver(() => onScrollOrResize());
-        resizeObserver.observe(root);
-        for (const source of sources.values()) {
-          resizeObserver.observe(source.element);
-        }
-        for (const target of targets.values()) {
-          resizeObserver.observe(target.element);
+      function disconnect(): void {
+        if (disconnectRoot === disconnect) {
+          teardownConnection();
         }
       }
 
-      return () => {
-        if (connectedRoot !== root) {
-          return;
+      function keepCleanup(cleanup: () => void): void {
+        if (disconnectRoot === disconnect) {
+          hostCleanups.push(cleanup);
+        } else {
+          // A synchronous host callback can close the connection during setup.
+          safeCancel(cleanup);
         }
-        stopAutoScroll();
-        stopCandidate();
-        clearCompatibilityClickGuard();
-        if (context.session) {
-          dispatch({ type: "CANCEL", sessionId: context.session.sessionId });
+      }
+
+      disconnectRoot = disconnect;
+      connectedRoot = root;
+      connectedDocument = doc;
+      connectedWindow = win;
+      try {
+        bindDocument(doc, win);
+        if (crossWindowTargetBridge) {
+          if (
+            crossWindowTargetBridge.capabilities.keyboardTargetPicker &&
+            !crossWindowTargetBridge.pickTarget
+          ) {
+            throw new Error(
+              "crossWindowTargetBridge advertises keyboardTargetPicker but implements no pickTarget",
+            );
+          }
+          keepCleanup(
+            crossWindowTargetBridge.subscribe((event) => {
+              if (disconnectRoot === disconnect) {
+                onCrossWindowTargetEvent(event);
+              }
+            }),
+          );
         }
-        const unsubscribe = crossWindowUnsubscribe;
-        crossWindowUnsubscribe = null;
-        unsubscribe?.();
-        releaseCrossWindowSource("transport-lost");
-        releaseCrossWindowTarget();
-        releaseFileExport("transport-lost");
-        releaseInboundFiles("cancelled");
-        const disconnectInbound = inboundDisconnect;
-        const stopInbound = inboundUnsubscribe;
-        inboundDisconnect = null;
-        inboundUnsubscribe = null;
-        disconnectInbound?.();
-        stopInbound?.();
-        unbindDocument();
-        resizeObserver?.disconnect();
-        resizeObserver = null;
-        connectedRoot = null;
-        connectedDocument = null;
-        connectedWindow = null;
-      };
+
+        if (inboundFileBridge && disconnectRoot === disconnect) {
+          const dom = inboundFileBridge as Partial<InboundFileDomBridge>;
+          const bindsDocument = typeof dom.connect === "function";
+          if (inboundFileBridge.capabilities.transport === "data-transfer" && !bindsDocument) {
+            throw new Error(
+              "inboundFileBridge claims the data-transfer transport but cannot connect to a document",
+            );
+          }
+          if (inboundFileBridge.capabilities.transport === "host" && bindsDocument) {
+            throw new Error(
+              "inboundFileBridge claims the host transport and must not also bind document drag events",
+            );
+          }
+          const answered = new Set<string>();
+          inboundAnswered = answered;
+          keepCleanup(
+            inboundFileBridge.subscribe((event) => {
+              if (disconnectRoot === disconnect) {
+                onInboundFileEvent(event);
+              } else if (event.type === "entered") {
+                refuseInboundBatch(event.batch.batchId, "rejected", answered);
+              }
+            }),
+          );
+          if (disconnectRoot === disconnect && dom.connect) {
+            keepCleanup(dom.connect(doc));
+          }
+        }
+
+        if (disconnectRoot === disconnect && typeof ResizeObserver === "function") {
+          resizeObserver = new ResizeObserver(() => onScrollOrResize());
+          resizeObserver.observe(root);
+          for (const source of sources.values()) {
+            resizeObserver.observe(source.element);
+          }
+          for (const target of targets.values()) {
+            resizeObserver.observe(target.element);
+          }
+        }
+      } catch (error) {
+        safeCancel(disconnect);
+        throw error;
+      }
+
+      return disconnect;
     },
 
     registerSource(element: Element, registration: DragSourceRegistration): DragSourceHandle {
@@ -4731,48 +4711,27 @@ export function createDragDropController(
     },
 
     destroy() {
-      if (destroyed) {
+      if (destroyed || destroying) {
         return;
       }
-      stopAutoScroll();
-      stopCandidate();
-      clearCompatibilityClickGuard();
-      if (context.session) {
-        dispatch({ type: "CANCEL", sessionId: context.session.sessionId });
+      destroying = true;
+      try {
+        if (disconnectRoot || !connectedRoot) {
+          teardownConnection();
+        }
+      } finally {
+        for (const id of sources.keys()) {
+          unregisterSource(id);
+        }
+        for (const id of targets.keys()) {
+          unregisterTarget(id);
+        }
+        for (const id of keyboardTargets.keys()) {
+          unregisterKeyboardTarget(id);
+        }
+        listeners.clear();
+        destroyed = true;
       }
-      const unsubscribe = crossWindowUnsubscribe;
-      crossWindowUnsubscribe = null;
-      unsubscribe?.();
-      releaseCrossWindowSource("transport-lost");
-      releaseCrossWindowTarget();
-      releaseFileExport("transport-lost");
-      releaseInboundFiles("cancelled");
-      const disconnectInbound = inboundDisconnect;
-      const stopInbound = inboundUnsubscribe;
-      inboundDisconnect = null;
-      inboundUnsubscribe = null;
-      disconnectInbound?.();
-      stopInbound?.();
-      for (const id of Array.from(sources.keys())) {
-        unregisterSource(id);
-      }
-      for (const id of Array.from(targets.keys())) {
-        unregisterTarget(id);
-      }
-      for (const id of Array.from(keyboardTargets.keys())) {
-        unregisterKeyboardTarget(id);
-      }
-      unbindDocument();
-      if (announceTimer !== null) {
-        clearTimeout(announceTimer);
-      }
-      releasePointerHardware();
-      gesture = null;
-      listeners.clear();
-      connectedRoot = null;
-      connectedDocument = null;
-      connectedWindow = null;
-      destroyed = true;
     },
   };
 }
