@@ -103,6 +103,10 @@ Keyboard cross-window movement uses an accessible target-selection command
 such as “Move to…”. Arrow keys do not simulate traversal between independent
 windows.
 
+The bridge that issued a receipt owns its return. Provider teardown returns
+unclaimed preparations whether the host answer is already queued or arrives
+later. Inbound file batches are answered once per bridge installation.
+
 ### Native web data transfer
 
 HTML Drag and Drop is a bounded adapter for capabilities supplied by the
@@ -110,6 +114,11 @@ browser or webview: inbound files, interoperable external data, and opaque
 host-issued session tokens. `DataTransfer` is never the internal source of
 truth. Its mutability and payload visibility are phase-dependent, and webviews
 do not behave identically.
+
+Mouse and pen cross-window gestures start the host transport in the browser's
+`dragstart`, when the receipt can be written. If preparation finishes after
+the pointer crosses its distance threshold, the session stays armed until
+that browser event.
 
 ### Native shell drag-out
 

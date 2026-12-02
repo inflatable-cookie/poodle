@@ -99,6 +99,7 @@ interface HostOptions {
   readonly deferPrepare?: boolean;
   readonly decline?: boolean;
   readonly throwPrepare?: boolean;
+  readonly synchronousTerminal?: DragTerminalOutcome;
   readonly commit?: DragDropCommitResult;
 }
 
@@ -152,6 +153,9 @@ function createHost(options: HostOptions = {}) {
     start(receipt, transport, onTerminal) {
       starts.push({ token: receipt.token, transport });
       terminal = onTerminal;
+      if (options.synchronousTerminal) {
+        onTerminal(options.synchronousTerminal);
+      }
       return () => {
         stops.push(receipt.token);
         terminal = null;
@@ -356,6 +360,63 @@ describe("cross-window drag bridge", () => {
 
     disconnect();
     controller.destroy();
+  });
+
+  it("waits for native dragstart when a receipt arrives after the mouse crosses its threshold", async () => {
+    const host = createHost({ deferPrepare: true });
+    const onDragStart = vi.fn();
+    const controller = createDragDropController();
+    controller.connect(sendingRoot);
+    controller.registerSource(
+      sourceEl,
+      sourceReg({ crossWindowSourceBridge: host.source, onDragStart }),
+    );
+
+    sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
+    document.dispatchEvent(pointer("pointermove", { clientX: 40, clientY: 90 }));
+    expect(controller.getSnapshot().phase).toBe("preparing");
+    host.settlePrepare();
+    await settle();
+
+    expect(controller.getSnapshot().phase).toBe("armed");
+    expect(sourceEl.getAttribute("draggable")).toBe("true");
+    expect(onDragStart).not.toHaveBeenCalled();
+    expect(host.starts).toEqual([]);
+
+    const start = drag("dragstart", new DataTransfer());
+    sourceEl.dispatchEvent(start);
+    expect(start.defaultPrevented).toBe(false);
+    expect(controller.getSnapshot().phase).toBe("dragging");
+    expect(onDragStart).toHaveBeenCalledTimes(1);
+    expect(sourceEl.setPointerCapture).not.toHaveBeenCalled();
+    expect(host.starts).toEqual([{ token: "lease-1", transport: "data-transfer" }]);
+    controller.destroy();
+  });
+
+  it("stops the subscription once when the host terminates inside start", async () => {
+    const outcome = { status: "cancelled", reason: "transport-lost" } as const;
+    const host = createHost({ synchronousTerminal: outcome });
+    const onDragEnd = vi.fn();
+    const controller = createDragDropController();
+    const disconnect = controller.connect(sendingRoot);
+    controller.registerSource(
+      sourceEl,
+      sourceReg({ crossWindowSourceBridge: host.source, onDragEnd }),
+    );
+
+    sourceEl.dispatchEvent(pointer("pointerdown", { clientX: 20, clientY: 20 }));
+    await settle();
+    sourceEl.dispatchEvent(drag("dragstart", new DataTransfer()));
+    expect(controller.getSnapshot().phase).toBe("idle");
+    expect(sourceEl.getAttribute("draggable")).toBe("false");
+    expect(host.stops).toEqual(["lease-1"]);
+
+    controller.destroy();
+    disconnect();
+    expect(onDragEnd.mock.calls).toEqual([[outcome]]);
+    expect(host.starts).toEqual([{ token: "lease-1", transport: "data-transfer" }]);
+    expect(host.stops).toEqual(["lease-1"]);
+    expect(host.cancels).toEqual([]);
   });
 
   it("ends rejected from the host result when a native end reports a move", async () => {
