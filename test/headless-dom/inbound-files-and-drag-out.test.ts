@@ -338,11 +338,12 @@ describe("native file drag-out", () => {
    * that said `draggable` before the host prepared anything would let the
    * browser start a drag carrying a file that does not exist yet.
    */
-  it("prepares before activation and refuses the native drag until the receipt is armed", async () => {
+  it("waits for dragstart after arming a file export whose pointer crossed the threshold", async () => {
     const host = createExportHost({ deferPrepare: true });
+    const onDragStart = vi.fn();
     const controller = createDragDropController();
     const disconnect = controller.connect(root);
-    controller.registerSource(sourceEl, sourceReg({ fileExportBridge: host.bridge }));
+    controller.registerSource(sourceEl, sourceReg({ fileExportBridge: host.bridge, onDragStart }));
 
     expect(sourceEl.getAttribute("draggable")).toBe("false");
     expect(sourceEl.getAttribute("data-poodle-drag-export")).toBe("idle");
@@ -361,6 +362,7 @@ describe("native file drag-out", () => {
 
     host.settlePrepare(host.prepared(1, { form: "existing-file" }));
     await settle();
+    expect(controller.getSnapshot().phase).toBe("armed");
     expect(controller.getSnapshot().fileExport).toEqual({
       state: "armed",
       form: "existing-file",
@@ -369,6 +371,15 @@ describe("native file drag-out", () => {
       reason: null,
     });
     expect(sourceEl.getAttribute("draggable")).toBe("true");
+    expect(onDragStart).not.toHaveBeenCalled();
+    expect(sourceEl.setPointerCapture).not.toHaveBeenCalled();
+
+    const start = drag("dragstart", new DataTransfer());
+    sourceEl.dispatchEvent(start);
+    expect(start.defaultPrevented).toBe(true);
+    expect(onDragStart).toHaveBeenCalledTimes(1);
+    expect(host.starts).toEqual(["export-1"]);
+    expect(controller.getSnapshot().phase).toBe("dragging");
 
     disconnect();
     controller.destroy();

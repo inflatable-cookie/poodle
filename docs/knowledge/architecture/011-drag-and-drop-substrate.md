@@ -127,6 +127,10 @@ opaque export subject and its preparation state. The host resolves that
 subject into one or more existing or temporary files and begins the native OS
 drag.
 
+An armed file export waits for the browser's `dragstart`, even when the pointer
+has already crossed its activation threshold. The controller uses that event
+to activate the session and hand the gesture to the host.
+
 Electron can implement the adapter with its supported `webContents.startDrag`
 API. Tauri requires a bounded application or plugin adapter because its public
 JavaScript drag/drop surface is inbound-file oriented. Poodle does not depend
