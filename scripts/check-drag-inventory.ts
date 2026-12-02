@@ -183,7 +183,7 @@ const RETAINED: Array<{ file: string; token: string; reason: string }> = [
       "spec 069 §Inbound Files: files arrive from outside the application through the platform's own drag transport. Substrate-owned.",
   },
   {
-    file: "packages/core/src/dom/drag-drop-controller.ts",
+    file: "packages/core/src/dom/drag-drop-controller/presentation.ts",
     token: "draggable",
     reason:
       "spec 069 §Native DataTransfer Adapter: the controller arms `draggable` on a bridged source only, and disarms it on every terminal.",
