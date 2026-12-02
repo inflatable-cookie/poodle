@@ -32,8 +32,8 @@ prefer the narrower current authority and repair the stale document.
 
 - The Svelte and React preview headers follow the specimen Size selection
   (xs–xl) and ambient density, so every header control resolves the same
-  shared ladder stop. This supersedes the g18.025 fixed-`md` header (operator
-  ruling 2026-10-06).
+  shared ladder stop. The operator's 2026-10-06 ruling supersedes the fixed
+  `md` header from g18.025 (Git history).
 - Component and portable-route counts are derived from one generated source
   that every gate consumes; adding a public component never needs a
   hand-bumped count in several files (operator ruling 2026-09-29).
@@ -43,18 +43,16 @@ prefer the narrower current authority and repair the stale document.
   both Svelte and React catalogue pages before the task is complete; excluding
   native parity does not exclude preview documentation. Distinct public editor
   and renderer exports each get their own page.
-- Operator decision (Tom, 2026-09-10): the CodeEditor and RichTextEditor web
-  admissions each need both Svelte and React catalogue pages because each is a
-  paired web admission, not a single-framework component.
+- The 2026-09-10 ruling requires both catalogue pages for CodeEditor and
+  RichTextEditor because each is a paired web admission.
 - Catalogue specimens are human-facing documentation. Their first job is to
   show what a component is for, what is available, and how it is normally
   composed.
 - Keep `Examples` representative and curated. Do not replace it with an
   exhaustive case corpus or repeat size and density matrices already owned by
   dedicated tabs.
-- Exhaustive fixtures, actions, and assertions belong in focused tests beside
-  the component, not in the catalogue. The g14 pilot's shared case corpus and
-  its projected `Conformance` tab are gone (`g14.008`, `g14.021`).
+- Place exhaustive fixtures, actions, and assertions in focused tests beside
+  the component.
 - A renderer-neutral specimen plan may share ordered tabs, sections, captions,
   and fixture references across runtimes. Runtime adapters still render real
   components and may own bounded presentation needed by their renderer.
@@ -192,8 +190,8 @@ This exception preserves upstream document authority and a configurable seam:
 - Applications own routing, persistence, data fetching, authorization, domain
   vocabulary, and workflow orchestration.
 - App-specific DAW or product widgets remain in their owning repositories.
-- Underlay integrations preserve Underlay-owned public APIs behind adapters and
-  token bridges.
+- [Host and application boundaries](../architecture/001-poodle-system-shape.md#host-and-application-boundaries)
+  govern downstream translation, including Underlay.
 
 ## Tokens and Presentation
 
@@ -230,7 +228,7 @@ This exception preserves upstream document authority and a configurable seam:
   document input-modality attribute
   (`data-poodle-input-modality`, installed by the components that need it).
   Native backends must apply the same rule from a keyboard-origin signal
-  (operator decision 2026-09-07; `g17.002` for web).
+  (operator decision 2026-09-07).
 
 ## Release Certification
 
@@ -319,26 +317,23 @@ Use Effigy as the command surface. Match proof cost to the delivery stage:
 1. **Worker loop:** run, once, the narrow selectors that exercise the
    changed paths, a compile or type check of what changed, any
    generator/checker pair needed by changed evidence, and `docs:lint` when
-   docs or evidence changed. Never run a whole suite (`effigy qa`, `ci:web`,
-   `ci:rust`, `docs:check`, `ci:fresh`) or a release gate per task (Tom,
-   2026-09-30). Every brief names its targeted checks as acceptance. If they
+   docs or evidence changed. Whole suites (`effigy qa`, `ci:web`,
+   `ci:rust`, `docs:check`, `ci:fresh`) and release gates sit outside the worker
+   loop (Tom, 2026-09-30). Every brief names its targeted checks as acceptance. If they
    prove insufficient, stop and explain the missing proof instead of
    improvising a broader board.
 2. **Exact-head PR proof:** push the stable head and use the repository's
    required CI lanes for broad web/Rust coverage. Do not repeat an equivalent
    broad local board merely to restate green CI unless the task changes that
-   board or its reproducibility. The worker reports `ready_for_review` as soon
+   board or its reproducibility. The worker reports the PR for review as soon
    as the clean PR head and local task proof exist, then stops. Nucleus
    coordination observes CI asynchronously; workers never run sleep/poll loops
    for GitHub checks. Nucleus runs no per-task validation command (Tom,
    2026-09-30: per-task full QA wedged the machine and filled the disk).
    Tasks merge on targeted checks, exact-head review and required PR CI.
 3. **Milestone proof:** the planner runs `effigy ci:fresh` on `main` at
-   release points and after a major chunk of work, through Nucleus
-   (`project.qa.run` with `{"repository": "inflatable-cookie/poodle",
-   "baseBranch": "main"}`, then `project.qa.get`; the repository's Nucleus `qa`
-   setting is `effigy ci:fresh`, one-hour timeout). It runs
-   `bun install --frozen-lockfile` then `ci` (`ci:web` and `ci:rust`) with
+   release points and after a major chunk of work through Nucleus
+   (`project.qa.run`). It runs a frozen install and the required PR CI lanes with
    the Bun pinned in `package.json` `packageManager`, fetched through `bunx`
    when the host Bun differs, because Bun versions lay out `node_modules`
    differently and that changes declaration emit. It must leave
@@ -359,24 +354,37 @@ and its window must remain unfocused, non-key, and inactive. Tom's 2026-09-08
 decision permits ordinary desktop use during a long capture batch without
 weakening the proof that capture itself did not activate.
 
-A broad selector subsumes the narrower selectors in its task graph. Do not run
-`docs:check`, `ci:web`, `qa`, and release gates serially to restate the same
-proof. After review feedback, rerun the affected leaf selector only. Reviewers
-read the diff, run the same targeted checks and exercise the behaviour; they
-add focused adversarial proof for a finding, never a complete local board.
+A broad selector includes the narrower selectors in its task graph. After
+review feedback, rerun the affected leaf only. Reviewers read the diff, run
+the same targeted checks, exercise the behaviour, and add focused proof for
+findings.
 
 Aggregate selectors must emit live child progress and elapsed time. A full
 headless board hard-stops after fifteen minutes and an individual silent child
 after five unless its contract declares a smaller bound. An over-budget run is
 a measured blocker: stop its owned process tree and report it rather than
-waiting or retrying. Release and validation infrastructure work may run one
-capped baseline board and one final board; all intermediate checks stay on
-focused leaves.
+waiting or retrying. For release and validation infrastructure, planner-level
+proof can use one capped baseline board and one final board. Intermediate
+checks stay on focused leaves.
 
-`docs:lint` is the default local check for execution notes and generated
-evidence. Use `docs:check` when the task changes public documentation,
-documentation generation, or the docs gate itself. Generated evidence must
-describe the current implementation and must not be edited by hand.
+`docs:lint` checks documentation contracts, relative Markdown file and
+directory targets, active spec reachability, and workspace locks. The
+relative-link check scans the docs entry point, live knowledge, guides, and
+contracts. The spec archive, release notes, and evidence are outside its scan.
+Heading fragments and site-root URLs are outside the path check. Filename
+matching follows the host filesystem. A case-insensitive checkout can accept
+a filename that Linux CI rejects for its casing.
+
+Generated evidence must describe the current implementation and be regenerated
+with its owning tool.
+
+`docs:check` is the aggregate docs board. Its
+[Effigy task graph](../../../tasks/effigy.tasks.toml) includes package builds,
+drift and evidence checks, Svelte snippet compilation, and the preview build.
+For changes to public docs, generators, or the docs gate, workers and reviewers
+use `docs:lint` and the affected leaves. For example, a changed Svelte guide
+snippet calls for `docs:snippet-check`.
+
 `ci:web` runs `check:tsfmt`, `check:scripts`, `check:test-types`,
 `check:tslint` and `check:knip` for the TypeScript toolchain. `ci:rust` runs
 `check:contracts-clippy` across the nine contract crates. The optional

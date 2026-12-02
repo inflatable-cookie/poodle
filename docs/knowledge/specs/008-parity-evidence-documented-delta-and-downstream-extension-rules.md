@@ -1,207 +1,73 @@
 # 008 Parity Evidence, Documented Deltas, And Downstream Extension Rules
 
 Status: active
-Updated: 2026-03-11
-Depends on: `archive/002-component-contract-template-and-parity-rules.md`, `archive/003-accessibility-and-assistive-technology-baseline.md`, `archive/004-overlay-focus-dismissal-and-layering-rules.md`, `archive/005-product-composite-composition-and-information-architecture-rules.md`, `archive/006-workstation-shell-and-panel-system-rules.md`, `archive/007-underlay-bridge-and-wrapper-preservation-rules.md`
-
-## Purpose
-
-Close `g01` with explicit rules for:
-
-- what counts as parity evidence
-- how intentional deltas are documented and approved
-- how downstream repos extend Poodle without bloating or forking it
-- and what `g02` may assume as stable baseline
-
-## Core Rule
-
-Shared-surface quality is not proven by a contract file alone.
-
-Poodle requires:
-
-- a canonical contract
-- a documented implementation target
-- explicit parity evidence expectations
-- and a documented extension boundary
-
-before the next generation starts building richer depth on top.
 
 ## Parity Evidence Rule
 
-Every shared component that claims meaningful cross-runtime adoption must carry
-an evidence bundle proportionate to its maturity.
+A shared component needs [a public contract](../../contracts/components/README.md),
+an identified implementation target, and traceable evidence suited to the
+parity claim. The [working rules](../contracts/working-rules.md#runtime-parity-authority)
+define the active runtimes and staged admissions.
 
 ### Minimum Evidence For `implemented`
 
-- contract exists in the canonical layer
-- implementation target is identified
-- token usage is explicit
-- accessibility expectations are explicit
-- known deltas are recorded if any exist
+The contract names the implementation target, token use, accessibility
+expectations, and any known deltas.
 
 ### Minimum Evidence For `parity-reviewed`
 
-- Svelte implementation exists or is concretely reviewed
-- GPUI implementation exists or is concretely reviewed
-- Tier 1 parity checklist is completed
-- keyboard, focus, and accessibility behavior is checked in both runtimes
-- any deltas are explicitly approved and recorded
-- evidence is linked from a log, review note, or implementation summary
+Review the implementation in each runtime covered by the claim. Link the
+evidence from the contract, evidence index, or review so a reader can tell
+what ran and what was observed. A contract checklist, targeted tests, manual
+review notes, or a visual capture can each support their own observations.
+[Spec 025](025-parity-automation-and-harness-boundary.md) defines the limits
+of automated harness evidence.
 
-## Evidence Shape Rule
+Complete the [Tier 1 parity checklist](../../contracts/template/component-contract-template.md#tier-1-strict-parity)
+and check each applicable part of the public contract across the runtimes in
+scope:
 
-Parity evidence may take multiple forms in `g01` and early `g02`.
+- Semantic inputs, state transitions, and event meaning and timing.
+- Token roles and observable presentation.
+- Accessible name, role, state, value, and announcements.
+- Keyboard behavior and focus entry, movement, and restoration.
 
-Allowed evidence forms include:
-
-- contract checklist completion
-- implementation review notes
-- targeted tests
-- focused manual verification notes
-- screenshots or recordings when they help explain visual or interaction parity
-- log entries that summarize what was checked
-
-The important rule is traceability, not one rigid artifact format.
-
-## Minimum Cross-Runtime Checks
-
-When a component is parity-reviewed, the evidence should cover:
-
-- semantic inputs and prop meaning
-- state transitions
-- event meaning and timing
-- token-role usage
-- accessible name, role, state, and value exposure where relevant
-- keyboard behavior
-- focus entry, movement, and restoration
-- announcement behavior where dynamic changes matter
-
-If a component omits one of these because it is not relevant, the evidence
-should say so rather than leaving the omission implicit.
+State why a check does not apply. Record approval for any intentional delta.
 
 ## Documented Delta Rule
 
-An intentional delta is allowed only when all of the following are true:
-
-- the canonical contract still holds at Tier 1
-- the delta is recorded in `Known Deltas`
-- the reason is concrete and runtime-specific
-- approval status is explicit
-- follow-up is named when the delta should be revisited
+Record each intentional delta in the contract's `Known Deltas` section. Give
+the concrete runtime-specific reason, review disposition, and any condition
+for revisiting it. Tier 1 semantics must still hold.
 
 Undocumented deltas are defects.
 
-## Delta Approval Rule
+- `pending` records an observed delta awaiting review.
+- `allowed` records a reviewed delta compatible with the parity model.
+- `revisit` records a temporary allowance with a follow-up condition.
+- `rejected` records a delta that cannot ship as accepted parity.
 
-The default approval states are:
-
-- `pending` when a delta is observed but not yet accepted
-- `allowed` when the delta is reviewed and compatible with the parity model
-- `revisit` when temporarily tolerated but expected to be reduced later
-- `rejected` when it breaks the contract and must not ship as accepted parity
-
-Bridge wrappers and downstream adapters do not get a softer delta policy than
-core implementations.
+The same rule applies to downstream wrappers. A missing required capability
+remains a parity gap under the working rules.
 
 ## Downstream Extension Rule
 
-Downstream repos may extend Poodle above the canonical layer.
+Applications can compose Poodle components into product-specific shells,
+editors, and workflows. App-owned wrappers can preserve existing app APIs.
+Applications own orchestration such as persistence, drag and drop engines,
+and command registries. Follow these rules when extending Poodle:
 
-They may build:
+- Apply product branding through documented token inputs and preserve the
+  meaning of every canonical token name.
+- Preserve public Poodle contract semantics and record any local divergence.
+- Keep app-specific DAW widgets in their owning applications.
+- Treat bridge-local aliases as consumer mappings. The canonical token schema
+  owns token meanings.
+- Use documented extension points and review deltas before relying on them.
 
-- app-specific DAW widgets
-- domain-specific editors
-- app-specific shells
-- migration wrappers
-- and app-specific workflow compositions
-
-They must do so by composing:
-
-- canonical tokens
-- canonical contracts
-- bridge/adapter layers where relevant
-
-They may not redefine Poodle's canonical meaning in place.
-
-## Downstream Extension Contract
-
-### Allowed Downstream Extension
-
-- app-owned composites built above foundation, product, or workstation layers
-- app-owned theme application and branding through documented token or bridge
-  mechanisms
-- app-owned wrappers that preserve public app APIs
-- app-owned orchestration layers such as persistence backends, drag/drop
-  engines, command registries, and domain workflows
-
-### Forbidden Downstream Behavior
-
-- forking canonical token meaning while still claiming the same token names
-- redefining a Poodle contract locally without recording the divergence
-- pushing app-specific DAW widgets back into Poodle core as if they were generic
-  primitives
-- treating bridge-local aliases as canonical token source
-- relying on undocumented deltas as stable extension points
-
-## Upstreaming Rule
-
-A downstream pattern becomes an upstream candidate only when:
-
-- it is demonstrably reusable across more than one app or shell context
-- it can be described without app-specific nouns at its core
-- it composes cleanly from the existing layers
-- and it raises the shared baseline instead of smuggling app policy into Poodle
-
-“Loophole needs it” is not sufficient by itself.
-
-## `g02` Entry Rule
-
-`g02` may start from the assumption that `g01` has established:
-
-- a canonical token system with CSS, TypeScript, and Rust artifacts
-- a contract template and layered contract IA
-- an accessibility baseline
-- overlay, product-composite, and workstation-shell rules
-- an Underlay bridge baseline with zero-leak posture
-- and a documented extension boundary
-
-`g02` should not reopen those baseline questions unless:
-
-- a contract bug is discovered
-- a baseline rule is internally contradictory
-- or a downstream adoption tranche exposes a real defect
-
-## Stable `g01` Surface Summary
-
-At `g01` close, Poodle has:
-
-- token schema and artifact emission
-- Svelte and GPUI substrate policy
-- foundation primitive contracts
-- product-composite contracts
-- workstation-shell contracts
-- Underlay bridge scaffolding and rules
-- parity and delta rules sufficient to start deeper adoption work
-
-This is enough for `g02` to focus on depth rather than bootstrap.
-
-## Contract Author Checklist
-
-Before a component claims parity maturity, confirm:
-
-- the contract is complete
-- evidence exists for the claimed maturity
-- deltas are documented
-- accessibility behavior has been explicitly checked
-- downstream extension assumptions are not being mistaken for core semantics
-
-## Seed Evidence
-
-The first surfaces proving this rule set are:
-
-- `docs/knowledge/specs/archive/002-component-contract-template-and-parity-rules.md`
-- `docs/knowledge/specs/archive/007-underlay-bridge-and-wrapper-preservation-rules.md`
-- `docs/contracts/components/README.md`
-- `docs/contracts/components/README.md`
-- `docs/contracts/workstation/README.md`
-- the g01.013 log (Git history)
+The [host and application boundary](../architecture/001-poodle-system-shape.md#host-and-application-boundaries)
+places consumer-specific translation in the consumer. A downstream pattern
+can move into Poodle when it demonstrably serves more than one app or shell
+context, uses shared vocabulary, composes with existing layers, and improves
+the shared baseline. A request from Loophole or any single product still has
+to meet those criteria.

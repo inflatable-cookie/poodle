@@ -1,21 +1,19 @@
 # 068 Batched Audio Meter Surface
 
-Status: approved for g14.024 implementation
-Updated: 2026-08-15
-Depends on: `../architecture/006-headless-core-and-machine-model.md`,
-`../architecture/008-audio-control-family.md`,
-`../../contracts/components/audio-meter.md`
+Status: active
+
+Related: [headless core](../architecture/006-headless-core-and-machine-model.md),
+[audio controls](../architecture/008-audio-control-family.md),
+[`AudioMeter`](../../contracts/components/audio-meter.md),
+[`MeterSurface`](../../contracts/components/meter-surface.md)
 
 ## Purpose
 
-Add an opt-in web rendering tier for high-count consoles without changing the
-default per-instance `AudioMeter`. One host push updates all registered meter
+The opt-in web rendering tier serves high-count consoles alongside the default
+per-instance `AudioMeter`. One host push updates all registered meter
 channels; one animation loop advances them; one overlay canvas paints every
-visible placeholder.
-
-This is reusable audio-control infrastructure. It receives opaque channel IDs
-and aggregate meter frames. It knows nothing about mixers, faders, tracks,
-Loophole events, credentials, persistence, or audio-thread ownership.
+visible placeholder. The host supplies opaque channel IDs and aggregate meter
+frames and owns the audio domain and lifecycle.
 
 ## Fixed Scope
 
@@ -24,9 +22,8 @@ Loophole events, credentials, persistence, or audio-thread ownership.
   observable contract.
 - `AudioMeter` gains an opt-in surface tier; standalone remains the default.
 - `MeterSurface` is a web rendering coordinator, not a new portable component.
-- Canvas2D is the only required painter in this card. WebGL2 is deferred until
-  measured evidence says it is needed.
-- Native AudioMeter contracts and renderers remain unchanged. GPUI already batches node drawing at their scene boundary.
+- Canvas2D is the required painter. Consider WebGL2 when measurements justify it.
+- GPUI batches native meter drawing at the scene boundary.
 
 ## MeterBus API
 
@@ -60,22 +57,13 @@ interface MeterBus {
 }
 ```
 
-Amended 2026-08-15 during g14.024 implementation. The original table omitted
-three operations the surface tier cannot work without; they are added here
-rather than published as undocumented API:
-
 - `slotOf` resolves a public channel id to its numeric slot. `AudioMeter`
-  receives a `channel` id, not the handle returned by `register`, so a
-  component has no other way to reach its slot. Callers resolve once at
-  registration and cache the result; it is not a per-frame operation.
+  receives a `channel` id. Callers resolve once at registration and cache the
+  result outside the frame loop.
 - `subscribe` lets a surface controller run its draw pass on the bus's single
-  animation loop. Without it every surface would need its own loop, which the
-  one-loop rule forbids.
+  animation loop.
 - `setEnabled` is the batch analogue of the standalone `SET_ENABLED` event.
-  Omitting it would make enable/disable reachable in the standalone tier only.
-
-A `destroyed` flag was considered and rejected: components cache slots and read
-`view.active` instead, so nothing needs to ask the bus about its own lifecycle.
+  Components cache slots and read `view.active` to observe channel activity.
 
 `unregister` takes the handle returned by `register`. Handle identity and the
 minted `(id, slot)` are both invariants, and neither replaces the other:
@@ -92,8 +80,8 @@ descriptor.
 
 `pushFrames` consumes repeated `[slot, peak, meanSquare]` triples. Slot is the
 small non-negative integer returned by `register`, exactly representable in a
-Float32 value. String channel IDs never enter the hot buffer. The Loophole
-adapter maps fader node IDs to slots once and reuses one feed buffer.
+Float32 value. Hosts map their channel IDs to slots once and reuse the feed
+buffer.
 
 `atMs` and `durationMs` are batch-wide because one host telemetry event owns
 the batch. Both are required: deriving the first duration from an arbitrary
@@ -127,10 +115,9 @@ zero and diverge from the same push/time sequence applied in order.
 
 ## Ballistics And Time
 
-Extract the existing VU, PPM, sample-peak, RMS, peak-hold, and clip operations
-into pure per-channel functions. Route both `audioMeterTransition` and
-`MeterBus` through those functions. Preserve all constants and standalone
-golden outputs.
+Use the same pure per-channel VU, PPM, sample-peak, RMS, peak-hold, and clip
+functions in `audioMeterTransition` and `MeterBus`. Preserve the standalone
+constants and golden outputs.
 
 Surface mode may advance between telemetry pushes through explicit time-step
 inputs driven by one injected animation-frame scheduler. Tests use a manual
@@ -150,7 +137,7 @@ The default must comfortably cover the stated 10–15 Hz host feed.
 
 ## AudioMeter Surface Mode
 
-The two web components add:
+Surface mode adds these inputs to both web implementations:
 
 ```ts
 surface?: MeterBus | null;
@@ -196,12 +183,10 @@ The controller:
   mount and once per observed theme/recipe invalidation;
 - disposes observers, listeners, frame subscriptions, and painter resources.
 
-The first painter is Canvas2D. Define one injectable `MeterSurfacePainter`
+Canvas2D uses the injectable `MeterSurfacePainter`
 interface around a preallocated `MeterDrawPass`: flat geometry, slot/state
 buffers, palette, viewport, and active count in; one `paint` call out. Keep the
-lifecycle free of Canvas2D-specific policy so a later WebGL2 painter can
-replace it. Do not build a generic plugin asset runtime or a WebGL painter in
-this card.
+lifecycle free of Canvas2D-specific policy so another painter can replace it.
 
 The painter reproduces standalone bar/segment, orientation, mono/stereo,
 peak-hold, clip, enabled, size, density, and recipe semantics. Theme values are
@@ -230,9 +215,8 @@ for bus advance plus draw-pass assembly plus paint after warm-up.
 
 The specimen exposes deterministic start/stop and measurement controls. Record
 browser, hardware, DPR, viewport, sample count, warm-up, mean, p50, p95, and
-max in the implementation log. The acceptance decision uses p95. Do not turn a
-hardware-sensitive number into a broad CI gate; keep deterministic correctness
-and browser probes gated, with the measured budget recorded as review evidence.
+max as review evidence. Use p95 for the budget decision. Automated gates
+cover deterministic correctness and browser probes.
 
 ## Non-goals
 

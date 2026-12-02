@@ -1154,8 +1154,10 @@
 # Documentation
 "docs:lint".visibility = "public"
 "docs:lint".group = "Documentation"
-"docs:lint".description = "Check documentation contracts and workspace locks"
+"docs:lint".description = "Check documentation contracts, links, active spec owners, and workspace locks"
 "docs:lint".run = [
+  { run = "bun scripts/docs-links.ts" },
+  { run = "bun test scripts/docs-links.test.ts" },
   { run = "bun run --cwd packages/svelte/preview docs:lint" },
   { task = "lock:workspaces-check" },
 ]
