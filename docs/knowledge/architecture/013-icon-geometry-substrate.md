@@ -11,8 +11,8 @@ Depends on: [Semantic motion policy](012-semantic-motion-policy.md),
 
 Poodle's first icon-geometry capability is an internal, renderer-neutral
 normalization and registry layer. It is a generated projection of the existing
-Poodle-owned Lucide manifest. It does not change `Icon`, `IconProvider`, the
-named `NodeKind::Icon`, component/runtime package APIs, or public runtime
+[Poodle-owned icon manifest](../../../packages/core/src/icons/default-icons.json).
+It does not change `Icon`, `IconProvider`, the named `NodeKind::Icon`, component/runtime package APIs, or public runtime
 behavior.
 
 The core package has one test-support subpath,
@@ -149,8 +149,10 @@ excluding notice text.
 - `packages/core/src/icons/geometry-vectors.json` is the shared golden corpus
   consumed independently by TypeScript and Rust tests, including strict
   numeric, closure-assignment, exact-wire, cost, and reverse-flight oracles.
-- Existing icon assets and their `LICENSE.txt` notice remain the single source
-  lineage. No second catalogue or Morphicons source is copied or vendored.
+- The manifest uses Lucide 1.85.0 and five glyphs vendored from 1.57.0;
+  [third-party notices](../../../packages/core/THIRD_PARTY_NOTICES.md) record
+  their names and terms. No second catalogue or Morphicons source is copied or
+  vendored.
 - `g16.050` owns the private plan/lifecycle runtime, the distinct
   `NodeKind::ResolvedIconGeometry` leaf, shared Rust construction, GPUI
   `PathBuilder` paint, and test-private Svelte/React shells. Native visual
