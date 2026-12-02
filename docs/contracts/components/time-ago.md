@@ -44,7 +44,7 @@ The absolute time is surfaced by wrapping the `<time>` in the shared `Tooltip` c
 | `futureFormat` | `"in" \| "from-now"` | `"in"` | no | future direction phrase: `"in 5m"` standalone or `"5m from now"` after surrounding copy |
 | `futurePrefix` | `string \| null` | `null` | no | phrase inserted before future output, producing copy such as `"ends in 5m"` |
 | `pastPrefix` | `string \| null` | `null` | no | phrase inserted before past output, producing copy such as `"ended 5m ago"` |
-| `typography` | `"body" \| "inherit"` | `"body"` | no | body tokens by default; use `"inherit"` when the parent inline context should own font sizing and related typography |
+| `typography` | `"body" \| "inherit"` | `"body"` | no | body tokens by default; use `"inherit"` when the parent inline context should own font sizing and related typography (native `TimeAgoSpec::typography` spells `"body"` as `TypographyMode::Default`) |
 | `tooltipFormat` | `"full" \| "date" \| "datetime"` | `"datetime"` | no | absolute-time format used for the native title tooltip |
 | `timezone` | `string \| null` | `null` | no | optional IANA timezone for tooltip formatting |
 

@@ -36,7 +36,7 @@ Status: detailed contract
 | Prop | Type | Default | Required | Notes |
 |------|------|---------|----------|-------|
 | `direction` | `ScrollDirection: "vertical" \| "horizontal" \| "both"` | `"vertical"` | no | owned scroll axis |
-| `padding` | `"none" \| "sm" \| "md"` | `"none"` | no | viewport interior spacing via scaleToSpace utility |
+| `padding` | `"none" \| "sm" \| "md"` | `"none"` | no | viewport interior spacing via scaleToSpace utility. Native `ScrollShellSpec::padding` reuses shared `SpaceScale` (which also carries `lg` as a native-enum extension). |
 | `asRole` | `"region" \| "group" \| null` | `null` | no | semantic opt-in; defaults to "region" when focusable is true |
 | `label` | `string \| null` | `null` | no | accessible label; defaults to "Scrollable content" when focusable is true and no label provided |
 | `focusable` | `boolean` | `false` | no | adds viewport to tab order for keyboard scrolling |

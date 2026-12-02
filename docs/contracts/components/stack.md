@@ -34,14 +34,14 @@ Status: detailed contract
 | `direction` | `"column" \| "row"` | `"column"` | no | flex direction (vertical or horizontal) |
 | `gap` | `SpaceScale` | `"md"` | no | spacing between children |
 | `align` | `LayoutAlign` | direction-aware (`column` → `"stretch"`, `row` → `"center"`) | no | cross-axis alignment; when unset resolves from `direction` |
-| `justify` | `LayoutJustify` | `"start"` | no | main-axis justification (always emitted) |
+| `justify` | `LayoutJustify` | `"start"` | no | main-axis justification (always emitted; Rust `JustifyContent` spells `"between"` as `SpaceBetween`) |
 | `wrap` | `boolean` | `false` | no | whether children wrap to next line |
 | `padding` | `SpaceScale` | `"none"` | no | interior spacing |
 | `width` | `string \| null` | `null` | no | explicit inline width override |
 | `height` | `string \| null` | `null` | no | explicit block height override |
 | `minWidth` | `string \| null` | `null` | no | min-width override (replaces base `min-width: 0`) |
 | `minHeight` | `string \| null` | `null` | no | min-height override (replaces base `min-height: 0`) |
-| `overflow` | `OverflowMode` | `"visible"` | no | overflow behavior |
+| `overflow` | `OverflowMode` | `"visible"` | no | overflow behavior (`../004-shared-control-types.md`); native `StackSpec::overflow` reuses shared `Overflow` (which also carries `Auto` and `Scroll` as native-enum extensions) |
 | `asRole` | `string \| null` | `null` | no | explicit semantic role opt-in |
 | `ariaLabel` | `string \| null` | `null` | no | accessible name when role is set |
 | `class` | `string` | `""` | no | extra class names appended to `poodle-stack` |

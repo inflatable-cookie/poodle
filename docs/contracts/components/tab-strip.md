@@ -48,6 +48,8 @@ Status: detailed contract
 | `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` | no | layout axis |
 | `isReorderable` | `boolean` | `false` | no | when true, tabs can be drag-reordered |
 | `ariaLabel` | `string \| null` | `null` | no | accessible label for the tablist region |
+| `size` | `ControlSize \| null` | `null` | no | explicit control size override (`TabStripSpec::size`); inherits presentation context when `null` |
+| `density` | `ControlDensity \| null` | `null` | no | explicit density override (`TabStripSpec::density`); inherits presentation context when `null` |
 
 ### Types
 

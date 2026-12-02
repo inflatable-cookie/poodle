@@ -79,6 +79,12 @@ Status: detailed contract
 | `sizeRole` | `"chrome" \| "control" \| "prominent"` | `"control"` | no | semantic size offset from inherited presentation |
 | `density` | `ControlDensity \| null` | `null` | no | explicit density override for spacing |
 
+### Types
+
+```ts
+type ColorInputMode = "hex" | "rgb" | "hsl";
+```
+
 ### Controlled And Uncontrolled
 
 - `value` is host-owned when supplied; update it through `onChange`

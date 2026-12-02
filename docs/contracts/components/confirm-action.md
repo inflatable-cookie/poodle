@@ -44,7 +44,7 @@ Status: detailed contract
 |------|------|---------|----------|-------|
 | `title` | `string` | — | yes | AlertDialog title text |
 | `description` | `string \| null` | `null` | no | AlertDialog description text |
-| `tone` | `"danger" \| "warning"` | `"danger"` | no | visual tone; maps to AlertDialog tone and default trigger Button tone |
+| `tone` | `"danger" \| "warning"` | `"danger"` | no | visual tone; maps to AlertDialog tone and default trigger Button tone. Native `ConfirmActionSpec::tone` reuses shared `StatusTone` (which also carries `neutral`, `info`, `success`, `pending` as native-enum extensions). |
 | `triggerLabel` | `string` | `"Delete"` | no | label for the default trigger Button (ignored when trigger snippet is used) |
 | `confirmLabel` | `string` | `"Confirm"` | no | label for the AlertDialog confirm button |
 | `cancelLabel` | `string` | `"Cancel"` | no | label for the AlertDialog cancel button |

@@ -24,24 +24,24 @@ const svelteDir = path.join(repoRoot, "packages/svelte/components/src");
 
 /** Renderer exports share the editor contract, which gives each surface its
  * own structurally identical props table. */
-const CONTRACT_SURFACES: Record<string, { contractSlug: string; section?: "renderer" }> = {
+export const CONTRACT_SURFACES: Record<string, { contractSlug: string; section?: "renderer" }> = {
   "rich-text-renderer": { contractSlug: "rich-text-editor", section: "renderer" },
   "markdown-renderer": { contractSlug: "markdown-editor", section: "renderer" },
 };
 
 /** Contract documents without a standalone Svelte component surface. Keep one
  * reason beside every exclusion so the reported count stays auditable. */
-const CONTRACT_SKIP_REASONS: Record<string, string> = {
+export const CONTRACT_SKIP_REASONS: Record<string, string> = {
   "form-shell": "shared native composition contract; Svelte form orchestration stays caller-composed",
   "size-and-density": "cross-component presentation rules, not a rendered component",
   "surface-elevation": "cross-cutting surface-context contract, not a rendered component",
   "inline-remediation": "web callers compose Callout; standalone renderer is native-only",
   "format-display-date": "pure formatting utilities, not Svelte components",
-  "format-file-size": "pure formatting utility, not a Svelte component",
+  "format-file-size": "pure formatting utility, not Svelte component",
   "tab-strip": "Svelte tablist is built into Tabs; no standalone component exists",
 };
 
-function collectContractFiles(directory: string): string[] {
+export function collectContractFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true })
     .flatMap((entry) => {
       const entryPath = path.join(directory, entry.name);
@@ -101,7 +101,7 @@ function isFrameworkType(expr: string): boolean {
   return Object.keys(FRAMEWORK_TYPES).some((t) => new RegExp(`\\b${t}\\b`).test(expr));
 }
 
-type ContractPropSection = "component" | "renderer";
+export type ContractPropSection = "component" | "renderer";
 
 interface PropTable {
   start: number;
@@ -173,19 +173,10 @@ function propTables(md: string): PropTable[] {
   return tables;
 }
 
-/** Finds the component's prop table(s) by their column shape, so section-title
- * wording can vary. Multiple tables inside the same top-level section form a
- * union surface (for example, mode-specific props). Renderer tables are kept
- * separate from their editor surface when a contract documents both. */
-export function contractProps(
-  md: string,
-  section: ContractPropSection = "component",
-): { props: Set<string>; targetSpecific: Set<string>; found: boolean } {
-  const props = new Set<string>();
-  const targetSpecific = new Set<string>();
+function selectSurfaceTables(md: string, section: ContractPropSection = "component"): PropTable[] {
   const lines = md.split(/\r?\n/);
   const tables = propTables(md);
-  if (tables.length === 0) return { props, targetSpecific, found: false };
+  if (tables.length === 0) return [];
 
   const first = tables[0];
   const firstTopLevelHeading = lines
@@ -197,9 +188,22 @@ export function contractProps(
   const nextTopLevelHeading = lines.findIndex((line, index) => index > first.start && /^##\s+/.test(line));
   const sectionEnd = nextTopLevelHeading < 0 ? lines.length : nextTopLevelHeading;
   const surfaceTables = tables.filter((table) => table.start >= sectionStart && table.start < sectionEnd);
-  const selected = surfaceTables.filter((table) =>
+  return surfaceTables.filter((table) =>
     section === "renderer" ? /\brenderer\b/i.test(table.heading) : !/\brenderer\b/i.test(table.heading),
   );
+}
+
+/** Finds the component's prop table(s) by their column shape, so section-title
+ * wording can vary. Multiple tables inside the same top-level section form a
+ * union surface (for example, mode-specific props). Renderer tables are kept
+ * separate from their editor surface when a contract documents both. */
+export function contractPropEntries(
+  md: string,
+  section: ContractPropSection = "component",
+): { props: Map<string, string>; targetSpecific: Map<string, string>; found: boolean } {
+  const props = new Map<string, string>();
+  const targetSpecific = new Map<string, string>();
+  const selected = selectSurfaceTables(md, section);
   if (selected.length === 0) return { props, targetSpecific, found: false };
 
   for (const table of selected) {
@@ -210,23 +214,29 @@ export function contractProps(
       for (const line of table.lines.slice(2)) {
         const cells = tableCells(line);
         for (const match of (cells[requiredIndex] ?? "").matchAll(/\b([a-zA-Z_$][\w$]*)\s*:/g)) {
-          props.add(match[1]);
+          if (!props.has(match[1])) props.set(match[1], "");
         }
         for (const rejected of (cells[rejectedIndex] ?? "").split(",")) {
           const name = rejected.trim().replace(/^`|`$/g, "");
-          if (/^[a-zA-Z_$][\w$]*$/.test(name) && !/^on[A-Z]/.test(name)) props.add(name);
+          if (/^[a-zA-Z_$][\w$]*$/.test(name) && !/^on[A-Z]/.test(name) && !props.has(name)) {
+            props.set(name, "");
+          }
         }
       }
       continue;
     }
+    const typeIndex = headers.findIndex((cell) => /^(type|value type|shape)$/.test(cell));
     for (const line of table.lines.slice(2)) {
-      // First table cell, honoring `\|` escapes: `| `x`, `y` | … |`.
-      const cell = line.match(/^\|\s*((?:[^|\\]|\\.)*?)\s*\|/);
-      if (!cell) continue;
+      const cells = tableCells(line);
+      if (cells.length === 0) continue;
       // A prop cell may join several names: `x`, `y` or `primaryHidden` /
       // `secondaryHidden` (both spellings in the corpus).
-      const names = [...cell[1].matchAll(/`([a-zA-Z_$][\w$]*)`/g)].map((m) => m[1]);
+      const names = [...(cells[0] ?? "").matchAll(/`([a-zA-Z_$][\w$]*)`/g)].map((m) => m[1]);
       if (names.length === 0) continue;
+      const rawType =
+        typeIndex >= 0
+          ? (cells[typeIndex] ?? "").replace(/^`|`$/g, "").replace(/\s+/g, " ").trim()
+          : "";
       // A prop the contract marks as belonging to specific targets is not drift:
       // some state the DOM owns natively has to be a controlled prop where there
       // is no DOM. TextInput's caret is the case that forced this — `<input>`
@@ -237,12 +247,24 @@ export function contractProps(
       const targetOnly = /\*\*[^*]*targets only\*\*/i.test(line);
       for (const name of names) {
         if (/^on[A-Z]/.test(name)) continue;
-        if (targetOnly) targetSpecific.add(name);
-        else props.add(name);
+        if (targetOnly) targetSpecific.set(name, rawType);
+        else props.set(name, rawType);
       }
     }
   }
   return { props, targetSpecific, found: true };
+}
+
+export function contractProps(
+  md: string,
+  section: ContractPropSection = "component",
+): { props: Set<string>; targetSpecific: Set<string>; found: boolean } {
+  const { props, targetSpecific, found } = contractPropEntries(md, section);
+  return {
+    props: new Set(props.keys()),
+    targetSpecific: new Set(targetSpecific.keys()),
+    found,
+  };
 }
 
 // Extract the top-level prop names from the component's `let { ... } = $props()`

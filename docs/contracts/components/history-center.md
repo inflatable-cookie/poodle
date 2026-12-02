@@ -172,6 +172,17 @@ reference stable until a new result replaces it (the same rule v2's
 | `onCheckoutContinuation` | `(entryId: string) => void` | `null` | Host op 3: checkout the picked continuation — the selected fork becomes the primary history. The host maps the callback onto its own prefer operation (R2a); Longhorn names are never Poodle's. |
 | `onDeleteContinuation` | `(entryId: string) => void` | `null` | Host op 4: delete the picked continuation. Opt-in — absent callback, absent menu item, never a disabled stand-in for "unsupported". Poodle deletes nothing itself and does not guess at the resulting history; the host runs the operation and supplies new pages. Not `prune_to`, which is budget-driven retention. |
 
+### Types
+
+```ts
+type HistoryCenterRejectionCode =
+  | "AlreadyAtTarget"
+  | "UnknownEntry"
+  | "StaleHistory"
+  | "ProtectedEntry"
+  | "DeletionUnavailable";
+```
+
 ### Command-Only Callbacks
 
 Undo/redo/navigate/rename and the four host operations are **commands out** —

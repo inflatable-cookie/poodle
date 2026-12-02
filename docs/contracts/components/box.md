@@ -42,8 +42,8 @@ Status: detailed contract
 
 ### Shared Types
 
-- `SpaceScale`: `"none" \| "sm" \| "md" \| "lg"`
-- `OverflowMode`: `"visible" \| "hidden" \| "auto" \| "scroll"`
+- `SpaceScale`: `"none" | "sm" | "md" | "lg"`
+- `OverflowMode`: defined in `../004-shared-control-types.md` (`"visible" | "hidden" | "clip"`). Rust `BoxSpec::overflow` uses the shared `Overflow` enum, which also carries `Auto` and `Scroll` as native extensions.
 
 ### Controlled And Uncontrolled
 
@@ -125,7 +125,7 @@ beyond plain props. Classified in the long-tail sweep.
 | `padding` | `padding="sm"` | `var(--poodle-space-inline-sm)` |
 | `padding` | `padding="md"` | `var(--poodle-space-panel-y)` |
 | `padding` | `padding="lg"` | `var(--poodle-space-panel-x)` |
-| `overflow` | always | direct prop value (`visible`, `hidden`, `auto`, `scroll`) |
+| `overflow` | always | direct prop value (`visible`, `hidden`, `clip`) |
 | `width` | when set | direct prop value |
 | `height` | when set | direct prop value |
 | `min-width` | when set | direct prop value (overrides base 0) |

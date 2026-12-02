@@ -99,6 +99,15 @@ Status: active contract
 | `crossWindowDropTarget` | `CrossWindowDragTargetBridge \| undefined` | `undefined` | no | incoming host projection and commit for this window. Valid only when the region owns its controller — a region that joined an ambient `DragDropProvider` throws, because the provider is the window and the bridge belongs there |
 | `dragZoneId` | `string \| null` | `null` | no | exact drop-zone identity for the same-zone drop guard; defaults to `edge`. Hosts mapping several regions onto one edge must pass a per-region id, or cross-region drops read as same-zone and are ignored |
 
+### Types
+
+```ts
+type DockEdge = "left" | "right" | "top" | "bottom";
+type DockSizing = "static" | "flexible";
+type DockCollapsedPosture = "hidden" | "icon-strip";
+type DockEmphasis = "standard" | "quiet" | "strong";
+```
+
 ### Tab Pass-throughs
 
 DockRegion composes Tabs at three call sites — the expanded horizontal strip,

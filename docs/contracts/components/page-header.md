@@ -82,7 +82,7 @@ Status: detailed contract
 | `backLabel` | `string \| null` | `null` | no | Visible text label next to the arrow-left icon in the back link; defaults to `"Back"` when `backHref` is set |
 | `backIsContextual` | `boolean` | `false` | no | Adds the contextual indicator dot on the back link |
 | `bannerMessage` | `string \| null` | `null` | no | Shortcut banner message rendered via Callout below the header |
-| `bannerTone` | `"neutral" \| "info" \| "success" \| "warning" \| "danger"` | `"warning"` | no | Tone for the shortcut banner |
+| `bannerTone` | `"neutral" \| "info" \| "success" \| "warning" \| "danger"` | `"warning"` | no | Tone for the shortcut banner. Native `PageHeaderSpec::banner_tone` reuses shared `StatusTone` (which also carries `pending` as a native-enum extension). |
 | `align` | `"start" \| "between"` | `"between"` | no | Action alignment posture |
 | `ariaLabel` | `string \| null` | `null` | no | Optional region label |
 | `level` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | `2` | no | Heading level for the title element |
