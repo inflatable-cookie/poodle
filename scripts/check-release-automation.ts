@@ -15,7 +15,7 @@ const setupEffigy = "inflatable-cookie/setup-effigy";
 const setupBun = "oven-sh/setup-bun";
 const setupRust = "dtolnay/rust-toolchain";
 
-type DataValue =
+export type DataValue =
   | string
   | number
   | boolean
@@ -23,8 +23,8 @@ type DataValue =
   | undefined
   | Array<DataValue>
   | { [key: string]: DataValue };
-type Mapping = { [key: string]: DataValue };
-type NpmPublication = ReturnType<typeof readNpmPublicationAuthority>;
+export type Mapping = { [key: string]: DataValue };
+export type NpmPublication = ReturnType<typeof readNpmPublicationAuthority>;
 
 function isMapping(value: unknown): value is Mapping {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -83,7 +83,7 @@ function taskReferences(tasks: ReadonlyMap<string, TaskNode>, name: string): Arr
     : [];
 }
 
-function collectTaskBoardFailures(tasks: ReadonlyMap<string, TaskNode>): Array<string> {
+export function collectTaskBoardFailures(tasks: ReadonlyMap<string, TaskNode>): Array<string> {
   const found: Array<string> = [];
   const rustChecks = taskReferences(tasks, "ci:rust");
   for (const check of ["ir:check", "catalogue:check"]) {
@@ -104,7 +104,7 @@ function collectTaskBoardFailures(tasks: ReadonlyMap<string, TaskNode>): Array<s
   return found;
 }
 
-function collectReleaseWorkflowFailures(
+export function collectReleaseWorkflowFailures(
   workflow: Mapping,
   publication: NpmPublication,
   effigyVersion: string,
@@ -305,7 +305,9 @@ function collectReleaseWorkflowFailures(
   return found;
 }
 
-function collectGenericCandidateFailures(surfaces: Record<string, DataValue>): Array<string> {
+export function collectGenericCandidateFailures(
+  surfaces: Record<string, DataValue>,
+): Array<string> {
   const frozen = /\bg\d+\.\d{3}\b|\bpoodle#\d+\b|(?<![\w.])(?:v\d+|0)\.\d+\.\d+\b/;
   return Object.entries(surfaces).flatMap(([name, policy]) =>
     frozen.test(JSON.stringify(policy) ?? "")
@@ -314,7 +316,7 @@ function collectGenericCandidateFailures(surfaces: Record<string, DataValue>): A
   );
 }
 
-function checkRetainedWorkflows(
+export function checkRetainedWorkflows(
   workflows: ReadonlyMap<string, Mapping>,
   toolchain: unknown,
 ): Array<string> {
@@ -403,8 +405,8 @@ function checkRetainedWorkflows(
   return failures;
 }
 
-function checkReleaseAutomation(): Array<string> {
-  const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
+export function checkReleaseAutomation(repoRoot: string = root): Array<string> {
+  const read = (file: string) => fs.readFileSync(path.join(repoRoot, file), "utf8");
   const manifest = table(Bun.TOML.parse(read("effigy.toml")));
   const effigyVersion = table(manifest.manifest).minimum_effigy_version;
   const releasePolicy = table(manifest.release);
@@ -415,7 +417,7 @@ function checkReleaseAutomation(): Array<string> {
     files.map((file) => [file, table(Bun.YAML.parse(read(`.github/workflows/${file}`)))]),
   );
   const release = workflows.get("release.yml") ?? {};
-  const publication = readNpmPublicationAuthority(root);
+  const publication = readNpmPublicationAuthority(repoRoot);
   const failures = [
     ...checkRetainedWorkflows(workflows, toolchain),
     ...collectTaskBoardFailures(tasks),
@@ -445,7 +447,7 @@ function checkReleaseAutomation(): Array<string> {
     );
   }
 
-  const bounds = readBounds(path.join(root, "quality/validation-bounds.json"));
+  const bounds = readBounds(path.join(repoRoot, "quality/validation-bounds.json"));
   const specimen = bounds.tasks["probe:gpui-specimens"];
   if (!(bounds.boardTimeoutMs > 0 && bounds.boardTimeoutMs <= 15 * 60_000)) {
     failures.push("the full board must hard-stop at fifteen minutes");
@@ -487,7 +489,7 @@ function checkReleaseAutomation(): Array<string> {
     }
   }
   for (const entry of publication.packages) {
-    if (!fs.existsSync(path.join(root, entry.path, "package.json"))) {
+    if (!fs.existsSync(path.join(repoRoot, entry.path, "package.json"))) {
       failures.push(`release manifest package path ${entry.path} has no package.json`);
     }
   }

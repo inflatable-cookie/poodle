@@ -68,7 +68,7 @@ process failure, not a discovery: stop and return to planning.
    `effigy release:gpui-consumer`. The consumer selector creates a disposable
    local bare repository, tags HEAD and compiles a fresh consumer with the
    backend and the same GPUI crate identity; it does not tag the working
-   repository. Run `effigy test:gpui-ax` on a macOS host with Accessibility
+   repository. Run `effigy test:gpui-ax-windowed` on a macOS host with Accessibility
    permission for its AXUIElement probe. If the candidate worker lacks that
    trust, the operator runs it during milestone QA on the same frozen commit.
 3. **Bind evidence.** Capture the successful full native regression run ID and

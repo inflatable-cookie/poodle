@@ -7,7 +7,7 @@ Applies to: every contract with ARIA requirements, on the GPUI target
 ## The Fact
 
 Poodle's GPUI backend projects direct `poodle-node` roles, accessible names,
-states, and values into AccessKit (`effigy test:gpui-ax` runs the bounded live
+states, and values into AccessKit (`effigy test:gpui-ax-windowed` runs the bounded live
 `AXUIElement` proof). ID-based relationships (`controls`, `labelled_by`, and
 `described_by`) are not translated to AccessKit node IDs yet, and only controls
 asserted by the live proof clear their census A2 hold.
@@ -15,7 +15,7 @@ asserted by the live proof clear their census A2 hold.
 | Area | State | Owner / Evidence |
 |---|---|---|
 | Direct node projection | Roles, names, states, numeric values/bounds, orientation, and flags map to AccessKit; `controls`, `labelled_by`, and `described_by` string IDs stay unprojected. | [`a11y.rs`](../../packages/gpui/node-backend/src/a11y.rs) |
-| Live platform proof | `effigy test:gpui-ax` walks a non-activating `AXWindow` subtree, checks clean names and a planted unnamed control, and clears A2 for `Button`, `Checkbox`, `Slider`, and `Tabs`. Disclosure `AXExpanded`, `Checkbox` mixed-vs-checked `AXValue`, and all other portable components retain A2 holds. | [`gpui-ax-audit.ts`](../../packages/gpui/preview/scripts/gpui-ax-audit.ts), [`native-accessibility-proof.json`](../../packages/gpui/native-accessibility-proof.json), [GPUI functionality census](../evidence/gpui/gpui-functionality-census.md) |
+| Live platform proof | `effigy test:gpui-ax-windowed` walks a non-activating `AXWindow` subtree, checks clean names and a planted unnamed control, and clears A2 for `Button`, `Checkbox`, `Slider`, and `Tabs`. Disclosure `AXExpanded`, `Checkbox` mixed-vs-checked `AXValue`, and all other portable components retain A2 holds. | [`gpui-ax-audit.ts`](../../packages/gpui/preview/scripts/gpui-ax-audit.ts), [`native-accessibility-proof.json`](../../packages/gpui/native-accessibility-proof.json), [GPUI functionality census](../evidence/gpui/gpui-functionality-census.md) |
 | GPUI dependency range | `gpui-unofficial` uses `~1.30.2` in manifests; lockfiles pin Poodle's builds while consumers resolve their own lockfiles. | [`node-backend/Cargo.toml`](../../packages/gpui/node-backend/Cargo.toml), [System shape](../knowledge/architecture/001-poodle-system-shape.md) |
 
 ## What This Means For `aria_label`
@@ -28,7 +28,7 @@ asserted by the live proof clear their census A2 hold.
 - **GPUI** passes the metadata through `poodle-render` into `poodle-node`, and
   `poodle-gpui-node-backend` projects direct roles, names, states, and values
   into AccessKit. ID-based relationships remain unprojected, and census A2
-  holds lift only for components covered by live `effigy test:gpui-ax`
+  holds lift only for components covered by live `effigy test:gpui-ax-windowed`
   assertions.
 
 ### The rule for native components

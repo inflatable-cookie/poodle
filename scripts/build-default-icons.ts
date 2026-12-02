@@ -22,8 +22,8 @@ import type {
   PlannedIconGeometryPair,
 } from "../packages/core/src/icons/geometry";
 
-type IconNodes = Array<[string, Record<string, string>]>;
-type Manifest = {
+export type IconNodes = Array<[string, Record<string, string>]>;
+export type Manifest = {
   lucideVersion: string;
   icons: Array<string>;
   aliases: Record<string, string>;
@@ -43,35 +43,17 @@ type PairManifestEntry = {
     notes: string;
   };
 };
-type PairManifest = {
+export type PairManifest = {
   schemaVersion: number;
   normalizerVersion: string;
   pairs: Array<PairManifestEntry>;
 };
 
-const checkOnly = process.argv.includes("--check");
-const repoRoot = resolve(import.meta.dir, "..");
-const manifestPath = join(repoRoot, "packages/core/src/icons/default-icons.json");
-const tsRoot = join(repoRoot, "packages/core/src/icons");
-const moduleRoot = join(tsRoot, "icons");
-const svgRoot = join(repoRoot, "packages/render/assets/icons");
-const legacySvgRoot = join(repoRoot, "packages/gpui/preview/assets/icons");
-const morphPairManifestPath = join(tsRoot, "morph-pairs.json");
-const morphPairTsPath = join(tsRoot, "morph-pairs.generated.ts");
-const morphPairRustPath = join(
-  repoRoot,
-  "packages/contracts/components/src/icon_geometry.generated.rs",
-);
-const iconNoticePath = join(svgRoot, "LICENSE.txt");
-const requireFromRoot = createRequire(join(repoRoot, "package.json"));
-const cataloguePath = requireFromRoot.resolve("lucide-static/icon-nodes.json");
-const lucidePackagePath = requireFromRoot.resolve("lucide-static/package.json");
-
 function isPairStatus(value: unknown): value is PairStatus {
   return value === "candidate" || value === "accepted" || value === "rejected";
 }
 
-function parseManifestJson(raw: unknown): Manifest {
+export function parseManifestJson(raw: unknown): Manifest {
   if (
     typeof raw !== "object" ||
     raw === null ||
@@ -100,7 +82,7 @@ function parseManifestJson(raw: unknown): Manifest {
   };
 }
 
-function parseLucideVersion(raw: unknown): string {
+export function parseLucideVersion(raw: unknown): string {
   if (
     typeof raw !== "object" ||
     raw === null ||
@@ -112,7 +94,7 @@ function parseLucideVersion(raw: unknown): string {
   return raw.version;
 }
 
-function parseCatalogueJson(raw: unknown): Record<string, IconNodes> {
+export function parseCatalogueJson(raw: unknown): Record<string, IconNodes> {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     throw new Error("Invalid lucide-static icon-nodes.json.");
   }
@@ -151,7 +133,7 @@ function parseCatalogueJson(raw: unknown): Record<string, IconNodes> {
   return Object.fromEntries(entries);
 }
 
-function parsePairManifestJson(raw: unknown): PairManifest {
+export function parsePairManifestJson(raw: unknown): PairManifest {
   if (
     typeof raw !== "object" ||
     raw === null ||
@@ -217,60 +199,57 @@ function parsePairManifestJson(raw: unknown): PairManifest {
   };
 }
 
-const manifest = parseManifestJson(JSON.parse(readFileSync(manifestPath, "utf8")));
-const lucidePackageVersion = parseLucideVersion(
-  JSON.parse(readFileSync(lucidePackagePath, "utf8")),
-);
-const vendoredCatalogue = parseCatalogueJson(
-  JSON.parse(readFileSync(join(import.meta.dir, "lucide-1.57.0-vendored.json"), "utf8")),
-);
-const catalogue = {
-  ...parseCatalogueJson(JSON.parse(readFileSync(cataloguePath, "utf8"))),
-  ...vendoredCatalogue,
-};
-const morphPairManifest = parsePairManifestJson(
-  JSON.parse(readFileSync(morphPairManifestPath, "utf8")),
-);
-
-if (lucidePackageVersion !== manifest.lucideVersion) {
-  throw new Error(
-    `Default icons require lucide-static ${manifest.lucideVersion}; resolved ${lucidePackageVersion}.`,
-  );
-}
-
-const canonicalNames = [...manifest.icons];
-const aliasNames = Object.keys(manifest.aliases);
-const supportedNames = [...canonicalNames, ...aliasNames].sort();
-if (new Set(supportedNames).size !== supportedNames.length) {
-  throw new Error("Default icon names and aliases must be unique.");
-}
-if (canonicalNames.join("\n") !== [...canonicalNames].sort().join("\n")) {
-  throw new Error("Canonical default icon names must be sorted.");
-}
-if (aliasNames.join("\n") !== [...aliasNames].sort().join("\n")) {
-  throw new Error("Default icon aliases must be sorted.");
-}
-
-for (const [alias, target] of Object.entries(manifest.aliases)) {
-  if (!canonicalNames.includes(target)) {
-    throw new Error(`Alias ${alias} targets missing canonical icon ${target}.`);
+export function validateDefaultIconManifest(
+  manifest: Manifest,
+  catalogue: Record<string, IconNodes>,
+  lucidePackageVersion: string,
+) {
+  if (lucidePackageVersion !== manifest.lucideVersion) {
+    throw new Error(
+      `Default icons require lucide-static ${manifest.lucideVersion}; resolved ${lucidePackageVersion}.`,
+    );
   }
-}
-for (const name of canonicalNames) {
-  if (!catalogue[name]) {
-    throw new Error(`Lucide has no icon named ${name}.`);
+
+  const canonicalNames = [...manifest.icons];
+  const aliasNames = Object.keys(manifest.aliases);
+  const supportedNames = [...canonicalNames, ...aliasNames].sort();
+  if (new Set(supportedNames).size !== supportedNames.length) {
+    throw new Error("Default icon names and aliases must be unique.");
   }
+  if (canonicalNames.join("\n") !== [...canonicalNames].sort().join("\n")) {
+    throw new Error("Canonical default icon names must be sorted.");
+  }
+  if (aliasNames.join("\n") !== [...aliasNames].sort().join("\n")) {
+    throw new Error("Default icon aliases must be sorted.");
+  }
+
+  for (const [alias, target] of Object.entries(manifest.aliases)) {
+    if (!canonicalNames.includes(target)) {
+      throw new Error(`Alias ${alias} targets missing canonical icon ${target}.`);
+    }
+  }
+  for (const name of canonicalNames) {
+    if (!catalogue[name]) {
+      throw new Error(`Lucide has no icon named ${name}.`);
+    }
+  }
+
+  return { canonicalNames, aliasNames, supportedNames };
 }
 
 const reserved = new Set(["delete", "export", "import", "package", "private", "public", "static"]);
-function exportName(name: string): string {
+export function exportName(name: string): string {
   const candidate = name.replaceAll(/-([a-z0-9])/g, (_, character: string) =>
     character.toUpperCase(),
   );
   return reserved.has(candidate) ? `${candidate}Icon` : candidate;
 }
 
-function nodesFor(name: string): IconNodes {
+export function nodesFor(
+  name: string,
+  manifest: Manifest,
+  catalogue: Record<string, IconNodes>,
+): IconNodes {
   const target = manifest.aliases[name] ?? name;
   const nodes = catalogue[target];
   if (!nodes) {
@@ -279,17 +258,21 @@ function nodesFor(name: string): IconNodes {
   return nodes;
 }
 
-function renderModule(name: string): string {
+export function renderModule(
+  name: string,
+  manifest: Manifest,
+  catalogue: Record<string, IconNodes>,
+): string {
   return [
     "// Generated by scripts/build-default-icons.ts. Do not edit.",
     'import type { IconNodes } from "../types";',
     "",
-    `export const ${exportName(name)}: IconNodes = ${JSON.stringify(nodesFor(name))};`,
+    `export const ${exportName(name)}: IconNodes = ${JSON.stringify(nodesFor(name, manifest, catalogue))};`,
     "",
   ].join("\n");
 }
 
-function renderIndex(): string {
+export function renderIndex(supportedNames: ReadonlyArray<string>): string {
   const imports = supportedNames.map(
     (name) => `import { ${exportName(name)} } from "./icons/${name}";`,
   );
@@ -312,16 +295,16 @@ function renderIndex(): string {
   ].join("\n");
 }
 
-function renderAliases(): string {
+export function renderAliases(aliases: Readonly<Record<string, string>>): string {
   return [
     "// Generated by scripts/build-default-icons.ts. Do not edit.",
     "/** Legacy and shorthand names mapped to canonical Lucide names. */",
-    `export const iconAliases: Readonly<Record<string, string>> = ${JSON.stringify(manifest.aliases, null, 2)};`,
+    `export const iconAliases: Readonly<Record<string, string>> = ${JSON.stringify(aliases, null, 2)};`,
     "",
   ].join("\n");
 }
 
-function escapeXml(value: string): string {
+export function escapeXml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll('"', "&quot;")
@@ -329,8 +312,13 @@ function escapeXml(value: string): string {
     .replaceAll(">", "&gt;");
 }
 
-function renderSvg(name: string): string {
-  const children = nodesFor(name)
+export function renderSvg(
+  name: string,
+  manifest: Manifest,
+  catalogue: Record<string, IconNodes>,
+  vendoredCatalogue: Record<string, IconNodes>,
+): string {
+  const children = nodesFor(name, manifest, catalogue)
     .map(([tag, attributes]) => {
       const props = Object.entries(attributes)
         .map(([key, value]) => `${key}="${escapeXml(value)}"`)
@@ -381,7 +369,7 @@ type GeneratedPairRecord = {
   payloadBytes: number;
 };
 
-type GeneratedPairRegistry = {
+export type GeneratedPairRegistry = {
   schemaVersion: number;
   normalizerVersion: string;
   source: {
@@ -404,7 +392,7 @@ function sha256(value: string | Buffer): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function canonicalIconName(name: string): string {
+export function canonicalIconName(name: string, manifest: Manifest): string {
   const seen = new Set<string>();
   let current = name;
   while (true) {
@@ -418,13 +406,17 @@ function canonicalIconName(name: string): string {
     seen.add(current);
     current = alias;
   }
-  if (!canonicalNames.includes(current)) {
+  if (!manifest.icons.includes(current)) {
     throw new Error("Icon geometry pair references unknown icon " + name + ".");
   }
   return current;
 }
 
-function geometryInput(name: string): IconGeometryInput {
+function geometryInput(
+  name: string,
+  manifest: Manifest,
+  catalogue: Record<string, IconNodes>,
+): IconGeometryInput {
   return {
     viewBox: [0, 0, 24, 24],
     fill: "none",
@@ -432,7 +424,7 @@ function geometryInput(name: string): IconGeometryInput {
     strokeWidth: 2,
     strokeLinecap: "round",
     strokeLinejoin: "round",
-    nodes: nodesFor(name),
+    nodes: nodesFor(name, manifest, catalogue),
   };
 }
 
@@ -444,7 +436,10 @@ function pairKey(left: string, right: string): string {
   return [left, right].sort().join("\u0000");
 }
 
-function validatePairManifestShape(): void {
+export function validatePairManifestShape(
+  morphPairManifest: PairManifest,
+  manifest: Manifest,
+): void {
   if (morphPairManifest.schemaVersion !== ICON_GEOMETRY_SCHEMA_VERSION) {
     throw new Error(
       "Icon geometry pair schema " + morphPairManifest.schemaVersion + " is unsupported.",
@@ -478,8 +473,8 @@ function validatePairManifestShape(): void {
       throw new Error("Duplicate icon geometry pair id " + pair.id + ".");
     }
     seenIds.add(pair.id);
-    const left = canonicalIconName(pair.from);
-    const right = canonicalIconName(pair.to);
+    const left = canonicalIconName(pair.from, manifest);
+    const right = canonicalIconName(pair.to, manifest);
     if (left === right) {
       throw new Error("Icon geometry pair " + pair.id + " resolves to a self-pair.");
     }
@@ -510,19 +505,15 @@ function validatePairManifestShape(): void {
   }
 }
 
-function sourceAssetDigest(name: string): string {
-  const expected = renderSvg(name);
-  const path = join(svgRoot, name + ".svg");
-  if (checkOnly) {
-    if (!existsSync(path)) {
-      throw new Error("Missing generated icon asset " + path + ".");
-    }
-    const actual = sha256(readFileSync(path));
-    const expectedDigest = sha256(expected);
-    if (actual !== expectedDigest) {
-      throw new Error("Icon geometry source-byte drift in " + path + ".");
-    }
-  }
+function sourceAssetDigest(
+  name: string,
+  manifest: Manifest,
+  catalogue: Record<string, IconNodes>,
+  vendoredCatalogue: Record<string, IconNodes>,
+  verifyAsset?: (canonicalName: string, expectedSvg: string) => void,
+): string {
+  const expected = renderSvg(name, manifest, catalogue, vendoredCatalogue);
+  verifyAsset?.(name, expected);
   return sha256(expected);
 }
 
@@ -574,11 +565,22 @@ function toPlanWire(plan: PlannedIconGeometryPair["plan"]): PlanWire {
   };
 }
 
-function buildMorphPairRecord(entry: PairManifestEntry): GeneratedPairRecord {
-  const canonicalFrom = canonicalIconName(entry.from);
-  const canonicalTo = canonicalIconName(entry.to);
-  const left = tryNormalizeIconGeometry(geometryInput(canonicalFrom));
-  const right = tryNormalizeIconGeometry(geometryInput(canonicalTo));
+type MorphPairBuildContext = {
+  manifest: Manifest;
+  catalogue: Record<string, IconNodes>;
+  vendoredCatalogue?: Record<string, IconNodes>;
+  verifyAsset?: (canonicalName: string, expectedSvg: string) => void;
+};
+
+function buildMorphPairRecord(
+  entry: PairManifestEntry,
+  context: MorphPairBuildContext,
+): GeneratedPairRecord {
+  const { manifest, catalogue, vendoredCatalogue = {}, verifyAsset } = context;
+  const canonicalFrom = canonicalIconName(entry.from, manifest);
+  const canonicalTo = canonicalIconName(entry.to, manifest);
+  const left = tryNormalizeIconGeometry(geometryInput(canonicalFrom, manifest, catalogue));
+  const right = tryNormalizeIconGeometry(geometryInput(canonicalTo, manifest, catalogue));
   let planned: PlannedIconGeometryPair | null = null;
   let pairError: GeometryDiagnostic | null = null;
 
@@ -630,10 +632,22 @@ function buildMorphPairRecord(entry: PairManifestEntry): GeneratedPairRecord {
     );
   }
 
-  const sourceDigestLeft = sha256(JSON.stringify(nodesFor(canonicalFrom)));
-  const sourceDigestRight = sha256(JSON.stringify(nodesFor(canonicalTo)));
-  const assetDigestLeft = sourceAssetDigest(canonicalFrom);
-  const assetDigestRight = sourceAssetDigest(canonicalTo);
+  const sourceDigestLeft = sha256(JSON.stringify(nodesFor(canonicalFrom, manifest, catalogue)));
+  const sourceDigestRight = sha256(JSON.stringify(nodesFor(canonicalTo, manifest, catalogue)));
+  const assetDigestLeft = sourceAssetDigest(
+    canonicalFrom,
+    manifest,
+    catalogue,
+    vendoredCatalogue,
+    verifyAsset,
+  );
+  const assetDigestRight = sourceAssetDigest(
+    canonicalTo,
+    manifest,
+    catalogue,
+    vendoredCatalogue,
+    verifyAsset,
+  );
   const derivedDigest = geometryPayload ? sha256(JSON.stringify(geometryPayload)) : null;
 
   return {
@@ -668,16 +682,31 @@ function buildMorphPairRecord(entry: PairManifestEntry): GeneratedPairRecord {
   };
 }
 
-function buildMorphPairRegistry(): GeneratedPairRegistry {
-  validatePairManifestShape();
-  if (!existsSync(iconNoticePath)) {
-    throw new Error("Icon geometry notice is missing or incomplete: " + iconNoticePath + ".");
+export function buildMorphPairRegistry(options: {
+  manifest: Manifest;
+  catalogue: Record<string, IconNodes>;
+  vendoredCatalogue?: Record<string, IconNodes>;
+  morphPairManifest: PairManifest;
+  noticeText: string;
+  noticePath?: string;
+  verifyAsset?: (canonicalName: string, expectedSvg: string) => void;
+}): GeneratedPairRegistry {
+  const {
+    manifest,
+    catalogue,
+    vendoredCatalogue = {},
+    morphPairManifest,
+    noticeText,
+    noticePath = "packages/render/assets/icons/LICENSE.txt",
+    verifyAsset,
+  } = options;
+  validatePairManifestShape(morphPairManifest, manifest);
+  if (!noticeText.includes("ISC License") || !noticeText.includes("MIT License")) {
+    throw new Error("Icon geometry notice is missing or incomplete: " + noticePath + ".");
   }
-  const notice = readFileSync(iconNoticePath, "utf8");
-  if (!notice.includes("ISC License") || !notice.includes("MIT License")) {
-    throw new Error("Icon geometry notice is missing or incomplete: " + iconNoticePath + ".");
-  }
-  const pairs = morphPairManifest.pairs.map(buildMorphPairRecord);
+  const pairs = morphPairManifest.pairs.map((entry) =>
+    buildMorphPairRecord(entry, { manifest, catalogue, vendoredCatalogue, verifyAsset }),
+  );
   const base = {
     schemaVersion: ICON_GEOMETRY_SCHEMA_VERSION,
     normalizerVersion: ICON_GEOMETRY_NORMALIZER_VERSION,
@@ -698,7 +727,7 @@ function buildMorphPairRegistry(): GeneratedPairRegistry {
   };
 }
 
-function renderMorphPairModule(registry: GeneratedPairRegistry): string {
+export function renderMorphPairModule(registry: GeneratedPairRegistry): string {
   return [
     "// Generated by scripts/build-default-icons.ts. Do not edit.",
     "export const ICON_GEOMETRY_REGISTRY = " + JSON.stringify(registry, null, 2) + " as const;",
@@ -821,7 +850,7 @@ function renderRustPlan(plan: PlanWire, stem: string): RenderedRustBlock {
   return { name, source };
 }
 
-function renderRustMorphRegistry(registry: GeneratedPairRegistry): string {
+export function renderRustMorphRegistry(registry: GeneratedPairRegistry): string {
   const declarations: Array<string> = [];
   const entries = registry.pairs.map((pair) => {
     const stem = rustStem(pair.id);
@@ -889,17 +918,6 @@ function renderRustMorphRegistry(registry: GeneratedPairRegistry): string {
   ].join("\n");
 }
 
-const morphPairRegistry = buildMorphPairRegistry();
-const expected = new Map<string, string>();
-for (const name of supportedNames) {
-  expected.set(join(moduleRoot, `${name}.ts`), renderModule(name));
-  expected.set(join(svgRoot, `${name}.svg`), renderSvg(name));
-}
-expected.set(join(tsRoot, "generated.ts"), renderIndex());
-expected.set(join(tsRoot, "aliases.generated.ts"), renderAliases());
-expected.set(morphPairTsPath, renderMorphPairModule(morphPairRegistry));
-expected.set(morphPairRustPath, renderRustMorphRegistry(morphPairRegistry));
-
 function generatedFiles(root: string, extension: string): Array<string> {
   if (!existsSync(root)) {
     return [];
@@ -909,38 +927,125 @@ function generatedFiles(root: string, extension: string): Array<string> {
     .map((name) => join(root, name));
 }
 
-const actualModules = generatedFiles(moduleRoot, ".ts");
-const actualSvgs = generatedFiles(svgRoot, ".svg");
-const legacySvgs = generatedFiles(legacySvgRoot, ".svg");
-const stale = [...actualModules, ...actualSvgs, ...legacySvgs].filter(
-  (path) => !expected.has(path),
-);
-const drift = [...expected].filter(([path, content]) => {
-  try {
-    return readFileSync(path, "utf8") !== content;
-  } catch {
-    return true;
-  }
-});
+function main(): void {
+  const checkOnly = process.argv.includes("--check");
+  const repoRoot = resolve(import.meta.dir, "..");
+  const manifestPath = join(repoRoot, "packages/core/src/icons/default-icons.json");
+  const tsRoot = join(repoRoot, "packages/core/src/icons");
+  const moduleRoot = join(tsRoot, "icons");
+  const svgRoot = join(repoRoot, "packages/render/assets/icons");
+  const legacySvgRoot = join(repoRoot, "packages/gpui/preview/assets/icons");
+  const morphPairManifestPath = join(tsRoot, "morph-pairs.json");
+  const morphPairTsPath = join(tsRoot, "morph-pairs.generated.ts");
+  const morphPairRustPath = join(
+    repoRoot,
+    "packages/contracts/components/src/icon_geometry.generated.rs",
+  );
+  const iconNoticePath = join(svgRoot, "LICENSE.txt");
+  const requireFromRoot = createRequire(join(repoRoot, "package.json"));
+  const cataloguePath = requireFromRoot.resolve("lucide-static/icon-nodes.json");
+  const lucidePackagePath = requireFromRoot.resolve("lucide-static/package.json");
 
-if (checkOnly) {
-  if (stale.length > 0 || drift.length > 0) {
-    const paths = [...stale, ...drift.map(([path]) => path)]
-      .map((path) => path.replace(`${repoRoot}/`, ""))
-      .sort();
-    throw new Error(`Default icon artifacts are stale:\n${paths.join("\n")}`);
+  const manifest = parseManifestJson(JSON.parse(readFileSync(manifestPath, "utf8")));
+  const lucidePackageVersion = parseLucideVersion(
+    JSON.parse(readFileSync(lucidePackagePath, "utf8")),
+  );
+  const vendoredCatalogue = parseCatalogueJson(
+    JSON.parse(readFileSync(join(import.meta.dir, "lucide-1.57.0-vendored.json"), "utf8")),
+  );
+  const catalogue = {
+    ...parseCatalogueJson(JSON.parse(readFileSync(cataloguePath, "utf8"))),
+    ...vendoredCatalogue,
+  };
+  const morphPairManifest = parsePairManifestJson(
+    JSON.parse(readFileSync(morphPairManifestPath, "utf8")),
+  );
+
+  const { canonicalNames, aliasNames, supportedNames } = validateDefaultIconManifest(
+    manifest,
+    catalogue,
+    lucidePackageVersion,
+  );
+
+  if (!existsSync(iconNoticePath)) {
+    throw new Error("Icon geometry notice is missing or incomplete: " + iconNoticePath + ".");
   }
-} else {
-  mkdirSync(moduleRoot, { recursive: true });
-  mkdirSync(svgRoot, { recursive: true });
-  for (const path of stale) {
-    unlinkSync(path);
+  const noticeText = readFileSync(iconNoticePath, "utf8");
+
+  const verifyAsset = checkOnly
+    ? (canonicalName: string, expectedSvg: string) => {
+        const assetPath = join(svgRoot, canonicalName + ".svg");
+        if (!existsSync(assetPath)) {
+          throw new Error("Missing generated icon asset " + assetPath + ".");
+        }
+        const actual = sha256(readFileSync(assetPath));
+        const expectedDigest = sha256(expectedSvg);
+        if (actual !== expectedDigest) {
+          throw new Error("Icon geometry source-byte drift in " + assetPath + ".");
+        }
+      }
+    : undefined;
+
+  const morphPairRegistry = buildMorphPairRegistry({
+    manifest,
+    catalogue,
+    vendoredCatalogue,
+    morphPairManifest,
+    noticeText,
+    noticePath: iconNoticePath,
+    verifyAsset,
+  });
+
+  const expected = new Map<string, string>();
+  for (const name of supportedNames) {
+    expected.set(join(moduleRoot, `${name}.ts`), renderModule(name, manifest, catalogue));
+    expected.set(
+      join(svgRoot, `${name}.svg`),
+      renderSvg(name, manifest, catalogue, vendoredCatalogue),
+    );
   }
-  for (const [path, content] of expected) {
-    writeFileSync(path, content);
+  expected.set(join(tsRoot, "generated.ts"), renderIndex(supportedNames));
+  expected.set(join(tsRoot, "aliases.generated.ts"), renderAliases(manifest.aliases));
+  expected.set(morphPairTsPath, renderMorphPairModule(morphPairRegistry));
+  expected.set(morphPairRustPath, renderRustMorphRegistry(morphPairRegistry));
+
+  const actualModules = generatedFiles(moduleRoot, ".ts");
+  const actualSvgs = generatedFiles(svgRoot, ".svg");
+  const legacySvgs = generatedFiles(legacySvgRoot, ".svg");
+  const stale = [...actualModules, ...actualSvgs, ...legacySvgs].filter(
+    (path) => !expected.has(path),
+  );
+  const drift = [...expected].filter(([path, content]) => {
+    try {
+      return readFileSync(path, "utf8") !== content;
+    } catch {
+      return true;
+    }
+  });
+
+  if (checkOnly) {
+    if (stale.length > 0 || drift.length > 0) {
+      const paths = [...stale, ...drift.map(([path]) => path)]
+        .map((path) => path.replace(`${repoRoot}/`, ""))
+        .sort();
+      throw new Error(`Default icon artifacts are stale:\n${paths.join("\n")}`);
+    }
+  } else {
+    mkdirSync(moduleRoot, { recursive: true });
+    mkdirSync(svgRoot, { recursive: true });
+    for (const path of stale) {
+      unlinkSync(path);
+    }
+    for (const [path, content] of expected) {
+      writeFileSync(path, content);
+    }
   }
+
+  console.log(
+    `${checkOnly ? "Verified" : "Generated"} ${supportedNames.length} default icon names (${canonicalNames.length} canonical, ${aliasNames.length} aliases) from lucide-static ${manifest.lucideVersion}.`,
+  );
 }
 
-console.log(
-  `${checkOnly ? "Verified" : "Generated"} ${supportedNames.length} default icon names (${canonicalNames.length} canonical, ${aliasNames.length} aliases) from lucide-static ${manifest.lucideVersion}.`,
-);
+if (import.meta.main) {
+  main();
+}
