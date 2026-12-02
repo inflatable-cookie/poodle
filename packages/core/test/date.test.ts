@@ -63,10 +63,14 @@ describe("supported boundary 0000-01-01 .. 9999-12-31", () => {
     const outOfRange = cells.filter((cell) => cell.iso === "");
     expect(outOfRange.length).toBeGreaterThan(0);
     for (const cell of outOfRange) {
+      expect(cell.selectable).toBe(false);
+      expect(cell.label).toBe("");
       expect(cell.inMonth).toBe(false);
       expect(cell.isToday).toBe(false);
     }
     for (const cell of cells.filter((cell) => cell.iso !== "")) {
+      expect(cell.selectable).toBe(true);
+      expect(cell.label).not.toBe("");
       expect(parseIsoDate(cell.iso)).not.toBeNull();
     }
 

@@ -401,7 +401,12 @@
       return;
     }
 
-    focusDate(formatIsoDate(nextDate) ?? todayIsoDate());
+    const nextIso = formatIsoDate(nextDate);
+    // Stop at the supported edge (0000-01-01 .. 9999-12-31) rather than jump away.
+    if (nextIso === null) {
+      return;
+    }
+    focusDate(nextIso);
   }
 </script>
 
@@ -514,27 +519,31 @@
           <div
             class="poodle-calendar__cell"
             role="gridcell"
-            aria-selected={isSelected(day.iso) ? "true" : "false"}
+            aria-selected={day.selectable && isSelected(day.iso) ? "true" : "false"}
+            aria-disabled={day.selectable ? undefined : "true"}
+            data-out-of-range={day.selectable ? undefined : "true"}
           >
-            <button
-              bind:this={dayElements[day.iso]}
-              type="button"
-              class="poodle-calendar__day"
-              data-current-month={day.inMonth}
-              data-selected={mode === "single" && currentSingleValue === day.iso}
-              data-today={day.isToday}
-              data-range-start={isRangeStart(day.iso)}
-              data-range-end={isRangeEnd(day.iso)}
-              data-in-range={isInRange(day.iso)}
-              disabled={disabled}
-              aria-label={formatDateLabel(day.iso, locale)}
-              tabindex={focusIso === day.iso ? 0 : -1}
-              onclick={() => selectDate(day.iso)}
-              onfocus={() => (focusIso = day.iso)}
-              onkeydown={(event) => handleDayKeydown(event, day.iso)}
-            >
-              {day.label}
-            </button>
+            {#if day.selectable}
+              <button
+                bind:this={dayElements[day.iso]}
+                type="button"
+                class="poodle-calendar__day"
+                data-current-month={day.inMonth}
+                data-selected={mode === "single" && currentSingleValue === day.iso}
+                data-today={day.isToday}
+                data-range-start={isRangeStart(day.iso)}
+                data-range-end={isRangeEnd(day.iso)}
+                data-in-range={isInRange(day.iso)}
+                disabled={disabled}
+                aria-label={formatDateLabel(day.iso, locale)}
+                tabindex={focusIso === day.iso ? 0 : -1}
+                onclick={() => selectDate(day.iso)}
+                onfocus={() => (focusIso = day.iso)}
+                onkeydown={(event) => handleDayKeydown(event, day.iso)}
+              >
+                {day.label}
+              </button>
+            {/if}
           </div>
         {/each}
       </div>

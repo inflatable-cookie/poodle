@@ -46,15 +46,19 @@ const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Supported ISO date range: 0000-01-01 through 9999-12-31, the span a
- * four-digit ISO string can express. Outside it `formatIsoDate` returns null,
- * and calendar cells there carry an empty `iso` and are never `isToday`.
+ * four-digit ISO string can express. Outside it `formatIsoDate` returns null.
+ * Calendar cells there are not selectable: `selectable` is false, `iso` and
+ * `label` are empty, and they are never `isToday`.
  */
 export interface CalendarDay {
   /** Empty when the cell falls outside the supported range. */
   iso: string;
+  /** Empty when the cell is not selectable. */
   label: string;
   inMonth: boolean;
   isToday: boolean;
+  /** False for cells outside the supported range. Renderers must not offer them. */
+  selectable: boolean;
 }
 
 /**
@@ -488,14 +492,17 @@ export function buildCalendarWeeks(
 
     for (let dayIndex = 0; dayIndex < 7; dayIndex += 1) {
       const date = addDays(firstVisibleDay, weekIndex * 7 + dayIndex);
-      // Cells outside 0000-01-01..9999-12-31 have no ISO form: empty iso, never today.
-      const iso = formatIsoDate(date) ?? "";
+      // Cells outside 0000-01-01..9999-12-31 have no ISO form: not selectable, never today.
+      const formatted = formatIsoDate(date);
+      const selectable = formatted !== null;
+      const iso = formatted ?? "";
 
       week.push({
         iso,
-        label: String(date.getUTCDate()),
+        label: selectable ? String(date.getUTCDate()) : "",
         inMonth: date.getUTCMonth() === monthDate.getUTCMonth(),
-        isToday: iso !== "" && iso === today,
+        isToday: selectable && iso === today,
+        selectable,
       });
     }
 

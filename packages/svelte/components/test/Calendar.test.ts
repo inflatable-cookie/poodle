@@ -99,4 +99,45 @@ describe("Calendar (svelte)", () => {
     await fireEvent.click(day(container, "Mar 15, 2026"));
     expect(onValueChange).not.toHaveBeenCalled();
   });
+
+  it("January 0000 offers only real days: out-of-range cells are empty and unselectable", async () => {
+    const onValueChange = vi.fn();
+    const { container } = render(Calendar, {
+      props: {
+        visibleMonth: "0000-01-01",
+        today: "0000-01-01",
+        weekStartsOn: "sunday",
+        onValueChange,
+      },
+    });
+
+    const cells = [...container.querySelectorAll<HTMLElement>('[role="gridcell"]')];
+    expect(cells).toHaveLength(42);
+    const outOfRange = cells.filter((cell) => cell.getAttribute("data-out-of-range") === "true");
+    expect(outOfRange).toHaveLength(6);
+    for (const cell of outOfRange) {
+      expect(cell.querySelector("button")).toBeNull();
+      expect(cell.textContent?.trim()).toBe("");
+      expect(cell.getAttribute("aria-selected")).toBe("false");
+    }
+
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>(".poodle-calendar__day")];
+    expect(buttons).toHaveLength(36);
+    expect(buttons.every((button) => (button.getAttribute("aria-label") ?? "").trim() !== "")).toBe(true);
+
+    await fireEvent.click(buttons[0] as HTMLButtonElement);
+    expect(onValueChange).toHaveBeenCalledWith("0000-01-01");
+    expect(onValueChange).not.toHaveBeenCalledWith("");
+  });
+
+  it("arrowing off January 0000 stops at the edge instead of jumping to today", async () => {
+    const { container } = render(Calendar, {
+      props: { visibleMonth: "0000-01-01", today: "0000-01-01", weekStartsOn: "sunday" },
+    });
+
+    const first = container.querySelector<HTMLButtonElement>(".poodle-calendar__day") as HTMLButtonElement;
+    first.focus();
+    await fireEvent.keyDown(first, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(first);
+  });
 });

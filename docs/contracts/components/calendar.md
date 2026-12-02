@@ -138,6 +138,12 @@ core so the Rust mirror shares the same shapes. Component state (month
 cursor, draft editing, focus movement) stays adapter-side and calls into
 this machinery.
 
+Supported dates run from 0000-01-01 through 9999-12-31. Grid cells outside
+that range have `selectable: false`, an empty `iso` and `label`, and are never
+`isToday`. Renderers render them as empty grid cells with no button and key
+them by grid position. Arrow, Home, End and Page keys that would leave the
+range keep focus where it is.
+
 ## 5. Callbacks
 
 | Callback | When It Runs | Payload | Notes |
