@@ -495,7 +495,9 @@ export function contractSpecDrift(options: ContractSpecDriftOptions = {}): Contr
 
   const contractFiles = existsSync(contractsDir) ? collectContractFiles(contractsDir) : [];
   const contractSlugs = new Set(contractFiles.map((file) => path.basename(file, ".md")));
-  const componentBySlug = new Map(components.map((entry) => [entry.slug, entry]));
+  const componentBySlug = new Map<string, { slug: string; displayName: string }>(
+    components.map((entry) => [entry.slug, entry] as const),
+  );
 
   // All surface slugs to audit: every registered component plus every standalone
   // contract document (e.g. native-only contracts like `tab-strip`, `form-shell`).
