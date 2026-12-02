@@ -12,21 +12,7 @@ use poodle_tokens::semantic;
 
 use crate::types::{ControlDensity, ControlSize, SemanticControlSizeRole, ValidationState};
 
-/// Step direction for [`NumberInputSpec::can_step`].
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum NumberStepDirection {
-    Increment,
-    Decrement,
-}
-
-impl NumberStepDirection {
-    fn delta(self) -> i32 {
-        match self {
-            Self::Increment => 1,
-            Self::Decrement => -1,
-        }
-    }
-}
+pub use poodle_headless::number_input::NumberStepDirection;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NumberInputSpec {
@@ -262,7 +248,7 @@ impl NumberInputSpec {
 
         step_number_value(
             baseline,
-            direction.delta(),
+            direction,
             self.min,
             self.max,
             self.step,
@@ -402,7 +388,14 @@ mod tests {
         // Empty draft uses the null baseline (min), not committed 5.
         assert!(empty_draft.can_step(NumberStepDirection::Increment));
         assert_eq!(
-            step_number_value(None, 1, Some(0.0), Some(10.0), Some(1.0), None),
+            step_number_value(
+                None,
+                NumberStepDirection::Increment,
+                Some(0.0),
+                Some(10.0),
+                Some(1.0),
+                None
+            ),
             Some(0.0)
         );
 

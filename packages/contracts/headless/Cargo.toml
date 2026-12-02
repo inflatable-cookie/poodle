@@ -14,6 +14,10 @@ publish = false
 [lib]
 path = "src/lib.rs"
 
+[features]
+# Shared model connection examples for tests and the native preview.
+fixtures = []
+
 [dev-dependencies]
 serde_json = "1"
 

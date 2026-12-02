@@ -56,7 +56,7 @@ poodle-specimens = { path = "../../specimens" }
 poodle-node = { path = "../../contracts/node" }
 poodle-adapter = { path = "../../contracts/adapter" }
 poodle-specs = { path = "../../contracts/components" }
-poodle-headless = { path = "../../contracts/headless" }
+poodle-headless = { path = "../../contracts/headless", features = ["fixtures"] }
 poodle-style = { path = "../../contracts/style" }
 poodle-tokens = { path = "../../contracts/tokens" }
 anyhow = "1"

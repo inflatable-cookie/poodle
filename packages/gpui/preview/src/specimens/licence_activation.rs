@@ -279,10 +279,10 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                         value: emitted_caption(&credential),
                     });
                 }
-                poodle_headless::licence::LicenceSubmitResolution::Reject { message } => {
+                poodle_headless::licence::LicenceSubmitResolution::Reject(rejection) => {
                     queue.lock().unwrap().push(NodeSpecimenEvent::SetText {
                         key: "la-key-message".to_string(),
-                        value: message,
+                        value: rejection.message().to_owned(),
                     });
                 }
                 poodle_headless::licence::LicenceSubmitResolution::Quiet => {}
@@ -466,10 +466,10 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                             value: None,
                         });
                 }
-                poodle_headless::licence::LicenceSubmitResolution::Reject { message } => {
+                poodle_headless::licence::LicenceSubmitResolution::Reject(rejection) => {
                     queue.lock().unwrap().push(NodeSpecimenEvent::SetText {
                         key: "la-file-error".to_string(),
-                        value: message,
+                        value: rejection.message().to_owned(),
                     });
                 }
                 poodle_headless::licence::LicenceSubmitResolution::Quiet => {}

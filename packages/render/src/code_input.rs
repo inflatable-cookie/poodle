@@ -7,6 +7,7 @@
 //! concerns. This builder renders the slot grid, the distributed value, the
 //! active-slot highlight, and the error label.
 
+use poodle_headless::text_input::CodeInputAlphabet;
 use poodle_node::{
     CrossAxisAlignment, LayoutDirection, LayoutSizing, MainAxisAlignment, Node, NodeRole,
     ShadowLayer, TextAlign,
@@ -16,6 +17,14 @@ use poodle_specs::{CodeInputCompletion, CodeInputSpec, ControlDensity, Validatio
 use crate::color::with_alpha;
 use crate::context::RenderContext;
 use crate::presentation::{code_input_slot_font_rem, code_input_slot_size_rem, rem_to_px};
+
+fn code_input_alphabet(numbers_only: bool) -> CodeInputAlphabet {
+    if numbers_only {
+        CodeInputAlphabet::AsciiDigits
+    } else {
+        CodeInputAlphabet::Text
+    }
+}
 
 /// Ordered input intent for a controlled CodeInput reducer.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,14 +42,11 @@ pub fn apply_code_input_intent(
     numbers_only: bool,
     intent: CodeInputIntent,
 ) -> bool {
+    let alphabet = code_input_alphabet(numbers_only);
     match intent {
         CodeInputIntent::Key(key) => {
             let Some((next, next_selection)) = poodle_headless::text_input::code_transition(
-                value,
-                *selection,
-                &key,
-                length,
-                numbers_only,
+                value, *selection, &key, length, alphabet,
             ) else {
                 return false;
             };
@@ -54,7 +60,7 @@ pub fn apply_code_input_intent(
             }
         }
         CodeInputIntent::Paste(text) => {
-            let next = poodle_headless::text_input::code_paste(&text, length, numbers_only);
+            let next = poodle_headless::text_input::code_paste(&text, length, alphabet);
             if next == *value {
                 return false;
             }
@@ -286,7 +292,7 @@ pub fn code_input_with_handlers(
         row.interaction.focusable = true;
         let value = spec.current_value().to_string();
         let length = spec.length;
-        let numbers_only = spec.numbers_only;
+        let alphabet = code_input_alphabet(spec.numbers_only);
         let on_value_change = handlers.on_value_change.clone();
         let on_complete = handlers.on_complete.clone();
         let selection = (caret_start, caret_end);
@@ -300,11 +306,7 @@ pub fn code_input_with_handlers(
                 return;
             }
             let Some((next, next_selection)) = poodle_headless::text_input::code_transition(
-                &value,
-                selection,
-                key,
-                length,
-                numbers_only,
+                &value, selection, key, length, alphabet,
             ) else {
                 return;
             };
@@ -342,7 +344,7 @@ pub fn code_input_with_handlers(
             if on_value_change.is_none() && on_complete.is_none() {
                 return;
             }
-            let next = poodle_headless::text_input::code_paste(text, length, numbers_only);
+            let next = poodle_headless::text_input::code_paste(text, length, alphabet);
             if next == paste_value {
                 return;
             }

@@ -17,8 +17,8 @@ use poodle_headless::drag_drop::*;
 use poodle_headless::edit::*;
 use poodle_headless::hover::*;
 use poodle_headless::listbox::{
-    listbox_transition, ListboxBoundary, ListboxContext, ListboxEffect, ListboxEvent, ListboxItem,
-    ListboxSelectionMode,
+    listbox_transition, ListboxBoundary, ListboxContext, ListboxDirection, ListboxEffect,
+    ListboxEvent, ListboxItem, ListboxSelectionAction, ListboxSelectionMode,
 };
 use poodle_headless::menu::*;
 use poodle_headless::modal::*;
@@ -255,9 +255,9 @@ fn listbox_conformance() {
         let event = match s(event, "type") {
             "MOVE" => ListboxEvent::Move {
                 direction: if event["direction"].as_i64() == Some(1) {
-                    1
+                    ListboxDirection::Next
                 } else {
-                    -1
+                    ListboxDirection::Previous
                 },
                 extend_selection: b(event, "extendSelection"),
             },
@@ -271,8 +271,12 @@ fn listbox_conformance() {
             "SPACE" => ListboxEvent::Space,
             "SELECT" => ListboxEvent::Select {
                 value: s(event, "value").to_owned(),
-                additive: b(event, "additive"),
-                range: b(event, "range"),
+                action: match (b(event, "additive"), b(event, "range")) {
+                    (false, false) => ListboxSelectionAction::Replace,
+                    (true, false) => ListboxSelectionAction::Toggle,
+                    (false, true) => ListboxSelectionAction::ReplaceRange,
+                    (true, true) => ListboxSelectionAction::AddRange,
+                },
             },
             other => panic!("unknown listbox event: {other}"),
         };

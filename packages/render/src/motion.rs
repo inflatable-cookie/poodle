@@ -5,7 +5,7 @@
 
 use poodle_headless::motion_policy::{
     filter_motion_properties, gpui_motion_plan, should_run_motion_loop, GpuiApproximation,
-    MotionPolicy, MotionProperty,
+    MotionLoopState, MotionPlayback, MotionPolicy, MotionProperty, ReducedMotionFallback,
 };
 use poodle_node::{AnimLoop, AnimProperty, NodeAnimation};
 
@@ -42,12 +42,21 @@ pub fn animation_for_policy(
     mut animation: NodeAnimation,
     reduced_opacity: bool,
 ) -> Option<NodeAnimation> {
-    let looped = animation.loop_mode != AnimLoop::Once;
+    let playback = if animation.loop_mode == AnimLoop::Once {
+        MotionPlayback::Once
+    } else {
+        MotionPlayback::Loop
+    };
+    let fallback = if reduced_opacity {
+        ReducedMotionFallback::Opacity
+    } else {
+        ReducedMotionFallback::Skip
+    };
     let allowed = filter_motion_properties(
         policy,
         &requested_properties(&animation),
-        looped,
-        reduced_opacity,
+        playback,
+        fallback,
     );
     if allowed.is_empty() {
         return None;
@@ -70,7 +79,12 @@ pub fn loop_animation_for_policy(
     animation: NodeAnimation,
     first_frame_committed: bool,
 ) -> Option<NodeAnimation> {
-    if !should_run_motion_loop(policy, true, first_frame_committed) {
+    let state = if first_frame_committed {
+        MotionLoopState::Ready
+    } else {
+        MotionLoopState::AwaitingFirstFrame
+    };
+    if !should_run_motion_loop(policy, state) {
         None
     } else {
         animation_for_policy(policy, animation, false)

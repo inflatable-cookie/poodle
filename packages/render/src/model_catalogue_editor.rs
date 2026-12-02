@@ -25,7 +25,7 @@ use poodle_headless::model_connection::{
     model_catalogue_visibility_announcement, request_model_catalogue_order,
     request_model_catalogue_visibility, shown_model_catalogue_items, ModelCatalogueFocusAfterHide,
     ModelCatalogueItem, ModelCatalogueKeyIntent, ModelCatalogueState,
-    ModelCatalogueVisibilityChange, ModelConnectionBadgeTone,
+    ModelCatalogueVisibilityAction, ModelCatalogueVisibilityChange, ModelConnectionBadgeTone,
     MODEL_CATALOGUE_BOUNDARY_ANNOUNCEMENT, MODEL_CATALOGUE_CANCEL_GRAB_ANNOUNCEMENT,
     MODEL_CATALOGUE_DROP_ANNOUNCEMENT,
 };
@@ -675,11 +675,17 @@ fn shown_row(
             Arc::new(move || {
                 let focus = model_catalogue_focus_after_hide(&shown_ids, &item.id);
                 if let Some(handler) = &handlers.on_visibility_change {
-                    handler(&request_model_catalogue_visibility(&item.id, false));
+                    handler(&request_model_catalogue_visibility(
+                        &item.id,
+                        ModelCatalogueVisibilityAction::Hide,
+                    ));
                 }
                 announce(
                     &handlers,
-                    &model_catalogue_visibility_announcement(&item.label, false),
+                    &model_catalogue_visibility_announcement(
+                        &item.label,
+                        ModelCatalogueVisibilityAction::Hide,
+                    ),
                 );
                 if let Some(handler) = &handlers.on_focus_request {
                     match &focus {
@@ -816,11 +822,17 @@ fn hidden_row(
             let item = item.clone();
             Arc::new(move || {
                 if let Some(handler) = &handlers.on_visibility_change {
-                    handler(&request_model_catalogue_visibility(&item.id, true));
+                    handler(&request_model_catalogue_visibility(
+                        &item.id,
+                        ModelCatalogueVisibilityAction::Restore,
+                    ));
                 }
                 announce(
                     &handlers,
-                    &model_catalogue_visibility_announcement(&item.label, true),
+                    &model_catalogue_visibility_announcement(
+                        &item.label,
+                        ModelCatalogueVisibilityAction::Restore,
+                    ),
                 );
             }) as Arc<dyn Fn() + Send + Sync>
         }),

@@ -168,8 +168,7 @@ pub fn apply_select_intent(
                     head: caret.1,
                 },
                 &key,
-                shift,
-                accel,
+                poodle_headless::text_input::EditModifiers { shift, accel },
                 None,
             ) else {
                 return SelectTransitionResult {
@@ -1218,8 +1217,10 @@ fn build_search_row(
                         head: selection_end,
                     },
                     key,
-                    mods.shift,
-                    mods.accel,
+                    poodle_headless::text_input::EditModifiers {
+                        shift: mods.shift,
+                        accel: mods.accel,
+                    },
                     None,
                 ) else {
                     return;

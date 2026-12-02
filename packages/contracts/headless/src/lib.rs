@@ -5,7 +5,7 @@
 //! Adapters such as GPUI own reactivity and execute effect intents.
 //! Parity with the TS core is enforced by the shared JSON conformance
 //! vectors in `vectors/`, executed by both runtimes.
-//! See docs/architecture/006-headless-core-and-machine-model.md.
+//! See docs/knowledge/architecture/006-headless-core-and-machine-model.md.
 
 pub mod active_option;
 pub mod agent_plan;

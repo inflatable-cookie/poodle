@@ -199,24 +199,41 @@ pub fn tree_range_selection(
 
 // ── Sibling reorder target ──
 
+/// Move toward the previous or next sibling.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeReorderDirection {
+    Up,
+    Down,
+}
+
+/// Placement relative to the sibling being crossed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeReorderPosition {
+    Before,
+    After,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TreeReorderMove {
     pub target: String,
-    pub before: bool,
+    pub position: TreeReorderPosition,
 }
 
 pub fn tree_sibling_reorder_target(
     siblings: &[String],
     value: &str,
-    up: bool,
+    direction: TreeReorderDirection,
 ) -> Option<TreeReorderMove> {
     let index = siblings.iter().position(|candidate| candidate == value)?;
-    let next_index = if up { index.checked_sub(1)? } else { index + 1 };
+    let (next_index, position) = match direction {
+        TreeReorderDirection::Up => (index.checked_sub(1)?, TreeReorderPosition::Before),
+        TreeReorderDirection::Down => (index + 1, TreeReorderPosition::After),
+    };
     let target = siblings.get(next_index)?;
 
     Some(TreeReorderMove {
         target: target.clone(),
-        before: up,
+        position,
     })
 }
 
@@ -238,16 +255,24 @@ pub enum TreeKeyIntent {
         parent: Option<String>,
     },
     MoveSibling {
-        up: bool,
+        direction: TreeReorderDirection,
     },
     Activate,
     ToggleSelection,
     StartRename,
 }
 
+#[derive(Debug)]
 pub struct TreeKeyModifiers {
     pub alt: bool,
     pub shift: bool,
+}
+
+/// Whether the tree allows sibling reordering from the keyboard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeReorderMode {
+    Fixed,
+    Reorderable,
 }
 
 /// Resolve a treeitem keydown to an intent the host executes. Mirrors the
@@ -257,7 +282,7 @@ pub fn tree_keydown_intent(
     current_value: &str,
     key: &str,
     modifiers: TreeKeyModifiers,
-    reorderable: bool,
+    reorder_mode: TreeReorderMode,
     expanded: &[String],
 ) -> Option<TreeKeyIntent> {
     let index = rows.iter().position(|row| row.value == current_value)?;
@@ -265,8 +290,10 @@ pub fn tree_keydown_intent(
 
     match key {
         "ArrowDown" => {
-            if modifiers.alt && reorderable {
-                return Some(TreeKeyIntent::MoveSibling { up: false });
+            if modifiers.alt && reorder_mode == TreeReorderMode::Reorderable {
+                return Some(TreeKeyIntent::MoveSibling {
+                    direction: TreeReorderDirection::Down,
+                });
             }
 
             let next = rows.get(index + 1);
@@ -277,8 +304,10 @@ pub fn tree_keydown_intent(
             })
         }
         "ArrowUp" => {
-            if modifiers.alt && reorderable {
-                return Some(TreeKeyIntent::MoveSibling { up: true });
+            if modifiers.alt && reorder_mode == TreeReorderMode::Reorderable {
+                return Some(TreeKeyIntent::MoveSibling {
+                    direction: TreeReorderDirection::Up,
+                });
             }
 
             let prev = index.checked_sub(1).and_then(|i| rows.get(i));

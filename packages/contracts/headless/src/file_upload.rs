@@ -71,14 +71,20 @@ pub const DEFAULT_MAX_FILE_SIZE: u64 = 10 * 1024 * 1024;
 /// one decimal via `toFixed(1)`, then the trailing `.0` stripped by
 /// `parseFloat` — so `10 MB`, `2 KB`, `512 B`, not `10.0 MB`.
 pub fn format_file_size(bytes: u64) -> String {
-    if bytes == 0 {
-        return "0 B".to_string();
-    }
-    let k = 1024.0;
-    let sizes = ["B", "KB", "MB", "GB"];
-    let value = bytes as f64;
-    let i = (value.log(k).floor() as usize).min(sizes.len() - 1);
-    let scaled = value / k.powi(i as i32);
+    const KIB: u32 = 1024;
+    const MIB: u32 = KIB * KIB;
+    const GIB: u32 = MIB * KIB;
+    let (divisor, unit) = if bytes >= u64::from(GIB) {
+        (GIB, "GB")
+    } else if bytes >= u64::from(MIB) {
+        (MIB, "MB")
+    } else if bytes >= u64::from(KIB) {
+        (KIB, "KB")
+    } else {
+        (1, "B")
+    };
+    // Use the same floating-point representation as the JS formatter.
+    let scaled = bytes as f64 / f64::from(divisor);
     // Match JS `parseFloat(scaled.toFixed(1))`: round positive ties upward
     // (half away from zero) rather than Rust's round-half-to-even `{:.1}`,
     // and omit a trailing `.0`.
@@ -86,35 +92,61 @@ pub fn format_file_size(bytes: u64) -> String {
     let whole = tenths / 10;
     let frac = tenths % 10;
     if frac == 0 {
-        format!("{whole} {}", sizes[i])
+        format!("{whole} {unit}")
     } else {
-        format!("{whole}.{frac} {}", sizes[i])
+        format!("{whole}.{frac} {unit}")
     }
 }
 
-/// Mirror of `validateUploadFile` without the host `validate` closure: the
-/// size rule first, then the accept rule, with the reference's copy.
+/// The first built-in upload validation rule a file failed.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum FileUploadError {
+    TooLarge { max_size: u64 },
+    TypeNotAccepted { accept: String },
+}
+
+impl std::fmt::Display for FileUploadError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::TooLarge { max_size } => write!(
+                formatter,
+                "File too large. Maximum size is {}",
+                format_file_size(*max_size)
+            ),
+            Self::TypeNotAccepted { accept } => {
+                write!(
+                    formatter,
+                    "File type not accepted. Accepted types: {accept}"
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for FileUploadError {}
+
+/// Apply the built-in upload rules in the same order as `validateUploadFile`.
+///
+/// # Errors
+///
+/// Returns an error when the size exceeds the limit or the accept rule rejects the file.
 pub fn validate_upload_file(
     file_name: &str,
     mime_type: Option<&str>,
     size: u64,
     max_size: Option<u64>,
     accept: Option<&str>,
-) -> Option<String> {
+) -> Result<(), FileUploadError> {
     let max_size = max_size.unwrap_or(DEFAULT_MAX_FILE_SIZE);
     if size > max_size {
-        return Some(format!(
-            "File too large. Maximum size is {}",
-            format_file_size(max_size)
-        ));
+        return Err(FileUploadError::TooLarge { max_size });
     }
-    if !file_accepts(accept, file_name, mime_type) {
-        return Some(format!(
-            "File type not accepted. Accepted types: {}",
-            accept.unwrap_or_default()
-        ));
+    if let Some(rule) = accept.filter(|rule| !file_accepts(Some(rule), file_name, mime_type)) {
+        return Err(FileUploadError::TypeNotAccepted {
+            accept: rule.to_owned(),
+        });
     }
-    None
+    Ok(())
 }
 
 /// Standard base64 encoding of raw bytes — the licence-file credential
@@ -124,19 +156,18 @@ pub fn base64_encode(bytes: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
-        let b0 = chunk[0] as u32;
-        let b1 = chunk.get(1).copied().unwrap_or(0) as u32;
-        let b2 = chunk.get(2).copied().unwrap_or(0) as u32;
-        let n = (b0 << 16) | (b1 << 8) | b2;
-        out.push(TABLE[(n >> 18) as usize & 63] as char);
-        out.push(TABLE[(n >> 12) as usize & 63] as char);
+        let b0 = chunk[0];
+        let b1 = chunk.get(1).copied().unwrap_or(0);
+        let b2 = chunk.get(2).copied().unwrap_or(0);
+        out.push(char::from(TABLE[usize::from(b0 >> 2)]));
+        out.push(char::from(TABLE[usize::from(((b0 & 3) << 4) | (b1 >> 4))]));
         out.push(if chunk.len() > 1 {
-            TABLE[(n >> 6) as usize & 63] as char
+            char::from(TABLE[usize::from(((b1 & 15) << 2) | (b2 >> 6))])
         } else {
             '='
         });
         out.push(if chunk.len() > 2 {
-            TABLE[n as usize & 63] as char
+            char::from(TABLE[usize::from(b2 & 63)])
         } else {
             '='
         });
@@ -162,7 +193,9 @@ mod tests {
         for accept in ["", " ", ".lic,", ",.lic"] {
             assert_eq!(
                 validate_upload_file("machine.txt", Some(""), 1, Some(10), Some(accept)),
-                Some(format!("File type not accepted. Accepted types: {accept}"))
+                Err(FileUploadError::TypeNotAccepted {
+                    accept: accept.to_owned()
+                })
             );
         }
         assert!(file_accepts(Some(".lic,"), "machine.lic", Some("")));
@@ -224,18 +257,20 @@ mod tests {
     }
 
     #[test]
-    fn size_rule_precedes_accept_and_uses_the_web_copy() {
+    fn size_rule_precedes_accept() {
         assert_eq!(
-            validate_upload_file("big.lic", None, 5 * 1024 * 1024, Some(1024), None),
-            Some("File too large. Maximum size is 1 KB".to_string())
+            validate_upload_file("big.txt", None, 5 * 1024 * 1024, Some(1024), Some(".lic")),
+            Err(FileUploadError::TooLarge { max_size: 1024 })
         );
         assert_eq!(
             validate_upload_file("ok.lic", None, 512, Some(1024), Some(".lic")),
-            None
+            Ok(())
         );
         assert_eq!(
             validate_upload_file("ok.txt", None, 512, Some(1024), Some(".lic")),
-            Some("File type not accepted. Accepted types: .lic".to_string())
+            Err(FileUploadError::TypeNotAccepted {
+                accept: ".lic".into()
+            })
         );
     }
 
@@ -244,7 +279,9 @@ mod tests {
         assert_eq!(DEFAULT_MAX_FILE_SIZE, 10 * 1024 * 1024);
         assert_eq!(
             validate_upload_file("big.bin", None, DEFAULT_MAX_FILE_SIZE + 1, None, None),
-            Some("File too large. Maximum size is 10 MB".to_string())
+            Err(FileUploadError::TooLarge {
+                max_size: DEFAULT_MAX_FILE_SIZE
+            })
         );
     }
 
@@ -256,6 +293,7 @@ mod tests {
     fn error_copy_vectors_match_the_web_exactly() {
         assert_eq!(format_file_size(0), "0 B");
         assert_eq!(format_file_size(512), "512 B");
+        assert_eq!(format_file_size(1023), "1023 B");
         assert_eq!(format_file_size(1024), "1 KB");
         assert_eq!(format_file_size(1280), "1.3 KB");
         assert_eq!(format_file_size(1536), "1.5 KB");
@@ -267,12 +305,16 @@ mod tests {
         assert_eq!(format_file_size(1024 * 1024 * 1024), "1 GB");
         assert_eq!(format_file_size(1024_u64.pow(4)), "1024 GB");
         assert_eq!(
-            validate_upload_file("a.bin", None, 2 * 1024 * 1024, Some(1024 * 1024), None),
-            Some("File too large. Maximum size is 1 MB".to_string())
+            validate_upload_file("a.bin", None, 2 * 1024 * 1024, Some(1024 * 1024), None)
+                .expect_err("file exceeds the limit")
+                .to_string(),
+            "File too large. Maximum size is 1 MB"
         );
         assert_eq!(
-            validate_upload_file("a.txt", None, 1, Some(1024), Some("image/*")),
-            Some("File type not accepted. Accepted types: image/*".to_string())
+            validate_upload_file("a.txt", None, 1, Some(1024), Some("image/*"))
+                .expect_err("file has no accepted MIME type")
+                .to_string(),
+            "File type not accepted. Accepted types: image/*"
         );
     }
 

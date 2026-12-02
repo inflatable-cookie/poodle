@@ -25,6 +25,13 @@ pub struct NumberInputContext {
 /// double without exponent syntax; larger values are invalid configuration.
 pub const NUMBER_INPUT_MAX_PRECISION: u32 = 324;
 
+/// One step on the configured number grid.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum NumberStepDirection {
+    Increment,
+    Decrement,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum NumberInputEvent {
     RawEdit {
@@ -35,7 +42,7 @@ pub enum NumberInputEvent {
     Blur,
     Escape,
     Step {
-        direction: i32,
+        direction: NumberStepDirection,
     },
     Home,
     End,
@@ -434,23 +441,6 @@ impl SignedDigits {
 
     fn sub(&self, other: &Self) -> Self {
         self.add(&other.clone().negate())
-    }
-
-    fn mul_i32(&self, factor: i32) -> Self {
-        if factor == 0 || self.is_zero() {
-            return Self::zero();
-        }
-        let negative = self.negative ^ (factor < 0);
-        let abs_factor = factor.unsigned_abs();
-        if abs_factor == 1 {
-            return Self::from_parts(negative, self.digits.clone());
-        }
-
-        let mut acc = "0".to_string();
-        for _ in 0..abs_factor {
-            acc = add_unsigned_digits(&acc, &self.digits);
-        }
-        Self::from_parts(negative, acc)
     }
 
     fn mul(&self, other: &Self) -> Self {
@@ -925,7 +915,7 @@ fn last_on_grid(
 
 pub fn step_number_value(
     current: Option<f64>,
-    direction: i32,
+    direction: NumberStepDirection,
     min: Option<f64>,
     max: Option<f64>,
     step: Option<f64>,
@@ -949,7 +939,7 @@ pub fn step_number_value(
     }
 
     if current.is_none() {
-        if direction > 0 {
+        if direction == NumberStepDirection::Increment {
             let origin = min.unwrap_or(0.0);
             return if number_value_constraint_valid(Some(origin), min, max, step, precision) {
                 Some(origin)
@@ -979,7 +969,10 @@ pub fn step_number_value(
     let scale = common_scale(&[current_decimal.scale, step_decimal.scale, precision_scale]);
     let current_digits = rescale_digits(&current_decimal, scale);
     let step_digits = rescale_digits(&step_decimal, scale);
-    let next_digits = current_digits.add(&step_digits.mul_i32(direction));
+    let next_digits = match direction {
+        NumberStepDirection::Increment => current_digits.add(&step_digits),
+        NumberStepDirection::Decrement => current_digits.add(&step_digits.negate()),
+    };
     let next = number_decimal_to_number(NumberDecimal {
         negative: next_digits.is_negative(),
         digits: next_digits.digits,
@@ -1248,7 +1241,6 @@ pub fn number_input_transition(
         }
         NumberInputEvent::Escape => discard_draft(context),
         NumberInputEvent::Step { direction } => {
-            let direction = if direction < 0 { -1 } else { 1 };
             let draft = active_draft_text(&context);
             let mut from = context.committed;
 
@@ -1343,8 +1335,12 @@ mod tests {
     #[test]
     fn step_from_empty_baseline_uses_min_or_zero() {
         let context = number_input_context();
-        let (next, effects) =
-            number_input_transition(context, NumberInputEvent::Step { direction: 1 });
+        let (next, effects) = number_input_transition(
+            context,
+            NumberInputEvent::Step {
+                direction: NumberStepDirection::Increment,
+            },
+        );
         assert_eq!(next.committed, Some(0.0));
         assert!(effects.iter().any(|e| matches!(
             e,

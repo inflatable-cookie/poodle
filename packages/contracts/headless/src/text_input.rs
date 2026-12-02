@@ -38,10 +38,28 @@ impl EditState {
     }
 }
 
+/// Key modifiers supplied by the runtime's text editor.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct EditModifiers {
+    pub shift: bool,
+    pub accel: bool,
+}
+
 /// What a keystroke did: the value may be unchanged while the cursor moved.
 pub struct EditOutcome {
     pub value: Option<String>,
     pub state: EditState,
+}
+
+impl std::fmt::Debug for EditOutcome {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // The text may come from a password field.
+        formatter
+            .debug_struct("EditOutcome")
+            .field("value", &self.value.as_ref().map(|_| "[REDACTED]"))
+            .field("state", &self.state)
+            .finish()
+    }
 }
 
 fn splice(value: &str, from: usize, to: usize, insert: &str) -> String {
@@ -79,8 +97,7 @@ pub fn edit_transition(
     value: &str,
     state: EditState,
     key: &str,
-    shift: bool,
-    accel: bool,
+    EditModifiers { shift, accel }: EditModifiers,
     limit: Option<usize>,
 ) -> Option<EditOutcome> {
     let state = state.clamped(value);
@@ -288,12 +305,12 @@ mod tests {
     #[test]
     fn typing_at_the_end_appends_and_stops_at_the_length() {
         assert_eq!(
-            code_insert_replacement("123", "4", (3, 3), 4, true),
+            code_insert_replacement("123", "4", (3, 3), 4, CodeInputAlphabet::AsciiDigits),
             Some(("1234".to_string(), 3))
         );
         // Full: the value cannot grow, and the caret stays on the last slot.
         assert_eq!(
-            code_insert_replacement("1234", "9", (4, 4), 4, true),
+            code_insert_replacement("1234", "9", (4, 4), 4, CodeInputAlphabet::AsciiDigits),
             Some(("1234".to_string(), 3))
         );
     }
@@ -301,16 +318,19 @@ mod tests {
     #[test]
     fn a_paste_overwrites_from_the_selection_and_clamps() {
         assert_eq!(
-            code_insert_replacement("123456", "99", (1, 2), 6, true),
+            code_insert_replacement("123456", "99", (1, 2), 6, CodeInputAlphabet::AsciiDigits),
             Some(("199456".to_string(), 3))
         );
     }
 
     #[test]
     fn sanitized_away_input_reports_nothing() {
-        assert_eq!(code_insert_replacement("12", "a", (2, 2), 6, true), None);
         assert_eq!(
-            code_insert_replacement("12", "a", (2, 2), 6, false),
+            code_insert_replacement("12", "a", (2, 2), 6, CodeInputAlphabet::AsciiDigits),
+            None
+        );
+        assert_eq!(
+            code_insert_replacement("12", "a", (2, 2), 6, CodeInputAlphabet::Text),
             Some(("12a".to_string(), 3))
         );
     }
@@ -367,7 +387,9 @@ mod tests {
         let n = value.chars().count();
         let mut sel = (n, n);
         for key in keys {
-            if let Some((next, next_sel)) = code_transition(&value, sel, key, length, true) {
+            if let Some((next, next_sel)) =
+                code_transition(&value, sel, key, length, CodeInputAlphabet::AsciiDigits)
+            {
                 value = next;
                 sel = next_sel;
             }
@@ -393,7 +415,8 @@ mod tests {
     /// slot rather than appending.
     #[test]
     fn typing_into_a_selected_slot_replaces_it() {
-        let (value, sel) = code_transition("1234", (1, 2), "9", 4, true).expect("ours");
+        let (value, sel) =
+            code_transition("1234", (1, 2), "9", 4, CodeInputAlphabet::AsciiDigits).expect("ours");
         assert_eq!(value, "1934");
         assert_eq!(sel, (2, 2));
     }
@@ -403,13 +426,13 @@ mod tests {
     #[test]
     fn letters_are_swallowed_by_a_numbers_only_code() {
         assert_eq!(
-            code_transition("12", (2, 2), "a", 6, true)
+            code_transition("12", (2, 2), "a", 6, CodeInputAlphabet::AsciiDigits)
                 .map(|(v, _)| v)
                 .as_deref(),
             Some("12")
         );
         assert_eq!(
-            code_transition("12", (2, 2), "a", 6, false)
+            code_transition("12", (2, 2), "a", 6, CodeInputAlphabet::Text)
                 .map(|(v, _)| v)
                 .as_deref(),
             Some("12a")
@@ -418,25 +441,52 @@ mod tests {
 
     #[test]
     fn backspace_removes_before_the_caret_and_is_inert_at_the_start() {
-        let (value, sel) = code_transition("123", (3, 3), "backspace", 6, true).expect("ours");
+        let (value, sel) = code_transition(
+            "123",
+            (3, 3),
+            "backspace",
+            6,
+            CodeInputAlphabet::AsciiDigits,
+        )
+        .expect("ours");
         assert_eq!((value.as_str(), sel), ("12", (2, 2)));
         // Mid-code, not just at the end.
-        let (value, sel) = code_transition("123", (2, 2), "backspace", 6, true).expect("ours");
+        let (value, sel) = code_transition(
+            "123",
+            (2, 2),
+            "backspace",
+            6,
+            CodeInputAlphabet::AsciiDigits,
+        )
+        .expect("ours");
         assert_eq!((value.as_str(), sel), ("13", (1, 1)));
         // A selected slot is what gets removed.
-        let (value, sel) = code_transition("123", (0, 1), "backspace", 6, true).expect("ours");
+        let (value, sel) = code_transition(
+            "123",
+            (0, 1),
+            "backspace",
+            6,
+            CodeInputAlphabet::AsciiDigits,
+        )
+        .expect("ours");
         assert_eq!((value.as_str(), sel), ("23", (0, 0)));
-        let (value, _) = code_transition("", (0, 0), "backspace", 6, true).expect("ours");
+        let (value, _) =
+            code_transition("", (0, 0), "backspace", 6, CodeInputAlphabet::AsciiDigits)
+                .expect("ours");
         assert_eq!(value, "");
     }
 
     #[test]
     fn arrows_move_the_caret_without_touching_the_value() {
-        let (value, sel) = code_transition("1234", (2, 2), "left", 4, true).expect("ours");
+        let (value, sel) =
+            code_transition("1234", (2, 2), "left", 4, CodeInputAlphabet::AsciiDigits)
+                .expect("ours");
         assert_eq!((value.as_str(), sel), ("1234", (1, 1)));
-        let (_, sel) = code_transition("1234", (0, 0), "left", 4, true).expect("ours");
+        let (_, sel) = code_transition("1234", (0, 0), "left", 4, CodeInputAlphabet::AsciiDigits)
+            .expect("ours");
         assert_eq!(sel, (0, 0), "clamped at the first slot");
-        let (_, sel) = code_transition("12", (0, 0), "right", 4, true).expect("ours");
+        let (_, sel) = code_transition("12", (0, 0), "right", 4, CodeInputAlphabet::AsciiDigits)
+            .expect("ours");
         assert_eq!(sel, (1, 1));
     }
 
@@ -445,25 +495,28 @@ mod tests {
     #[test]
     fn escape_clears_a_filled_code_and_passes_through_an_empty_one() {
         assert_eq!(
-            code_transition("123", (3, 3), "escape", 6, true)
+            code_transition("123", (3, 3), "escape", 6, CodeInputAlphabet::AsciiDigits)
                 .map(|(v, _)| v)
                 .as_deref(),
             Some("")
         );
-        assert!(code_transition("", (0, 0), "escape", 6, true).is_none());
+        assert!(code_transition("", (0, 0), "escape", 6, CodeInputAlphabet::AsciiDigits).is_none());
     }
 
     #[test]
     fn multi_character_keys_are_not_ours() {
-        assert!(code_transition("1", (1, 1), "enter", 6, true).is_none());
-        assert!(code_transition("1", (1, 1), "tab", 6, true).is_none());
+        assert!(code_transition("1", (1, 1), "enter", 6, CodeInputAlphabet::AsciiDigits).is_none());
+        assert!(code_transition("1", (1, 1), "tab", 6, CodeInputAlphabet::AsciiDigits).is_none());
     }
 
     #[test]
     fn paste_sanitizes_and_clamps_like_typing() {
-        assert_eq!(code_paste("12-34-56-78", 6, true), "123456");
-        assert_eq!(code_paste("ab12", 6, true), "12");
-        assert_eq!(code_paste("ab12", 6, false), "ab12");
+        assert_eq!(
+            code_paste("12-34-56-78", 6, CodeInputAlphabet::AsciiDigits),
+            "123456"
+        );
+        assert_eq!(code_paste("ab12", 6, CodeInputAlphabet::AsciiDigits), "12");
+        assert_eq!(code_paste("ab12", 6, CodeInputAlphabet::Text), "ab12");
     }
 
     #[test]
@@ -514,6 +567,14 @@ mod tests {
 
     use super::*;
 
+    #[test]
+    fn edit_outcome_debug_withholds_text() {
+        let outcome = insert_transition("", EditState::default(), "private-text", None);
+        let debug = format!("{outcome:?}");
+        assert!(debug.contains("[REDACTED]"));
+        assert!(!debug.contains("private-text"));
+    }
+
     /// Apply a run of keys, returning the final value and cursor.
     fn type_keys(start: &str, keys: &[(&str, bool, bool)]) -> (String, EditState) {
         let mut value = start.to_string();
@@ -522,7 +583,16 @@ mod tests {
             head: value.chars().count(),
         };
         for (key, shift, accel) in keys {
-            if let Some(outcome) = edit_transition(&value, state, key, *shift, *accel, None) {
+            if let Some(outcome) = edit_transition(
+                &value,
+                state,
+                key,
+                EditModifiers {
+                    shift: *shift,
+                    accel: *accel,
+                },
+                None,
+            ) {
                 state = outcome.state;
                 if let Some(next) = outcome.value {
                     value = next;
@@ -564,8 +634,7 @@ mod tests {
             "abc",
             EditState { anchor: 0, head: 0 },
             "backspace",
-            false,
-            false,
+            EditModifiers::default(),
             None,
         )
         .expect("backspace is ours even with nothing to delete");
@@ -575,8 +644,7 @@ mod tests {
             "abc",
             EditState { anchor: 3, head: 3 },
             "delete",
-            false,
-            false,
+            EditModifiers::default(),
             None,
         )
         .expect("delete is ours even at the end");
@@ -590,8 +658,7 @@ mod tests {
                 "abc",
                 EditState { anchor: 1, head: 1 },
                 key,
-                false,
-                false,
+                EditModifiers::default(),
                 None,
             )
             .unwrap_or_else(|| panic!("{key} moves the caret"));
@@ -630,9 +697,10 @@ mod tests {
     #[test]
     fn a_plain_arrow_collapses_a_selection_to_its_edge() {
         let state = EditState { anchor: 1, head: 3 };
-        let left = edit_transition("abcd", state, "left", false, false, None).unwrap();
+        let left = edit_transition("abcd", state, "left", EditModifiers::default(), None).unwrap();
         assert_eq!(left.state, EditState { anchor: 1, head: 1 });
-        let right = edit_transition("abcd", state, "right", false, false, None).unwrap();
+        let right =
+            edit_transition("abcd", state, "right", EditModifiers::default(), None).unwrap();
         assert_eq!(right.state, EditState { anchor: 3, head: 3 });
     }
 
@@ -664,8 +732,10 @@ mod tests {
                     "abc",
                     EditState { anchor: 3, head: 3 },
                     key,
-                    false,
-                    accel,
+                    EditModifiers {
+                        shift: false,
+                        accel
+                    },
                     None
                 )
                 .is_none(),
@@ -681,8 +751,7 @@ mod tests {
             "ab",
             EditState { anchor: 9, head: 9 },
             "backspace",
-            false,
-            false,
+            EditModifiers::default(),
             None,
         )
         .unwrap();
@@ -696,7 +765,7 @@ mod tests {
     #[test]
     fn a_full_field_swallows_a_printable_key_and_changes_nothing() {
         let state = EditState { anchor: 1, head: 1 };
-        let outcome = edit_transition("abc", state, "X", false, false, Some(3))
+        let outcome = edit_transition("abc", state, "X", EditModifiers::default(), Some(3))
             .expect("the key is still ours: a full field must not let it fall through");
         assert!(outcome.value.is_none());
         assert_eq!(outcome.state, state);
@@ -710,8 +779,7 @@ mod tests {
             "abcd",
             EditState { anchor: 1, head: 3 },
             "X",
-            false,
-            false,
+            EditModifiers::default(),
             Some(4),
         )
         .expect("ours");
@@ -727,8 +795,7 @@ mod tests {
             "abcdef",
             EditState { anchor: 6, head: 6 },
             "backspace",
-            false,
-            false,
+            EditModifiers::default(),
             Some(3),
         )
         .expect("ours");
@@ -824,6 +891,19 @@ pub fn coalesces(previous: &EditSnapshot, next: &EditSnapshot) -> bool {
 // Rust targets have no such input, so the same rules live here — once, for
 // every target — rather than in each backend's key handler.
 
+/// Characters a slotted code accepts.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CodeInputAlphabet {
+    Text,
+    AsciiDigits,
+}
+
+impl CodeInputAlphabet {
+    fn accepts(self, character: char) -> bool {
+        self == Self::Text || character.is_ascii_digit()
+    }
+}
+
 /// What a keystroke does to a slotted code, at the caret.
 ///
 /// Returns the new value and caret, or `None` when the key is not ours (so the
@@ -838,11 +918,11 @@ pub fn code_transition(
     selection: (usize, usize),
     key: &str,
     length: usize,
-    numbers_only: bool,
+    alphabet: CodeInputAlphabet,
 ) -> Option<(String, (usize, usize))> {
     let chars: Vec<char> = value
         .chars()
-        .filter(|c| !numbers_only || c.is_ascii_digit())
+        .filter(|c| alphabet.accepts(*c))
         .take(length)
         .collect();
     let len = chars.len();
@@ -898,7 +978,7 @@ pub fn code_transition(
             let (Some(_), None) = (typed.next(), typed.next()) else {
                 return None;
             };
-            match code_insert_replacement(&current, key, (start, end), length, numbers_only) {
+            match code_insert_replacement(&current, key, (start, end), length, alphabet) {
                 Some((next, caret)) => Some((next, (caret, caret))),
                 // Sanitized away — a letter in a digits-only code. Consumed
                 // deliberately, so it cannot fall through and submit.
@@ -956,12 +1036,9 @@ pub fn code_insert_replacement(
     data: &str,
     selection: (usize, usize),
     length: usize,
-    numbers_only: bool,
+    alphabet: CodeInputAlphabet,
 ) -> Option<(String, usize)> {
-    let next: String = data
-        .chars()
-        .filter(|c| !numbers_only || c.is_ascii_digit())
-        .collect();
+    let next: String = data.chars().filter(|c| alphabet.accepts(*c)).collect();
     if next.is_empty() {
         return None;
     }
@@ -984,9 +1061,9 @@ pub fn code_insert_replacement(
 ///
 /// Paste is the reason this component exists — one-time codes arrive on the
 /// clipboard — so it sanitizes and clamps the same way typing does.
-pub fn code_paste(text: &str, length: usize, numbers_only: bool) -> String {
+pub fn code_paste(text: &str, length: usize, alphabet: CodeInputAlphabet) -> String {
     text.chars()
-        .filter(|c| !numbers_only || c.is_ascii_digit())
+        .filter(|c| alphabet.accepts(*c))
         .take(length)
         .collect()
 }

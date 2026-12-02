@@ -1,7 +1,7 @@
 //! Cross-window drag host bridge — Rust mirror of core `cross-window-drag.ts`.
 //!
-//! Architecture: `docs/architecture/011-drag-and-drop-substrate.md`.
-//! Spec: `docs/specs/069-dependable-drag-and-drop-substrate.md`.
+//! Architecture: `docs/knowledge/architecture/011-drag-and-drop-substrate.md`.
+//! Spec: `docs/knowledge/specs/archive/069-dependable-drag-and-drop-substrate.md`.
 //!
 //! The bridge is split by ownership, and the split is the whole point. A
 //! *source* preparation belongs to one draggable subject: it is armed,
@@ -220,16 +220,29 @@ impl CrossWindowAbort {
     }
 
     /// Whether this request has been abandoned.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the abort state mutex is poisoned.
     pub fn is_aborted(&self) -> bool {
         self.reason().is_some()
     }
 
     /// Why it was abandoned, if it was.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the abort state mutex is poisoned.
     pub fn reason(&self) -> Option<DragCancelReason> {
         self.state.lock().expect("abort state").reason
     }
 
     /// Abandon the request. The first reason wins; later calls are inert.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the abort state mutex is poisoned. Listener panics propagate
+    /// to the caller after the reason has been recorded.
     pub fn abort(&self, reason: DragCancelReason) {
         let listeners = {
             let mut state = self.state.lock().expect("abort state");
@@ -246,6 +259,11 @@ impl CrossWindowAbort {
 
     /// Run `listener` when the request is abandoned, or immediately when it
     /// already has been. Called at most once either way.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the abort state mutex is poisoned. If the request is already
+    /// abandoned, a panic from the listener propagates to the caller.
     pub fn on_abort(&self, listener: impl FnOnce(DragCancelReason) + Send + 'static) {
         let already = {
             let mut state = self.state.lock().expect("abort state");

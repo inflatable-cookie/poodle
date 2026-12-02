@@ -305,7 +305,14 @@ pub fn markdown_editor_with_handlers(
                     head: len,
                 };
                 let Some(outcome) = poodle_headless::text_input::edit_transition(
-                    &value, state, key, mods.shift, mods.accel, None,
+                    &value,
+                    state,
+                    key,
+                    poodle_headless::text_input::EditModifiers {
+                        shift: mods.shift,
+                        accel: mods.accel,
+                    },
+                    None,
                 ) else {
                     return;
                 };

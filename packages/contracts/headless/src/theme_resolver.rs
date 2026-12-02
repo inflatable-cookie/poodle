@@ -22,6 +22,15 @@ pub enum ThemeScheme {
     Dark,
 }
 
+/// Which contrast ground determines the source tint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThemeTintMode {
+    /// Use the same tint source across light and dark.
+    Even,
+    /// Derive the tint source from the selected scheme.
+    SchemeRelative,
+}
+
 impl ThemeScheme {
     fn name(self) -> &'static str {
         match self {
@@ -55,7 +64,7 @@ pub struct ThemeSettings<'a> {
     pub accent: ThemeColorInput<'a>,
     pub accent_blend: f64,
     pub contrast: f64,
-    pub even_tint: bool,
+    pub tint_mode: ThemeTintMode,
 }
 
 impl Default for ThemeSettings<'_> {
@@ -67,7 +76,7 @@ impl Default for ThemeSettings<'_> {
             accent: ThemeColorInput::Mono,
             accent_blend: 0.0,
             contrast: 1.0,
-            even_tint: true,
+            tint_mode: ThemeTintMode::Even,
         }
     }
 }
@@ -301,7 +310,7 @@ fn slope_max(scheme: ThemeScheme) -> f64 {
 
 type Slope = (f64, f64);
 
-fn tint_slope(color: Option<ThemeColor>, scheme: ThemeScheme, even: bool) -> Slope {
+fn tint_slope(color: Option<ThemeColor>, scheme: ThemeScheme, mode: ThemeTintMode) -> Slope {
     let Some(color) = color else {
         return (0.0, 0.0);
     };
@@ -309,7 +318,10 @@ fn tint_slope(color: Option<ThemeColor>, scheme: ThemeScheme, even: bool) -> Slo
     if a.hypot(b) < 1e-4 {
         return (0.0, 0.0);
     }
-    let from = if even { ThemeScheme::Dark } else { scheme };
+    let from = match mode {
+        ThemeTintMode::Even => ThemeScheme::Dark,
+        ThemeTintMode::SchemeRelative => scheme,
+    };
     let depth = if from == ThemeScheme::Dark {
         lightness
     } else {
@@ -416,10 +428,8 @@ pub fn resolve_theme(input: ThemeSettings<'_>) -> ResolvedTheme {
     );
     let base = color_input(input.base, "base", &mut report);
     let accent = color_input(input.accent, "accent", &mut report);
-    let even = input.even_tint;
-
     let cap = slope_max(scheme);
-    let base_slope = tint_slope(base, scheme, even);
+    let base_slope = tint_slope(base, scheme, input.tint_mode);
     let base_length = base_slope.0.hypot(base_slope.1);
     if base_length > cap * 1.01 {
         report.clamped.push(ThemeClamp {
@@ -430,7 +440,11 @@ pub fn resolve_theme(input: ThemeSettings<'_>) -> ResolvedTheme {
         });
     }
     let (ba, bb) = weighted_slope(base_slope, cap, base_blend);
-    let (aa, ab) = weighted_slope(tint_slope(accent, scheme, even), cap, accent_blend);
+    let (aa, ab) = weighted_slope(
+        tint_slope(accent, scheme, input.tint_mode),
+        cap,
+        accent_blend,
+    );
     let sum = (ba + aa, bb + ab);
     let (slope_a, slope_b) = cap_slope(sum, cap);
     let (slope, hue) = polar(slope_a, slope_b);
