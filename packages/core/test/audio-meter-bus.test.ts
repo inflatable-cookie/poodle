@@ -442,6 +442,189 @@ describe("meter bus lifecycle and scheduling", () => {
     expect(() => bus.register("b", { mode: "vu" })).toThrow(/destroyed/);
     bus.destroy();
   });
+
+  test("a listener that resubscribes during its own frame leaves one frame request", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const bus = createMeterBus({ scheduler });
+    let unsubscribe: () => void = () => {};
+    let replaced = false;
+    unsubscribe = bus.subscribe(() => {
+      if (!replaced) {
+        replaced = true;
+        unsubscribe();
+        bus.subscribe(() => {});
+      }
+    });
+    scheduler.fire(16);
+    expect(scheduler.pendingCount()).toBe(1);
+    scheduler.fire(32);
+    expect(scheduler.pendingCount()).toBe(1);
+  });
+
+  test("a listener that throws neither stops the other listeners nor the loop", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const bus = createMeterBus({ scheduler });
+    const calls: string[] = [];
+    bus.subscribe(() => {
+      calls.push("throws");
+      throw new Error("listener failed");
+    });
+    bus.subscribe((timeMs) => calls.push(`after:${timeMs}`));
+    expect(() => scheduler.fire(16)).toThrow("listener failed");
+    expect(calls).toEqual(["throws", "after:16"]);
+    expect(scheduler.pendingCount()).toBe(1);
+    expect(() => scheduler.fire(32)).toThrow("listener failed");
+    expect(calls).toEqual(["throws", "after:16", "throws", "after:32"]);
+    expect(scheduler.pendingCount()).toBe(1);
+  });
+
+  test("several failing listeners surface together and the loop still reschedules", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const bus = createMeterBus({ scheduler });
+    bus.subscribe(() => {
+      throw new Error("first");
+    });
+    bus.subscribe(() => {
+      throw new Error("second");
+    });
+    let failure: unknown;
+    try {
+      scheduler.fire(16);
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect((failure as AggregateError).errors.map((error) => (error as Error).message)).toEqual([
+      "first",
+      "second",
+    ]);
+    expect(scheduler.pendingCount()).toBe(1);
+  });
+
+  test("a listener that unsubscribes itself does not skip the next listener", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const bus = createMeterBus({ scheduler });
+    const calls: string[] = [];
+    let unsubscribeFirst: () => void = () => {};
+    unsubscribeFirst = bus.subscribe(() => {
+      calls.push("first");
+      unsubscribeFirst();
+    });
+    bus.subscribe(() => calls.push("second"));
+    scheduler.fire(16);
+    expect(calls).toEqual(["first", "second"]);
+    scheduler.fire(32);
+    expect(calls).toEqual(["first", "second", "second"]);
+  });
+
+  test("a listener cancelled earlier in the same frame is not called", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const bus = createMeterBus({ scheduler });
+    const calls: string[] = [];
+    let unsubscribeSecond: () => void = () => {};
+    bus.subscribe(() => {
+      calls.push("first");
+      unsubscribeSecond();
+    });
+    unsubscribeSecond = bus.subscribe(() => calls.push("second"));
+    scheduler.fire(16);
+    expect(calls).toEqual(["first"]);
+    expect(scheduler.pendingCount()).toBe(1);
+  });
+
+  test("a listener subscribed during a frame first runs on the next frame", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const bus = createMeterBus({ scheduler });
+    const calls: string[] = [];
+    let added = false;
+    bus.subscribe(() => {
+      calls.push("existing");
+      if (!added) {
+        added = true;
+        bus.subscribe(() => calls.push("added"));
+      }
+    });
+    scheduler.fire(16);
+    expect(calls).toEqual(["existing"]);
+    scheduler.fire(32);
+    expect(calls).toEqual(["existing", "existing", "added"]);
+  });
+
+  test("destroy from a listener stops dispatch and schedules nothing", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const bus = createMeterBus({ scheduler });
+    const calls: string[] = [];
+    bus.subscribe(() => {
+      calls.push("first");
+      bus.destroy();
+    });
+    bus.subscribe(() => calls.push("second"));
+    scheduler.fire(16);
+    expect(calls).toEqual(["first"]);
+    expect(scheduler.pendingCount()).toBe(0);
+  });
+
+  test("manual scheduler runs every independent callback before surfacing a failure", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const calls: string[] = [];
+    scheduler.request(() => {
+      calls.push("first");
+      throw new Error("first failed");
+    });
+    scheduler.request((timeMs) => calls.push(`second:${timeMs}`));
+    expect(() => scheduler.fire(16)).toThrow("first failed");
+    expect(calls).toEqual(["first", "second:16"]);
+    expect(scheduler.pendingCount()).toBe(0);
+  });
+
+  test("a failing bus does not stop another bus that shares the scheduler", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const failing = createMeterBus({ scheduler });
+    const healthy = createMeterBus({ scheduler });
+    const healthyChannel = healthy.register("peak", { mode: "sample-peak" });
+    const failingUnsubscribe = failing.subscribe(() => {
+      throw new Error("failing bus");
+    });
+    let healthyFrames = 0;
+    const healthyUnsubscribe = healthy.subscribe(() => {
+      healthyFrames += 1;
+    });
+    pushOne(healthy, healthyChannel.slot, quantize({ atMs: 100, peak: 1, meanSquare: 1, durationMs: 66 }));
+    expect(() => scheduler.fire(600)).toThrow("failing bus");
+    // The healthy bus ran its frame in the same batch and still has its own request pending.
+    expect(healthyFrames).toBe(1);
+    expect(scheduler.pendingCount()).toBe(2);
+    failingUnsubscribe();
+    healthyUnsubscribe();
+    expect(scheduler.pendingCount()).toBe(0);
+  });
+
+  test("several failing callbacks surface together as one AggregateError", () => {
+    const scheduler = createManualMeterFrameScheduler();
+    const calls: string[] = [];
+    scheduler.request(() => {
+      calls.push("a");
+      throw new Error("a failed");
+    });
+    scheduler.request(() => calls.push("b"));
+    scheduler.request(() => {
+      calls.push("c");
+      throw new Error("c failed");
+    });
+    let failure: unknown;
+    try {
+      scheduler.fire(16);
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect(calls).toEqual(["a", "b", "c"]);
+    expect((failure as AggregateError).errors.map((error) => (error as Error).message)).toEqual([
+      "a failed",
+      "c failed",
+    ]);
+    expect(scheduler.pendingCount()).toBe(0);
+  });
 });
 
 describe("meter bus hot-path memory retention", () => {

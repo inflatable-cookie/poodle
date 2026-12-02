@@ -100,6 +100,21 @@ export function createAnimationFrameMeterScheduler(): MeterFrameScheduler {
   };
 }
 
+/**
+ * Runs every callback before reporting failures, so one throwing callback
+ * cannot strand the rest. Shared by the bus tick and the manual scheduler, so
+ * both deliver the same "every callback runs, errors surface afterwards" rule
+ * the browser gives independent animation-frame callbacks.
+ */
+function rethrowFailures(failures: ReadonlyArray<unknown>): void {
+  if (failures.length === 1) {
+    throw failures[0];
+  }
+  if (failures.length > 1) {
+    throw new AggregateError(failures, `MeterBus: ${failures.length} frame callbacks failed`);
+  }
+}
+
 export function createManualMeterFrameScheduler(): ManualMeterFrameScheduler {
   let nextHandle = 1;
   const pending = new Map<number, (timeMs: number) => void>();
@@ -115,14 +130,25 @@ export function createManualMeterFrameScheduler(): ManualMeterFrameScheduler {
     fire(timeMs) {
       const callbacks = [...pending.values()];
       pending.clear();
+      const failures: Array<unknown> = [];
       for (const callback of callbacks) {
-        callback(timeMs);
+        try {
+          callback(timeMs);
+        } catch (error) {
+          failures.push(error);
+        }
       }
+      rethrowFailures(failures);
     },
     pendingCount() {
       return pending.size;
     },
   };
+}
+
+interface ListenerRecord {
+  readonly listener: (timeMs: number) => void;
+  live: boolean;
 }
 
 class MeterBusImpl implements MeterBus {
@@ -158,7 +184,13 @@ class MeterBusImpl implements MeterBus {
   #rmsHead: Int32Array;
   #rmsCount: Int32Array;
 
-  #listeners: Array<(timeMs: number) => void> = [];
+  /**
+   * Each subscription gets its own record, so unsubscribing removes exactly
+   * that subscription (even when the same function was subscribed twice) and
+   * a dispatch in progress can see that it was cancelled.
+   */
+  #listeners: Array<ListenerRecord> = [];
+  /** The one pending frame request, or null when no frame is scheduled. */
   #frameHandle: number | null = null;
   #tick: (timeMs: number) => void;
 
@@ -217,13 +249,28 @@ class MeterBusImpl implements MeterBus {
     this.#tick = (timeMs: number) => {
       this.#frameHandle = null;
       this.#advance(timeMs);
-      const listeners = this.#listeners;
-      for (let index = 0; index < listeners.length; index += 1) {
-        listeners[index]?.(timeMs);
+      // Dispatch over a snapshot. A listener that subscribes during this frame
+      // is first called on the next one; a listener cancelled earlier in the
+      // frame is skipped through its `live` flag; destroy stops the loop. None
+      // of these can skip or repeat a neighbour. Every listener runs even if
+      // one throws, and the frame is rescheduled before any failure surfaces,
+      // so one bad listener cannot stop the meters for everyone else.
+      const failures: Array<unknown> = [];
+      for (const record of this.#listeners.slice()) {
+        if (this.#destroyed) {
+          break;
+        }
+        if (!record.live) {
+          continue;
+        }
+        try {
+          record.listener(timeMs);
+        } catch (error) {
+          failures.push(error);
+        }
       }
-      if (!this.#destroyed && this.#listeners.length > 0) {
-        this.#frameHandle = this.#scheduler.request(this.#tick);
-      }
+      this.#requestFrame();
+      rethrowFailures(failures);
     };
   }
 
@@ -379,17 +426,15 @@ class MeterBusImpl implements MeterBus {
 
   subscribe(listener: (timeMs: number) => void): () => void {
     this.#assertAlive();
-    this.#listeners.push(listener);
-    if (this.#listeners.length === 1 && this.#frameHandle === null) {
-      this.#frameHandle = this.#scheduler.request(this.#tick);
-    }
-    let active = true;
+    const record: ListenerRecord = { listener, live: true };
+    this.#listeners.push(record);
+    this.#requestFrame();
     return () => {
-      if (!active) {
+      if (!record.live) {
         return;
       }
-      active = false;
-      const index = this.#listeners.indexOf(listener);
+      record.live = false;
+      const index = this.#listeners.indexOf(record);
       if (index >= 0) {
         this.#listeners.splice(index, 1);
       }
@@ -398,6 +443,19 @@ class MeterBusImpl implements MeterBus {
         this.#frameHandle = null;
       }
     };
+  }
+
+  /**
+   * The only place a frame is requested. It is idempotent: while a frame is
+   * pending, further calls (a subscribe, or the tick's own reschedule, even
+   * when reached from inside a listener) do nothing, so there is never more
+   * than one pending request.
+   */
+  #requestFrame(): void {
+    if (this.#frameHandle !== null || this.#destroyed || this.#listeners.length === 0) {
+      return;
+    }
+    this.#frameHandle = this.#scheduler.request(this.#tick);
   }
 
   destroy(): void {

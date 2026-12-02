@@ -52,6 +52,31 @@ describe("waveform display core", () => {
     expect(waveformVisualState(context).columns).toHaveLength(WAVEFORM_MAX_COLUMNS);
   });
 
+  test("reduces one column over a very large level without exceeding the stack", () => {
+    // Shared reference for the quiet peaks keeps the fixture small while the
+    // visible level is well past the size where spreading a group overflows.
+    const quiet = { min: 0, max: 0 };
+    const peaks = new Array<{ min: number; max: number }>(1_200_000).fill(quiet);
+    peaks[17] = { min: -0.1, max: 0.75 };
+    peaks[1_000_003] = { min: -0.25, max: 0.2 };
+    const context = createWaveformContext({
+      pyramid: { sampleCount: peaks.length, levels: [{ samplesPerPeak: 1, peaks }] },
+      columnCount: 1,
+    });
+    expect(waveformColumns(context)).toEqual([{ min: -0.25, max: 0.75 }]);
+  });
+
+  test("bounds raw contexts that bypass createWaveformContext", () => {
+    const peaks = Array.from({ length: 10 }, (_, index) => ({ min: -index / 10, max: index / 10 }));
+    const pyramid = { sampleCount: peaks.length, levels: [{ samplesPerPeak: 1, peaks }] };
+    const base = createWaveformContext({ pyramid });
+    expect(waveformColumns({ ...base, columnCount: 1e9 })).toHaveLength(10);
+    expect(waveformColumns({ ...base, columnCount: WAVEFORM_MAX_COLUMNS * 4 })).toHaveLength(10);
+    expect(waveformColumns({ ...base, columnCount: 2.7 })).toHaveLength(2);
+    expect(waveformColumns({ ...base, columnCount: Number.NaN })).toEqual([]);
+    expect(waveformColumns({ ...base, columnCount: 0 })).toEqual([]);
+  });
+
   test("owns cursor and ordered selection transitions", () => {
     let result = waveformTransition(createWaveformContext({ pyramid }), { type: "SELECT_BEGIN", sample: 6 });
     result = waveformTransition(result.context, { type: "SELECT_MOVE", sample: 2 });

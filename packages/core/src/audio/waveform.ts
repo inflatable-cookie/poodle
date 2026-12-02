@@ -145,20 +145,32 @@ export function waveformColumns(context: WaveformContext): Array<WaveformPeakPai
   }
   const first = Math.max(Math.floor(context.visibleStart / level.samplesPerPeak), 0);
   const last = Math.min(Math.ceil(context.visibleEnd / level.samplesPerPeak), level.peaks.length);
-  const source = level.peaks.slice(first, last);
-  const count = Math.min(context.columnCount, WAVEFORM_MAX_COLUMNS, source.length);
-  if (count <= 0) {
+  const sourceLength = Math.max(last - first, 0);
+  // Integer and capped before any allocation: the column count is bounded by
+  // the renderer cap and by the peaks available, whatever the context holds.
+  const count = Math.floor(Math.min(context.columnCount, WAVEFORM_MAX_COLUMNS, sourceLength));
+  if (!(count > 0)) {
     return [];
   }
-  return Array.from({ length: count }, (_, column) => {
-    const start = Math.floor((column * source.length) / count);
-    const end = Math.max(Math.ceil(((column + 1) * source.length) / count), start + 1);
-    const group = source.slice(start, end);
-    return {
-      min: Math.min(...group.map((peak) => peak.min)),
-      max: Math.max(...group.map((peak) => peak.max)),
-    };
-  });
+  // Reduce by index. Spreading a group into Math.min/Math.max overflows the
+  // call stack once one column covers ~10^6 peaks, and slicing copies the
+  // whole visible level on every call.
+  const columns: Array<WaveformPeakPair> = [];
+  for (let column = 0; column < count; column += 1) {
+    const start = Math.floor((column * sourceLength) / count);
+    const end = Math.max(Math.ceil(((column + 1) * sourceLength) / count), start + 1);
+    let min = Number.POSITIVE_INFINITY;
+    let max = Number.NEGATIVE_INFINITY;
+    for (let index = first + start; index < first + end; index += 1) {
+      const peak = level.peaks[index];
+      if (peak) {
+        min = Math.min(min, peak.min);
+        max = Math.max(max, peak.max);
+      }
+    }
+    columns.push({ min, max });
+  }
+  return columns;
 }
 
 export function waveformTransition(context: WaveformContext, event: WaveformEvent): WaveformResult {
