@@ -91,6 +91,7 @@
 "ir:check".visibility = "public"
 "ir:check".group = "Validation"
 "ir:check".description = "Check generated models and preview sources for drift"
+"ir:check".platform = "any"
 "ir:check".run = [
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --author-shell packages/codegen/fixtures/shell-model.json --check" },
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --author-specimens packages/codegen/fixtures/specimens-model.json --check" },
@@ -116,6 +117,7 @@
 "catalogue:check".visibility = "public"
 "catalogue:check".group = "Validation"
 "catalogue:check".description = "Check generated preview catalogues for drift"
+"catalogue:check".platform = "any"
 "catalogue:check".run = [
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/svelte/preview/src --target catalogue-ts --check" },
   { run = "sh scripts/rust-driver.sh run --quiet --manifest-path packages/codegen/Cargo.toml --bin poodle-codegen -- --catalogue packages/codegen/fixtures/preview-catalogue.json --out packages/react/preview/src --target catalogue-ts --check" },
@@ -823,8 +825,9 @@
 ]
 # Pure contract crates only — each is a separate crate tree, all cross-platform
 # (no GPUI deps). Native component crates are covered locally/nightly.
-"test:conformance-kit" = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/conformance/Cargo.toml {args}"
-"test:contracts" = [
+"test:conformance-kit".run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/conformance/Cargo.toml {args}"
+"test:conformance-kit".platform = "any"
+"test:contracts".run = [
   { task = "test:conformance-kit" },
   { run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/headless/Cargo.toml" },
   { run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/ir/Cargo.toml" },
@@ -837,11 +840,14 @@
   { run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/tokens/Cargo.toml" },
   { run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/node/Cargo.toml" },
 ]
+"test:contracts".platform = "any"
 "check:backend-neutral".visibility = "public"
 "check:backend-neutral".group = "Validation"
 "check:backend-neutral".description = "Check the renderer-neutral backend boundary"
+"check:backend-neutral".platform = "any"
 "check:backend-neutral".run = "sh scripts/check-backend-neutral.sh"
-"test:specimens" = "sh scripts/rust-driver.sh test --manifest-path packages/specimens/Cargo.toml {args}"
+"test:specimens".run = "sh scripts/rust-driver.sh test --manifest-path packages/specimens/Cargo.toml {args}"
+"test:specimens".platform = "any"
 "check:render".visibility = "internal"
 "check:render".run = "sh scripts/rust-driver.sh check --manifest-path packages/render/Cargo.toml"
 "test:render" = "sh scripts/rust-driver.sh test --manifest-path packages/render/Cargo.toml"
@@ -852,8 +858,10 @@
 "test:headless-conformance".visibility = "public"
 "test:headless-conformance".group = "Tests"
 "test:headless-conformance".description = "Test headless machine and domain conformance"
+"test:headless-conformance".platform = "any"
 "test:headless-conformance".run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/headless/Cargo.toml --test conformance --test domain_conformance"
 "test:headless-theme-resolver".visibility = "internal"
+"test:headless-theme-resolver".platform = "any"
 "test:headless-theme-resolver".run = "sh scripts/rust-driver.sh test --manifest-path packages/contracts/headless/Cargo.toml --test theme_resolver_conformance"
 "check:headless-theme-resolver".visibility = "internal"
 "check:headless-theme-resolver".run = "sh scripts/rust-driver.sh check --manifest-path packages/contracts/headless/Cargo.toml"
@@ -969,10 +977,12 @@
 "test:codegen".visibility = "public"
 "test:codegen".group = "Tests"
 "test:codegen".description = "Test code generation"
+"test:codegen".platform = "any"
 "test:codegen".run = "sh scripts/rust-driver.sh test --manifest-path packages/codegen/Cargo.toml {args}"
 # ci-rust.yml is Rust-only, without Bun or tsc. The full test:codegen runs
 # locally and through qa/ci:fresh, where the TypeScript check is available.
 "test:codegen-rust".visibility = "internal"
+"test:codegen-rust".platform = "any"
 "test:codegen-rust".run = "sh scripts/rust-driver.sh test --manifest-path packages/codegen/Cargo.toml -- --skip emitted_typescript_type_checks_with_no_framework_dependency"
 # Planted GENERATOR_VERSION restamp; ir:check is the committed-tree gate on ci:rust.
 "test:codegen-stamp".visibility = "public"
@@ -1048,6 +1058,7 @@
 "check:contracts-clippy".visibility = "public"
 "check:contracts-clippy".group = "Validation"
 "check:contracts-clippy".description = "Run Clippy on the contract crates"
+"check:contracts-clippy".platform = "any"
 "check:contracts-clippy".run = "sh scripts/contracts-gate.sh clippy"
 
 "check:contracts-unused-deps".visibility = "public"
