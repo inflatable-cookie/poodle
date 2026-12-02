@@ -322,6 +322,12 @@ None.
 - Composes: `Icon` (from primitives)
 - Used by: `MediaPreview`
 
+### Known Deltas
+
+| Delta | Why Allowed | Approval Status | Follow-Up |
+|-------|-------------|-----------------|-----------|
+| `kind` values `pdf` and `other` exist in Svelte and React only. The Rust `MediaKind` has `Image`, `Audio`, `Video`, `Document` and `Embed`, so the Rust spec and GPUI cannot represent them. | Not allowed: Svelte is the reference, so this is an open gap to port, not an accepted delta. | open gap to port | Add `Pdf` and `Other` to the Rust `MediaKind`, its render mapping and GPUI, then clear the value-domain baseline key `media-thumbnail\|kind\|rust\|contract-wider`. |
+
 ## 11. Specimen Definitions
 
 ### Image Thumbnails
