@@ -18,7 +18,7 @@
     sliderFamilyValueNorm,
     type AudioValueLaw, type RangeSliderContext, type RangeSliderControlContext,
     type SliderDirection, type SliderPolarity, type SliderVariant,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy } from "svelte";
 
   import { joinStyles } from "./internal";

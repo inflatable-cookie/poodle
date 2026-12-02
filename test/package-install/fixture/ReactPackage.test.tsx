@@ -7,7 +7,7 @@ import "@inflatable-cookie/poodle-core/styles/model-connection.css";
 import {
   type LicenceKeyFormat,
   type LicenceSeat,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-svelte";
 import {
   Button,
   Icon,
@@ -19,6 +19,8 @@ import {
   ModelConnectionCard,
   ModelConnectionPicker,
   ModelConnectionSetup,
+  type LicenceKeyFormat,
+  type LicenceSeat,
 } from "@inflatable-cookie/poodle-react";
 import { Button as DirectButton } from "@inflatable-cookie/poodle-react/Button";
 import { Select as DirectSelect } from "@inflatable-cookie/poodle-react/Select";

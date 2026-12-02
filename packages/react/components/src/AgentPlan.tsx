@@ -1,6 +1,6 @@
 import "@inflatable-cookie/poodle-core/styles/agent-plan.css";
 
-import { canDecidePlan, planStatusLabel, type AgentPlanStatus } from "@inflatable-cookie/poodle-core";
+import { canDecidePlan, planStatusLabel, type AgentPlanStatus } from "@inflatable-cookie/poodle-core/internal";
 
 import { AgentMessage } from "./AgentMessage";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";

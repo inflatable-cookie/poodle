@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import {
   installInputModality,
   isCodeEditorValueAdmissible,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import type {
   CodeEditorChange,
   CodeEditorDiagnostic,
@@ -10,7 +10,7 @@ import type {
   CodeEditorLanguageRegistry,
   CodeEditorPerformanceMode,
   CodeEditorTabBehavior,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import type { ControlDensity, ControlSize, SemanticControlSizeRole } from "./types";
 
 import "@inflatable-cookie/poodle-core/styles/code-editor.css";

@@ -177,6 +177,7 @@ describe("requireMountElement", () => {
 
 const CORE_STYLES = "@inflatable-cookie/poodle-core/styles";
 const CORE_INDEX = String(/^@inflatable-cookie\/poodle-core$/);
+const CORE_INTERNAL = String(/^@inflatable-cookie\/poodle-core\/internal$/);
 const TOKEN_STYLES = "@inflatable-cookie/poodle-core/tokens/styles.css";
 
 /** The `find` keys of the aliases a fixture config would apply, in order. */
@@ -194,7 +195,7 @@ describe("createProbeViteConfig", () => {
   });
 
   test("aliases only the core package by default", () => {
-    expect(aliasKeys()).toEqual([CORE_STYLES, CORE_INDEX]);
+    expect(aliasKeys()).toEqual([CORE_STYLES, CORE_INDEX, CORE_INTERNAL]);
   });
 
   test("token styles come first, and fixture aliases follow the core ones", () => {
@@ -206,9 +207,13 @@ describe("createProbeViteConfig", () => {
       TOKEN_STYLES,
       CORE_STYLES,
       CORE_INDEX,
+      CORE_INTERNAL,
       "fixture-only",
     ]);
     expect(alias[0]?.replacement).toEndWith("generated/css/poodle-tokens.css");
-    expect(alias[3]?.replacement).toBe("/fixture/path");
+    expect(alias[3]?.replacement).toBe(
+      fileURLToPath(new URL("../../packages/core/src/internal.ts", import.meta.url)),
+    );
+    expect(alias[4]?.replacement).toBe("/fixture/path");
   });
 });

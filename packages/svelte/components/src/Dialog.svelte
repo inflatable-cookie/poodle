@@ -6,11 +6,13 @@
   import "@inflatable-cookie/poodle-core/styles/dialog.css";
   import {
     getFocusableElements,
-    modalTransition,
     registerDismissLayer,
     trapFocusKeydown,
-    type ModalEvent,
   } from "@inflatable-cookie/poodle-core";
+  import {
+    modalTransition,
+    type ModalEvent,
+  } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, tick, type Snippet } from "svelte";
   import { portal } from "./portal";
   import { default as IconButton } from "./IconButton.svelte";

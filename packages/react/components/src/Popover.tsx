@@ -2,14 +2,16 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import {
   getFocusableElements,
   layerContains,
-  popoverParts,
   popoverTransition,
   registerDismissLayer,
   type PopoverContext,
   type PopoverEvent,
+} from "@inflatable-cookie/poodle-core";
+import {
+  popoverParts,
   type PopoverTriggerState,
   type OverlaySurfaceGeometryChangeHandler,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/popover.css";
 

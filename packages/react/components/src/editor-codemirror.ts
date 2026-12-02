@@ -17,11 +17,11 @@
 import type { LanguageSupport } from "@codemirror/language";
 import {
   createCodeEditorLanguageRegistry as createOpaqueRegistry,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import type {
   CodeEditorLanguageId,
   CodeEditorLanguageRegistry,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 /** Lazy loader resolving one CodeMirror language support instance. */
 export type CodeEditorLanguageLoader = () => Promise<LanguageSupport>;

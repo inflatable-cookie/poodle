@@ -20,4 +20,4 @@ export {
   type RgbColor,
   type HslColor,
   type HsvColor,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";

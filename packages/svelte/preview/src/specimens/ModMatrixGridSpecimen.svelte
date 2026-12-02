@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ModMatrixGrid } from "@inflatable-cookie/poodle-svelte";
-  import type { ModMatrixCell, ModMatrixHeader } from "@inflatable-cookie/poodle-core";
+  import type { ModMatrixCell, ModMatrixHeader } from "@inflatable-cookie/poodle-core/internal";
   import SpecimenGroup from "../components/SpecimenGroup.svelte";
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
   const sources: ModMatrixHeader[] = [{ id: "one", label: "Source 1" }, { id: "two", label: "Source 2" }, { id: "three", label: "Source 3" }];

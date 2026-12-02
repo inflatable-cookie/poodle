@@ -295,6 +295,11 @@ Conditionless string targets are CSS-only.
     "import": "./dist/index.js",
     "default": "./dist/index.js"
   },
+  "./internal": {
+    "types": "./dist/internal.d.ts",
+    "import": "./dist/internal.js",
+    "default": "./dist/internal.js"
+  },
   "./icons": {
     "types": "./dist/icons/index.d.ts",
     "import": "./dist/icons/index.js",
@@ -354,6 +359,7 @@ below. CSS rows stay strings.
 | Export | Target |
 | --- | --- |
 | `.` | `./dist/index.js` + `./dist/index.d.ts` |
+| `./internal` | `./dist/internal.js` + `./dist/internal.d.ts` for Poodle adapters, previews, and tests |
 | `./icons` | `./dist/icons/index.js` + `./dist/icons/index.d.ts` |
 | `./icons/build` | `./dist/icons/build.mjs` + `./dist/icons/build.d.mts` |
 | `./icons/geometry-realize` | `./dist/icons/geometry-realize.js` + `./dist/icons/geometry-realize.d.ts`; named-state icon-geometry test support |

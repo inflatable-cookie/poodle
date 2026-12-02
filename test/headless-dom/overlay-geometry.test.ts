@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { observeOverlaySurfaceGeometry } from "../../packages/core/src";
-import type { OverlaySurfaceGeometryChange } from "../../packages/core/src";
+import { observeOverlaySurfaceGeometry } from "@inflatable-cookie/poodle-core/internal";
+import type { OverlaySurfaceGeometryChange } from "@inflatable-cookie/poodle-core/internal";
 
 describe("observeOverlaySurfaceGeometry", () => {
   let frames: Array<FrameRequestCallback>;

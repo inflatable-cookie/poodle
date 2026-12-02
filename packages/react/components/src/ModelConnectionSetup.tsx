@@ -9,7 +9,7 @@ import {
   type ModelConnectionOption,
   type ModelConnectionPickerState,
   type ModelConnectionSetupStage,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { Button } from "./Button";
 import { Callout } from "./Callout";

@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { RichTextEditor } from "../../packages/react/components/src/RichTextEditor";
-import type { ProseMirrorDocumentJSON, RichTextCommand } from "../../packages/core/src/index.ts";
+import type {
+  ProseMirrorDocumentJSON,
+  RichTextCommand,
+} from "@inflatable-cookie/poodle-core/internal";
 
 const INITIAL: ProseMirrorDocumentJSON = {
   type: "doc",

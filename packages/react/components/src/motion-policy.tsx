@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import "@inflatable-cookie/poodle-core/styles/motion-policy-provider.css";
-import { bindMotionReady, restrictMotionPolicy, type MotionPolicy } from "@inflatable-cookie/poodle-core";
+import { bindMotionReady, restrictMotionPolicy, type MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
 
 const DEFAULT_MOTION_POLICY: MotionPolicy = "full";
 const MotionPolicyContext = createContext<MotionPolicy>(DEFAULT_MOTION_POLICY);

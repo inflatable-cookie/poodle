@@ -1,10 +1,12 @@
 import {
-  decodeDockPanelSubject,
-  encodeDockPanelSubject,
-  DOCK_PANEL_SUBJECT_KIND,
   type CrossWindowDragSourceBridge,
   type DragDropCommitResult,
 } from "@inflatable-cookie/poodle-core";
+import {
+  decodeDockPanelSubject,
+  encodeDockPanelSubject,
+  DOCK_PANEL_SUBJECT_KIND,
+} from "@inflatable-cookie/poodle-core/internal";
 import type { ReactNode } from "react";
 
 import { useDragSource, useDropTarget } from "../drag-drop";

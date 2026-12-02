@@ -187,8 +187,7 @@ token usage. Native presence, copy, and the hosted status surface follow
 
 ```svelte
 <script lang="ts">
-  import { UpdateCenter } from "@inflatable-cookie/poodle-svelte";
-  import type { UpdatePresence } from "@inflatable-cookie/poodle-core";
+  import { UpdateCenter, type UpdatePresence } from "@inflatable-cookie/poodle-svelte";
 
   let presence: UpdatePresence = "attention";
 </script>

@@ -5,7 +5,7 @@ import {
   LICENCE_THIS_MACHINE,
   licenceSeatRows,
   type LicenceSeat,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { ConfirmAction } from "./ConfirmAction";
 import { EditableLabel } from "./EditableLabel";

@@ -2,7 +2,7 @@ import "@inflatable-cookie/poodle-core/styles/card-toggle-group.css";
 
 import { useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
-import { menuListNavigate, toggleGroupTransition } from "@inflatable-cookie/poodle-core";
+import { menuListNavigate, toggleGroupTransition } from "@inflatable-cookie/poodle-core/internal";
 
 import { Card } from "./Card";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";

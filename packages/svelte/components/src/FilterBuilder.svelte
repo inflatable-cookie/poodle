@@ -9,7 +9,11 @@
   // clause pills — single CSS source, no visual fork. The pills render inline in
   // the trigger block rather than via the SelectionSummary section component.
   import "@inflatable-cookie/poodle-core/styles/selection-summary.css";
-  import { installInputModality, layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-core";
+  import {
+    layerContains,
+    registerDismissLayer,
+  } from "@inflatable-cookie/poodle-core";
+  import { installInputModality } from "@inflatable-cookie/poodle-core/internal";
   import { onMount, tick } from "svelte";
 
   import { anchored } from "./anchored";

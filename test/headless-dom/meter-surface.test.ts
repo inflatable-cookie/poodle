@@ -4,13 +4,12 @@ import {
   createManualMeterFrameScheduler,
   createMeterBus,
   createMeterSurfaceRegistry,
-} from "../../packages/core/src";
+} from "@inflatable-cookie/poodle-core/internal";
+import type { MeterDrawPass, MeterSurfacePainter } from "@inflatable-cookie/poodle-core/internal";
 import type {
-  MeterDrawPass,
   MeterSurfaceElements,
-  MeterSurfacePainter,
   MeterSurfacePalette,
-} from "../../packages/core/src";
+} from "../../packages/core/src/dom/meter-surface";
 
 interface PainterLog {
   setup: number;

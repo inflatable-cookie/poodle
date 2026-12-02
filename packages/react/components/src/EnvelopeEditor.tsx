@@ -1,5 +1,5 @@
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { createEnvelopeContext, envelopeHitTest, envelopePointToNorm, envelopeTransition, envelopeVisualState, type EnvelopeContext, type EnvelopeEffect, type EnvelopePoint } from "@inflatable-cookie/poodle-core";
+import { createEnvelopeContext, envelopeHitTest, envelopePointToNorm, envelopeTransition, envelopeVisualState, type EnvelopeContext, type EnvelopeEffect, type EnvelopePoint } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/envelope-editor.css";
 import { EnvelopeVisual } from "./audio/EnvelopeVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

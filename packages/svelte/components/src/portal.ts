@@ -1,4 +1,4 @@
-import { resolvePortalTarget } from "@inflatable-cookie/poodle-core";
+import { resolvePortalTarget } from "@inflatable-cookie/poodle-core/internal";
 
 export function portal(node: HTMLElement): { destroy(): void } {
   if (typeof document === "undefined") {

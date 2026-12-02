@@ -14,13 +14,13 @@
     playToastPresence,
     settleToastVisual,
     type ToastVisual,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { default as Button } from "./Button.svelte";
   import { default as Icon } from "./Icon.svelte";
   import { onDestroy, untrack } from "svelte";
   import { getMotionPolicy } from "./motion-policy";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
-  import type { MotionPolicy } from "@inflatable-cookie/poodle-core";
+  import type { MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
   import type { ControlDensity, ControlSize, SemanticControlSizeRole, ToastItem } from "./types";
 
   const EMPTY_TOAST_ITEMS: ToastItem[] = [];

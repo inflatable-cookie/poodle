@@ -5,8 +5,8 @@ import {
   registerDismissLayer,
   type DragDropCommitResult,
   type DropIntent,
-  installInputModality,
 } from "@inflatable-cookie/poodle-core";
+import { installInputModality } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/order-by.css";
 

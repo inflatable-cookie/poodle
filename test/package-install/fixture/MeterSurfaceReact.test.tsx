@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 
 import "@inflatable-cookie/poodle-core/styles/audio-meter.css";
 import "@inflatable-cookie/poodle-core/styles/meter-surface.css";
+import { createManualMeterFrameScheduler } from "@inflatable-cookie/poodle-core/internal";
 import {
-  createManualMeterFrameScheduler,
   createMeterBus,
   type MeterSurfacePainter,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-svelte";
 import { AudioMeter, MeterSurface } from "@inflatable-cookie/poodle-react";
 
 const painter: MeterSurfacePainter = {

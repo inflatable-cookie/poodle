@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { WaveformVisualState } from "@inflatable-cookie/poodle-core";
+  import type { WaveformVisualState } from "@inflatable-cookie/poodle-core/internal";
   let { visualState }: { visualState: WaveformVisualState } = $props();
   const span = $derived(Math.max(visualState.visibleEnd - visualState.visibleStart, 1));
 </script>

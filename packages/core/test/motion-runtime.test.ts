@@ -2,18 +2,20 @@ import { afterEach, describe, expect, test } from "bun:test";
 
 import {
   cancelWebMotion,
-  createMotionTrace,
-  liveClockCount,
   liveWebMotionCount,
-  MOTION_DURATION_MS,
-  MOTION_ROLE,
-  motionKey,
+  nextToastVisuals,
   playClippedHeight,
   playWebAnimation,
   tabIndicatorBox,
-  nextToastVisuals,
+} from "../src/dom/motion-runtime";
+import {
+  createMotionTrace,
+  liveClockCount,
+  MOTION_DURATION_MS,
+  MOTION_ROLE,
+  motionKey,
   type MotionIntent,
-} from "../src/index.ts";
+} from "../src/motion-policy";
 
 afterEach(() => {
   cancelWebMotion();

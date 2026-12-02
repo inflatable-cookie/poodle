@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { XYPadVisualState } from "@inflatable-cookie/poodle-core";
+  import type { XYPadVisualState } from "@inflatable-cookie/poodle-core/internal";
   let { visualState }: { visualState: XYPadVisualState } = $props();
 </script>
 

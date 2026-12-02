@@ -11,7 +11,7 @@ import {
   type UpdatePresence,
   type UpdateProgressProjection,
   type UpdateRejectionCode,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";

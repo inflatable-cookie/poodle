@@ -6,11 +6,13 @@
   import "@inflatable-cookie/poodle-core/styles/drawer.css";
   import {
     getFocusableElements,
-    modalTransition,
     registerDismissLayer,
     trapFocusKeydown,
-    type ModalEvent,
   } from "@inflatable-cookie/poodle-core";
+  import {
+    modalTransition,
+    type ModalEvent,
+  } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, tick, type Snippet } from "svelte";
   import { fade } from "svelte/transition";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { ModelCatalogueEditor } from "@inflatable-cookie/poodle-svelte";
-  import type { ModelCatalogueItem } from "@inflatable-cookie/poodle-core";
-  import { MODEL_CATALOGUE_FIXTURES } from "@inflatable-cookie/poodle-core";
+  import type { ModelCatalogueItem } from "@inflatable-cookie/poodle-core/internal";
+  import { MODEL_CATALOGUE_FIXTURES } from "@inflatable-cookie/poodle-core/internal";
 
   interface ItemProps {
     item: ModelCatalogueItem;

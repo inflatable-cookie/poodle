@@ -7,7 +7,7 @@
     type ModelConnectionOption,
     type ModelConnectionPickerState,
     type ModelConnectionSetupStage,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { tick, type Snippet } from "svelte";
 
   import { default as Button } from "./Button.svelte";

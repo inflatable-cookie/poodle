@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -29,7 +36,8 @@ function runTsc(moduleResolution: "bundler" | "nodenext"): string {
   );
   writeFileSync(
     join(consumer, "probe.ts"),
-    `import { MOTION_DURATION_MS } from "@inflatable-cookie/poodle-core";
+    `import { firstEnabledIndex } from "@inflatable-cookie/poodle-core";
+import { createMeterBus } from "@inflatable-cookie/poodle-core/internal";
 import * as icons from "@inflatable-cookie/poodle-core/icons";
 import { x } from "@inflatable-cookie/poodle-core/icons/x";
 import { selectIconSet } from "@inflatable-cookie/poodle-core/icons/build";
@@ -39,7 +47,8 @@ import * as tokenCss from "@inflatable-cookie/poodle-core/tokens/css";
 import * as themes from "@inflatable-cookie/poodle-core/tokens/themes";
 import * as metadata from "@inflatable-cookie/poodle-core/tokens/metadata";
 import * as units from "@inflatable-cookie/poodle-core/tokens/units";
-void MOTION_DURATION_MS;
+void firstEnabledIndex;
+void createMeterBus;
 void icons;
 void x;
 void selectIconSet;
@@ -102,6 +111,19 @@ describe("core compiled distribution", () => {
     expect(JSON.stringify(exports)).not.toContain('"main"');
     expect(JSON.stringify(manifest)).not.toMatch(/"marked"\s*:/);
     expect(() => assertCoreManifest(repoRoot)).not.toThrow();
+  });
+
+  test("the internal subpath is part of the core build contract", () => {
+    expect(coreLibraryEntries()).toContainEqual({
+      name: "internal",
+      source: "src/internal.ts",
+      outputExt: ".js",
+    });
+    expect(corePackageExports()["./internal"]).toEqual({
+      types: "./dist/internal.d.ts",
+      import: "./dist/internal.js",
+      default: "./dist/internal.js",
+    });
   });
 
   test("geometry realization support is exported for sibling test hosts", async () => {
@@ -170,9 +192,11 @@ describe("core compiled distribution", () => {
     expect(sha256File(first.receiptPath)).toBe(sha256File(second.receiptPath));
   }, 120_000);
 
-  test("core declarations resolve under Bundler and NodeNext", () => {
-    runTsc("bundler");
+  test("core declarations and internal JS resolve from an installed package", () => {
+    const consumer = runTsc("bundler");
     runTsc("nodenext");
+    const internal = Bun.resolveSync("@inflatable-cookie/poodle-core/internal", consumer);
+    expect(realpathSync(internal)).toBe(join(coreRoot, "dist/internal.js"));
   }, 60_000);
 
   test("compiled core JS has no marked, svelte, react, or source maps", () => {

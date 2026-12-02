@@ -4,6 +4,10 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 
 import {
   createDragDropController,
+  type DragDropCommitResult,
+  type DropIntent,
+} from "@inflatable-cookie/poodle-core";
+import {
   hiddenModelCatalogueItems,
   listReorderKeyIntent,
   modelCatalogueFocusAfterHide,
@@ -13,11 +17,9 @@ import {
   requestModelCatalogueOrder,
   requestModelCatalogueVisibility,
   shownModelCatalogueItems,
-  type DragDropCommitResult,
-  type DropIntent,
   type ModelCatalogueItem,
   type ModelCatalogueState,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { Collapsible } from "./Collapsible";
 import { Callout } from "./Callout";

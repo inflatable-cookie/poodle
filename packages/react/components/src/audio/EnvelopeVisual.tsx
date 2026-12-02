@@ -1,7 +1,7 @@
 import "@inflatable-cookie/poodle-core/styles/envelope-editor.css";
 import type { ReactElement } from "react";
 
-import { envelopeSegmentValueAt, type EnvelopeVisualPoint, type EnvelopeVisualState } from "@inflatable-cookie/poodle-core";
+import { envelopeSegmentValueAt, type EnvelopeVisualPoint, type EnvelopeVisualState } from "@inflatable-cookie/poodle-core/internal";
 
 function segmentPath(point: EnvelopeVisualPoint, next: EnvelopeVisualPoint): string {
   const from = { id: point.id, x: point.xNorm, y: point.yNorm, curve: point.curve };

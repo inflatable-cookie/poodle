@@ -154,10 +154,10 @@
     "summary": [
       {
         "packageName": "@inflatable-cookie/poodle-svelte",
-        "exportCount": 217,
+        "exportCount": 220,
         "componentCount": 177,
-        "helperCount": 40,
-        "previewedCount": 215,
+        "helperCount": 43,
+        "previewedCount": 218,
         "contractOnlyCount": 2
       }
     ],
@@ -688,6 +688,45 @@
         "kind": "helper",
         "status": "previewed",
         "note": "Primitive helper exports remain reviewable through catalogue specimens and shared presentation-driven examples. The overlay primitives (anchored, portal) are exercised by every anchored specimen and by test/visual/overlay-portal-probe.ts.",
+        "sectionIds": [
+          "catalog-hub"
+        ],
+        "sectionTitles": [
+          "Catalog hub"
+        ]
+      },
+      {
+        "packageName": "@inflatable-cookie/poodle-svelte",
+        "exportName": "createAudioMeterContext",
+        "kind": "helper",
+        "status": "previewed",
+        "note": "Meter specimens use the public factories to create standalone meter contexts and a shared meter bus.",
+        "sectionIds": [
+          "catalog-hub"
+        ],
+        "sectionTitles": [
+          "Catalog hub"
+        ]
+      },
+      {
+        "packageName": "@inflatable-cookie/poodle-svelte",
+        "exportName": "createGainReductionMeterContext",
+        "kind": "helper",
+        "status": "previewed",
+        "note": "Meter specimens use the public factories to create standalone meter contexts and a shared meter bus.",
+        "sectionIds": [
+          "catalog-hub"
+        ],
+        "sectionTitles": [
+          "Catalog hub"
+        ]
+      },
+      {
+        "packageName": "@inflatable-cookie/poodle-svelte",
+        "exportName": "createMeterBus",
+        "kind": "helper",
+        "status": "previewed",
+        "note": "Meter specimens use the public factories to create standalone meter contexts and a shared meter bus.",
         "sectionIds": [
           "catalog-hub"
         ],

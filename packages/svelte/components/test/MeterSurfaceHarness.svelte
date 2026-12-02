@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { MeterBus, MeterFeedFrame, MeterSurfacePainter } from "@inflatable-cookie/poodle-core";
+  import type { MeterBus, MeterFeedFrame, MeterSurfacePainter } from "@inflatable-cookie/poodle-core/internal";
   import AudioMeter from "../src/AudioMeter.svelte";
   import MeterSurface from "../src/MeterSurface.svelte";
 

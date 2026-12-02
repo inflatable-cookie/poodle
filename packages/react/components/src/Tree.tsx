@@ -8,6 +8,14 @@ import {
   type UIEvent,
 } from "react";
 import {
+  type DragDropCommitResult,
+  type DragSession,
+  type DragSubject,
+  type DragTerminalOutcome,
+  type DropEligibility,
+  type DropIntent,
+} from "@inflatable-cookie/poodle-core";
+import {
   findTreeNode,
   flattenVisibleTreeRows,
   isTreeBranch,
@@ -23,14 +31,8 @@ import {
   treeLatchReorderSubject,
   treeAuthorityDropEligibility,
   isTreeDropPosition,
-  type DragDropCommitResult,
-  type DragSession,
-  type DragSubject,
-  type DragTerminalOutcome,
-  type DropEligibility,
-  type DropIntent,
   type TreeReorderSubject,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/tree.css";
 

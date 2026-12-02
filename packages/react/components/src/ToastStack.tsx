@@ -9,7 +9,7 @@ import {
   playToastPresence,
   settleToastVisual,
   type ToastVisual,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/toast-stack.css";
 

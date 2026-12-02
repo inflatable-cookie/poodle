@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { normalizeToast, reconcileToastTimers, uniqueToastInputs } from "@inflatable-cookie/poodle-core";
+import { normalizeToast, reconcileToastTimers, uniqueToastInputs } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/toast-host.css";
 

@@ -13,8 +13,8 @@
     type DropIntent,
     type DropPosition,
     type DropTargetRegistration,
-    installInputModality,
   } from "@inflatable-cookie/poodle-core";
+  import { installInputModality } from "@inflatable-cookie/poodle-core/internal";
   import { onMount, tick } from "svelte";
 
   import { anchored } from "./anchored";

@@ -1,6 +1,6 @@
 import "@inflatable-cookie/poodle-core/styles/gain-reduction-meter.css";
 import type { CSSProperties } from "react";
-import type { GainReductionMeterVisualState } from "@inflatable-cookie/poodle-core";
+import type { GainReductionMeterVisualState } from "@inflatable-cookie/poodle-core/internal";
 
 export function GainReductionMeterVisual({ visualState, style = "segments", orientation = "vertical", segments = 20 }: { visualState: GainReductionMeterVisualState; style?: "bar" | "segments"; orientation?: "horizontal" | "vertical"; segments?: number }) {
   const count = Math.max(segments, 1);

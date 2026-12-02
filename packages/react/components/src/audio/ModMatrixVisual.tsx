@@ -1,7 +1,7 @@
 import "@inflatable-cookie/poodle-core/styles/mod-matrix-grid.css";
 import "@inflatable-cookie/poodle-core/styles/slider.css";
 import type { CSSProperties } from "react";
-import type { ModMatrixVisualState } from "@inflatable-cookie/poodle-core";
+import type { ModMatrixVisualState } from "@inflatable-cookie/poodle-core/internal";
 
 export function ModMatrixVisual({ visualState }: { visualState: ModMatrixVisualState }) {
   return <span className="poodle-mod-matrix-grid-visual" aria-hidden="true">

@@ -2,7 +2,7 @@ import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Tree } from "../src/Tree";
-import type { TreeReorderAuthority, TreeReorderCandidate } from "@inflatable-cookie/poodle-core";
+import type { TreeReorderAuthority, TreeReorderCandidate } from "@inflatable-cookie/poodle-core/internal";
 
 const nested = [
   {

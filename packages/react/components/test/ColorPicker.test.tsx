@@ -1,4 +1,4 @@
-import { hexToHsv, hsvToHex, hsvToRgb, rgbToHsv } from "@inflatable-cookie/poodle-core";
+import { hexToHsv, hsvToHex, hsvToRgb, rgbToHsv } from "@inflatable-cookie/poodle-core/internal";
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 

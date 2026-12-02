@@ -9,7 +9,11 @@ import {
   type ReactNode,
 } from "react";
 
-import { menuNavigableItems, registerDismissLayer, layerContains } from "@inflatable-cookie/poodle-core";
+import {
+  registerDismissLayer,
+  layerContains,
+} from "@inflatable-cookie/poodle-core";
+import { menuNavigableItems } from "@inflatable-cookie/poodle-core/internal";
 
 import { AnchoredSurface } from "./AnchoredSurface";
 import { Spinner } from "./Spinner";

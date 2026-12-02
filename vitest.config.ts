@@ -134,6 +134,14 @@ export default defineConfig({
         // Headless DOM geometry: the parts of @inflatable-cookie/poodle-core that read layout
         // and computed style. The rest of the core suite is pure and runs under
         // `bun test`, which has no DOM at all.
+        resolve: {
+          alias: {
+            "@inflatable-cookie/poodle-core/internal": join(
+              repoRoot,
+              "packages/core/src/internal.ts",
+            ),
+          },
+        },
         test: {
           name: "headless-dom",
           environment: "happy-dom",

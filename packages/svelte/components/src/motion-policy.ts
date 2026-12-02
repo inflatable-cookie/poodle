@@ -1,7 +1,7 @@
 import { getContext, setContext } from "svelte";
 import { readable, writable, type Readable, type Writable } from "svelte/store";
 
-import type { MotionPolicy } from "@inflatable-cookie/poodle-core";
+import type { MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
 
 const POODLE_MOTION_POLICY = Symbol("poodle-motion-policy");
 const DEFAULT_MOTION_POLICY: MotionPolicy = "full";

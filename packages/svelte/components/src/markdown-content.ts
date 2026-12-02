@@ -1,4 +1,4 @@
-import { sanitizeMarkdownHtml, type MarkdownHtmlPolicy } from "@inflatable-cookie/poodle-core";
+import { sanitizeMarkdownHtml, type MarkdownHtmlPolicy } from "@inflatable-cookie/poodle-core/internal";
 import { marked } from "marked";
 
 /**

@@ -1,12 +1,12 @@
 import type { ReactElement } from "react";
 
 import {
-  isTreeBranch,
   type DragDropCommitResult,
   type DragSubject,
   type DropEligibility,
   type DropIntent,
 } from "@inflatable-cookie/poodle-core";
+import { isTreeBranch } from "@inflatable-cookie/poodle-core/internal";
 
 import { useKeyboardDropTarget } from "../drag-drop";
 import type { TreeNode } from "../types";

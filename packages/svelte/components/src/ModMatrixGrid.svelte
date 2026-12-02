@@ -1,7 +1,7 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/mod-matrix-grid.css";
   import "@inflatable-cookie/poodle-core/styles/slider.css";
-  import { createModMatrixContext, formatAudioValue, modMatrixTransition, modMatrixVisualState, type ModMatrixCell, type ModMatrixContext, type ModMatrixEffect, type ModMatrixHeader } from "@inflatable-cookie/poodle-core";
+  import { createModMatrixContext, formatAudioValue, modMatrixTransition, modMatrixVisualState, type ModMatrixCell, type ModMatrixContext, type ModMatrixEffect, type ModMatrixHeader } from "@inflatable-cookie/poodle-core/internal";
   import ModMatrixVisual from "./audio/ModMatrixVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { ControlDensity, ControlSize, SemanticControlSizeRole } from "./types";

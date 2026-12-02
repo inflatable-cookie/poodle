@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { KeyboardVisualState } from "@inflatable-cookie/poodle-core";
+  import type { KeyboardVisualState } from "@inflatable-cookie/poodle-core/internal";
   let { visualState }: { visualState: KeyboardVisualState } = $props();
 </script>
 

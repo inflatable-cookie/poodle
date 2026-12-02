@@ -6,6 +6,13 @@
   import "@inflatable-cookie/poodle-core/styles/model-connection.css";
   import {
     createDragDropController,
+    type DragDropCommitResult,
+    type DragSourceRegistration,
+    type DropIntent,
+    type DropPosition,
+    type DropTargetRegistration,
+  } from "@inflatable-cookie/poodle-core";
+  import {
     listReorderKeyIntent,
     modelCatalogueFocusAfterHide,
     modelCatalogueReorderAnnouncement,
@@ -15,14 +22,9 @@
     requestModelCatalogueVisibility,
     shownModelCatalogueItems,
     hiddenModelCatalogueItems,
-    type DragDropCommitResult,
-    type DragSourceRegistration,
-    type DropIntent,
-    type DropPosition,
-    type DropTargetRegistration,
     type ModelCatalogueItem,
     type ModelCatalogueState,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import type { Snippet } from "svelte";
 
   import { default as Collapsible } from "./Collapsible.svelte";

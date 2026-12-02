@@ -7,7 +7,7 @@ import {
   changedFileScopes,
   changedFilesTotals,
   type ChangedFileNode,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { Button } from "./Button";
 import { Icon } from "./Icon";

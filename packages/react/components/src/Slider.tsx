@@ -6,7 +6,7 @@ import {
   sliderFamilyValueNorm, sliderTransition, sliderVisualState,
   type AudioValueLaw, type SliderContext, type SliderControlContext,
   type SliderDirection, type SliderPolarity, type SliderVariant,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/slider.css";
 

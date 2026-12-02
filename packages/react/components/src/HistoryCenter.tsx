@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
 import "@inflatable-cookie/poodle-core/styles/history-center.css";
+import { trapFocusKeydown } from "@inflatable-cookie/poodle-core";
 import {
   historyCenterKeydownEvent,
   historyCenterTransition,
   historyCenterVisibleRows,
-  trapFocusKeydown,
   type HistoryCenterContext,
   type HistoryCenterEvent,
   type HistoryCenterOpenFork,
@@ -14,7 +14,7 @@ import {
   type HistoryCenterRowId,
   type HistoryContinuation,
   type HistoryPathPage,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { AlertDialog } from "./AlertDialog";
 import { EmptyState } from "./EmptyState";

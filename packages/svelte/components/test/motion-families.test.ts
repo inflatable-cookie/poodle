@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { liveWebMotionCount } from "@inflatable-cookie/poodle-core";
+import { liveWebMotionCount } from "@inflatable-cookie/poodle-core/internal";
 
 import Accordion from "../src/Accordion.svelte";
 import Checkbox from "../src/Checkbox.svelte";

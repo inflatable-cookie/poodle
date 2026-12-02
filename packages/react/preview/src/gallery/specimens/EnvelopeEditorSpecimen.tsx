@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { EnvelopePoint } from "@inflatable-cookie/poodle-core";
+import type { EnvelopePoint } from "@inflatable-cookie/poodle-core/internal";
 import { EnvelopeEditor } from "@inflatable-cookie/poodle-react";
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";

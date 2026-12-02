@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { GainReductionMeterVisualState } from "@inflatable-cookie/poodle-core";
+  import type { GainReductionMeterVisualState } from "@inflatable-cookie/poodle-core/internal";
 
   let {
     visualState, style = "segments", orientation = "vertical", segments = 20,

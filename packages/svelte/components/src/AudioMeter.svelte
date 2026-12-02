@@ -5,7 +5,7 @@
     audioMeterTransition, audioMeterVisualState, createAudioMeterContext,
     formatAudioValue, type AudioMeterContext, type MeterBus, type MeterBusChannelId,
     type MeterFeedFrame, type MeterPlaceholderHandle,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import AudioMeterVisual from "./audio/AudioMeterVisual.svelte";
   import { getMeterSurfaceRegistry } from "./meter-surface-context";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

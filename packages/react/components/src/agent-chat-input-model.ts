@@ -8,4 +8,4 @@ export {
   type SubmitGate,
   type SubmitIntent,
   type SubmitIntentOptions,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";

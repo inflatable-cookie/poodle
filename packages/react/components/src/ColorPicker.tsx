@@ -11,6 +11,10 @@ import {
 } from "react";
 
 import {
+  layerContains,
+  registerDismissLayer,
+} from "@inflatable-cookie/poodle-core";
+import {
   hexToHsv,
   hslToHsv,
   hsvToHex,
@@ -19,9 +23,7 @@ import {
   isValidHex,
   normalizeHex,
   rgbToHsv,
-  layerContains,
-  registerDismissLayer,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { AnchoredSurface } from "./AnchoredSurface";
 import { NumberInput } from "./NumberInput";

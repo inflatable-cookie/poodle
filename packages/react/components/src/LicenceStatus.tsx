@@ -8,7 +8,7 @@ import {
   type LicenceAttention,
   type LicenceTrustBasis,
   type LicenceUsability,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { StatusIndicator } from "./StatusIndicator";
 import { TimeAgo } from "./TimeAgo";

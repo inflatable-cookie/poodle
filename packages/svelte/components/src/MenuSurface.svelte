@@ -1,13 +1,13 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/menu-surface.css";
+  import type { AnchorTarget } from "@inflatable-cookie/poodle-core";
   import {
     menuItemHasSubmenu,
     menuListCanActivate,
     menuListNavigate,
     menuNavigableItems,
-    type AnchorTarget,
     type OverlaySurfaceGeometryChangeHandler,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { tick } from "svelte";
 
   import MenuSurface from "./MenuSurface.svelte";

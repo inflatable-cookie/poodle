@@ -1,4 +1,4 @@
-import type { CodeEditorPerformanceMode } from "@inflatable-cookie/poodle-core";
+import type { CodeEditorPerformanceMode } from "@inflatable-cookie/poodle-core/internal";
 import { Component, useState } from "react";
 import type { ReactNode } from "react";
 import { CodeEditor } from "../../packages/react/components/src/CodeEditor";

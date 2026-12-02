@@ -1,6 +1,6 @@
 import "@inflatable-cookie/poodle-core/styles/audio-switch.css";
 import type { CSSProperties } from "react";
-import type { AudioSwitchVisualState } from "@inflatable-cookie/poodle-core";
+import type { AudioSwitchVisualState } from "@inflatable-cookie/poodle-core/internal";
 
 export function AudioSwitchVisual({ visualState }: { visualState: AudioSwitchVisualState }) {
   const position = visualState.stateCount <= 1 ? 0 : visualState.state / (visualState.stateCount - 1);

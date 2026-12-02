@@ -3,7 +3,7 @@
     HistoryCenterRejectionCode,
     HistoryContinuation,
     HistoryPathPage,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import HistoryCenter from "../src/HistoryCenter.svelte";
 

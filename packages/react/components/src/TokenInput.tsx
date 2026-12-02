@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { installInputModality, mergeTokens, splitTokenInput, tokenBackspaceRemoves } from "@inflatable-cookie/poodle-core";
+import {
+  mergeTokens,
+  splitTokenInput,
+  tokenBackspaceRemoves,
+} from "@inflatable-cookie/poodle-core";
+import { installInputModality } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/token-input.css";
 

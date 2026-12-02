@@ -9,11 +9,13 @@ import {
 } from "react";
 
 import {
-  menuTransition,
   pointAnchor,
   registerDismissLayer,
-  type MenuEvent as MenuMachineEvent,
 } from "@inflatable-cookie/poodle-core";
+import {
+  menuTransition,
+  type MenuEvent as MenuMachineEvent,
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { MenuSurface, type MenuSurfaceHandle } from "./MenuSurface";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";

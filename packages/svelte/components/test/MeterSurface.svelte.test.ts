@@ -6,7 +6,7 @@ import {
   createMeterBus,
   type MeterDrawPass,
   type MeterSurfacePainter,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import AudioMeter from "../src/AudioMeter.svelte";
 import MeterSurfaceHarness from "./MeterSurfaceHarness.svelte";
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ModMatrixGrid } from "@inflatable-cookie/poodle-react";
-import type { ModMatrixCell, ModMatrixHeader } from "@inflatable-cookie/poodle-core";
+import type { ModMatrixCell, ModMatrixHeader } from "@inflatable-cookie/poodle-core/internal";
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";
 const sources: ModMatrixHeader[] = [{ id: "one", label: "Source 1" }, { id: "two", label: "Source 2" }, { id: "three", label: "Source 3" }];

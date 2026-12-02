@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { OverlaySurfaceGeometryChange } from "@inflatable-cookie/poodle-core";
+import type { OverlaySurfaceGeometryChange } from "@inflatable-cookie/poodle-core/internal";
 
 import Harness from "./OverlayGeometryHarness.svelte";
 

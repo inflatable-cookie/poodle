@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { liveWebMotionCount } from "@inflatable-cookie/poodle-core";
+import { liveWebMotionCount } from "@inflatable-cookie/poodle-core/internal";
 
 import { Checkbox } from "../src/Checkbox";
 import { Accordion } from "../src/Accordion";

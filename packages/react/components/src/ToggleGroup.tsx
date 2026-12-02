@@ -5,7 +5,7 @@ import {
   toggleGroupTabStopValue,
   toggleGroupTransition,
   type ToggleGroupContext,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/toggle-group.css";
 

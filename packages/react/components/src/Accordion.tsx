@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { toggleGroupTransition, type MotionPolicy } from "@inflatable-cookie/poodle-core";
+import { toggleGroupTransition, type MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/accordion.css";
 

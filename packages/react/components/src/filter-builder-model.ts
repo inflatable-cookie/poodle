@@ -8,4 +8,4 @@ export {
   isOperandValid,
   resolveDefaultOperator,
   resolveOperators,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";

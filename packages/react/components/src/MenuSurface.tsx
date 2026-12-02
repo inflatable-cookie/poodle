@@ -1,17 +1,19 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import {
+  observeAnchorMovement,
+  type AnchorTarget,
+} from "@inflatable-cookie/poodle-core";
+import {
   createInstanceId,
   isAnchorClipped,
   menuItemHasSubmenu,
-  observeAnchorMovement,
   observeOverlaySurfaceGeometry,
   resolveClipRect,
   menuListCanActivate,
   menuListNavigate,
   menuNavigableItems,
-  type AnchorTarget,
   type OverlaySurfaceGeometryChangeHandler,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/menu-surface.css";
 

@@ -1,11 +1,7 @@
 <script lang="ts">
   import {
-    treeAcceptedDropDepth,
-    treeResolveOutlineDrop,
-    readTreeDropMetrics,
     type DragDropCommitResult,
     type DragSubject,
-    type TreeOutlineRow,
     type DragSession,
     type DragSourceRegistration,
     type DragTerminalOutcome,
@@ -13,6 +9,12 @@
     type DropIntent,
     type DropTargetRegistration,
   } from "@inflatable-cookie/poodle-core";
+  import {
+    treeAcceptedDropDepth,
+    treeResolveOutlineDrop,
+    readTreeDropMetrics,
+    type TreeOutlineRow,
+  } from "@inflatable-cookie/poodle-core/internal";
   import type { Snippet } from "svelte";
 
   import { useDragDrop } from "../drag-drop";

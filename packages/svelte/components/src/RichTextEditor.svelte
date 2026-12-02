@@ -14,7 +14,7 @@
     richTextHeadingCommandLevel,
     richTextHeadingModeLabel,
     richTextHeadingOptions,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import type {
     ProseMirrorDocumentJSON,
     RichTextCommand,
@@ -22,7 +22,7 @@
     RichTextCommandGroup,
     RichTextHeadingMode,
     RichTextToolbarItem,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import type {
     ControlDensity,
     ControlSize,

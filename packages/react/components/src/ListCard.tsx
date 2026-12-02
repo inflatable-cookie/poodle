@@ -11,7 +11,11 @@ import {
   type ReactNode,
 } from "react";
 
-import { menuNavigableItems, registerDismissLayer, pointAnchor } from "@inflatable-cookie/poodle-core";
+import {
+  registerDismissLayer,
+  pointAnchor,
+} from "@inflatable-cookie/poodle-core";
+import { menuNavigableItems } from "@inflatable-cookie/poodle-core/internal";
 
 import { AnchoredSurface } from "./AnchoredSurface";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";

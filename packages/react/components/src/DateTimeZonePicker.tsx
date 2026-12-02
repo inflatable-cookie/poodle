@@ -1,5 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { formatZonedDateTimeLabel, monthAnchorIso, normalizeZonedDateTimeValue, todayIsoDate, layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-core";
+import {
+  layerContains,
+  registerDismissLayer,
+} from "@inflatable-cookie/poodle-core";
+import {
+  formatZonedDateTimeLabel,
+  monthAnchorIso,
+  normalizeZonedDateTimeValue,
+  todayIsoDate,
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/date-time-zone-picker.css";
 

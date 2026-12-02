@@ -1,6 +1,6 @@
 import "@inflatable-cookie/poodle-core/styles/waveform-display.css";
 import type { CSSProperties } from "react";
-import type { WaveformVisualState } from "@inflatable-cookie/poodle-core";
+import type { WaveformVisualState } from "@inflatable-cookie/poodle-core/internal";
 
 export function WaveformVisual({ visualState }: { visualState: WaveformVisualState }) {
   const span = Math.max(visualState.visibleEnd - visualState.visibleStart, 1);

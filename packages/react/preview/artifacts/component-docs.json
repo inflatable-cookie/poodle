@@ -13290,7 +13290,7 @@
     ],
     "slots": [],
     "events": [],
-    "usage": "<script lang=\"ts\">\n  import { HistoryCenter } from \"@inflatable-cookie/poodle-svelte\";\n  import type { HistoryPathPage } from \"@inflatable-cookie/poodle-core\";\n\n  let pages: HistoryPathPage[] = [\n    {\n      entries: [\n        { id: \"mix-1\", label: \"Committed mix 1\", position: \"past\", continuationCount: 0 },\n        { id: \"fork\", label: \"Fork point\", position: \"past\", continuationCount: 1 },\n        { id: \"draft\", label: \"Current draft\", position: \"current\", continuationCount: 0 },\n      ],\n      offset: 0,\n      precedingContinuationCount: 1,\n      truncatedBefore: false,\n      truncatedAfter: false,\n    },\n  ];\n</script>\n\n<HistoryCenter\n  {pages}\n  canUndo\n  canRedo\n  onNavigateEntry={(branchId, entryId) => console.log(\"navigate\", branchId, entryId)}\n/>"
+    "usage": "<script lang=\"ts\">\n  import { HistoryCenter, type HistoryPathPage } from \"@inflatable-cookie/poodle-svelte\";\n\n  let pages: HistoryPathPage[] = [\n    {\n      entries: [\n        { id: \"mix-1\", label: \"Committed mix 1\", position: \"past\", continuationCount: 0 },\n        { id: \"fork\", label: \"Fork point\", position: \"past\", continuationCount: 1 },\n        { id: \"draft\", label: \"Current draft\", position: \"current\", continuationCount: 0 },\n      ],\n      offset: 0,\n      precedingContinuationCount: 1,\n      truncatedBefore: false,\n      truncatedAfter: false,\n    },\n  ];\n</script>\n\n<HistoryCenter\n  {pages}\n  canUndo\n  canRedo\n  onNavigateEntry={(branchId, entryId) => console.log(\"navigate\", branchId, entryId)}\n/>"
   },
   "update-status": {
     "props": [
@@ -13745,7 +13745,7 @@
         "description": "Injectable painter seam; null uses the default Canvas2D painter."
       }
     ],
-    "usage": "<script lang=\"ts\">\n  import { createMeterBus } from \"@inflatable-cookie/poodle-core\";\n  import { AudioMeter, MeterSurface } from \"@inflatable-cookie/poodle-svelte\";\n  const bus = createMeterBus();\n  const left = bus.register(\"ch-1\", { mode: \"ppm\" });\n</script>\n\n<MeterSurface {bus}>\n  <AudioMeter surface={bus} channel=\"ch-1\" ariaLabel=\"Channel 1\" />\n</MeterSurface>"
+    "usage": "<script lang=\"ts\">\n  import { AudioMeter, MeterSurface, createMeterBus } from \"@inflatable-cookie/poodle-svelte\";\n  const bus = createMeterBus();\n  const left = bus.register(\"ch-1\", { mode: \"ppm\" });\n</script>\n\n<MeterSurface {bus}>\n  <AudioMeter surface={bus} channel=\"ch-1\" ariaLabel=\"Channel 1\" />\n</MeterSurface>"
   },
   "audio-meter": {
     "props": [
@@ -13785,7 +13785,7 @@
         "description": "Optional registered stereo channel in surface mode."
       }
     ],
-    "usage": "<script lang=\"ts\">\n  import { createAudioMeterContext } from \"@inflatable-cookie/poodle-core\";\n  import { AudioMeter } from \"@inflatable-cookie/poodle-svelte\";\n  let meter = createAudioMeterContext({ mode: \"ppm\" });\n</script>\n\n<AudioMeter bind:context={meter} ariaLabel=\"Master level\" />"
+    "usage": "<script lang=\"ts\">\n  import { AudioMeter, createAudioMeterContext } from \"@inflatable-cookie/poodle-svelte\";\n  let meter = createAudioMeterContext({ mode: \"ppm\" });\n</script>\n\n<AudioMeter bind:context={meter} ariaLabel=\"Master level\" />"
   },
   "value-readout": {
     "props": [
@@ -14108,7 +14108,7 @@
         "description": "Accessible meter name."
       }
     ],
-    "usage": "<script lang=\"ts\">\n  import { createGainReductionMeterContext } from \"@inflatable-cookie/poodle-core\";\n  import { GainReductionMeter } from \"@inflatable-cookie/poodle-svelte\";\n  let meter = createGainReductionMeterContext();\n</script>\n\n<GainReductionMeter bind:context={meter} ariaLabel=\"Compressor gain reduction\" />"
+    "usage": "<script lang=\"ts\">\n  import { GainReductionMeter, createGainReductionMeterContext } from \"@inflatable-cookie/poodle-svelte\";\n  let meter = createGainReductionMeterContext();\n</script>\n\n<GainReductionMeter bind:context={meter} ariaLabel=\"Compressor gain reduction\" />"
   },
   "keyboard": {
     "props": [

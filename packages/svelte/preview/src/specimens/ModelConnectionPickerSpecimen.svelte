@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Icon, ModelConnectionPicker } from "@inflatable-cookie/poodle-svelte";
-  import { MODEL_CONNECTION_PICKER_FIXTURES } from "@inflatable-cookie/poodle-core";
+  import { MODEL_CONNECTION_PICKER_FIXTURES } from "@inflatable-cookie/poodle-core/internal";
   import SpecimenGroup from "../components/SpecimenGroup.svelte";
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
 

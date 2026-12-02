@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { singleSelectTransition } from "@inflatable-cookie/poodle-core";
 import {
   filterModelConnectionOptions,
   groupModelConnectionOptions,
@@ -20,10 +21,9 @@ import {
   modelConnectionPickerResultAnnouncement,
   modelConnectionPickerStateCopy,
   resolveModelConnectionPickerShellState,
-  singleSelectTransition,
   type ModelConnectionOption,
   type ModelConnectionPickerState,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { Icon } from "./Icon";
 import { PickerShell } from "./PickerShell";

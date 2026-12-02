@@ -50,7 +50,7 @@ export { default as ListCard } from "./ListCard.svelte";
 export { default as ListCardCounter } from "./ListCardCounter.svelte";
 export { default as ListGrid } from "./ListGrid.svelte";
 export { default as Listbox } from "./Listbox.svelte";
-export type { ListboxItem, ListboxOrientation, ListboxSelectionMode } from "@inflatable-cookie/poodle-core";
+export type { ListboxItem, ListboxOrientation, ListboxSelectionMode } from "@inflatable-cookie/poodle-core/internal";
 export { default as Menu } from "./Menu.svelte";
 export { default as MetaBar } from "./MetaBar.svelte";
 export { default as MetaItem } from "./MetaItem.svelte";
@@ -118,7 +118,7 @@ export { default as Menubar } from "./Menubar.svelte";
 export { default as UiPresentationProvider } from "./UiPresentationProvider.svelte";
 export { default as MotionPolicyProvider } from "./MotionPolicyProvider.svelte";
 export { getMotionPolicy } from "./motion-policy";
-export type { MotionPolicy } from "@inflatable-cookie/poodle-core";
+export type { MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
 export { DragDropProvider, useDragDrop } from "./drag-drop";
 export type {
   DragActivationConstraints,
@@ -161,7 +161,7 @@ export type {
   OverlayViewportRect,
   PopoverTriggerState,
   SliderPolarity,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 // --- Composites ---
 export { default as ActionDiscoveryPanel } from "./ActionDiscoveryPanel.svelte";
@@ -425,6 +425,7 @@ export type {
   MessageCenterItemProgress,
   HistoryEntry,
   HistoryEntryPosition,
+  HistoryPathPage,
   HistoryBranch,
   HistoryStatus,
   PanelDragData,
@@ -462,6 +463,25 @@ export type {
   ToastTone,
   WorkspaceLayoutSnapshot,
 } from "./types";
+export type {
+  Channel,
+  LicenceKeyFormat,
+  LicenceSeat,
+  MeterBus,
+  MeterSurfacePainter,
+  UpdateAheadOfChannel,
+  UpdateAvailabilityProjection,
+  UpdateControllerStatus,
+  UpdateDeferral,
+  UpdatePresence,
+  UpdateProgressProjection,
+  UpdateRejectionCode,
+} from "./types";
+export {
+  createAudioMeterContext,
+  createGainReductionMeterContext,
+  createMeterBus,
+} from "@inflatable-cookie/poodle-core/internal";
 export type { IconNodeElement, IconNodes, IconSet } from "./icon-registry";
 export { default as AudioMeter } from "./AudioMeter.svelte";
 export { default as MeterSurface } from "./MeterSurface.svelte";

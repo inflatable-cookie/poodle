@@ -5,8 +5,8 @@ import type {
   DragDropCommitResult,
   DropIntent,
   DropPosition,
-  ModelCatalogueItem,
 } from "@inflatable-cookie/poodle-core";
+import type { ModelCatalogueItem } from "@inflatable-cookie/poodle-core/internal";
 
 import { Icon } from "../Icon";
 import { useDragSource, useDropTarget } from "../drag-drop";

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
-import { MODEL_CATALOGUE_FIXTURES } from "@inflatable-cookie/poodle-core";
+import { MODEL_CATALOGUE_FIXTURES } from "@inflatable-cookie/poodle-core/internal";
 
 import ModelCatalogueEditor from "../src/ModelCatalogueEditor.svelte";
 

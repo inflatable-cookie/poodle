@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { Field, LicenceActivation, TextInput } from "@inflatable-cookie/poodle-react";
-import type { LicenceKeyProblem, LicenceKeyResult } from "@inflatable-cookie/poodle-core";
+import type { LicenceKeyProblem, LicenceKeyResult } from "@inflatable-cookie/poodle-core/internal";
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";
 

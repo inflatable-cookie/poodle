@@ -1,6 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/agent-chat-input.css";
-  import { installInputModality } from "@inflatable-cookie/poodle-core";
+  import { installInputModality } from "@inflatable-cookie/poodle-core/internal";
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
 

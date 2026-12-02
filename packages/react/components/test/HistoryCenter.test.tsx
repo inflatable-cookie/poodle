@@ -4,7 +4,7 @@ import type {
   HistoryCenterRejectionCode,
   HistoryContinuation,
   HistoryPathPage,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { HistoryCenter } from "../src";
 import type { HistoryEntry } from "../src/types";

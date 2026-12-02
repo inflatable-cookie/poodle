@@ -5,7 +5,7 @@
     planRecordSummary,
     planStatusLabel,
     type AgentPlanSettledStatus,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import AgentMessage from "./AgentMessage.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

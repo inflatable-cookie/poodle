@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button, Icon, ModelCatalogueEditor } from "@inflatable-cookie/poodle-svelte";
-  import { MODEL_CATALOGUE_FIXTURES } from "@inflatable-cookie/poodle-core";
+  import { MODEL_CATALOGUE_FIXTURES } from "@inflatable-cookie/poodle-core/internal";
   import SpecimenGroup from "../components/SpecimenGroup.svelte";
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
   import ModelCatalogueEditorHarness from "./ModelCatalogueEditorHarness.svelte";

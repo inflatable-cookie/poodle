@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { AudioSwitchVisualState } from "@inflatable-cookie/poodle-core";
+  import type { AudioSwitchVisualState } from "@inflatable-cookie/poodle-core/internal";
   let { visualState }: { visualState: AudioSwitchVisualState } = $props();
   const position = $derived(visualState.stateCount <= 1 ? 0 : visualState.state / (visualState.stateCount - 1));
 </script>

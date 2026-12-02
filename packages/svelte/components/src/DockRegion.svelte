@@ -4,15 +4,17 @@
 
   import {
     createDragDropController,
-    decodeDockPanelSubject,
-    encodeDockPanelSubject,
-    DOCK_PANEL_SUBJECT_KIND,
     type CrossWindowDragSourceBridge,
     type CrossWindowDragTargetBridge,
     type DragDropCommitResult,
     type DropIntent,
     type DropTargetRegistration,
   } from "@inflatable-cookie/poodle-core";
+  import {
+    decodeDockPanelSubject,
+    encodeDockPanelSubject,
+    DOCK_PANEL_SUBJECT_KIND,
+  } from "@inflatable-cookie/poodle-core/internal";
   import { default as CollapseToggle } from "./CollapseToggle.svelte";
   import { default as DragDropProvider } from "./DragDropProvider.svelte";
   import { default as Tabs } from "./Tabs.svelte";

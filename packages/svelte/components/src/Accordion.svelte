@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/accordion.css";
-  import { toggleGroupTransition } from "@inflatable-cookie/poodle-core";
+  import { toggleGroupTransition } from "@inflatable-cookie/poodle-core/internal";
   import { untrack, type Snippet } from "svelte";
 
   import { default as Icon } from "./Icon.svelte";

@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import "@inflatable-cookie/poodle-core/styles/agent-chat-input.css";
-import { installInputModality } from "@inflatable-cookie/poodle-core";
+import { installInputModality } from "@inflatable-cookie/poodle-core/internal";
 
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";

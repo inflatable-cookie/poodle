@@ -6,7 +6,7 @@ import {
   setDurationSegment,
   type DurationSegment,
   installInputModality,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/duration-input.css";
 

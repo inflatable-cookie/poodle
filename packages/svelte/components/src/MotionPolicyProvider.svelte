@@ -1,6 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/motion-policy-provider.css";
-  import { restrictMotionPolicy, type MotionPolicy } from "@inflatable-cookie/poodle-core";
+  import { restrictMotionPolicy, type MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
   import type { Snippet } from "svelte";
   import { get } from "svelte/store";
 

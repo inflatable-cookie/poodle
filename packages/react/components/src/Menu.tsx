@@ -11,11 +11,13 @@ import {
 } from "react";
 import {
   layerContains,
-  menuTransition,
   registerDismissLayer,
+} from "@inflatable-cookie/poodle-core";
+import {
+  menuTransition,
   type MenuEvent as MenuMachineEvent,
   type OverlaySurfaceGeometryChangeHandler,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/menu.css";
 

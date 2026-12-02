@@ -1,18 +1,20 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/select.css";
   import {
+    layerContains,
+    registerDismissLayer,
+  } from "@inflatable-cookie/poodle-core";
+  import {
     filterSelectGroups,
     flattenSelectOptions,
     isSelectOptionDisabled,
-    layerContains,
-    registerDismissLayer,
     selectTransition,
     installInputModality,
     type SelectContext,
     type SelectEvent,
     type SelectOptionState,
     type SelectResult,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
 

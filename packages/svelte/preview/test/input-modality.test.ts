@@ -7,7 +7,7 @@ import {
   getInputModality,
   INPUT_MODALITY_ATTR,
   installInputModality,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import { TokenInput as ReactTokenInput } from "@inflatable-cookie/poodle-react";
 
 import TokenInput from "../../components/src/TokenInput.svelte";

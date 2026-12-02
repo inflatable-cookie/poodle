@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useImperativeHandle, useRef, useS
 import {
   createCanvas2dMeterSurfacePainter, createMeterSurfaceRegistry,
   type MeterBus, type MeterSurfacePainter, type MeterSurfaceRegistry,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/meter-surface.css";
 
 const MeterSurfaceRegistryContext = createContext<MeterSurfaceRegistry | null>(null);

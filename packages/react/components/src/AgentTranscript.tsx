@@ -7,7 +7,7 @@ import {
   isPinnedToBottom,
   transcriptWindow,
   type TranscriptBlock,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { AgentMessage } from "./AgentMessage";
 import { AgentQuestionRecord } from "./AgentQuestionRecord";

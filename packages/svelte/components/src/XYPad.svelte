@@ -4,7 +4,7 @@
     createXYPadContext, formatAudioValue, linearValueLaw, xyPadPointToNorm,
     xyPadTransition, xyPadVisualState, type AudioAutomationState,
     type AudioValueFormat, type AudioValueLaw, type XYPadContext, type XYPadEffect,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy } from "svelte";
   import XYPadVisual from "./audio/XYPadVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

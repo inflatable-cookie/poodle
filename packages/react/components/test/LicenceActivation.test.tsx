@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LicenceActivation, type LicenceActivationProps } from "../src/LicenceActivation";
-import type { LicenceKeyFormat, LicenceKeyProblem } from "@inflatable-cookie/poodle-core";
+import type { LicenceKeyFormat, LicenceKeyProblem } from "@inflatable-cookie/poodle-core/internal";
 
 const VALID_KEY = "abcde-fghij-klmno-pqrst";
 

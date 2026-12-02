@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { AudioMeterVisualState } from "@inflatable-cookie/poodle-core";
+  import type { AudioMeterVisualState } from "@inflatable-cookie/poodle-core/internal";
 
   let {
     visualState,

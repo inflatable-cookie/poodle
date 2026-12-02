@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Icon, ModelConnectionPicker } from "@inflatable-cookie/poodle-react";
-import { MODEL_CONNECTION_PICKER_FIXTURES } from "@inflatable-cookie/poodle-core";
+import { MODEL_CONNECTION_PICKER_FIXTURES } from "@inflatable-cookie/poodle-core/internal";
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";
 

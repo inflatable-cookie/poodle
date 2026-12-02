@@ -1,5 +1,8 @@
-import { audioMeterTransition, createAudioMeterContext, type AudioMeterMode } from "@inflatable-cookie/poodle-core";
-import { AudioMeter } from "@inflatable-cookie/poodle-react";
+import {
+  audioMeterTransition,
+  type AudioMeterMode,
+} from "@inflatable-cookie/poodle-core/internal";
+import { AudioMeter, createAudioMeterContext } from "@inflatable-cookie/poodle-react";
 import { AudioSpecimenRow as Row } from "./AudioSpecimen";
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";

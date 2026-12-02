@@ -10,18 +10,20 @@ import {
   type ReactNode,
 } from "react";
 import {
+  layerContains,
+  registerDismissLayer,
+} from "@inflatable-cookie/poodle-core";
+import {
   filterSelectGroups,
   flattenSelectOptions,
   isSelectOptionDisabled,
-  layerContains,
-  registerDismissLayer,
   selectTransition,
   installInputModality,
   type SelectContext,
   type SelectEvent,
   type SelectOptionState,
   type SelectResult,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/select.css";
 

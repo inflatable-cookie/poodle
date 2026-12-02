@@ -6,7 +6,7 @@
     isChosenOption,
     type AgentQuestionAnswer,
     type AgentQuestionItem,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import Eyebrow from "./Eyebrow.svelte";
   import Icon from "./Icon.svelte";
