@@ -22,13 +22,18 @@
 // shadow the built-in `#[test]` used by this binary.
 // Same discipline as `file_pick_tests` in `main.rs`.
 use crate::component_registry::CANONICAL_COMPONENTS;
+use crate::style_bridge::color_to_hsla;
+use crate::{parse_cli_args, schedule_interaction, wait_for_driver, CliArgs};
 use crate::{specimens, PreviewRoot};
 use gpui::{
     div, point, px, size, AnyElement, App, AppContext, Bounds, IntoElement, Modifiers, Pixels,
     Size, TestAppContext, VisualTestContext, WindowBounds, WindowOptions,
 };
+use poodle_adapter::ThemeProvider;
+use poodle_gpui_node_backend::bounds_for;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::mpsc;
 use std::sync::RwLock;
 use std::time::{Duration, Instant};
 
@@ -129,6 +134,7 @@ fn open_route_window_with_capture(
                     origin: point(px(0.0), px(0.0)),
                     size: window_size,
                 })),
+                focus: !specimen_capture,
                 ..Default::default()
             },
             move |_window, cx| {
@@ -153,6 +159,7 @@ fn open_route_window_with_capture(
 
 #[test]
 fn specimen_capture_builds_only_the_examples_frame_without_shell_nodes() {
+    let _shared = shared_render_guard();
     let app = TestAppContext::single();
     let (_root, mut cx) = open_capture_route_window(&app, "button");
     settle(&mut cx);
@@ -182,6 +189,124 @@ fn specimen_capture_builds_only_the_examples_frame_without_shell_nodes() {
         );
     }
 
+    close_route_window(&mut cx);
+}
+
+fn capture_args(slug: &str, extra: &[&str]) -> CliArgs {
+    let args = ["--capture-mode", "specimen", "--component", slug]
+        .into_iter()
+        .chain(extra.iter().copied())
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    parse_cli_args(&args).expect("capture args parse")
+}
+
+fn run_capture_driver(cx: &mut VisualTestContext, cli: &CliArgs) {
+    assert!(cli.one_shot());
+    let (completion, finished) = mpsc::channel();
+    cx.update(|window, app| schedule_interaction(window, app, cli, completion));
+    cx.run_until_parked();
+    wait_for_driver(&finished, Duration::ZERO, cli.screenshot.is_some())
+        .expect("one-shot driver succeeds without a display frame");
+}
+
+#[test]
+fn specimen_capture_paints_rest_hover_and_held_press() {
+    let _exclusive = NODE_TREE_RENDER.write().unwrap_or_else(|e| e.into_inner());
+    let app = TestAppContext::single();
+    let (root, mut cx) = open_capture_route_window(&app, "icon-button");
+
+    for (state, token) in [
+        ("rest", "color.accent.base"),
+        ("hover", "color.accent.hover"),
+        ("rest", "color.accent.base"),
+        ("press", "color.accent.active"),
+    ] {
+        run_capture_driver(
+            &mut cx,
+            &capture_args("icon-button", &["--capture-state", state]),
+        );
+        cx.update(|window, app| {
+            let center = bounds_for("specimen-icon-button-add")
+                .expect("capture target painted")
+                .center()
+                .scale(window.scale_factor());
+            let expected = color_to_hsla(root.read(app).state.theme.resolve_color(token));
+            assert!(
+                window.painted_quads().iter().any(|quad| {
+                    quad.bounds.contains(&center) && quad.background.as_solid() == Some(expected)
+                }),
+                "{state} paints {token} under the icon button",
+            );
+        });
+    }
+
+    close_route_window(&mut cx);
+}
+
+#[test]
+fn specimen_capture_targets_the_supported_controls() {
+    let _exclusive = NODE_TREE_RENDER.write().unwrap_or_else(|e| e.into_inner());
+    let app = TestAppContext::single();
+    for (slug, target) in [
+        ("menu", "menu-item:new"),
+        ("select", "select:select-custom:trigger"),
+        ("tabs", "tabs:specimen-card-default:tab:features"),
+        ("icon-button", "specimen-icon-button-add"),
+        ("sidebar-nav", "sidebar-nav-button"),
+        ("tree", "capture-tree-src"),
+        ("breadcrumbs", "capture-breadcrumbs-home"),
+    ] {
+        let (_root, mut cx) = open_capture_route_window(&app, slug);
+        for state in ["hover", "press"] {
+            run_capture_driver(&mut cx, &capture_args(slug, &["--capture-state", state]));
+            let bounds = bounds_for(target).unwrap_or_else(|| panic!("{target} must paint"));
+            assert_eq!(
+                cx.update(|window, _| window.mouse_position()),
+                bounds.center(),
+                "{slug} {state} targets {target}",
+            );
+        }
+        close_route_window(&mut cx);
+    }
+}
+
+#[test]
+fn specimen_capture_paints_open_menu_and_select_popups() {
+    let _exclusive = NODE_TREE_RENDER.write().unwrap_or_else(|e| e.into_inner());
+    let app = TestAppContext::single();
+    for (slug, popup) in [
+        ("menu", "menu-item:new"),
+        ("select", "select:select-custom:listbox"),
+    ] {
+        let (_root, mut cx) = open_capture_route_window(&app, slug);
+        settle(&mut cx);
+        assert!(bounds_for(popup).is_none());
+        let cli = capture_args(slug, &["--capture-state", "popup-open"]);
+        for _ in 0..2 {
+            run_capture_driver(&mut cx, &cli);
+            assert!(bounds_for(popup).is_some(), "{slug} popup paints");
+        }
+        close_route_window(&mut cx);
+    }
+}
+
+#[test]
+fn print_state_alone_finishes_without_a_display_frame() {
+    let _exclusive = NODE_TREE_RENDER.write().unwrap_or_else(|e| e.into_inner());
+    let app = TestAppContext::single();
+    let (root, mut cx) = open_capture_route_window(&app, "menu");
+    cx.update(|_, app| {
+        root.update(app, |root, _| {
+            root.state
+                .specimens
+                .toggles
+                .insert("menu-file-open".to_owned(), true);
+        });
+    });
+    for extra in [&["--print-state"][..], &["--print-state", "menu-"]] {
+        run_capture_driver(&mut cx, &capture_args("menu", extra));
+    }
     close_route_window(&mut cx);
 }
 

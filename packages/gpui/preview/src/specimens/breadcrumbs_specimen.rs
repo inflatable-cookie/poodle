@@ -1,5 +1,6 @@
 use crate::app_state::{AppState, NodeSpecimenEvent};
-use crate::node_compat::{Breadcrumbs, Eyebrow};
+use crate::node_compat::{Breadcrumbs, Eyebrow, IntoCompatNode};
+use crate::specimen_capture::BREADCRUMBS_TARGET;
 use crate::specimens::specimen_layout::{specimen_layout, SpecimenAxes};
 use crate::style_bridge::color_to_hsla;
 use crate::PreviewRoot;
@@ -20,6 +21,26 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
         .cloned()
         .unwrap_or_default();
     let events = Arc::clone(&state.node_events);
+    let mut basic = Breadcrumbs::from_spec(
+        BreadcrumbsSpec::new(vec![
+            BreadcrumbItem::new("home", "Home"),
+            BreadcrumbItem::new("projects", "Projects"),
+            BreadcrumbItem::new("poodle", "Poodle").with_is_current(true),
+        ]),
+        theme,
+    )
+    .on_navigate(Arc::new(move |value: &str| {
+        events.lock().unwrap().push(NodeSpecimenEvent::SetText {
+            key: "breadcrumbs-nav".to_string(),
+            value: value.to_string(),
+        });
+    }))
+    .into_compat_node();
+    if state.specimen_capture {
+        if let Some(home) = basic.children.first_mut() {
+            home.id = Some(BREADCRUMBS_TARGET.to_owned());
+        }
+    }
 
     let examples = div()
         .flex()
@@ -35,22 +56,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                     EyebrowSpec::new().with_content("Basic"),
                     theme,
                 ))
-                .child(
-                    Breadcrumbs::from_spec(
-                        BreadcrumbsSpec::new(vec![
-                            BreadcrumbItem::new("home", "Home"),
-                            BreadcrumbItem::new("projects", "Projects"),
-                            BreadcrumbItem::new("poodle", "Poodle").with_is_current(true),
-                        ]),
-                        theme,
-                    )
-                    .on_navigate(Arc::new(move |value: &str| {
-                        events.lock().unwrap().push(NodeSpecimenEvent::SetText {
-                            key: "breadcrumbs-nav".to_string(),
-                            value: value.to_string(),
-                        });
-                    })),
-                )
+                .child(poodle_gpui_node_backend::to_gpui(&basic))
                 .when(!last_nav.is_empty(), |el| {
                     el.child(
                         div()

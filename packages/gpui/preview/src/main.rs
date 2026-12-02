@@ -13,6 +13,7 @@ mod icon_geometry_host;
 mod node_compat;
 mod presentation_axes;
 mod providers;
+mod specimen_capture;
 #[cfg(test)]
 mod specimen_probe;
 mod specimens;
@@ -31,7 +32,9 @@ use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::OnceLock;
+use std::time::Duration;
 
 use gpui::prelude::FluentBuilder;
 use gpui::*;
@@ -92,6 +95,7 @@ use component_registry::{
     search_components,
 };
 use contract_usage_docs::load_contract_usage_docs;
+use specimen_capture::CaptureState;
 use style_bridge::color_to_hsla;
 
 // Global keyboard actions
@@ -1460,6 +1464,8 @@ struct CliArgs {
     screenshot: Option<String>,
     /// Render the selected specimen's Examples pane without preview chrome.
     specimen_capture: bool,
+    /// Apply the requested pointer state after any scripted actions.
+    capture_state: Option<CaptureState>,
     /// Outer frame origin and size in logical points: x, y, width, height.
     /// Titled windows reduce content height by the native title-bar height.
     window_bounds: Option<[f32; 4]>,
@@ -1479,6 +1485,16 @@ struct CliArgs {
     /// appears when a press spans frames. `--hold 0` restores the old
     /// single-frame behaviour for runs that only need speed.
     hold_ms: u64,
+}
+
+impl CliArgs {
+    fn has_interaction(&self) -> bool {
+        !self.clicks.is_empty() || self.print_state.is_some() || self.capture_state.is_some()
+    }
+
+    fn one_shot(&self) -> bool {
+        self.screenshot.is_some() || self.has_interaction()
+    }
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -1576,6 +1592,7 @@ fn parse_cli_args(args: &[String]) -> Result<CliArgs, String> {
     let mut control_size = None;
     let mut screenshot = None;
     let mut specimen_capture = false;
+    let mut capture_state = None;
     let mut window_bounds = None;
     let mut capture_receipt = None;
     let mut motion_policy = MotionPolicy::Full;
@@ -1690,6 +1707,14 @@ fn parse_cli_args(args: &[String]) -> Result<CliArgs, String> {
                 }
                 i += 1;
             }
+            "--capture-state" => {
+                let value = args
+                    .get(i + 1)
+                    .filter(|value| !value.starts_with("--"))
+                    .ok_or_else(|| format!("--capture-state requires {}", CaptureState::VALUES))?;
+                capture_state = Some(CaptureState::parse(value)?);
+                i += 1;
+            }
             "--window-bounds" => {
                 // x,y,w,h names the outer frame; titled windows subtract the
                 // title-bar height from their content height.
@@ -1785,10 +1810,9 @@ fn parse_cli_args(args: &[String]) -> Result<CliArgs, String> {
                 }
             }
             "--print-state" => {
-                if let Some(val) = args.get(i + 1) {
-                    print_state = Some(val.clone());
-                    i += 1;
-                }
+                let prefix = args.get(i + 1).filter(|value| !value.starts_with("--"));
+                print_state = Some(prefix.cloned().unwrap_or_default());
+                i += usize::from(prefix.is_some());
             }
             _ => {}
         }
@@ -1801,6 +1825,9 @@ fn parse_cli_args(args: &[String]) -> Result<CliArgs, String> {
         };
         if find_component(slug).is_none() {
             return Err(format!("unknown specimen component {slug:?}"));
+        }
+        if let Some(state) = capture_state {
+            state.validate(slug)?;
         }
         let frame = specimen_capture_frame();
         if let Some([_, _, width, height]) = window_bounds {
@@ -1816,6 +1843,8 @@ fn parse_cli_args(args: &[String]) -> Result<CliArgs, String> {
                 "--capture-mode specimen screenshots require --capture-receipt".to_string(),
             );
         }
+    } else if capture_state.is_some() {
+        return Err("--capture-state requires --capture-mode specimen".to_string());
     }
 
     Ok(CliArgs {
@@ -1829,6 +1858,7 @@ fn parse_cli_args(args: &[String]) -> Result<CliArgs, String> {
         control_size,
         screenshot,
         specimen_capture,
+        capture_state,
         window_bounds,
         capture_receipt,
         motion_policy,
@@ -1852,15 +1882,6 @@ fn capture_receipt(
     })
 }
 
-/// Set once the window has drawn `FRAMES_BEFORE_CAPTURE` frames.
-///
-/// Screenshot mode used to sleep a fixed 1.5s and capture whatever was on
-/// screen. Usually enough; sometimes not, and a half-painted frame is
-/// indistinguishable from a real rendering change once it is written into a
-/// baseline. `Window::on_next_frame` is the renderer actually reporting, so
-/// the capture waits on that instead of on a guess.
-static FRAMES_DRAWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
 /// How many drawn frames to wait for.
 ///
 /// One is not enough: the first frame can land before layout has settled, so
@@ -1881,16 +1902,10 @@ const MIN_SETTLE: std::time::Duration = std::time::Duration::from_millis(900);
 
 /// Post one synthetic mouse event into our own app's event queue.
 ///
-/// `Window::dispatch_event` returns a crate-private type, so gpui's event
-/// entry point cannot be called from outside the crate — Rust rejects even a
-/// discarded call. This goes through AppKit instead: build the NSEvent a real
-/// click produces and `postEvent:atStart:` it to ourselves. The run loop
-/// dequeues it and routes by window number exactly like a real click —
-/// hit testing, dispatch, handler — without the window ever being key, which
-/// posted CGEvents needed and could not get: macOS focus-stealing prevention
-/// keeps a script-launched app inactive, and its posted clicks are dropped
-/// before they reach the app. Direct responder calls
-/// (`[view mouseDown:]`) do not work either; only the queued route delivers.
+/// AppKit routes the queued NSEvent by window number even when the preview
+/// is inactive. System-wide posted CGEvents can be dropped under macOS
+/// focus-stealing prevention, and direct responder calls skip the queued
+/// route that delivers the click to GPUI.
 ///
 /// `position` is in the same coordinate space the events are observed in —
 /// see `calibrate` for how callers translate window-content coordinates into
@@ -2315,10 +2330,9 @@ impl ClickCalibration {
 
 /// Print the specimen state a caller asked about, so a test can assert on it
 /// instead of diffing pixels.
-fn print_specimen_state(window: &mut Window, cx: &mut App, prefix: &str) {
+fn print_specimen_state(window: &mut Window, cx: &mut App, prefix: &str) -> Result<(), String> {
     let Some(Some(root)) = window.root::<PreviewRoot>() else {
-        eprintln!("state: no root view");
-        return;
+        return Err("state: no root view".to_string());
     };
 
     // Node-backed specimens report interactions through a queue that renders
@@ -2352,46 +2366,55 @@ fn print_specimen_state(window: &mut Window, cx: &mut App, prefix: &str) {
         "no"
     };
     println!("STATE focused={focus} {}", lines.join(" "));
+    Ok(())
 }
 
-/// Drive the interaction: warm up, click, report, then flag the capture
-/// thread.
-///
-/// This runs on timers, not frame callbacks. gpui stops a window's display
-/// link the moment macOS reports it occluded — behind other windows, or on a
-/// locked screen — and a script-launched preview usually is. A frame-chained
-/// driver deadlocks there: the next callback waits on a frame that will never
-/// be drawn. Clicks do not need frames — `sendEvent` dispatches against the
-/// scene from the last draw — so the sequence only needs the initial paints,
-/// which land before macOS decides the window is occluded.
-///
-/// Two consequences worth knowing:
-/// - Between clicks the scene may be stale when no redraw can happen, so a
-///   click that expands content shifts what a *later* click at a lower point
-///   would hit. Order multi-click runs bottom-up, or from the scene each
-///   click actually sees.
-/// - A `--screenshot` taken with the display link stopped shows the last
-///   drawn frame, not the post-click one. The `--print-state` line is the
-///   assertion; the screenshot is best-effort. (Each click still calls
-///   `refresh()`, so a visible window captures correctly.)
+type DriverCompletion = Sender<Result<(), String>>;
+
+fn wait_for_driver(
+    finished: &Receiver<Result<(), String>>,
+    timeout: Duration,
+    has_screenshot: bool,
+) -> Result<(), String> {
+    match finished.recv_timeout(timeout) {
+        Ok(result) => result,
+        Err(RecvTimeoutError::Timeout) if has_screenshot => {
+            // An occluded window can stop presenting. Preserve the last frame
+            // for best-effort capture after the deadline.
+            eprintln!("timed out waiting for a settled frame");
+            Ok(())
+        }
+        Err(error) => Err(format!("preview driver did not finish: {error}")),
+    }
+}
+
+/// Drive scripted actions on timers because occlusion can suspend the
+/// window's display link. AppKit can still dispatch clicks against the last
+/// layout. If a click moves a later target while redrawing is suspended, that
+/// later click can hit the stale layout. Each action asks GPUI to refresh
+/// before the next one. Screenshots wait for presentation up to the one-shot
+/// deadline.
 fn schedule_interaction(
     window: &mut Window,
     cx: &mut App,
-    clicks: Vec<DriverAction>,
-    print_state: Option<String>,
-    hold_ms: u64,
+    cli: &CliArgs,
+    completion: DriverCompletion,
 ) {
+    let clicks = cli.clicks.clone();
+    let print_state = cli.print_state.clone();
+    let capture = cli.capture_state.zip(cli.component.clone());
+    let screenshot = cli.screenshot.is_some();
+    let hold_ms = cli.hold_ms;
     window
         .spawn(cx, async move |cx| {
-            // Let the initial paints land so there is a scene to hit.
-            cx.background_executor()
-                .timer(std::time::Duration::from_millis(400))
-                .await;
-
             // Calibrate: two probe moves through the click path, read back
             // where gpui observed them, and solve the affine transform.
             let mut calibration = ClickCalibration::identity();
             if !clicks.is_empty() {
+                // Allow the initial paints before sending AppKit gestures.
+                cx.background_executor()
+                    .timer(std::time::Duration::from_millis(400))
+                    .await;
                 use objc2_app_kit::NSEventType;
                 let p1_posted = point(px(100.0), px(100.0));
                 let p2_posted = point(px(500.0), px(400.0));
@@ -2468,34 +2491,37 @@ fn schedule_interaction(
                     .timer(std::time::Duration::from_millis(150))
                     .await;
             }
-            cx.update(|window, cx| {
-                if let Some(prefix) = print_state {
-                    // After the clicks, before the capture: the state the
-                    // clicks produced is the thing worth asserting.
-                    print_specimen_state(window, cx, &prefix);
-                }
-                window.refresh();
-            })
-            .ok();
-            // One more beat so an alive display link can draw the result
-            // before the capture thread fires.
-            cx.background_executor()
-                .timer(std::time::Duration::from_millis(250))
-                .await;
-            FRAMES_DRAWN.store(true, std::sync::atomic::Ordering::Release);
+            let result = cx
+                .update(|window, cx| {
+                    if let Some((state, slug)) = capture {
+                        state.apply(&slug, window, cx)?;
+                    }
+                    if let Some(prefix) = print_state {
+                        print_specimen_state(window, cx, &prefix)?;
+                    }
+                    if screenshot {
+                        window.refresh();
+                        schedule_frames_drawn(window, FRAMES_BEFORE_CAPTURE, completion.clone());
+                    }
+                    Ok(())
+                })
+                .map_err(|error| error.to_string())
+                .and_then(|result| result);
+            if !screenshot || result.is_err() {
+                let _ = completion.send(result);
+            }
         })
         .detach();
 }
 
-/// Chain `on_next_frame` `remaining` times, then flag the capture thread.
-/// Used by pure screenshot runs, whose frames are the initial paints.
-fn schedule_frames_drawn(window: &mut Window, remaining: u32) {
+/// Wait for several display frames after applying the final interaction.
+fn schedule_frames_drawn(window: &mut Window, remaining: u32, completion: DriverCompletion) {
     if remaining == 0 {
-        FRAMES_DRAWN.store(true, std::sync::atomic::Ordering::Release);
+        let _ = completion.send(Ok(()));
         return;
     }
     window.on_next_frame(move |window, _cx| {
-        schedule_frames_drawn(window, remaining - 1);
+        schedule_frames_drawn(window, remaining - 1, completion);
     });
 }
 
@@ -2519,8 +2545,6 @@ fn main() {
         eprintln!("{message}");
         std::process::exit(2);
     });
-    let screenshot_mode = cli.screenshot.is_some();
-
     let assets = PreviewAssets {
         base: PathBuf::from(env!("CARGO_MANIFEST_DIR")),
     };
@@ -2531,7 +2555,10 @@ fn main() {
         // Taken before the window closure consumes `cli`.
         let driver_screenshot = cli.screenshot.clone();
         let specimen_capture = cli.specimen_capture;
-        let has_driver_actions = !cli.clicks.is_empty();
+        let has_interaction = cli.has_interaction();
+        let one_shot = cli.one_shot();
+        let needs_front = !cli.clicks.is_empty() || (has_interaction && driver_screenshot.is_some());
+        let (completion, finished) = mpsc::channel();
         // Load Inter font family — static weights for reliable rendering
         // (GPUI doesn't support variable font weight axes)
         let font_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/fonts");
@@ -2609,20 +2636,9 @@ fn main() {
                 if cli.specimen_capture {
                     disable_capture_window_shadow();
                 }
-                // Screenshot mode waits on this rather than on a fixed delay:
-                // it flips once the window reports several frames actually
-                // drawn. A guessed 1.5s sometimes captured a half-painted
-                // frame, which is what put a `segmented-control` baseline into
-                // the repo with its selected segment barely visible.
-                if !cli.clicks.is_empty() || cli.print_state.is_some() {
-                    schedule_interaction(
-                        window,
-                        cx,
-                        cli.clicks.clone(),
-                        cli.print_state.clone(),
-                        cli.hold_ms,
-                    );
-                } else if screenshot_mode {
+                if has_interaction {
+                    schedule_interaction(window, cx, &cli, completion);
+                } else if cli.screenshot.is_some() {
                     // A centered screenshot window can open under the physical
                     // pointer and freeze an arbitrary hover state into the
                     // baseline. Move GPUI's pointer position outside the
@@ -2632,7 +2648,7 @@ fn main() {
                         objc2_app_kit::NSEventType::MouseMoved,
                         point(px(-100.0), px(-100.0)),
                     );
-                    schedule_frames_drawn(window, FRAMES_BEFORE_CAPTURE);
+                    schedule_frames_drawn(window, FRAMES_BEFORE_CAPTURE, completion);
                 }
 
                 cx.new(move |cx| {
@@ -2706,12 +2722,12 @@ fn main() {
         )
         .unwrap();
 
-        // A click run needs frames to keep flowing: macOS pauses drawing for
+        // An interaction screenshot needs frames to keep flowing: macOS pauses drawing for
         // occluded windows, and a script-launched window usually opens behind
         // whatever the user is doing. Order it front without taking focus —
         // `orderFrontRegardless` works from an inactive app, where activate
         // is blocked by focus-stealing prevention.
-        if has_driver_actions {
+        if needs_front {
             cx.defer(move |_cx| {
                 use objc2::MainThreadMarker;
                 use objc2_app_kit::NSApplication;
@@ -2724,34 +2740,21 @@ fn main() {
             });
         }
 
-        // Screenshot mode: spawn a background thread that waits for render,
-        // captures the window by PID (without stealing focus), saves, and exits.
-        if driver_screenshot.is_some() || has_driver_actions {
-            let path = driver_screenshot.clone();
+        // One-shot driver runs exit after state output, or after saving the screenshot.
+        if one_shot {
             std::thread::spawn(move || {
-                // Wait for the renderer to say it has drawn, rather than
-                // guessing how long that takes. Falls back to a deadline so a
-                // window that never draws cannot hang the run forever.
                 let started = std::time::Instant::now();
-                let deadline = started + std::time::Duration::from_secs(20);
-                loop {
-                    let drawn = FRAMES_DRAWN.load(std::sync::atomic::Ordering::Acquire);
-                    if drawn && started.elapsed() >= MIN_SETTLE {
-                        break;
-                    }
-                    if std::time::Instant::now() > deadline {
-                        eprintln!("timed out waiting for a settled frame");
-                        break;
-                    }
-                    std::thread::sleep(std::time::Duration::from_millis(25));
+                if let Err(error) =
+                    wait_for_driver(&finished, Duration::from_secs(20), driver_screenshot.is_some())
+                {
+                    eprintln!("{error}");
+                    std::process::exit(1);
                 }
 
-                // Clicks land after the window has settled — a window that
-                // has not laid out yet has nothing to hit.
-                let Some(path) = path else {
-                    // Clicks with no screenshot: the state print is the output.
+                let Some(path) = driver_screenshot else {
                     std::process::exit(0);
                 };
+                std::thread::sleep(MIN_SETTLE.saturating_sub(started.elapsed()));
 
                 // Find our own window by PID
                 let pid = std::process::id();
@@ -2836,6 +2839,46 @@ mod window_bounds_tests {
 }
 
 #[cfg(test)]
+mod driver_cli_tests {
+    use super::{parse_cli_args, wait_for_driver};
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    #[test]
+    fn print_state_prefix_is_optional_and_leaves_the_next_flag_in_place() {
+        for (args, expected) in [
+            (&["--print-state", "--component", "menu"][..], ""),
+            (&["--print-state", "menu-", "--component", "menu"], "menu-"),
+        ] {
+            let args = args.iter().copied().map(str::to_owned).collect::<Vec<_>>();
+            let cli = parse_cli_args(&args).expect("valid state query");
+            assert_eq!(cli.print_state.as_deref(), Some(expected));
+            assert_eq!(cli.component.as_deref(), Some("menu"));
+        }
+    }
+
+    #[test]
+    fn screenshot_continues_after_frame_timeout() {
+        let (_completion, finished) = mpsc::channel();
+        assert_eq!(wait_for_driver(&finished, Duration::ZERO, true), Ok(()));
+        assert!(wait_for_driver(&finished, Duration::ZERO, false).is_err());
+    }
+
+    #[test]
+    fn screenshot_stops_on_reported_interaction_error() {
+        let (completion, finished) = mpsc::channel();
+        let failure = "capture target is outside the painted specimen frame".to_owned();
+        completion
+            .send(Err(failure.clone()))
+            .expect("driver reports result");
+        assert_eq!(
+            wait_for_driver(&finished, Duration::ZERO, true),
+            Err(failure)
+        );
+    }
+}
+
+#[cfg(test)]
 mod motion_policy_tests {
     use crate::{capture_receipt, parse_cli_args, AppState};
     use poodle_headless::motion_policy::MotionPolicy;
@@ -2904,6 +2947,39 @@ mod motion_policy_tests {
         .err()
         .expect("unknown capture modes are rejected")
         .contains("expected specimen"));
+    }
+
+    #[test]
+    fn capture_state_rejects_invalid_requests() {
+        for (args, expected) in [
+            (
+                &["--capture-state"][..],
+                "requires rest, hover, press, or popup-open",
+            ),
+            (&["--capture-state", "unknown"], "unknown capture state"),
+            (
+                &["--capture-state", "hover"],
+                "requires --capture-mode specimen",
+            ),
+            (
+                &[
+                    "--capture-mode",
+                    "specimen",
+                    "--component",
+                    "icon-button",
+                    "--capture-state",
+                    "popup-open",
+                ],
+                "does not support this capture state",
+            ),
+        ] {
+            let args = args
+                .iter()
+                .map(|value| (*value).to_owned())
+                .collect::<Vec<_>>();
+            let error = parse_cli_args(&args).err().expect("invalid args fail");
+            assert!(error.contains(expected), "{error}");
+        }
     }
 
     #[test]
