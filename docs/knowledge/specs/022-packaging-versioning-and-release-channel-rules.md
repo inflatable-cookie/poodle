@@ -59,57 +59,19 @@ This metadata may live in:
 - `Cargo.toml` metadata for Rust crates
 - `packages/release-manifest.json` for repo-wide classification
 
-## Current Package Baseline
-
-The current release posture is:
+## Package and consumption boundary
 
 The private root package version is repository release metadata and moves in
-lockstep with the web release versions. Tom ruled on 2026-09-12 that it must
-stay current even though it is unpublished, because Effigy reads it as the
-repository version and a stale value is misleading.
+lockstep with the release versions because Effigy reads it as the repository
+version. The [release manifest](../../../packages/release-manifest.json) owns
+package classification and npm publication membership. Public intent alone does
+not authorize publication. Consumers should use the published web packages or
+the tag-addressable public native packages identified there; internal packages
+are not downstream dependencies. React is private validation until a named
+consumer is admitted.
 
-### Preview Channel Public-Intent Packages
-
-- `@inflatable-cookie/poodle-core`
-- `@inflatable-cookie/poodle-svelte`
-- Rust contracts: `poodle-adapter`, `poodle-events`, `poodle-headless`,
-  `poodle-ir`, `poodle-layout`, `poodle-markdown`, `poodle-node`,
-  `poodle-specs`, `poodle-style`, and `poodle-tokens`
-- Rust rendering and backend support: `poodle-render`, `poodle-gpui`, and
-  `poodle-gpui-node-backend`
-
-The web public release set is core and Svelte only. See
-[compiled web package distribution](../architecture/014-compiled-web-package-distribution.md)
-and [compiled web distribution contract](070-compiled-web-distribution-contract.md).
-
-### Compiled private validation package
-
-- `@inflatable-cookie/poodle-react` is compiled and certified to the same
-  `dist` boundary as the public web packages, but stays private and unpublished
-  until a named consumer is admitted. `packages/release-manifest.json` still
-  records React as preview `publicIntent`; that metadata mutation belongs to
-  the release-candidate lane after installed certification, not to package
-  publication.
-
-### Internal Packages
-
-- `@inflatable-cookie/poodle-tokens`
-- `@inflatable-cookie/poodle-svelte-preview`
-- `@inflatable-cookie/poodle-react-preview`
-- `@inflatable-cookie/poodle-install-smoke`
-- `poodle-gpui-preview`
-
-## Consumption Rule
-
-Downstream repos should only plan around preview-channel public-intent
-packages. The web public set is core and Svelte.
-
-They should not depend on:
-
-- `@inflatable-cookie/poodle-react` until a named consumer is admitted
-- internal source-of-truth token build packages
-- bridge packages
-- preview/docs tooling packages
+The compiled boundary is specified in
+[spec 070](070-compiled-web-distribution-contract.md).
 
 ## Release Note Rule
 
@@ -122,16 +84,10 @@ Each release-capable tranche should document:
 
 ## Lockstep Release Rule
 
-The npm packages and native Cargo crates share one pre-1.0 version and one
-immutable `vX.Y.Z` tag. A candidate moves the root, core, Svelte, private React
-validation package and every Rust crate together; internal npm ranges and Rust
-path pins, `bun.lock`'s workspace slice and the committed GPUI lock entries
-move with them. Core and Svelte are the only npm publications. Cargo crates
-remain `publish = false` and are consumed from the Poodle git tag; nothing is
-published to crates.io. See
-[`release.md`](../contracts/release.md) for the candidate gates and tag steps,
-and [`071-fast-validation-and-npm-release-pipeline.md`](071-fast-validation-and-npm-release-pipeline.md)
-for the npm workflow boundary.
+The npm packages and native Cargo crates share a pre-1.0 version and an
+immutable `vX.Y.Z` tag. Cargo crates remain `publish = false` and are consumed
+from that tag. The [release contract](../contracts/release.md) owns the
+candidate, proof and tag procedure.
 
 ## Native Dependency Licence And Source Rule
 

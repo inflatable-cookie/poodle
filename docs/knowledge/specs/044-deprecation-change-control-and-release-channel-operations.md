@@ -20,7 +20,7 @@ explicit.
 Every material repo change must be classifiable, documentable, and traceable to
 an explicit release-channel posture.
 
-Public-intent packages may still evolve quickly during `g03`, but that speed
+Public-intent packages may still evolve quickly, but that speed
 must be bounded by named change classes, named deprecation workflow, and an
 explicit statement that no stable channel exists yet.
 
@@ -65,9 +65,8 @@ removal:
 4. removal-ready
 5. removed
 
-During `g03`, public-intent removals must not happen in the same documented
-generation tranche that first announces deprecation unless the surface never
-had public intent.
+Public-intent removals must not happen in the same documented tranche that
+first announces deprecation unless the surface never had public intent.
 
 Deprecations must also name one of:
 
@@ -98,7 +97,6 @@ The current operations baseline lives in:
 - `packages/release-manifest.json`
 - `packages/release-operations.json`
 - package-level release metadata in `package.json` or `Cargo.toml`
-- task g03.011 (Git history)
 
 ## Honesty Rule
 
@@ -114,13 +112,3 @@ Poodle may not say:
 - preview implies stable compatibility guarantees
 - public-intent packages may remove surfaces without deprecation records
 - package release metadata is optional once a package becomes widely used
-
-## Current `g03.011` Seed Baseline
-
-The current seed baseline is:
-
-- this normative spec
-- `packages/release-manifest.json`
-- `packages/release-operations.json`
-- release metadata in package manifests and `Cargo.toml`
-- lint validation that keeps those records aligned
