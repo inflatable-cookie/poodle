@@ -14,6 +14,7 @@ import {
   normalizeDateTimeRangeValue,
   parseIsoDate,
   startOfMonth,
+  utcDate,
 } from "../src/date.ts";
 
 describe("early years (0000-0099) keep their century through calendar math", () => {
@@ -44,6 +45,12 @@ describe("early years (0000-0099) keep their century through calendar math", () 
 });
 
 describe("supported boundary 0000-01-01 .. 9999-12-31", () => {
+  test("utcDate builds early years without remapping them to 1900-1999", () => {
+    expect(utcDate(50, 0, 1).getUTCFullYear()).toBe(50);
+    expect(formatIsoDate(utcDate(50, 5, 1))).toBe("0050-06-01");
+    expect(formatIsoDate(utcDate(0, 0, 1))).toBe("0000-01-01");
+  });
+
   test("formatIsoDate has no ISO form outside the range", () => {
     const first = parseIsoDate("0000-01-01")!;
     const last = parseIsoDate("9999-12-31")!;

@@ -100,6 +100,31 @@ describe("Calendar (svelte)", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it("month edits in an early year keep its century", async () => {
+    const onMonthChange = vi.fn();
+    const { container } = render(Calendar, {
+      props: { visibleMonth: "0050-03-14", onMonthChange },
+    });
+
+    await fireEvent.dblClick(container.querySelector(".poodle-calendar__month-button") as HTMLButtonElement);
+    const select = container.querySelector(".poodle-calendar__month-select") as HTMLSelectElement;
+    await fireEvent.change(select, { target: { value: "5" } });
+    expect(onMonthChange).toHaveBeenLastCalledWith("0050-06-01");
+  });
+
+  it("year edits to an early year keep its century", async () => {
+    const onMonthChange = vi.fn();
+    const { container } = render(Calendar, {
+      props: { visibleMonth: "0050-03-14", onMonthChange },
+    });
+
+    await fireEvent.dblClick(container.querySelector(".poodle-calendar__year-button") as HTMLButtonElement);
+    const input = container.querySelector(".poodle-calendar__year-input") as HTMLInputElement;
+    await fireEvent.input(input, { target: { value: "0060" } });
+    await fireEvent.blur(input);
+    expect(onMonthChange).toHaveBeenLastCalledWith("0060-03-01");
+  });
+
   it("January 0000 offers only real days: out-of-range cells are empty and unselectable", async () => {
     const onValueChange = vi.fn();
     const { container } = render(Calendar, {

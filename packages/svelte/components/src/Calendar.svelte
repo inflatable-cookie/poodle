@@ -22,6 +22,7 @@
     normalizeDateRange,
     parseIsoDate,
     todayIsoDate,
+    utcDate,
   } from "./date";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
 
@@ -244,7 +245,7 @@
       return;
     }
 
-    const nextDate = new Date(Date.UTC(currentMonthDate.getUTCFullYear(), parsedMonth, 1));
+    const nextDate = utcDate(currentMonthDate.getUTCFullYear(), parsedMonth, 1);
     setMonth(monthAnchorIso(formatIsoDate(nextDate) ?? currentMonth));
     stopMonthEditing();
   }
@@ -258,7 +259,7 @@
       return;
     }
 
-    const nextDate = new Date(Date.UTC(parsedYear, currentMonthDate.getUTCMonth(), 1));
+    const nextDate = utcDate(parsedYear, currentMonthDate.getUTCMonth(), 1);
     setMonth(monthAnchorIso(formatIsoDate(nextDate) ?? currentMonth));
     stopYearEditing();
   }

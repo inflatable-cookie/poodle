@@ -67,7 +67,7 @@ export interface CalendarDay {
  * century through every helper that builds a date from parts. Month and day
  * overflow normalise as `Date.UTC` does.
  */
-function utcDate(year: number, monthIndex: number, day: number): Date {
+export function utcDate(year: number, monthIndex: number, day: number): Date {
   const date = new Date(0);
   date.setUTCFullYear(year, monthIndex, day);
   return date;

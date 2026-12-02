@@ -15,6 +15,7 @@ import {
   normalizeDateRange,
   parseIsoDate,
   todayIsoDate,
+  utcDate,
 } from "@inflatable-cookie/poodle-core";
 
 import "@inflatable-cookie/poodle-core/styles/calendar.css";
@@ -258,7 +259,7 @@ export function Calendar({
       setEditingMonth(false);
       return;
     }
-    const nextDate = new Date(Date.UTC(currentMonthDate.getUTCFullYear(), parsedMonth, 1));
+    const nextDate = utcDate(currentMonthDate.getUTCFullYear(), parsedMonth, 1);
     setMonth(monthAnchorIso(formatIsoDate(nextDate) ?? currentMonth));
     setEditingMonth(false);
   }
@@ -270,7 +271,7 @@ export function Calendar({
       setEditingYear(false);
       return;
     }
-    const nextDate = new Date(Date.UTC(parsedYear, currentMonthDate.getUTCMonth(), 1));
+    const nextDate = utcDate(parsedYear, currentMonthDate.getUTCMonth(), 1);
     setMonth(monthAnchorIso(formatIsoDate(nextDate) ?? currentMonth));
     setEditingYear(false);
   }
