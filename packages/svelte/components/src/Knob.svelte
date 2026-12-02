@@ -5,7 +5,7 @@
     knobTransition, knobVisualState, type AudioAutomationState,
     type AudioValueEffect, type AudioValueFormat, type AudioValueLaw,
     type KnobContext,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, tick } from "svelte";
   import KnobVisual from "./audio/KnobVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

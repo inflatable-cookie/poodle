@@ -5,12 +5,14 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/tooltip.css";
   import {
-    getInputModality,
     hoverTransition,
-    installInputModality,
     type HoverEvent as HoverMachineEvent,
     type HoverState,
   } from "@inflatable-cookie/poodle-core";
+  import {
+    getInputModality,
+    installInputModality,
+  } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, type Snippet } from "svelte";
 
   import { anchored } from "./anchored";

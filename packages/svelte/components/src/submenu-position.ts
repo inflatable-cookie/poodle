@@ -1,8 +1,8 @@
+import { observeAnchorMovement } from "@inflatable-cookie/poodle-core";
 import {
   isAnchorClipped,
-  observeAnchorMovement,
   resolveClipRect,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 /** A fixed descendant escapes the scrolling menu while retaining dismiss ownership. */
 export function submenuPosition(node: HTMLElement, nested: boolean) {

@@ -1,6 +1,9 @@
 import { orderFixtureItems } from "./order-fixture";
 import { useEffect, useRef, useState } from "react";
-import type { ModelCatalogueItem, TreeReorderAuthority } from "@inflatable-cookie/poodle-core";
+import type {
+  ModelCatalogueItem,
+  TreeReorderAuthority,
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { BlockEditor } from "../../packages/react/components/src/BlockEditor";
 import { DockRegion } from "../../packages/react/components/src/DockRegion";

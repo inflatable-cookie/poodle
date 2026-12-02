@@ -10,7 +10,7 @@
   import {
     MODEL_CATALOGUE_FIXTURES,
     MODEL_CONNECTION_CARD_FIXTURES,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import SpecimenGroup from "../components/SpecimenGroup.svelte";
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
 

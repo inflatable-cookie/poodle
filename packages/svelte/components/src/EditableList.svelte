@@ -1,12 +1,12 @@
 <script lang="ts" generics="T extends { id: string; label?: string }">
   import "@inflatable-cookie/poodle-core/styles/editable-list.css";
   import {
-    applyReorder,
     type DragDropCommitResult,
     type DragSession,
     type DragTerminalOutcome,
     type DropIntent,
   } from "@inflatable-cookie/poodle-core";
+  import { applyReorder } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, type Snippet } from "svelte";
 
   import { default as Button } from "./Button.svelte";

@@ -1,7 +1,7 @@
 <script lang="ts">
   import RichTextEditor from "../../src/RichTextEditor.svelte";
   import RichTextRenderer from "../../src/RichTextRenderer.svelte";
-  import type { ProseMirrorDocumentJSON } from "@inflatable-cookie/poodle-core";
+  import type { ProseMirrorDocumentJSON } from "@inflatable-cookie/poodle-core/internal";
 
   interface Props {
     value?: ProseMirrorDocumentJSON;

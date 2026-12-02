@@ -1,6 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/card-radio-group.css";
-  import { menuListNavigate, toggleGroupTransition } from "@inflatable-cookie/poodle-core";
+  import { menuListNavigate, toggleGroupTransition } from "@inflatable-cookie/poodle-core/internal";
   import type { Snippet } from "svelte";
 
   import { default as Card } from "./Card.svelte";

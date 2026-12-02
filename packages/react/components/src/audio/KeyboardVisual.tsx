@@ -1,6 +1,6 @@
 import "@inflatable-cookie/poodle-core/styles/keyboard.css";
 import type { CSSProperties } from "react";
-import type { KeyboardVisualState } from "@inflatable-cookie/poodle-core";
+import type { KeyboardVisualState } from "@inflatable-cookie/poodle-core/internal";
 
 export function KeyboardVisual({ visualState }: { visualState: KeyboardVisualState }) {
   return <span className="poodle-keyboard-visual" aria-hidden="true" data-enabled={visualState.enabled}>

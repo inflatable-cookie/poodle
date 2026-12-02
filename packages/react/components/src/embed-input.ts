@@ -10,4 +10,4 @@ export {
   type EmbedParseResult,
   type EmbedParseState,
   type ParsedEmbed,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";

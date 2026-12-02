@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { audioValueText, createDragNumberContext, dragNumberTransition, dragNumberVisualState, type AudioValueEffect, type AudioValueFormat, type AudioValueLaw, type DragNumberContext } from "@inflatable-cookie/poodle-core";
+import { audioValueText, createDragNumberContext, dragNumberTransition, dragNumberVisualState, type AudioValueEffect, type AudioValueFormat, type AudioValueLaw, type DragNumberContext } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/drag-number-field.css";
 import { ValueVisual } from "./audio/ValueVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

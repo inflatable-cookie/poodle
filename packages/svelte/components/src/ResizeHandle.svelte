@@ -1,6 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/resize-handle.css";
-  import { resizeAxisPosition, resizeDragDelta, resizeKeydownStep } from "@inflatable-cookie/poodle-core";
+  import { resizeAxisPosition, resizeDragDelta, resizeKeydownStep } from "@inflatable-cookie/poodle-core/internal";
   import type { SplitOrientation } from "./types";
 
   let {

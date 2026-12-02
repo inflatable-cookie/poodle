@@ -4,7 +4,7 @@
     audioValueText, createDragNumberContext, dragNumberTransition,
     dragNumberVisualState, type AudioValueEffect, type AudioValueFormat,
     type AudioValueLaw, type DragNumberContext,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { tick } from "svelte";
   import ValueVisual from "./audio/ValueVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

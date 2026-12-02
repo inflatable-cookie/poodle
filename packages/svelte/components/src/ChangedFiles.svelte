@@ -6,7 +6,7 @@
     changedFileScopes,
     changedFilesTotals,
     type ChangedFileNode,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";

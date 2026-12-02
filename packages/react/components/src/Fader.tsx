@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
-import { audioValueText, createFaderContext, faderPointToNorm, faderTransition, faderVisualState, normalizeAudioValue, type AudioAutomationState, type AudioValueEffect, type AudioValueFormat, type AudioValueLaw, type FaderContext } from "@inflatable-cookie/poodle-core";
+import { audioValueText, createFaderContext, faderPointToNorm, faderTransition, faderVisualState, normalizeAudioValue, type AudioAutomationState, type AudioValueEffect, type AudioValueFormat, type AudioValueLaw, type FaderContext } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/fader.css";
 import { FaderVisual } from "./audio/FaderVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

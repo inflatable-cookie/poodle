@@ -12,7 +12,7 @@ import {
   type IconGeometryRuntime,
 } from "../../../core/src/icons/geometry-runtime";
 import { realize } from "../../../core/src/icons/geometry-realize";
-import type { MotionPolicy } from "@inflatable-cookie/poodle-core";
+import type { MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
 
 export interface IconGeometryShellProps {
   owner?: string;

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   HistoryContinuation,
   HistoryPathPage,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import { getFocusableElements } from "@inflatable-cookie/poodle-core";
 
 import HistoryCenterHostHarness from "./HistoryCenterHostHarness.svelte";

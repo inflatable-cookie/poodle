@@ -1,5 +1,9 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
-import { installInputModality, layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-core";
+import {
+  layerContains,
+  registerDismissLayer,
+} from "@inflatable-cookie/poodle-core";
+import { installInputModality } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/filter-builder.css";
 // Reuse SelectionSummary's chip treatment (split-chip classes) for the inline

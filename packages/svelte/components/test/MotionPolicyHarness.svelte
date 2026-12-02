@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { MotionPolicy } from "@inflatable-cookie/poodle-core";
+  import type { MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
 
   import MotionPolicyProvider from "../src/MotionPolicyProvider.svelte";
   import UiPresentationProvider from "../src/UiPresentationProvider.svelte";

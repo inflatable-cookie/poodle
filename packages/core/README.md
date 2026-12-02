@@ -24,7 +24,7 @@ Poodle offers three entry points.
 
 | Import | Purpose |
 | --- | --- |
-| package root | Supported behaviour subset and Poodle component internals |
+| package root | Supported behaviour for custom controls |
 | `/styles/*` | Shared component CSS |
 | `/tokens` | Token values, paths, theme metadata, and helpers |
 | `/tokens/runtime` | `applyThemeAttributes()` and mode types |

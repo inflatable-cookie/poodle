@@ -53,6 +53,11 @@ export { resolveEmbedParseState, detectParsedEmbed, type EmbedParseState } from 
 export { ColorPicker, type ColorPickerProps } from "./ColorPicker";
 export { AudioPlayer, type AudioPlayerProps } from "./AudioPlayer";
 export { AudioMeter, type AudioMeterHandle, type AudioMeterProps } from "./AudioMeter";
+export {
+  createAudioMeterContext,
+  createGainReductionMeterContext,
+  createMeterBus,
+} from "@inflatable-cookie/poodle-core/internal";
 export { MeterSurface, type MeterSurfaceHandle, type MeterSurfaceProps } from "./MeterSurface";
 export { AudioSwitch, type AudioSwitchProps } from "./AudioSwitch";
 export { DragNumberField, type DragNumberFieldProps } from "./DragNumberField";
@@ -128,7 +133,7 @@ export { FieldSet, type FieldSetProps } from "./FieldSet";
 export { PasswordRequirements, type PasswordRequirementsProps } from "./PasswordRequirements";
 export { Select, type SelectProps } from "./Select";
 export { Popover, type PopoverProps } from "./Popover";
-export type { PopoverTriggerState } from "@inflatable-cookie/poodle-core";
+export type { PopoverTriggerState } from "@inflatable-cookie/poodle-core/internal";
 export { DataTable, type DataTableProps } from "./DataTable";
 export { DatePicker, type DatePickerProps } from "./DatePicker";
 export { DateTimePicker, type DateTimePickerProps } from "./DateTimePicker";
@@ -176,7 +181,7 @@ export { Slider, type SliderProps } from "./Slider";
 export { ToggleGroup, type ToggleGroupProps } from "./ToggleGroup";
 export { Tree } from "./Tree";
 export { Listbox, type ListboxProps } from "./Listbox";
-export type { ListboxItem, ListboxOrientation, ListboxSelectionMode } from "@inflatable-cookie/poodle-core";
+export type { ListboxItem, ListboxOrientation, ListboxSelectionMode } from "@inflatable-cookie/poodle-core/internal";
 export { TriStateSwitch, type TriStateSwitchProps } from "./TriStateSwitch";
 export { AgentChatInput, type AgentChatInputProps } from "./AgentChatInput";
 export { Meter, type MeterProps } from "./Meter";
@@ -199,7 +204,7 @@ export { Text, type TextProps } from "./Text";
 export { TextLink, type TextLinkProps } from "./TextLink";
 export { UiPresentationProvider, useUiPresentation, resolveSemanticControlSize, resolveSupportingVisualSize, type UiPresentationContextValue } from "./presentation";
 export { MotionPolicyProvider, useMotionPolicy, useMotionReady } from "./motion-policy";
-export type { MotionPolicy } from "@inflatable-cookie/poodle-core";
+export type { MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
 export {
   DragDropProvider,
   useDragDrop,

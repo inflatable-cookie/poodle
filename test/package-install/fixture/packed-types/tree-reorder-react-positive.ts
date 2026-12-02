@@ -1,10 +1,10 @@
 // Installed package-export assignability proof for g16.036 Tree reorder types.
 import type {
-  TreeReorderAuthority as CoreAuthority,
-  TreeReorderCandidate as CoreCandidate,
-  TreeReorderProps as CoreProps,
-  TreeReorderSubject as CoreSubject,
-} from "@inflatable-cookie/poodle-core";
+  TreeReorderAuthority as TypesAuthority,
+  TreeReorderCandidate as TypesCandidate,
+  TreeReorderProps as TypesProps,
+  TreeReorderSubject as TypesSubject,
+} from "@inflatable-cookie/poodle-react/types";
 import type {
   TreeProps,
   TreeReorderAuthority as ReactAuthority,
@@ -13,18 +13,18 @@ import type {
   TreeReorderSubject as ReactSubject,
 } from "@inflatable-cookie/poodle-react";
 
-const authority: CoreAuthority = {
+const authority: TypesAuthority = {
   projectMovingValues: (source) => [source],
   canDrop: (candidate) => ({ accepted: true, intent: candidate.intent }),
   onDrop: () => ({ status: "committed" }),
 };
 
-const subject: CoreSubject = {
+const subject: TypesSubject = {
   sourceValue: "a.ts",
   movingValues: ["a.ts", "b.ts"],
 };
 
-const candidate: CoreCandidate = {
+const candidate: TypesCandidate = {
   subject,
   intent: { targetId: "c.ts", position: "after", operation: "move" },
 };
@@ -33,14 +33,14 @@ const reactAuthority: ReactAuthority = authority;
 const reactSubject: ReactSubject = subject;
 const reactCandidate: ReactCandidate = candidate;
 
-const convenience: CoreProps = {
+const convenience: TypesProps = {
   onReorder: (_from, _to, _position) => {
     void _from;
     void _to;
     void _position;
   },
 };
-const exclusive: CoreProps = { reorderAuthority: authority };
+const exclusive: TypesProps = { reorderAuthority: authority };
 const reactConvenience: ReactProps = convenience;
 const reactExclusive: ReactProps = exclusive;
 const reactTreeConvenience: TreeProps = convenience;

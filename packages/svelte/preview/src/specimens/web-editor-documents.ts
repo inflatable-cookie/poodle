@@ -4,8 +4,8 @@ import type {
   ProseMirrorNodeJSON,
   RichTextCommand,
   RichTextFeature,
-} from "@inflatable-cookie/poodle-core";
-import { RICH_TEXT_STANDARD_FEATURES } from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
+import { RICH_TEXT_STANDARD_FEATURES } from "@inflatable-cookie/poodle-core/internal";
 
 /** Representative TypeScript source for the live CodeEditor specimen. */
 export const CODE_TYPESCRIPT_SOURCE = `type Point = { x: number; y: number };

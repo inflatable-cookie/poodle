@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { audioSwitchTransition, audioSwitchVisualState, createAudioSwitchContext, type AudioSwitchContext, type AudioSwitchEffect, type AudioSwitchMode } from "@inflatable-cookie/poodle-core";
+import { audioSwitchTransition, audioSwitchVisualState, createAudioSwitchContext, type AudioSwitchContext, type AudioSwitchEffect, type AudioSwitchMode } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/audio-switch.css";
 import { AudioSwitchVisual } from "./audio/AudioSwitchVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

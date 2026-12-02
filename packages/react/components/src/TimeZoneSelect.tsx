@@ -1,4 +1,4 @@
-import { defaultTimeZoneOptions } from "@inflatable-cookie/poodle-core";
+import { defaultTimeZoneOptions } from "@inflatable-cookie/poodle-core/internal";
 
 import { Select } from "./Select";
 import type { ControlDensity, ControlSize, SemanticControlSizeRole, TimeZoneOption } from "./types";

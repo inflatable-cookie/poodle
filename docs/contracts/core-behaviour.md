@@ -4,7 +4,7 @@ Import the behaviours below from `@inflatable-cookie/poodle-core`. The named
 transition types and the types in the listed function signatures are part of
 this subset. The [drag-and-drop integration](#drag-and-drop) and
 [preview theme resolution](#preview-theme-resolution) are also listed here.
-Other root exports are internal to Poodle components. The package subpaths
+Other root exports are Poodle implementation details. The package subpaths
 for tokens, styles and icons have their own contracts.
 
 ## Portable functions

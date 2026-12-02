@@ -3,7 +3,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Tree from "../src/Tree.svelte";
-import type { TreeReorderAuthority, TreeReorderCandidate } from "@inflatable-cookie/poodle-core";
+import type { TreeReorderAuthority, TreeReorderCandidate } from "@inflatable-cookie/poodle-core/internal";
 
 const nested = [
   {

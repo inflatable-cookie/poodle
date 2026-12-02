@@ -2,6 +2,14 @@
   import "@inflatable-cookie/poodle-core/styles/tree.css";
   import {
     createDragDropController,
+    type DragDropCommitResult,
+    type DragSession,
+    type DragSubject,
+    type DragTerminalOutcome,
+    type DropEligibility,
+    type DropIntent,
+  } from "@inflatable-cookie/poodle-core";
+  import {
     findTreeNode,
     flattenVisibleTreeRows,
     isTreeBranch,
@@ -17,15 +25,9 @@
     treeLatchReorderSubject,
     treeAuthorityDropEligibility,
     isTreeDropPosition,
-    type DragDropCommitResult,
-    type DragSession,
-    type DragSubject,
-    type DragTerminalOutcome,
-    type DropEligibility,
-    type DropIntent,
     type TreeReorderProps,
     type TreeReorderSubject,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, untrack } from "svelte";
   import { default as Icon } from "./Icon.svelte";
   import { default as Checkbox } from "./Checkbox.svelte";

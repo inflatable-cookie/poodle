@@ -6,7 +6,7 @@
     subagentStatusLabel,
     subagentStatusSpins,
     type AgentSubagentItem,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import Spinner from "./Spinner.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

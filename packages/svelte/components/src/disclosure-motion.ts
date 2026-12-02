@@ -5,7 +5,7 @@ import {
   motionKey,
   playClippedHeight,
   type MotionPolicy,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 export interface ClippedHeightActionState {
   owner: string;

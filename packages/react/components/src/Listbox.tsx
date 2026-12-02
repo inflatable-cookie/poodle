@@ -7,7 +7,7 @@ import {
   type ListboxItem,
   type ListboxOrientation,
   type ListboxSelectionMode,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/listbox.css";
 

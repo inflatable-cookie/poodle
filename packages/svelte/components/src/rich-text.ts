@@ -12,7 +12,7 @@ export type {
   RichTextToolbarItem,
   RichTextToolbarCommandItem,
   RichTextToolbarHeadingSelectItem,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 export {
   RICH_TEXT_COMMANDS,
   RICH_TEXT_COMMAND_LABELS,
@@ -33,4 +33,4 @@ export {
   richTextHeadingCommandLevel,
   richTextHeadingModeLabel,
   richTextHeadingOptions,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";

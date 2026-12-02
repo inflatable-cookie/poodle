@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ModMatrixVisualState } from "@inflatable-cookie/poodle-core";
+  import type { ModMatrixVisualState } from "@inflatable-cookie/poodle-core/internal";
   let { visualState }: { visualState: ModMatrixVisualState } = $props();
 </script>
 

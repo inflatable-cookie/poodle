@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
-import { createGainReductionMeterContext, formatAudioValue, gainReductionMeterTransition, gainReductionMeterVisualState, type GainReductionFrame, type GainReductionMeterContext } from "@inflatable-cookie/poodle-core";
+import { createGainReductionMeterContext, formatAudioValue, gainReductionMeterTransition, gainReductionMeterVisualState, type GainReductionFrame, type GainReductionMeterContext } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/gain-reduction-meter.css";
 import { GainReductionMeterVisual } from "./audio/GainReductionMeterVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

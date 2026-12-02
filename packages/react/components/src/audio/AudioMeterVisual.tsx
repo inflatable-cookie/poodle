@@ -1,6 +1,6 @@
 import "@inflatable-cookie/poodle-core/styles/audio-meter.css";
 import type { CSSProperties } from "react";
-import type { AudioMeterVisualState } from "@inflatable-cookie/poodle-core";
+import type { AudioMeterVisualState } from "@inflatable-cookie/poodle-core/internal";
 
 export function AudioMeterVisual({ visualState, style = "bar", orientation = "vertical", segments = 20 }: { visualState: AudioMeterVisualState; style?: "bar" | "segments"; orientation?: "horizontal" | "vertical"; segments?: number }) {
   const count = Math.max(segments, 1);

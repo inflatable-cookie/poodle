@@ -3,7 +3,7 @@
   import {
     formatAudioValue, valueReadoutVisualState,
     type AudioValueFormat, type AudioValueLaw,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import ValueVisual from "./audio/ValueVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { ControlDensity, ControlSize, SemanticControlSizeRole } from "./types";

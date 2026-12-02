@@ -5,7 +5,7 @@ import {
   timeInputInvalid,
   timeInputTransition,
   type TimeInputDraft,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/time-input.css";
 
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";

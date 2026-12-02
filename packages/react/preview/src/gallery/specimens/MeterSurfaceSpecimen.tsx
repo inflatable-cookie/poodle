@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  createMeterBus,
-  type AudioMeterMode, type MeterBus, type MeterBusChannel, type MeterFrameScheduler,
-} from "@inflatable-cookie/poodle-core";
-import { AudioMeter, MeterSurface } from "@inflatable-cookie/poodle-react";
+  type AudioMeterMode,
+  type MeterBusChannel,
+  type MeterFrameScheduler,
+} from "@inflatable-cookie/poodle-core/internal";
+import { AudioMeter, MeterSurface, createMeterBus, type MeterBus } from "@inflatable-cookie/poodle-react";
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";
 

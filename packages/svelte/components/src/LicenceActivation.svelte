@@ -1,9 +1,9 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/licence.css";
+  import { getFocusableElements } from "@inflatable-cookie/poodle-core";
   import {
     LICENCE_ACCOUNT_FAILED_MESSAGE,
     LICENCE_FILE_UNREADABLE_MESSAGE,
-    getFocusableElements,
     licenceFileContentsBase64,
     resolveLicenceSubmit,
     type LicenceAccountTokenProvider,
@@ -13,7 +13,7 @@
     type LicenceKeyCodeInputOptions,
     type LicenceKeyFormat,
     type LicenceSubmitDraft,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, type Snippet } from "svelte";
 
   import { default as Button } from "./Button.svelte";

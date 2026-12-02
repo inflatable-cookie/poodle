@@ -10,10 +10,10 @@ import {
   type ReactNode,
 } from "react";
 
+import { getFocusableElements } from "@inflatable-cookie/poodle-core";
 import {
   LICENCE_ACCOUNT_FAILED_MESSAGE,
   LICENCE_FILE_UNREADABLE_MESSAGE,
-  getFocusableElements,
   licenceFileContentsBase64,
   resolveLicenceSubmit,
   type LicenceAccountTokenProvider,
@@ -23,7 +23,7 @@ import {
   type LicenceKeyCodeInputOptions,
   type LicenceKeyFormat,
   type LicenceSubmitDraft,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { Button } from "./Button";
 import { CodeInput } from "./CodeInput";

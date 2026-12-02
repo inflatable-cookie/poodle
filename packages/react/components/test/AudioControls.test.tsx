@@ -1,7 +1,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
-import { createAudioMeterContext, createGainReductionMeterContext } from "@inflatable-cookie/poodle-core";
+import { createAudioMeterContext, createGainReductionMeterContext } from "@inflatable-cookie/poodle-core/internal";
 import { AudioMeter, AudioSwitch, DragNumberField, EnvelopeEditor, Fader, GainReductionMeter, Keyboard, Knob, ModMatrixGrid, ValueReadout, WaveformDisplay, XYPad } from "../src";
 
 const waveform = { sampleCount: 4, levels: [{ samplesPerPeak: 1, peaks: [{ min: -.2, max: .3 }, { min: -.5, max: .6 }, { min: -.1, max: .2 }, { min: -.7, max: .8 }] }] };

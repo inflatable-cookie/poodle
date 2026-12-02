@@ -6,4 +6,4 @@ export {
   validateUploadFile,
   type FileUploadValidationError,
   type ImageCompressionOptions,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";

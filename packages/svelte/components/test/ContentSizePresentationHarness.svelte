@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ProseMirrorDocumentJSON } from "@inflatable-cookie/poodle-core";
+  import type { ProseMirrorDocumentJSON } from "@inflatable-cookie/poodle-core/internal";
   import type { ControlSize } from "../src/types";
 
   import MarkdownRenderer from "../src/MarkdownRenderer.svelte";

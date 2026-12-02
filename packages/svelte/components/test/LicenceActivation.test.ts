@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import LicenceActivation from "../src/LicenceActivation.svelte";
 import LicenceActivationAccountHarness from "./LicenceActivationAccountHarness.svelte";
-import type { LicenceKeyFormat, LicenceKeyProblem } from "@inflatable-cookie/poodle-core";
+import type { LicenceKeyFormat, LicenceKeyProblem } from "@inflatable-cookie/poodle-core/internal";
 
 const VALID_KEY = "abcde-fghij-klmno-pqrst";
 

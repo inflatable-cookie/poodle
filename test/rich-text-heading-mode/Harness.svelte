@@ -3,7 +3,7 @@
   import type {
     ProseMirrorDocumentJSON,
     RichTextCommand,
-  } from "../../packages/core/src/index.ts";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   const INITIAL: ProseMirrorDocumentJSON = {
     type: "doc",

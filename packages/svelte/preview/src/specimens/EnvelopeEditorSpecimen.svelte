@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { EnvelopePoint } from "@inflatable-cookie/poodle-core";
+  import type { EnvelopePoint } from "@inflatable-cookie/poodle-core/internal";
   import { EnvelopeEditor } from "@inflatable-cookie/poodle-svelte";
   import SpecimenGroup from "../components/SpecimenGroup.svelte";
   import SpecimenLayout from "../components/SpecimenLayout.svelte";

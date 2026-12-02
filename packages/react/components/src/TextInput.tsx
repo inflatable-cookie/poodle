@@ -11,7 +11,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { isValidSlugFormat, slugify, validationStatusToState } from "@inflatable-cookie/poodle-core";
+import { isValidSlugFormat, slugify, validationStatusToState } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/text-input.css";
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/switch.css";
-  import { switchTransition } from "@inflatable-cookie/poodle-core";
+  import { switchTransition } from "@inflatable-cookie/poodle-core/internal";
 
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type {

@@ -750,6 +750,14 @@ const packageSurfaceCoverageGroups: PackageSurfaceCoverageGroup[] = [
   {
     packageName: "@inflatable-cookie/poodle-svelte",
     kind: "helper",
+    status: "previewed",
+    sectionIds: ["catalog-hub"],
+    note: "Meter specimens use the public factories to create standalone meter contexts and a shared meter bus.",
+    exportNames: ["createAudioMeterContext", "createGainReductionMeterContext", "createMeterBus"],
+  },
+  {
+    packageName: "@inflatable-cookie/poodle-svelte",
+    kind: "helper",
     status: "contract-only",
     sectionIds: [],
     note: "Same-document drag-drop substrate. Mounted custom-surface tests and headless Chromium/WebKit probes cover it; it is not a catalogue component and does not join the 175-row ledger.",

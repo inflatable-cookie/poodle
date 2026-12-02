@@ -5,12 +5,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   findNextEnabledIndex,
   firstEnabledIndex,
-  menuListCanActivate,
-  menuListNavigate,
-  menuNavigableItems,
   registerDismissLayer,
   layerContains,
 } from "@inflatable-cookie/poodle-core";
+import {
+  menuListCanActivate,
+  menuListNavigate,
+  menuNavigableItems,
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { AnchoredSurface } from "./AnchoredSurface";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";

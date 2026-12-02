@@ -1,6 +1,6 @@
 import "@inflatable-cookie/poodle-core/styles/knob.css";
 import type { CSSProperties } from "react";
-import type { AudioControlVisualState } from "@inflatable-cookie/poodle-core";
+import type { AudioControlVisualState } from "@inflatable-cookie/poodle-core/internal";
 
 export function KnobVisual({ visualState }: { visualState: AudioControlVisualState }) {
   const sweep = visualState.valueNorm * 270;

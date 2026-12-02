@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Field, LicenceActivation, TextInput } from "@inflatable-cookie/poodle-svelte";
-  import type { LicenceKeyProblem, LicenceKeyResult } from "@inflatable-cookie/poodle-core";
+  import type { LicenceKeyProblem, LicenceKeyResult } from "@inflatable-cookie/poodle-core/internal";
   import SpecimenGroup from "../components/SpecimenGroup.svelte";
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
 

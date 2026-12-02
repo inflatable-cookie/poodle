@@ -1,6 +1,6 @@
 <script lang="ts">
   import { WaveformDisplay } from "@inflatable-cookie/poodle-svelte";
-  import type { WaveformPeakPyramid } from "@inflatable-cookie/poodle-core";
+  import type { WaveformPeakPyramid } from "@inflatable-cookie/poodle-core/internal";
   import SpecimenGroup from "../components/SpecimenGroup.svelte";
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
   const fine = Array.from({ length: 64 }, (_, index) => ({ min: -Math.abs(Math.sin(index * .31)) * .8, max: Math.abs(Math.sin(index * .23)) * .9 }));

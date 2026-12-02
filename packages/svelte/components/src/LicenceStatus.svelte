@@ -6,7 +6,7 @@
     type LicenceAttention,
     type LicenceTrustBasis,
     type LicenceUsability,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import { default as StatusIndicator } from "./StatusIndicator.svelte";
   import { default as TimeAgo } from "./TimeAgo.svelte";

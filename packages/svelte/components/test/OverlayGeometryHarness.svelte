@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { OverlaySurfaceGeometryChangeHandler } from "@inflatable-cookie/poodle-core";
+  import type { OverlaySurfaceGeometryChangeHandler } from "@inflatable-cookie/poodle-core/internal";
 
   import Menu from "../src/Menu.svelte";
   import Popover from "../src/Popover.svelte";

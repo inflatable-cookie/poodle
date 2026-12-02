@@ -11,7 +11,7 @@
     toggleQuestionSelection,
     type AgentQuestionAnswer,
     type AgentQuestionItem,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import Checkbox from "./Checkbox.svelte";
   import Eyebrow from "./Eyebrow.svelte";

@@ -1,6 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/message-center.css";
-  import type { PopoverTriggerState } from "@inflatable-cookie/poodle-core";
+  import type { PopoverTriggerState } from "@inflatable-cookie/poodle-core/internal";
 
   import { default as Button } from "./Button.svelte";
   import { default as EmptyState } from "./EmptyState.svelte";

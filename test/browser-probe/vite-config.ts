@@ -26,6 +26,9 @@ export type ProbeViteOptions = {
 };
 
 const CORE_INDEX = fileURLToPath(new URL("../../packages/core/src/index.ts", import.meta.url));
+const CORE_INTERNAL = fileURLToPath(
+  new URL("../../packages/core/src/internal.ts", import.meta.url),
+);
 const CORE_STYLES = fileURLToPath(new URL("../../packages/core/src/styles", import.meta.url));
 const TOKENS_CSS = fileURLToPath(
   new URL("../../packages/core/src/tokens/generated/css/poodle-tokens.css", import.meta.url),
@@ -45,6 +48,7 @@ export function createProbeViteConfig(probeUrl: string, options: ProbeViteOption
   alias.push(
     { find: "@inflatable-cookie/poodle-core/styles", replacement: CORE_STYLES },
     { find: /^@inflatable-cookie\/poodle-core$/, replacement: CORE_INDEX },
+    { find: /^@inflatable-cookie\/poodle-core\/internal$/, replacement: CORE_INTERNAL },
     ...(options.aliases ?? []),
   );
 

@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  layerContains,
+  registerDismissLayer,
+} from "@inflatable-cookie/poodle-core";
+import {
   formatDateTimeRangeLabel,
   monthAnchorIso,
   normalizeDateRange,
   normalizeDateTimeRangeValue,
   todayIsoDate,
-  layerContains,
-  registerDismissLayer,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/date-time-range-picker.css";
 

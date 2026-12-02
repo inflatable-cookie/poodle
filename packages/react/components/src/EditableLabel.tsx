@@ -7,7 +7,7 @@ import {
   type ChangeEvent,
   type KeyboardEvent,
 } from "react";
-import { editLabelTransition, type EditLabelEvent } from "@inflatable-cookie/poodle-core";
+import { editLabelTransition, type EditLabelEvent } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/editable-label.css";
 

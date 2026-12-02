@@ -3,17 +3,12 @@ import type { Readable } from "svelte/store";
 
 import type { IconNodes } from "./icon-registry";
 
-// Generic in the panel and edge types; this target binds them to its own
-// `PanelTabItem` / `DockEdge` further down.
-import type {
-} from "@inflatable-cookie/poodle-core";
-
 export type {
   OverlaySurfaceGeometry,
   OverlaySurfaceGeometryChange,
   OverlaySurfaceGeometryChangeHandler,
   OverlayViewportRect,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 export type IconProp = IconNodes | string;
 
@@ -378,7 +373,7 @@ export type {
   FilterOperandKind,
   FilterOperatorDefinition,
   FilterOption,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 // ── ThemeSelect ─────────────────────────────────────────────────────────────
 /** Representative colors for a theme's mini preview swatch. */
@@ -557,7 +552,7 @@ export type {
   PickerFilterConfig,
   PickerFilterOption,
   PickerItem,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 export type MediaPickerItem = {
   id: string;
@@ -718,12 +713,28 @@ export type MessageCenterItem = {
 export type {
   HistoryEntry,
   HistoryEntryPosition,
+  HistoryPathPage,
   TreeDropPosition,
   TreeReorderAuthority,
   TreeReorderCandidate,
   TreeReorderProps,
   TreeReorderSubject,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
+
+export type {
+  Channel,
+  LicenceKeyFormat,
+  LicenceSeat,
+  MeterBus,
+  MeterSurfacePainter,
+  UpdateAheadOfChannel,
+  UpdateAvailabilityProjection,
+  UpdateControllerStatus,
+  UpdateDeferral,
+  UpdatePresence,
+  UpdateProgressProjection,
+  UpdateRejectionCode,
+} from "@inflatable-cookie/poodle-core/internal";
 
 export type HistoryBranch = {
   id: string;
@@ -895,7 +906,7 @@ export type {
   ModelImage,
   ModelOption,
   ModelSelection,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 // ---------------------------------------------------------------------------
 // AgentChatInput
@@ -903,7 +914,7 @@ export type {
 
 export type AgentChatStatus = "idle" | "busy" | "questioning" | "reviewing-plan";
 
-export type { AgentChatAttachment } from "@inflatable-cookie/poodle-core";
+export type { AgentChatAttachment } from "@inflatable-cookie/poodle-core/internal";
 
 // ---------------------------------------------------------------------------
 // RefSelect
@@ -928,9 +939,7 @@ export type RefOption = {
 /**
  * Agent transcript types.
  *
- * Re-exported from `@inflatable-cookie/poodle-core` rather than redeclared: grouping,
- * windowing and the Rust mirror all key off these shapes, and a second
- * declaration here would be a second thing to keep in step.
+ * Shared with the core grouping and windowing logic and the Rust mirror.
  */
 export type {
   AgentPlanDecision,
@@ -957,4 +966,4 @@ export type {
   TranscriptRole,
   TranscriptToolCall,
   TranscriptToolRun,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";

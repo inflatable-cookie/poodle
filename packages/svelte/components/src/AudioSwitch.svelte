@@ -3,7 +3,7 @@
   import {
     audioSwitchTransition, audioSwitchVisualState, createAudioSwitchContext,
     type AudioSwitchContext, type AudioSwitchEffect, type AudioSwitchMode,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import AudioSwitchVisual from "./audio/AudioSwitchVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { ControlDensity, ControlSize, SemanticControlSizeRole } from "./types";

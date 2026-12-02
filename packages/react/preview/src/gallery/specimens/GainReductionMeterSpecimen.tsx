@@ -1,5 +1,5 @@
-import { createGainReductionMeterContext, gainReductionMeterTransition } from "@inflatable-cookie/poodle-core";
-import { GainReductionMeter } from "@inflatable-cookie/poodle-react";
+import { gainReductionMeterTransition } from "@inflatable-cookie/poodle-core/internal";
+import { GainReductionMeter, createGainReductionMeterContext } from "@inflatable-cookie/poodle-react";
 import { AudioSpecimenRow as Row } from "./AudioSpecimen";
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";

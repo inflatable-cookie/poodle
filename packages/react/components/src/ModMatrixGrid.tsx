@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { createModMatrixContext, formatAudioValue, modMatrixTransition, modMatrixVisualState, type ModMatrixCell, type ModMatrixContext, type ModMatrixEffect, type ModMatrixHeader } from "@inflatable-cookie/poodle-core";
+import { createModMatrixContext, formatAudioValue, modMatrixTransition, modMatrixVisualState, type ModMatrixCell, type ModMatrixContext, type ModMatrixEffect, type ModMatrixHeader } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/mod-matrix-grid.css";
 import "@inflatable-cookie/poodle-core/styles/slider.css";
 import { ModMatrixVisual } from "./audio/ModMatrixVisual";

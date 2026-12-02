@@ -2,9 +2,8 @@ import { useState } from "react";
 import type {
   HistoryCenterRejectionCode,
   HistoryContinuation,
-  HistoryPathPage,
-} from "@inflatable-cookie/poodle-core";
-import { HistoryCenter } from "@inflatable-cookie/poodle-react";
+} from "@inflatable-cookie/poodle-core/internal";
+import { HistoryCenter, type HistoryPathPage } from "@inflatable-cookie/poodle-react";
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";
 

@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import { RICH_TEXT_STANDARD_FEATURES } from "@inflatable-cookie/poodle-core";
+import { RICH_TEXT_STANDARD_FEATURES } from "@inflatable-cookie/poodle-core/internal";
 import type {
   ProseMirrorDocumentJSON,
   RichTextFeature,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/rich-text.css";
 

@@ -9,7 +9,7 @@
     type EnvelopeContext,
     type EnvelopeEffect,
     type EnvelopePoint,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import EnvelopeVisual from "./audio/EnvelopeVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { ControlDensity, ControlSize, SemanticControlSizeRole } from "./types";

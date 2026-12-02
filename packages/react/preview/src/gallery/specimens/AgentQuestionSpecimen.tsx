@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { resolveQuestionAnswer } from "@inflatable-cookie/poodle-core";
+import { resolveQuestionAnswer } from "@inflatable-cookie/poodle-core/internal";
 import {
   AgentChatInput,
   AgentQuestion,

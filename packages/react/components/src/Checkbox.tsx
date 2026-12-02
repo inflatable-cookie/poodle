@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
-import { checkboxParts, checkboxTransition, type CheckboxContext } from "@inflatable-cookie/poodle-core";
+import { checkboxParts, checkboxTransition, type CheckboxContext } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/checkbox.css";
 

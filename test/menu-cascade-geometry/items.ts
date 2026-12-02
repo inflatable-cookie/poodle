@@ -1,4 +1,4 @@
-import type { OverlaySurfaceGeometryChange } from "@inflatable-cookie/poodle-core";
+import type { OverlaySurfaceGeometryChange } from "@inflatable-cookie/poodle-core/internal";
 
 declare global {
   interface Window {

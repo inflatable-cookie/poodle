@@ -7,7 +7,7 @@
     setDurationSegment,
     type DurationSegment,
     installInputModality,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { onMount } from "svelte";
 
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

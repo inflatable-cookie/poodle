@@ -5,7 +5,7 @@
     createKeyboardContext, formatAudioValue, keyboardHitTest, keyboardTransition,
     keyboardVelocityAtPoint, keyboardVisualState, type KeyboardContext,
     type KeyboardEffect, type KeyboardKeyLayout, type KeyboardOrientation,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import KeyboardVisual from "./audio/KeyboardVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { ControlDensity, ControlSize, SemanticControlSizeRole } from "./types";

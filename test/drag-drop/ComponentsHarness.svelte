@@ -8,7 +8,7 @@
   import { default as OrderBy } from "../../packages/svelte/components/src/OrderBy.svelte";
   import { default as Tree } from "../../packages/svelte/components/src/Tree.svelte";
   import type { EditorBlock, OrderByValue } from "../../packages/svelte/components/src/types";
-  import type { ModelCatalogueItem, TreeReorderAuthority } from "@inflatable-cookie/poodle-core";
+  import type { ModelCatalogueItem, TreeReorderAuthority } from "@inflatable-cookie/poodle-core/internal";
 
   function model(id: string, label: string): ModelCatalogueItem {
     return {

@@ -7,7 +7,7 @@
     codeSelectionRange,
     codeSlotSelection,
     sanitizeCodeValue,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import type { HTMLInputAttributes } from "svelte/elements";
 
   import { default as Field } from "./Field.svelte";

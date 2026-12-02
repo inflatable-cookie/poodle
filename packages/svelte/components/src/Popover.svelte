@@ -3,14 +3,16 @@
   import {
     getFocusableElements,
     layerContains,
-    popoverParts,
     popoverTransition,
     registerDismissLayer,
     type PopoverContext,
     type PopoverEvent,
+  } from "@inflatable-cookie/poodle-core";
+  import {
+    popoverParts,
     type PopoverTriggerState,
     type OverlaySurfaceGeometryChangeHandler,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { tick, untrack, type Snippet } from "svelte";
 
   import { anchored } from "./anchored";

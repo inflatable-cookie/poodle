@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/pagination.css";
-  import { buildVisiblePages, canRequestPage } from "@inflatable-cookie/poodle-core";
+  import { buildVisiblePages, canRequestPage } from "@inflatable-cookie/poodle-core/internal";
 
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
 

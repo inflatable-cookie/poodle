@@ -12,7 +12,7 @@ import {
   toggleQuestionSelection,
   type AgentQuestionAnswer,
   type AgentQuestionItem,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { Checkbox } from "./Checkbox";
 import { Eyebrow } from "./Eyebrow";

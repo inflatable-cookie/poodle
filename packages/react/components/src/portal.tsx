@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { resolvePortalTarget } from "@inflatable-cookie/poodle-core";
+import { resolvePortalTarget } from "@inflatable-cookie/poodle-core/internal";
 
 /**
  * Theme-aware portal (mirrors the Svelte `portal` action): mounts overlay

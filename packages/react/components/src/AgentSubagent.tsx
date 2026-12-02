@@ -6,7 +6,7 @@ import {
   isTerminalSubagentStatus,
   subagentStatusLabel,
   subagentStatusSpins,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { Spinner } from "./Spinner";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";

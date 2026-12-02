@@ -1,18 +1,20 @@
 import "@inflatable-cookie/poodle-core/styles/anchored-surface.css";
 import {
+  observeAnchorMovement,
+  resolveOverlayPosition,
+  type AnchorTarget,
+} from "@inflatable-cookie/poodle-core";
+import {
   anchorElement,
   createInstanceId,
   isAnchorClipped,
   isPointAnchorClipped,
-  observeAnchorMovement,
   observeOverlaySurfaceGeometry,
   resolveClipRect,
-  resolveOverlayPosition,
   resolveLayerZIndex,
   resolvePortalTarget,
-  type AnchorTarget,
   type OverlaySurfaceGeometryChangeHandler,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import type { OverlayPlacement } from "./types";
 

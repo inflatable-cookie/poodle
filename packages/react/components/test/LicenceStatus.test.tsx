@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { LicenceStatus, type LicenceStatusProps } from "../src/LicenceStatus";
-import { formatDisplayTimeDate, type LicenceUsability } from "@inflatable-cookie/poodle-core";
+import { formatDisplayTimeDate, type LicenceUsability } from "@inflatable-cookie/poodle-core/internal";
 
 const USE_UNTIL = 1_800_000_000;
 const UPDATE_UNTIL = 1_900_000_000;

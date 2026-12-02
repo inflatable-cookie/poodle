@@ -1,10 +1,10 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/history-center.css";
+  import { trapFocusKeydown } from "@inflatable-cookie/poodle-core";
   import {
     historyCenterKeydownEvent,
     historyCenterTransition,
     historyCenterVisibleRows,
-    trapFocusKeydown,
     type HistoryCenterContext,
     type HistoryCenterEvent,
     type HistoryCenterOpenFork,
@@ -14,7 +14,7 @@
     type HistoryContinuation,
     type HistoryPathPage,
     type PopoverTriggerState,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { tick } from "svelte";
 
   import { default as EmptyState } from "./EmptyState.svelte";

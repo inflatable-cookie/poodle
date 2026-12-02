@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Button, Icon, ModelCatalogueEditor } from "@inflatable-cookie/poodle-react";
-import type { ModelCatalogueItem } from "@inflatable-cookie/poodle-core";
-import { MODEL_CATALOGUE_FIXTURES } from "@inflatable-cookie/poodle-core";
+import type { ModelCatalogueItem } from "@inflatable-cookie/poodle-core/internal";
+import { MODEL_CATALOGUE_FIXTURES } from "@inflatable-cookie/poodle-core/internal";
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";
 

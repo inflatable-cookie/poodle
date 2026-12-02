@@ -1,6 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/listbox.css";
-  import { listboxInitialFocus, listboxTransition, type ListboxContext, type ListboxEvent, type ListboxItem, type ListboxOrientation, type ListboxSelectionMode } from "@inflatable-cookie/poodle-core";
+  import { listboxInitialFocus, listboxTransition, type ListboxContext, type ListboxEvent, type ListboxItem, type ListboxOrientation, type ListboxSelectionMode } from "@inflatable-cookie/poodle-core/internal";
   import { onMount, type Snippet } from "svelte";
 
   const isDevelopment = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV ??

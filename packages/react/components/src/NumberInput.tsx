@@ -12,7 +12,7 @@ import {
   validationStatusToState,
   type NumberInputEffect,
   installInputModality,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/number-input.css";
 

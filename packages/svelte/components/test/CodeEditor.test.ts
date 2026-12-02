@@ -17,7 +17,7 @@ import {
   applyCodeEditorEdits,
   createCodeEditorLanguageRegistry,
   type CodeEditorChange,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 /** A valid, harmless CodeMirror extension standing in for a consumer grammar. */
 const STANDIN_LANGUAGE = EditorState.allowMultipleSelections.of(true);

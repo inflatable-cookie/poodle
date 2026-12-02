@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { envelopeSegmentValueAt, type EnvelopeVisualPoint, type EnvelopeVisualState } from "@inflatable-cookie/poodle-core";
+  import { envelopeSegmentValueAt, type EnvelopeVisualPoint, type EnvelopeVisualState } from "@inflatable-cookie/poodle-core/internal";
 
   let { visualState }: { visualState: EnvelopeVisualState } = $props();
 

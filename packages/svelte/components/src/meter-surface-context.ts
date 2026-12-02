@@ -1,5 +1,5 @@
 import { getContext, setContext } from "svelte";
-import type { MeterSurfaceRegistry } from "@inflatable-cookie/poodle-core";
+import type { MeterSurfaceRegistry } from "@inflatable-cookie/poodle-core/internal";
 
 const POODLE_METER_SURFACE = Symbol("poodle-meter-surface");
 

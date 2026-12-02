@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { TabsFocusOnValueChange } from "@inflatable-cookie/poodle-core";
+  import type { TabsFocusOnValueChange } from "@inflatable-cookie/poodle-core/internal";
 
   import Tabs from "../src/Tabs.svelte";
   import type { TabItem } from "../src/types";

@@ -39,4 +39,4 @@ export {
   daysBetween,
   utcDate,
   type CalendarDay,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";

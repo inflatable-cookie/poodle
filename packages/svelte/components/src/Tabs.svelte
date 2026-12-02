@@ -8,6 +8,11 @@
 
   import {
     createDragDropController,
+    type CrossWindowDragSourceBridge,
+    type DragDropCommitResult,
+    type DropIntent,
+  } from "@inflatable-cookie/poodle-core";
+  import {
     getInputModality,
     installInputModality,
     isTabsReorderAllowed,
@@ -17,12 +22,9 @@
     tabIndicatorBox,
     tabsKeydownEvent,
     tabsTransition,
-    type CrossWindowDragSourceBridge,
-    type DragDropCommitResult,
-    type DropIntent,
     type TabsContext as HeadlessTabsContext,
     type TabsEvent as HeadlessTabsEvent,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { default as Button } from "./Button.svelte";
   import { default as DragDropProvider } from "./DragDropProvider.svelte";
   import { default as Icon } from "./Icon.svelte";

@@ -8,4 +8,4 @@ export type {
   CodeEditorRange,
   CodeEditorTabBehavior,
   CodeEditorTextEdit,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";

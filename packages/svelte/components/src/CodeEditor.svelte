@@ -3,7 +3,7 @@
   import {
     installInputModality,
     isCodeEditorValueAdmissible,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import type {
     CodeEditorChange,
     CodeEditorDiagnostic,
@@ -11,7 +11,7 @@
     CodeEditorLanguageRegistry,
     CodeEditorPerformanceMode,
     CodeEditorTabBehavior,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import type { ControlDensity, ControlSize, SemanticControlSizeRole } from "./types";
   import { onDestroy, onMount } from "svelte";
 

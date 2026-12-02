@@ -185,7 +185,10 @@ The core package publishes the framework-free web surface:
 - `/styles/*` — shared component styles
 - `/icons` — icon types and Poodle's scoped default Lucide set
 - the `poodle-icons` command — application-owned icon module generation
-- the root export — component state machines and prop helpers
+- the root export — [supported behaviour for custom controls](../../contracts/core-behaviour.md)
+
+Poodle's renderer packages and previews use `/internal` for shared
+implementation helpers.
 
 Applications import base tokens plus the theme, density, and control-size
 stylesheets they use:

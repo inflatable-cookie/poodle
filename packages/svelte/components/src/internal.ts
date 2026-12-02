@@ -73,4 +73,4 @@ export function overflowValue(mode: OverflowMode): string {
 // so existing internal imports keep working.
 export { findNextEnabledIndex, firstEnabledIndex, getFocusableElements } from "@inflatable-cookie/poodle-core";
 
-export { menuNavigableItems } from "@inflatable-cookie/poodle-core";
+export { menuNavigableItems } from "@inflatable-cookie/poodle-core/internal";

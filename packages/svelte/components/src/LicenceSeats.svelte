@@ -5,7 +5,7 @@
     LICENCE_THIS_MACHINE,
     licenceSeatRows,
     type LicenceSeat,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import { default as ConfirmAction } from "./ConfirmAction.svelte";
   import { default as EditableLabel } from "./EditableLabel.svelte";

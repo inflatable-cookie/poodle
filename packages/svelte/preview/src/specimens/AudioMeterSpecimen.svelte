@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { audioMeterTransition, createAudioMeterContext, type AudioMeterMode } from "@inflatable-cookie/poodle-core";
-  import { AudioMeter } from "@inflatable-cookie/poodle-svelte";
+  import {
+    audioMeterTransition,
+    type AudioMeterMode,
+  } from "@inflatable-cookie/poodle-core/internal";
+  import { AudioMeter, createAudioMeterContext } from "@inflatable-cookie/poodle-svelte";
   import SpecimenGroup from "../components/SpecimenGroup.svelte";
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
   const make = (mode: AudioMeterMode, peak: number, atMs = 300) => audioMeterTransition(createAudioMeterContext({ mode }), { type: "PUSH_FRAME", frame: { atMs, peak, meanSquare: peak * peak * 0.6, durationMs: atMs } }).context;

@@ -1,17 +1,19 @@
 import "@inflatable-cookie/poodle-core/styles/tree.css";
 import { useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import {
-  treeAcceptedDropDepth,
-  treeResolveOutlineDrop,
-  readTreeDropMetrics,
   type DragDropCommitResult,
   type DragSubject,
-  type TreeOutlineRow,
   type DragSession,
   type DragTerminalOutcome,
   type DropEligibility,
   type DropIntent,
 } from "@inflatable-cookie/poodle-core";
+import {
+  treeAcceptedDropDepth,
+  treeResolveOutlineDrop,
+  readTreeDropMetrics,
+  type TreeOutlineRow,
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { useDragSource, useDropTarget, useOptionalDragDrop } from "../drag-drop";
 import type { TreeNode } from "../types";

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   MODEL_CONNECTION_PICKER_FIXTURES,
   type ModelConnectionOption,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import ModelConnectionPicker from "../src/ModelConnectionPicker.svelte";
 

@@ -5,7 +5,7 @@
     faderVisualState, normalizeAudioValue, type AudioAutomationState,
     type AudioValueEffect, type AudioValueFormat, type AudioValueLaw,
     type FaderContext,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, tick } from "svelte";
   import FaderVisual from "./audio/FaderVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

@@ -3,7 +3,7 @@ import {
   audioMeterTransition, audioMeterVisualState, createAudioMeterContext, formatAudioValue,
   type AudioMeterContext, type MeterBus, type MeterBusChannelId, type MeterFeedFrame,
   type MeterPlaceholderHandle,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/audio-meter.css";
 import { AudioMeterVisual } from "./audio/AudioMeterVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

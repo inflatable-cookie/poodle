@@ -1,6 +1,6 @@
 <script lang="ts">
   import LicenceActivation from "../src/LicenceActivation.svelte";
-  import type { LicenceCredential } from "@inflatable-cookie/poodle-core";
+  import type { LicenceCredential } from "@inflatable-cookie/poodle-core/internal";
 
   let {
     acquire,

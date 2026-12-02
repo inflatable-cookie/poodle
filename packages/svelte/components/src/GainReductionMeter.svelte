@@ -3,7 +3,7 @@
   import {
     createGainReductionMeterContext, formatAudioValue, gainReductionMeterTransition,
     gainReductionMeterVisualState, type GainReductionFrame, type GainReductionMeterContext,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import GainReductionMeterVisual from "./audio/GainReductionMeterVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { ControlDensity, ControlSize, SemanticControlSizeRole } from "./types";

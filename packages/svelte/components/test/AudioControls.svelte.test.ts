@@ -1,7 +1,7 @@
 import { fireEvent, render } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
-import { createAudioMeterContext, createGainReductionMeterContext } from "@inflatable-cookie/poodle-core";
+import { createAudioMeterContext, createGainReductionMeterContext } from "@inflatable-cookie/poodle-core/internal";
 import AudioMeter from "../src/AudioMeter.svelte";
 import AudioSwitch from "../src/AudioSwitch.svelte";
 import DragNumberField from "../src/DragNumberField.svelte";

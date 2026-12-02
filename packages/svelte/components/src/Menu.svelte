@@ -2,11 +2,13 @@
   import "@inflatable-cookie/poodle-core/styles/menu.css";
   import {
     layerContains,
-    menuTransition,
     registerDismissLayer,
+  } from "@inflatable-cookie/poodle-core";
+  import {
+    menuTransition,
     type MenuEvent as MenuMachineEvent,
     type OverlaySurfaceGeometryChangeHandler,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { tick, type Snippet } from "svelte";
 
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

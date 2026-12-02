@@ -1,7 +1,7 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/agent-message.css";
 
-  import { blocksFromMarkdown, type MdBlock, type MdInline } from "@inflatable-cookie/poodle-core";
+  import { blocksFromMarkdown, type MdBlock, type MdInline } from "@inflatable-cookie/poodle-core/internal";
   import { marked } from "marked";
 
   import Code from "./Code.svelte";

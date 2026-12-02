@@ -3,10 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@inflatable-cookie/poodle-core/styles/licence.css";
 import "@inflatable-cookie/poodle-core/styles/model-connection.css";
-import {
-  CROSS_WINDOW_DRAG_PROTOCOL_VERSION,
-  decodeDockPanelSubject,
-} from "@inflatable-cookie/poodle-core";
+import { CROSS_WINDOW_DRAG_PROTOCOL_VERSION } from "@inflatable-cookie/poodle-core";
+import { decodeDockPanelSubject } from "@inflatable-cookie/poodle-core/internal";
 import {
   DockRegion,
   LicenceActivation,
@@ -16,11 +14,10 @@ import {
   ModelConnectionCard,
   ModelConnectionPicker,
   ModelConnectionSetup,
-} from "@inflatable-cookie/poodle-svelte";
-import type { LicenceKeyFormat, LicenceSeat } from "@inflatable-cookie/poodle-core";
-import type {
-  CrossWindowDragSourceBridge,
-  PanelTabItem,
+  type CrossWindowDragSourceBridge,
+  type LicenceKeyFormat,
+  type LicenceSeat,
+  type PanelTabItem,
 } from "@inflatable-cookie/poodle-svelte";
 
 const items: PanelTabItem[] = [

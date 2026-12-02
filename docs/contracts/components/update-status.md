@@ -229,8 +229,11 @@ both web runtimes. Native copy resolves once through
 
 ```svelte
 <script lang="ts">
-  import { UpdateStatus } from "@inflatable-cookie/poodle-svelte";
-  import type { UpdateAvailabilityProjection, UpdateControllerStatus } from "@inflatable-cookie/poodle-core";
+  import {
+    UpdateStatus,
+    type UpdateAvailabilityProjection,
+    type UpdateControllerStatus,
+  } from "@inflatable-cookie/poodle-svelte";
 
   let status: UpdateControllerStatus = { kind: "ready" };
   let availability: UpdateAvailabilityProjection | undefined = {

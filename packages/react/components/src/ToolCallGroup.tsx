@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import "@inflatable-cookie/poodle-core/styles/tool-call-group.css";
 
-import { toolRunStatus } from "@inflatable-cookie/poodle-core";
+import { toolRunStatus } from "@inflatable-cookie/poodle-core/internal";
 
 import { Icon } from "./Icon";
 import { ToolCall } from "./ToolCall";

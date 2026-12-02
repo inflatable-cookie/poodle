@@ -1,6 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/waveform-display.css";
-  import { createWaveformContext, waveformPointToSample, waveformTransition, waveformVisualState, type WaveformContext, type WaveformEffect, type WaveformPeakPyramid, type WaveformSelection } from "@inflatable-cookie/poodle-core";
+  import { createWaveformContext, waveformPointToSample, waveformTransition, waveformVisualState, type WaveformContext, type WaveformEffect, type WaveformPeakPyramid, type WaveformSelection } from "@inflatable-cookie/poodle-core/internal";
   import WaveformVisual from "./audio/WaveformVisual.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { ControlDensity, ControlSize, SemanticControlSizeRole } from "./types";

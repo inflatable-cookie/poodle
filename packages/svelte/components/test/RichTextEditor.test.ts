@@ -20,7 +20,7 @@ import type { RichTextEngineOptions } from "../src/rich-text-engine";
 import type {
   ProseMirrorDocumentJSON,
   RichTextImageInput,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import {
   RICH_TEXT_COMMAND_GROUP_LABELS,
   RICH_TEXT_COMMAND_PRESENTATION,
@@ -28,7 +28,7 @@ import {
   RICH_TEXT_HEADING_MIXED_LABEL,
   RICH_TEXT_HEADING_NORMAL_LABEL,
   RICH_TEXT_HEADING_NORMAL_VALUE,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 const EMPTY: ProseMirrorDocumentJSON = {
   type: "doc",

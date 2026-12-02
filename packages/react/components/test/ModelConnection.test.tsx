@@ -5,7 +5,7 @@ import {
   MODEL_CATALOGUE_FIXTURES,
   MODEL_CONNECTION_PICKER_FIXTURES,
   type ModelConnectionOption,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { ModelCatalogueEditor } from "../src/ModelCatalogueEditor";
 import { ModelConnectionCard } from "../src/ModelConnectionCard";

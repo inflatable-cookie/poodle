@@ -4,7 +4,7 @@
   import {
     createCanvas2dMeterSurfacePainter, createMeterSurfaceRegistry,
     type MeterBus, type MeterSurfacePainter,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { setMeterSurfaceRegistry } from "./meter-surface-context";
 
   interface Props {

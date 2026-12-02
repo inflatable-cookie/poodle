@@ -1,13 +1,15 @@
 <script lang="ts">
   import {
-    isTreeBranch,
     type DragDropCommitResult,
     type DragSubject,
     type DropEligibility,
     type DropIntent,
     type KeyboardDropTargetHandle,
-    type TreeNodeLike,
   } from "@inflatable-cookie/poodle-core";
+  import {
+    isTreeBranch,
+    type TreeNodeLike,
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import { useDragDrop } from "../drag-drop";
   import type { TreeNode } from "../types";

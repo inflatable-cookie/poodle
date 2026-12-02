@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
-import { createXYPadContext, formatAudioValue, linearValueLaw, xyPadPointToNorm, xyPadTransition, xyPadVisualState, type AudioAutomationState, type AudioValueFormat, type AudioValueLaw, type XYPadContext, type XYPadEffect } from "@inflatable-cookie/poodle-core";
+import { createXYPadContext, formatAudioValue, linearValueLaw, xyPadPointToNorm, xyPadTransition, xyPadVisualState, type AudioAutomationState, type AudioValueFormat, type AudioValueLaw, type XYPadContext, type XYPadEffect } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/xy-pad.css";
 import { XYPadVisual } from "./audio/XYPadVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

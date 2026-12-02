@@ -205,7 +205,9 @@ function packageSubpathLines(): string[] {
     const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, manifestPath), "utf8")) as {
       exports?: Record<string, unknown>;
     };
-    const keys = Object.keys(manifest.exports ?? {}).sort();
+    const keys = Object.keys(manifest.exports ?? {})
+      .filter((key) => key !== "./internal")
+      .sort();
     for (const key of keys) {
       const specifier = key === "." ? packageName : `${packageName}/${key.replace(/^\.\//, "")}`;
       lines.push(`- \`${specifier}\``);

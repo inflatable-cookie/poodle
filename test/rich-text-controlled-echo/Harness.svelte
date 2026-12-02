@@ -1,6 +1,6 @@
 <script lang="ts">
   import RichTextEditor from "../../packages/svelte/components/src/RichTextEditor.svelte";
-  import type { ProseMirrorDocumentJSON } from "../../packages/core/src/index.ts";
+  import type { ProseMirrorDocumentJSON } from "@inflatable-cookie/poodle-core/internal";
 
   const INITIAL: ProseMirrorDocumentJSON = {
     type: "doc",

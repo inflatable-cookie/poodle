@@ -53,7 +53,7 @@ import {
   type RichTextCommand,
   type RichTextFeature,
   type RichTextHeadingMode,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 export type {
   ProseMirrorDocumentJSON,
@@ -61,7 +61,7 @@ export type {
   RichTextCommand,
   RichTextFeature,
   RichTextHeadingMode,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 export interface RichTextImageInput {
   src: string;

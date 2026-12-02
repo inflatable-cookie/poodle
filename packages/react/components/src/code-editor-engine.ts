@@ -43,7 +43,7 @@ import {
   installCodeEditorFocusEntry,
   toCodeEditorChange,
   validateCodeEditorDiagnostics,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 import type {
   CodeEditorChange,
   CodeEditorDiagnostic,
@@ -52,7 +52,7 @@ import type {
   CodeEditorPerformanceMode,
   CodeEditorTabBehavior,
   CodeEditorTextEdit,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 export interface CodeEditorEngineOptions {
   value: string;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
-import { audioValueText, createKnobContext, hitTestCircle, knobPointToNorm, knobTransition, knobVisualState, type AudioAutomationState, type AudioValueEffect, type AudioValueFormat, type AudioValueLaw, type KnobContext } from "@inflatable-cookie/poodle-core";
+import { audioValueText, createKnobContext, hitTestCircle, knobPointToNorm, knobTransition, knobVisualState, type AudioAutomationState, type AudioValueEffect, type AudioValueFormat, type AudioValueLaw, type KnobContext } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/knob.css";
 import { KnobVisual } from "./audio/KnobVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

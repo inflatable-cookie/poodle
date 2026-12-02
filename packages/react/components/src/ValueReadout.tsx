@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import { formatAudioValue, valueReadoutVisualState, type AudioValueFormat, type AudioValueLaw } from "@inflatable-cookie/poodle-core";
+import { formatAudioValue, valueReadoutVisualState, type AudioValueFormat, type AudioValueLaw } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/value-readout.css";
 import { ValueVisual } from "./audio/ValueVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

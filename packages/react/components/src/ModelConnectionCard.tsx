@@ -3,10 +3,8 @@ import "@inflatable-cookie/poodle-core/styles/model-connection.css";
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import {
-  disclosureTransition,
-  modelConnectionReadinessTone,
-} from "@inflatable-cookie/poodle-core";
+import { disclosureTransition } from "@inflatable-cookie/poodle-core";
+import { modelConnectionReadinessTone } from "@inflatable-cookie/poodle-core/internal";
 
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";

@@ -1,4 +1,4 @@
-import { bindMotionReady, type MotionPolicy } from "@inflatable-cookie/poodle-core";
+import { bindMotionReady, type MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
 
 import { getMotionPolicy } from "./motion-policy";
 

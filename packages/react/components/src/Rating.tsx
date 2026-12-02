@@ -8,7 +8,7 @@ import {
   ratingSelectValue,
   resolveRatingStep,
   trimRatingFraction,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/rating.css";
 

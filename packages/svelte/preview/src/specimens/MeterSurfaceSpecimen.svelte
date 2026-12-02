@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import {
-    createMeterBus,
-    type AudioMeterMode, type MeterBus, type MeterBusChannel, type MeterFrameScheduler,
-  } from "@inflatable-cookie/poodle-core";
-  import { AudioMeter, MeterSurface } from "@inflatable-cookie/poodle-svelte";
+    type AudioMeterMode,
+    type MeterBusChannel,
+    type MeterFrameScheduler,
+  } from "@inflatable-cookie/poodle-core/internal";
+  import { AudioMeter, MeterSurface, createMeterBus, type MeterBus } from "@inflatable-cookie/poodle-svelte";
   import SpecimenGroup from "../components/SpecimenGroup.svelte";
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
 

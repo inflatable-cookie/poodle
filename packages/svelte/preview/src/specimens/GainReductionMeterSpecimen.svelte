@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { createGainReductionMeterContext, gainReductionMeterTransition } from "@inflatable-cookie/poodle-core";
-  import { GainReductionMeter } from "@inflatable-cookie/poodle-svelte";
+  import { gainReductionMeterTransition } from "@inflatable-cookie/poodle-core/internal";
+  import { GainReductionMeter, createGainReductionMeterContext } from "@inflatable-cookie/poodle-svelte";
   import SpecimenGroup from "../components/SpecimenGroup.svelte";
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
   const context = (value: number, enabled = true) => createGainReductionMeterContext({ reductionDb: value, ballisticDb: value, enabled });

@@ -1,5 +1,5 @@
 import { useId, type ChangeEvent } from "react";
-import { buildVisiblePages, canRequestPage } from "@inflatable-cookie/poodle-core";
+import { buildVisiblePages, canRequestPage } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/pagination.css";
 

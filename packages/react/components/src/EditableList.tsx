@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
-  applyReorder,
   type DragDropCommitResult,
   type DragSession,
   type DragTerminalOutcome,
   type DropIntent,
 } from "@inflatable-cookie/poodle-core";
+import { applyReorder } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/editable-list.css";
 

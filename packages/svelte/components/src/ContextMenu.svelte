@@ -1,11 +1,13 @@
 <script lang="ts">
   import {
-    menuTransition,
     registerDismissLayer,
-    type MenuEvent as MenuMachineEvent,
     layerContains,
     pointAnchor,
   } from "@inflatable-cookie/poodle-core";
+  import {
+    menuTransition,
+    type MenuEvent as MenuMachineEvent,
+  } from "@inflatable-cookie/poodle-core/internal";
   import { tick, type Snippet } from "svelte";
 
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";

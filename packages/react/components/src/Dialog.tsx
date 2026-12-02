@@ -10,11 +10,13 @@ import {
 } from "react";
 import {
   getFocusableElements,
-  modalTransition,
   registerDismissLayer,
   trapFocusKeydown,
-  type ModalEvent,
 } from "@inflatable-cookie/poodle-core";
+import {
+  modalTransition,
+  type ModalEvent,
+} from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/dialog.css";
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/model-connection.css";
+  import { singleSelectTransition } from "@inflatable-cookie/poodle-core";
   import {
     createInstanceId,
     filterModelConnectionOptions,
@@ -11,10 +12,9 @@
     modelConnectionPickerResultAnnouncement,
     modelConnectionPickerStateCopy,
     resolveModelConnectionPickerShellState,
-    singleSelectTransition,
     type ModelConnectionOption,
     type ModelConnectionPickerState,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import type { Snippet } from "svelte";
 
   import { default as Icon } from "./Icon.svelte";

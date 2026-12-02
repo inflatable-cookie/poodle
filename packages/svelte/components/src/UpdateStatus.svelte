@@ -10,7 +10,7 @@
     type UpdateProgressProjection,
     type UpdateRejectionCode,
     type UpdateStatusAction,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import { default as AlertDialog } from "./AlertDialog.svelte";
   import { default as Button } from "./Button.svelte";

@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { createWaveformContext, waveformPointToSample, waveformTransition, waveformVisualState, type WaveformContext, type WaveformEffect, type WaveformPeakPyramid, type WaveformSelection } from "@inflatable-cookie/poodle-core";
+import { createWaveformContext, waveformPointToSample, waveformTransition, waveformVisualState, type WaveformContext, type WaveformEffect, type WaveformPeakPyramid, type WaveformSelection } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/waveform-display.css";
 import { WaveformVisual } from "./audio/WaveformVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

@@ -1,9 +1,9 @@
+import type { OverlayPlacement } from "@inflatable-cookie/poodle-core";
 import {
   createInstanceId,
   observeOverlaySurfaceGeometry,
-  type OverlayPlacement,
   type OverlaySurfaceGeometryChangeHandler,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 export interface SurfaceGeometryOptions {
   onSurfaceGeometryChange?: OverlaySurfaceGeometryChangeHandler | null;

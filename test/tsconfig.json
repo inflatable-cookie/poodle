@@ -21,6 +21,7 @@
     "paths": {
       "@poodle/svelte-preview/*": ["../packages/svelte/preview/src/*"],
       "@inflatable-cookie/poodle-core": ["../packages/core/dist/index.d.ts"],
+      "@inflatable-cookie/poodle-core/internal": ["../packages/core/dist/internal.d.ts"],
       "@inflatable-cookie/poodle-svelte": ["../packages/svelte/components/dist/index.d.ts"],
       "@codemirror/lang-javascript": ["../packages/svelte/preview/node_modules/@codemirror/lang-javascript"],
       "@codemirror/lang-json": ["../packages/svelte/preview/node_modules/@codemirror/lang-json"],

@@ -1,17 +1,6 @@
 // Positive packed proof for g16.036 Tree reorder authority types.
 //
-// A real installed consumer must see one `TreeReorderSubject`,
-// `TreeReorderCandidate`, `TreeReorderAuthority`, and `TreeReorderProps`
-// across core and both Svelte public import paths. The React root lives in
-// `tree-reorder-react-positive.ts` so this Svelte/core compile can stay
-// jsx-free. Nothing here reaches into `src/` or reads a declaration file as
-// text.
-import type {
-  TreeReorderAuthority as CoreAuthority,
-  TreeReorderCandidate as CoreCandidate,
-  TreeReorderProps as CoreProps,
-  TreeReorderSubject as CoreSubject,
-} from "@inflatable-cookie/poodle-core";
+// Verify that Tree reorder types agree across both Svelte public import paths.
 import type {
   TreeReorderAuthority as SvelteRootAuthority,
   TreeReorderCandidate as SvelteRootCandidate,
@@ -25,51 +14,46 @@ import type {
   TreeReorderSubject as SvelteTypesSubject,
 } from "@inflatable-cookie/poodle-svelte/types";
 
-const authority: CoreAuthority = {
+const authority: SvelteRootAuthority = {
   projectMovingValues: (source) => [source],
   canDrop: (candidate) => ({ accepted: true, intent: candidate.intent }),
   onDrop: () => ({ status: "committed" }),
 };
 
-const subject: CoreSubject = {
+const subject: SvelteRootSubject = {
   sourceValue: "a.ts",
   movingValues: ["a.ts", "b.ts"],
 };
 
-const candidate: CoreCandidate = {
+const candidate: SvelteRootCandidate = {
   subject,
   intent: { targetId: "c.ts", position: "after", operation: "move" },
 };
 
-const svelteRootAuthority: SvelteRootAuthority = authority;
 const svelteTypesAuthority: SvelteTypesAuthority = authority;
-const svelteRootSubject: SvelteRootSubject = subject;
 const svelteTypesSubject: SvelteTypesSubject = subject;
-const svelteRootCandidate: SvelteRootCandidate = candidate;
 const svelteTypesCandidate: SvelteTypesCandidate = candidate;
 
-const convenience: CoreProps = {
+const convenience: SvelteRootProps = {
   onReorder: (_from, _to, _position) => {
     void _from;
     void _to;
     void _position;
   },
 };
-const exclusive: CoreProps = { reorderAuthority: authority };
-const svelteRootConvenience: SvelteRootProps = convenience;
+const exclusive: SvelteRootProps = { reorderAuthority: authority };
 const svelteTypesConvenience: SvelteTypesProps = convenience;
-const svelteRootExclusive: SvelteRootProps = exclusive;
 const svelteTypesExclusive: SvelteTypesProps = exclusive;
 
 export const movingCounts: number[] = [
-  svelteRootAuthority.projectMovingValues("a.ts", []).length,
+  authority.projectMovingValues("a.ts", []).length,
   svelteTypesAuthority.projectMovingValues("a.ts", []).length,
-  svelteRootSubject.movingValues.length,
+  subject.movingValues.length,
   svelteTypesSubject.movingValues.length,
-  svelteRootCandidate.subject.movingValues.length,
+  candidate.subject.movingValues.length,
   svelteTypesCandidate.subject.movingValues.length,
-  svelteRootConvenience.onReorder ? 1 : 0,
+  convenience.onReorder ? 1 : 0,
   svelteTypesConvenience.onReorder ? 1 : 0,
-  svelteRootExclusive.reorderAuthority ? 1 : 0,
+  exclusive.reorderAuthority ? 1 : 0,
   svelteTypesExclusive.reorderAuthority ? 1 : 0,
 ];

@@ -12,4 +12,4 @@ export {
   modelLabel,
   resolveSelection,
   summaryText,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";

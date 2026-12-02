@@ -5314,8 +5314,7 @@ export const componentDocsMap: Record<string, ComponentDocs> = {
     slots: [],
     events: [],
     usage: `<script lang="ts">
-  import { HistoryCenter } from "@inflatable-cookie/poodle-svelte";
-  import type { HistoryPathPage } from "@inflatable-cookie/poodle-core";
+  import { HistoryCenter, type HistoryPathPage } from "@inflatable-cookie/poodle-svelte";
 
   let pages: HistoryPathPage[] = [
     {
@@ -5523,8 +5522,7 @@ export const componentDocsMap: Record<string, ComponentDocs> = {
     { name: "painter", type: "MeterSurfacePainter | null", default: "null", description: "Injectable painter seam; null uses the default Canvas2D painter." },
   ],
   usage: `<script lang="ts">
-  import { createMeterBus } from "@inflatable-cookie/poodle-core";
-  import { AudioMeter, MeterSurface } from "@inflatable-cookie/poodle-svelte";
+  import { AudioMeter, MeterSurface, createMeterBus } from "@inflatable-cookie/poodle-svelte";
   const bus = createMeterBus();
   const left = bus.register("ch-1", { mode: "ppm" });
 </script>
@@ -5543,8 +5541,7 @@ export const componentDocsMap: Record<string, ComponentDocs> = {
     { name: "rightChannel", type: "MeterBusChannelId | null", default: "null", description: "Optional registered stereo channel in surface mode." },
   ],
   usage: `<script lang="ts">
-  import { createAudioMeterContext } from "@inflatable-cookie/poodle-core";
-  import { AudioMeter } from "@inflatable-cookie/poodle-svelte";
+  import { AudioMeter, createAudioMeterContext } from "@inflatable-cookie/poodle-svelte";
   let meter = createAudioMeterContext({ mode: "ppm" });
 </script>
 
@@ -5652,8 +5649,7 @@ export const componentDocsMap: Record<string, ComponentDocs> = {
     { name: "ariaLabel", type: "string | null", default: '"Gain reduction"', description: "Accessible meter name." },
   ],
   usage: `<script lang="ts">
-  import { createGainReductionMeterContext } from "@inflatable-cookie/poodle-core";
-  import { GainReductionMeter } from "@inflatable-cookie/poodle-svelte";
+  import { GainReductionMeter, createGainReductionMeterContext } from "@inflatable-cookie/poodle-svelte";
   let meter = createGainReductionMeterContext();
 </script>
 

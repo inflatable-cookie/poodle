@@ -1,10 +1,10 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/model-connection.css";
+  import { disclosureTransition } from "@inflatable-cookie/poodle-core";
   import {
     createInstanceId,
-    disclosureTransition,
     modelConnectionReadinessTone,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
   import { tick, type Snippet } from "svelte";
 
   import { default as Icon } from "./Icon.svelte";

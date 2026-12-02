@@ -11,7 +11,7 @@ import {
   type UpdateProgressProjection,
   type UpdateRejectionCode,
   type UpdateStatusAction,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { AlertDialog } from "./AlertDialog";
 import { Button } from "./Button";

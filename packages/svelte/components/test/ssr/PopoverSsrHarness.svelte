@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PopoverTriggerState } from "@inflatable-cookie/poodle-core";
+  import type { PopoverTriggerState } from "@inflatable-cookie/poodle-core/internal";
 
   import Button from "../../src/Button.svelte";
   import Popover from "../../src/Popover.svelte";

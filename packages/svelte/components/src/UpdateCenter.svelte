@@ -11,7 +11,7 @@
     type UpdatePresence,
     type UpdateProgressProjection,
     type UpdateRejectionCode,
-  } from "@inflatable-cookie/poodle-core";
+  } from "@inflatable-cookie/poodle-core/internal";
 
   import { default as Icon } from "./Icon.svelte";
   import { default as IconButton } from "./IconButton.svelte";

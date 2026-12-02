@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { createKeyboardContext, formatAudioValue, keyboardHitTest, keyboardTransition, keyboardVelocityAtPoint, keyboardVisualState, type KeyboardContext, type KeyboardEffect, type KeyboardKeyLayout, type KeyboardOrientation } from "@inflatable-cookie/poodle-core";
+import { createKeyboardContext, formatAudioValue, keyboardHitTest, keyboardTransition, keyboardVelocityAtPoint, keyboardVisualState, type KeyboardContext, type KeyboardEffect, type KeyboardKeyLayout, type KeyboardOrientation } from "@inflatable-cookie/poodle-core/internal";
 import "@inflatable-cookie/poodle-core/styles/keyboard.css";
 import { KeyboardVisual } from "./audio/KeyboardVisual";
 import { useAudioPresentation, type AudioPresentationProps } from "./audio/useAudioPresentation";

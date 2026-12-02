@@ -11,13 +11,15 @@ import {
 
 import {
   createDragDropController,
-  decodeDockPanelSubject,
-  encodeDockPanelSubject,
-  DOCK_PANEL_SUBJECT_KIND,
   type CrossWindowDragSourceBridge,
   type CrossWindowDragTargetBridge,
   type DragDropCommitResult,
 } from "@inflatable-cookie/poodle-core";
+import {
+  decodeDockPanelSubject,
+  encodeDockPanelSubject,
+  DOCK_PANEL_SUBJECT_KIND,
+} from "@inflatable-cookie/poodle-core/internal";
 import { DragDropProvider, useControllerDropTarget, useOptionalDragDrop } from "./drag-drop";
 import { DockStackItem } from "./dock-region-parts/DockStackItem";
 import { TabsForeignInsertProvider } from "./tabs-foreign-insert";
