@@ -174,7 +174,7 @@ impl MediaThumbnailSpec {
             MediaKind::Image => "image",
             MediaKind::Audio => "music",
             MediaKind::Video => "play",
-            MediaKind::Document => "file-text",
+            MediaKind::Document | MediaKind::Pdf | MediaKind::Other => "file-text",
             MediaKind::Embed => "external-link",
         }
     }
@@ -275,6 +275,15 @@ impl MediaThumbnailSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pdf_and_other_use_document_placeholder_without_play_indicator() {
+        for kind in [MediaKind::Pdf, MediaKind::Other] {
+            let spec = MediaThumbnailSpec::new(kind);
+            assert_eq!(spec.fallback_icon(), "file-text", "kind {kind:?}");
+            assert!(!spec.shows_play_indicator(), "kind {kind:?}");
+        }
+    }
 
     #[test]
     fn auto_aspect_ratio_resolves_from_media_dimensions() {

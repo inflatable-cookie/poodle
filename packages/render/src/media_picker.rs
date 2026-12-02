@@ -301,7 +301,9 @@ fn grid_item(
                 poodle_specs::MediaKind::Image => "image",
                 poodle_specs::MediaKind::Audio => "music",
                 poodle_specs::MediaKind::Video => "play",
-                poodle_specs::MediaKind::Document => "file-text",
+                poodle_specs::MediaKind::Document
+                | poodle_specs::MediaKind::Pdf
+                | poodle_specs::MediaKind::Other => "file-text",
                 poodle_specs::MediaKind::Embed => "external-link",
             },
             rem_to_px(1.5),

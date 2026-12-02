@@ -66,7 +66,7 @@ Status: detailed contract
 | `ariaLabel` | `string \| null` | `null` | no | accessible label for the root element |
 | `layout` | `"inline" \| "stacked"` | `"inline"` | no | inline renders label and value side-by-side; stacked renders them vertically |
 | `presentation` | `"simple" \| "surface"` | `"surface"` | no | surface adds elevated card-like styling with background and padding |
-| `span` | `"full" \| "half" \| 1 \| 2 \| 3 \| 4 \| null` | `null` | no | `"full"` spans all columns via `grid-column: 1 / -1`; `"half"`/`2` span 2 columns; `3`/`4` span the named column count. Rust does not carry `1` to `4` yet; see Known Deltas. |
+| `span` | `"full" \| "half" \| 1 \| 2 \| 3 \| 4 \| null` | `null` | no | `"full"` spans all columns via `grid-column: 1 / -1`; `"half"`/`2` span 2 columns; `3`/`4` span the named column count. |
 | `valueContent` | `Snippet` | -- | no | custom value content; replaces text value rendering (see Snippets table) |
 | `action` | `Snippet` | -- | no | trailing action content rendered in the action column |
 | `children` | `Snippet` | -- | no | fallback custom value content when `valueContent` is not used |
@@ -361,9 +361,7 @@ At `@container (max-width: 26rem)` all layout modes collapse to `grid-template-c
 
 ### Known Deltas
 
-| Delta | Why Allowed | Approval Status | Follow-Up |
-|-------|-------------|-----------------|-----------|
-| Numeric `span` values `1` to `4` exist in Svelte only. The Rust `DetailItemSpan` has `Full` and `Half`, so the Rust spec and GPUI cannot span 1 to 4 columns. | Not allowed: Svelte is the reference, so this is an open gap to port, not an accepted delta. | open gap to port | Add `1` to `4` to the Rust spec, its render mapping and GPUI. Keep the span row in Tier 1 unchecked until then. |
+Native detail sections use flex cells and do not yet apply column spans to those cells; span values are preserved in the rendered item metadata.
 
 ## 11. Specimen Definitions
 

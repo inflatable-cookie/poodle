@@ -258,6 +258,10 @@ pub fn detail_item_with_slots_state(
         match spec.span {
             Some(DetailItemSpan::Full) => "full",
             Some(DetailItemSpan::Half) => "half",
+            Some(DetailItemSpan::One) => "1",
+            Some(DetailItemSpan::Two) => "2",
+            Some(DetailItemSpan::Three) => "3",
+            Some(DetailItemSpan::Four) => "4",
             None => "none",
         }
         .to_owned(),
@@ -299,7 +303,7 @@ pub fn detail_item_with_slots_state(
         if matches!(spec.span, Some(DetailItemSpan::Full)) {
             s.self_stretch = true;
         }
-        if matches!(spec.span, Some(DetailItemSpan::Half)) {
+        if matches!(spec.span, Some(DetailItemSpan::Half | DetailItemSpan::Two)) {
             s.width_pct = Some(0.5);
         } else {
             s.fill_width = true;
@@ -342,4 +346,28 @@ pub fn detail_item_with_slots_state(
         el.a11y.label = Some(label.to_string());
     }
     el
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numeric_spans_preserve_their_values_in_rendered_metadata() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        for (span, value) in [
+            (DetailItemSpan::One, "1"),
+            (DetailItemSpan::Two, "2"),
+            (DetailItemSpan::Three, "3"),
+            (DetailItemSpan::Four, "4"),
+        ] {
+            let spec = DetailItemSpec {
+                span: Some(span),
+                ..DetailItemSpec::new("Label")
+            };
+            let node = detail_item(&spec, &ctx);
+            assert_eq!(node.roles.get("span").map(String::as_str), Some(value));
+        }
+    }
 }

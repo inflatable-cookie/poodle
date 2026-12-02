@@ -28,6 +28,14 @@ pub enum DetailItemSpan {
     Full,
     /// Spans half the available columns.
     Half,
+    /// Spans one column.
+    One,
+    /// Spans two columns.
+    Two,
+    /// Spans three columns.
+    Three,
+    /// Spans four columns.
+    Four,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
