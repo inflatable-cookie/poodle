@@ -113,7 +113,30 @@ fn assert_case(
     actual_state: Option<&str>,
     actual_context: Option<Value>,
 ) {
-    assert_case_with_order(case, actual_effects, actual_state, actual_context, false);
+    assert_case_with_order(
+        case,
+        actual_effects,
+        actual_state,
+        actual_context,
+        false,
+        false,
+    );
+}
+
+fn assert_context_case(
+    case: &Fixture<'_>,
+    actual_effects: Vec<Value>,
+    actual_state: Option<&str>,
+    actual_context: Option<Value>,
+) {
+    assert_case_with_order(
+        case,
+        actual_effects,
+        actual_state,
+        actual_context,
+        false,
+        true,
+    );
 }
 
 fn assert_case_with_order(
@@ -122,6 +145,7 @@ fn assert_case_with_order(
     actual_state: Option<&str>,
     actual_context: Option<Value>,
     allow_order: bool,
+    require_context: bool,
 ) {
     let expected = case.get("expect");
     if allow_order {
@@ -135,11 +159,28 @@ fn assert_case_with_order(
         state.fail("runner has no state to compare");
     }
     assert_effects(&expected, actual_effects);
-    if let Some(context) = expected.optional("context") {
-        let actual =
-            actual_context.unwrap_or_else(|| context.fail("runner has no context to compare"));
-        context.assert_fields(&actual);
+    assert_context_expectation(&expected, actual_context, require_context);
+}
+
+fn assert_context_expectation(
+    expected: &Fixture<'_>,
+    actual_context: Option<Value>,
+    required: bool,
+) {
+    let context = match expected.optional("context") {
+        Some(context) => context,
+        None if required => expected.fail("requires context"),
+        None => return,
+    };
+    let object = context
+        .value
+        .as_object()
+        .unwrap_or_else(|| context.fail("expected an object"));
+    if object.is_empty() {
+        context.fail("expected a non-empty object");
     }
+    let actual = actual_context.unwrap_or_else(|| context.fail("runner has no context to compare"));
+    context.assert_fields(&actual);
 }
 
 fn active_options<'a>(value: &Fixture<'a>) -> Vec<ActiveOption<'a>> {
@@ -176,7 +217,7 @@ fn active_option_conformance(group: &Fixture<'_>) {
             }
             other => case.fail(&format!("unknown active-option event: {other}")),
         };
-        assert_case(case, vec![], None, Some(json!({ "activeValue": value })));
+        assert_context_case(case, vec![], None, Some(json!({ "activeValue": value })));
     }
 }
 
@@ -240,7 +281,7 @@ fn selection_conformance(group: &Fixture<'_>) {
         };
         let next = selection_transition(&selected, action, options, |item| s(item, "value"));
         let next: Vec<_> = next.iter().map(|item| item.value).collect();
-        assert_case(case, vec![], None, Some(json!({ "selected": next })));
+        assert_context_case(case, vec![], None, Some(json!({ "selected": next })));
     }
 }
 
@@ -538,9 +579,9 @@ fn slider_snap_conformance(group: &Fixture<'_>) {
         let event = case.get("event");
         event.get("type").parse(&[("SNAP", ())]);
         let value = snap_to_step(f(&event, "raw"), f(ctx, "min"), f(ctx, "step"));
-        case.get("expect")
-            .shape(&["context"])
-            .assert_eq("context", json!({ "value": value }));
+        let expectation = case.get("expect");
+        let expected = expectation.shape(&["context"]);
+        assert_context_expectation(expected, Some(json!({ "value": value })), true);
     }
 }
 
@@ -857,6 +898,7 @@ fn tabs_conformance(group: &Fixture<'_>) {
             None,
             Some(json!({ "value": next.value, "focusIndex": next.focus_index })),
             true,
+            false,
         );
     }
 }
@@ -1893,4 +1935,48 @@ fn unsupported_machine_expectation_is_rejected() {
         None,
         Some(json!({})),
     );
+}
+
+fn assert_active_option_expectation_rejected(expect: Value) {
+    let value = json!([{
+        "name": "malformed expectation",
+        "context": { "items": [{ "value": "a" }], "activeValue": null },
+        "event": { "type": "MOVE", "movement": "first" },
+        "expect": expect,
+    }]);
+    active_option_conformance(&document(&value, "malformed"));
+}
+
+#[test]
+#[should_panic(expected = "requires context")]
+fn active_option_requires_context_expectation() {
+    assert_active_option_expectation_rejected(json!({ "effects": [] }));
+}
+
+#[test]
+#[should_panic(expected = "expected a non-empty object")]
+fn empty_context_expectation_is_rejected() {
+    assert_active_option_expectation_rejected(json!({ "context": {}, "effects": [] }));
+}
+
+#[test]
+#[should_panic(expected = "expected an object")]
+fn non_object_context_expectation_is_rejected() {
+    assert_active_option_expectation_rejected(json!({ "context": [], "effects": [] }));
+}
+
+#[test]
+#[should_panic(expected = "unknown field unexpected")]
+fn unknown_expectation_field_is_rejected() {
+    assert_active_option_expectation_rejected(json!({
+        "context": { "activeValue": "a" },
+        "effects": [],
+        "unexpected": true,
+    }));
+}
+
+#[test]
+#[should_panic(expected = "missing field effects")]
+fn missing_effects_expectation_is_rejected() {
+    assert_active_option_expectation_rejected(json!({ "context": { "activeValue": "a" } }));
 }

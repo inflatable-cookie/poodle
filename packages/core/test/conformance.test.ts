@@ -58,10 +58,32 @@ interface VectorCase {
   event: Record<string, unknown>;
   expect: {
     state?: string;
-    context?: Record<string, unknown>;
+    context?: unknown;
     order?: string[];
     effects?: Record<string, unknown>[];
   };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validateContextExpectation(
+  machine: string,
+  expectation: VectorCase["expect"],
+): Record<string, unknown> | undefined {
+  const hasContext = Object.prototype.hasOwnProperty.call(expectation, "context");
+  if (!hasContext) {
+    if (["activeOption", "selection", "sliderSnap"].includes(machine)) {
+      throw new Error(`${machine} requires context`);
+    }
+    return undefined;
+  }
+
+  const context = expectation.context;
+  if (!isRecord(context)) throw new Error(`${machine} context must be an object`);
+  if (Object.keys(context).length === 0) throw new Error(`${machine} context must not be empty`);
+  return context;
 }
 
 function checkContextSubset(
@@ -104,15 +126,7 @@ function runMachine(machine: string, vector: VectorCase): void {
   }
   if (machine !== "sliderSnap" && !Array.isArray(vector.expect.effects))
     throw new Error(`${machine} requires effects`);
-  if (
-    ["activeOption", "selection", "sliderSnap"].includes(machine) &&
-    (!vector.expect.context ||
-      typeof vector.expect.context !== "object" ||
-      Array.isArray(vector.expect.context) ||
-      Object.keys(vector.expect.context).length === 0)
-  ) {
-    throw new Error(`${machine} requires context`);
-  }
+  const expectedContext = validateContextExpectation(machine, vector.expect);
   const { context, event } = vector as never as { context: never; event: never };
 
   switch (machine) {
@@ -131,7 +145,7 @@ function runMachine(machine: string, vector: VectorCase): void {
         action.type === "REPLACE"
           ? reconcileActiveOption(items, action.items, activeValue)
           : moveActiveOption(items, activeValue, action.movement, wrap);
-      checkContextSubset({ activeValue: value }, vector.expect.context);
+      checkContextSubset({ activeValue: value }, expectedContext);
       expect([]).toEqual(vector.expect.effects as never);
       return;
     }
@@ -140,43 +154,43 @@ function runMachine(machine: string, vector: VectorCase): void {
       const { selected, mode, max }: SelectionOptions<Choice> & { selected: Choice[] } = context;
       const action: SelectionEvent<Choice> = event;
       const next = selectionTransition(selected, action, { mode, max, key: (item) => item.value });
-      checkContextSubset({ selected: next }, vector.expect.context);
+      checkContextSubset({ selected: next }, expectedContext);
       expect([]).toEqual(vector.expect.effects as never);
       return;
     }
     case "listbox": {
       const result = listboxTransition(context, event);
-      checkContextSubset({ ...result.context }, vector.expect.context);
+      checkContextSubset({ ...result.context }, expectedContext);
       expect(result.effects).toEqual(vector.expect.effects as never);
       return;
     }
     case "checkbox": {
       const result = checkboxTransition(context, event);
-      checkContextSubset(result.context as never, vector.expect.context);
+      checkContextSubset(result.context as never, expectedContext);
       expect(result.effects).toEqual(vector.expect.effects as never);
       return;
     }
     case "singleSelect": {
       const result = singleSelectTransition(context, event);
-      checkContextSubset(result.context as never, vector.expect.context);
+      checkContextSubset(result.context as never, expectedContext);
       expect(result.effects).toEqual(vector.expect.effects as never);
       return;
     }
     case "select": {
       const result = selectTransition(context, event);
-      checkContextSubset(result.context as never, vector.expect.context);
+      checkContextSubset(result.context as never, expectedContext);
       expect(result.effects).toEqual(vector.expect.effects as never);
       return;
     }
     case "slider": {
       const result = sliderTransition(context, event);
-      checkContextSubset(result.context as never, vector.expect.context);
+      checkContextSubset(result.context as never, expectedContext);
       expect(result.effects).toEqual(vector.expect.effects as never);
       return;
     }
     case "rangeSlider": {
       const result = rangeSliderTransition(context, event);
-      checkContextSubset(result.context as never, vector.expect.context);
+      checkContextSubset(result.context as never, expectedContext);
       expect(result.effects).toEqual(vector.expect.effects as never);
       return;
     }
@@ -184,30 +198,30 @@ function runMachine(machine: string, vector: VectorCase): void {
       const { min, step } = context as { min: number; step: number };
       const { raw } = event as { raw: number };
       const value = snapToStep(raw, min, step);
-      checkContextSubset({ value } as never, vector.expect.context);
+      checkContextSubset({ value } as never, expectedContext);
       return;
     }
     case "disclosure": {
       const result = disclosureTransition(context, event);
-      checkContextSubset(result.context as never, vector.expect.context);
+      checkContextSubset(result.context as never, expectedContext);
       expect(result.effects).toEqual(vector.expect.effects as never);
       return;
     }
     case "switch": {
       const result = switchTransition(context, event);
-      checkContextSubset(result.context as never, vector.expect.context);
+      checkContextSubset(result.context as never, expectedContext);
       expect(result.effects).toEqual(vector.expect.effects as never);
       return;
     }
     case "toggleGroup": {
       const result = toggleGroupTransition(context, event);
-      checkContextSubset(result.context as never, vector.expect.context);
+      checkContextSubset(result.context as never, expectedContext);
       expect(result.effects).toEqual(vector.expect.effects as never);
       return;
     }
     case "tabs": {
       const result = tabsTransition(context, event);
-      checkContextSubset(result.context as never, vector.expect.context);
+      checkContextSubset(result.context as never, expectedContext);
 
       if (vector.expect.order) {
         expect(result.context.items.map((item: { value: string }) => item.value)).toEqual(
@@ -239,7 +253,7 @@ function runMachine(machine: string, vector: VectorCase): void {
     case "edit": {
       const result = editLabelTransition(vector.state as never, context, event);
       expect(result.state).toBe(vector.expect.state as never);
-      checkContextSubset(result.context as never, vector.expect.context);
+      checkContextSubset(result.context as never, expectedContext);
       expect(result.effects).toEqual(vector.expect.effects as never);
       return;
     }
@@ -265,6 +279,9 @@ describe("conformance: malformed expectations", () => {
       "requires context",
     );
     expect(() =>
+      runMachine("activeOption", { ...vector, expect: { context: { activeValue: "a" } } }),
+    ).toThrow("requires effects");
+    expect(() =>
       runMachine("activeOption", {
         ...vector,
         expect: { context: { activeValue: "a" }, effects: null as never },
@@ -276,6 +293,14 @@ describe("conformance: malformed expectations", () => {
         expect: { context: { activeValue: "a" }, effects: [{ type: "unexpected" }] },
       }),
     ).toThrow();
+  });
+  test("rejects empty or non-object context on any machine", () => {
+    expect(() =>
+      runMachine("listbox", { ...vector, expect: { context: {}, effects: [] } }),
+    ).toThrow("context must not be empty");
+    expect(() =>
+      runMachine("listbox", { ...vector, expect: { context: [], effects: [] } }),
+    ).toThrow("context must be an object");
   });
 });
 
