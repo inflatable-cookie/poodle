@@ -110,11 +110,12 @@ Status: detailed contract
 
 ### Behavior Machine
 
-Behavior classification: styled-only (no machine)
+Behavior classification: adapter-owned interaction (no shared machine)
 
-Rendering and composition only, or interaction fully delegated to composed
-Poodle primitives / native elements; no component-owned behavioral state
-beyond plain props. Classified in the long-tail sweep.
+Command activation is delegated to the native button. In toggle mode, the
+framework adapter owns the current pressed state when uncontrolled, seeded by
+`defaultPressed`; controlled mode reads `pressed`. Both modes report changes
+through `onPressedChange`.
 
 ## 5. Callbacks
 
@@ -465,9 +466,10 @@ Toggle mode is activated when `pressed` is non-null OR `defaultPressed` is non-n
 
 ## 10. GPUI Notes
 
-- expected crate/module surface: `poodle_gpui::components::button`
-- Spec struct: `ButtonSpec` in primitives crate
-- Component struct: `PoodleButton` in components crate
+- Native input: renderer-neutral `ButtonSpec`
+- Composition path: `ButtonSpec` → `poodle-render` → `poodle-node` → GPUI backend
+- GPUI interprets the shared node composition; the contract does not prescribe
+  a GPUI component struct or module path
 - GPUI must replicate the hover/active color-mix chains
 - Border radius resolves directly from `--poodle-radius-control`.
 - Active translateY(0.03125rem) — half a pixel press-down — may be omitted in GPUI (known delta)

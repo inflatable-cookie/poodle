@@ -188,6 +188,11 @@ and positive selected-fill segments. It also marks when both segments meet at
 the center so renderers square only the touching corners and keep the outer
 tips rounded.
 
+Web renders the embedded track and scrub interaction along the requested
+orientation. In the current Rust renderer/GPUI path, each thumb reports the
+requested orientation for accessibility, but the embedded track and scrub
+geometry remain horizontal even when `orientation="vertical"` (see §12).
+
 Unipolar and bipolar variants both preserve RangeSlider's low-to-high selected
 window. Bipolar splits that window at the explicit center reference: the
 negative segment uses the negative status color and the positive segment uses
@@ -281,8 +286,10 @@ under architecture 012.
   horizontal, so omitting the attribute would announce a vertical control as
   horizontal. `data-orientation` on the root is a styling hook and is not
   exposed to assistive technology. Svelte (`RangeSlider.svelte`) and React
-  (`RangeSlider.tsx`) comply; the native targets do not yet carry an
-  orientation channel (see §12).
+  (`RangeSlider.tsx`) comply. Native composition records the requested
+  orientation on each thumb, and the GPUI backend maps it to AccessKit. For
+  vertical embedded controls this accessibility orientation is present even
+  though the native track and scrub geometry remain horizontal (see §12).
 - `aria-disabled`: `"true"` / `"false"` from `disabled` prop on both thumbs;
   `tabindex` is omitted when disabled (`0` when enabled)
 - Labeling rules: each thumb must be individually focusable and distinguishable
@@ -581,7 +588,12 @@ overflow without participating in layout.
 - each thumb must report its own value/min/max independently
 - the lower<=upper invariant must be enforced during both keyboard and pointer
   interaction
-- vertical orientation must be implemented natively rather than via CSS rotation
+- the block variant uses axis-aware vertical layout and scrub geometry in
+  shared Rust composition; the GPUI backend renders that node geometry rather
+  than relying on CSS rotation
+- the embedded variant currently retains horizontal track and scrub geometry
+  in shared Rust composition even when its thumbs report vertical orientation
+  to accessibility; see §12
 - pointer overlap handling (determining which thumb to grab when thumbs are at
   the same position) is implementation-specific but must produce a usable result
 - native specs carry resolved visible strings, never formatter closures
@@ -632,9 +644,9 @@ overflow without participating in layout.
 |-------|-------------|-----------------|-----------|
 | pointer overlap handling may differ | gesture internals are runtime-specific | allowed | keep keyboard and value semantics strict |
 | two overlapping inputs vs single custom control | DOM pattern is Svelte-specific | allowed | same interaction and a11y result required |
-| vertical via CSS rotation vs native | Svelte uses rotate(-90deg); GPUI implements natively | allowed | same visual and interaction result required |
+| block vertical geometry | web and shared Rust composition support vertical layout; the GPUI backend renders the composed node geometry | implemented | keep visual, interaction, and accessibility behavior aligned |
+| embedded native vertical geometry | native thumbs expose the requested orientation to accessibility, but the track and scrub axis remain horizontal | temporary | add orientation-aware track layout and scrub axis to shared Rust composition |
 | color-mix formulas | GPUI must achieve same visual result by any means | allowed | verify visual parity |
-| embedded `aria-orientation` absent on native targets | `poodle-node` carries no orientation channel in its accessibility vocabulary, so the GPUI backend cannot project it today | temporary | add an orientation field to the node a11y vocabulary; lands with native vertical orientation (which is itself unimplemented in the Rust renderer and GPUI) |
 | block handle realization | web paints one bounded inset marker line per thumb; GPUI paints the shared circular thumb for both thumbs | documented pre-v1 divergence | align GPUI to the inset marker line before visual-parity closure |
 
 ## 13. Specimen Definitions
