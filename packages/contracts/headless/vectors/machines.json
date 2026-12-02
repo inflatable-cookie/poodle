@@ -1423,6 +1423,7 @@
       "event": { "type": "COMMIT" },
       "expect": {
         "state": "view",
+        "context": { "draft": "Kick", "value": "Kick" },
         "effects": [{ "type": "emitCommit", "value": "\u200BKeep\u200B", "previousValue": "Kick", "restoreFocus": true }]
       }
     },
@@ -1433,6 +1434,7 @@
       "event": { "type": "COMMIT" },
       "expect": {
         "state": "view",
+        "context": { "draft": "Kick", "value": "Kick" },
         "effects": [{ "type": "emitCommit", "value": "Keep  this", "previousValue": "Kick", "restoreFocus": true }]
       }
     },
@@ -1443,6 +1445,7 @@
       "event": { "type": "COMMIT" },
       "expect": {
         "state": "view",
+        "context": { "draft": "Kick", "value": "Kick" },
         "effects": [{ "type": "emitCommit", "value": "", "previousValue": "Kick", "restoreFocus": true }]
       }
     },
@@ -1453,6 +1456,7 @@
       "event": { "type": "COMMIT" },
       "expect": {
         "state": "view",
+        "context": { "draft": "Kick", "value": "Kick" },
         "effects": [{ "type": "emitCommit", "value": "Kick", "previousValue": "Kick", "restoreFocus": true }]
       }
     },
@@ -1463,6 +1467,7 @@
       "event": { "type": "COMMIT_BLUR" },
       "expect": {
         "state": "view",
+        "context": { "draft": "Kick", "value": "Kick" },
         "effects": [{ "type": "emitCommit", "value": "Kicks", "previousValue": "Kick", "restoreFocus": false }]
       }
     },
@@ -1482,7 +1487,7 @@
       "state": "view",
       "context": { "value": "Kick", "draft": "Kick", "disabled": false, "maxLength": null },
       "event": { "type": "COMMIT" },
-      "expect": { "state": "view", "effects": [] }
+      "expect": { "state": "view", "context": { "draft": "Kick", "value": "Kick" }, "effects": [] }
     },
     {
       "name": "scalar maxLength accepts one musical G-clef",
