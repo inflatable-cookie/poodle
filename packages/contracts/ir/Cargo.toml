@@ -6,7 +6,6 @@ license = "MIT"
 rust-version = "1.97.1"
 description = "Versioned Rust-authored component and scene IR for Poodle multi-renderer targets."
 repository = "https://github.com/inflatable-cookie/poodle"
-homepage = "https://github.com/inflatable-cookie/poodle"
 readme = "README.md"
 keywords = ["design-system", "ir", "ui"]
 publish = false

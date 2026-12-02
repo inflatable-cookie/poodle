@@ -1,0 +1,395 @@
+{
+  "historyCenter": [
+    {
+      "name": "overlapping-pages-and-disclosure-focus",
+      "pages": [
+        {
+          "offset": 0,
+          "entries": [{"id": "head", "continuationCount": 0}, {"id": "anchor", "continuationCount": 2}]
+        },
+        {"offset": 1, "entries": [{"id": "anchor", "continuationCount": 2}]}
+      ],
+      "steps": [
+        {
+          "event": {"type": "OPEN"},
+          "expect": {
+            "state": "open",
+            "focus": null,
+            "rows": [
+              {"kind": "entry", "entryId": "anchor", "depth": 0, "parentEntryId": null, "forkCount": 1},
+              {"kind": "entry", "entryId": "head", "depth": 0, "parentEntryId": "anchor", "forkCount": 0}
+            ],
+            "effects": [{"type": "emitOpenChange", "open": true}]
+          }
+        },
+        {
+          "event": {"type": "DISCLOSE", "entryId": "anchor"},
+          "expect": {
+            "state": "open",
+            "focus": {"kind": "entry", "entryId": "anchor"},
+            "rows": [
+              {"kind": "entry", "entryId": "anchor", "depth": 0, "parentEntryId": null, "forkCount": 1},
+              {"kind": "picker", "entryId": "anchor", "depth": 1, "parentEntryId": "anchor"},
+              {"kind": "not-yet-loaded", "entryId": "anchor", "depth": 1, "parentEntryId": "anchor"},
+              {"kind": "entry", "entryId": "head", "depth": 0, "parentEntryId": "anchor", "forkCount": 0}
+            ],
+            "effects": [{"type": "loadContinuations", "entryId": "anchor"}]
+          }
+        },
+        {
+          "event": {"type": "FOCUS_MOVE", "direction": "next"},
+          "expect": {
+            "state": "open",
+            "focus": {"kind": "picker", "entryId": "anchor"},
+            "rows": [
+              {"kind": "entry", "entryId": "anchor", "depth": 0, "parentEntryId": null, "forkCount": 1},
+              {"kind": "picker", "entryId": "anchor", "depth": 1, "parentEntryId": "anchor"},
+              {"kind": "not-yet-loaded", "entryId": "anchor", "depth": 1, "parentEntryId": "anchor"},
+              {"kind": "entry", "entryId": "head", "depth": 0, "parentEntryId": "anchor", "forkCount": 0}
+            ],
+            "effects": [{"type": "focusRow", "row": {"kind": "picker", "entryId": "anchor"}}]
+          }
+        },
+        {
+          "event": {"type": "DISCLOSE", "entryId": "anchor"},
+          "expect": {
+            "state": "open",
+            "focus": {"kind": "entry", "entryId": "anchor"},
+            "rows": [
+              {"kind": "entry", "entryId": "anchor", "depth": 0, "parentEntryId": null, "forkCount": 1},
+              {"kind": "entry", "entryId": "head", "depth": 0, "parentEntryId": "anchor", "forkCount": 0}
+            ],
+            "effects": []
+          }
+        },
+        {
+          "event": {"type": "DISCLOSE", "entryId": "anchor"},
+          "expect": {
+            "state": "open",
+            "focus": {"kind": "entry", "entryId": "anchor"},
+            "rows": [
+              {"kind": "entry", "entryId": "anchor", "depth": 0, "parentEntryId": null, "forkCount": 1},
+              {"kind": "picker", "entryId": "anchor", "depth": 1, "parentEntryId": "anchor"},
+              {"kind": "not-yet-loaded", "entryId": "anchor", "depth": 1, "parentEntryId": "anchor"},
+              {"kind": "entry", "entryId": "head", "depth": 0, "parentEntryId": "anchor", "forkCount": 0}
+            ],
+            "effects": [{"type": "loadContinuations", "entryId": "anchor"}]
+          }
+        },
+        {
+          "event": {"type": "CLOSE"},
+          "expect": {
+            "state": "closed",
+            "focus": null,
+            "rows": [
+              {"kind": "entry", "entryId": "anchor", "depth": 0, "parentEntryId": null, "forkCount": 1},
+              {"kind": "entry", "entryId": "head", "depth": 0, "parentEntryId": "anchor", "forkCount": 0}
+            ],
+            "effects": [{"type": "emitOpenChange", "open": false}]
+          }
+        }
+      ]
+    }
+  ],
+  "popover": [
+    {
+      "name": "open-with-content-focus",
+      "state": "closed",
+      "disabled": false,
+      "dismissOnOutsideInteract": true,
+      "initialFocus": "content",
+      "event": "TOGGLE",
+      "expect": {
+        "state": "open",
+        "effects": [{"type": "emitOpenChange", "open": true}, {"type": "focusOnOpen", "strategy": "content"}]
+      }
+    },
+    {
+      "name": "escape-restores-trigger",
+      "state": "open",
+      "disabled": false,
+      "dismissOnOutsideInteract": false,
+      "initialFocus": "first-focusable",
+      "event": "ESCAPE",
+      "expect": {
+        "state": "closed",
+        "effects": [{"type": "emitOpenChange", "open": false}, {"type": "restoreTriggerFocus"}]
+      }
+    },
+    {
+      "name": "outside-dismissal-restores-trigger",
+      "state": "open",
+      "disabled": false,
+      "dismissOnOutsideInteract": true,
+      "initialFocus": "first-focusable",
+      "event": "OUTSIDE_INTERACT",
+      "expect": {
+        "state": "closed",
+        "effects": [{"type": "emitOpenChange", "open": false}, {"type": "restoreTriggerFocus"}]
+      }
+    },
+    {
+      "name": "outside-dismissal-opt-out",
+      "state": "open",
+      "disabled": false,
+      "dismissOnOutsideInteract": false,
+      "initialFocus": "none",
+      "event": "OUTSIDE_INTERACT",
+      "expect": {"state": "open", "effects": []}
+    },
+    {
+      "name": "disabled-blocks-opening",
+      "state": "closed",
+      "disabled": true,
+      "dismissOnOutsideInteract": true,
+      "initialFocus": "first-focusable",
+      "event": "OPEN",
+      "expect": {"state": "closed", "effects": []}
+    }
+  ],
+  "fileUpload": [
+    {
+      "name": "exact-limit-uppercase-extension",
+      "fileName": "cover.PNG",
+      "mediaType": "",
+      "bytes": 1536,
+      "maxSize": 1536,
+      "accept": ".png",
+      "expect": null
+    },
+    {
+      "name": "one-byte-over-limit-before-type",
+      "fileName": "cover.txt",
+      "mediaType": "text/plain",
+      "bytes": 1537,
+      "maxSize": 1536,
+      "accept": "image/*",
+      "expect": "File too large. Maximum size is 1.5 KB"
+    },
+    {
+      "name": "blank-mime-fails-wildcard",
+      "fileName": "cover.png",
+      "mediaType": "",
+      "bytes": 0,
+      "maxSize": 0,
+      "accept": "image/*",
+      "expect": "File type not accepted. Accepted types: image/*"
+    },
+    {
+      "name": "empty-comma-tokens-do-not-admit",
+      "fileName": "cover.txt",
+      "mediaType": "",
+      "bytes": 1,
+      "maxSize": 1,
+      "accept": ", .png, ",
+      "expect": "File type not accepted. Accepted types: , .png, "
+    },
+    {
+      "name": "mime-wildcard",
+      "fileName": "cover",
+      "mediaType": "image/png",
+      "bytes": 1,
+      "maxSize": 1,
+      "accept": "image/*",
+      "expect": null
+    },
+    {
+      "name": "unrestricted-empty-file",
+      "fileName": "cover",
+      "mediaType": "",
+      "bytes": 0,
+      "maxSize": 0,
+      "accept": "*",
+      "expect": null
+    }
+  ],
+  "pinnedTabs": [
+    {
+      "name": "move-inside-middle",
+      "items": [
+        {"value": "home", "pinned": "start"},
+        {"value": "edit", "pinned": null},
+        {"value": "mix", "pinned": null},
+        {"value": "help", "pinned": "end"}
+      ],
+      "fromIndex": 1,
+      "toIndex": 2,
+      "expect": {
+        "order": ["home", "mix", "edit", "help"],
+        "focusIndex": 2,
+        "value": "edit",
+        "effects": [
+          {"type": "focusTab", "index": 2},
+          {"type": "emitReorder", "order": ["home", "mix", "edit", "help"]}
+        ]
+      }
+    },
+    {
+      "name": "pinned-start-cannot-move",
+      "items": [
+        {"value": "home", "pinned": "start"},
+        {"value": "edit", "pinned": null},
+        {"value": "mix", "pinned": null},
+        {"value": "help", "pinned": "end"}
+      ],
+      "fromIndex": 0,
+      "toIndex": 1,
+      "expect": {"order": ["home", "edit", "mix", "help"], "focusIndex": 0, "value": "edit", "effects": []}
+    },
+    {
+      "name": "pinned-end-cannot-move",
+      "items": [
+        {"value": "home", "pinned": "start"},
+        {"value": "edit", "pinned": null},
+        {"value": "mix", "pinned": null},
+        {"value": "help", "pinned": "end"}
+      ],
+      "fromIndex": 3,
+      "toIndex": 2,
+      "expect": {"order": ["home", "edit", "mix", "help"], "focusIndex": 3, "value": "edit", "effects": []}
+    },
+    {
+      "name": "middle-cannot-enter-start",
+      "items": [
+        {"value": "home", "pinned": "start"},
+        {"value": "edit", "pinned": null},
+        {"value": "mix", "pinned": null},
+        {"value": "help", "pinned": "end"}
+      ],
+      "fromIndex": 1,
+      "toIndex": 0,
+      "expect": {"order": ["home", "edit", "mix", "help"], "focusIndex": 1, "value": "edit", "effects": []}
+    },
+    {
+      "name": "middle-cannot-enter-end",
+      "items": [
+        {"value": "home", "pinned": "start"},
+        {"value": "edit", "pinned": null},
+        {"value": "mix", "pinned": null},
+        {"value": "help", "pinned": "end"}
+      ],
+      "fromIndex": 2,
+      "toIndex": 3,
+      "expect": {"order": ["home", "edit", "mix", "help"], "focusIndex": 2, "value": "edit", "effects": []}
+    }
+  ],
+  "licence": [
+    {
+      "name": "grace-keeps-use-and-update-windows-distinct",
+      "usability": {"state": "inGrace", "until": 16},
+      "trustBasis": {"kind": "remoteAssertion", "checked": 9},
+      "useUntil": null,
+      "updateUntil": 10,
+      "usable": true,
+      "attention": "informational",
+      "expect": {
+        "state": "inGrace",
+        "indicator": "neutral",
+        "tone": "info",
+        "title": "Licence active",
+        "body": {"text": "A renewal is pending. Use continues in the meantime.", "timestamp": null},
+        "detail": {"text": "Use continues until", "timestamp": 16000},
+        "coverage": [
+          {
+            "id": "use",
+            "term": "Use coverage",
+            "text": "No end date",
+            "timestamp": null,
+            "futurePrefix": null,
+            "pastPrefix": null
+          },
+          {
+            "id": "update",
+            "term": "Updates",
+            "text": null,
+            "timestamp": 10000,
+            "futurePrefix": "end",
+            "pastPrefix": "ended"
+          }
+        ],
+        "trust": {"term": "Trust basis", "text": "confirmed", "timestamp": 9000},
+        "usable": true,
+        "attention": "informational"
+      }
+    },
+    {
+      "name": "clock-refusal-uses-clock-remedy",
+      "usability": {"state": "clockRefused"},
+      "trustBasis": {"kind": "offlineSignature"},
+      "useUntil": 20,
+      "updateUntil": null,
+      "usable": false,
+      "attention": "actionable",
+      "expect": {
+        "state": "clockRefused",
+        "indicator": "warning",
+        "tone": "warning",
+        "title": "Check this machine's clock",
+        "body": {
+          "text": "This machine's clock moved backwards. Set the clock to the correct time, then check again.",
+          "timestamp": null
+        },
+        "detail": null,
+        "coverage": [
+          {
+            "id": "use",
+            "term": "Use coverage",
+            "text": null,
+            "timestamp": 20000,
+            "futurePrefix": "ends",
+            "pastPrefix": "ended"
+          },
+          {
+            "id": "update",
+            "term": "Update coverage",
+            "text": "No end date",
+            "timestamp": null,
+            "futurePrefix": null,
+            "pastPrefix": null
+          }
+        ],
+        "trust": {"term": "Trust basis", "text": "verified on this machine", "timestamp": null},
+        "usable": false,
+        "attention": "actionable"
+      }
+    },
+    {
+      "name": "lapsed-lease-preserves-authority-coverage",
+      "usability": {"state": "leaseLapsed", "at": 11},
+      "trustBasis": {"kind": "remoteAssertion", "checked": 7},
+      "useUntil": 20,
+      "updateUntil": 21,
+      "usable": false,
+      "attention": "actionable",
+      "expect": {
+        "state": "leaseLapsed",
+        "indicator": "warning",
+        "tone": "warning",
+        "title": "Licence confirmation required",
+        "body": {"text": "The lease lapsed", "timestamp": 11000},
+        "detail": null,
+        "coverage": [
+          {
+            "id": "use",
+            "term": "Use coverage",
+            "text": null,
+            "timestamp": 20000,
+            "futurePrefix": "ends",
+            "pastPrefix": "ended"
+          },
+          {
+            "id": "update",
+            "term": "Updates",
+            "text": null,
+            "timestamp": 21000,
+            "futurePrefix": "end",
+            "pastPrefix": "ended"
+          }
+        ],
+        "trust": {"term": "Trust basis", "text": "confirmed", "timestamp": 7000},
+        "usable": false,
+        "attention": "actionable"
+      }
+    }
+  ]
+}

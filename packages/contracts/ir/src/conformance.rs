@@ -1,12 +1,11 @@
 //! Conformance vectors and explicit runtime extensions.
 //!
-//! Together with [`crate::capabilities`] these are two of the four
-//! representation slots spec 063's "Hard Boundary" allows for cross-runtime
-//! behavior: shared conformance vectors implemented by each runtime machine
+//! Spec 063's "Hard Boundary" gives cross-runtime behavior four representation
+//! slots. Two are shared conformance vectors implemented by each runtime machine
 //! (`CROSS-18`), and explicit runtime extensions with a documented parity
 //! consequence (`EXT` class rows: `BTN-26/27/29`, `RNG-26/27`, `TXT-31`).
-//! Declarative transitions/guards/effect-intents appear in
-//! [`crate::events`] and [`crate::keyboard`].
+//! The other slots use [`crate::Capability`] and declarative intents in
+//! [`crate::Event`] and [`crate::KeyboardCommand`].
 
 use serde::{Deserialize, Serialize};
 
