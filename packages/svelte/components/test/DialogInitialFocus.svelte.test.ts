@@ -67,6 +67,54 @@ describe("Dialog initialFocus (svelte)", () => {
 
     expect(document.activeElement).toBe(field);
   });
+
+  it('bare mode focuses the surface itself under "auto", skipping the overlay close button and children', async () => {
+    render(DialogInitialFocusHarness, {
+      props: { bare: true, initialFocus: "auto", ariaLabel: "Bare settings" },
+    });
+    await flush();
+
+    const surface = document.querySelector(".poodle-dialog__surface");
+    expect(surface).toBeTruthy();
+    expect(document.activeElement).toBe(surface);
+  });
+
+  it("bare mode still honours an explicit initialFocus selector and falls back to the surface when unmatched", async () => {
+    const matched = render(DialogInitialFocusHarness, {
+      props: { bare: true, initialFocus: "[data-testid='in-body-button']", ariaLabel: "Bare settings" },
+    });
+    await flush();
+    expect(document.activeElement).toBe(screen.getByTestId("in-body-button"));
+    matched.unmount();
+
+    render(DialogInitialFocusHarness, {
+      props: { bare: true, initialFocus: "#does-not-exist", ariaLabel: "Bare settings" },
+    });
+    await flush();
+    expect(document.activeElement).toBe(document.querySelector(".poodle-dialog__surface"));
+  });
+
+  it("bare mode omits dangling aria-labelledby and preserves aria-label even when title is passed", async () => {
+    const bareRender = render(DialogInitialFocusHarness, {
+      props: { bare: true, title: "Ignored title", ariaLabel: "Bare dialog label" },
+    });
+    await flush();
+
+    const bareSurface = document.querySelector(".poodle-dialog__surface")!;
+    expect(bareSurface.getAttribute("aria-labelledby")).toBeNull();
+    expect(bareSurface.getAttribute("aria-label")).toBe("Bare dialog label");
+    bareRender.unmount();
+
+    render(DialogInitialFocusHarness, {
+      props: { bare: false, title: "Visible title", ariaLabel: "Fallback label" },
+    });
+    await flush();
+
+    const titledSurface = document.querySelector(".poodle-dialog__surface")!;
+    const titleEl = document.querySelector(".poodle-dialog__title")!;
+    expect(titledSurface.getAttribute("aria-labelledby")).toBe(titleEl.id);
+    expect(titledSurface.getAttribute("aria-label")).toBeNull();
+  });
 });
 
 describe("FormDialog initialFocus (svelte)", () => {

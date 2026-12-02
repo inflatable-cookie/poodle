@@ -39,10 +39,10 @@ stops have different semantics.
 Embedded variant (`variant="embedded"`):
 
 ```text
-[Root .slider]  <div>
-  ├── [Track .slider__track]  <span>
-  │     └── [Fill .slider__fill]  <span>
-  └── [Control .slider__control]  <input type="range">
+[Root .slider]  <div role="slider">
+  └── [Track .slider__track]  <span>
+        ├── [Fill .slider__fill]  <span>
+        └── [Center .slider__center]  <span>
 ```
 
 Block variant (`variant="block"`, the default; horizontal form shown):
@@ -113,13 +113,13 @@ systems before v1.0.
 
 ### Bounds Guard
 
-- When `max <= min`, the effective maximum is clamped to `min + 1` (`safeMax = max <= min ? min + 1 : max`). `safeMax` is used for percentage, the input `max`, and clamping, so a degenerate or inverted range never produces a divide-by-zero or negative span.
+- When `max <= min`, the effective maximum widens to `min + 1` (`safeMax = max <= min ? min + 1 : max`). `safeMax` is used for `aria-valuemax`, `End` key navigation, value normalization/clamping, and percentage math, so a degenerate or inverted range never produces a divide-by-zero or negative span.
 
 ### CSS Custom Properties
 
 | Var | Description |
 |-----|-------------|
-| `--poodle-slider-percent` | computed as `((value - min) / (safeMax - min)) * 100%` (using the bounds-guarded `safeMax`); drives fill width/height |
+| `--poodle-slider-percent` | computed from `sliderVisualState` (`valueNorm * 100%`, using the bounds-guarded `safeMax` and configured `law`); drives fill width/height |
 
 ## 4. States
 
@@ -143,17 +143,17 @@ Behavior classification: machine-backed (`sliderTransition` in
 `@inflatable-cookie/poodle-core`)
 
 Keyboard and pointer input stay adapter-owned. The machine owns value
-normalization and the change/commit split. Embedded web may delegate input
-mechanics to a native range input; block web and native runtimes convert pointer
-position into a normalized coordinate interpreted by
-`sliderControlTransition`. Direction is applied by the adapter before that
-coordinate reaches the machine; the machine stays direction-agnostic.
+normalization and the change/commit split. Both `block` and `embedded` web
+variants and native runtimes convert pointer position into a normalized
+coordinate interpreted by `sliderControlTransition`. Direction is applied by
+the adapter before that coordinate reaches the machine; the machine stays
+direction-agnostic.
 
 Release, cancellation, lost capture, disablement, stale-pointer cleanup, and
 teardown share one idempotent terminal on the control machine. The first
 terminal emits one commit with the latest accepted value; later terminals are
-inert. Cancellation does not roll back. Embedded native-input `change`
-semantics remain unchanged.
+inert. Cancellation does not roll back. Handled keyboard adjustments (`Arrow*`,
+`Home`, `End`) dispatch `INPUT` followed immediately by `COMMIT` on keydown.
 
 - Context: `value` (controllable), `min`, `max`, `step`, `disabled`
 - Events: `INPUT { raw }` (native input), `COMMIT { raw }` (native change),
@@ -255,26 +255,27 @@ negative status color. All other values publish `fillTone="positive"`.
 
 | Callback | When It Fires | Payload | Notes |
 |----------|---------------|---------|-------|
-| `onValueChange` | value changes during interaction (input event) | `number` | live updates during drag or keyboard; payload preserves exact bounds and otherwise carries the clamped, step-snapped value, not the raw input value |
-| `onValueCommit` | interaction finishes (change event) | `number` | fires on mouseup/touchend/keyup commit; payload follows the same bound-preserving normalization |
+| `onValueChange` | value changes during pointer or keyboard interaction | `number` | fires on pointer down, pointer move, and handled keydown; payload preserves exact bounds (`min` / `safeMax`) and otherwise carries the clamped, step-snapped value, not the raw input value |
+| `onValueCommit` | interaction finishes or a keyboard step completes | `number` | fires once on the first pointer terminal (pointer up, pointer cancel, lost pointer capture, disablement, or teardown) and synchronously after `onValueChange` on each handled keydown; payload follows the same bound-preserving normalization |
 
 ## 6. Accessibility
 
 ### Semantics
 
-- Role: a native `<input type="range">` may provide slider role in embedded
-  web mode; custom web and native controls expose the same role
-- Every custom control exposes bounds, current value, optional value text,
+- Role: custom `role="slider"` focusable control in both `block` and `embedded`
+  web variants; native controls expose the same role
+- Every control exposes bounds, current value, optional value text,
   orientation, disabled state, and keyboard behavior on its focusable node
-- `aria-label`: from ariaLabel prop. Block `visibleLabel` is never the
+- `aria-label`: from `ariaLabel` prop. Block `visibleLabel` is never the
   accessible name; supply `ariaLabel` or an external label independently
-- `aria-valuemin`: from min prop
-- `aria-valuemax`: from max prop
-- `aria-valuenow`: from value prop
-- `aria-valuetext`: from valueText prop when provided
-- `aria-orientation`: from orientation on custom controls; native range inputs
-  retain their browser-native projection
-- `disabled`: native disabled attribute when disabled
+- `aria-valuemin`: from `min` prop
+- `aria-valuemax`: from the bounds-guarded `safeMax` (`max <= min ? min + 1 : max`)
+- `aria-valuenow`: normalized value from `sliderVisualState` (clamped and step-snapped)
+- `aria-valuetext`: from `valueText` prop when provided
+- `aria-orientation`: from `orientation` prop (`"horizontal"` or `"vertical"`)
+  on both `block` and `embedded` controls
+- `aria-disabled`: `"true"` / `"false"` from `disabled` prop; `tabindex` is
+  omitted when disabled (`0` when enabled)
 - Labeling rules: every variant needs an associated visible label or
   programmatic `ariaLabel`; block `visibleLabel` does not satisfy that rule.
 
@@ -282,19 +283,18 @@ negative status color. All other values publish `fillTone="positive"`.
 
 | Key | Behavior |
 |-----|----------|
-| `Arrow Left/Down` | decrements value by step |
-| `Arrow Right/Up` | increments value by step |
-| `Home` | moves to minimum value |
-| `End` | moves to maximum value |
-| `Page Up` | increments by larger step (browser-native, typically step * 10) |
-| `Page Down` | decrements by larger step (browser-native, typically step * 10) |
-| `Tab` | moves focus to or from the control |
+| `Arrow Left/Down` | decrements value by `step` and emits `onValueChange` then `onValueCommit` |
+| `Arrow Right/Up` | increments value by `step` and emits `onValueChange` then `onValueCommit` |
+| `Home` | moves to `min` and emits `onValueChange` then `onValueCommit` |
+| `End` | moves to `safeMax` (`max <= min ? min + 1 : max`) and emits `onValueChange` then `onValueCommit` |
+| `Tab` | moves focus to or from the control (omitted from tab order when disabled) |
 
 All four arrow keys retain the same value mapping in either orientation and
 either `direction`: Left/Down decrement and Right/Up increment. Orientation
 and direction change layout, pointer normalization, and accessibility
-reporting; they do not change numeric key meaning. Page-key amount remains
-browser-owned and is not part of strict cross-runtime parity.
+reporting; they do not change numeric key meaning. Disabled controls ignore
+all pointer and keyboard input. `PageUp`/`PageDown` are out of scope and
+ignored by the custom web control.
 
 ### Focus And Announcement
 
@@ -567,20 +567,19 @@ layout.
 
 ## 9. Svelte Notes
 
-- Uses a native `<input type="range">` overlaid on a custom track/fill for
-  visual rendering
-- The CSS custom property `--poodle-slider-percent` is computed reactively:
-  `((value - min) / (max - min)) * 100 + '%'` and set as an inline style on
-  the root element
-- The native range input is styled with `appearance: none` and transparent
-  track pseudo-elements so the custom track shows through
-- Thumb is styled via both `::-webkit-slider-thumb` and `::-moz-range-thumb`
-  for cross-browser support
-- Focus ring uses a compound `box-shadow` on the thumb pseudo-element rather
-  than outline, combining the focus ring with the existing drop shadow
-- Vertical orientation uses `transform: rotate(-90deg)` on the native input
-- `onValueChange` fires on the `input` event (live during drag); `onValueCommit`
-  fires on the `change` event (on release)
+- Both `block` and `embedded` variants render a custom `<div role="slider">`
+  root with pointer capture (`onpointerdown`/`onpointermove`/`onpointerup`/
+  `onpointercancel`/`onlostpointercapture`) and `onkeydown`
+- CSS custom properties (`--poodle-slider-percent`, `--poodle-slider-fill-start`,
+  `--poodle-slider-fill-span`, `--poodle-slider-center`) are derived from
+  `sliderVisualState` (using `safeMax` and `law`) and set inline on the root
+- Pointer drags emit `onValueChange` on `POINTER_BEGIN` / `POINTER_MOVE` and a
+  single `onValueCommit` on the first terminal (`POINTER_END` from pointer up,
+  cancel, lost capture, disablement, or unmount); handled keyboard events emit
+  `onValueChange` followed immediately by `onValueCommit`
+- `aria-valuemin={min}`, `aria-valuemax={safeMax}`, `aria-valuenow={visualState.value}`,
+  `aria-orientation={orientation}`, and `aria-disabled={disabled}` are set on
+  the root in both variants; `tabindex` is `0` when enabled and omitted when disabled
 - `data-orientation`, `data-disabled`, `data-size`, `data-density`,
   `data-variant`, and `data-direction` attributes on root drive layout and
   state styling

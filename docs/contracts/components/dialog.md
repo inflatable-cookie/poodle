@@ -58,8 +58,8 @@ Status: detailed contract
 |------|------|---------|----------|-------|
 | `open` | `boolean \| null \| undefined` | `undefined` | no | dialog visibility; bindable, and also reported through `onOpenChange`; omit the prop for uncontrolled mode |
 | `defaultOpen` | `boolean` | `false` | no | uncontrolled initial open state |
-| `title` | `string \| null` | `null` | no | visible title text; ignored when `header` snippet is used |
-| `description` | `string \| null` | `null` | no | visible supporting description; ignored when `header` snippet is used |
+| `title` | `string \| null` | `null` | no | visible title text; ignored when `header` snippet is used or `bare=true` |
+| `description` | `string \| null` | `null` | no | visible supporting description; ignored when `header` snippet is used or `bare=true` |
 | `role` | `"dialog" \| "alertdialog"` | `"dialog"` | no | semantic ARIA role for the surface |
 | `kind` | `"dialog" \| "alertdialog" \| undefined` | `undefined` | no | **deprecated** — legacy alias for `role`; when provided, overrides `role` |
 | `width` | `"sm" \| "md" \| "lg" \| "xl" \| "full"` | `"md"` | no | surface width preset |
@@ -76,7 +76,7 @@ Status: detailed contract
 | `size` | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `null` | no | explicit control size override; when null, resolves from inherited presentation |
 | `sizeRole` | `"chrome" \| "control" \| "prominent"` | `"control"` | no | semantic size offset from inherited presentation |
 | `density` | `ControlDensity \| null` | `null` | no | explicit density override for spacing |
-| `initialFocus` | `"auto" \| "none" \| string` | `"auto"` | no | where focus lands when the dialog opens. `"auto"` focuses the first focusable element in the content region (`.dialog__body`), skipping header chrome such as the close button; the surface itself when the body has none. `"none"` focuses nothing on open (the focus trap still applies). Any other string is a CSS selector resolved within the surface, falling back to `"auto"` behaviour when it matches nothing |
+| `initialFocus` | `"auto" \| "none" \| string` | `"auto"` | no | where focus lands when the dialog opens. `"auto"` focuses the first focusable element in the content region (`.dialog__body`), skipping header chrome such as the close button; the surface itself when the body has none or in `bare` mode (where no body region exists). `"none"` focuses nothing on open (the focus trap still applies). Any other string is a CSS selector resolved within the surface, falling back to `"auto"` behaviour when it matches nothing |
 
 `initialFocus` is **web-only** and is deliberately absent from `DialogSpec`
 and `FormDialogSpec`. The `"auto"`/`"none"` policy is portable intent, but the
@@ -183,10 +183,12 @@ and Drawer.
 - Surface: `role` set to `role` prop value (`"dialog"` or `"alertdialog"`); legacy `kind` prop overrides when provided
 - Surface: `aria-modal="true"`
 - Surface: `aria-labelledby` pointing at the rendered `.dialog__title` element
-  whenever a `title` is present — this is how a titled dialog gets its
-  accessible name
-- Surface: `aria-label` from prop only when there is no `title` to reference
-  (including when a custom `header` snippet replaces the title element)
+  whenever a built-in `title` is rendered (i.e. `title` is present, `bare` is
+  `false`, and no custom `header` snippet is provided) — this is how a titled
+  dialog gets its accessible name
+- Surface: `aria-label` from prop whenever there is no rendered built-in
+  `title` to reference (including when `bare=true` or a custom `header` snippet
+  replaces the title element, even if `title` was also passed)
 - Surface: `tabindex="-1"` for programmatic focus
 - Backdrop: `<button>` with `aria-label="Dismiss dialog backdrop"`
 - Close button: `IconButton` with `ariaLabel` from `closeLabel`, `sizeRole="chrome"`, `size={resolvedSize}`
@@ -240,8 +242,9 @@ Two rules bound that deferral, and both are required behaviour:
   before the dialog opened (`document.activeElement` captured at open time)
 - body scroll lock: `document.body.style.overflow` saved and set to `"hidden"`
   on open, restored on close and on component unmount
-- escape listener: global `keydown` listener added on mount, removed on
-  unmount; checks `isOpen` and `dismissOnEscape` before firing
+- escape listener: registered while open via `registerDismissLayer` in
+  `@inflatable-cookie/poodle-core` and unregistered on close or unmount;
+  `modalTransition` guards dismissal with `dismissOnEscape`
 - GPUI-native accessibility mapping notes: GPUI must create a true modal
   accessible subtree, mark background content unavailable to assistive
   technology while blocked, and preserve deterministic focus restoration on
@@ -407,8 +410,8 @@ title and description sizes do not change with `data-size`.
 - Backdrop is a `<button>` element (not a div) for click handling
 - Focus trap implemented via `trapFocus` keydown handler on the surface:
   uses `getFocusableElements()` from `./internal` to find tabbable children
-- Global escape listener registered via `onMount` lifecycle, cleaned up on
-  unmount
+- Dismiss layer registered via `registerDismissLayer` in an `$effect` while
+  `isOpen` is true and cleaned up on close or unmount
 - Body overflow saved/restored on open/close and on component teardown
 - `previousOpen` reactive variable tracks transitions to detect open/close
   edges

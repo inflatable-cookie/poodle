@@ -94,6 +94,73 @@ describe("Dialog initialFocus (react)", () => {
 
     expect(document.activeElement).toBe(document.querySelector('[data-testid="already-focused"]'));
   });
+
+  it('bare mode focuses the surface itself under "auto", skipping the overlay close button and children', () => {
+    render(
+      <Dialog open bare title="Ignored title" ariaLabel="Bare settings" showCloseButton initialFocus="auto">
+        <input data-testid="first-field" type="text" />
+        <button type="button" data-testid="in-body-button">
+          In body
+        </button>
+      </Dialog>,
+    );
+
+    const surface = document.querySelector(".poodle-dialog__surface");
+    expect(surface).toBeTruthy();
+    expect(document.activeElement).toBe(surface);
+  });
+
+  it("bare mode still honours an explicit initialFocus selector and falls back to the surface when unmatched", () => {
+    const { unmount } = render(
+      <Dialog
+        open
+        bare
+        ariaLabel="Bare settings"
+        showCloseButton
+        initialFocus="[data-testid='in-body-button']"
+      >
+        <input data-testid="first-field" type="text" />
+        <button type="button" data-testid="in-body-button">
+          In body
+        </button>
+      </Dialog>,
+    );
+
+    expect(document.activeElement).toBe(document.querySelector('[data-testid="in-body-button"]'));
+    unmount();
+
+    render(
+      <Dialog open bare ariaLabel="Bare settings" showCloseButton initialFocus="#does-not-exist">
+        <input data-testid="first-field" type="text" />
+      </Dialog>,
+    );
+
+    expect(document.activeElement).toBe(document.querySelector(".poodle-dialog__surface"));
+  });
+
+  it("bare mode omits dangling aria-labelledby and preserves aria-label even when title is passed", () => {
+    const { unmount } = render(
+      <Dialog open bare title="Ignored title" ariaLabel="Bare dialog label">
+        <input data-testid="first-field" type="text" />
+      </Dialog>,
+    );
+
+    const bareSurface = document.querySelector(".poodle-dialog__surface")!;
+    expect(bareSurface.getAttribute("aria-labelledby")).toBeNull();
+    expect(bareSurface.getAttribute("aria-label")).toBe("Bare dialog label");
+    unmount();
+
+    render(
+      <Dialog open title="Visible title" ariaLabel="Fallback label">
+        <input data-testid="first-field" type="text" />
+      </Dialog>,
+    );
+
+    const titledSurface = document.querySelector(".poodle-dialog__surface")!;
+    const titleEl = document.querySelector(".poodle-dialog__title")!;
+    expect(titledSurface.getAttribute("aria-labelledby")).toBe(titleEl.id);
+    expect(titledSurface.getAttribute("aria-label")).toBeNull();
+  });
 });
 
 describe("FormDialog initialFocus (react)", () => {
