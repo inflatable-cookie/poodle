@@ -4,7 +4,7 @@ Status: active
 Updated: 2026-11-26
 Depends on: `006-headless-core-and-machine-model.md`
 Supersedes: `005-treatment-system-and-recipe-variables.md` (legacy override layer retired 2026-07-13; Recipes are the single override surface)
-Promoted from: `docs/knowledge/specs/026-appearance-recipes-and-downstream-override-strategy.md` (g11.005)
+Promoted from: [spec 026](../specs/archive/026-appearance-recipes-and-downstream-override-strategy.md) (g11.005)
 
 ## What A Recipe Is
 

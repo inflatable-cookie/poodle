@@ -2,11 +2,13 @@
 
 Status: preview
 
-`poodle-core` and `poodle-headless` resolve themes from six settings. The
-scheme is light or dark. Base and accent each take an sRGB colour or
-`mono` and an independent blend from 0 to 1. Contrast (0.5 to 2) sets
+`poodle-core` and `poodle-headless` resolve themes from six settings and an even-tint option. The
+scheme is light or dark (default dark). Base and accent each take an sRGB
+colour or `mono` (default `mono`) and an independent blend from 0 to 1
+(defaults 0.25 and 0 respectively). Contrast (0.5 to 2, default 1) sets
 layer spacing. Even tint is on by default and makes the same colour tint
-both schemes more evenly.
+both schemes more evenly. Invalid inputs are reported and numeric inputs are
+clamped to their ranges.
 
 The blends add tint symmetrically in OKLab. A blend of zero contributes no
 hue, and the larger blend sets ground depth. The result has 54 8-bit RGBA
@@ -77,8 +79,9 @@ The other tokens are derived:
 
 ## Built-in themes
 
-No theme colour is authored. The semantic token schema declares each colour
-token, and the token build resolves a preset through `themeTokens` to give its
+Since [v0.5.3](../../release-notes/0.5.3.md), built-in themes use resolved
+presets. No theme colour is authored. The semantic token schema declares each
+colour token, and the token build resolves a preset through `themeTokens` to give its
 value. Each theme named in
 [`themes.json`](../../../packages/tokens/schema/metadata/themes.json) paints
 the preset of the same id (all 13 presets, including `solarized-light`), and
@@ -92,7 +95,9 @@ override of their source: overriding `--poodle-color-accent-base` does not move
 
 On the web the `--poodle-contrast` setting scales the neutral backgrounds and
 borders of the emitted literals, and `1` paints them exactly. The default is
-`0.75`. Derived tokens that composite a background or border, such as
+`0.75`; native providers apply the equivalent calculation. This preference is
+separate from the resolver contrast input. Derived tokens that composite a
+background or border, such as
 `select.accentSurface`, stay at their full-contrast value.
 
 A build test holds each theme literal to `themeTokens(resolve(preset))` in

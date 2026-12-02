@@ -169,10 +169,8 @@ Native theme providers support theme, density, and control size. Generated
 Rust style definitions carry treatment enums and token references for future
 native support.
 
-The inherited `--poodle-contrast` custom property adjusts neutral background
-and border separation without redefining a theme. The default is `0.75`; `1`
-uses the theme's resolved neutral ramp. Native providers apply the equivalent
-calculation.
+For theme inputs, defaults and contrast guarantees, see
+[theme resolution](015-theme-resolution.md).
 
 ## Web Packages
 
@@ -209,15 +207,17 @@ scopes the default to `data-style="default"`, and
 `@inflatable-cookie/poodle-react` contain runtime shells. They depend on core
 behavior and use core styles; neither owns a parallel token system.
 
-The packages are currently private pre-1.0 previews. Until registry publication,
-consumer repositories use workspace or file dependencies.
+For publication and consumer pinning, see the [release contract](../contracts/release.md).
 
 ## Icons
 
 Lucide is Poodle's default icon adapter. Core includes only the icons required
 by Poodle components and previews, not Lucide's full catalogue. One pinned
-manifest generates both core `IconNodes` and the SVG assets consumed by the
-Rust renderers. `effigy audit:icons` rejects name or geometry drift between
+[manifest](../../../packages/core/src/icons/default-icons.json) generates both
+core `IconNodes` and the SVG assets consumed by the Rust renderers. The source
+is Lucide 1.85.0, with five glyphs vendored from 1.57.0; see the
+[third-party notices](../../../packages/core/THIRD_PARTY_NOTICES.md) for their
+names and terms. `effigy audit:icons` rejects name or geometry drift between
 those outputs. Applications declare any additional names in their own JSON
 file and generate a scoped module:
 

@@ -10,14 +10,6 @@ Define the first normative contract for where tokens come from and how they are
 emitted, including how one semantic theme definition translates across runtime
 targets, while keeping future implementation targets open.
 
-## Research Inputs
-
-This spec should stay aligned with:
-
-- `docs/research/translation-memos/tm-token-system.md`
-- `docs/research/source-hubs/hub-gpui.md`
-- `docs/research/value-tracks/tk-design-token-systems.md`
-
 ## Canonical Format
 
 Canonical token source files should use W3C DTCG format.
@@ -55,6 +47,7 @@ are resolved from the presets by core's theme resolver):
 - `packages/tokens/schema/primitives/`
 - `packages/tokens/schema/semantic/`
 - `packages/tokens/schema/modes/`
+- `packages/tokens/schema/style-treatments/`
 - `packages/tokens/schema/theme-presets.json`
 - `packages/tokens/schema/metadata/`
 
@@ -64,18 +57,14 @@ Canonical theme definitions must also originate in the schema layer and be
 translated outward. No runtime package may become the canonical home of a theme
 definition.
 
-## Emission Baseline
+## Emission
 
-The initial emission baseline is:
-
-- Style Dictionary 4.x for DTCG-aware emission
-- CSS artifacts for browser consumers
-- TypeScript artifacts for browser-side code and tooling
-- Rust artifacts for GPUI consumers through a Rust-facing custom format or
-  transform
-
-Equivalent tooling is allowed later only if it preserves the same schema
-contract and artifact expectations.
+The [token emitter](../../../packages/tokens/scripts/build-tokens.ts) validates
+and emits the schema. Its output paths and generated-file inventory are owned
+by the emitter; run `effigy tokens:build` to regenerate them and
+`effigy audit:tokens` to check for drift. See
+[token system architecture](../architecture/002-token-system-and-package-layout.md#build-flow)
+for the build flow.
 
 ## Required Artifact Families
 
@@ -88,34 +77,6 @@ The token system must emit three artifact families:
 These artifact families must be capable of expressing the same semantic theme
 definition across targets.
 
-## Required Initial Artifact Outputs
-
-### CSS
-
-- `packages/tokens/artifacts/css/poodle-tokens.css`
-- `packages/tokens/artifacts/css/poodle-theme-light.css`
-- `packages/tokens/artifacts/css/poodle-theme-dark.css`
-- `packages/tokens/artifacts/css/poodle-theme-loophole-studio.css`
-- `packages/tokens/artifacts/css/poodle-density-compact.css`
-- `packages/tokens/artifacts/css/poodle-density-comfortable.css`
-
-### TypeScript
-
-- `packages/tokens/artifacts/ts/index.ts`
-- `packages/tokens/artifacts/ts/themes.ts`
-- `packages/tokens/artifacts/ts/metadata.ts`
-
-### Rust
-
-The Rust artifact family is emitted directly into the `poodle-tokens` crate so
-the crate builds from its own directory (vendoring and `cargo package` both
-work):
-
-- `packages/contracts/tokens/src/generated/mod.rs`
-- `packages/contracts/tokens/src/generated/themes.rs`
-- `packages/contracts/tokens/src/generated/density.rs`
-- `packages/contracts/tokens/src/generated/metadata.rs`
-
 ## Theme Translation Rule
 
 One semantic theme definition must be able to translate into:
@@ -126,7 +87,7 @@ One semantic theme definition must be able to translate into:
 
 Format adaptation is expected. Semantic divergence is not.
 
-The same named theme, such as a Loophole theme, should be representable from
+The same named theme should be representable from
 one canonical source without requiring separate hand-authored framework-local
 theme definitions.
 
@@ -154,8 +115,8 @@ The first schema slice must include:
 
 The first mode slice must include:
 
-- light theme
-- dark theme
+- a light-scheme theme
+- a dark-scheme theme
 - compact density
 - comfortable density
 - small control size

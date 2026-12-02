@@ -127,8 +127,9 @@ lifecycle, and drawing remain in the backend.
   black or white, an accent colour and how far it blends into the neutrals,
   and a contrast amount. Base and accent are picked the same way, from the
   same range of colours. At a blend of zero the colour has no effect on any
-  neutral. Every colour role is derived from those settings by one function
-  that holds text contrast; Nord, Solarized and the other named themes are
+  neutral. Every colour role is derived from those settings by one function; its
+  [inputs and contrast guarantees](architecture/015-theme-resolution.md) are
+  defined in theme resolution; Nord, Solarized and the other named themes are
   saved combinations of the settings, and none authors its own palette. A
   consumer can offer the presets, or the settings themselves, at run time.
   A theme defines colour only, and no component rule selects on a theme;
