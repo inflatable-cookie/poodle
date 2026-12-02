@@ -1,11 +1,9 @@
 # 067 Model Connection Management
 
-Status: approved
-Updated: 2026-08-14
-Consumers: Nucleus and other model-host applications
-Related: `../../contracts/components/model-picker.md`,
-`../../contracts/components/update-center.md`,
-`../../contracts/components/editable-list.md`
+Status: active
+
+The [component contracts](#component-family) own public inputs and behavior.
+This spec owns the model connection family's composition and host boundary.
 
 ## Purpose
 
@@ -31,8 +29,7 @@ Poodle owns:
 - interaction and accessibility behavior
 - safe display-state types
 - list filtering, disclosure, and reorder mechanics
-- Svelte and React reference implementations
-- later active-runtime parity through the adopted conformance system
+- implementations for the [active runtime cohort](../contracts/working-rules.md#runtime-parity-authority)
 
 The consumer owns:
 
@@ -43,8 +40,8 @@ The consumer owns:
 - enabled state, ordering, visibility, defaults, and persistence
 - mapping exact backend identities into Poodle display records
 
-Poodle must not import Nucleus or Swallowtail. It must not accept credential
-values as durable connection-summary data.
+Keep consumer dependencies in the host and credential values out of
+connection summaries.
 
 ## Fixed Product Rules
 
@@ -66,6 +63,8 @@ values as durable connection-summary data.
 ## Component Family
 
 ### `ModelConnectionPicker`
+
+[Component contract](../../contracts/components/model-connection-picker.md)
 
 A searchable, grouped single-choice surface for exact connection routes.
 
@@ -95,6 +94,8 @@ compact responsive card list scales better to Swallowtail's route count and
 keeps route descriptions visible.
 
 ### `ModelConnectionSetup`
+
+[Component contract](../../contracts/components/model-connection-setup.md)
 
 An adaptive controlled shell around route selection and route-specific setup.
 
@@ -127,6 +128,8 @@ The host owns the outer overlay. The component works inline as well as inside
 `Dialog` or `Drawer`.
 
 ### `ModelConnectionCard`
+
+[Component contract](../../contracts/components/model-connection-card.md)
 
 A controlled disclosure card for one configured connection.
 
@@ -163,6 +166,8 @@ update trigger, and possible actions.
 
 ### `ModelCatalogueEditor`
 
+[Component contract](../../contracts/components/model-catalogue-editor.md)
+
 A controlled curation surface for the models exposed through one configured
 connection.
 
@@ -192,67 +197,11 @@ Do not add a list shell only to stack cards. Consumers compose
 `ModelConnectionCard` with `Stack`, `ListContainer`, a settings page, or their
 own shell.
 
-## Provisional Display Shapes
+## Display Data
 
-These shapes are contract input, not mirrors of a backend wire type.
-
-```ts
-type ModelConnectionOption = {
-  id: string;
-  providerLabel: string;
-  routeLabel: string | null;
-  description: string | null;
-  group: string;
-  keywords: string[];
-  availability:
-    | "available"
-    | "checking"
-    | "unavailable"
-    | "unsupported";
-  availabilityLabel: string;
-  isDisabled: boolean;
-  requiresConfiguration: boolean;
-};
-
-type ModelConnectionSummary = {
-  id: string;
-  title: string;
-  providerLabel: string;
-  routeLabel: string | null;
-  version: string | null;
-  accessSummary: string | null;
-  readiness:
-    | "ready"
-    | "checking"
-    | "attention"
-    | "unavailable"
-    | "unknown"
-    | "error";
-  readinessLabel: string;
-  enabled: boolean;
-};
-
-type ModelCatalogueItem = {
-  id: string;
-  label: string;
-  providerLabel: string | null;
-  description: string | null;
-  badges: { label: string; tone?: PillTone }[];
-  visible: boolean;
-  isDisabled: boolean;
-};
-
-type ModelCatalogueState =
-  | "ready"
-  | "loading"
-  | "unavailable"
-  | "empty"
-  | "error"
-  | "sessionNegotiated";
-```
-
-Provider marks remain component snippets/render props. Poodle's icon set cannot
-be the authority for provider brand assets.
+Use safe display records with opaque IDs and leave wire types in the host.
+Consumers compose provider marks through the component slots. Provider brand
+assets belong to the consumer.
 
 ## Reference Flow
 
@@ -350,40 +299,3 @@ identifier belongs in repository fixtures.
 - custom-model action
 - loading, unavailable, empty, error, and session-negotiated states
 - keyboard move, hide, and restore announcements
-
-## Delivery Shape
-
-### Reference tranche
-
-- approve four component contracts first
-- add pure display and reorder helpers to `poodle-core`
-- share one stylesheet family between Svelte and React
-- implement matching Svelte and React components
-- add matching specimen pages and focused interaction tests
-- keep Rust, GPUI, Swallowtail, Nucleus, and Longhorn out of scope
-
-### Active-runtime tranche
-
-- starts only after g14.008 adopts the conformance pipeline
-- authors shared cases/specimen structure once
-- adds Rust declarations, shared renderer/node support, and GPUI execution
-
-The web reference may run beside the g14 pilot only through an explicit roadmap
-exception equivalent to the licence reference lane. It must not touch
-`packages/core/src/conformance/**`, Rust, native packages, or g14 evidence.
-
-## Decisions
-
-- Public component vocabulary: `ModelConnection*`. Product copy remains
-  consumer-defined and may say "Providers".
-- Setup: `choose`, then direct submit or `configure` according to the selected
-  option; no generic stepper.
-- Model settings: ordering and visibility only. Defaults, favourites, and
-  option defaults remain consumer concerns.
-- Delivery: dispatch the bounded Svelte/React web reference now. Native
-  completion remains blocked until g14.008 adopts the pipeline.
-
-## Promotion Record
-
-The four component contracts were approved on 2026-08-14. Implementation stays
-one complete worker handoff rather than component-by-component cards.

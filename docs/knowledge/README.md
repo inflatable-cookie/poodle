@@ -1,6 +1,8 @@
 # Knowledge index
 
-Every topic has exactly one owning file. Link to it; don't restate it.
+Each topic has one owning file. Link to it when referring to its rules.
+Use the Nucleus plan (`plan.get`) for lane order and commitments, and Git
+or the [spec archive](specs/archive/index.md) for execution history.
 
 | Topic | Owner |
 | --- | --- |
@@ -8,13 +10,15 @@ Every topic has exactly one owning file. Link to it; don't restate it.
 | System shape and ownership | [architecture/001-poodle-system-shape.md](architecture/001-poodle-system-shape.md) |
 | Product guardrails | [architecture/product-guardrails.md](architecture/product-guardrails.md) |
 | Narrower architecture decisions | [architecture/](architecture/README.md) |
-| Repository-wide normative rules | [specs/](specs/README.md) |
+| Active cross-cutting specs | [Spec index](specs/README.md) |
 | Working rules: parity authority, specimens, validation budgets | [contracts/working-rules.md](contracts/working-rules.md) |
 | Agent-local paths and worktrees | [contracts/agent-local-paths.md](contracts/agent-local-paths.md) |
 | Internal writing style | [contracts/writing-style.md](contracts/writing-style.md) |
 | How we release | [contracts/release.md](contracts/release.md) |
-| GPUI capture research behind the held visual lane | [research/](research/) |
-| Open questions | [questions.md](questions.md) |
+| GPUI capture research | [Offscreen feasibility](research/gpui-offscreen-capture-feasibility.md), [non-activating capture](research/gpui-cratesio-nonactivating-capture.md) |
+| Theme research | [Theming model](research/theming-model/README.md) |
+| Typography research | [Type scale](research/type-scale/README.md) |
+| Questions and decision pointers | [questions.md](questions.md) |
 
 Product documentation for users or consumers lives outside `docs/knowledge/`:
 

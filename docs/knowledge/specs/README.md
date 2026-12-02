@@ -20,33 +20,18 @@ The numbered files in this directory are the complete active spec set. Earlier
 specs may describe the baseline that introduced a capability; later architecture
 or spec documents can supersede their implementation assumptions. Follow
 explicit supersession notices and prefer current architecture for package
-shape. Specs no current surface references were archived 2026-09-05 under [`archive/`](archive/index.md), one index line
-each; archived specs are readable history, not current authority.
+shape. The [archive](archive/index.md) preserves superseded specs. Git holds
+past delivery plans and evidence snapshots.
 
 Current cross-cutting references:
 
-- `001-token-source-and-artifact-contract.md` — token source and artifact
-  contract
-- `008-parity-evidence-documented-delta-and-downstream-extension-rules.md` —
-  parity evidence, documented delta, and downstream extension rules
-- `015-loading-empty-error-notification-and-remediation-rules.md` — loading,
-  empty, error, notification, and remediation surface rules
-- `022-packaging-versioning-and-release-channel-rules.md` — packaging,
-  versioning, and release-channel rules
-- `025-parity-automation-and-harness-boundary.md` — parity automation and
-  harness boundary
-- `044-deprecation-change-control-and-release-channel-operations.md` —
-  deprecation, change control, and release-channel operations
-- `067-model-connection-management.md` — shaping contract for reusable model
-  route setup, configured connection rows, and model catalogue curation
-- `068-batched-audio-meter-surface.md` — approved contract for the web
-  MeterBus, AudioMeter surface mode, one-canvas MeterSurface, browser evidence,
-  and the Canvas2D performance gate
-- `070-compiled-web-distribution-contract.md` — exact compiled `dist`
-  inventories, Svelte client/server and React export maps, receipt schemas,
-  source-free archive law, and the root-to-`./markdown` break
-- `071-fast-validation-and-npm-release-pipeline.md` — lockstep npm/native
-  candidate admission, the web-only npm workflow, bounded validation, and
-  one-build archives
-
-Specs are normative constraints, not task queues. Execution status lives in the Nucleus plan.
+- [001 Token source and artifacts](001-token-source-and-artifact-contract.md)
+- [008 Parity evidence, deltas, and downstream extension](008-parity-evidence-documented-delta-and-downstream-extension-rules.md)
+- [015 Loading, empty, error, notification, and remediation surfaces](015-loading-empty-error-notification-and-remediation-rules.md)
+- [022 Packaging, versioning, and release channels](022-packaging-versioning-and-release-channel-rules.md)
+- [025 Parity automation and harness boundaries](025-parity-automation-and-harness-boundary.md)
+- [044 Deprecation, change control, and release-channel operations](044-deprecation-change-control-and-release-channel-operations.md)
+- [067 Model connection management](067-model-connection-management.md)
+- [068 Batched audio meter surface](068-batched-audio-meter-surface.md)
+- [070 Compiled web distribution](070-compiled-web-distribution-contract.md)
+- [071 Bounded validation and npm release pipeline](071-fast-validation-and-npm-release-pipeline.md)
