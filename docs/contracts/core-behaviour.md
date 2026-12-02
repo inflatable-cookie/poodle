@@ -1,11 +1,14 @@
 # Supported core behaviour for custom controls
 
-Import the behaviours below from `@inflatable-cookie/poodle-core`. The named
-transition types and the types in the listed function signatures are part of
-this subset. The [drag-and-drop integration](#drag-and-drop) and
-[preview theme resolution](#preview-theme-resolution) are also listed here.
-Other root exports are Poodle implementation details. The package subpaths
-for tokens, styles and icons have their own contracts.
+Import the behaviours below from `@inflatable-cookie/poodle-core`. The package
+root (`.`) exposes only this documented subset, plus the Spec 069 drag and file
+bridges. The named transition types and the types in the listed function
+signatures are part of the subset. The [drag-and-drop integration](#drag-and-drop)
+and [preview theme resolution](#preview-theme-resolution) are also listed here.
+Adapter-only internals live on `@inflatable-cookie/poodle-core/internal`. They
+are not part of the public custom-control contract, and custom controls should
+not import them. The package subpaths for tokens, styles and icons have their
+own contracts.
 
 ## Portable functions
 

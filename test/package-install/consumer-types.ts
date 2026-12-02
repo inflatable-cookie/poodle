@@ -146,6 +146,8 @@ async function provePackedSliderVariantTypes(consumerRoot: string) {
 }
 
 const PACKED_TREE_REORDER_DIAGNOSTIC = "Types of property 'onReorder' are incompatible.";
+const PACKED_CORE_ROOT_TREE_REORDER_DIAGNOSTIC =
+  "error TS2305: Module '\"@inflatable-cookie/poodle-core\"' has no exported member 'TreeReorderAuthority'.";
 const REACT_PUBLIC_SPECIFIER = "@inflatable-cookie/poodle-react";
 const REACT_ROOT_RESOLVE_CONFIG = "tsconfig.tree-react-root-resolve.json";
 const REACT_ROOT_RESOLVE_FILE = "tree-reorder-react-root-resolve.ts";
@@ -254,12 +256,15 @@ async function provePackedTreeReorderTypes(consumerRoot: string) {
       file: "tree-reorder-types-negative.ts",
       config: "tsconfig.tree-types-negative.json",
     },
-    {
-      importPath: "@inflatable-cookie/poodle-core/internal",
-      file: "tree-reorder-core-negative.ts",
-      config: "tsconfig.tree-core-negative.json",
-    },
   ] as const;
+  // The core package root no longer exports TreeReorder*; the types live on
+  // `/internal`, so the public root must refuse to resolve them.
+  const coreRootNegative = {
+    importPath: "@inflatable-cookie/poodle-core",
+    file: "tree-reorder-core-negative.ts",
+    config: "tsconfig.tree-core-negative.json",
+    diagnostic: PACKED_CORE_ROOT_TREE_REORDER_DIAGNOSTIC,
+  } as const;
   const mappedReactNegatives = [
     {
       importPath: REACT_PUBLIC_SPECIFIER,
@@ -278,6 +283,7 @@ async function provePackedTreeReorderTypes(consumerRoot: string) {
       outcome: "fail" as const,
       diagnostic: PACKED_TREE_REORDER_DIAGNOSTIC,
     })),
+    { ...coreRootNegative, outcome: "fail" as const },
   ]);
   const negativeEvidence = result.negatives.map((item) => ({
     ...item,
@@ -285,7 +291,7 @@ async function provePackedTreeReorderTypes(consumerRoot: string) {
   }));
   return {
     compiler: "consumer/node_modules/.bin/tsc",
-    importPaths: [...svelteAndCoreNegatives, ...mappedReactNegatives].map(
+    importPaths: [...svelteAndCoreNegatives, coreRootNegative, ...mappedReactNegatives].map(
       (negative) => negative.importPath,
     ),
     publicSpecifierCompile: {
