@@ -342,7 +342,12 @@ describe("domain conformance: date", () => {
           );
           expect(
             weeks.map((week) =>
-              week.map((day) => ({ iso: day.iso, label: day.label, inMonth: day.inMonth })),
+              week.map((day) => ({
+                iso: day.iso,
+                label: day.label,
+                inMonth: day.inMonth,
+                selectable: day.selectable,
+              })),
             ),
           ).toEqual(case_.expect as never);
           return;
