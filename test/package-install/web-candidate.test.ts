@@ -275,6 +275,29 @@ function cargoManifests(version: string): Record<string, string> {
   );
 }
 
+function renderManifestWithRequirement(version: string, fields: string): string {
+  const path = "packages/render/Cargo.toml";
+  const manifest = cargoManifests(version)[path];
+  if (manifest === undefined) {
+    throw new Error("renderer manifest fixture is missing");
+  }
+  return manifest.replace(
+    `poodle-node = { version = "${version}", path = "../contracts/node" }`,
+    `poodle-node = { version = "${version}", path = "../contracts/node"${fields ? `, ${fields}` : ""} }`,
+  );
+}
+
+function renderManifestWithCandidateRequirements(version: string): string {
+  return [
+    renderManifestWithRequirement(version, 'features = ["fixtures"]'),
+    "[dev-dependencies]",
+    `poodle-headless = { version = "${version}", path = "../contracts/headless", features = ["a", "b"] }`,
+    "[build-dependencies]",
+    `poodle-specs = { version = "${version}", path = "../contracts/components", features = ["build"], default-features = false, optional = true, package = "poodle-specs" }`,
+    "",
+  ].join("\n");
+}
+
 function cargoLock(version: string, localPackages: Array<string>): string {
   return [
     "# generated fixture Cargo lock",
@@ -337,12 +360,14 @@ function frozenFiles(target: string): FixtureFiles {
 async function plantCandidate(
   target: string,
   options: {
+    baseExtra?: Record<string, string>;
     frozenExtra?: Record<string, string>;
     evidenceExtra?: Record<string, string>;
     deleteFragment?: boolean;
   } = {},
 ): Promise<{ root: string; base: string; frozen: string; head: string }> {
   const extras =
+    options.baseExtra !== undefined ||
     options.frozenExtra !== undefined ||
     options.evidenceExtra !== undefined ||
     options.deleteFragment === true;
@@ -354,7 +379,7 @@ async function plantCandidate(
   }
 
   const root = await initPlant();
-  await writeFiles(root, baseFiles());
+  await writeFiles(root, { ...baseFiles(), ...(options.baseExtra ?? {}) });
   const base = await commitAll(root, "candidate base");
   await writeFiles(root, { ...frozenFiles(target), ...(options.frozenExtra ?? {}) });
   if (options.deleteFragment) {
@@ -577,6 +602,52 @@ describe("web candidate admission", () => {
       assertWebCandidateScope(root, base, head),
       /Cargo publication\/registry\/source content/,
     );
+  });
+
+  test("admit version-only Cargo requirement bumps with unchanged dependency fields", async () => {
+    const renderPath = "packages/render/Cargo.toml";
+    const { root, base, head } = await plantCandidate("0.5.0", {
+      baseExtra: { [renderPath]: renderManifestWithCandidateRequirements("0.4.0") },
+      frozenExtra: { [renderPath]: renderManifestWithCandidateRequirements("0.5.0") },
+    });
+
+    const proof = await assertWebCandidateScope(root, base, head);
+    expect(proof.targetVersion).toBe("0.5.0");
+  });
+
+  test("reject Cargo requirement field changes alongside a version bump", async () => {
+    const renderPath = "packages/render/Cargo.toml";
+    const changes = [
+      { before: 'features = ["a"]', after: 'features = ["b"]' },
+      { before: "", after: 'features = ["fixtures"]' },
+      { before: 'features = ["fixtures"]', after: "" },
+      { before: "optional = false", after: "optional = true" },
+    ];
+
+    for (const { before, after } of changes) {
+      const { root, base, head } = await plantCandidate("0.5.0", {
+        baseExtra: { [renderPath]: renderManifestWithRequirement("0.4.0", before) },
+        frozenExtra: { [renderPath]: renderManifestWithRequirement("0.5.0", after) },
+      });
+      await expectRejection(
+        assertWebCandidateScope(root, base, head),
+        /candidate scope rejected unauthorized Cargo manifest change in packages\/render\/Cargo\.toml/,
+      );
+    }
+  });
+
+  test("reject Cargo dependency registry and source keys inside inline tables", async () => {
+    const renderPath = "packages/render/Cargo.toml";
+    for (const field of ['registry = "internal"', 'source = "registry+https://example.invalid"']) {
+      const { root, base, head } = await plantCandidate("0.5.0", {
+        baseExtra: { [renderPath]: renderManifestWithRequirement("0.4.0", "") },
+        frozenExtra: { [renderPath]: renderManifestWithRequirement("0.5.0", field) },
+      });
+      await expectRejection(
+        assertWebCandidateScope(root, base, head),
+        /Cargo publication\/registry\/source content/,
+      );
+    }
   });
 
   test("reject a retargeted intra-repository Cargo dependency path", async () => {
