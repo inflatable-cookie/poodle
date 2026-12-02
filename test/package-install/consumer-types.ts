@@ -243,7 +243,7 @@ async function provePackedTreeReorderTypes(consumerRoot: string) {
   const mappedReactPositives = [
     { file: "tree-reorder-react-positive.ts", config: "tsconfig.tree-react-positive.json" },
   ] as const;
-  const publicNegatives = [
+  const svelteAndCoreNegatives = [
     {
       importPath: "@inflatable-cookie/poodle-svelte",
       file: "tree-reorder-root-negative.ts",
@@ -255,7 +255,7 @@ async function provePackedTreeReorderTypes(consumerRoot: string) {
       config: "tsconfig.tree-types-negative.json",
     },
     {
-      importPath: "@inflatable-cookie/poodle-core",
+      importPath: "@inflatable-cookie/poodle-core/internal",
       file: "tree-reorder-core-negative.ts",
       config: "tsconfig.tree-core-negative.json",
     },
@@ -273,7 +273,7 @@ async function provePackedTreeReorderTypes(consumerRoot: string) {
       ...item,
       outcome: "pass" as const,
     })),
-    ...[...publicNegatives, ...mappedReactNegatives].map((item) => ({
+    ...[...svelteAndCoreNegatives, ...mappedReactNegatives].map((item) => ({
       ...item,
       outcome: "fail" as const,
       diagnostic: PACKED_TREE_REORDER_DIAGNOSTIC,
@@ -285,7 +285,7 @@ async function provePackedTreeReorderTypes(consumerRoot: string) {
   }));
   return {
     compiler: "consumer/node_modules/.bin/tsc",
-    importPaths: [...publicNegatives, ...mappedReactNegatives].map(
+    importPaths: [...svelteAndCoreNegatives, ...mappedReactNegatives].map(
       (negative) => negative.importPath,
     ),
     publicSpecifierCompile: {

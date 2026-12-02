@@ -2,7 +2,7 @@
 import type {
   TreeReorderAuthority,
   TreeReorderProps,
-} from "@inflatable-cookie/poodle-core";
+} from "@inflatable-cookie/poodle-core/internal";
 
 const authority: TreeReorderAuthority = {
   projectMovingValues: (source) => [source],
