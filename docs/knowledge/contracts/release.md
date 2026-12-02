@@ -38,9 +38,11 @@ a changelog-only maintenance PR that changes nothing else.
 pinned there. Every workflow installs Bun with
 `bun-version-file: "package.json"`, so `packageManager` is the single pin, and
 upgrading Bun means changing `packageManager` (plus `bun.lock`). Ordinary PR
-scope admits a workflow change only when its sole changed lines are
-setup-bun's `bun-version`/`bun-version-file` inputs; any other workflow edit
-needs operator approval.
+scope admits a workflow change only when its changed lines are either
+setup-bun's `bun-version`/`bun-version-file` inputs or setup-effigy's quoted
+semver `version` input inside its `with:` block. Every other line, including
+the action's `uses:` reference, must stay byte-identical, and no lines may be
+added or removed. Any other workflow edit needs operator approval.
 
 The root `package.json` is a release surface for its version and its
 published shape, but not for development tooling: an ordinary PR may change
