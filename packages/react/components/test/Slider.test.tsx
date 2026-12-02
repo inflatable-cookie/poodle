@@ -205,6 +205,31 @@ describe("Slider (react) embedded semantics", () => {
     expect(onValueCommit).not.toHaveBeenCalled();
     expect(root.getAttribute("tabindex")).toBeNull();
   });
+
+  it("widens degenerate bounds to min+1 in ARIA and End key commit", () => {
+    const onValueChange = vi.fn();
+    const onValueCommit = vi.fn();
+    const { container } = render(
+      <Slider
+        variant="block"
+        orientation="vertical"
+        defaultValue={10}
+        min={10}
+        max={5}
+        ariaLabel="Degenerate"
+        onValueChange={onValueChange}
+        onValueCommit={onValueCommit}
+      />,
+    );
+    const root = container.querySelector<HTMLElement>(".poodle-slider")!;
+    expect(root.getAttribute("aria-valuemin")).toBe("10");
+    expect(root.getAttribute("aria-valuemax")).toBe("11");
+    expect(root.getAttribute("aria-orientation")).toBe("vertical");
+
+    fireEvent.keyDown(root, { key: "End" });
+    expect(onValueChange).toHaveBeenLastCalledWith(11);
+    expect(onValueCommit).toHaveBeenLastCalledWith(11);
+  });
 });
 
 describe("Slider (react) block variant", () => {

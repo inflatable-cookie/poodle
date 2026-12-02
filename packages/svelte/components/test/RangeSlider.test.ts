@@ -133,6 +133,59 @@ describe("RangeSlider (svelte)", () => {
     const upper = container.querySelector(".poodle-range-slider__hit--upper") as HTMLElement;
     await fireEvent.keyDown(upper, { key: "End" });
     expect(onValueChange).toHaveBeenLastCalledWith([25, 100]);
+    expect(onValueCommit).toHaveBeenLastCalledWith([25, 100]);
+    await fireEvent.keyDown(upper, { key: "Home" });
+    expect(onValueChange).toHaveBeenLastCalledWith([25, 25]);
+    expect(onValueCommit).toHaveBeenLastCalledWith([25, 25]);
+  });
+
+  it("ignores keyboard input while disabled", async () => {
+    const onValueChange = vi.fn();
+    const onValueCommit = vi.fn();
+    const { container } = render(RangeSlider, {
+      props: {
+        value: [20, 80],
+        min: 0,
+        max: 100,
+        step: 5,
+        disabled: true,
+        ariaLabel: "Disabled range",
+        onValueChange,
+        onValueCommit,
+      },
+    });
+    const lower = container.querySelector(".poodle-range-slider__hit--lower") as HTMLElement;
+    const upper = container.querySelector(".poodle-range-slider__hit--upper") as HTMLElement;
+    await fireEvent.keyDown(lower, { key: "ArrowRight" });
+    await fireEvent.keyDown(upper, { key: "End" });
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onValueCommit).not.toHaveBeenCalled();
+  });
+
+  it("exposes sibling-clamped bounds, safeMax, and aria-orientation on both thumbs in block and embedded variants", () => {
+    for (const variant of ["block", "embedded"] as const) {
+      const { container, unmount } = render(RangeSlider, {
+        props: {
+          variant,
+          orientation: "vertical",
+          value: [10, 10],
+          min: 10,
+          max: 5,
+          ariaLabel: "Degenerate range",
+        },
+      });
+      const thumbs = [...container.querySelectorAll<HTMLElement>('[role="slider"]')];
+      expect(thumbs).toHaveLength(2);
+      expect(thumbs[0].getAttribute("aria-valuemin")).toBe("10");
+      expect(thumbs[0].getAttribute("aria-valuemax")).toBe("10");
+      expect(thumbs[1].getAttribute("aria-valuemin")).toBe("10");
+      expect(thumbs[1].getAttribute("aria-valuemax")).toBe("11");
+      expect(thumbs.map((thumb) => thumb.getAttribute("aria-orientation"))).toEqual([
+        "vertical",
+        "vertical",
+      ]);
+      unmount();
+    }
   });
 });
 

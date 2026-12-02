@@ -109,11 +109,11 @@
 
   const effectiveRole = $derived(kind ?? role);
   // A titled dialog takes its accessible name from the rendered title via
-  // aria-labelledby; ariaLabel is the fallback only when there is no title.
-  // A custom `header` snippet replaces the title element, so there is nothing
-  // to point at — fall back to ariaLabel there too.
+  // aria-labelledby; ariaLabel is the fallback only when there is no rendered
+  // title. A custom `header` snippet or `bare` mode omits the built-in title
+  // element, so there is nothing to point at — fall back to ariaLabel there too.
   const titleId = `poodle-dialog-title-${nextDialogId++}`;
-  const labelledBy = $derived(!header && title ? titleId : undefined);
+  const labelledBy = $derived(!bare && !header && title ? titleId : undefined);
   const resolvedSize = $derived(size ?? resolveSemanticControlSize($uiPresentation.sizeScale, sizeRole));
   const resolvedCloseButtonSize = $derived(closeButtonSize ?? resolvedSize);
   const resolvedDensity = $derived(density ?? $uiPresentation.density);
@@ -242,9 +242,13 @@
       }
     }
 
+    if (bare) {
+      surface.focus();
+      return;
+    }
+
     const body = surface.querySelector<HTMLElement>(".poodle-dialog__body");
-    const focusable = getFocusableElements(body ?? surface);
-    const target = focusable[0] ?? surface;
+    const target = body ? (getFocusableElements(body)[0] ?? surface) : surface;
     target.focus();
   }
 

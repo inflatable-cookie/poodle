@@ -49,19 +49,34 @@ Every anchored overlay surface **must**:
 
 ## Dismiss Ancestry
 
-The dismiss layer stack is a tree, not a flat list. `registerDismissLayer`
-records, at registration, the layer that was on top of the stack — the layer
-the new one opened inside — as that layer's parent. Registration order is the
-ancestry, not the DOM: a portalled surface is not a descendant of its host, so
-only the stack sees the relationship.
+The dismiss layer stack is a tree, not a flat list. For host-aware overlays
+(those passing `hostElement` to `registerDismissLayer`), parenthood and stack
+order derive from real layer containment rather than registration order:
 
-An outside interaction dismisses every layer it fell outside of, **except** a
-layer that contains the target and **any ancestor of such a layer**. So
-clicking a `Select` option inside a `Popover` spares the Select (it contains
-the click) and the Popover (its ancestor), while a true peer of the Popover —
-a layer with no parent link to the hit layer — still dismisses. One click
-closing every unrelated overlay is the peer behaviour; ancestry just stops a
-nested layer from reading as a peer of its own host.
+- A layer's parent is the innermost already-registered layer whose `contains`
+  covers the new layer's `hostElement`. Because `contains` covers both the
+  host root and any portalled surface (`layerContains`), a nested overlay
+  resolves its parent even when every surface portals to the theme root or
+  `<body>`.
+- **Peers** — overlays whose `hostElement` is not contained by any existing
+  layer — receive no parent (`null`), so clicking inside one peer dismisses
+  every unrelated peer rather than treating a later peer as a child of an
+  earlier one.
+- If an outer layer registers after a nested layer whose `hostElement` it
+  contains (for example, because a child effect ran first), it inserts below
+  the contained layer and becomes its parent so the innermost layer still
+  closes first.
+- Layers registered without a `hostElement` (such as viewport-anchored modals)
+  fall back to the current top of the stack as their parent.
+
+An outside interaction dismisses every opted-in layer it fell outside of,
+**except** a layer that contains the target and **any ancestor of such a
+layer**. So clicking a `Select` option inside a `Popover` spares the Select (it
+contains the click) and the Popover (its ancestor), while a true peer of the
+Popover — a layer with no parent link to the hit layer — still dismisses. One
+click closing every unrelated overlay is the peer behaviour; ancestry just stops
+a nested layer from reading as a peer of its own host. Escape always targets the
+innermost layer only.
 
 **A host does not widen its `contains` to reach into whatever a child
 portals.** That would invert ownership — the host would have to know every

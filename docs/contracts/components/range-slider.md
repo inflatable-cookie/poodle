@@ -35,11 +35,13 @@ modifiers may remain RangeSlider-specific.
 Embedded variant (`variant="embedded"`):
 
 ```text
-[Root .range-slider]  <div>
+[Root .range-slider]  <div role="group">
   ├── [Track .range-slider__track]  <span>
-  │     └── [Fill .range-slider__fill]  <span>
-  ├── [Lower Control .range-slider__control]  <input type="range"> (lower thumb)
-  └── [Upper Control .range-slider__control]  <input type="range"> (upper thumb)
+  │     ├── [Negative Fill .range-slider__fill--negative]  <span>
+  │     ├── [Positive Fill .range-slider__fill--positive]  <span>
+  │     └── [Center .range-slider__center]  <span>
+  ├── [Lower Control .range-slider__embedded-control--lower]  <div role="slider"> (lower thumb)
+  └── [Upper Control .range-slider__embedded-control--upper]  <div role="slider"> (upper thumb)
 ```
 
 Block variant (`variant="block"`, the default; horizontal form shown):
@@ -101,30 +103,35 @@ endpoint values sit in dedicated rows above and below the capsule.
 - pressing anywhere on the track moves the **nearer** thumb to that position
 - a drag keeps the thumb the press chose, even once it passes its partner — the
   clamp above applies, but the gesture never transfers to the other thumb
-- an exact distance tie chooses lower. Equal values retain two semantic focus
-  targets. The focused or active thumb is raised; the other stays visible and
+- when thumbs are distinct, an exact distance tie chooses lower. When thumbs
+  coincide (`lower === upper`), a pointer strictly below them chooses lower and
+  a pointer at or above them chooses upper (unless an explicit thumb hit target
+  was grabbed directly). Equal values retain two semantic focus targets. The
+  focused or active thumb is raised; the other stays visible and
   keyboard-operable
 - release, cancellation, lost capture, disablement, stale-pointer cleanup, and
   teardown share one idempotent terminal on the control machine. The first
   terminal emits one commit with the latest accepted pair; later terminals are
   inert. Cancellation does not roll back
 
-Embedded web may use two overlapping native range inputs. Block web and the
-Rust targets use adapter-owned interaction; a single grab overlay spanning the
-track reports the pointer's axis position as a fraction
-(`Interaction::on_scrub`) and the component picks the thumb on the press.
+Both `block` and `embedded` web variants and the Rust targets use adapter-owned
+pointer interaction through `rangeSliderControlTransition`.
 
 The fraction matters: an earlier implementation converted pixel *deltas* using a
 fixed 10rem track width, so any range slider not rendered at exactly 160px
 tracked the pointer at the wrong rate — and a delta cannot express "jump to
 where I pressed" at all, so the track was inert.
 
+### Bounds Guard
+
+- When `max <= min`, the effective maximum widens to `min + 1` (`safeMax = max <= min ? min + 1 : max`). `safeMax` is used for the upper thumb's `aria-valuemax`, `End` key navigation, value normalization/clamping, and percentage math.
+
 ### CSS Custom Properties
 
 | Var | Description |
 |-----|-------------|
-| `--poodle-range-start` | computed as `((lower - min) / (max - min)) * 100%`; positions fill start |
-| `--poodle-range-end` | computed as `((upper - min) / (max - min)) * 100%`; positions fill end |
+| `--poodle-range-start` | computed from `rangeSliderVisualState` (`lowerNorm * 100%`, using `safeMax` and `law`); positions fill start |
+| `--poodle-range-end` | computed from `rangeSliderVisualState` (`upperNorm * 100%`, using `safeMax` and `law`); positions fill end |
 
 ## 4. States
 
@@ -148,8 +155,8 @@ where I pressed" at all, so the track was inert.
 Behavior classification: machine-backed (`rangeSliderTransition` in
 `@inflatable-cookie/poodle-core`)
 
-Two-thumb variant of the Slider machine; native range inputs provide
-interaction.
+Two-thumb variant of the Slider machine; adapter-owned pointer and keyboard
+handlers drive `rangeSliderControlTransition` and `rangeSliderTransition`.
 
 - Context: `value: [lower, upper]` (controllable), `min`, `max`, `step`,
   `disabled`
@@ -159,7 +166,7 @@ interaction.
   directly to `min` or `safeMax`, so both endpoints remain reachable when
   `step` does not divide the range evenly. Values strictly inside the range
   snap to step from `min`, and a thumb cannot cross its sibling (lower clamps to `[min, upper]`,
-  upper to `[lower, max]`). The step-index tie law is the Slider contract's
+  upper to `[lower, safeMax]`). The step-index tie law is the Slider contract's
   portable law: an index exactly halfway between two steps rounds toward
   positive infinity (`Math.round` semantics), identically in core and
   `poodle-headless`
@@ -244,44 +251,40 @@ under architecture 012.
 
 | Callback | When It Fires | Payload | Notes |
 |----------|---------------|---------|-------|
-| `onValueChange` | either thumb changes value during interaction | `[number, number]` | live updates; lower <= upper invariant preserved |
-| `onValueCommit` | interaction finishes on either thumb | `[number, number]` | fires on mouseup/touchend/keyup commit |
+| `onValueChange` | either thumb changes value during pointer or keyboard interaction | `[number, number]` | fires on pointer down, pointer move, and handled keydown; `lower <= upper` invariant and bounds guard (`min` / `safeMax`) preserved |
+| `onValueCommit` | interaction finishes or a keyboard step completes on either thumb | `[number, number]` | fires once on the first pointer terminal (pointer up, pointer cancel, lost pointer capture, disablement, or teardown) and synchronously after `onValueChange` on each handled keydown |
 
 ## 6. Accessibility
 
 ### Semantics
 
-- Role: two related slider focus stops. Embedded web may use two native
-  `<input type="range">` elements; custom web and native controls expose the
-  same per-thumb roles while pointer capture remains on the shared root
-- Lower input `aria-label`: `"{ariaLabel} minimum"` when ariaLabel is provided,
-  otherwise `"Minimum value"`
-- Upper input `aria-label`: `"{ariaLabel} maximum"` when ariaLabel is provided,
-  otherwise `"Maximum value"`
-- `aria-valuemin`: from min prop on both inputs
-- `aria-valuemax`: from max prop on both inputs
-- `aria-valuenow`: lower value on lower input, upper value on upper input
-- `aria-valuetext`: from lowerValueText on lower input, upperValueText on upper
-  input
-- `aria-orientation`, embedded native-input implementation: NOT set on the
-  native range inputs.
-  `<input type="range">` carries implicit slider semantics and the browser
-  conveys orientation to assistive technology; an explicit `aria-orientation`
-  there is redundant. Orientation is conveyed via `data-orientation` on the root
-  element (matches the Slider contract).
-- `aria-orientation`, embedded variant: **required** on both `role="slider"`
-  focus stops, set to the current `orientation`. The embedded stops are custom
-  widgets with no implicit orientation; ARIA defaults `role="slider"` to
+- Role: `role="group"` container wrapping two custom `role="slider"` focus
+  stops in both `block` and `embedded` web variants while pointer capture
+  remains on the shared root (or grabbed hit target); native controls expose
+  the same per-thumb roles
+- Lower thumb `aria-label`: `"{ariaLabel} minimum"` when `ariaLabel` is
+  provided, otherwise `"Minimum value"`
+- Upper thumb `aria-label`: `"{ariaLabel} maximum"` when `ariaLabel` is
+  provided, otherwise `"Maximum value"`
+- Lower thumb bounds: `aria-valuemin={min}`, `aria-valuemax={displayUpper}`,
+  `aria-valuenow={displayLower}` (clamped to the current upper thumb value so
+  assistive technology sees the live non-crossing ceiling)
+- Upper thumb bounds: `aria-valuemin={displayLower}`, `aria-valuemax={safeMax}`
+  (`max <= min ? min + 1 : max`), `aria-valuenow={displayUpper}` (clamped to
+  the current lower thumb value and bounds-guarded `safeMax`)
+- `aria-valuetext`: from `lowerValueText` on lower thumb, `upperValueText` on
+  upper thumb
+- `aria-orientation`: **required** on both `role="slider"` focus stops in both
+  `block` and `embedded` web variants, set to the current `orientation`
+  (`"horizontal"` or `"vertical"`). Both variants use custom `role="slider"`
+  stops with no implicit orientation; ARIA defaults `role="slider"` to
   horizontal, so omitting the attribute would announce a vertical control as
   horizontal. `data-orientation` on the root is a styling hook and is not
-  exposed to assistive technology.
-
-  This rule was written before the embedded variant existed and originally
-  described only the native inputs. Amended 2026-08-11 to cover both variants
-  explicitly. Svelte (`RangeSlider.svelte`) and React (`RangeSlider.tsx`)
-  already comply; the native targets do not yet carry an orientation channel
-  (see §12).
-- `disabled`: native disabled attribute when disabled on both inputs
+  exposed to assistive technology. Svelte (`RangeSlider.svelte`) and React
+  (`RangeSlider.tsx`) comply; the native targets do not yet carry an
+  orientation channel (see §12).
+- `aria-disabled`: `"true"` / `"false"` from `disabled` prop on both thumbs;
+  `tabindex` is omitted when disabled (`0` when enabled)
 - Labeling rules: each thumb must be individually focusable and distinguishable
   to assistive technology as lower or upper bound
 
@@ -289,11 +292,16 @@ under architecture 012.
 
 | Key | Behavior |
 |-----|----------|
-| `Arrow Left/Down` | decrements the focused thumb by step |
-| `Arrow Right/Up` | increments the focused thumb by step |
-| `Home` | moves the focused thumb to min (lower) or to lower value (upper) |
-| `End` | moves the focused thumb to upper value (lower) or to max (upper) |
-| `Tab` | moves focus between lower thumb, upper thumb, and out of control |
+| `Arrow Left/Down` | decrements the focused thumb by `step` and emits `onValueChange` then `onValueCommit` |
+| `Arrow Right/Up` | increments the focused thumb by `step` and emits `onValueChange` then `onValueCommit` |
+| `Home` | moves the focused thumb to `min` (lower) or to the current lower value (upper) and emits `onValueChange` then `onValueCommit` |
+| `End` | moves the focused thumb to the current upper value (lower) or to `safeMax` (upper) and emits `onValueChange` then `onValueCommit` |
+| `Tab` | moves focus between lower thumb, upper thumb, and out of control (omitted from tab order when disabled) |
+
+All four arrow keys retain the same numeric meaning in either orientation and
+either `direction`: Left/Down decrement and Right/Up increment. Disabled thumbs
+ignore all pointer and keyboard input. `PageUp`/`PageDown` are out of scope and
+ignored.
 
 ### Focus And Announcement
 
@@ -533,29 +541,30 @@ overflow without participating in layout.
 
 ## 9. Svelte Notes
 
-- Uses two overlapping native `<input type="range">` elements, both absolutely
-  positioned over the same track
-- Both inputs have `pointer-events: none` on the control element, with
-  `pointer-events: auto` restored on the thumb pseudo-elements, so only the
-  thumbs are grabbable
-- CSS custom properties `--poodle-range-start` and `--poodle-range-end` are computed
-  reactively and set as inline styles on the root element
-- The fill element uses `left` and `calc(end - start)` for width in horizontal
-  mode, `bottom` and `calc(end - start)` for height in vertical mode
-- Lower thumb input has its max clamped to the upper value; upper thumb input
-  has its min clamped to the lower value, preserving the lower<=upper invariant
-- `onValueChange` fires on the `input` event (live during drag); `onValueCommit`
-  fires on the `change` event (on release)
+- Both `block` and `embedded` variants render a `<div role="group">` root with
+  two custom `<div role="slider">` focus stops (`.poodle-range-slider__hit--lower`/`--upper`
+  in block mode, `.poodle-range-slider__embedded-control--lower`/`--upper` in
+  embedded mode)
+- CSS custom properties (`--poodle-range-start`, `--poodle-range-end`,
+  `--poodle-range-center`, `--poodle-range-negative-*`, `--poodle-range-positive-*`)
+  are derived from `rangeSliderVisualState` (using `safeMax` and `law`) and set
+  inline on the root element
+- Lower thumb exposes `aria-valuemin={min}`, `aria-valuemax={displayUpper}`,
+  `aria-valuenow={displayLower}`; upper thumb exposes `aria-valuemin={displayLower}`,
+  `aria-valuemax={safeMax}`, `aria-valuenow={displayUpper}`
+- Both thumbs emit `aria-orientation={orientation}` and `aria-disabled={disabled}`
+  in both `block` and `embedded` variants; `tabindex` is `0` when enabled and
+  omitted when disabled
+- Pointer drags emit `onValueChange` on `POINTER_BEGIN` / `POINTER_MOVE` and a
+  single `onValueCommit` on the first terminal (`POINTER_END` from pointer up,
+  cancel, lost capture, disablement, or unmount); handled keyboard events emit
+  `onValueChange` followed immediately by `onValueCommit`
 - `data-orientation`, `data-disabled`, `data-size`, `data-density`,
   `data-variant`, and `data-direction` attributes on root drive
   layout and state styling
 - `data-density` — resolved density value (`compact`, `default`, or `comfortable`)
 - Per-thumb aria-label is constructed by appending "minimum"/"maximum" to the
   base ariaLabel prop, or defaults to "Minimum value"/"Maximum value"
-- Orientation rides on `data-orientation` on the root only; `aria-orientation`
-  is not emitted on the inputs. §6 matches this (Svelte is the parity authority,
-  and the Slider contract aligns the same way), so there is no contract↔Svelte
-  divergence on orientation reporting.
 - Block variant sets `dir` from `direction`; horizontal endpoint anchors mirror
   with the scale in RTL.
 - Vertical block lays out the capsule and fill along the vertical axis. The

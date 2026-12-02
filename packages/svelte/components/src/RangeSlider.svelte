@@ -213,6 +213,7 @@
     terminate(event.pointerId);
   }
   function controlKey(event: KeyboardEvent, thumb: "lower" | "upper"): void {
+    if (disabled) return;
     const keyDirection = ({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 } as Record<string, -1 | 1>)[event.key];
     const current = thumb === "lower" ? displayLower : displayUpper;
     const raw = event.key === "Home" ? min : event.key === "End" ? safeMax : keyDirection ? current + keyDirection * step : null;

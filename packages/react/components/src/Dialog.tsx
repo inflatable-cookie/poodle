@@ -95,11 +95,11 @@ export function Dialog({
 
   const effectiveRole = kind ?? role;
   // A titled dialog takes its accessible name from the rendered title via
-  // aria-labelledby; ariaLabel is the fallback only when there is no title.
-  // A custom `header` node replaces the title element, so there is nothing to
-  // point at — fall back to ariaLabel there too.
+  // aria-labelledby; ariaLabel is the fallback only when there is no rendered
+  // title. A custom `header` node or `bare` mode omits the built-in title
+  // element, so there is nothing to point at — fall back to ariaLabel there too.
   const titleId = useId();
-  const labelledBy = !header && title ? titleId : undefined;
+  const labelledBy = !bare && !header && title ? titleId : undefined;
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedCloseButtonSize = closeButtonSize ?? resolvedSize;
   const resolvedDensity = density ?? uiPresentation.density;
@@ -204,9 +204,14 @@ export function Dialog({
       }
     }
 
+    if (bare) {
+      node.focus();
+      return;
+    }
+
     const body = node.querySelector<HTMLElement>(".poodle-dialog__body");
-    const focusable = getFocusableElements(body ?? node);
-    (focusable[0] ?? node).focus();
+    const target = body ? (getFocusableElements(body)[0] ?? node) : node;
+    target.focus();
   }
 
   useEffect(() => {
