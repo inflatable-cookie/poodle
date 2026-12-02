@@ -32,8 +32,8 @@ prefer the narrower current authority and repair the stale document.
 
 - The Svelte and React preview headers follow the specimen Size selection
   (xs–xl) and ambient density, so every header control resolves the same
-  shared ladder stop (operator
-  ruling 2026-10-06).
+  shared ladder stop. The operator's 2026-10-06 ruling supersedes the fixed
+  `md` header from g18.025 (Git history).
 - Component and portable-route counts are derived from one generated source
   that every gate consumes; adding a public component never needs a
   hand-bumped count in several files (operator ruling 2026-09-29).
@@ -43,6 +43,8 @@ prefer the narrower current authority and repair the stale document.
   both Svelte and React catalogue pages before the task is complete; excluding
   native parity does not exclude preview documentation. Distinct public editor
   and renderer exports each get their own page.
+- The 2026-09-10 ruling requires both catalogue pages for CodeEditor and
+  RichTextEditor because each is a paired web admission.
 - Catalogue specimens are human-facing documentation. Their first job is to
   show what a component is for, what is available, and how it is normally
   composed.
@@ -366,8 +368,13 @@ proof can use one capped baseline board and one final board. Intermediate
 checks stay on focused leaves.
 
 `docs:lint` checks documentation contracts, relative Markdown file and
-directory targets, active spec reachability, and workspace locks. The link
-check covers the docs entry point, live knowledge, guides, and contracts.
+directory targets, active spec reachability, and workspace locks. The
+relative-link check scans the docs entry point, live knowledge, guides, and
+contracts. The spec archive, release notes, and evidence are outside its scan.
+Heading fragments and site-root URLs are outside the path check. Filename
+matching follows the host filesystem. A case-insensitive checkout can accept
+a filename that Linux CI rejects for its casing.
+
 Generated evidence must describe the current implementation and be regenerated
 with its owning tool.
 

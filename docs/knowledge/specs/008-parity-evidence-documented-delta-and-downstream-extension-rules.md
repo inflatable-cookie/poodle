@@ -40,6 +40,8 @@ Record each intentional delta in the contract's `Known Deltas` section. Give
 the concrete runtime-specific reason, review disposition, and any condition
 for revisiting it. Tier 1 semantics must still hold.
 
+Undocumented deltas are defects.
+
 - `pending` records an observed delta awaiting review.
 - `allowed` records a reviewed delta compatible with the parity model.
 - `revisit` records a temporary allowance with a follow-up condition.
@@ -51,12 +53,21 @@ remains a parity gap under the working rules.
 ## Downstream Extension Rule
 
 Applications can compose Poodle components into product-specific shells,
-editors, workflows, and wrappers. They own orchestration such as persistence,
-drag and drop engines, and command registries. Use documented token inputs
-for product branding and keep canonical token meanings and contract semantics
-intact. Record any divergence before relying on it.
+editors, and workflows. App-owned wrappers can preserve existing app APIs.
+Applications own orchestration such as persistence, drag and drop engines,
+and command registries. Follow these rules when extending Poodle:
+
+- Apply product branding through documented token inputs and preserve the
+  meaning of every canonical token name.
+- Preserve public Poodle contract semantics and record any local divergence.
+- Keep app-specific DAW widgets in their owning applications.
+- Treat bridge-local aliases as consumer mappings. The canonical token schema
+  owns token meanings.
+- Use documented extension points and review deltas before relying on them.
 
 The [host and application boundary](../architecture/001-poodle-system-shape.md#host-and-application-boundaries)
 places consumer-specific translation in the consumer. A downstream pattern
-can move into Poodle when it serves more than one app or shell context, can
-be described in shared vocabulary, and composes with the existing layers.
+can move into Poodle when it demonstrably serves more than one app or shell
+context, uses shared vocabulary, composes with existing layers, and improves
+the shared baseline. A request from Loophole or any single product still has
+to meet those criteria.

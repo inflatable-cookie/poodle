@@ -32,8 +32,17 @@ and workstation appearances where relevant.
 
 ## Evidence Boundary
 
-Claim only what each observation supports. A Svelte route supports Svelte
-review. GPUI behavioral claims require [mounted GPUI evidence](../../evidence/gpui/gpui-functionality-census.md).
+Claim only what each observation supports.
+
+- Contract harnesses establish registration and coverage. Visual and runtime
+  interaction claims require observations of the corresponding behavior.
+- Generating a preview route establishes a reproducible review target.
+  Accessibility claims require observations of the relevant semantics and
+  behavior.
+- A route that can be captured provides a review surface. A visual parity
+  claim requires a comparison of the relevant states.
+
+GPUI behavioral claims require [mounted GPUI evidence](../../evidence/gpui/gpui-functionality-census.md).
 Node vocabulary proof follows the [native conformance contract](../architecture/009-cross-runtime-component-conformance.md).
 
 Name remaining manual boundaries in the report, including assistive technology
