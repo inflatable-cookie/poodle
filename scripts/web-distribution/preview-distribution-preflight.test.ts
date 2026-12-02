@@ -46,7 +46,9 @@ const DIST_TREES = [
 
 const SVELTE_EDITOR_DIST = "packages/svelte/components/dist/editor.client.js";
 const REACT_EDITOR_DIST = "packages/react/components/dist/editor.js";
-const CORE_DIST_INDEX = "packages/core/dist/index.js";
+// The planted symbol is adapter-only, so the stale-dist plant targets the
+// internal core entry, which is the one the preview engine imports from.
+const CORE_DIST_ENTRY = "packages/core/dist/internal.js";
 const SVELTE_ENGINE_SOURCE = "packages/svelte/components/src/code-editor-engine.ts";
 const REACT_ENGINE_SOURCE = "packages/react/components/src/code-editor-engine.ts";
 
@@ -401,7 +403,7 @@ function stripNamedExport(source: string, name: string): string {
 }
 
 function distHasExport(root: string): boolean {
-  const path = join(root, CORE_DIST_INDEX);
+  const path = join(root, CORE_DIST_ENTRY);
   if (!existsSync(path)) {
     return false;
   }
@@ -410,7 +412,7 @@ function distHasExport(root: string): boolean {
 }
 
 function plantStaleCore(root: string): void {
-  const path = join(root, CORE_DIST_INDEX);
+  const path = join(root, CORE_DIST_ENTRY);
   if (!existsSync(path)) {
     throw new Error("stale plant needs an existing core dist");
   }
@@ -671,9 +673,9 @@ async function assertServedFresh(
   const editorRel = framework === "svelte" ? SVELTE_EDITOR_DIST : REACT_EDITOR_DIST;
   const engine = await fetchFirstOk(candidateFsUrls(root, engineRel, port));
   expect(engine.body, engine.url).toContain(PLANTED_EXPORT);
-  const core = await fetchFirstOk(candidateFsUrls(root, CORE_DIST_INDEX, port));
+  const core = await fetchFirstOk(candidateFsUrls(root, CORE_DIST_ENTRY, port));
   expect(core.body, core.url).toMatch(new RegExp(`export\\s*\\{[\\s\\S]*\\b${PLANTED_EXPORT}\\b`));
-  expect(await importNamed(join(root, CORE_DIST_INDEX), PLANTED_EXPORT)).toBe("present");
+  expect(await importNamed(join(root, CORE_DIST_ENTRY), PLANTED_EXPORT)).toBe("present");
   const editor = await fetchFirstOk(candidateFsUrls(root, editorRel, port));
   expect(editor.body, editor.url).not.toContain(STALE_EDITOR_MARKER);
   expect(editor.body, editor.url).toContain(PLANTED_EXPORT);
@@ -722,7 +724,7 @@ describe("g18.015 preview distribution build preflight", () => {
       liveFingerprint = fingerprintDist(repoRoot);
       fixtureRoot = createFixture();
       const fixture = fixtureRoot;
-      expect(existsSync(join(fixture, CORE_DIST_INDEX))).toBe(false);
+      expect(existsSync(join(fixture, CORE_DIST_ENTRY))).toBe(false);
 
       const svelteMissingPort = await freePort();
       patchPreviewPort(fixture, "svelte", svelteMissingPort);
