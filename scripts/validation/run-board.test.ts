@@ -397,7 +397,7 @@ describe("validation board process lifecycle", () => {
     const summary = JSON.parse(stdout);
     expect(summary.ok).toBe(false);
     expect(summary.failure).toContain("hang");
-    expect(summary.units[0]?.status).toBe("timeout");
+    expect(summary.units[0]?.status).toBe("board-timeout");
   });
 
   test("the board cap stops the run and reports the ceiling", async () => {
@@ -411,7 +411,7 @@ describe("validation board process lifecycle", () => {
     });
     expect(summary.ok).toBe(false);
     expect(summary.failure).toContain("hang");
-    expect(summary.units[0]?.status).toBe("timeout");
+    expect(summary.units[0]?.status).toBe("board-timeout");
     expect(summary.elapsedMs).toBeLessThan(10_000);
   });
 
@@ -433,4 +433,48 @@ describe("validation board process lifecycle", () => {
     expect(summary.slowest.length).toBeGreaterThan(0);
     expect(summary.schema).toBe("poodle.validation-board.v1");
   });
+});
+
+test("rejects cycles while allowing shared composites", () => {
+  const cyclic = parseTaskGraph('[tasks]\na = [{ task = "b" }]\nb = [{ task = "a" }]');
+  expect(() => collectUnits(cyclic, "a", "/repo", bounds())).toThrow("a -> b -> a");
+  const shared = parseTaskGraph(
+    '[tasks]\nleaf = "true"\ngroup = [{ task = "leaf" }]\nboard = [{ task = "group" }, { task = "group" }]',
+  );
+  expect(collectUnits(shared, "board", "/repo", bounds()).reused).toEqual(["leaf"]);
+});
+
+test("rejects malformed policy entries", async () => {
+  const path = join(tempRoot(), "bounds.json");
+  for (const value of [
+    null,
+    [],
+    { boardTimeoutMs: 0 },
+    { childTimeoutMs: "1" },
+    { tasks: { x: -1 } },
+    { tasks: [] },
+    { readyFiles: { x: "" } },
+    { typo: 1 },
+  ]) {
+    await Bun.write(path, JSON.stringify(value));
+    expect(() => readBounds(path)).toThrow();
+  }
+  await Bun.write(path, JSON.stringify({ tasks: { x: 10 }, readyFiles: { x: "/tmp/ready" } }));
+  expect(readBounds(path).tasks.x).toBe(10);
+});
+
+test("CLI rejects unknown flags, missing option values and extra selectors", async () => {
+  for (const args of [
+    ["--bogus", "board"],
+    ["--root", "--json", "board"],
+    ["one", "two"],
+  ]) {
+    const child = Bun.spawn([process.execPath, join(import.meta.dir, "run-board.ts"), ...args], {
+      stdout: "ignore",
+      stderr: "pipe",
+    });
+    const stderr = await new Response(child.stderr).text();
+    expect(await child.exited).not.toBe(0);
+    expect(stderr).toMatch(/unknown option|requires a value|exactly one/);
+  }
 });
