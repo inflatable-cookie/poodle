@@ -75,6 +75,20 @@ impl ParsedEmbed {
             return None;
         }
 
+        if trimmed.starts_with('<') && trimmed.contains("iframe") {
+            let src = extract_attribute(trimmed, "src");
+            let width = extract_attribute(trimmed, "width").and_then(parse_dimension);
+            let height = extract_attribute(trimmed, "height").and_then(parse_dimension);
+
+            return Some(
+                src.and_then(Self::detect)
+                    .unwrap_or_else(|| Self::new("generic", src.unwrap_or(trimmed)))
+                    .with_dimensions(width, height)
+                    .with_original_embed(trimmed)
+                    .with_original_url_opt(src.map(str::to_owned)),
+            );
+        }
+
         if let Some(id) = extract_after(trimmed, "youtu.be/") {
             return Some(Self::new("youtube", id).with_original_url(trimmed));
         }
@@ -87,25 +101,14 @@ impl ParsedEmbed {
             return Some(Self::new("youtube", id).with_original_url(trimmed));
         }
 
-        if let Some(id) = extract_digits_after(trimmed, "vimeo.com/") {
+        if let Some(id) = extract_digits_after(trimmed, "vimeo.com/")
+            .or_else(|| extract_digits_after(trimmed, "player.vimeo.com/video/"))
+        {
             return Some(Self::new("vimeo", id).with_original_url(trimmed));
         }
 
         if let Some(id) = extract_digits_after(trimmed, "audioboom.com/posts/") {
             return Some(Self::new("audioboom", id).with_original_url(trimmed));
-        }
-
-        if trimmed.starts_with('<') && trimmed.contains("iframe") {
-            let src = extract_attribute(trimmed, "src");
-            let width = extract_attribute(trimmed, "width").and_then(parse_dimension);
-            let height = extract_attribute(trimmed, "height").and_then(parse_dimension);
-
-            return Some(
-                Self::new("generic", src.unwrap_or(trimmed))
-                    .with_dimensions(width, height)
-                    .with_original_embed(trimmed)
-                    .with_original_url_opt(src.map(str::to_owned)),
-            );
         }
 
         if is_probably_url(trimmed) {
@@ -190,13 +193,24 @@ mod tests {
         for input in [
             "https://audioboom.com/posts/8571234",
             " https://audioboom.com/posts/8571234-episode-one ",
-            r#"<iframe src="https://embeds.audioboom.com/posts/8571234/embed/v5"></iframe>"#,
         ] {
             let parsed = ParsedEmbed::detect(input).expect(input);
             assert_eq!(parsed.provider, "audioboom", "input {input:?}");
             assert_eq!(parsed.id, "8571234", "input {input:?}");
             assert_eq!(parsed.original_url.as_deref(), Some(input.trim()));
         }
+    }
+
+    #[test]
+    fn known_provider_iframe_preserves_source_markup_and_dimensions() {
+        let src = "https://embeds.audioboom.com/posts/8571234/embed/v5";
+        let html = format!(r#"<iframe src="{src}" width="640" height="360"></iframe>"#);
+        let parsed = ParsedEmbed::detect(&html).expect("iframe parses");
+        assert_eq!(parsed.provider, "audioboom");
+        assert_eq!(parsed.id, "8571234");
+        assert_eq!(parsed.original_url.as_deref(), Some(src));
+        assert_eq!(parsed.original_embed.as_deref(), Some(html.as_str()));
+        assert_eq!((parsed.width, parsed.height), (Some(640), Some(360)));
     }
 
     #[test]

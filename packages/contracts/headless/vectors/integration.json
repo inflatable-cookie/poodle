@@ -1,0 +1,29 @@
+{
+  "motionPolicy": [
+    { "ancestor": "reduced", "requested": "full", "expect": "reduced" },
+    { "ancestor": "full", "requested": "frozen", "expect": "frozen" },
+    { "ancestor": null, "requested": null, "expect": "full" }
+  ],
+  "modelConnection": [
+    { "event": "CONTINUE", "stage": "choose", "value": null, "pending": false, "expectStage": "choose", "effects": [] },
+    { "event": "CONTINUE", "stage": "choose", "value": "route", "pending": false, "expectStage": "configure", "effects": [{ "type": "emitStageChange", "stage": "configure" }] },
+    { "event": "SUBMIT", "stage": "configure", "value": "route", "pending": true, "expectStage": "configure", "effects": [] },
+    { "event": "SUBMIT", "stage": "configure", "value": "route", "pending": false, "expectStage": "configure", "effects": [{ "type": "emitSubmit", "id": "route" }] }
+  ],
+  "meter": [
+    { "atMs": 100, "peak": 1, "meanSquare": 1, "durationMs": 100, "ballisticDb": 0, "clip": true },
+    { "atMs": 50, "peak": 0, "meanSquare": 0, "durationMs": 100, "ballisticDb": 0, "clip": true },
+    { "atMs": 1100, "peak": 0, "meanSquare": 0, "durationMs": 100, "ballisticDb": -20, "clip": true }
+  ],
+  "keyboard": [
+    { "event": "PRESS", "inputId": "a", "note": 60, "velocity": 100, "effects": [{ "type": "noteOn", "note": 60, "velocity": 100 }] },
+    { "event": "PRESS", "inputId": "b", "note": 60, "velocity": 80, "effects": [] },
+    { "event": "RELEASE", "inputId": "a", "effects": [] },
+    { "event": "RELEASE", "inputId": "b", "effects": [{ "type": "noteOff", "note": 60 }] }
+  ],
+  "waveform": [
+    { "event": "SELECT_BEGIN", "sample": 8, "cursor": 8, "selection": { "start": 8, "end": 8 } },
+    { "event": "SELECT_MOVE", "sample": 2, "cursor": 2, "selection": { "start": 2, "end": 8 } },
+    { "event": "SELECT_MOVE", "sample": 20, "cursor": 9, "selection": { "start": 8, "end": 9 } }
+  ]
+}

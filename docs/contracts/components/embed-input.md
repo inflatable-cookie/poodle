@@ -93,7 +93,7 @@ type EmbedParseState = {
 
 Both runtimes are expected to resolve `parsed` using the same pattern set:
 
-Web detects iframe markup first and resolves its source using the URL rules below. Native currently checks provider patterns before iframe markup.
+Iframe markup is detected first and its source is resolved using the URL rules below.
 
 | Input Pattern | Result |
 |---------------|--------|
