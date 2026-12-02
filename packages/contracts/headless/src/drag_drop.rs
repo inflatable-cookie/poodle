@@ -1,7 +1,7 @@
 //! Drag-and-drop semantic kernel — Rust mirror of core `drag-drop.ts`.
 //!
-//! Architecture: `docs/architecture/011-drag-and-drop-substrate.md`.
-//! Spec: `docs/specs/069-dependable-drag-and-drop-substrate.md`.
+//! Architecture: `docs/knowledge/architecture/011-drag-and-drop-substrate.md`.
+//! Spec: `docs/knowledge/specs/archive/069-dependable-drag-and-drop-substrate.md`.
 //! Shared vectors: `vectors/machines.json` (`dragDrop`), executed by both this
 //! crate (`tests/conformance.rs`) and the TypeScript core.
 //!

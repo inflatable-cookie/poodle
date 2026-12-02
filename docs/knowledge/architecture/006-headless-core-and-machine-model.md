@@ -30,6 +30,11 @@ Poodle is a dual-layer system:
   than trusting mirrored state — established by a live regression in the
   Tabs pilot.
 
+The Rust core names directions, modes, and local rejection causes in enums.
+Renderers convert those causes to display copy at the UI boundary.
+The ModelConnection examples are compiled for tests and for native
+specimens that enable the headless crate's `fixtures` feature.
+
 ## Shared Machinery
 
 Focus (query, trap, restore), dismissable-layer stack (innermost-first

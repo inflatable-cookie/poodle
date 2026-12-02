@@ -42,7 +42,7 @@ pub enum NumberInputIntent {
         end: usize,
         granularity: poodle_node::SelectGranularity,
     },
-    Step(i32),
+    Step(NumberStepDirection),
     Home,
     End,
     Submit,
@@ -137,8 +137,7 @@ pub fn apply_number_input_intent(
                     head: selection.1,
                 },
                 &key,
-                shift,
-                accel,
+                poodle_headless::text_input::EditModifiers { shift, accel },
                 None,
             ) else {
                 return (context, selection, Vec::new());
@@ -368,7 +367,12 @@ pub fn number_input(
 
     let stepper_bg = ctx.theme().resolve_color(spec.stepper_fill_token());
     let stepper_bg = with_alpha(stepper_bg, stepper_bg.3 * 0.88);
-    let stepper = |icon: &str, label: &str, id: &str, blocked: bool, direction: i32| -> Node {
+    let stepper = |icon: &str,
+                   label: &str,
+                   id: &str,
+                   blocked: bool,
+                   direction: NumberStepDirection|
+     -> Node {
         let mut btn = Node::button("");
         btn.a11y.label = Some(label.to_string());
         btn.id = Some(id.to_string());
@@ -570,14 +574,14 @@ pub fn number_input(
                 "Increment",
                 &format!("{field_id}-inc"),
                 !spec.can_step(NumberStepDirection::Increment),
-                1,
+                NumberStepDirection::Increment,
             ))
             .child(stepper(
                 "minus",
                 "Decrement",
                 &format!("{field_id}-dec"),
                 !spec.can_step(NumberStepDirection::Decrement),
-                -1,
+                NumberStepDirection::Decrement,
             ));
         el = el.child(steppers);
     }
@@ -618,12 +622,16 @@ pub fn number_input(
             el.interaction.on_edit_key = Some(Arc::new(move |key: &str, mods| {
                 let (intent_event, event) = match key {
                     "up" => (
-                        Some(NumberInputIntent::Step(1)),
-                        Some(NumberInputEvent::Step { direction: 1 }),
+                        Some(NumberInputIntent::Step(NumberStepDirection::Increment)),
+                        Some(NumberInputEvent::Step {
+                            direction: NumberStepDirection::Increment,
+                        }),
                     ),
                     "down" => (
-                        Some(NumberInputIntent::Step(-1)),
-                        Some(NumberInputEvent::Step { direction: -1 }),
+                        Some(NumberInputIntent::Step(NumberStepDirection::Decrement)),
+                        Some(NumberInputEvent::Step {
+                            direction: NumberStepDirection::Decrement,
+                        }),
                     ),
                     "home" => (Some(NumberInputIntent::Home), Some(NumberInputEvent::Home)),
                     "end" => (Some(NumberInputIntent::End), Some(NumberInputEvent::End)),
@@ -649,7 +657,14 @@ pub fn number_input(
                     head: end,
                 };
                 let Some(outcome) = poodle_headless::text_input::edit_transition(
-                    &text, state, key, mods.shift, mods.accel, None,
+                    &text,
+                    state,
+                    key,
+                    poodle_headless::text_input::EditModifiers {
+                        shift: mods.shift,
+                        accel: mods.accel,
+                    },
+                    None,
                 ) else {
                     return;
                 };

@@ -8,7 +8,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use poodle_headless::listbox::{
-    listbox_transition, ListboxBoundary, ListboxContext, ListboxEffect, ListboxEvent, ListboxResult,
+    listbox_transition, ListboxBoundary, ListboxContext, ListboxDirection, ListboxEffect,
+    ListboxEvent, ListboxResult, ListboxSelectionAction,
 };
 use poodle_node::{CursorHint, FocusRing, LayoutDirection, Node, NodeKey, NodeModifiers, NodeRole};
 use poodle_specs::{ListboxItem, ListboxOrientation, ListboxSelectionMode, ListboxSpec};
@@ -90,12 +91,12 @@ fn now_ms() -> u64 {
         .min(u128::from(u64::MAX)) as u64
 }
 
-fn direction_for_key(orientation: ListboxOrientation, key: NodeKey) -> Option<i8> {
+fn direction_for_key(orientation: ListboxOrientation, key: NodeKey) -> Option<ListboxDirection> {
     match (orientation, key) {
         (ListboxOrientation::Vertical, NodeKey::ArrowDown)
-        | (ListboxOrientation::Horizontal, NodeKey::ArrowRight) => Some(1),
+        | (ListboxOrientation::Horizontal, NodeKey::ArrowRight) => Some(ListboxDirection::Next),
         (ListboxOrientation::Vertical, NodeKey::ArrowUp)
-        | (ListboxOrientation::Horizontal, NodeKey::ArrowLeft) => Some(-1),
+        | (ListboxOrientation::Horizontal, NodeKey::ArrowLeft) => Some(ListboxDirection::Previous),
         _ => None,
     }
 }
@@ -204,8 +205,12 @@ fn option_node(
             &click_handlers,
             ListboxEvent::Select {
                 value: click_value.clone(),
-                additive: modifiers.accel,
-                range: modifiers.shift,
+                action: match (modifiers.accel, modifiers.shift) {
+                    (false, false) => ListboxSelectionAction::Replace,
+                    (true, false) => ListboxSelectionAction::Toggle,
+                    (false, true) => ListboxSelectionAction::ReplaceRange,
+                    (true, true) => ListboxSelectionAction::AddRange,
+                },
             },
         );
     }));

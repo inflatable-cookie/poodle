@@ -129,8 +129,13 @@ fn date_conformance() {
                 assert_eq!(result, expect.as_str().unwrap(), "startOfWeek {case}");
             }
             "weekBoundaryDelta" => {
-                let to_end = s(case, "edge") == "end";
-                let result = day_delta_for_week_boundary(s(case, "iso"), week_start(case), to_end);
+                let boundary = if s(case, "edge") == "end" {
+                    WeekBoundary::End
+                } else {
+                    WeekBoundary::Start
+                };
+                let result =
+                    day_delta_for_week_boundary(s(case, "iso"), week_start(case), boundary);
                 assert_eq!(
                     i64::from(result),
                     expect.as_i64().unwrap(),
@@ -431,10 +436,18 @@ fn tree_conformance() {
             }
             "siblingTarget" => {
                 let siblings = strings_from(&case["siblings"]);
-                let up = case["up"].as_bool().unwrap();
-                let target = tree_sibling_reorder_target(&siblings, s(case, "value"), up);
+                let direction = if case["up"].as_bool().unwrap() {
+                    TreeReorderDirection::Up
+                } else {
+                    TreeReorderDirection::Down
+                };
+                let target = tree_sibling_reorder_target(&siblings, s(case, "value"), direction);
                 let actual = target.map(|step| {
-                    json!({ "target": step.target, "position": if step.before { "before" } else { "after" } })
+                    let position = match step.position {
+                        TreeReorderPosition::Before => "before",
+                        TreeReorderPosition::After => "after",
+                    };
+                    json!({ "target": step.target, "position": position })
                 });
                 assert_eq!(json!(actual), *expect, "siblingTarget {case}");
             }
@@ -447,7 +460,7 @@ fn tree_conformance() {
                     s(case, "value"),
                     s(case, "key"),
                     TreeKeyModifiers { alt: false, shift },
-                    false,
+                    TreeReorderMode::Fixed,
                     &expanded,
                 );
                 let actual = intent.map(|intent| match intent {
@@ -457,7 +470,13 @@ fn tree_conformance() {
                     TreeKeyIntent::Expand { value } => json!({ "type": "expand", "value": value }),
                     TreeKeyIntent::Collapse { value } => json!({ "type": "collapse", "value": value }),
                     TreeKeyIntent::FocusParent { parent } => json!({ "type": "focusParent", "parent": parent }),
-                    TreeKeyIntent::MoveSibling { up } => json!({ "type": "moveSibling", "direction": if up { -1 } else { 1 } }),
+                    TreeKeyIntent::MoveSibling { direction } => {
+                        let delta = match direction {
+                            TreeReorderDirection::Up => -1,
+                            TreeReorderDirection::Down => 1,
+                        };
+                        json!({ "type": "moveSibling", "direction": delta })
+                    }
                     TreeKeyIntent::Activate => json!({ "type": "activate" }),
                     TreeKeyIntent::ToggleSelection => json!({ "type": "toggleSelection" }),
                     TreeKeyIntent::StartRename => json!({ "type": "startRename" }),
@@ -682,7 +701,11 @@ fn time_input_conformance() {
             },
             "CLEAR_ALL" => TimeInputEvent::ClearAll,
             "STEP" => TimeInputEvent::Step {
-                direction: value["direction"].as_i64().unwrap_or(1) as i32,
+                direction: if value["direction"].as_i64().unwrap_or(1) < 0 {
+                    TimeStepDirection::Decrement
+                } else {
+                    TimeStepDirection::Increment
+                },
             },
             "BLUR" => TimeInputEvent::Blur,
             "ESCAPE" => TimeInputEvent::Escape,
@@ -732,19 +755,27 @@ fn time_input_conformance() {
             "format" => {
                 let result = format_time(
                     parts_from(&case["parts"]),
-                    case["seconds"].as_bool().unwrap_or(false),
+                    if case["seconds"].as_bool().unwrap_or(false) {
+                        TimeDisplayPrecision::Seconds
+                    } else {
+                        TimeDisplayPrecision::Minutes
+                    },
                 );
                 assert_eq!(result, expect.as_str().unwrap(), "format {case}");
             }
             "secondsVisible" => {
-                let result = time_seconds_visible(
+                let result = time_display_precision(
                     case["committed"].as_str(),
                     case["defaultValue"].as_str(),
                     case["min"].as_str(),
                     case["max"].as_str(),
                     case["step"].as_f64().unwrap_or(60.0),
                 );
-                assert_eq!(result, expect.as_bool().unwrap(), "secondsVisible {case}");
+                assert_eq!(
+                    result == TimeDisplayPrecision::Seconds,
+                    expect.as_bool().unwrap(),
+                    "secondsVisible {case}"
+                );
             }
             "inBounds" => {
                 let result = time_in_bounds(
@@ -769,15 +800,19 @@ fn time_input_conformance() {
                 let step = case["step"].as_f64().unwrap_or(60.0);
                 let next = step_time_seconds(
                     current,
-                    case["direction"].as_i64().unwrap_or(1) as i32,
+                    if case["direction"].as_i64().unwrap_or(1) <= 0 {
+                        TimeStepDirection::Decrement
+                    } else {
+                        TimeStepDirection::Increment
+                    },
                     min,
                     max,
                     step,
                 );
-                let with_seconds =
-                    time_seconds_visible(case["current"].as_str(), None, min, max, step);
+                let precision =
+                    time_display_precision(case["current"].as_str(), None, min, max, step);
                 let actual = next
-                    .map(|seconds| json!(format_time(seconds_to_time(seconds), with_seconds)))
+                    .map(|seconds| json!(format_time(seconds_to_time(seconds), precision)))
                     .unwrap_or(Value::Null);
                 assert_eq!(actual, *expect, "step {case}");
             }
@@ -858,7 +893,11 @@ fn number_input_conformance() {
             "BLUR" => NumberInputEvent::Blur,
             "ESCAPE" => NumberInputEvent::Escape,
             "STEP" => NumberInputEvent::Step {
-                direction: value["direction"].as_i64().unwrap_or(1) as i32,
+                direction: if value["direction"].as_i64().unwrap_or(1) < 0 {
+                    NumberStepDirection::Decrement
+                } else {
+                    NumberStepDirection::Increment
+                },
             },
             "HOME" => NumberInputEvent::Home,
             "END" => NumberInputEvent::End,
@@ -985,7 +1024,11 @@ fn number_input_conformance() {
             "step" => {
                 let actual = step_number_value(
                     opt_f64(&case["current"]),
-                    case["direction"].as_i64().unwrap_or(1) as i32,
+                    if case["direction"].as_i64().unwrap_or(1) <= 0 {
+                        NumberStepDirection::Decrement
+                    } else {
+                        NumberStepDirection::Increment
+                    },
                     opt_f64(&case["min"]),
                     opt_f64(&case["max"]),
                     opt_f64(&case["step"]),

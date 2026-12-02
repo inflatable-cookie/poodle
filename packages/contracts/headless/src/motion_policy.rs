@@ -1,6 +1,6 @@
 //! Shared host motion policy and framework-free lifecycle laws.
 //!
-//! Architecture: `docs/architecture/012-semantic-motion-policy.md`
+//! Architecture: `docs/knowledge/architecture/012-semantic-motion-policy.md`
 //! Contract: `docs/contracts/components/motion-policy-provider.md`
 //! TypeScript mirror: `packages/core/src/motion-policy.ts`
 //!
@@ -84,34 +84,51 @@ pub fn is_layout_motion_property(property: MotionProperty) -> bool {
     property == MotionProperty::Height
 }
 
-pub fn should_run_motion_loop(
-    policy: MotionPolicy,
-    animated: bool,
-    first_frame_committed: bool,
-) -> bool {
-    animated && policy == MotionPolicy::Full && first_frame_committed
+/// Whether a loop has been requested and its baseline frame has committed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MotionLoopState {
+    Disabled,
+    AwaitingFirstFrame,
+    Ready,
+}
+
+pub fn should_run_motion_loop(policy: MotionPolicy, state: MotionLoopState) -> bool {
+    policy == MotionPolicy::Full && state == MotionLoopState::Ready
+}
+
+/// The animation's permitted fallback under reduced motion.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReducedMotionFallback {
+    Skip,
+    Opacity,
+}
+
+/// The repetition mode relevant to motion policy.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MotionPlayback {
+    Once,
+    Loop,
 }
 
 pub fn filter_motion_properties(
     policy: MotionPolicy,
     requested: &[MotionProperty],
-    looped: bool,
-    reduced_opacity: bool,
+    playback: MotionPlayback,
+    fallback: ReducedMotionFallback,
 ) -> Vec<MotionProperty> {
     match policy {
         MotionPolicy::Frozen => Vec::new(),
         MotionPolicy::Full => requested.to_vec(),
-        MotionPolicy::Reduced => {
-            if looped || !reduced_opacity {
-                Vec::new()
-            } else {
-                requested
-                    .iter()
-                    .copied()
-                    .filter(|property| *property == MotionProperty::Opacity)
-                    .collect()
-            }
+        MotionPolicy::Reduced
+            if playback == MotionPlayback::Once && fallback == ReducedMotionFallback::Opacity =>
+        {
+            requested
+                .iter()
+                .copied()
+                .filter(|property| *property == MotionProperty::Opacity)
+                .collect()
         }
+        MotionPolicy::Reduced => Vec::new(),
     }
 }
 
@@ -203,8 +220,8 @@ mod tests {
             filter_motion_properties(
                 MotionPolicy::Reduced,
                 &[MotionProperty::Height, MotionProperty::Rotate],
-                false,
-                false,
+                MotionPlayback::Once,
+                ReducedMotionFallback::Skip,
             ),
             Vec::<MotionProperty>::new()
         );
@@ -212,18 +229,42 @@ mod tests {
             filter_motion_properties(
                 MotionPolicy::Reduced,
                 &[MotionProperty::Opacity, MotionProperty::TranslateY],
-                false,
-                true,
+                MotionPlayback::Once,
+                ReducedMotionFallback::Opacity,
             ),
             vec![MotionProperty::Opacity]
         );
         assert!(filter_motion_properties(
             MotionPolicy::Reduced,
             &[MotionProperty::Opacity],
-            true,
-            true,
+            MotionPlayback::Loop,
+            ReducedMotionFallback::Opacity,
         )
         .is_empty());
+    }
+
+    #[test]
+    fn only_ready_loops_run_in_full_motion() {
+        assert!(should_run_motion_loop(
+            MotionPolicy::Full,
+            MotionLoopState::Ready
+        ));
+        assert!(!should_run_motion_loop(
+            MotionPolicy::Full,
+            MotionLoopState::AwaitingFirstFrame
+        ));
+        assert!(!should_run_motion_loop(
+            MotionPolicy::Full,
+            MotionLoopState::Disabled
+        ));
+        assert!(!should_run_motion_loop(
+            MotionPolicy::Reduced,
+            MotionLoopState::Ready
+        ));
+        assert!(!should_run_motion_loop(
+            MotionPolicy::Frozen,
+            MotionLoopState::Ready
+        ));
     }
 
     #[test]

@@ -140,14 +140,14 @@ impl SingleFileSource for InjectedFileSource {
 /// rejection means the same thing on both.
 pub fn finish_file_pick(file: PickedFile, spec: &SingleFilePickSpec) -> FilePickOutcome {
     let name = file.name.clone();
-    if let Some(message) = validate_upload_file(
+    if let Err(error) = validate_upload_file(
         &file.name,
         None,
         file.bytes.len() as u64,
         spec.max_size,
         spec.accept.as_deref(),
     ) {
-        return FilePickOutcome::Rejected(message);
+        return FilePickOutcome::Rejected(error.to_string());
     }
     FilePickOutcome::Selected {
         name,

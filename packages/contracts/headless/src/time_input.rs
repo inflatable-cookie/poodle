@@ -39,6 +39,13 @@ pub struct TimeInputContext {
     pub disabled: bool,
 }
 
+/// One step on the configured time grid.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TimeStepDirection {
+    Increment,
+    Decrement,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum TimeInputEvent {
     Digit {
@@ -50,7 +57,7 @@ pub enum TimeInputEvent {
     },
     ClearAll,
     Step {
-        direction: i32,
+        direction: TimeStepDirection,
     },
     Blur,
     Escape,
@@ -127,9 +134,16 @@ pub fn parse_time(value: Option<&str>) -> Option<TimeParts> {
     })
 }
 
-pub fn format_time(parts: TimeParts, with_seconds: bool) -> String {
+/// How many segments a time value displays and commits.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TimeDisplayPrecision {
+    Minutes,
+    Seconds,
+}
+
+pub fn format_time(parts: TimeParts, precision: TimeDisplayPrecision) -> String {
     let clock = format!("{}:{}", pad2(parts.hour), pad2(parts.minute));
-    if with_seconds {
+    if precision == TimeDisplayPrecision::Seconds {
         format!("{}:{}", clock, pad2(parts.second))
     } else {
         clock
@@ -153,18 +167,23 @@ pub fn seconds_to_time(total: i64) -> TimeParts {
     }
 }
 
-pub fn time_seconds_visible(
+pub fn time_display_precision(
     committed: Option<&str>,
     default_value: Option<&str>,
     min: Option<&str>,
     max: Option<&str>,
     step: f64,
-) -> bool {
-    step < 60.0
+) -> TimeDisplayPrecision {
+    if step < 60.0
         || time_has_seconds(committed)
         || time_has_seconds(default_value)
         || time_has_seconds(min)
         || time_has_seconds(max)
+    {
+        TimeDisplayPrecision::Seconds
+    } else {
+        TimeDisplayPrecision::Minutes
+    }
 }
 
 fn bound_seconds(value: Option<&str>) -> Option<i64> {
@@ -215,12 +234,12 @@ pub fn time_constraint_valid(
     time_in_bounds(parts, min, max) && time_step_aligned(parts, min, step)
 }
 
-fn format_from_seconds(seconds: i64, with_seconds: bool) -> String {
-    format_time(seconds_to_time(seconds), with_seconds)
+fn format_from_seconds(seconds: i64, precision: TimeDisplayPrecision) -> String {
+    format_time(seconds_to_time(seconds), precision)
 }
 
 fn seconds_constraint_valid(seconds: i64, min: Option<&str>, max: Option<&str>, step: f64) -> bool {
-    let formatted = format_from_seconds(wrap_seconds(seconds), true);
+    let formatted = format_from_seconds(seconds, TimeDisplayPrecision::Seconds);
     time_constraint_valid(Some(&formatted), min, max, step)
 }
 
@@ -246,7 +265,7 @@ fn first_on_grid_seconds(min: Option<&str>) -> i64 {
 
 pub fn step_time_seconds(
     current: Option<i64>,
-    direction: i32,
+    direction: TimeStepDirection,
     min: Option<&str>,
     max: Option<&str>,
     step: f64,
@@ -256,9 +275,8 @@ pub fn step_time_seconds(
     }
 
     let step_secs = step as i64;
-    let direction = i64::from(direction);
     let Some(current) = current else {
-        return Some(if direction > 0 {
+        return Some(if direction == TimeStepDirection::Increment {
             first_on_grid_seconds(min)
         } else {
             last_on_grid_seconds(min, max, step_secs)
@@ -267,8 +285,11 @@ pub fn step_time_seconds(
 
     // The candidate is judged and returned as a time of day, so reduce both
     // operands first: no `current` or `step` can overflow the sum.
-    let candidate =
-        wrap_seconds(wrap_seconds(current) + direction * step_secs.rem_euclid(SECONDS_PER_DAY));
+    let delta = step_secs.rem_euclid(SECONDS_PER_DAY);
+    let candidate = wrap_seconds(match direction {
+        TimeStepDirection::Increment => wrap_seconds(current) + delta,
+        TimeStepDirection::Decrement => wrap_seconds(current) - delta,
+    });
 
     if seconds_constraint_valid(candidate, min, max, step) {
         return Some(candidate);
@@ -277,15 +298,15 @@ pub fn step_time_seconds(
         return Some(wrap_seconds(current));
     }
 
-    Some(if direction > 0 {
+    Some(if direction == TimeStepDirection::Increment {
         first_on_grid_seconds(min)
     } else {
         last_on_grid_seconds(min, max, step_secs)
     })
 }
 
-fn show_seconds(context: &TimeInputContext) -> bool {
-    time_seconds_visible(
+fn display_precision(context: &TimeInputContext) -> TimeDisplayPrecision {
+    time_display_precision(
         context.committed.as_deref(),
         context.default_value.as_deref(),
         context.min.as_deref(),
@@ -314,18 +335,18 @@ fn text_to_draft(text: &str) -> TimeInputDraft {
     }
 }
 
-fn visible_empty(draft: &TimeInputDraft, seconds_visible: bool) -> bool {
+fn visible_empty(draft: &TimeInputDraft, precision: TimeDisplayPrecision) -> bool {
     draft.hour.is_empty()
         && draft.minute.is_empty()
-        && (!seconds_visible || draft.second.is_empty())
+        && (precision == TimeDisplayPrecision::Minutes || draft.second.is_empty())
 }
 
-fn draft_candidate(draft: &TimeInputDraft, seconds_visible: bool) -> Option<String> {
+fn draft_candidate(draft: &TimeInputDraft, precision: TimeDisplayPrecision) -> Option<String> {
     if draft.hour.len() != 2 || draft.minute.len() != 2 {
         return None;
     }
 
-    if seconds_visible {
+    if precision == TimeDisplayPrecision::Seconds {
         if draft.second.len() != 2 {
             return None;
         }
@@ -347,18 +368,18 @@ fn commit_value(mut context: TimeInputContext, value: Option<String>) -> TimeInp
 }
 
 fn try_commit_draft(context: TimeInputContext, draft: TimeInputDraft) -> TimeInputResult {
-    let seconds_visible = show_seconds(&context);
+    let precision = display_precision(&context);
 
-    if visible_empty(&draft, seconds_visible) {
+    if visible_empty(&draft, precision) {
         return commit_value(context, None);
     }
 
-    if let Some(candidate) = draft_candidate(&draft, seconds_visible) {
+    if let Some(candidate) = draft_candidate(&draft, precision) {
         if let Some(parts) = parse_time(Some(&candidate)) {
             if time_in_bounds(parts, context.min.as_deref(), context.max.as_deref())
                 && time_step_aligned(parts, context.min.as_deref(), context.step)
             {
-                return commit_value(context, Some(format_time(parts, seconds_visible)));
+                return commit_value(context, Some(format_time(parts, precision)));
             }
         }
     }
@@ -475,9 +496,9 @@ pub fn time_input_transition(context: TimeInputContext, event: TimeInputEvent) -
                 return commit_value(context, None);
             }
 
-            let seconds_visible = show_seconds(&context);
+            let precision = display_precision(&context);
             if let Some(parts) = parse_time(Some(&text)) {
-                let formatted = format_time(parts, seconds_visible);
+                let formatted = format_time(parts, precision);
                 if time_constraint_valid(
                     Some(&formatted),
                     context.min.as_deref(),
@@ -493,7 +514,6 @@ pub fn time_input_transition(context: TimeInputContext, event: TimeInputEvent) -
             (next, Vec::new())
         }
         TimeInputEvent::Step { direction } => {
-            let direction = if direction < 0 { -1 } else { 1 };
             if !is_positive_whole_step(context.step) {
                 let mut next = context;
                 next.draft = None;
@@ -513,7 +533,7 @@ pub fn time_input_transition(context: TimeInputContext, event: TimeInputEvent) -
                 return (next, Vec::new());
             };
 
-            let formatted = format_from_seconds(next_seconds, show_seconds(&context));
+            let formatted = format_from_seconds(next_seconds, display_precision(&context));
             if !time_constraint_valid(
                 Some(&formatted),
                 context.min.as_deref(),
@@ -551,7 +571,13 @@ mod tests {
         assert_eq!(wrap_seconds(i64::MIN), i64::MIN.rem_euclid(SECONDS_PER_DAY));
         // Only midnight is on a grid this coarse, so the step falls back to it.
         assert_eq!(
-            step_time_seconds(Some(i64::MAX), 1, None, None, 1e300),
+            step_time_seconds(
+                Some(i64::MAX),
+                TimeStepDirection::Increment,
+                None,
+                None,
+                1e300
+            ),
             Some(0)
         );
         assert!(!time_step_aligned(
@@ -559,6 +585,13 @@ mod tests {
             Some("00:00:02"),
             1e300
         ));
-        assert!(step_time_seconds(None, -1, Some("10:00"), Some("09:00"), 1e300).is_some());
+        assert!(step_time_seconds(
+            None,
+            TimeStepDirection::Decrement,
+            Some("10:00"),
+            Some("09:00"),
+            1e300
+        )
+        .is_some());
     }
 }

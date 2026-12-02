@@ -39,6 +39,13 @@ pub enum WeekStart {
     Monday,
 }
 
+/// Which edge of the current calendar week to move to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WeekBoundary {
+    Start,
+    End,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CalendarDay {
     pub iso: String,
@@ -65,29 +72,35 @@ pub fn days_in_month(year: i32, month: u32) -> u32 {
 /// Days since the Unix epoch (Howard Hinnant's civil-days algorithm).
 pub fn to_epoch_days(date: IsoDate) -> i64 {
     let y = i64::from(date.year) - i64::from(date.month <= 2);
-    let era = if y >= 0 { y } else { y - 399 } / 400;
-    let yoe = (y - era * 400) as u64;
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
     let m = i64::from(date.month);
-    let doy =
-        ((153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + i64::from(date.day) - 1) as u64;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + i64::from(date.day) - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
 
-    era * 146097 + doe as i64 - 719468
+    era * 146097 + doe - 719468
 }
 
+/// Convert Unix epoch days to a calendar date.
+///
+/// # Panics
+///
+/// Panics if the resulting year is outside the `i32` range.
 pub fn from_epoch_days(days: i64) -> IsoDate {
-    let z = days + 719468;
-    let era = if z >= 0 { z } else { z - 146096 } / 146097;
-    let doe = (z - era * 146097) as u64;
+    let z = days
+        .checked_add(719468)
+        .expect("civil year is outside the i32 range");
+    let era = z.div_euclid(146097);
+    let doe = z.rem_euclid(146097);
     let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let y = yoe as i64 + era * 400;
+    let y = yoe + era * 400;
     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
     let mp = (5 * doy + 2) / 153;
-    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let m = (if mp < 10 { mp + 3 } else { mp - 9 }) as u32;
+    let d = u32::try_from(doy - (153 * mp + 2) / 5 + 1).expect("civil day is in 1..=31");
+    let m = u32::try_from(if mp < 10 { mp + 3 } else { mp - 9 }).expect("civil month is in 1..=12");
 
     IsoDate {
-        year: (if m <= 2 { y + 1 } else { y }) as i32,
+        year: i32::try_from(y + i64::from(m <= 2)).expect("civil year is outside the i32 range"),
         month: m,
         day: d,
     }
@@ -95,7 +108,7 @@ pub fn from_epoch_days(days: i64) -> IsoDate {
 
 /// Weekday, 0 = Sunday (matching JS `getUTCDay`). Epoch day 0 was a Thursday.
 pub fn weekday(date: IsoDate) -> u32 {
-    (to_epoch_days(date) + 4).rem_euclid(7) as u32
+    u32::try_from((to_epoch_days(date) + 4).rem_euclid(7)).expect("weekday is in 0..=6")
 }
 
 pub fn parse_iso_date(value: &str) -> Option<IsoDate> {
@@ -125,15 +138,27 @@ pub fn format_iso_date(date: IsoDate) -> String {
     format!("{:04}-{:02}-{:02}", date.year, date.month, date.day)
 }
 
+/// Move a calendar date by a signed number of days.
+///
+/// # Panics
+///
+/// Panics if the resulting year is outside the `i32` range.
 pub fn add_days(date: IsoDate, amount: i64) -> IsoDate {
-    from_epoch_days(to_epoch_days(date) + amount)
+    let days = to_epoch_days(date)
+        .checked_add(amount)
+        .expect("resulting date is outside the epoch day range");
+    from_epoch_days(days)
 }
 
 /// Month paging: anchors to the 1st, matching the TS core.
+///
+/// # Panics
+///
+/// Panics if the resulting year is outside the `i32` range.
 pub fn add_months(date: IsoDate, amount: i32) -> IsoDate {
-    let total = date.year * 12 + (date.month as i32 - 1) + amount;
-    let year = total.div_euclid(12);
-    let month = (total.rem_euclid(12) + 1) as u32;
+    let total = i64::from(date.year) * 12 + i64::from(date.month) - 1 + i64::from(amount);
+    let year = i32::try_from(total.div_euclid(12)).expect("civil year is outside the i32 range");
+    let month = u32::try_from(total.rem_euclid(12) + 1).expect("civil month is in 1..=12");
 
     IsoDate {
         year,
@@ -154,7 +179,11 @@ pub fn compare_iso_date(left: &str, right: &str) -> Option<i32> {
     let l = parse_iso_date(left)?;
     let r = parse_iso_date(right)?;
 
-    Some((to_epoch_days(l) - to_epoch_days(r)).signum() as i32)
+    Some(match l.cmp(&r) {
+        std::cmp::Ordering::Less => -1,
+        std::cmp::Ordering::Equal => 0,
+        std::cmp::Ordering::Greater => 1,
+    })
 }
 
 /// Range endpoints ordered start <= end (mirror of `normalizeDateRange`).
@@ -210,6 +239,11 @@ fn weekday_offset(day: u32, week_starts_on: WeekStart) -> u32 {
     }
 }
 
+/// Find the first day of the week containing the date.
+///
+/// # Panics
+///
+/// Panics if the week starts before the earliest representable date.
 pub fn start_of_week(date: IsoDate, week_starts_on: WeekStart) -> IsoDate {
     add_days(
         date,
@@ -218,17 +252,21 @@ pub fn start_of_week(date: IsoDate, week_starts_on: WeekStart) -> IsoDate {
 }
 
 /// Signed day delta from `iso` to its week start (negative) or end (positive).
-pub fn day_delta_for_week_boundary(iso: &str, week_starts_on: WeekStart, to_end: bool) -> i32 {
+pub fn day_delta_for_week_boundary(
+    iso: &str,
+    week_starts_on: WeekStart,
+    boundary: WeekBoundary,
+) -> i32 {
     let Some(date) = parse_iso_date(iso) else {
         return 0;
     };
 
-    let offset = weekday_offset(weekday(date), week_starts_on) as i32;
+    let offset =
+        i32::try_from(weekday_offset(weekday(date), week_starts_on)).expect("weekday is in 0..=6");
 
-    if to_end {
-        6 - offset
-    } else {
-        -offset
+    match boundary {
+        WeekBoundary::Start => -offset,
+        WeekBoundary::End => 6 - offset,
     }
 }
 
@@ -274,8 +312,25 @@ pub fn build_calendar_weeks(
 }
 
 #[cfg(test)]
-mod range_selection_tests {
-    use super::select_calendar_range;
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arithmetic_supports_the_full_iso_date_year_range() {
+        let earliest = IsoDate::new(i32::MIN, 1, 1).expect("first representable date");
+        let latest = IsoDate::new(i32::MAX, 12, 31).expect("last representable date");
+
+        assert_eq!(from_epoch_days(to_epoch_days(earliest)), earliest);
+        assert_eq!(from_epoch_days(to_epoch_days(latest)), latest);
+        assert_eq!(add_days(latest, -30), add_months(latest, 0));
+        assert_eq!(add_months(earliest, 1).month(), 2);
+    }
+
+    #[test]
+    #[should_panic(expected = "civil year is outside the i32 range")]
+    fn epoch_days_outside_the_year_range_do_not_wrap() {
+        from_epoch_days(i64::MAX);
+    }
 
     #[test]
     fn starts_completes_orders_and_restarts_a_range() {

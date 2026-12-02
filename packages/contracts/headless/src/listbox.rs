@@ -88,7 +88,7 @@ pub enum ListboxEvent {
         value: String,
     },
     Move {
-        direction: i8,
+        direction: ListboxDirection,
         extend_selection: bool,
     },
     Boundary {
@@ -101,13 +101,28 @@ pub enum ListboxEvent {
     Space,
     Select {
         value: String,
-        additive: bool,
-        range: bool,
+        action: ListboxSelectionAction,
     },
     SelectAll,
     Activate {
         value: Option<String>,
     },
+}
+
+/// Move focus one enabled option at a time.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ListboxDirection {
+    Next,
+    Previous,
+}
+
+/// How activation changes a multi-selection.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ListboxSelectionAction {
+    Replace,
+    Toggle,
+    ReplaceRange,
+    AddRange,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -271,11 +286,14 @@ fn enabled_range(context: &ListboxContext, start_value: &str, end_value: &str) -
         .collect()
 }
 
-fn move_focus(context: &ListboxContext, direction: i8, extend_selection: bool) -> ListboxResult {
-    let movement = if direction > 0 {
-        ActiveOptionMove::Next
-    } else {
-        ActiveOptionMove::Previous
+fn move_focus(
+    context: &ListboxContext,
+    direction: ListboxDirection,
+    extend_selection: bool,
+) -> ListboxResult {
+    let movement = match direction {
+        ListboxDirection::Next => ActiveOptionMove::Next,
+        ListboxDirection::Previous => ActiveOptionMove::Previous,
     };
     let next = move_active_option(
         active_options(&context.items),
@@ -492,11 +510,7 @@ pub fn listbox_transition(context: &ListboxContext, event: ListboxEvent) -> List
                 result
             }
         }
-        ListboxEvent::Select {
-            value,
-            additive,
-            range,
-        } => {
+        ListboxEvent::Select { value, action } => {
             if !context
                 .items
                 .iter()
@@ -507,52 +521,32 @@ pub fn listbox_transition(context: &ListboxContext, event: ListboxEvent) -> List
                     effects: Vec::new(),
                 };
             }
-            if context.selection_mode == ListboxSelectionMode::Single {
-                let mut result = with_selection(
-                    &ListboxContext {
-                        focused_value: Some(value.clone()),
-                        anchor_value: Some(value.clone()),
-                        ..context.clone()
-                    },
-                    std::slice::from_ref(&value),
-                );
-                result.effects.insert(
-                    0,
-                    ListboxEffect::Focus {
-                        value: value.clone(),
-                    },
-                );
-                return result;
-            }
-            if range {
-                let mut result = select_range(context, &value, additive);
-                result.effects.insert(
-                    0,
-                    ListboxEffect::Focus {
-                        value: value.clone(),
-                    },
-                );
-                return result;
-            }
-            let values = if additive {
-                toggled_values(context, &value)
+            let action = if context.selection_mode == ListboxSelectionMode::Single {
+                ListboxSelectionAction::Replace
             } else {
-                vec![value.clone()]
+                action
             };
-            let mut result = with_selection(
-                &ListboxContext {
-                    focused_value: Some(value.clone()),
-                    anchor_value: Some(value.clone()),
-                    ..context.clone()
-                },
-                &values,
-            );
-            result.effects.insert(
-                0,
-                ListboxEffect::Focus {
-                    value: value.clone(),
-                },
-            );
+            let mut result = match action {
+                ListboxSelectionAction::ReplaceRange | ListboxSelectionAction::AddRange => {
+                    select_range(context, &value, action == ListboxSelectionAction::AddRange)
+                }
+                ListboxSelectionAction::Replace | ListboxSelectionAction::Toggle => {
+                    let values = if action == ListboxSelectionAction::Toggle {
+                        toggled_values(context, &value)
+                    } else {
+                        vec![value.clone()]
+                    };
+                    with_selection(
+                        &ListboxContext {
+                            focused_value: Some(value.clone()),
+                            anchor_value: Some(value.clone()),
+                            ..context.clone()
+                        },
+                        &values,
+                    )
+                }
+            };
+            result.effects.insert(0, ListboxEffect::Focus { value });
             result
         }
         ListboxEvent::SelectAll => {
@@ -638,7 +632,7 @@ mod tests {
         let moved = listbox_transition(
             &context,
             ListboxEvent::Move {
-                direction: 1,
+                direction: ListboxDirection::Next,
                 extend_selection: false,
             },
         );
@@ -654,7 +648,7 @@ mod tests {
         let extended = listbox_transition(
             &moved.context,
             ListboxEvent::Move {
-                direction: 1,
+                direction: ListboxDirection::Next,
                 extend_selection: true,
             },
         );
@@ -720,8 +714,7 @@ mod tests {
             &context,
             ListboxEvent::Select {
                 value: "blue".into(),
-                additive: false,
-                range: false,
+                action: ListboxSelectionAction::Replace,
             }
         )
         .effects
@@ -735,8 +728,7 @@ mod tests {
             &context,
             ListboxEvent::Select {
                 value: "cobalt".into(),
-                additive: true,
-                range: false,
+                action: ListboxSelectionAction::Toggle,
             },
         );
         assert_eq!(additive.context.selected_values, vec!["amber", "cobalt"]);
@@ -747,8 +739,7 @@ mod tests {
             },
             ListboxEvent::Select {
                 value: "dune".into(),
-                additive: false,
-                range: true,
+                action: ListboxSelectionAction::ReplaceRange,
             },
         );
         assert_eq!(
@@ -765,7 +756,7 @@ mod tests {
         };
         for event in [
             ListboxEvent::Move {
-                direction: 1,
+                direction: ListboxDirection::Next,
                 extend_selection: true,
             },
             ListboxEvent::Boundary {

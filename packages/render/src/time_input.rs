@@ -8,8 +8,9 @@
 use std::sync::{Arc, Mutex};
 
 use poodle_headless::time_input::{
-    format_time, parse_time, time_input_invalid, time_input_transition, time_seconds_visible,
-    TimeInputContext, TimeInputEffect, TimeInputEvent, TimeSegment,
+    format_time, parse_time, time_display_precision, time_input_invalid, time_input_transition,
+    TimeDisplayPrecision, TimeInputContext, TimeInputEffect, TimeInputEvent, TimeSegment,
+    TimeStepDirection,
 };
 use poodle_node::{
     CrossAxisAlignment, FocusRing, LayoutDirection, Node, NodeRole, TextChangeHandler,
@@ -118,7 +119,7 @@ pub fn time_input_with_handlers(
 ) -> Node {
     let effective_size = ctx.resolve_size(spec.size, spec.size_role);
     let invalid = time_input_invalid(context);
-    let show_seconds = time_seconds_visible(
+    let precision = time_display_precision(
         context.committed.as_deref(),
         context.default_value.as_deref(),
         context.min.as_deref(),
@@ -142,7 +143,7 @@ pub fn time_input_with_handlers(
     let border_width = rem_to_px(0.0625);
     let label_font = rem_to_px(0.5625);
     let segment_gap = rem_to_px(0.125);
-    let (hour_text, minute_text, second_text) = segment_texts(context, show_seconds);
+    let (hour_text, minute_text, second_text) = segment_texts(context, precision);
     let on_value_change = handlers.on_value_change.clone();
     let on_context = handlers.on_context.clone();
     let live = handlers
@@ -227,8 +228,12 @@ pub fn time_input_with_handlers(
             let dispatch_keys = Arc::clone(&dispatch);
             seg.interaction.on_edit_key = Some(Arc::new(move |key: &str, _mods| {
                 let event = match key {
-                    "up" => TimeInputEvent::Step { direction: 1 },
-                    "down" => TimeInputEvent::Step { direction: -1 },
+                    "up" => TimeInputEvent::Step {
+                        direction: TimeStepDirection::Increment,
+                    },
+                    "down" => TimeInputEvent::Step {
+                        direction: TimeStepDirection::Decrement,
+                    },
                     "escape" => TimeInputEvent::Escape,
                     "backspace" | "delete" => TimeInputEvent::ClearSegment { segment },
                     key => {
@@ -280,7 +285,7 @@ pub fn time_input_with_handlers(
             &minute_text,
             TimeSegment::Minute,
         ));
-    if show_seconds {
+    if precision == TimeDisplayPrecision::Seconds {
         segments = segments.child(build_separator()).child(build_segment(
             "S",
             "Second",
@@ -336,12 +341,15 @@ pub fn context_from_spec(spec: &TimeInputSpec) -> TimeInputContext {
     }
 }
 
-fn segment_texts(context: &TimeInputContext, show_seconds: bool) -> (String, String, String) {
+fn segment_texts(
+    context: &TimeInputContext,
+    precision: TimeDisplayPrecision,
+) -> (String, String, String) {
     if let Some(draft) = &context.draft {
         return (
             display_segment(&draft.hour),
             display_segment(&draft.minute),
-            if show_seconds {
+            if precision == TimeDisplayPrecision::Seconds {
                 display_segment(&draft.second)
             } else {
                 String::new()
@@ -351,7 +359,7 @@ fn segment_texts(context: &TimeInputContext, show_seconds: bool) -> (String, Str
 
     match parse_time(context.committed.as_deref()) {
         Some(parts) => {
-            let formatted = format_time(parts, show_seconds);
+            let formatted = format_time(parts, precision);
             let mut bits = formatted.split(':');
             (
                 bits.next().unwrap_or("--").to_string(),
@@ -362,7 +370,7 @@ fn segment_texts(context: &TimeInputContext, show_seconds: bool) -> (String, Str
         None => (
             "--".to_string(),
             "--".to_string(),
-            if show_seconds {
+            if precision == TimeDisplayPrecision::Seconds {
                 "--".to_string()
             } else {
                 String::new()

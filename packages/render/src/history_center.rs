@@ -1275,7 +1275,7 @@ mod tests {
     fn view_for(pages: &[HistoryPathPage], open: &[HistoryCenterOpenFork]) -> HistoryCenterView {
         HistoryCenterView {
             is_open: true,
-            rows: history_center_visible_rows(Some(&pages.to_vec()), open),
+            rows: history_center_visible_rows(Some(pages), open),
             open_anchors: open.iter().map(|l| l.anchor_entry_id.clone()).collect(),
             ..HistoryCenterView::default()
         }

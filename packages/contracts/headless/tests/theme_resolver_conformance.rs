@@ -2,7 +2,7 @@
 
 use poodle_headless::color::{rgb_to_hex, Rgb};
 use poodle_headless::theme_resolver::{
-    resolve_theme, ThemeColorInput, ThemeReport, ThemeScheme, ThemeSettings,
+    resolve_theme, ThemeColorInput, ThemeReport, ThemeScheme, ThemeSettings, ThemeTintMode,
 };
 use serde_json::{json, Value};
 
@@ -37,9 +37,10 @@ fn theme_settings(settings: &Value) -> ThemeSettings<'_> {
             .as_f64()
             .unwrap_or(defaults.accent_blend),
         contrast: settings["contrast"].as_f64().unwrap_or(defaults.contrast),
-        even_tint: match settings.get("evenTint") {
-            None | Some(Value::Null) => defaults.even_tint,
-            Some(Value::Bool(even)) => *even,
+        tint_mode: match settings.get("evenTint") {
+            None | Some(Value::Null) => defaults.tint_mode,
+            Some(Value::Bool(true)) => ThemeTintMode::Even,
+            Some(Value::Bool(false)) => ThemeTintMode::SchemeRelative,
             even => panic!("invalid vector tint mode {even:?}"),
         },
     }

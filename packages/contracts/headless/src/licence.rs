@@ -184,6 +184,7 @@ pub struct LicenceStatusView {
     pub usable: bool,
 }
 
+#[derive(Debug)]
 pub struct LicenceStatusInput {
     pub usability: LicenceUsability,
     pub trust_basis: LicenceTrustBasis,
@@ -395,19 +396,18 @@ pub const LICENCE_KEY_UNREADABLE_MESSAGE: &str = "This key could not be read.";
 pub const LICENCE_FILE_REQUIRED_MESSAGE: &str = "Choose a licence file to continue.";
 pub const LICENCE_FILE_UNREADABLE_MESSAGE: &str = "That file could not be read.";
 
-/// Local copy for a rejected key. `tooShort` is checked before the typo
-/// predicate, exactly as on the web — the two messages stay distinct.
-pub fn licence_key_problem_message(
+/// Check the length problem before consulting the host's typo predicate.
+fn licence_key_rejection(
     problem: &LicenceKeyProblem,
     key_format: &dyn LicenceKeyFormat,
-) -> String {
+) -> LicenceSubmitRejection {
     if matches!(problem, LicenceKeyProblem::TooShort { .. }) {
-        return LICENCE_KEY_TOO_SHORT_MESSAGE.to_string();
+        return LicenceSubmitRejection::KeyTooShort;
     }
     if key_format.is_probably_a_typo(problem) {
-        return LICENCE_KEY_TYPO_MESSAGE.to_string();
+        return LicenceSubmitRejection::KeyTypo;
     }
-    LICENCE_KEY_UNREADABLE_MESSAGE.to_string()
+    LicenceSubmitRejection::KeyUnreadable
 }
 
 /// The optional machine label: trimmed, and empty means absent.
@@ -444,6 +444,45 @@ pub struct LicenceSubmitDraft {
     pub label: String,
 }
 
+impl std::fmt::Debug for LicenceSubmitDraft {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("LicenceSubmitDraft")
+            .field("route", &self.route)
+            .field("key", &"[REDACTED]")
+            .field("token", &self.token.as_ref().map(|_| "[REDACTED]"))
+            .field(
+                "file_contents_base64",
+                &self.file_contents_base64.as_ref().map(|_| "[REDACTED]"),
+            )
+            .field("label", &"[REDACTED]")
+            .finish()
+    }
+}
+
+/// A local activation refusal with component-owned display copy.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LicenceSubmitRejection {
+    KeyUnavailable,
+    KeyTooShort,
+    KeyTypo,
+    KeyUnreadable,
+    FileRequired,
+}
+
+impl LicenceSubmitRejection {
+    /// Render the refusal in the activation form.
+    pub fn message(self) -> &'static str {
+        match self {
+            Self::KeyUnavailable => "Key activation is unavailable.",
+            Self::KeyTooShort => LICENCE_KEY_TOO_SHORT_MESSAGE,
+            Self::KeyTypo => LICENCE_KEY_TYPO_MESSAGE,
+            Self::KeyUnreadable => LICENCE_KEY_UNREADABLE_MESSAGE,
+            Self::FileRequired => LICENCE_FILE_REQUIRED_MESSAGE,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum LicenceSubmitResolution {
     /// Emit the credential; the host runs the activation command.
@@ -452,7 +491,7 @@ pub enum LicenceSubmitResolution {
         label: Option<String>,
     },
     /// Show a local message and emit nothing.
-    Reject { message: String },
+    Reject(LicenceSubmitRejection),
     /// Say nothing and emit nothing — a cancelled account flow.
     Quiet,
 }
@@ -470,14 +509,12 @@ pub fn resolve_licence_submit(
     match draft.route {
         LicenceActivationRoute::Key => {
             let Some(key_format) = key_format else {
-                return LicenceSubmitResolution::Reject {
-                    message: "Key activation is unavailable.".to_string(),
-                };
+                return LicenceSubmitResolution::Reject(LicenceSubmitRejection::KeyUnavailable);
             };
             match key_format.parse(&draft.key) {
-                LicenceKeyResult::Err(problem) => LicenceSubmitResolution::Reject {
-                    message: licence_key_problem_message(&problem, key_format),
-                },
+                LicenceKeyResult::Err(problem) => {
+                    LicenceSubmitResolution::Reject(licence_key_rejection(&problem, key_format))
+                }
                 LicenceKeyResult::Ok { .. } => LicenceSubmitResolution::Emit {
                     credential: LicenceCredential::Key {
                         key: draft.key.clone(),
@@ -498,9 +535,7 @@ pub fn resolve_licence_submit(
         }
         LicenceActivationRoute::LicenceFile => {
             let Some(contents_base64) = draft.file_contents_base64.clone() else {
-                return LicenceSubmitResolution::Reject {
-                    message: LICENCE_FILE_REQUIRED_MESSAGE.to_string(),
-                };
+                return LicenceSubmitResolution::Reject(LicenceSubmitRejection::FileRequired);
             };
             LicenceSubmitResolution::Emit {
                 credential: LicenceCredential::LicenceFile { contents_base64 },
@@ -654,6 +689,18 @@ mod tests {
         let debug = format!("{result:?}");
         assert!(debug.contains("[REDACTED]"));
         assert!(!debug.contains("secret-"));
+
+        let draft = LicenceSubmitDraft {
+            route: LicenceActivationRoute::Key,
+            key: "secret-key".into(),
+            token: Some("secret-token".into()),
+            file_contents_base64: Some("secret-file".into()),
+            label: "private-label".into(),
+        };
+        let debug = format!("{draft:?}");
+        assert!(debug.contains("[REDACTED]"));
+        assert!(!debug.contains("secret-"));
+        assert!(!debug.contains("private-label"));
     }
 
     #[test]
@@ -800,9 +847,7 @@ mod tests {
         );
         assert_eq!(
             too_short,
-            LicenceSubmitResolution::Reject {
-                message: LICENCE_KEY_TOO_SHORT_MESSAGE.to_string()
-            }
+            LicenceSubmitResolution::Reject(LicenceSubmitRejection::KeyTooShort)
         );
 
         let file = resolve_licence_submit(
@@ -841,9 +886,7 @@ mod tests {
 
         assert_eq!(
             resolved,
-            LicenceSubmitResolution::Reject {
-                message: "Key activation is unavailable.".to_string(),
-            }
+            LicenceSubmitResolution::Reject(LicenceSubmitRejection::KeyUnavailable)
         );
     }
 

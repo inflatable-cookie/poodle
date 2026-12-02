@@ -126,8 +126,7 @@ pub fn apply_text_input_intent(
                     head: selection.1,
                 },
                 &key,
-                shift,
-                accel,
+                poodle_headless::text_input::EditModifiers { shift, accel },
                 max_length,
             ) {
                 if let Some(next) = outcome.value {
@@ -613,7 +612,14 @@ pub fn text_input_with_handlers(
                     head: end,
                 };
                 let Some(outcome) = poodle_headless::text_input::edit_transition(
-                    &value, state, key, mods.shift, mods.accel, limit,
+                    &value,
+                    state,
+                    key,
+                    poodle_headless::text_input::EditModifiers {
+                        shift: mods.shift,
+                        accel: mods.accel,
+                    },
+                    limit,
                 ) else {
                     return;
                 };

@@ -27904,7 +27904,14 @@ fn direct_input_tree(host: &Arc<DirectInput>, mounted: &Arc<Mutex<Node>>) -> Nod
             head: selection.1,
         };
         let Some(outcome) = poodle_headless::text_input::edit_transition(
-            &key_value, state, key, mods.shift, mods.accel, None,
+            &key_value,
+            state,
+            key,
+            poodle_headless::text_input::EditModifiers {
+                shift: mods.shift,
+                accel: mods.accel,
+            },
+            None,
         ) else {
             return;
         };

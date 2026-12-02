@@ -268,7 +268,14 @@ pub fn editable_label_with_handlers(
                         key.to_string()
                     };
                     let Some(outcome) = poodle_headless::text_input::edit_transition(
-                        &live_key, state, &key, false, mods.accel, max_length,
+                        &live_key,
+                        state,
+                        &key,
+                        poodle_headless::text_input::EditModifiers {
+                            shift: false,
+                            accel: mods.accel,
+                        },
+                        max_length,
                     ) else {
                         return;
                     };

@@ -409,7 +409,7 @@ impl<'a> SectionState<'a> {
     ) -> HistoryCenterView {
         HistoryCenterView {
             is_open: self.is_on("open"),
-            rows: history_center_visible_rows(Some(&pages.to_vec()), open_levels),
+            rows: history_center_visible_rows(Some(pages), open_levels),
             open_anchors: open_levels
                 .iter()
                 .map(|level| level.anchor_entry_id.clone())
