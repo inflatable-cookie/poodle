@@ -92,3 +92,19 @@ export function themeTokenCases() {
     return { id, tokens: themeTokens(resolveTheme(presetSettings(preset, scheme, true)).roles, scheme) };
   });
 }
+
+/** Custom (non-preset) settings pinned by `theme-tokens.custom.vectors.json`. */
+export const customThemeSettings: ReadonlyArray<readonly [id: string, settings: ThemeSettings]> = [
+  ["light/brand", { scheme: "light", base: "#4b6b8a", baseBlend: 0.4, accent: "#e0457b", accentBlend: 0.6, contrast: 1.25, evenTint: true }],
+  ["dark/plain-default-base", { scheme: "dark", baseBlend: 0.15, accent: "#7ad0c2", accentBlend: 0.3, contrast: 0.75, evenTint: false }],
+  ["dark/yellow-edge", { scheme: "dark", base: "#2a3550", baseBlend: 0.6, accent: "#ffd400", accentBlend: 1, contrast: 1.8, evenTint: true }],
+];
+
+/** Each custom setting's tokens, for the shared custom vectors. */
+export function customThemeTokenCases() {
+  return customThemeSettings.map(([id, settings]) => ({
+    id,
+    settings,
+    tokens: themeTokens(resolveTheme(settings).roles, settings.scheme ?? "dark"),
+  }));
+}

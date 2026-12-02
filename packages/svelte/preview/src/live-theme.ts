@@ -1,11 +1,9 @@
 import {
-  resolveTheme,
+  themeCssProperties,
   themePresets,
-  themeTokens,
   type ThemePreset,
   type ThemeScheme,
 } from "@inflatable-cookie/poodle-core";
-import { cssVars } from "@inflatable-cookie/poodle-core/tokens";
 
 export interface LiveThemeSettings {
   scheme: ThemeScheme;
@@ -40,10 +38,7 @@ export function startLiveTheme(theme: string): LiveThemeSettings {
 
 /** The resolved theme as semantic CSS colour properties. */
 export function liveThemeProperties(settings: LiveThemeSettings): Record<string, string> {
-  const colors = themeTokens(resolveTheme(settings).roles, settings.scheme);
-  return Object.fromEntries(
-    Object.entries(colors).map(([path, color]) => [cssVars[path as keyof typeof colors], color]),
-  );
+  return themeCssProperties(settings);
 }
 
 function readColor(value: string | null): string {

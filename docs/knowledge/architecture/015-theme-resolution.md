@@ -30,7 +30,8 @@ below the study's 0.02 lightness target at lower contrast.
 
 The [TypeScript resolver](../../../packages/core/src/theme-resolver.ts)
 and [Rust mirror](../../../packages/contracts/headless/src/theme_resolver.rs)
-are pure. The 13 presets live in the token sources
+are pure. The [token mapping](../../../packages/contracts/headless/src/theme_tokens.rs)
+has a Rust mirror too. The 13 presets live in the token sources
 ([`theme-presets.json`](../../../packages/tokens/schema/theme-presets.json)),
 and the token build generates core's `themePresets` from them. The same build
 resolves them into every built-in theme's CSS, TypeScript and Rust literals.
@@ -40,15 +41,19 @@ resolves them into every built-in theme's CSS, TypeScript and Rust literals.
 from TypeScript. Both runtimes compare every role and the report against
 those vectors. The same selector writes the
 [token vectors](../../../packages/core/test/theme-tokens.vectors.json) that pin
-each preset's mapping. See the
+each preset's mapping, and the
+[custom token vectors](../../../packages/core/test/theme-tokens.custom.vectors.json)
+that pin non-preset settings. Both runtimes compare token literals against
+these files. See the
 [theming model study](../research/theming-model/README.md) for derivations,
 design trade-offs and the operator rulings.
 
 ## Token mapping
 
 [`themeTokens(roles, scheme)`](../../../packages/core/src/theme-tokens.ts) maps
-resolved roles to every semantic colour token as a hex literal. Each role feeds
-exactly one token:
+resolved roles to every semantic colour token as a hex literal. `themeCssProperties`
+and `applyCustomTheme` apply the same mapping to `--poodle-color-*` properties
+at run time. Each role feeds exactly one token:
 
 | Role | Token under `color.` |
 | --- | --- |
