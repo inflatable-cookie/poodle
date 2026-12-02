@@ -288,7 +288,7 @@ A consumer wanting a hairline divider sets `--poodle-resize-handle-thickness:
 - `aria_value_now` / `aria_value_min` / `aria_value_max` are projected into
   AccessKit by `poodle-gpui-node-backend` (`a11y.rs`). Live platform-tree
   verification for ResizeHandle still retains its census A2 hold until covered
-  by `effigy test:gpui-ax` (`docs/contracts/003-native-accessibility.md`).
+  by `effigy test:gpui-ax-windowed` (`docs/contracts/003-native-accessibility.md`).
 
 ## 11. Parity Checklist
 

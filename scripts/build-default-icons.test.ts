@@ -258,7 +258,7 @@ describe("icon code and SVG rendering", () => {
       ...sampleCatalogue,
       "arrow-down": [["path", { d: "M0 0", "data-note": 'a & "b"' }]],
     } satisfies Record<string, IconNodes>;
-    const regularSvg = renderSvg("arrow-down", sampleManifest, escapedCatalogue);
+    const regularSvg = renderSvg("arrow-down", sampleManifest, escapedCatalogue, {});
     expect(regularSvg).toContain("lucide-static v1.85.0 - ISC");
     expect(regularSvg).toContain('data-note="a &amp; &quot;b&quot;"');
 

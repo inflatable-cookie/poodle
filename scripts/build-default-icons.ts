@@ -316,7 +316,7 @@ export function renderSvg(
   name: string,
   manifest: Manifest,
   catalogue: Record<string, IconNodes>,
-  vendoredCatalogue: Record<string, IconNodes> = {},
+  vendoredCatalogue: Record<string, IconNodes>,
 ): string {
   const children = nodesFor(name, manifest, catalogue)
     .map(([tag, attributes]) => {

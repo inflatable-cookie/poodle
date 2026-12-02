@@ -143,7 +143,7 @@ function copyWorkspaceNodeModules(fromRoot: string, toRoot: string): void {
   }
 }
 
-function createColdCheckout(): string {
+function createColdCheckout(options?: { afterWorktreeAdd?: (root: string) => void }): string {
   const parent = mkdtempSync(join(tmpdir(), "poodle-cold-web-"));
   const root = join(parent, "checkout");
   // Register immediately so afterAll always cleans up the temp dir and any
@@ -158,6 +158,7 @@ function createColdCheckout(): string {
   if (added.status !== 0) {
     throw new Error(`git worktree add failed: ${added.stderr}${added.stdout}`);
   }
+  options?.afterWorktreeAdd?.(root);
   copyFileSync(join(repoRoot, "vitest.config.ts"), join(root, "vitest.config.ts"));
   symlinkSync(join(repoRoot, "node_modules"), join(root, "node_modules"));
   copyWorkspaceNodeModules(repoRoot, root);
@@ -215,13 +216,17 @@ async function runColdSuites(cwd: string): Promise<{ status: number | null; outp
   };
 }
 
-afterAll(() => {
+function cleanupRegisteredCheckouts(): void {
   while (coldRoots.length > 0) {
     const root = coldRoots.pop();
     if (root !== undefined) {
       removeColdCheckout(root);
     }
   }
+}
+
+afterAll(() => {
+  cleanupRegisteredCheckouts();
 }, CLEANUP_MS);
 
 describe("g16.098 cold-checkout react-preview", () => {
@@ -264,5 +269,41 @@ describe("g16.098 cold-checkout react-preview", () => {
       expect(result.status, result.output).toBe(0);
     },
     COLD_PASS_TEST_MS,
+  );
+
+  test(
+    "cleans up the worktree and temp dir when setup throws after git worktree add",
+    () => {
+      let createdRoot: string | undefined;
+      let realCreatedRoot: string | undefined;
+      try {
+        expect(() =>
+          createColdCheckout({
+            afterWorktreeAdd: (root) => {
+              createdRoot = root;
+              throw new Error("planted setup failure");
+            },
+          }),
+        ).toThrow("planted setup failure");
+        expect(createdRoot).toBeDefined();
+        if (createdRoot !== undefined) {
+          expect(existsSync(createdRoot)).toBe(true);
+          realCreatedRoot = realpathSync(createdRoot);
+          expect(coldRoots).toContain(createdRoot);
+        }
+      } finally {
+        cleanupRegisteredCheckouts();
+      }
+      if (createdRoot !== undefined) {
+        expect(existsSync(dirname(createdRoot))).toBe(false);
+        const worktrees = run("git", ["worktree", "list", "--porcelain"], repoRoot);
+        expect(worktrees.status).toBe(0);
+        expect(worktrees.stdout).not.toContain(createdRoot);
+        if (realCreatedRoot !== undefined) {
+          expect(worktrees.stdout).not.toContain(realCreatedRoot);
+        }
+      }
+    },
+    CLEANUP_MS,
   );
 });
