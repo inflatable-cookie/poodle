@@ -138,7 +138,7 @@ export function canSubmitQuestion(
 
 // ── Batch progress ──
 
-export type QuestionProgressState = "answered" | "current" | "pending";
+type QuestionProgressState = "answered" | "current" | "pending";
 
 export interface QuestionProgress {
   /** One entry per question, in order. */

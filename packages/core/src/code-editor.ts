@@ -26,7 +26,7 @@ export const CODE_EDITOR_PLAIN_TEXT: CodeEditorLanguageId = "plain-text";
  * runtime guarantee that a resolved value really is a language extension.
  */
 // oxlint-disable-next-line quality/no-unknown-returns -- The substrate owns the language extension type.
-export type CodeEditorLanguageLoader = () => Promise<unknown>;
+type CodeEditorLanguageLoader = () => Promise<unknown>;
 
 /**
  * The opaque registry both web engines resolve the selected `language` id

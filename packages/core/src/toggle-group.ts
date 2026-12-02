@@ -10,7 +10,7 @@
 
 import { findNextEnabledIndex } from "./nav";
 
-export type ToggleGroupValue = string | Array<string> | null;
+type ToggleGroupValue = string | Array<string> | null;
 
 export interface ToggleGroupContext {
   value: ToggleGroupValue;
@@ -24,7 +24,7 @@ export type ToggleGroupEvent =
   | { type: "TOGGLE"; value: string }
   | { type: "SET_VALUE"; value: ToggleGroupValue };
 
-export type ToggleGroupEffect = { type: "emitValueChange"; value: ToggleGroupValue };
+type ToggleGroupEffect = { type: "emitValueChange"; value: ToggleGroupValue };
 
 export interface ToggleGroupResult {
   context: ToggleGroupContext;

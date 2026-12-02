@@ -245,9 +245,3 @@ export function registerDismissLayer(layer: DismissLayer): () => void {
     syncListeners();
   };
 }
-
-/** The number of open dismissable layers. The native counterpart is
- * `poodle_gpui_node_backend::open_layer_count`. */
-export function dismissLayerStackLength(): number {
-  return stack.length;
-}

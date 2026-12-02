@@ -9,7 +9,7 @@ export interface MeterFeedFrame {
   durationMs: number;
 }
 
-export interface RmsSlice {
+interface RmsSlice {
   meanSquare: number;
   durationMs: number;
 }
@@ -40,8 +40,8 @@ export interface AudioMeterResult {
 }
 
 export const VU_INTEGRATION_MS = 300;
-export const PPM_ATTACK_MS = 10;
-export const PPM_RELEASE_MS = 1500;
+const PPM_ATTACK_MS = 10;
+const PPM_RELEASE_MS = 1500;
 export const RMS_WINDOW_MS = 300;
 export const PEAK_HOLD_MS = 1500;
 export const PEAK_DECAY_DB_PER_SECOND = 20;
@@ -102,7 +102,7 @@ export function isMeterFrameValid(
   );
 }
 
-export function meterElapsedMs(lastAtMs: number | null, atMs: number, durationMs: number): number {
+function meterElapsedMs(lastAtMs: number | null, atMs: number, durationMs: number): number {
   return lastAtMs === null ? Math.max(durationMs, 0) : Math.max(atMs - lastAtMs, 0);
 }
 
@@ -110,7 +110,7 @@ export function meterInputDb(peak: number, minDb: number): number {
   return Math.max(amplitudeToDb(Math.max(peak, 0)), minDb);
 }
 
-export function meterSmoothedDb(
+function meterSmoothedDb(
   currentDb: number,
   targetAmplitude: number,
   elapsedMs: number,

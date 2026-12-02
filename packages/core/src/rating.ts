@@ -16,7 +16,7 @@ export function resolveRatingStep(step: number): number {
   return Math.min(1, step);
 }
 
-export function roundRatingToStep(value: number, step: number): number {
+function roundRatingToStep(value: number, step: number): number {
   const rounded = Math.round(value / step) * step;
 
   return Number(rounded.toFixed(4));

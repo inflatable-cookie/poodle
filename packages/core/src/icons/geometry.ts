@@ -2,17 +2,17 @@ import type { IconNodeElement } from "./types";
 
 export const ICON_GEOMETRY_SCHEMA_VERSION = 1 as const;
 export const ICON_GEOMETRY_NORMALIZER_VERSION = "1.0.0" as const;
-export const ICON_GEOMETRY_GRID_SIZE = 24 as const;
-export const ICON_GEOMETRY_QUANTIZATION_SCALE = 10_000 as const;
+const ICON_GEOMETRY_GRID_SIZE = 24 as const;
+const ICON_GEOMETRY_QUANTIZATION_SCALE = 10_000 as const;
 export const ICON_GEOMETRY_SAMPLE_COUNT = 64 as const;
-export const ICON_GEOMETRY_MAX_CONTOURS = 8 as const;
-export const ICON_GEOMETRY_MAX_SAMPLES = 512 as const;
+const ICON_GEOMETRY_MAX_CONTOURS = 8 as const;
+const ICON_GEOMETRY_MAX_SAMPLES = 512 as const;
 
 const CIRCLE_SEGMENTS = 32;
 const TAU = Math.PI * 2;
 const COST_EPSILON = 1e-12;
 
-export type GeometryPoint = readonly [number, number];
+type GeometryPoint = readonly [number, number];
 
 export type GeometrySegment = {
   readonly kind: "line";
@@ -21,27 +21,27 @@ export type GeometrySegment = {
   readonly closing: boolean;
 };
 
-export type CanonicalContour = {
+type CanonicalContour = {
   readonly closed: boolean;
   readonly segments: ReadonlyArray<GeometrySegment>;
 };
 
-export type CanonicalGeometry = {
+type CanonicalGeometry = {
   readonly viewBox: readonly [0, 0, 24, 24];
   readonly contours: ReadonlyArray<CanonicalContour>;
 };
 
-export type SampledContour = {
+type SampledContour = {
   readonly closed: boolean;
   readonly points: ReadonlyArray<GeometryPoint>;
 };
 
-export type SampledGeometry = {
+type SampledGeometry = {
   readonly sampleCount: 64;
   readonly contours: ReadonlyArray<SampledContour>;
 };
 
-export type GeometryTopology = {
+type GeometryTopology = {
   readonly contourCount: number;
   readonly closed: ReadonlyArray<boolean>;
   readonly segmentCounts: ReadonlyArray<number>;
@@ -100,7 +100,7 @@ export type NormalizeResult =
   | { readonly ok: true; readonly value: NormalizedIconGeometry }
   | { readonly ok: false; readonly error: IconGeometryError };
 
-export type ContourCorrespondence = {
+type ContourCorrespondence = {
   readonly leftIndex: number;
   readonly rightIndex: number;
   /** The right sample order is traversed in reverse when true. */
@@ -126,7 +126,7 @@ export type GeometryFrame = {
 };
 
 /** Mutable sampled frame reused on the hot path after plan creation. */
-export type GeometryContourBuffer = {
+type GeometryContourBuffer = {
   closed: boolean;
   points: Array<[number, number]>;
   /** Painted vertex count. `points.length` is reserved capacity and never shrinks. */
@@ -793,7 +793,7 @@ function lexicographicallyBefore(
   return false;
 }
 
-export function planIconGeometryPair(
+function planIconGeometryPair(
   left: NormalizedIconGeometry,
   right: NormalizedIconGeometry,
 ): IconGeometryPairPlan {
@@ -1049,13 +1049,6 @@ export function geometryToWire(geometry: NormalizedIconGeometry): object {
     },
     topology: geometry.topology,
     elementTypes: geometry.elementTypes,
-  };
-}
-
-export function pairPlanToWire(plan: IconGeometryPairPlan): IconGeometryPairPlan {
-  return {
-    contourMappings: plan.contourMappings,
-    costMicros: plan.costMicros,
   };
 }
 

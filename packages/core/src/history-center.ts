@@ -57,7 +57,6 @@ export type {
 } from "./history-center/records";
 export {
   historyCenterForkCount,
-  historyCenterForksAt,
   historyCenterJoinPages,
   historyCenterVisibleRows,
 } from "./history-center/rows";
@@ -70,9 +69,7 @@ export {
 } from "./history-center/machine";
 export type {
   HistoryCenterContext,
-  HistoryCenterEffect,
   HistoryCenterEvent,
   HistoryCenterRejectionCode,
-  HistoryCenterResult,
   HistoryCenterState,
 } from "./history-center/machine";

@@ -51,7 +51,7 @@ export interface AutoScrollDelta {
   readonly dy: number;
 }
 
-export const DEFAULT_AUTO_SCROLL_EDGE: AutoScrollEdgeConfig = Object.freeze({
+const DEFAULT_AUTO_SCROLL_EDGE: AutoScrollEdgeConfig = Object.freeze({
   size: 28,
   minPxPerSecond: 40,
   maxPxPerSecond: 1200,
@@ -72,7 +72,7 @@ export function canScrollVertical(metrics: AutoScrollMetrics, direction: -1 | 1)
   return metrics.scrollTop + metrics.clientHeight < metrics.scrollHeight - SCROLL_EPSILON;
 }
 
-export function canScrollHorizontal(metrics: AutoScrollMetrics, direction: -1 | 1): boolean {
+function canScrollHorizontal(metrics: AutoScrollMetrics, direction: -1 | 1): boolean {
   if (metrics.overflowX === false) {
     return false;
   }

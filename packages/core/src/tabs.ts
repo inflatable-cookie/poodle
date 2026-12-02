@@ -12,7 +12,7 @@
 import type { PartAttrs, TransitionResult } from "./machine";
 import { findNextEnabledIndex, firstEnabledIndex } from "./nav";
 
-export type TabsPin = "start" | "end";
+type TabsPin = "start" | "end";
 
 export interface TabsItem {
   value: string;
@@ -21,7 +21,7 @@ export interface TabsItem {
   pinned?: TabsPin | null;
 }
 
-export type TabsState = "idle";
+type TabsState = "idle";
 
 export interface TabsContext<T extends TabsItem = TabsItem> {
   items: Array<T>;
@@ -39,7 +39,7 @@ export type TabsEvent =
   | { type: "REORDER_STEP"; direction: -1 | 1; fromIndex?: number }
   | { type: "REORDER"; fromIndex: number; toIndex: number };
 
-export type TabsEffect =
+type TabsEffect =
   | { type: "emitValueChange"; value: string }
   | { type: "emitReorder"; order: Array<string> }
   | { type: "emitClose"; value: string }
@@ -319,7 +319,7 @@ export type TabsTooltipEvent =
   | { type: "TIMER_FIRE" }
   | { type: "POINTER_LEAVE" };
 
-export type TabsTooltipEffect = { type: "startTimer" } | { type: "clearTimer" };
+type TabsTooltipEffect = { type: "startTimer" } | { type: "clearTimer" };
 
 interface TabsTooltipResult {
   state: TabsTooltipState;
@@ -355,21 +355,11 @@ export interface TabsPartProps {
   hasPanel: boolean;
 }
 
-export function tabsListParts(props: TabsPartProps): PartAttrs {
-  return {
-    "data-scope": "tabs",
-    "data-part": "list",
-    role: "tablist",
-    "aria-label": props.ariaLabel ?? undefined,
-    "aria-orientation": props.orientation,
-  };
-}
-
-export function tabsTabId(instanceId: string, value: string): string {
+function tabsTabId(instanceId: string, value: string): string {
   return `${instanceId}-tab-${value}`;
 }
 
-export function tabsPanelId(instanceId: string, value: string): string {
+function tabsPanelId(instanceId: string, value: string): string {
   return `${instanceId}-panel-${value}`;
 }
 
@@ -391,22 +381,6 @@ export function tabsTabParts<T extends TabsItem>(
     "aria-selected": selected ? "true" : "false",
     "aria-controls": props.hasPanel ? tabsPanelId(props.instanceId, value) : undefined,
     disabled: item?.disabled === true,
-  };
-}
-
-export function tabsPanelParts<T extends TabsItem>(
-  context: TabsContext<T>,
-  props: TabsPartProps,
-): PartAttrs {
-  const value = resolveTabsValue(context.items, context.value) ?? "";
-
-  return {
-    "data-part": "panel",
-    "data-state": "active",
-    id: tabsPanelId(props.instanceId, value),
-    role: "tabpanel",
-    tabindex: 0,
-    "aria-labelledby": tabsTabId(props.instanceId, value),
   };
 }
 

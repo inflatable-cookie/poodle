@@ -56,7 +56,7 @@ export type SelectEvent =
   | { type: "CLEAR" }
   | { type: "OPTIONS_CHANGED"; options: Array<SelectOptionState> };
 
-export type SelectEffect =
+type SelectEffect =
   | { type: "openChanged"; open: boolean }
   | { type: "queryChanged"; query: string }
   | { type: "valueChanged"; value: string };
@@ -136,7 +136,7 @@ export function selectFreeformEnabled(context: SelectContext): boolean {
   return context.searchable && context.freeform;
 }
 
-export function selectMatchesQuery(label: string, query: string): boolean {
+function selectMatchesQuery(label: string, query: string): boolean {
   if (query.length === 0) {
     return true;
   }
@@ -155,14 +155,14 @@ function optionIsVisible(context: SelectContext, option: SelectOptionState): boo
  * non-searchable Select seeds `query` with the selected label so the trigger
  * can display it, and treating that label as a search term would hide every
  * other option from keyboard navigation while the menu still renders them. */
-export function selectVisibleOptions(context: SelectContext): Array<SelectOptionState> {
+function selectVisibleOptions(context: SelectContext): Array<SelectOptionState> {
   if (!context.searchable && !context.freeform) {
     return context.options;
   }
   return context.options.filter((option) => optionIsVisible(context, option));
 }
 
-export function selectEnabledVisibleValues(context: SelectContext): Array<string> {
+function selectEnabledVisibleValues(context: SelectContext): Array<string> {
   return selectVisibleOptions(context)
     .filter((option) => !option.disabled)
     .map((option) => option.value);

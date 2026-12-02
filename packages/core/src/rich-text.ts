@@ -154,7 +154,7 @@ export const RICH_TEXT_FEATURE_COMMANDS: Readonly<
 } as const;
 
 /** Commands admitted regardless of the enabled feature set. */
-export const RICH_TEXT_BASE_COMMANDS: ReadonlyArray<RichTextCommand> = ["undo", "redo"] as const;
+const RICH_TEXT_BASE_COMMANDS: ReadonlyArray<RichTextCommand> = ["undo", "redo"] as const;
 
 export interface RichTextFeatureValidation {
   /** Unique admitted features in given order. */

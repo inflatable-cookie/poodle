@@ -14,7 +14,7 @@ export interface TransitionResult<S extends string, C, Eff> {
   effects: Array<Eff>;
 }
 
-export type AttrValue = string | number | boolean | undefined;
+type AttrValue = string | number | boolean | undefined;
 
 /** Plain attribute map for one anatomy part; adapters spread it onto elements. */
 export type PartAttrs = Record<string, AttrValue>;

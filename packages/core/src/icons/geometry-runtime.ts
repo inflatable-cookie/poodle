@@ -25,8 +25,8 @@ import type {
 } from "./geometry";
 import { ICON_GEOMETRY_REGISTRY } from "./morph-pairs.generated";
 
-export const ICON_GEOMETRY_ROLE = "icon-geometry" as const;
-export const ICON_GEOMETRY_CHANNEL = "glyph" as const;
+const ICON_GEOMETRY_ROLE = "icon-geometry" as const;
+const ICON_GEOMETRY_CHANNEL = "glyph" as const;
 export const ICON_GEOMETRY_DURATION_MS = MOTION_DURATION_MS.standard;
 
 export type GeometryEndpoint = "from" | "to";
@@ -69,7 +69,7 @@ export type IconGeometryRuntime = {
   frame: GeometryFrameBuffer;
 };
 
-export type IconGeometryClockTiming = {
+type IconGeometryClockTiming = {
   progress: number;
   durationMs: number;
 };
@@ -89,7 +89,7 @@ export function liveGeometryClockCount(runtime: IconGeometryRuntime): number {
   return runtime.clock ? 1 : 0;
 }
 
-export function iconGeometryClockTiming(
+function iconGeometryClockTiming(
   runtime: IconGeometryRuntime,
   key: string,
 ): IconGeometryClockTiming | null {

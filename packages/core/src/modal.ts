@@ -13,7 +13,7 @@
 import type { TransitionResult } from "./machine";
 import type { ModalState, ModalContext, ModalEvent, ModalEffect } from "./generated/machines/modal";
 
-export type { ModalState, ModalContext, ModalEvent, ModalEffect };
+export type { ModalState, ModalContext, ModalEvent };
 
 export type ModalResult = TransitionResult<ModalState, ModalContext, ModalEffect>;
 

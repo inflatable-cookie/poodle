@@ -23,10 +23,10 @@ import { isDomInstance } from "./native-types";
 import { getInputModality } from "./input-modality";
 
 /** Root data attribute carrying the keyboard entry presentation. */
-export const CODE_EDITOR_FOCUS_ENTRY_ATTR = "data-focus-entry";
+const CODE_EDITOR_FOCUS_ENTRY_ATTR = "data-focus-entry";
 
 /** Handle over the installed entry presentation. */
-export interface CodeEditorFocusEntryHandle {
+interface CodeEditorFocusEntryHandle {
   /**
    * Dismiss the entry presentation. The engine calls this when a committed
    * user edit transaction changes the document.

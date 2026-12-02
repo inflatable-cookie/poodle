@@ -25,12 +25,10 @@ export type SliderVariant = "block" | "embedded";
 export type SliderPolarity = "unipolar" | "bipolar";
 export type SliderDirection = "ltr" | "rtl";
 
-/** Logical-pixel effective target for every block thumb. */
-export const SLIDER_BLOCK_HIT_PX = 44;
 /** Internal inline inset used by the block fit law. Not a public metric. */
-export const SLIDER_BLOCK_CONTENT_INSET_PX = 8;
+const SLIDER_BLOCK_CONTENT_INSET_PX = 8;
 
-export function clampValue(value: number, min: number, max: number): number {
+function clampValue(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
@@ -62,7 +60,7 @@ export type SliderEvent =
   | { type: "COMMIT"; raw: number }
   | { type: "SET_VALUE"; value: number };
 
-export type SliderEffect =
+type SliderEffect =
   | { type: "emitValueChange"; value: number }
   | { type: "emitValueCommit"; value: number };
 
@@ -247,7 +245,7 @@ export type RangeSliderEvent =
   | { type: "COMMIT"; thumb: "lower" | "upper"; raw: number }
   | { type: "SET_VALUE"; value: [number, number] };
 
-export type RangeSliderEffect =
+type RangeSliderEffect =
   | { type: "emitValueChange"; value: [number, number] }
   | { type: "emitValueCommit"; value: [number, number] };
 
@@ -449,7 +447,7 @@ export function rangeSliderControlTransition(
   }
 }
 
-export function omitEmptyVisibleText(text: string | null | undefined): string | null {
+function omitEmptyVisibleText(text: string | null | undefined): string | null {
   if (text === null || text === undefined || text === "") {
     return null;
   }
@@ -474,7 +472,7 @@ function impliedDecimalPlaces(value: number): number {
  * The snapped value `min + n * step` is exact to at most that many decimal
  * places, so binary tails beyond it are arithmetic noise, never data.
  */
-export function sliderDisplayPrecision(min: number, step: number): number {
+function sliderDisplayPrecision(min: number, step: number): number {
   const stepPlaces = Number.isFinite(step) && step > 0 ? impliedDecimalPlaces(step) : 0;
   return Math.min(100, Math.max(impliedDecimalPlaces(min), stepPlaces));
 }

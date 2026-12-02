@@ -75,7 +75,7 @@ export interface MeterSurfaceElements {
   canvas: HTMLCanvasElement;
 }
 
-export interface MeterPlaceholderSpec {
+interface MeterPlaceholderSpec {
   slot: number;
   rightSlot: number | null;
   style: "bar" | "segments";
@@ -88,14 +88,14 @@ export interface MeterPlaceholderHandle {
   detach(): void;
 }
 
-export interface MeterSurfaceControllerOptions {
+interface MeterSurfaceControllerOptions {
   bus: MeterBus;
   painter?: MeterSurfacePainter;
   /** Shared aria sampling cadence; default 500 ms (2 Hz). */
   ariaIntervalMs?: number;
 }
 
-export interface MeterSurfaceController {
+interface MeterSurfaceController {
   attachMeter(
     element: HTMLElement,
     spec: MeterPlaceholderSpec,
@@ -108,7 +108,7 @@ export interface MeterSurfaceController {
   destroy(): void;
 }
 
-export interface MeterSurfaceRegistryOptions {
+interface MeterSurfaceRegistryOptions {
   painter?: MeterSurfacePainter;
   ariaIntervalMs?: number;
 }
@@ -344,7 +344,7 @@ function drawPassCapacity(pass: MeterDrawPass): number {
  * culling, the bus frame subscription, and cleanup. Framework wrappers stay
  * thin: they mount the elements and register placeholder meters.
  */
-export function createMeterSurfaceController(
+function createMeterSurfaceController(
   elements: MeterSurfaceElements,
   options: MeterSurfaceControllerOptions,
 ): MeterSurfaceController {

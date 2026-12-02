@@ -26,7 +26,7 @@ function isTrimScalar(char: string | undefined): boolean {
 }
 
 /** Drop the longest prefix and suffix in portable set T. Interior scalars stay. */
-export function trimEditableLabel(value: string): string {
+function trimEditableLabel(value: string): string {
   const chars = Array.from(value);
   let start = 0;
   let end = chars.length;
@@ -43,7 +43,7 @@ export function trimEditableLabel(value: string): string {
 }
 
 /** Keep at most `maxLength` Unicode scalar values. */
-export function clampEditableLabelDraft(draft: string, maxLength: number | null): string {
+function clampEditableLabelDraft(draft: string, maxLength: number | null): string {
   if (maxLength === null || !Number.isFinite(maxLength) || maxLength < 0) {
     return draft;
   }
@@ -74,23 +74,13 @@ export type EditLabelEvent =
   | { type: "SET_DISABLED"; disabled: boolean }
   | { type: "TEARDOWN" };
 
-export type EditLabelEffect =
+type EditLabelEffect =
   | { type: "emitEditStart" }
   | { type: "focusInput" }
   | { type: "emitCommit"; value: string; previousValue: string; restoreFocus: boolean }
   | { type: "emitCancel"; restoreFocus: boolean };
 
 export type EditLabelResult = TransitionResult<EditLabelState, EditLabelContext, EditLabelEffect>;
-
-export function editLabelContext(init: Partial<EditLabelContext> = {}): EditLabelContext {
-  return {
-    value: "",
-    draft: "",
-    disabled: false,
-    maxLength: null,
-    ...init,
-  };
-}
 
 function commitFromEditing(context: EditLabelContext, restoreFocus: boolean): EditLabelResult {
   const value = trimEditableLabel(context.draft);

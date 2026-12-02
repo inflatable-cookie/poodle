@@ -23,7 +23,7 @@ export type AudioValueEffect =
   | { type: "endGesture" }
   | { type: "requestEntryFocus" };
 
-export interface AudioValueInteraction {
+interface AudioValueInteraction {
   hover: boolean;
   focus: boolean;
   drag: AudioDragState;
@@ -33,7 +33,7 @@ export interface AudioValueInteraction {
   dragStartPosition: number;
 }
 
-export const idleAudioValueInteraction: AudioValueInteraction = {
+const idleAudioValueInteraction: AudioValueInteraction = {
   hover: false,
   focus: false,
   drag: "none",

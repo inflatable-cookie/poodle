@@ -130,7 +130,7 @@ function isElement(node: Node | null): node is HTMLElement {
 }
 
 /** True when the element's own overflow clips its descendants. */
-export function clipsOverflow(element: HTMLElement): boolean {
+function clipsOverflow(element: HTMLElement): boolean {
   const style = getComputedStyle(element);
   return (
     CLIPPING_OVERFLOW.test(style.overflowY) ||
@@ -157,7 +157,7 @@ function hasEffect(value: string | undefined): boolean {
  * trap — and therefore clip — a fixed descendant. Ordinary `overflow: hidden`
  * is not among them.
  */
-export function createsFixedContainingBlock(element: HTMLElement): boolean {
+function createsFixedContainingBlock(element: HTMLElement): boolean {
   const style = getComputedStyle(element);
 
   return (

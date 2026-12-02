@@ -76,7 +76,7 @@ export function findTreeNode<T extends TreeNodeLike>(
 // ── Tri-state checkbox cascade ──
 
 /** Checkable atoms under a node: itself when childless, else every leaf descendant. */
-export function treeCheckableUnder(node: TreeNodeLike): Array<string> {
+function treeCheckableUnder(node: TreeNodeLike): Array<string> {
   if (!node.children?.length) {
     return [node.value];
   }

@@ -24,7 +24,7 @@ export type OverlaySurfaceGeometryChange =
 
 export type OverlaySurfaceGeometryChangeHandler = (change: OverlaySurfaceGeometryChange) => void;
 
-export interface OverlaySurfaceGeometryObserverOptions {
+interface OverlaySurfaceGeometryObserverOptions {
   onChange?: OverlaySurfaceGeometryChangeHandler | null;
   placement?: OverlayPlacement | null;
   /** Anchored primitives report explicitly after their first positioning. */
@@ -37,9 +37,7 @@ export interface OverlaySurfaceGeometryObserver {
   destroy(): void;
 }
 
-export function copyOverlayViewportRect(
-  rect: RectLike & { x?: number; y?: number },
-): OverlayViewportRect {
+function copyOverlayViewportRect(rect: RectLike & { x?: number; y?: number }): OverlayViewportRect {
   const { x = rect.left, y = rect.top } = rect;
   return {
     x: Number.isFinite(x) ? x : rect.left,
@@ -194,7 +192,7 @@ export function observeOverlaySurfaceGeometry(
   };
 }
 
-export function equalOverlaySurfaceGeometry(
+function equalOverlaySurfaceGeometry(
   left: OverlaySurfaceGeometry,
   right: OverlaySurfaceGeometry,
 ): boolean {
