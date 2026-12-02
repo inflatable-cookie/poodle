@@ -68,13 +68,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const contextMachines = [
+  "activeOption",
+  "selection",
+  "listbox",
+  "checkbox",
+  "singleSelect",
+  "select",
+  "slider",
+  "rangeSlider",
+  "sliderSnap",
+  "disclosure",
+  "switch",
+  "toggleGroup",
+  "tabs",
+  "edit",
+];
+
 function validateContextExpectation(
   machine: string,
   expectation: VectorCase["expect"],
 ): Record<string, unknown> | undefined {
   const hasContext = Object.prototype.hasOwnProperty.call(expectation, "context");
   if (!hasContext) {
-    if (["activeOption", "selection", "sliderSnap"].includes(machine)) {
+    if (contextMachines.includes(machine)) {
       throw new Error(`${machine} requires context`);
     }
     return undefined;
@@ -99,22 +116,6 @@ function checkContextSubset(
 
 function runMachine(machine: string, vector: VectorCase): void {
   const stateMachines = ["modal", "hover", "menu", "edit"];
-  const contextMachines = [
-    "activeOption",
-    "selection",
-    "listbox",
-    "checkbox",
-    "singleSelect",
-    "select",
-    "slider",
-    "rangeSlider",
-    "sliderSnap",
-    "disclosure",
-    "switch",
-    "toggleGroup",
-    "tabs",
-    "edit",
-  ];
   const allowed = [
     ...(machine === "sliderSnap" ? [] : ["effects"]),
     ...(stateMachines.includes(machine) ? ["state"] : []),
@@ -293,6 +294,11 @@ describe("conformance: malformed expectations", () => {
         expect: { context: { activeValue: "a" }, effects: [{ type: "unexpected" }] },
       }),
     ).toThrow();
+  });
+  test("requires context from regular transition runners", () => {
+    expect(() => runMachine("listbox", { ...vector, expect: { effects: [] } })).toThrow(
+      "listbox requires context",
+    );
   });
   test("rejects empty or non-object context on any machine", () => {
     expect(() =>

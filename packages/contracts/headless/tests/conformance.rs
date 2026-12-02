@@ -113,30 +113,7 @@ fn assert_case(
     actual_state: Option<&str>,
     actual_context: Option<Value>,
 ) {
-    assert_case_with_order(
-        case,
-        actual_effects,
-        actual_state,
-        actual_context,
-        false,
-        false,
-    );
-}
-
-fn assert_context_case(
-    case: &Fixture<'_>,
-    actual_effects: Vec<Value>,
-    actual_state: Option<&str>,
-    actual_context: Option<Value>,
-) {
-    assert_case_with_order(
-        case,
-        actual_effects,
-        actual_state,
-        actual_context,
-        false,
-        true,
-    );
+    assert_case_with_order(case, actual_effects, actual_state, actual_context, false);
 }
 
 fn assert_case_with_order(
@@ -145,7 +122,6 @@ fn assert_case_with_order(
     actual_state: Option<&str>,
     actual_context: Option<Value>,
     allow_order: bool,
-    require_context: bool,
 ) {
     let expected = case.get("expect");
     if allow_order {
@@ -159,17 +135,13 @@ fn assert_case_with_order(
         state.fail("runner has no state to compare");
     }
     assert_effects(&expected, actual_effects);
-    assert_context_expectation(&expected, actual_context, require_context);
+    assert_context_expectation(&expected, actual_context);
 }
 
-fn assert_context_expectation(
-    expected: &Fixture<'_>,
-    actual_context: Option<Value>,
-    required: bool,
-) {
+fn assert_context_expectation(expected: &Fixture<'_>, actual_context: Option<Value>) {
     let context = match expected.optional("context") {
         Some(context) => context,
-        None if required => expected.fail("requires context"),
+        None if actual_context.is_some() => expected.fail("requires context"),
         None => return,
     };
     let object = context
@@ -217,7 +189,7 @@ fn active_option_conformance(group: &Fixture<'_>) {
             }
             other => case.fail(&format!("unknown active-option event: {other}")),
         };
-        assert_context_case(case, vec![], None, Some(json!({ "activeValue": value })));
+        assert_case(case, vec![], None, Some(json!({ "activeValue": value })));
     }
 }
 
@@ -281,7 +253,7 @@ fn selection_conformance(group: &Fixture<'_>) {
         };
         let next = selection_transition(&selected, action, options, |item| s(item, "value"));
         let next: Vec<_> = next.iter().map(|item| item.value).collect();
-        assert_context_case(case, vec![], None, Some(json!({ "selected": next })));
+        assert_case(case, vec![], None, Some(json!({ "selected": next })));
     }
 }
 
@@ -581,7 +553,7 @@ fn slider_snap_conformance(group: &Fixture<'_>) {
         let value = snap_to_step(f(&event, "raw"), f(ctx, "min"), f(ctx, "step"));
         let expectation = case.get("expect");
         let expected = expectation.shape(&["context"]);
-        assert_context_expectation(expected, Some(json!({ "value": value })), true);
+        assert_context_expectation(expected, Some(json!({ "value": value })));
     }
 }
 
@@ -898,7 +870,6 @@ fn tabs_conformance(group: &Fixture<'_>) {
             None,
             Some(json!({ "value": next.value, "focusIndex": next.focus_index })),
             true,
-            false,
         );
     }
 }
@@ -1953,6 +1924,18 @@ fn assert_active_option_expectation_rejected(expect: Value) {
 #[should_panic(expected = "requires context")]
 fn active_option_requires_context_expectation() {
     assert_active_option_expectation_rejected(json!({ "effects": [] }));
+}
+
+#[test]
+#[should_panic(expected = "requires context")]
+fn listbox_requires_context_expectation() {
+    let mut value: Value = serde_json::from_str(include_str!("../vectors/machines.json"))
+        .expect("checked-in machine vectors are valid JSON");
+    value["listbox"][0]["expect"]
+        .as_object_mut()
+        .expect("listbox expectation is an object")
+        .remove("context");
+    listbox_conformance(&document(&value["listbox"], "malformed/listbox"));
 }
 
 #[test]
