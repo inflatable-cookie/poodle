@@ -180,3 +180,64 @@ both fill and border, while `color.text.primary` remains the foreground. Neutral
 solid surfaces mix `color.text.secondary` and `color.background.surface`
 equally and use the same resolved colour for fill and border. Components keep their
 existing typography and focus-ring behavior.
+
+## OverlayPlacement
+
+```
+type OverlayPlacement =
+  | "top"
+  | "top-start"
+  | "top-end"
+  | "bottom"
+  | "bottom-start"
+  | "bottom-end"
+  | "left"
+  | "left-start"
+  | "left-end"
+  | "right"
+  | "right-start"
+  | "right-end"
+```
+
+Default: component-defined (`"top"` for tooltips, `"bottom-start"` or `"bottom-end"` for menus and popovers).
+
+Consumers: `components/icon-button.md`, `components/menu.md`,
+`components/popover.md`, `components/tooltip.md`, `components/message-center.md`,
+`components/history-center.md`, `components/update-center.md`.
+
+Rust: `OverlayPlacement` in `packages/contracts/components/src/types.rs`.
+
+TypeScript: `OverlayPlacement` in `packages/svelte/components/src/types.ts` and
+`packages/react/components/src/types.ts`.
+
+## OverflowMode
+
+```
+type OverflowMode = "visible" | "hidden" | "clip"
+```
+
+Default: `"visible"`.
+
+Consumers: `components/box.md`, `components/stack.md`.
+
+Rust: `Overflow` in `packages/contracts/components/src/types.rs`. Rust reuses
+the broader `Overflow` enum (`Visible`, `Hidden`, `Clip`, `Auto`, `Scroll`) across
+layout and scroll containers; `Auto` and `Scroll` are native-enum extensions not
+admitted on web `Box`/`Stack` (`ScrollArea`/`ScrollShell` own scrolling on web).
+
+TypeScript: `OverflowMode` in `packages/svelte/components/src/types.ts` and
+`packages/react/components/src/types.ts`.
+
+## AudioAutomationState
+
+```
+type AudioAutomationState = "none" | "touched" | "latched" | "writing" | "read"
+```
+
+Default: `"none"`.
+
+Consumers: `components/fader.md`, `components/knob.md`, `components/xy-pad.md`.
+
+Rust: `AudioAutomationState` in `packages/contracts/headless/src/audio.rs`.
+
+TypeScript: `AudioAutomationState` in `packages/core/src/audio/types.ts`.

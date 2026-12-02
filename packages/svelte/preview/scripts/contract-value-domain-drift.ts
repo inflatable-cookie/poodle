@@ -1,106 +1,173 @@
 // Contract <-> implementation value-domain drift check.
 //
 // The prop-surface drift gates (`contract-prop-drift.ts`, `contract-spec-drift.ts`)
-// verify that a prop *exists* on both sides; nothing verifies that its *permitted
-// values* agree. That blind spot let `ButtonTone` fragment across three contracts
-// and three stylesheets undetected. This compares, per component, the permitted
-// value set of each enumerated prop:
+// verify that a prop *exists* on both sides; this verifies that its *permitted
+// values* agree across:
 //
-//   - Contract side — the union in the component contract's §3 "Public Props"
-//     table, whether written inline (`"a" | "b"`) or as a named type reference
-//     (`ButtonTone`, `StatusTone`, `ControlSize`, …).
+//   - Contract side — the union in the component contract's prop table(s),
+//     discovered via `contract-prop-drift.ts` (`contractPropEntries`), whether
+//     written inline (`"a" | "b"`) or as a named type reference (`ButtonTone`,
+//     `OverlayPlacement`, `ControlSize`, …).
 //   - TypeScript side — the prop's type in the component's `Props` interface,
 //     with named types resolved through `packages/svelte/components/src/types.ts`,
 //     component-local aliases, and `@inflatable-cookie/poodle-core`.
 //   - Rust side — the corresponding enum in `packages/contracts/components/src`
-//     (types.rs or the component's spec module), reached through the matching
-//     `<Name>Spec` struct field.
+//     or `packages/contracts/headless/src`, reached through the matching
+//     `<Name>Spec` struct field (following composition).
 //
-// Report-only inventory until g16.107: the script now ratchets the known
-// backlog and fails on new or stale keys. Set `VALUE_DOMAIN_ENFORCE=1` to
-// also fail on every remaining inventory finding.
-//
-// Normalisation:
+// Normalisation & explicit registers:
 //   - `null` / `undefined` union members are absence markers, not domain values;
 //     they are stripped on every side before comparison.
-//   - Rust enum variant names project to their string literal via kebab-case
-//     (`TopStart` -> "top-start"). Divergences between that projection and the
-//     web literal (`AlertDialog` -> "alert-dialog" vs "alertdialog",
-//     `FirstRun` -> "first-run" vs "firstRun", `SpaceBetween` -> "space-between"
-//     vs "between") are reported as findings, not silently forgiven — the
-//     orchestrator decides whether a spelling is a convention.
-//   - Explicit decimal Rust discriminants project to numeric literals
-//     (`Three = 3` -> 3).
-//   - Array-wrapped unions (`("icon" | "count")[]`) compare their inner set.
-//   - Named types that cannot be resolved from `docs/` are findings of class
-//     `unresolved-type` — never guessed. A named type that resolves to a
-//     function/object/interface shape on the TypeScript side is a non-enumerated
-//     prop (callbacks/objects are out of scope) and is skipped.
-//
-// Documented exceptions (accepted deviation, cited, not drift):
-//   - Snippet-typed props (`leading`, `trailing`, …) — framework slot idiom,
-//     excluded the same way `contract-prop-drift.ts` excludes them.
+//   - Rust enum variant identifiers (`PascalCase`) cannot encode whether web
+//     spells a literal as kebab-case (`"top-start"`), camelCase (`"firstRun"`),
+//     or PascalCase (`"AlreadyAtTarget"`). Pure casing projections are treated
+//     as Rust language spelling; non-mechanical spellings (`AlertDialog` vs
+//     `"alertdialog"`, `SpaceBetween` vs `"between"`, `TypographyMode::Default`
+//     vs `"label"`/`"body"`) are recorded explicitly in `RUST_VALUE_SPELLING`.
+//   - Shared Rust enums that intentionally expose extra native variants beyond a
+//     component's web prop domain are recorded explicitly in
+//     `NATIVE_VALUE_EXTENSIONS`. Any unrecorded extra value or stale extension
+//     fails the check.
+//   - Unexpected missing contracts, missing Rust specs (outside `NO_SPEC`), or
+//     unparsed portable prop tables fail visibly in `result.errors`.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { allComponents } from "../src/component-registry.ts";
-import { unionPropsBody } from "./contract-prop-drift.ts";
+import {
+  CONTRACT_SURFACES,
+  contractPropEntries,
+  unionPropsBody,
+} from "./contract-prop-drift.ts";
+import { NO_SPEC, SPEC_NAMES } from "./contract-spec-drift.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
-const contractsDir = path.join(repoRoot, "docs/contracts/components");
-const svelteDir = path.join(repoRoot, "packages/svelte/components/src");
-const rustDir = path.join(repoRoot, "packages/contracts/components/src");
-const docsRoot = path.join(repoRoot, "docs");
-
-const TYPES_TS = path.join(svelteDir, "types.ts");
+const defaultContractsDir = path.join(repoRoot, "docs/contracts/components");
+const defaultSvelteDir = path.join(repoRoot, "packages/svelte/components/src");
+const defaultRustDirs = [
+  path.join(repoRoot, "packages/contracts/components/src"),
+  path.join(repoRoot, "packages/contracts/headless/src"),
+];
+const defaultDocsRoot = path.join(repoRoot, "docs");
 const SHARED_TYPES_CONTRACT = "docs/contracts/004-shared-control-types.md";
 
-/** Framework-idiom function types that are not value domains. Snippet-typed
- * props are slot plumbing documented separately in contracts; excluded here the
- * same way contract-prop-drift.ts excludes them. */
-const FRAMEWORK_TYPES: Record<string, true> = { Snippet: true };
+/** Framework-idiom and platform built-in types that are not value domains. */
+const FRAMEWORK_TYPES: Record<string, true> = {
+  Snippet: true,
+  HTMLElement: true,
+  Element: true,
+  EventTarget: true,
+  Document: true,
+  Window: true,
+  Node: true,
+};
+
+/**
+ * Explicit non-mechanical Rust enum variant -> contract literal spelling
+ * equivalences, keyed by `slug` -> `prop`.
+ */
+export const RUST_VALUE_SPELLING: Record<
+  string,
+  Record<string, { map: Record<string, string>; reason: string }>
+> = {
+  dialog: {
+    role: {
+      map: { "alert-dialog": "alertdialog" },
+      reason: "ARIA role literal has no hyphen; Rust spells the variant DialogRole::AlertDialog",
+    },
+  },
+  "list-card-counter": {
+    typography: {
+      map: { default: "label" },
+      reason: "Rust reuses shared TypographyMode::Default for the component's default label role",
+    },
+  },
+  "meta-item": {
+    typography: {
+      map: { default: "body" },
+      reason: "Rust reuses shared TypographyMode::Default for the component's default body role",
+    },
+  },
+  pill: {
+    typography: {
+      map: { default: "label" },
+      reason: "Rust reuses shared TypographyMode::Default for the component's default label role",
+    },
+  },
+  stack: {
+    justify: {
+      map: { "space-between": "between" },
+      reason: "Rust JustifyContent::SpaceBetween maps to web Stack justify=\"between\"",
+    },
+  },
+  "status-indicator": {
+    typography: {
+      map: { default: "label" },
+      reason: "Rust reuses shared TypographyMode::Default for the component's default label role",
+    },
+  },
+  "time-ago": {
+    typography: {
+      map: { default: "body" },
+      reason: "Rust reuses shared TypographyMode::Default for the component's default body role",
+    },
+  },
+};
+
+/**
+ * Explicit native-only enum extensions where a Rust Spec field intentionally
+ * reuses a broader shared Rust enum than the component's web prop domain.
+ * Every extra Rust value must be listed; unexpected additions or stale entries
+ * fail the gate.
+ */
+export const NATIVE_VALUE_EXTENSIONS: Record<
+  string,
+  Record<string, { extraRustValues: string[]; reason: string }>
+> = {
+  "agent-plan-record": {
+    status: {
+      extraRustValues: ["pending"],
+      reason:
+        "AgentPlanRecordSpec::status reuses shared Rust AgentPlanStatus enum; Pending never reaches a settled record",
+    },
+  },
+  box: {
+    overflow: {
+      extraRustValues: ["auto", "scroll"],
+      reason: "BoxSpec::overflow reuses shared Rust Overflow enum (Auto/Scroll are native extensions)",
+    },
+  },
+  "confirm-action": {
+    tone: {
+      extraRustValues: ["info", "neutral", "pending", "success"],
+      reason: "ConfirmActionSpec::tone reuses shared Rust StatusTone enum",
+    },
+  },
+  "page-header": {
+    bannerTone: {
+      extraRustValues: ["pending"],
+      reason: "PageHeaderSpec::banner_tone reuses shared Rust StatusTone enum",
+    },
+  },
+  "scroll-shell": {
+    padding: {
+      extraRustValues: ["lg"],
+      reason: "ScrollShellSpec::padding reuses shared Rust SpaceScale enum",
+    },
+  },
+  stack: {
+    overflow: {
+      extraRustValues: ["auto", "scroll"],
+      reason: "StackSpec::overflow reuses shared Rust Overflow enum (Auto/Scroll are native extensions)",
+    },
+  },
+};
 
 // ---------------------------------------------------------------------------
 // Contract side
 // ---------------------------------------------------------------------------
-
-/** Split a markdown table line on unescaped pipes (cells may contain `\|`). */
-function splitCells(line: string): string[] {
-  const cells: string[] = [];
-  let cur = "";
-  for (let i = 0; i < line.length; i++) {
-    if (line[i] === "|" && (i === 0 || line[i - 1] !== "\\")) {
-      cells.push(cur);
-      cur = "";
-    } else cur += line[i];
-  }
-  cells.push(cur);
-  return cells.map((c) => c.trim());
-}
-
-/** prop -> raw type cell from the "### Public Props" table. */
-function contractPropTypes(md: string): Map<string, string> {
-  const props = new Map<string, string>();
-  const start = md.indexOf("### Public Props");
-  if (start < 0) return props;
-  const rest = md.slice(start + "### Public Props".length);
-  const end = rest.search(/\n#{2,4} /);
-  const table = end < 0 ? rest : rest.slice(0, end);
-  for (const line of table.split("\n")) {
-    if (!line.trim().startsWith("|")) continue;
-    const cells = splitCells(line);
-    if (cells.length < 3 || cells[1] === "Prop") continue;
-    const m = cells[1].match(/^`([a-zA-Z_$][\w$]*)`$/);
-    if (!m) continue;
-    props.set(
-      m[1],
-      cells[2].replace(/^`|`$/g, "").replace(/\\\|/g, "|").replace(/\s+/g, " ").trim(),
-    );
-  }
-  return props;
-}
 
 /** Split a union expression on top-level `|`. */
 function splitUnion(expr: string): string[] {
@@ -142,6 +209,7 @@ export type ExprInfo = {
  * while `MenuItem[]` stays an object-array prop (out of scope). */
 export function exprInfo(expr: string): ExprInfo {
   let e = expr.trim();
+  if (!e) return { named: [], literals: [], enumerated: false };
   if (e.endsWith("[]")) {
     const inner = e.slice(0, -2).trim();
     if (inner.startsWith("(") || /^"|^'|^\d/.test(inner)) e = inner.slice(1, -1).trim();
@@ -171,6 +239,7 @@ export function exprInfo(expr: string): ExprInfo {
     }
     enumerated = false; // function, object, array element, `string` mix, DOM types…
   }
+  if (named.length === 0 && literals.length === 0) enumerated = false;
   return { named, literals, enumerated };
 }
 
@@ -181,6 +250,7 @@ export function exprInfo(expr: string): ExprInfo {
 type DocsDef = { file: string; exprs: string[] };
 
 function walkMdFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
   const files: string[] = [];
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
@@ -246,7 +316,7 @@ function inlineCodeTypes(md: string): Record<string, string> {
 }
 
 /** Every `type X = …` literal-union definition found anywhere in docs/. */
-function collectDocsDefs(): Map<string, DocsDef[]> {
+function collectDocsDefs(docsRoot: string): Map<string, DocsDef[]> {
   const defs = new Map<string, DocsDef[]>();
   const push = (name: string, exprs: string[], file: string) => {
     if (!defs.has(name)) defs.set(name, []);
@@ -262,8 +332,6 @@ function collectDocsDefs(): Map<string, DocsDef[]> {
   return defs;
 }
 
-const docsDefs = collectDocsDefs();
-
 /** Rank a definition for a given component: 004 is canonical, then the
  * component's own contract, then other contracts (deterministic by file), then
  * remaining docs. */
@@ -275,7 +343,11 @@ function defRank(file: string, ownRel: string): number {
   return 4;
 }
 
-function resolveDocsDef(name: string, ownRel: string): DocsDef | null {
+function resolveDocsDef(
+  docsDefs: Map<string, DocsDef[]>,
+  name: string,
+  ownRel: string,
+): DocsDef | null {
   const defs = docsDefs.get(name);
   if (!defs || defs.length === 0) return null;
   let best: DocsDef | null = null;
@@ -294,6 +366,7 @@ function resolveDocsDef(name: string, ownRel: string): DocsDef | null {
  * docs definition carries no literals (`type MenuItem = { … }`) are object
  * shapes — the prop is not an enumeration. */
 function resolveContractSet(
+  docsDefs: Map<string, DocsDef[]>,
   expr: string,
   ownRel: string,
 ): { set: Set<string>; unresolved: string[]; nonEnumNamed: string[] } {
@@ -302,7 +375,7 @@ function resolveContractSet(
   const unresolved: string[] = [];
   const nonEnumNamed: string[] = [];
   for (const n of info.named) {
-    const def = resolveDocsDef(n, ownRel);
+    const def = resolveDocsDef(docsDefs, n, ownRel);
     if (!def) {
       unresolved.push(n);
       continue;
@@ -337,21 +410,6 @@ function tsInterfaces(src: string): Set<string> {
   const re = /export\s+interface\s+([A-Z][A-Za-z0-9_]*)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(src)) !== null) out.add(m[1]);
-  return out;
-}
-
-/** `export type { X as Y } from "pkg"` re-export names. */
-function tsReexports(src: string): Map<string, string> {
-  const out = new Map<string, string>();
-  const re = /export\s+type\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(src)) !== null) {
-    for (const part of m[1].split(",")) {
-      const pm = part.trim().match(/^([A-Za-z0-9_]+)(?:\s+as\s+([A-Za-z0-9_]+))?$/);
-      if (!pm) continue;
-      out.set(pm[2] ?? pm[1], m[2]);
-    }
-  }
   return out;
 }
 
@@ -426,8 +484,9 @@ function coreTsSurface(): { aliases: AliasMap; interfaces: Set<string> } {
   return { aliases, interfaces };
 }
 
-const typesTsAliases = tsAliases(readFileSync(TYPES_TS, "utf8"));
-const typesTsInterfaces = tsInterfaces(readFileSync(TYPES_TS, "utf8"));
+const defaultTypesTsSrc = readFileSync(path.join(defaultSvelteDir, "types.ts"), "utf8");
+const typesTsAliases = tsAliases(defaultTypesTsSrc);
+const typesTsInterfaces = tsInterfaces(defaultTypesTsSrc);
 const coreTs = coreTsSurface();
 
 /** Resolve a TS-side type expression to its literal set. Returns null when the
@@ -449,7 +508,8 @@ function resolveTsSet(
     let def: string | null = null;
     if (local) def = local;
     else if (tts) def = tts;
-    else if (typesTsInterfaces.has(n) || locals.interfaces.has(n) || coreTs.interfaces.has(n)) return null;
+    else if (typesTsInterfaces.has(n) || locals.interfaces.has(n) || coreTs.interfaces.has(n))
+      return null;
     else if (coreTs.aliases[n]) def = coreTs.aliases[n];
     else return `unresolved:${n}`;
     const sub = resolveTsSet(def, locals, seen);
@@ -459,9 +519,9 @@ function resolveTsSet(
   return set;
 }
 
-/** True when a named type resolves to a non-enumeration (object/function) in
- * the TS sources — used to classify contract-side named types that docs do not
- * define, without guessing. */
+/** True when a named type resolves to a non-enumeration (object/function/DOM)
+ * in the TS sources — used to classify contract-side named types that docs do
+ * not define, without guessing. */
 function tsNamedTypeIsNonEnum(
   name: string,
   locals: { aliases: AliasMap; interfaces: Set<string> },
@@ -475,7 +535,8 @@ function tsNamedTypeIsNonEnum(
   let def: string | null = null;
   if (local) def = local;
   else if (tts) def = tts;
-  else if (typesTsInterfaces.has(name) || locals.interfaces.has(name) || coreTs.interfaces.has(name)) return true;
+  else if (typesTsInterfaces.has(name) || locals.interfaces.has(name) || coreTs.interfaces.has(name))
+    return true;
   else if (coreTs.aliases[name]) def = coreTs.aliases[name];
   else return false;
   const info = exprInfo(def);
@@ -492,68 +553,72 @@ function snake(name: string): string {
   return name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
 }
 
-/** CamelCase -> kebab-case — the string-literal projection of a Rust variant
- * name (`TopStart` -> "top-start"). */
+/** CamelCase -> kebab-case — default string-literal projection of a Rust variant. */
 function kebab(name: string): string {
   return name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 }
 
-/** Unit-variant enums across the whole crate: name -> variants. */
-function rustEnums(): Map<string, string[]> {
-  const enums = new Map<string, string[]>();
+/** CamelCase -> camelCase — alternative TS identifier spelling for a Rust variant. */
+function camel(name: string): string {
+  return name.length === 0 ? name : name[0].toLowerCase() + name.slice(1);
+}
+
+function walkRustFiles(dirs: string[]): string[] {
   const files: string[] = [];
-  const stack = [rustDir];
-  while (stack.length > 0) {
-    const d = stack.pop()!;
-    for (const e of readdirSync(d, { withFileTypes: true })) {
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) stack.push(p);
-      else if (e.name.endsWith(".rs")) files.push(p);
+  for (const root of dirs) {
+    if (!existsSync(root)) continue;
+    const stack = [root];
+    while (stack.length > 0) {
+      const d = stack.pop()!;
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) stack.push(p);
+        else if (e.name.endsWith(".rs")) files.push(p);
+      }
     }
   }
-  const re = /pub enum\s+(\w+)\s*\{([\s\S]*?)\n\}/g;
-  for (const f of files) {
+  return files.sort();
+}
+
+/** Collect all `pub enum` unit variants and `pub struct` field maps across Rust crates. */
+function collectRustSurface(rustDirs: string[]): {
+  enums: Map<string, string[]>;
+  structs: Map<string, Record<string, string>>;
+} {
+  const enums = new Map<string, string[]>();
+  const structs = new Map<string, Record<string, string>>();
+  const enumRe = /pub enum\s+(\w+)\s*\{([\s\S]*?)\n\}/g;
+  const structRe = /pub struct\s+(\w+)\s*\{([\s\S]*?)\n\}/g;
+
+  for (const f of walkRustFiles(rustDirs)) {
     const src = readFileSync(f, "utf8");
     let m: RegExpExecArray | null;
-    while ((m = re.exec(src)) !== null) {
+    while ((m = enumRe.exec(src)) !== null) {
+      const body = m[2];
       const variants: string[] = [];
-      for (const line of m[2].split("\n")) {
-        const v = line.match(/^\s*(\w+)\s*(?:=\s*(\d+)\s*,|\(|,|$)/);
+      let hasPayload = false;
+      for (const rawLine of body.split("\n")) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith("//") || line.startsWith("#[")) continue;
+        if (/^[A-Z]\w*\s*[({]/.test(line)) {
+          hasPayload = true;
+          break;
+        }
+        const v = line.match(/^([A-Z]\w*)\s*(?:=\s*(\d+))?\s*,?$/);
         if (v) variants.push(v[2] ?? v[1]);
       }
-      // Drop payload variants (`Single(String)`), which are not enumerations.
-      const pure = variants.filter((v) => !m[2].split("\n").some((l) => l.trim() === `${v}(`));
-      if (pure.length > 0) enums.set(m[1], pure);
+      if (!hasPayload && variants.length > 0) enums.set(m[1], variants);
+    }
+    while ((m = structRe.exec(src)) !== null) {
+      const fields: Record<string, string> = {};
+      for (const line of m[2].split("\n")) {
+        const fm = line.match(/^\s*pub\s+([a-z_][a-z0-9_]*)\s*:\s*(.+?),?\s*$/);
+        if (fm) fields[fm[1]] = fm[2].trim().replace(/,$/, "");
+      }
+      structs.set(m[1], fields);
     }
   }
-  return enums;
-}
-
-const rustEnumMap = rustEnums();
-
-function specFile(displayName: string): string | null {
-  const s = snake(displayName);
-  const flat = path.join(rustDir, `${s}.rs`);
-  const mod = path.join(rustDir, s, "mod.rs");
-  if (existsSync(flat)) return flat;
-  if (existsSync(mod)) return mod;
-  return null;
-}
-
-/** `<Name>Spec` struct fields: snake_case field -> type expression. */
-function specFields(displayName: string): Record<string, string> | null {
-  const f = specFile(displayName);
-  if (!f) return null;
-  const src = readFileSync(f, "utf8");
-  const re = new RegExp(`pub struct\\s+${displayName}Spec\\s*\\{([\\s\\S]*?)\\n\\}`);
-  const m = src.match(re);
-  if (!m) return null;
-  const fields: Record<string, string> = {};
-  for (const line of m[1].split("\n")) {
-    const fm = line.match(/^\s*pub\s+([a-z_][a-z0-9_]*)\s*:\s*(.+?),?\s*$/);
-    if (fm) fields[fm[1]] = fm[2].trim().replace(/,$/, "");
-  }
-  return fields;
+  return { enums, structs };
 }
 
 /** `Option<Vec<MenuEntry>>` -> `MenuEntry`. */
@@ -567,19 +632,78 @@ function bareType(ty: string): string {
   return t;
 }
 
-/** Resolve a prop's Rust value set from its Spec field's enum. Null when the
- * spec does not carry the prop, the field is not an enum, or there is no spec. */
-function resolveRustSet(
-  displayName: string,
+/** Reachable field -> type map from a Spec struct, following composed structs. */
+function reachableStructFields(
+  root: string,
+  structs: Map<string, Record<string, string>>,
+): Record<string, string> | null {
+  if (!structs.has(root)) return null;
+  const out: Record<string, string> = {};
+  const seen = new Set<string>();
+  const queue = [root];
+  while (queue.length > 0) {
+    const name = queue.pop()!;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const fields = structs.get(name);
+    if (!fields) continue;
+    for (const [k, v] of Object.entries(fields)) {
+      if (!(k in out)) out[k] = v;
+      const base = bareType(v);
+      if (structs.has(base)) queue.push(base);
+    }
+  }
+  return out;
+}
+
+/** Project Rust enum variants into the contract's identifier spelling, applying
+ * pure Rust PascalCase casing equivalence (`kebab-case` / `camelCase` /
+ * `PascalCase`) and any explicit `RUST_VALUE_SPELLING` map. */
+function projectRustVariants(
+  variants: string[],
+  contractSet: Set<string>,
+  slug: string,
   prop: string,
-): Set<string> | null {
-  const fields = specFields(displayName);
-  if (!fields) return null;
-  const field = fields[snake(prop)];
-  if (!field) return null;
-  const base = bareType(field);
-  const variants = rustEnumMap.get(base);
-  return variants ? new Set(variants.map(kebab)) : null;
+  errors: string[],
+): Set<string> {
+  const spelling = RUST_VALUE_SPELLING[slug]?.[prop];
+  const usedSpellingKeys = new Set<string>();
+  const projected = new Set<string>();
+
+  for (const raw of variants) {
+    const k = kebab(raw);
+    if (spelling?.map[k]) {
+      usedSpellingKeys.add(k);
+      projected.add(spelling.map[k]);
+      continue;
+    }
+    if (contractSet.has(k)) {
+      projected.add(k);
+      continue;
+    }
+    const c = camel(raw);
+    if (contractSet.has(c)) {
+      projected.add(c);
+      continue;
+    }
+    if (contractSet.has(raw)) {
+      projected.add(raw);
+      continue;
+    }
+    projected.add(k);
+  }
+
+  if (spelling) {
+    for (const key of Object.keys(spelling.map)) {
+      if (!usedSpellingKeys.has(key)) {
+        errors.push(
+          `value-domain drift: stale RUST_VALUE_SPELLING entry "${slug}.${prop}.${key}"`,
+        );
+      }
+    }
+  }
+
+  return projected;
 }
 
 // ---------------------------------------------------------------------------
@@ -612,36 +736,19 @@ export function unresolvedTypeKey(finding: UnresolvedTypeFinding): string {
   return `unresolved|${finding.slug}|${finding.prop}|${finding.typeName}`;
 }
 
-/** Known inventory at g16.107. New keys fail; stale keys must be deleted. */
+/**
+ * Remaining value-domain ratchet entries. All 28 g16.107 baseline entries were
+ * cleared or explicitly classified in Round 2 Docs D5; these 4 entries were
+ * newly surfaced once shared table discovery covered alternate-heading tables
+ * (`detail-item`, `media-preview`, `media-thumbnail`, `update-center`) and
+ * remain tracked for their owning contracts. New keys fail; stale keys must be
+ * deleted.
+ */
 export const VALUE_DOMAIN_BASELINE = new Set<string>([
-  "box|overflow|rust|impl-wider",
-  "box|overflow|ts|contract-wider",
-  "confirm-action|tone|rust|impl-wider",
-  "dialog|role|rust|contract-wider",
-  "editable-label|activationMode|rust|contract-wider",
-  "empty-state|variant|rust|contract-wider",
-  "icon-button|tooltipPlacement|rust|impl-wider",
-  "icon-button|tooltipPlacement|ts|impl-wider",
-  "list-container|emptyVariant|rust|contract-wider",
-  "menu|placement|rust|impl-wider",
-  "menu|placement|ts|impl-wider",
-  "page-header|bannerTone|rust|impl-wider",
-  "pill|typography|rust|contract-wider",
-  "scroll-shell|padding|rust|impl-wider",
-  "stack|justify|rust|contract-wider",
-  "stack|overflow|rust|impl-wider",
-  "status-indicator|typography|rust|contract-wider",
-  "time-ago|typography|rust|contract-wider",
-  "unresolved|app-header|element|HTMLElement",
-  "unresolved|color-picker|defaultMode|ColorInputMode",
-  "unresolved|dock-region|collapsedPosture|DockCollapsedPosture",
-  "unresolved|dock-region|edge|DockEdge",
-  "unresolved|dock-region|emphasis|DockEmphasis",
-  "unresolved|dock-region|sizing|DockSizing",
-  "unresolved|fader|automation|AudioAutomationState",
-  "unresolved|history-center|rejection|HistoryCenterRejectionCode",
-  "unresolved|knob|automation|AudioAutomationState",
-  "unresolved|xy-pad|automation|AudioAutomationState",
+  "detail-item|span|rust|contract-wider",
+  "media-preview|kind|ts|impl-wider",
+  "media-thumbnail|kind|ts|impl-wider",
+  "unresolved|update-center|presence|UpdatePresence",
 ]);
 
 export function valueDomainRatchet(result: {
@@ -658,18 +765,43 @@ export function valueDomainRatchet(result: {
   return { live, fresh, stale };
 }
 
-export function contractValueDomainDrift(): {
+export interface ContractValueDomainOptions {
+  contractsDir?: string;
+  svelteDir?: string;
+  rustDirs?: string[];
+  docsRoot?: string;
+  components?: ReadonlyArray<{ slug: string; displayName: string }>;
+  noSpec?: Record<string, string>;
+}
+
+export interface ContractValueDomainResult {
   checkedComponents: number;
   checkedProps: number;
   skippedNonEnum: number;
   skippedNoTsSide: number;
   skippedNoRustSide: number;
   skippedTsUnresolvable: number;
+  errors: string[];
   findings: ValueDomainFinding[];
   unresolved: UnresolvedTypeFinding[];
-} {
+}
+
+export function contractValueDomainDrift(
+  options: ContractValueDomainOptions = {},
+): ContractValueDomainResult {
+  const contractsDir = options.contractsDir ?? defaultContractsDir;
+  const svelteDir = options.svelteDir ?? defaultSvelteDir;
+  const rustDirs = options.rustDirs ?? defaultRustDirs;
+  const docsRoot = options.docsRoot ?? defaultDocsRoot;
+  const components = options.components ?? allComponents;
+  const noSpec = options.noSpec ?? NO_SPEC;
+
+  const docsDefs = collectDocsDefs(docsRoot);
+  const { enums: rustEnumMap, structs: rustStructs } = collectRustSurface(rustDirs);
+
   const findings: ValueDomainFinding[] = [];
   const unresolved: UnresolvedTypeFinding[] = [];
+  const errors: string[] = [];
   let checkedComponents = 0;
   let checkedProps = 0;
   let skippedNonEnum = 0;
@@ -677,18 +809,53 @@ export function contractValueDomainDrift(): {
   let skippedNoRustSide = 0;
   let skippedTsUnresolvable = 0;
 
-  for (const entry of allComponents) {
-    const contractPath = path.join(contractsDir, `${entry.slug}.md`);
+  for (const entry of components) {
+    const surface = CONTRACT_SURFACES[entry.slug] ?? { contractSlug: entry.slug };
+    const contractPath = path.join(contractsDir, `${surface.contractSlug}.md`);
     const sveltePath = path.join(svelteDir, `${entry.displayName}.svelte`);
-    if (!existsSync(contractPath) || !existsSync(sveltePath)) continue;
+    if (!existsSync(contractPath)) {
+      errors.push(
+        `value-domain drift: missing contract ${path.relative(repoRoot, contractPath)} for ${entry.slug}`,
+      );
+      continue;
+    }
+    if (!existsSync(sveltePath)) {
+      errors.push(
+        `value-domain drift: missing Svelte component ${path.relative(repoRoot, sveltePath)} for ${entry.slug}`,
+      );
+      continue;
+    }
+
+    const specStruct = SPEC_NAMES[entry.slug] ?? `${entry.displayName}Spec`;
+    const rustFields =
+      entry.slug in noSpec ? null : reachableStructFields(specStruct, rustStructs);
+    if (!(entry.slug in noSpec) && rustFields === null) {
+      errors.push(
+        `value-domain drift: missing Rust spec struct ${specStruct} for ${entry.slug} (add the Spec or document an intentional NO_SPEC exclusion)`,
+      );
+    }
+
     const md = readFileSync(contractPath, "utf8");
+    const parsed = contractPropEntries(md, surface.section);
+    if (!parsed.found) {
+      errors.push(
+        `value-domain drift: no parseable props table found in ${path.relative(repoRoot, contractPath)} for ${entry.slug}`,
+      );
+      continue;
+    }
+    const contractPropsMap = parsed.props;
+    if (contractPropsMap.size === 0 && parsed.targetSpecific.size === 0) {
+      errors.push(
+        `value-domain drift: props table in ${path.relative(repoRoot, contractPath)} for ${entry.slug} yielded 0 portable props`,
+      );
+      continue;
+    }
+
     const svSrc = readFileSync(sveltePath, "utf8");
     const props = tsProps(svSrc);
     const locals = localTypes(svSrc);
-    const contractPropsMap = contractPropTypes(md);
-    if (contractPropsMap.size === 0) continue;
     checkedComponents++;
-    const ownRel = `docs/contracts/components/${entry.slug}.md`;
+    const ownRel = path.relative(repoRoot, contractPath);
 
     for (const [prop, cell] of contractPropsMap) {
       const info = exprInfo(cell);
@@ -696,18 +863,12 @@ export function contractValueDomainDrift(): {
         skippedNonEnum++;
         continue;
       }
-      const contractRes = resolveContractSet(cell, ownRel);
+      const contractRes = resolveContractSet(docsDefs, cell, ownRel);
       if (contractRes.nonEnumNamed.length > 0) {
-        // The named reference resolves in docs to an object shape — a
-        // non-enumerated prop (objects are out of scope).
         skippedNonEnum++;
         continue;
       }
       if (contractRes.unresolved.length > 0) {
-        // A named type docs cannot resolve. Non-enumerated shapes (callbacks,
-        // objects, interfaces) are out of scope — classify via the TS side
-        // rather than guessing. Genuinely enumerated types docs fail to define
-        // are the finding.
         const stillUnresolved = contractRes.unresolved.filter(
           (n) => !tsNamedTypeIsNonEnum(n, locals),
         );
@@ -735,7 +896,11 @@ export function contractValueDomainDrift(): {
       }
 
       // Rust side
-      const rRes = resolveRustSet(entry.displayName, prop);
+      const fieldType = rustFields?.[snake(prop)];
+      const variants = fieldType ? rustEnumMap.get(bareType(fieldType)) : undefined;
+      const rRes = variants
+        ? projectRustVariants(variants, contractRes.set, entry.slug, prop, errors)
+        : null;
       if (rRes === null) skippedNoRustSide++;
 
       if (tsSet && !tsSkipped) {
@@ -754,9 +919,23 @@ export function contractValueDomainDrift(): {
           });
         }
       }
+
       if (rRes) {
+        const nativeExt = NATIVE_VALUE_EXTENSIONS[entry.slug]?.[prop];
+        const allowedExtra = new Set(nativeExt?.extraRustValues ?? []);
+        if (nativeExt) {
+          for (const ext of nativeExt.extraRustValues) {
+            if (!rRes.has(ext) || contractRes.set.has(ext)) {
+              errors.push(
+                `value-domain drift: stale NATIVE_VALUE_EXTENSIONS entry "${entry.slug}.${prop}.${ext}"`,
+              );
+            }
+          }
+        }
         const onlyContract = [...contractRes.set].filter((v) => !rRes.has(v)).sort();
-        const onlyImpl = [...rRes].filter((v) => !contractRes.set.has(v)).sort();
+        const onlyImpl = [...rRes]
+          .filter((v) => !contractRes.set.has(v) && !allowedExtra.has(v))
+          .sort();
         if (onlyContract.length > 0 || onlyImpl.length > 0) {
           findings.push({
             slug: entry.slug,
@@ -780,6 +959,7 @@ export function contractValueDomainDrift(): {
     skippedNoTsSide,
     skippedNoRustSide,
     skippedTsUnresolvable,
+    errors,
     findings,
     unresolved,
   };
@@ -793,6 +973,12 @@ if (import.meta.main) {
       `${r.skippedNoRustSide} with no Rust side, ${r.skippedTsUnresolvable} with non-comparable TS types)\n`,
   );
 
+  if (r.errors.length > 0) {
+    console.log(`FAIL — ${r.errors.length} structural / coverage error(s):`);
+    for (const err of r.errors) console.log(`  ${err}`);
+    console.log("");
+  }
+
   if (r.unresolved.length > 0) {
     console.log(
       `${r.unresolved.length} named type(s) referenced by contracts have no resolvable definition in docs/ (unresolved-type):`,
@@ -804,7 +990,9 @@ if (import.meta.main) {
 
   if (r.findings.length > 0) {
     const n = r.findings.length;
-    console.log(`${n} value-domain disagreement(s) across ${new Set(r.findings.map((f) => f.slug)).size} component(s):`);
+    console.log(
+      `${n} value-domain disagreement(s) across ${new Set(r.findings.map((f) => f.slug)).size} component(s):`,
+    );
     for (const f of r.findings) {
       console.log(
         `  [${f.slug}] ${f.prop} (${f.side}) ${f.classification}\n` +
@@ -815,31 +1003,35 @@ if (import.meta.main) {
     }
     console.log("");
   } else {
-    console.log("OK — every enumerated prop's permitted value set agrees across contract, Svelte, and poodle-specs.");
+    console.log(
+      "OK — every enumerated prop's permitted value set agrees across contract, Svelte, and poodle-specs.",
+    );
   }
 
   const byClass = new Map<string, number>();
   for (const f of r.findings) byClass.set(f.classification, (byClass.get(f.classification) ?? 0) + 1);
   console.log(
     `summary: ${r.findings.length} findings (${[...byClass.entries()].map(([c, n]) => `${c}: ${n}`).join(", ")}), ` +
-      `${r.unresolved.length} unresolved-type`,
+      `${r.unresolved.length} unresolved-type, ${r.errors.length} structural error(s)`,
   );
 
   const ratchet = valueDomainRatchet(r);
-  if (ratchet.fresh.length > 0 || ratchet.stale.length > 0) {
+  if (r.errors.length > 0 || ratchet.fresh.length > 0 || ratchet.stale.length > 0) {
     if (ratchet.fresh.length > 0) {
       console.log(`FAIL — ${ratchet.fresh.length} new value-domain finding(s):`);
       for (const key of ratchet.fresh) console.log(`  ${key}`);
     }
     if (ratchet.stale.length > 0) {
-      console.log(`FAIL — ${ratchet.stale.length} stale baseline key(s); delete from VALUE_DOMAIN_BASELINE:`);
+      console.log(
+        `FAIL — ${ratchet.stale.length} stale baseline key(s); delete from VALUE_DOMAIN_BASELINE:`,
+      );
       for (const key of ratchet.stale) console.log(`  ${key}`);
     }
     process.exit(1);
   }
 
   console.log(
-    `OK — value-domain inventory matches the g16.107 ratchet (${VALUE_DOMAIN_BASELINE.size} keys).`,
+    `OK — value-domain inventory matches the ratchet (${VALUE_DOMAIN_BASELINE.size} keys).`,
   );
 
   if (r.findings.length > 0 && process.env.VALUE_DOMAIN_ENFORCE === "1") process.exit(1);

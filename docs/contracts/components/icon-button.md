@@ -83,9 +83,7 @@ type ButtonTone = "default" | "danger" | "success" | "warning"
 
 ### OverlayPlacement
 
-```
-type OverlayPlacement = "top" | "bottom" | "left" | "right"
-```
+Defined in `../004-shared-control-types.md` (all 12 placements: `"top"`, `"top-start"`, `"top-end"`, `"bottom"`, `"bottom-start"`, `"bottom-end"`, `"left"`, `"left-start"`, `"left-end"`, `"right"`, `"right-start"`, `"right-end"`). Not restated here.
 
 ### Derived State
 

@@ -74,9 +74,9 @@ MenuItem: {
   tone?: "default" | "danger";
   children?: MenuItem[];
 }
-
-OverlayPlacement: "bottom-start" | "bottom-end" | "top-start" | "top-end"
 ```
+
+`OverlayPlacement` is defined in `../004-shared-control-types.md` (all 12 placements). Not restated here.
 
 ### Controlled And Uncontrolled
 

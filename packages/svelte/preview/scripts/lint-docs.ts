@@ -12,7 +12,7 @@ import { accessibilityAuditTargets } from "../src/accessibility";
 import { containerQueryDriftErrors } from "./container-query-drift";
 import { contractCallbackDrift } from "./contract-callback-drift";
 import { contractDriftErrors, contractPropDrift } from "./contract-prop-drift";
-import { contractSpecDrift } from "./contract-spec-drift";
+import { contractSpecDrift, contractSpecDriftErrors } from "./contract-spec-drift";
 import { focusRingDriftErrors } from "./focus-ring-drift";
 import { skillReferenceDriftErrors } from "./skill-reference";
 import { PORTABLE_ROUTE_COUNT, ROSTER_WEB_ONLY_NAMES } from "../../../../scripts/component-denominator";
@@ -2277,13 +2277,9 @@ for (const f of callbackDriftResult.findings) {
 }
 
 // Contract <-> poodle-specs drift: every documented Public Prop must also reach
-// the shared spec surface, or neither native target can render it.
+// the shared spec surface, and missing specs or unparsed tables fail visibly.
 const specDriftResult = contractSpecDrift();
-for (const f of specDriftResult.findings) {
-  errors.push(
-    `contract/spec drift: ${f.slug}.md documents prop(s) absent from its poodle-specs Spec: ${f.missing.join(", ")}`,
-  );
-}
+errors.push(...contractSpecDriftErrors(specDriftResult));
 
 // Focus-ring radius drift (g13.037 R4): a focus outline follows the element's
 // own border-radius, so a ring element with no radius anywhere renders square.
