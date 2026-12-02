@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { materializeCertificationCheckout } from "./clean-checkout";
+import { runResult } from "./command";
 import { outputIncludes, stripAnsi } from "./strip-ansi";
 
 const PACKED_TYPE_PROOF_DIAGNOSTIC =
@@ -32,6 +33,25 @@ async function runGit(root: string, args: Array<string>): Promise<string> {
   }
   return stdout;
 }
+
+test("importing the installed proof CLI does not create artifacts or run the proof", async () => {
+  const root = mkdtempSync(join(tmpdir(), "poodle-web-preview-import-"));
+  plantRoots.push(root);
+  const entry = new URL("./web-preview.ts", import.meta.url);
+  const result = await runResult(
+    [process.execPath, "--eval", `await import(${JSON.stringify(entry.href)});`],
+    root,
+    {
+      TMPDIR: root,
+      TMP: root,
+      TEMP: root,
+      POODLE_WEB_PACK_INSTALL_INNER: "1",
+      POODLE_WEB_PACK_INSTALL_BASE_COMMIT: "",
+    },
+  );
+  expect(result).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+  expect(readdirSync(root)).toEqual([]);
+});
 
 describe("packed tsc diagnostic colour", () => {
   test("a coloured diagnostic still matches the plain expected text", () => {
