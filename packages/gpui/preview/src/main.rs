@@ -32,8 +32,9 @@ use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::OnceLock;
+use std::time::Duration;
 
 use gpui::prelude::FluentBuilder;
 use gpui::*;
@@ -1901,9 +1902,10 @@ const MIN_SETTLE: std::time::Duration = std::time::Duration::from_millis(900);
 
 /// Post one synthetic mouse event into our own app's event queue.
 ///
-/// The coordinate-based click driver exercises AppKit's event path. The run
-/// loop dequeues the NSEvent and routes it by window number even when the
-/// script-launched preview is inactive.
+/// AppKit routes the queued NSEvent by window number even when the preview
+/// is inactive. System-wide posted CGEvents can be dropped under macOS
+/// focus-stealing prevention, and direct responder calls skip the queued
+/// route that delivers the click to GPUI.
 ///
 /// `position` is in the same coordinate space the events are observed in —
 /// see `calibrate` for how callers translate window-content coordinates into
@@ -2369,9 +2371,29 @@ fn print_specimen_state(window: &mut Window, cx: &mut App, prefix: &str) -> Resu
 
 type DriverCompletion = Sender<Result<(), String>>;
 
-/// Drive scripted actions on timers so state queries can finish even while
-/// macOS suspends the window's display link. Screenshots also wait for the
-/// resulting scene to be presented.
+fn wait_for_driver(
+    finished: &Receiver<Result<(), String>>,
+    timeout: Duration,
+    has_screenshot: bool,
+) -> Result<(), String> {
+    match finished.recv_timeout(timeout) {
+        Ok(result) => result,
+        Err(RecvTimeoutError::Timeout) if has_screenshot => {
+            // An occluded window can stop presenting. Preserve the last frame
+            // for best-effort capture after the deadline.
+            eprintln!("timed out waiting for a settled frame");
+            Ok(())
+        }
+        Err(error) => Err(format!("preview driver did not finish: {error}")),
+    }
+}
+
+/// Drive scripted actions on timers because occlusion can suspend the
+/// window's display link. AppKit can still dispatch clicks against the last
+/// layout. If a click moves a later target while redrawing is suspended, that
+/// later click can hit the stale layout. Each action asks GPUI to refresh
+/// before the next one. Screenshots wait for presentation up to the one-shot
+/// deadline.
 fn schedule_interaction(
     window: &mut Window,
     cx: &mut App,
@@ -2722,16 +2744,11 @@ fn main() {
         if one_shot {
             std::thread::spawn(move || {
                 let started = std::time::Instant::now();
-                match finished.recv_timeout(std::time::Duration::from_secs(20)) {
-                    Ok(Ok(())) => {}
-                    Ok(Err(error)) => {
-                        eprintln!("{error}");
-                        std::process::exit(1);
-                    }
-                    Err(error) => {
-                        eprintln!("preview driver did not finish: {error}");
-                        std::process::exit(1);
-                    }
+                if let Err(error) =
+                    wait_for_driver(&finished, Duration::from_secs(20), driver_screenshot.is_some())
+                {
+                    eprintln!("{error}");
+                    std::process::exit(1);
                 }
 
                 let Some(path) = driver_screenshot else {
@@ -2817,6 +2834,46 @@ mod window_bounds_tests {
                 bounds.size.height + px(titlebar_height),
             ),
             (px(-120.0), px(739.0), px(1552.0), px(701.0))
+        );
+    }
+}
+
+#[cfg(test)]
+mod driver_cli_tests {
+    use super::{parse_cli_args, wait_for_driver};
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    #[test]
+    fn print_state_prefix_is_optional_and_leaves_the_next_flag_in_place() {
+        for (args, expected) in [
+            (&["--print-state", "--component", "menu"][..], ""),
+            (&["--print-state", "menu-", "--component", "menu"], "menu-"),
+        ] {
+            let args = args.iter().copied().map(str::to_owned).collect::<Vec<_>>();
+            let cli = parse_cli_args(&args).expect("valid state query");
+            assert_eq!(cli.print_state.as_deref(), Some(expected));
+            assert_eq!(cli.component.as_deref(), Some("menu"));
+        }
+    }
+
+    #[test]
+    fn screenshot_continues_after_frame_timeout() {
+        let (_completion, finished) = mpsc::channel();
+        assert_eq!(wait_for_driver(&finished, Duration::ZERO, true), Ok(()));
+        assert!(wait_for_driver(&finished, Duration::ZERO, false).is_err());
+    }
+
+    #[test]
+    fn screenshot_stops_on_reported_interaction_error() {
+        let (completion, finished) = mpsc::channel();
+        let failure = "capture target is outside the painted specimen frame".to_owned();
+        completion
+            .send(Err(failure.clone()))
+            .expect("driver reports result");
+        assert_eq!(
+            wait_for_driver(&finished, Duration::ZERO, true),
+            Err(failure)
         );
     }
 }

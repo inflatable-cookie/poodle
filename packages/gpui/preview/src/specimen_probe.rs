@@ -23,7 +23,7 @@
 // Same discipline as `file_pick_tests` in `main.rs`.
 use crate::component_registry::CANONICAL_COMPONENTS;
 use crate::style_bridge::color_to_hsla;
-use crate::{parse_cli_args, schedule_interaction, CliArgs};
+use crate::{parse_cli_args, schedule_interaction, wait_for_driver, CliArgs};
 use crate::{specimens, PreviewRoot};
 use gpui::{
     div, point, px, size, AnyElement, App, AppContext, Bounds, IntoElement, Modifiers, Pixels,
@@ -206,10 +206,8 @@ fn run_capture_driver(cx: &mut VisualTestContext, cli: &CliArgs) {
     let (completion, finished) = mpsc::channel();
     cx.update(|window, app| schedule_interaction(window, app, cli, completion));
     cx.run_until_parked();
-    finished
-        .try_recv()
-        .expect("one-shot driver completes without a display frame")
-        .expect("capture driver succeeds");
+    wait_for_driver(&finished, Duration::ZERO, cli.screenshot.is_some())
+        .expect("one-shot driver succeeds without a display frame");
 }
 
 #[test]
@@ -250,25 +248,24 @@ fn specimen_capture_paints_rest_hover_and_held_press() {
 fn specimen_capture_targets_the_supported_controls() {
     let _exclusive = NODE_TREE_RENDER.write().unwrap_or_else(|e| e.into_inner());
     let app = TestAppContext::single();
-    for slug in [
-        "menu",
-        "select",
-        "tabs",
-        "sidebar-nav",
-        "tree",
-        "breadcrumbs",
+    for (slug, target) in [
+        ("menu", "menu-item:new"),
+        ("select", "select:select-custom:trigger"),
+        ("tabs", "tabs:specimen-card-default:tab:features"),
+        ("icon-button", "specimen-icon-button-add"),
+        ("sidebar-nav", "sidebar-nav-button"),
+        ("tree", "capture-tree-src"),
+        ("breadcrumbs", "capture-breadcrumbs-home"),
     ] {
         let (_root, mut cx) = open_capture_route_window(&app, slug);
         for state in ["hover", "press"] {
             run_capture_driver(&mut cx, &capture_args(slug, &["--capture-state", state]));
-            if slug == "menu" {
-                let item = bounds_for("menu-item:new").expect("File menu is open");
-                assert_eq!(
-                    cx.update(|window, _| window.mouse_position()),
-                    item.center(),
-                    "menu {state} targets the item",
-                );
-            }
+            let bounds = bounds_for(target).unwrap_or_else(|| panic!("{target} must paint"));
+            assert_eq!(
+                cx.update(|window, _| window.mouse_position()),
+                bounds.center(),
+                "{slug} {state} targets {target}",
+            );
         }
         close_route_window(&mut cx);
     }
