@@ -102,13 +102,35 @@ fn receipt_rejects_invalid_case_results() {
         receipt
     );
 
-    let baseline: Value = serde_json::from_str(&json).expect("receipt JSON");
+    let mut baseline: Value = serde_json::from_str(&json).expect("receipt JSON");
+    let ring_case = cases()
+        .find(|case| case.id == "kind.ProgressRing")
+        .expect("ring fixture");
+    let ring = baseline["results"]
+        .as_array_mut()
+        .expect("rows")
+        .iter_mut()
+        .find(|row| row["id"] == ring_case.id)
+        .expect("ring row");
+    ring["status"] = json!("pass");
+    ring["observation"] = Value::Array(
+        ring_case
+            .checks
+            .iter()
+            .map(|check| check.expected.clone())
+            .collect(),
+    );
+    Receipt::from_json(&serde_json::to_vec(&baseline).expect("serialize"))
+        .expect("valid passing observations");
     for (change, reason) in [
         ("unknown", "unknown case"),
         ("missing", "missing case"),
         ("duplicate", "duplicate case"),
         ("proof", "wrong proof level"),
         ("dispatch pass", "requires dispatch and cannot pass"),
+        ("empty observations", "invalid passing observations"),
+        ("contradictory observation", "invalid passing observations"),
+        ("failure observation", "invalid passing observations"),
     ] {
         let mut altered = baseline.clone();
         let rows = altered["results"].as_array_mut().expect("receipt rows");
@@ -123,6 +145,11 @@ fn receipt_rejects_invalid_case_results() {
             }
             "duplicate" => rows.push(rows[ring].clone()),
             "proof" => rows[ring]["proof"] = json!("dispatch"),
+            "empty observations" => rows[ring]["observation"] = json!([]),
+            "contradictory observation" => rows[ring]["observation"][0] = json!("wrong"),
+            "failure observation" => {
+                rows[ring]["observation"][0] = json!({"actual": null, "expected": true})
+            }
             "dispatch pass" => {
                 let row = rows
                     .iter_mut()
