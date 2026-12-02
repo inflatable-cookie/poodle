@@ -3,8 +3,8 @@
     {
       "id": "offer-staged",
       "input": {
-        "status": { "kind": "ready" },
-        "availability": { "state": "offer", "version": "1.4.0", "reason": "staged", "notes": "Bug fixes." }
+        "status": {"kind": "ready"},
+        "availability": {"state": "offer", "version": "1.4.0", "reason": "staged", "notes": "Bug fixes."}
       },
       "expect": {
         "state": "offer",
@@ -12,14 +12,16 @@
         "title": "Version 1.4.0 is available",
         "body": "Bug fixes.",
         "actions": ["install", "defer"],
-        "notice": null
+        "notice": null,
+        "progress": null,
+        "busy": false
       }
     },
     {
       "id": "unavailable-for-target",
       "input": {
-        "status": { "kind": "ready" },
-        "availability": { "state": "unavailableForTarget", "version": "1.4.0" }
+        "status": {"kind": "ready"},
+        "availability": {"state": "unavailableForTarget", "version": "1.4.0"}
       },
       "expect": {
         "state": "unavailableForTarget",
@@ -27,14 +29,16 @@
         "title": "No update for this system",
         "body": "Version 1.4.0 is not built for this system.",
         "actions": [],
-        "notice": null
+        "notice": null,
+        "progress": null,
+        "busy": false
       }
     },
     {
       "id": "unavailable-for-target-with-retryable-rejection",
       "input": {
-        "status": { "kind": "ready" },
-        "availability": { "state": "unavailableForTarget", "version": "1.4.0" },
+        "status": {"kind": "ready"},
+        "availability": {"state": "unavailableForTarget", "version": "1.4.0"},
         "lastRejection": "unreachable"
       },
       "expect": {
@@ -43,14 +47,16 @@
         "title": "No update for this system",
         "body": "Version 1.4.0 is not built for this system.",
         "actions": [],
-        "notice": null
+        "notice": null,
+        "progress": null,
+        "busy": false
       }
     },
     {
       "id": "invalid-artifact-with-detail",
       "input": {
-        "status": { "kind": "ready" },
-        "availability": { "state": "offer", "version": "1.4.0", "reason": "staged", "notes": null },
+        "status": {"kind": "ready"},
+        "availability": {"state": "offer", "version": "1.4.0", "reason": "staged", "notes": null},
         "lastRejection": "malformedArtifact",
         "lastRejectionDetail": "invalid archive"
       },
@@ -60,31 +66,28 @@
         "title": "The downloaded update was invalid",
         "body": "invalid archive",
         "actions": ["downloadAgain"],
-        "notice": null
+        "notice": null,
+        "progress": null,
+        "busy": false
       }
     },
     {
       "id": "invalid-artifact-null-detail",
-      "input": {
-        "status": { "kind": "ready" },
-        "lastRejection": "malformedArtifact",
-        "lastRejectionDetail": null
-      },
+      "input": {"status": {"kind": "ready"}, "lastRejection": "malformedArtifact", "lastRejectionDetail": null},
       "expect": {
         "state": "invalidArtifact",
         "tone": "warning",
         "title": "The downloaded update was invalid",
         "body": null,
         "actions": ["downloadAgain"],
-        "notice": null
+        "notice": null,
+        "progress": null,
+        "busy": false
       }
     },
     {
       "id": "signature-rejected-no-retry",
-      "input": {
-        "status": { "kind": "ready" },
-        "lastRejection": "signatureRejected"
-      },
+      "input": {"status": {"kind": "ready"}, "lastRejection": "signatureRejected"},
       "expect": {
         "state": "rejected",
         "tone": "danger",
@@ -95,30 +98,133 @@
           "tone": "danger",
           "message": "The update failed its signature check and was not installed.",
           "retry": null
-        }
+        },
+        "progress": null,
+        "busy": false
+      }
+    },
+    {
+      "id": "download-progress-outranks-rejection",
+      "input": {
+        "status": {"kind": "ready"},
+        "progress": {"state": "downloading", "fraction": null},
+        "lastRejection": "malformedArtifact"
+      },
+      "expect": {
+        "state": "downloading",
+        "tone": "info",
+        "title": "Downloading update…",
+        "body": null,
+        "actions": [],
+        "notice": null,
+        "progress": {"fraction": null},
+        "busy": false
+      }
+    },
+    {
+      "id": "verifying-is-busy",
+      "input": {"status": {"kind": "ready"}, "progress": {"state": "verifying"}},
+      "expect": {
+        "state": "verifying",
+        "tone": "info",
+        "title": "Verifying update…",
+        "body": null,
+        "actions": [],
+        "notice": null,
+        "progress": null,
+        "busy": true
+      }
+    },
+    {
+      "id": "ahead-of-channel-prefers-dedicated-projection",
+      "input": {
+        "status": {"kind": "ready"},
+        "availability": {"state": "aheadOfChannel", "installed": "1.5.0", "channel": "1.4.0"},
+        "aheadOfChannel": {"installed": "1.6.0", "channel": "1.5.0"}
+      },
+      "expect": {
+        "state": "aheadOfChannel",
+        "tone": "neutral",
+        "title": "You're ahead of your channel",
+        "body": "Installed 1.6.0 · channel 1.5.0",
+        "actions": [],
+        "notice": null,
+        "progress": null,
+        "busy": false
+      }
+    },
+    {
+      "id": "managed-install-is-informational",
+      "input": {
+        "status": {"kind": "ready"},
+        "availability": {"state": "managedElsewhere", "version": "1.4.0", "manager": "homebrewFormula"}
+      },
+      "expect": {
+        "state": "managedElsewhere",
+        "tone": "info",
+        "title": "Version 1.4.0 is available",
+        "body": "Managed by Homebrew.",
+        "actions": [],
+        "notice": null,
+        "progress": null,
+        "busy": false
+      }
+    },
+    {
+      "id": "deferral-keeps-offer-and-neutral-retry",
+      "input": {
+        "status": {"kind": "ready"},
+        "availability": {"state": "offer", "version": "1.4.0", "reason": "userInitiated", "notes": null},
+        "deferral": {"version": "1.4.0", "cause": {"cause": "workInFlight", "detail": "Export in progress"}}
+      },
+      "expect": {
+        "state": "offer",
+        "tone": "attention",
+        "title": "Version 1.4.0 is available",
+        "body": null,
+        "actions": ["install", "defer"],
+        "notice": {"tone": "neutral", "message": "Install is on hold: Export in progress", "retry": "install"},
+        "progress": null,
+        "busy": false
       }
     }
   ],
   "rejections": [
-    { "code": "staleAuthority", "message": "The update service returned a stale result.", "retry": "check" },
-    { "code": "noOffer", "message": "No update is available right now.", "retry": "check" },
-    { "code": "unavailable", "message": "The update service is unavailable.", "retry": "check" },
-    { "code": "channelMismatch", "message": "The update feed answered for a different channel.", "retry": "check" },
-    { "code": "unreachable", "message": "The update service could not be reached.", "retry": "check" },
-    { "code": "signatureRejected", "message": "The update failed its signature check and was not installed.", "retry": null },
-    { "code": "notWritable", "message": "The update could not be written to disk.", "retry": "install" },
-    { "code": "malformedArtifact", "message": "The downloaded update was invalid.", "retry": "downloadAgain" },
-    { "code": "installFailed", "message": "The update could not be installed.", "retry": "install" }
+    {
+      "code": "staleAuthority",
+      "message": "The update service returned a stale result.",
+      "retry": "check"
+    },
+    {"code": "noOffer", "message": "No update is available right now.", "retry": "check"},
+    {"code": "unavailable", "message": "The update service is unavailable.", "retry": "check"},
+    {
+      "code": "channelMismatch",
+      "message": "The update feed answered for a different channel.",
+      "retry": "check"
+    },
+    {"code": "unreachable", "message": "The update service could not be reached.", "retry": "check"},
+    {
+      "code": "signatureRejected",
+      "message": "The update failed its signature check and was not installed.",
+      "retry": null
+    },
+    {"code": "notWritable", "message": "The update could not be written to disk.", "retry": "install"},
+    {
+      "code": "malformedArtifact",
+      "message": "The downloaded update was invalid.",
+      "retry": "downloadAgain"
+    },
+    {"code": "installFailed", "message": "The update could not be installed.", "retry": "install"}
   ],
   "downloadLabels": [
-    { "id": "null-indeterminate", "fraction": null, "expect": "Downloading update" },
-    { "id": "nan-indeterminate", "fraction": "NaN", "expect": "Downloading update" },
-    { "id": "pos-infinity-indeterminate", "fraction": "Infinity", "expect": "Downloading update" },
-    { "id": "neg-infinity-indeterminate", "fraction": "-Infinity", "expect": "Downloading update" },
-    { "id": "negative-clamps-to-zero", "fraction": -0.5, "expect": "Downloading update, 0%" },
-    { "id": "zero", "fraction": 0, "expect": "Downloading update, 0%" },
-    { "id": "mid-fraction", "fraction": 0.42, "expect": "Downloading update, 42%" },
-    { "id": "one", "fraction": 1, "expect": "Downloading update, 100%" },
-    { "id": "above-one-clamps-to-hundred", "fraction": 1.5, "expect": "Downloading update, 100%" }
+    {"id": "null-indeterminate", "fraction": null, "expect": "Downloading update"},
+    {"id": "nan-indeterminate", "fraction": "NaN", "expect": "Downloading update"},
+    {"id": "pos-infinity-indeterminate", "fraction": "Infinity", "expect": "Downloading update"},
+    {"id": "neg-infinity-indeterminate", "fraction": "-Infinity", "expect": "Downloading update"},
+    {"id": "negative-clamps-to-zero", "fraction": -0.5, "expect": "Downloading update, 0%"},
+    {"id": "zero", "fraction": 0, "expect": "Downloading update, 0%"},
+    {"id": "mid-fraction", "fraction": 0.42, "expect": "Downloading update, 42%"},
+    {"id": "one", "fraction": 1, "expect": "Downloading update, 100%"},
+    {"id": "above-one-clamps-to-hundred", "fraction": 1.5, "expect": "Downloading update, 100%"}
   ]
 }

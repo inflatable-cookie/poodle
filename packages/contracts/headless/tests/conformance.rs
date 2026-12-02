@@ -5,6 +5,9 @@
 //! Effects are serialized back to the vector JSON shape and compared
 //! order-sensitively.
 
+#[path = "conformance/shared.rs"]
+mod shared;
+
 use serde_json::{json, Value};
 
 use poodle_headless::active_option::{

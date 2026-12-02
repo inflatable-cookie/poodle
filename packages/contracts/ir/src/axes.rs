@@ -7,8 +7,7 @@
 //! documented exceptions), `CROSS-10` (contrast as a continuous scene axis),
 //! `CROSS-11` (orientation/direction axis), and the per-component axis rows
 //! (`BTN-03/04/05`, `BTN-23`, `RNG-09`, `TXT-15`). Theme axis resolution
-//! against `poodle-tokens` lives in [`crate::tokens`], and the scene-level
-//! axis matrix lives in [`crate::scenes`].
+//! uses `poodle-tokens`. The scene-level axis matrix uses [`crate::SceneAxis`].
 
 use serde::{Deserialize, Serialize};
 
@@ -17,7 +16,7 @@ use crate::{Identifier, MetricValue};
 /// The axes a component participates in (`CROSS-07`–`CROSS-11`; spec 063
 /// "size, density, orientation, direction, and contrast axes"). Contrast is a
 /// scene axis (`CROSS-10`; spec 063 Scene IR "contrast axes") and is modelled
-/// in [`crate::scenes`]; the component-level axes are size, density, and
+/// in [`crate::SceneAxis`]; the component-level axes are size, density, and
 /// orientation.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Axes {

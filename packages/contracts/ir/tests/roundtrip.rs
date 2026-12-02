@@ -595,6 +595,20 @@ fn json_round_trip_preserves_meaning_and_ordering() {
 // ---------------------------------------------------------------------------
 
 #[test]
+fn empty_instance_group_finding_round_trips() {
+    let mut model = sample_model();
+    model.scenes[0].instances[0].group = Some("  ".to_owned());
+
+    let findings = validate(&model);
+    assert_eq!(kinds(&findings), vec![FindingKind::EmptyString]);
+    let json = serde_json::to_value(&findings[0]).expect("serialize finding");
+    assert_eq!(json["kind"], "empty-string");
+    assert_eq!(json["identifier"], "sample-scene.sample-button");
+    let decoded: Finding = serde_json::from_value(json).expect("deserialize finding");
+    assert_eq!(decoded, findings[0]);
+}
+
+#[test]
 fn rejects_duplicate_ids() {
     let mut model = sample_model();
     let mut duplicate = model.shared_types[0].clone();

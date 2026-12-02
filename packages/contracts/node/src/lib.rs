@@ -531,7 +531,7 @@ pub struct NodeDragEvent {
 /// Distinct from [`ScrubPhase`]: a 2D value control needs a cancel distinct
 /// from release (lost host, adapter teardown) and never reports a 1D
 /// fraction. The backend admits one press, then moves, then exactly one
-/// [`Self::Release`] or [`Self::Cancel`].
+/// [`ContinuousValuePhase::Release`] or [`ContinuousValuePhase::Cancel`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ContinuousValuePhase {
     #[default]
@@ -1335,7 +1335,7 @@ impl fmt::Debug for Node {
         f.debug_struct("Node")
             .field("kind", &kind)
             .field("children", &self.children.len())
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 

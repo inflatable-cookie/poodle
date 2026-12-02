@@ -1,0 +1,198 @@
+{
+  "typeIn": [
+    {
+      "name": "db-type-in-clamps-and-commits-atomically",
+      "value": -12,
+      "min": -60,
+      "max": 6,
+      "format": "db",
+      "steps": [
+        {
+          "event": {"type": "ENTRY_OPEN"},
+          "expect": {"value": -12, "drag": "none", "entryOpen": true, "effects": [{"type": "requestEntryFocus"}]}
+        },
+        {
+          "event": {"type": "ENTRY_COMMIT", "text": "12 dB"},
+          "expect": {
+            "value": 6,
+            "drag": "none",
+            "entryOpen": false,
+            "effects": [{"type": "emitValueChange", "value": 6}, {"type": "emitValueCommit", "value": 6}]
+          }
+        }
+      ]
+    },
+    {
+      "name": "percent-type-in-discards-invalid-draft",
+      "value": 0.25,
+      "min": 0,
+      "max": 1,
+      "format": "percent",
+      "steps": [
+        {
+          "event": {"type": "ENTRY_OPEN"},
+          "expect": {"value": 0.25, "drag": "none", "entryOpen": true, "effects": [{"type": "requestEntryFocus"}]}
+        },
+        {
+          "event": {"type": "ENTRY_COMMIT", "text": "not a number"},
+          "expect": {"value": 0.25, "drag": "none", "entryOpen": false, "effects": []}
+        },
+        {
+          "event": {"type": "ENTRY_OPEN"},
+          "expect": {"value": 0.25, "drag": "none", "entryOpen": true, "effects": [{"type": "requestEntryFocus"}]}
+        },
+        {
+          "event": {"type": "ENTRY_COMMIT", "text": "50%"},
+          "expect": {
+            "value": 0.5,
+            "drag": "none",
+            "entryOpen": false,
+            "effects": [{"type": "emitValueChange", "value": 0.5}, {"type": "emitValueCommit", "value": 0.5}]
+          }
+        }
+      ]
+    }
+  ],
+  "envelope": [
+    {
+      "name": "sort-clamp-and-ease-in",
+      "points": [{"id": "b", "x": 1.25, "y": 1.5, "curve": -2}, {"id": "a", "x": -0.25, "y": -0.5, "curve": 0.5}],
+      "at": 0.5,
+      "expect": {
+        "points": [{"id": "a", "x": 0, "y": 0, "curve": 0.5}, {"id": "b", "x": 1, "y": 1, "curve": -1}],
+        "sample": 0.125
+      }
+    },
+    {
+      "name": "stable-equal-x-and-ease-out",
+      "points": [{"id": "a", "x": 0.5, "y": 0, "curve": -0.5}, {"id": "b", "x": 0.5, "y": 1, "curve": 0}],
+      "at": 0.5,
+      "expect": {
+        "points": [{"id": "a", "x": 0.5, "y": 0, "curve": -0.5}, {"id": "b", "x": 0.5, "y": 1, "curve": 0}],
+        "sample": 0.875
+      }
+    }
+  ],
+  "modMatrix": [
+    {
+      "name": "row-major-defaults-and-clamped-nudge",
+      "sources": ["lfo", "env"],
+      "destinations": ["pitch", "gain"],
+      "cell": {"sourceId": "env", "destinationId": "gain", "amount": 0.875, "enabled": false},
+      "step": 0.25,
+      "focusRow": 1,
+      "focusColumn": 1,
+      "expect": {
+        "focus": ["env", "gain"],
+        "cells": [
+          {"sourceId": "lfo", "destinationId": "pitch", "amount": 0, "enabled": false},
+          {"sourceId": "lfo", "destinationId": "gain", "amount": 0, "enabled": false},
+          {"sourceId": "env", "destinationId": "pitch", "amount": 0, "enabled": false},
+          {"sourceId": "env", "destinationId": "gain", "amount": 1, "enabled": true}
+        ]
+      }
+    },
+    {
+      "name": "linear-cell-parameter-step",
+      "sources": ["lfo"],
+      "destinations": ["gain"],
+      "cell": {"sourceId": "lfo", "destinationId": "gain", "amount": -0.75, "enabled": true},
+      "step": 0.5,
+      "focusRow": 0,
+      "focusColumn": 0,
+      "expect": {
+        "focus": ["lfo", "gain"],
+        "cells": [{"sourceId": "lfo", "destinationId": "gain", "amount": -0.25, "enabled": false}]
+      }
+    }
+  ],
+  "dragNumber": [
+    {
+      "name": "fine-switch-reanchors-and-cancel-is-inert",
+      "value": 10,
+      "min": 0,
+      "max": 30,
+      "sensitivity": 1,
+      "steps": [
+        {
+          "event": {"type": "DRAG_BEGIN", "position": 0, "fine": false},
+          "expect": {"value": 10, "drag": "coarse", "entryOpen": false, "effects": [{"type": "beginGesture"}]}
+        },
+        {
+          "event": {"type": "DRAG_MOVE", "position": 4, "fine": false},
+          "expect": {
+            "value": 14,
+            "drag": "coarse",
+            "entryOpen": false,
+            "effects": [{"type": "emitValueChange", "value": 14}]
+          }
+        },
+        {
+          "event": {"type": "DRAG_MOVE", "position": 10, "fine": true},
+          "expect": {"value": 14, "drag": "fine", "entryOpen": false, "effects": []}
+        },
+        {
+          "event": {"type": "DRAG_MOVE", "position": 20, "fine": true},
+          "expect": {
+            "value": 15,
+            "drag": "fine",
+            "entryOpen": false,
+            "effects": [{"type": "emitValueChange", "value": 15}]
+          }
+        },
+        {
+          "event": {"type": "DRAG_CANCEL"},
+          "expect": {"value": 15, "drag": "fine", "entryOpen": false, "effects": []}
+        },
+        {
+          "event": {"type": "DRAG_END"},
+          "expect": {
+            "value": 15,
+            "drag": "none",
+            "entryOpen": false,
+            "effects": [{"type": "emitValueCommit", "value": 15}, {"type": "endGesture"}]
+          }
+        }
+      ]
+    },
+    {
+      "name": "second-begin-reanchors-and-end-commits-once",
+      "value": 10,
+      "min": 0,
+      "max": 12,
+      "sensitivity": 1,
+      "steps": [
+        {
+          "event": {"type": "DRAG_BEGIN", "position": 0, "fine": false},
+          "expect": {"value": 10, "drag": "coarse", "entryOpen": false, "effects": [{"type": "beginGesture"}]}
+        },
+        {
+          "event": {"type": "DRAG_BEGIN", "position": 10, "fine": false},
+          "expect": {"value": 10, "drag": "coarse", "entryOpen": false, "effects": [{"type": "beginGesture"}]}
+        },
+        {
+          "event": {"type": "DRAG_MOVE", "position": 15, "fine": false},
+          "expect": {
+            "value": 12,
+            "drag": "coarse",
+            "entryOpen": false,
+            "effects": [{"type": "emitValueChange", "value": 12}]
+          }
+        },
+        {
+          "event": {"type": "DRAG_END"},
+          "expect": {
+            "value": 12,
+            "drag": "none",
+            "entryOpen": false,
+            "effects": [{"type": "emitValueCommit", "value": 12}, {"type": "endGesture"}]
+          }
+        },
+        {
+          "event": {"type": "DRAG_END"},
+          "expect": {"value": 12, "drag": "none", "entryOpen": false, "effects": []}
+        }
+      ]
+    }
+  ]
+}

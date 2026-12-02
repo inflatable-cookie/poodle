@@ -48,7 +48,7 @@ pub use poodle_headless::external_file_drag::{
 /// Which input device drove the gesture that produced an observation.
 ///
 /// A runtime reports what it actually received. Synthesized mouse input is
-/// [`Self::Mouse`] — it never becomes evidence for pen or touch.
+/// [`NodeDragInputKind::Mouse`] — it never becomes evidence for pen or touch.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum NodeDragInputKind {
     Mouse,
@@ -311,6 +311,20 @@ pub struct NodeDropTarget {
     /// This target stopped holding the current intent — the pointer moved to
     /// another target, left every target, or the session ended.
     pub on_intent_cleared: Option<NodeDropIntentClearedHandler>,
+}
+
+impl fmt::Debug for NodeDropTarget {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("NodeDropTarget")
+            .field("target_id", &self.target_id)
+            .field("accepted_kinds", &self.accepted_kinds)
+            .field("disabled", &self.disabled)
+            .field("priority", &self.priority)
+            .field("label", &self.label)
+            .field("keyboard_order", &self.keyboard_order)
+            .field("inbound_files", &self.inbound_files)
+            .finish_non_exhaustive()
+    }
 }
 
 impl NodeDropTarget {
