@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { expectRejection } from "../fixtures/expect-rejection";
 import {
   assertInstalledScope,
+  isSetupActionVersionOnlyChange,
   isSetupBunVersionOnlyChange,
   isSetupEffigyVersionOnlyChange,
 } from "./scope";
@@ -82,6 +83,7 @@ async function plantWorkflowRange(after: string, extra: Record<string, string> =
 
 const setupEffigyWorkflow = (
   version: string,
+  bunVersion = "1.3.14",
   actionRef = "987fd556617ea2c3e0ab5cef6b47b250817f50c8",
 ) =>
   [
@@ -90,6 +92,9 @@ const setupEffigyWorkflow = (
     "  web:",
     "    runs-on: ubuntu-latest",
     "    steps:",
+    "      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0",
+    "        with:",
+    `          bun-version: "${bunVersion}"`,
     `      - uses: inflatable-cookie/setup-effigy@${actionRef} # v1.0.0`,
     "        with:",
     `          version: "${version}"`,
@@ -160,7 +165,7 @@ describe("setup-effigy version-pin admission", () => {
     expect(
       isSetupEffigyVersionOnlyChange(
         pinned,
-        setupEffigyWorkflow("0.17.0", "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"),
+        setupEffigyWorkflow("0.17.0", "1.3.14", "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"),
       ),
     ).toBe(false);
     expect(
@@ -192,12 +197,26 @@ describe("setup-effigy version-pin admission", () => {
     expect(proof.changedPaths).toContain(".github/workflows/ci-web.yml");
   });
 
+  test("ordinary CI admits setup-bun and setup-effigy pins changing together", async () => {
+    const before = setupEffigyWorkflow("0.16.0", "1.3.14");
+    const after = setupEffigyWorkflow("0.17.0", "1.4.2");
+    expect(isSetupActionVersionOnlyChange(before, after)).toBe(true);
+
+    const { root, base, head } = await plantSetupEffigyWorkflow(after);
+    const proof = await assertInstalledScope(root, base, head, "ordinary");
+    expect(proof.changedPaths).toContain(".github/workflows/ci-web.yml");
+  });
+
   test("uses, line additions or removals, and another action's version still need approval", async () => {
     const rejected = [
-      setupEffigyWorkflow("0.17.0", "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"),
+      setupEffigyWorkflow("0.17.0", "1.3.14", "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"),
       `${setupEffigyWorkflow("0.17.0")}# added\n`,
       setupEffigyWorkflow("0.17.0").replace("      - run: effigy ci:web\n", ""),
       setupEffigyWorkflow("0.17.0").replace('version: "20.19.0"', 'version: "22.0.0"'),
+      setupEffigyWorkflow("0.17.0", "1.4.2").replace(
+        "      - run: effigy ci:web\n",
+        "      - run: effigy ci:web --fast\n",
+      ),
     ];
     for (const after of rejected) {
       const { root, base, head } = await plantSetupEffigyWorkflow(after);

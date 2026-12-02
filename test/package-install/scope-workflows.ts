@@ -105,6 +105,36 @@ export function isSetupEffigyVersionOnlyChange(before: string, after: string): b
   return changed > 0;
 }
 
+export function isSetupActionVersionOnlyChange(before: string, after: string): boolean {
+  const left = before.split("\n");
+  const right = after.split("\n");
+  if (left.length !== right.length) {
+    return false;
+  }
+  const leftEffigyVersions = setupEffigyVersionLines(left);
+  const rightEffigyVersions = setupEffigyVersionLines(right);
+  let changed = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    const oldLine = left[index];
+    const newLine = right[index];
+    if (oldLine === newLine) {
+      continue;
+    }
+    if (oldLine === undefined || newLine === undefined) {
+      return false;
+    }
+    const isSetupBunVersionInput =
+      SETUP_BUN_VERSION_INPUT.test(oldLine) && SETUP_BUN_VERSION_INPUT.test(newLine);
+    const isSetupEffigyVersionInput =
+      leftEffigyVersions.has(index) && rightEffigyVersions.has(index);
+    if (!isSetupBunVersionInput && !isSetupEffigyVersionInput) {
+      return false;
+    }
+    changed += 1;
+  }
+  return changed > 0;
+}
+
 export async function withoutSetupActionVersionChanges(
   checkoutRoot: string,
   requiredBaseCommit: string,
@@ -116,12 +146,7 @@ export async function withoutSetupActionVersionChanges(
     if (entry.surface === "workflow" && entry.path.startsWith(".github/workflows/")) {
       const before = await gitShowFile(checkoutRoot, requiredBaseCommit, entry.path);
       const after = await gitShowFile(checkoutRoot, sourceCommit, entry.path);
-      if (
-        before !== null &&
-        after !== null &&
-        (isSetupBunVersionOnlyChange(before, after) ||
-          isSetupEffigyVersionOnlyChange(before, after))
-      ) {
+      if (before !== null && after !== null && isSetupActionVersionOnlyChange(before, after)) {
         continue;
       }
     }

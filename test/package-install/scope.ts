@@ -109,7 +109,11 @@ export type {
 export { changelogInventory } from "./scope-release";
 /** @public */
 export type { ChangelogInventory } from "./scope-release";
-export { isSetupBunVersionOnlyChange, isSetupEffigyVersionOnlyChange } from "./scope-workflows";
+export {
+  isSetupActionVersionOnlyChange,
+  isSetupBunVersionOnlyChange,
+  isSetupEffigyVersionOnlyChange,
+} from "./scope-workflows";
 
 async function assertClosedCandidateRange(
   checkoutRoot: string,
