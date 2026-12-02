@@ -7,7 +7,7 @@ Depends on: `001-poodle-system-shape.md`,
 `../contracts/working-rules.md`,
 `../../contracts/components/ui-presentation-provider.md`,
 `012-semantic-motion-policy.md`
-Decision authority: operator approval after the `g15.043` impact audit
+Decision authority: operator approval after the native impact audit (Git history)
 
 ## Decision
 

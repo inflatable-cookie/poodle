@@ -27,7 +27,7 @@ The layer has two parts:
   segments and fixed sampled contours; and
 - a curated pair registry that records normalized endpoints as candidate or
   rejected evidence. The schema retains an accepted state for a later visual
-  gate, but g16.049 emits no accepted or runtime-eligible pair.
+  gate, but the current generator emits no accepted or runtime-eligible pair.
 
 The registry is evidence and future internal input. A deterministic geometry
 plan is not a visual-quality approval and does not admit a public `IconMorph`.
@@ -94,7 +94,7 @@ endpoints, and compares every interior sample after only the recorded
 traversal/cyclic-start reindexing.
 
 Numeric cost is diagnostic only. A candidate remains a candidate until a later
-human visual review explicitly gates it; g16.049 stores no reviewer identity or
+human visual review explicitly gates it; the generator stores no reviewer identity or
 acceptance authority. Visible twisting, self-crossing, collapse, unintended
 global motion, contour duplication, or a semantic state change remains a
 rejection even when the numeric plan is deterministic.
@@ -104,8 +104,8 @@ rejection even when the numeric plan is deterministic.
 `packages/core/src/icons/morph-pairs.json` is the authored pair surface. It
 contains 8–12 entries from the current default manifest, with explicit
 `candidate` or `rejected` status and a quality-state record; `accepted` is
-reserved for a later visual-review gate. No g16.049 entry is runtime-eligible.
-Candidate geometry is generated evidence and may be used by g16.050 only as an
+reserved for a later visual-review gate. No entry is runtime-eligible.
+Candidate geometry is generated evidence and may be used by the internal runtime only as an
 internal test fixture. Rejected entries cannot become silent fallbacks.
 
 The generator extends `scripts/build-default-icons.ts` and emits paired
@@ -153,10 +153,10 @@ excluding notice text.
   [third-party notices](../../../packages/core/THIRD_PARTY_NOTICES.md) record
   their names and terms. No second catalogue or Morphicons source is copied or
   vendored.
-- `g16.050` owns the private plan/lifecycle runtime, the distinct
+- The private plan/lifecycle runtime owns the distinct
   `NodeKind::ResolvedIconGeometry` leaf, shared Rust construction, GPUI
   `PathBuilder` paint, and test-private Svelte/React shells. Native visual
-  admission and public IconMorph remain later cards. The node kind stays
+  admission and public IconMorph remain later work. The node kind stays
   public vocabulary. Registry, runtime, and construction stay hidden:
   `poodle-specs` has no public `icon_geometry` module; `poodle-render`
   has no crate-root `resolved_icon_geometry` re-export; hosts and probes
@@ -166,7 +166,7 @@ The geometry layer must not import Svelte, React, DOM, GPUI, a host clock, or
 the public Icon registry. It must not put path data in `NodeAnimation` or make
 GPUI perform pair lookup.
 
-## Internal runtime (g16.050)
+## Internal runtime
 
 The lifecycle is a dedicated icon-geometry clock, not `NodeAnimation` and not a
 new public `MotionProperty`. Role `"icon-geometry"`, channel `"glyph"`,
@@ -216,7 +216,7 @@ payload limits, and drift failures. These checks establish an internal
 geometry foundation only. They do not claim visual quality, browser behavior,
 native pixels, frame pacing, accessibility, or public component parity.
 
-g16.050 adds internal runtime evidence only: TypeScript and Rust lifecycle
+The internal runtime adds evidence only: TypeScript and Rust lifecycle
 traces (authored endpoints, A→B→A, A→B→C, policy snap, SSR initial, abort,
 teardown, buffer reuse, second-owner retarget); a named `NodeKind::Icon` path
 that stays unchanged; a resolved-geometry node with empty `texts()` and no

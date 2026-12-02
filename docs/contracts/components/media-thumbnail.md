@@ -19,8 +19,13 @@ Status: contract
 ### MediaKind
 
 ```ts
-type MediaKind = "image" | "audio" | "video" | "document" | "embed";
+type MediaKind = "image" | "audio" | "video" | "document" | "embed" | "pdf" | "other";
 ```
+
+`pdf` and `other` resolve to `document` for the data attribute, the fallback
+icon and the placeholder. Svelte is the reference for this domain. The Rust
+`MediaKind` has five variants and no `pdf` or `other`; that is an open gap to
+port, not an accepted delta.
 
 ### MediaState
 
@@ -65,7 +70,7 @@ type AspectRatio = "auto" | "square" | "landscape" | "portrait" | "video";
 
 | Prop | Type | Default | Required | Notes |
 |------|------|---------|----------|-------|
-| `kind` | `MediaKind` | `"image"` | no | media type; determines fallback icon and play indicator |
+| `kind` | `MediaKind` | `"image"` | no | media type; determines fallback icon and play indicator. `pdf` and `other` resolve to `document`. |
 | `state` | `MediaState` | `"ready"` | no | content posture |
 | `aspectRatio` | `AspectRatio` | `"landscape"` | no | frame aspect ratio; `"auto"` uses content/min-height rather than a fixed ratio |
 | `title` | `string \| null` | `null` | no | caption heading below frame |
@@ -144,6 +149,8 @@ When `stateTitle` is null, the component uses these defaults:
 | video | `play` |
 | document | `file-text` |
 | embed | `external-link` |
+
+`pdf` and `other` fall back to the `file-text` icon, as `document` does.
 
 ### Root
 
@@ -314,6 +321,12 @@ None.
 
 - Composes: `Icon` (from primitives)
 - Used by: `MediaPreview`
+
+### Known Deltas
+
+| Delta | Why Allowed | Approval Status | Follow-Up |
+|-------|-------------|-----------------|-----------|
+| `kind` values `pdf` and `other` exist in Svelte and React only. The Rust `MediaKind` has `Image`, `Audio`, `Video`, `Document` and `Embed`, so the Rust spec and GPUI cannot represent them. | Not allowed: Svelte is the reference, so this is an open gap to port, not an accepted delta. | open gap to port | Add `Pdf` and `Other` to the Rust `MediaKind`, its render mapping and GPUI, then clear the value-domain baseline key `media-thumbnail\|kind\|rust\|contract-wider`. |
 
 ## 11. Specimen Definitions
 

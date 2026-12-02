@@ -110,7 +110,7 @@ and correctness evidence. Component contracts, shared substrate tests,
 runtime interaction tests, and explicit parity audits remain the component
 evidence. [Node backend conformance](009-cross-runtime-component-conformance.md)
 covers native interpretation of the node vocabulary and records the
-`g14.008` verdict.
+rejection verdict (Git history).
 
 ## Web Architecture
 
@@ -230,8 +230,8 @@ to implement those workflows, but it does not own them.
 
 Consumer-facing integration is owned by the consumer. Underlay imports Poodle's
 published packages directly and keeps any translation in its own source. Poodle
-carries no directory named after a consumer product; see
-task g12.022 (Git history).
+carries no directory named after a consumer product; the earlier
+layout is in Git history.
 
 ## Extension Rules
 

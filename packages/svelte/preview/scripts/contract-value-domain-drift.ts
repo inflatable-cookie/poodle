@@ -389,7 +389,17 @@ function resolveContractSet(
   for (const n of info.named) {
     const def = resolveDocsDef(docsDefs, n, ownRel);
     if (!def) {
-      unresolved.push(n);
+      // Docs need not restate every shared type. Fall back to the TypeScript
+      // core surface, the same source the TS side resolves from, so a type such
+      // as `UpdatePresence` (packages/core/src/update.ts) resolves without a
+      // copy in docs/.
+      const core = coreTs.aliases[n];
+      if (core !== undefined) {
+        const coreMembers = literalMembers(core);
+        if (coreMembers.length === 0) nonEnumNamed.push(n);
+        else for (const l of coreMembers) set.add(l);
+      } else if (coreTs.interfaces.has(n)) nonEnumNamed.push(n);
+      else unresolved.push(n);
       continue;
     }
     const members = def.exprs.flatMap((e) => literalMembers(e.replace(/\\\|/g, "|")));
@@ -749,18 +759,16 @@ export function unresolvedTypeKey(finding: UnresolvedTypeFinding): string {
 }
 
 /**
- * Remaining value-domain ratchet entries. All 28 g16.107 baseline entries were
- * cleared or explicitly classified in Round 2 Docs D5; these 4 entries were
- * newly surfaced once shared table discovery covered alternate-heading tables
- * (`detail-item`, `media-preview`, `media-thumbnail`, `update-center`) and
- * remain tracked for their owning contracts. New keys fail; stale keys must be
- * deleted.
+ * Remaining value-domain ratchet entries. Each is an open gap to port in the
+ * Rust spec, not a docs defect: Svelte has numeric `DetailItem` spans 1–4 and
+ * `MediaKind` values `pdf` and `other` that `packages/contracts/components`
+ * does not carry. The owning contracts record them as open gaps. New keys
+ * fail; stale keys must be deleted.
  */
 export const VALUE_DOMAIN_BASELINE = new Set<string>([
   "detail-item|span|rust|contract-wider",
-  "media-preview|kind|ts|impl-wider",
-  "media-thumbnail|kind|ts|impl-wider",
-  "unresolved|update-center|presence|UpdatePresence",
+  "media-preview|kind|rust|contract-wider",
+  "media-thumbnail|kind|rust|contract-wider",
 ]);
 
 export function valueDomainRatchet(result: {

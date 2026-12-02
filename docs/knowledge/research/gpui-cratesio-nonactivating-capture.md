@@ -3,7 +3,6 @@
 Status: decision prototype complete — **go for non-activating window capture;
 no-go for true offscreen capture on stock GPUI 0.2.2**
 Created: 2026-08-23
-Promotes to: task g15.059 (Git history)
 Corrects: `gpui-offscreen-capture-feasibility.md` as a public-dependency
 decision; that earlier proof remains technically valid for the forked graph
 

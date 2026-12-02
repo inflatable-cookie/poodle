@@ -20,8 +20,13 @@ Status: contract
 ### MediaKind
 
 ```ts
-type MediaKind = "image" | "audio" | "video" | "document" | "embed";
+type MediaKind = "image" | "audio" | "video" | "document" | "embed" | "pdf" | "other";
 ```
+
+`pdf` and `other` render with the document placeholder, the same as
+`document` (see MediaThumbnail). Svelte is the reference for this domain. The
+Rust `MediaKind` has five variants and no `pdf` or `other`; that is an open gap
+to port, not an accepted delta.
 
 ### MediaState
 
@@ -87,7 +92,7 @@ type CardVariant = "default" | "elevated" | "outlined";
 | `meta` | `string[]` | `[]` | no | metadata items rendered as pills |
 | `badge` | `string \| null` | `null` | no | overlay badge on thumbnail |
 | `thumbnailMeta` | `string \| null` | `null` | no | extra metadata item prepended to meta list |
-| `kind` | `MediaKind` | `"image"` | no | media type passed to MediaThumbnail |
+| `kind` | `MediaKind` | `"image"` | no | media type passed to MediaThumbnail; `pdf` and `other` use the document placeholder |
 | `state` | `MediaState` | `"ready"` | no | state posture passed through to `MediaThumbnail` |
 | `aspectRatio` | `AspectRatio` | `"landscape"` | no | aspect ratio passed through to `MediaThumbnail` |
 | `variant` | `CardVariant` | `"default"` | no | card visual variant |
@@ -244,6 +249,12 @@ with no shadow by default.
   pass-through inputs to the nested `MediaThumbnail`
 - `thumbnailMeta` is prepended to the preview metadata list rather than
   rendered inside the frame caption
+
+### Known Deltas
+
+| Delta | Why Allowed | Approval Status | Follow-Up |
+|-------|-------------|-----------------|-----------|
+| `kind` values `pdf` and `other` exist in Svelte and React only. The Rust `MediaKind` has `Image`, `Audio`, `Video`, `Document` and `Embed`, so the Rust spec and GPUI cannot represent them. | Not allowed: Svelte is the reference, so this is an open gap to port, not an accepted delta. | open gap to port | Add `Pdf` and `Other` to the Rust `MediaKind`, its render mapping and GPUI, then clear the value-domain baseline key `media-preview\|kind\|rust\|contract-wider`. |
 
 ## 11. Specimen Definitions
 
