@@ -12,6 +12,7 @@ import { join } from "node:path";
 
 import { SVELTE_SMOKE_LOCK_PATH } from "../../scripts/release-versioning";
 import {
+  assertCandidateCargoManifestHonesty,
   internalJsDependencyRange,
   LOCKSTEP_CARGO_LOCK_PATHS,
   LOCKSTEP_CARGO_MANIFEST_PATHS,
@@ -275,6 +276,42 @@ function cargoManifests(version: string): Record<string, string> {
   );
 }
 
+function renderManifestWithRequirement(version: string, fields: string): string {
+  const path = "packages/render/Cargo.toml";
+  const manifest = cargoManifests(version)[path];
+  if (manifest === undefined) {
+    throw new Error("renderer manifest fixture is missing");
+  }
+  return manifest.replace(
+    `poodle-node = { version = "${version}", path = "../contracts/node" }`,
+    `poodle-node = { version = "${version}", path = "../contracts/node"${fields ? `, ${fields}` : ""} }`,
+  );
+}
+
+function minimalCargoManifestWithRequirement(version: string, fields: string): string {
+  return [
+    "[package]",
+    'name = "poodle-render"',
+    `version = "${version}"`,
+    "publish = false",
+    "",
+    "[dependencies]",
+    `poodle-node = { version = "${version}", path = "../contracts/node"${fields ? `, ${fields}` : ""} }`,
+    "",
+  ].join("\n");
+}
+
+function renderManifestWithCandidateRequirements(version: string): string {
+  return [
+    renderManifestWithRequirement(version, 'features = ["fixtures"]'),
+    "[dev-dependencies]",
+    `poodle-headless = { version = "${version}", path = "../contracts/headless", features = ["a", "b"] }`,
+    "[build-dependencies]",
+    `poodle-specs = { version = "${version}", path = "../contracts/components", features = ["build"], default-features = false, optional = true, package = "poodle-specs" }`,
+    "",
+  ].join("\n");
+}
+
 function cargoLock(version: string, localPackages: Array<string>): string {
   return [
     "# generated fixture Cargo lock",
@@ -337,12 +374,14 @@ function frozenFiles(target: string): FixtureFiles {
 async function plantCandidate(
   target: string,
   options: {
+    baseExtra?: Record<string, string>;
     frozenExtra?: Record<string, string>;
     evidenceExtra?: Record<string, string>;
     deleteFragment?: boolean;
   } = {},
 ): Promise<{ root: string; base: string; frozen: string; head: string }> {
   const extras =
+    options.baseExtra !== undefined ||
     options.frozenExtra !== undefined ||
     options.evidenceExtra !== undefined ||
     options.deleteFragment === true;
@@ -354,7 +393,7 @@ async function plantCandidate(
   }
 
   const root = await initPlant();
-  await writeFiles(root, baseFiles());
+  await writeFiles(root, { ...baseFiles(), ...(options.baseExtra ?? {}) });
   const base = await commitAll(root, "candidate base");
   await writeFiles(root, { ...frozenFiles(target), ...(options.frozenExtra ?? {}) });
   if (options.deleteFragment) {
@@ -371,6 +410,29 @@ async function plantCandidate(
     plantTemplates.set(target, planted);
   }
   return extras ? planted : clonePlant(planted);
+}
+
+async function expectCargoRequirementFieldChangeRejected(
+  before: string,
+  after: string,
+  expected:
+    | string
+    | RegExp = /candidate scope rejected unauthorized Cargo manifest change in packages\/render\/Cargo\.toml/,
+): Promise<void> {
+  const renderPath = "packages/render/Cargo.toml";
+  const root = await initPlant();
+  await writeFiles(root, { [renderPath]: minimalCargoManifestWithRequirement("0.4.0", before) });
+  const base = await commitAll(root, "Cargo requirement base");
+  await writeFiles(root, { [renderPath]: minimalCargoManifestWithRequirement("0.5.0", after) });
+  const head = await commitAll(root, "Cargo requirement mutation");
+  await expectRejection(
+    assertCandidateCargoManifestHonesty(root, base, head, [renderPath], {
+      sourceVersion: "0.4.0",
+      targetVersion: "0.5.0",
+      cargoManifestPaths: [renderPath],
+    }),
+    expected,
+  );
 }
 
 describe("web candidate versions", () => {
@@ -577,6 +639,46 @@ describe("web candidate admission", () => {
       assertWebCandidateScope(root, base, head),
       /Cargo publication\/registry\/source content/,
     );
+  });
+
+  test("admit version-only Cargo requirement bumps with unchanged dependency fields", async () => {
+    const renderPath = "packages/render/Cargo.toml";
+    const { root, base, head } = await plantCandidate("0.5.0", {
+      baseExtra: { [renderPath]: renderManifestWithCandidateRequirements("0.4.0") },
+      frozenExtra: { [renderPath]: renderManifestWithCandidateRequirements("0.5.0") },
+    });
+
+    const proof = await assertWebCandidateScope(root, base, head);
+    expect(proof.targetVersion).toBe("0.5.0");
+  });
+
+  test("reject changed Cargo feature values alongside a version bump", () =>
+    expectCargoRequirementFieldChangeRejected('features = ["a"]', 'features = ["b"]'));
+
+  test("reject adding a Cargo feature alongside a version bump", () =>
+    expectCargoRequirementFieldChangeRejected('features = ["a"]', 'features = ["a", "b"]'));
+
+  test("reject adding the Cargo features field alongside a version bump", () =>
+    expectCargoRequirementFieldChangeRejected("", 'features = ["fixtures"]'));
+
+  test("reject removing the Cargo features field alongside a version bump", () =>
+    expectCargoRequirementFieldChangeRejected('features = ["fixtures"]', ""));
+
+  test("reject changing another Cargo dependency field alongside a version bump", () =>
+    expectCargoRequirementFieldChangeRejected("optional = false", "optional = true"));
+
+  test("reject unchanged Cargo registry, source, Git, and selector keys", async () => {
+    const transportFields = [
+      'registry = "internal", source = "registry+https://example.invalid"',
+      'git = "https://example.invalid/poodle.git", branch = "main", tag = "v0.5.3", rev = "abcdef123456"',
+    ];
+    for (const fields of transportFields) {
+      await expectCargoRequirementFieldChangeRejected(
+        fields,
+        fields,
+        /Cargo publication\/registry\/source content/,
+      );
+    }
   });
 
   test("reject a retargeted intra-repository Cargo dependency path", async () => {

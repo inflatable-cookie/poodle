@@ -4,6 +4,7 @@ import {
   assertCargoLockVersionTransition,
   cargoPackageIdentity,
 } from "../../scripts/release-versioning";
+import { isDeepStrictEqual } from "node:util";
 import { requireValue } from "../fixtures/require-value";
 
 import { runCapture } from "./command";
@@ -235,21 +236,6 @@ export function parseCargoDiffLines(diff: string) {
   return { added, removed };
 }
 
-type CandidateCargoRequirement = { name: string; path: string };
-
-function parseCandidateCargoRequirement(
-  line: string,
-  version: string,
-): CandidateCargoRequirement | null {
-  const match = new RegExp(
-    `^(poodle-[A-Za-z0-9_-]+)\\s*=\\s*\\{\\s*version\\s*=\\s*"${version.replaceAll(".", String.raw`\.`)}",\\s*path\\s*=\\s*"([^"]+)"\\s*\\}$`,
-  ).exec(line);
-  if (match?.[1] === undefined || match[2] === undefined) {
-    return null;
-  }
-  return { name: match[1], path: match[2] };
-}
-
 const INLINE_CARGO_REQUIREMENT_SECTIONS = new Set([
   "dependencies",
   "dev-dependencies",
@@ -261,25 +247,97 @@ type InlineCargoRequirement = {
   name: string;
   version: string | null;
   path: string | null;
+  fields: CargoTomlTable;
 };
 
+type CargoTomlValue = string | number | boolean | null | Array<CargoTomlValue> | CargoTomlTable;
+type CargoTomlTable = { [key: string]: CargoTomlValue };
+
+function isCargoTomlValue(value: unknown): value is CargoTomlValue {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    return true;
+  }
+  if (Array.isArray(value)) {
+    return value.every(isCargoTomlValue);
+  }
+  return isCargoTomlTable(value);
+}
+
+function isCargoTomlTable(value: unknown): value is CargoTomlTable {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return (
+    (prototype === Object.prototype || prototype === null) &&
+    Object.values(value).every(isCargoTomlValue)
+  );
+}
+
 function parseInlineCargoRequirement(line: string): Omit<InlineCargoRequirement, "section"> | null {
-  const match = /^\s*(poodle-[A-Za-z0-9_-]+)\s*=\s*\{(.*)\}\s*(?:#.*)?$/.exec(line);
-  if (match?.[1] === undefined || match[2] === undefined) {
+  const match = /^\s*(poodle-[A-Za-z0-9_-]+)\s*=\s*\{/.exec(line);
+  if (match?.[1] === undefined) {
     return null;
   }
-  const entries = new Map<string, string>();
-  for (const part of match[2].split(",")) {
-    const keyValue = /^\s*([A-Za-z0-9_.-]+)\s*=\s*"([^"]*)"\s*$/.exec(part);
-    if (keyValue?.[1] !== undefined && keyValue[2] !== undefined) {
-      entries.set(keyValue[1], keyValue[2]);
-    }
+
+  let parsed: unknown;
+  try {
+    parsed = Bun.TOML.parse(`[candidate-dependencies]\n${line}`);
+  } catch {
+    return null;
   }
+  if (!isCargoTomlTable(parsed) || !isCargoTomlTable(parsed["candidate-dependencies"])) {
+    return null;
+  }
+  const fields = parsed["candidate-dependencies"][match[1]];
+  if (!isCargoTomlTable(fields)) {
+    return null;
+  }
+
   return {
     name: match[1],
-    version: entries.get("version") ?? null,
-    path: entries.get("path") ?? null,
+    version: typeof fields.version === "string" ? fields.version : null,
+    path: typeof fields.path === "string" ? fields.path : null,
+    fields,
   };
+}
+
+type CandidateCargoRequirement = {
+  name: string;
+  path: string;
+  fields: CargoTomlTable;
+};
+
+function parseCandidateCargoRequirement(
+  line: string,
+  version: string,
+): CandidateCargoRequirement | null {
+  const requirement = parseInlineCargoRequirement(line);
+  if (requirement?.version !== version || requirement.path === null) {
+    return null;
+  }
+  return { name: requirement.name, path: requirement.path, fields: requirement.fields };
+}
+
+function cargoRequirementFieldsWithoutIdentity(fields: CargoTomlTable): CargoTomlTable {
+  return Object.fromEntries(
+    Object.entries(fields).filter(([key]) => key !== "version" && key !== "path"),
+  );
+}
+
+function hasInlineCargoTransportKey(line: string): boolean {
+  const requirement = parseInlineCargoRequirement(line);
+  return (
+    requirement !== null &&
+    ["source", "registry", "registry-index", "git", "branch", "tag", "rev"].some((key) =>
+      Object.hasOwn(requirement.fields, key),
+    )
+  );
 }
 
 /**
@@ -349,7 +407,8 @@ export async function assertCandidateCargoManifestHonesty(
     const transportLines = changedLineText.filter(
       (line) =>
         /^\s*(?:publish|registry|source)\s*=/.test(line) ||
-        /^\s*\[(?:patch|replace)(?:\.|\])/.test(line),
+        /^\s*\[(?:patch|replace)(?:\.|\])/.test(line) ||
+        hasInlineCargoTransportKey(line),
     );
     if (transportLines.length > 0) {
       throw new Error(
@@ -374,11 +433,15 @@ export async function assertCandidateCargoManifestHonesty(
       const oldRequirement = parseCandidateCargoRequirement(oldLine, policy.sourceVersion);
       const newRequirement = parseCandidateCargoRequirement(newLine, policy.targetVersion);
       const dependencyVersionChange =
-        (section === "dependencies" || section === "dev-dependencies") &&
+        INLINE_CARGO_REQUIREMENT_SECTIONS.has(section) &&
         oldRequirement !== null &&
         newRequirement !== null &&
         oldRequirement.name === newRequirement.name &&
-        oldRequirement.path === newRequirement.path;
+        oldRequirement.path === newRequirement.path &&
+        isDeepStrictEqual(
+          cargoRequirementFieldsWithoutIdentity(oldRequirement.fields),
+          cargoRequirementFieldsWithoutIdentity(newRequirement.fields),
+        );
       if (!packageVersionChange && !dependencyVersionChange) {
         throw new Error(
           `candidate scope rejected unauthorized Cargo manifest change in ${path}: ${oldLine} -> ${newLine}; only [package] version and same-identity intra-repository Poodle requirement version changes may appear`,
