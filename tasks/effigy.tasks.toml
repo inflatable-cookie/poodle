@@ -150,7 +150,7 @@
 # the fallback) and that every advertised Sizes/Densities tab opens its pane
 # through real pointer input. Construction evidence only — no visual,
 # interaction, or cross-runtime parity claim.
-"probe:gpui-specimens" = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/gpui/preview/Cargo.toml --bin poodle-preview specimen_probe"
+"probe:gpui-specimens" = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/gpui/preview/Cargo.toml --lib specimen_probe"
 # g16.005 window capture smoke — HEADLESS. Builds the `poodle-window-capture`
 # target, runs its own unit tests (the activation-boundary source check, the
 # device-size policy, the frontmost-application rule, publish atomicity), and
@@ -1128,7 +1128,7 @@
   { task = "test:render" },
   { task = "test:gpui-node-backend" },
 ]
-# The poodle-preview bin's unit tests, headless: the contract usage-docs
+# The poodle-gpui-preview library's unit tests, headless: the contract usage-docs
 # loader (shared generated docs plus its contract-markdown fallback), the
 # package receipt lock, app-state and file-pick logic, and the specimen-probe
 # module. `probe:gpui-specimens` stays the probe's own ci:native member with
@@ -1139,7 +1139,8 @@
 "test:gpui-preview".visibility = "public"
 "test:gpui-preview".group = "Tests"
 "test:gpui-preview".description = "Run headless GPUI preview unit tests"
-"test:gpui-preview".run = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/gpui/preview/Cargo.toml --bin poodle-preview"
+"test:gpui-preview".run = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/gpui/preview/Cargo.toml --lib"
+"test:gpui-headless" = "sh scripts/rust-driver.sh test --quiet --manifest-path packages/gpui/preview/Cargo.toml --no-default-features --lib"
 # The native presentation cascade (architecture 010, g15.043): component specs
 # keep size/density omission, public renderers take RenderContext rather than
 # a bare ThemeProvider, and the GPUI preview never regains a passthrough or
