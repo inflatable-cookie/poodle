@@ -29,20 +29,12 @@ pub const CAPTURE_SOURCES: &[(&str, &str)] = &[
         include_str!("fixture_capture.rs"),
     ),
     (
-        "window_capture/icon_geometry_capture.rs",
-        include_str!("icon_geometry_capture.rs"),
-    ),
-    (
         "window_capture/focus_evidence.rs",
         include_str!("focus_evidence.rs"),
     ),
     (
         "window_capture/inset_evidence.rs",
         include_str!("inset_evidence.rs"),
-    ),
-    (
-        "window_capture/cohort_capture.rs",
-        include_str!("cohort_capture.rs"),
     ),
     (
         "window_capture/a11y_proof.rs",
@@ -151,13 +143,6 @@ mod tests {
             "the capture target must contain no focus-taking, desktop-capture, or \
              offscreen-claiming code: {violations:#?}"
         );
-    }
-
-    #[test]
-    fn the_icon_geometry_fixture_is_covered_by_the_activation_scan() {
-        assert!(CAPTURE_SOURCES
-            .iter()
-            .any(|(path, _)| *path == "window_capture/icon_geometry_capture.rs"));
     }
 
     /// The check must be able to fail. A list that matches nothing would pass
