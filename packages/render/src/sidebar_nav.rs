@@ -15,8 +15,6 @@ use crate::context::RenderContext;
 use crate::presentation::rem_to_px;
 
 // ── Active-state alpha factors (contract color-mix percentages) ──
-const ACTIVE_BG_ALPHA: f32 = 0.10; // accent-base @ 10%
-const ACTIVE_RING_ALPHA: f32 = 0.20; // inset ring accent-base @ 20%
 const HOVER_BG_ALPHA: f32 = 0.60; // elevated @ 60%
 const SEPARATOR_ALPHA: f32 = 0.54; // border-subtle @ 54%
 
@@ -198,17 +196,16 @@ pub fn sidebar_nav_with_handlers(
     let end_label_color = ctx.theme().resolve_color(spec.end_label_color_token());
     let group_title_color = ctx.theme().resolve_color(spec.group_title_color_token());
     let separator_color = ctx.theme().resolve_color(spec.separator_color_token());
-    let accent = ctx
+    let indicator = ctx
         .theme()
         .resolve_color(spec.active_indicator_color_token());
+    let selected = ctx.theme().resolve_color("color.select.neutral");
     let hover_fill = ctx.theme().resolve_color(spec.hover_fill_token());
     let focus_ring = ctx.theme().resolve_color(spec.focus_ring_color_token());
     let disabled_opacity = ctx.theme().resolve_opacity(spec.disabled_opacity_token());
     let ctrl_radius = ctx.theme().resolve_radius("radius.control");
     let item_radius = (ctrl_radius - rem_to_px(0.125)).max(0.0);
 
-    let active_bg = with_alpha(accent, accent.3 * ACTIVE_BG_ALPHA);
-    let active_ring = with_alpha(accent, accent.3 * ACTIVE_RING_ALPHA);
     let hover_bg = with_alpha(hover_fill, hover_fill.3 * HOVER_BG_ALPHA);
 
     let visible_groups = spec.visible_groups();
@@ -369,16 +366,10 @@ pub fn sidebar_nav_with_handlers(
                 s.border_color_left = Some(ColorValue(0.0, 0.0, 0.0, 0.0));
 
                 if is_active {
-                    // Active: accent left rail + bg fill + bolder weight. The
-                    // inset ring is a separate child below, NOT a uniform
-                    // border here: gpui has one border colour per element, so
-                    // an accent left rail plus a ring-coloured box on the same
-                    // node collapses to one colour on all four sides and the
-                    // rail disappears into a full accent outline.
                     s.descriptor.text_color = Some(item_active_color);
                     s.text_weight = Some(600);
-                    s.descriptor.background = Some(active_bg);
-                    s.border_color_left = Some(accent);
+                    s.descriptor.background = Some(selected);
+                    s.border_color_left = Some(indicator);
                 } else {
                     s.descriptor.text_color = Some(item_color);
                     s.text_weight = Some(500);
@@ -386,13 +377,12 @@ pub fn sidebar_nav_with_handlers(
             }
 
             if is_active {
-                // Inset ring: a full-bleed 1px accent@20% overlay, matching the
-                // old tier's emulation of an inset box-shadow.
+                // The neutral inset ring matches the selected fill.
                 let mut ring = Node::container();
                 {
                     let s = &mut ring.style;
                     s.descriptor.border.width = 1.0;
-                    s.descriptor.border.color = active_ring;
+                    s.descriptor.border.color = selected;
                     let c = &mut s.descriptor.corner_radii;
                     c.top_left = item_radius;
                     c.top_right = item_radius;

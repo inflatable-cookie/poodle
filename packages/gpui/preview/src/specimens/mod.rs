@@ -191,74 +191,16 @@ use poodle_gpui::GpuiThemeProvider;
 use poodle_render::audio_specimens::AudioSpecimen;
 use poodle_render::RenderContext;
 
-/// Render the interactive preview's specimen card, or a bare wrapper for capture.
+/// Render a specimen without adding chrome around its own layout.
 pub fn specimen_card(
-    capture_mode: bool,
-    title: &str,
-    theme: &GpuiThemeProvider,
+    _capture_mode: bool,
+    _title: &str,
+    _theme: &GpuiThemeProvider,
     content: impl IntoElement,
 ) -> Div {
-    if capture_mode {
-        return div()
-            .w_full()
-            .debug_selector(|| "specimen-card".to_string())
-            .child(content);
-    }
-
-    let elevated_bg = theme.resolve_color("color.background.elevated");
-    let border_default = theme.resolve_color("color.border.default");
-    let text_secondary = theme.resolve_color("color.text.secondary");
-
-    // Match Svelte app.css .panel treatment:
-    //   fill: color-mix(elevated 94%, transparent)
-    //   border: color-mix(border-default 22%, transparent)
-    //   shadow: elevation-surface
-    let bg = color_to_hsla(elevated_bg);
-    let bg = Hsla {
-        a: bg.a * 0.94,
-        ..bg
-    };
-    let border = color_to_hsla(border_default);
-    let border = Hsla {
-        a: border.a * 0.22,
-        ..border
-    };
-
     div()
-        // Test-only marker for the headless specimen probe (g15.026); a no-op
-        // outside GPUI's `test-support` builds.
+        .w_full()
         .debug_selector(|| "specimen-card".to_string())
-        .flex()
-        .flex_col()
-        .gap(px(8.0))
-        .p(px(12.0))
-        .rounded(px(6.0))
-        .bg(bg)
-        .border_1()
-        .border_color(border)
-        .shadow(vec![
-            gpui::BoxShadow {
-                color: hsla(0.0, 0.0, 0.0, 0.08),
-                offset: point(px(0.0), px(2.0)),
-                blur_radius: px(8.0),
-                spread_radius: px(0.0),
-                inset: false,
-            },
-            gpui::BoxShadow {
-                color: hsla(0.0, 0.0, 0.0, 0.04),
-                offset: point(px(0.0), px(1.0)),
-                blur_radius: px(2.0),
-                spread_radius: px(0.0),
-                inset: false,
-            },
-        ])
-        .child(
-            div()
-                .debug_selector(|| "specimen-card-title".to_string())
-                .text_xs()
-                .text_color(color_to_hsla(text_secondary))
-                .child(title.to_string()),
-        )
         .child(content)
 }
 

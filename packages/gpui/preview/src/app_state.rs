@@ -180,7 +180,10 @@ fn build_theme_options() -> Vec<poodle_specs::ThemeOption> {
             let t = preset.build_theme();
             poodle_specs::ThemeOption::new(
                 preset.label(),
-                preset.label(),
+                {
+                    let label = preset.label();
+                    format!("{}{}", label[..1].to_uppercase(), &label[1..])
+                },
                 poodle_specs::ThemeSwatch::new(
                     hex(t.resolve_color("color.background.canvas")),
                     hex(t.resolve_color("color.background.panel")),

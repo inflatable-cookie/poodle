@@ -238,6 +238,7 @@ impl CatalogueSidebar {
 impl Render for CatalogueSidebar {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let border_subtle = self.theme.resolve_color("color.border.subtle");
+        let selected = self.theme.resolve_color("color.select.neutral");
         let text_primary = self.theme.resolve_color("color.text.primary");
         let text_secondary = self.theme.resolve_color("color.text.secondary");
         let query = self.key.component_search.trim();
@@ -283,7 +284,7 @@ impl Render for CatalogueSidebar {
                         .rounded(px(6.0))
                         .cursor_pointer()
                         .when(active_slug == Some(slug), |el| {
-                            el.bg(color_to_hsla(border_subtle).opacity(0.4))
+                            el.bg(color_to_hsla(selected))
                         })
                         .child(
                             div()
@@ -646,9 +647,19 @@ impl Render for PreviewRoot {
                                 // Title — bold, 16px
                                 .child(
                                     div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(6.0))
                                         .text_size(px(16.0))
                                         .font_weight(FontWeight::BOLD)
-                                        .child("Poodle"),
+                                        .child("Poodle")
+                                        .child(
+                                            div()
+                                                .text_size(px(10.0))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(color_to_hsla(text_secondary))
+                                                .child("GPUI"),
+                                        ),
                                 )
                                 // Nav tabs (pill style)
                                 .child(self.render_nav_tabs(text_secondary, accent, cx))
@@ -749,7 +760,7 @@ impl PreviewRoot {
     }
 
     /// Display controls bar — theme, density, size, contrast, and catalogue
-    /// search. Matches Svelte: 80px height, panel bg, 12px 16px padding,
+    /// search. Matches Svelte: 80px minimum height, panel bg, 12px 16px padding,
     /// 20px/32px gap.
     ///
     /// The control surface is the scene's (card 036 R4): which controls
@@ -780,7 +791,7 @@ impl PreviewRoot {
 
         let mut bar = div()
             .w_full()
-            .h(h)
+            .min_h(h)
             .flex()
             .flex_wrap()
             .items_start()
@@ -899,11 +910,7 @@ impl PreviewRoot {
                             .text_size(px(10.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(color_to_hsla(text_secondary))
-                            .child(format!(
-                                "{}  {:.2}",
-                                control.label.to_uppercase(),
-                                self.state.contrast
-                            )),
+                            .child(control.label.to_uppercase()),
                     )
                     .child(
                         // The slider fills its host's width, so the header has
@@ -919,7 +926,11 @@ impl PreviewRoot {
                                     // range can only ever snap to the endpoints —
                                     // the axis is continuous, so it needs a fine
                                     // one.
-                                    step: 0.01,
+                                    step: 0.05,
+                                    visible_value_text: Some(format!(
+                                        "{:.2}x",
+                                        self.state.contrast
+                                    )),
                                     ..SliderSpec::new(self.state.contrast as f64)
                                         .with_bounds(CONTRAST_MIN as f64, CONTRAST_MAX as f64)
                                 },
@@ -947,7 +958,7 @@ impl PreviewRoot {
                     .flex()
                     .flex_col()
                     .gap(px(6.0))
-                    .min_w(px(240.0))
+                    .min_w(px(160.0))
                     .flex_1()
                     .child(
                         div()
@@ -1020,15 +1031,15 @@ impl PreviewRoot {
         label: &'static str,
         text_secondary: poodle_tokens::typed::ColorValue,
         options: &[(&str, bool)],
-        accent: poodle_tokens::typed::ColorValue,
+        _accent: poodle_tokens::typed::ColorValue,
         _border: poodle_tokens::typed::ColorValue,
         group_id: &'static str,
         cx: &mut Context<Self>,
     ) -> Div {
         let text_primary = self.state.theme.resolve_color("color.text.primary");
-        let accent_line = self.state.theme.resolve_color("color.accent.line");
+        let selected = self.state.theme.resolve_color("color.select.neutral");
         let border_default = self.state.theme.resolve_color("color.border.default");
-        let canvas_bg = self.state.theme.resolve_color("color.background.canvas");
+        let canvas_bg = self.state.theme.resolve_color("color.fill.rest");
 
         let mut toggle_row = div().flex().gap(px(4.0));
 
@@ -1047,11 +1058,11 @@ impl PreviewRoot {
                 .child(opt_label.to_string());
 
             btn = if is_active {
-                btn.bg(color_to_hsla(accent).opacity(0.22))
-                    .border_color(color_to_hsla(accent_line).opacity(0.56))
+                btn.bg(color_to_hsla(selected))
+                    .border_color(gpui::transparent_black())
                     .text_color(color_to_hsla(text_primary))
             } else {
-                btn.bg(color_to_hsla(canvas_bg).opacity(0.88))
+                btn.bg(color_to_hsla(canvas_bg))
                     .border_color(color_to_hsla(border_default))
                     .text_color(color_to_hsla(text_primary))
             };
@@ -3386,6 +3397,22 @@ mod embedding_api_tests {
         assert!(
             f32::from(cell.size.height) < window_height,
             "test cell is shorter than the in-memory window"
+        );
+        let controls = cx
+            .debug_bounds("preview-shell-controls")
+            .expect("controls are mounted");
+        let sidebar = cx
+            .debug_bounds("preview-shell-sidebar")
+            .expect("sidebar is mounted");
+        let controls_bottom = f32::from(controls.origin.y + controls.size.height);
+        let sidebar_top = f32::from(sidebar.origin.y);
+        assert!(
+            controls_bottom <= sidebar_top + 1.0,
+            "controls end at {controls_bottom}, sidebar starts at {sidebar_top}"
+        );
+        assert!(
+            f32::from(controls.size.height) > 80.0,
+            "controls should wrap at 480px"
         );
         assert_inside_cell(&mut cx, "preview-shell-sidebar", cell);
         assert_inside_cell(&mut cx, "preview-catalogue-scroll", cell);

@@ -201,15 +201,11 @@ pub(crate) fn specimen_layout_lazy(
     let panel_bg = theme.resolve_color("color.background.panel");
     let text_primary = theme.resolve_color("color.text.primary");
     let text_secondary = theme.resolve_color("color.text.secondary");
-    let accent = theme.resolve_color("color.accent.line");
+    let selected = theme.resolve_color("color.select.neutral");
+    let control_fill = theme.resolve_color("color.fill.rest");
 
     // ── Tab bar ──
-    let mut tab_bar = div()
-        .flex()
-        .items_end()
-        .gap(px(4.0))
-        .border_b_1()
-        .border_color(color_to_hsla(border_subtle));
+    let mut tab_bar = div().flex().items_center().gap(px(4.0));
 
     for (value, label) in admission.tabs() {
         let is_active = active_tab == value;
@@ -226,6 +222,7 @@ pub(crate) fn specimen_layout_lazy(
             .debug_selector(|| format!("specimen-tab-{value}"))
             .px(px(12.0))
             .py(px(8.0))
+            .rounded(px(6.0))
             .text_size(px(13.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(tab_color)
@@ -233,9 +230,9 @@ pub(crate) fn specimen_layout_lazy(
             .child(label);
 
         if is_active {
-            tab = tab.border_b_2().border_color(color_to_hsla(accent));
+            tab = tab.bg(color_to_hsla(selected));
         } else {
-            tab = tab.border_b_2().border_color(hsla(0.0, 0.0, 0.0, 0.0));
+            tab = tab.bg(color_to_hsla(control_fill));
         }
 
         let key_owned = key.clone();
