@@ -8,6 +8,8 @@ each URL with that exact version (the release tag is vVERSION).
 - Supported behaviour exports: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/contracts/core-behaviour.md
 - The package root exports only that documented subset plus the Spec 069 drag and file bridges. Adapter-only helpers live on `@inflatable-cookie/poodle-core/internal`; custom controls should not import them.
 - Svelte async tag combobox recipe: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/guides/015-async-tag-combobox.md
+- Custom overlay binding API and anatomy: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/contracts/002-anchored-overlays.md#custom-overlay-bindings
+- Custom-control style recipe: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/contracts/002-anchored-overlays.md#custom-control-style-recipe
 - Appearance recipe hooks: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/knowledge/architecture/007-appearance-recipe-contract.md
 
 ## Preview policies from @inflatable-cookie/poodle-core
@@ -21,6 +23,17 @@ each URL with that exact version (the release tag is vVERSION).
   single. Multiple mode defaults to no maximum. Supply a stable key for
   records, candidate eligibility and the current selection. Store the
   returned selection and decide which options to show.
+
+## Bind and style a custom overlay
+
+- Spread the root, trigger and surface from createOverlayBinding
+  (@inflatable-cookie/poodle-svelte) or useOverlayBinding
+  (@inflatable-cookie/poodle-react). React's surface props go on AnchoredSurface.
+  Supply open and onDismiss. The binding wires the surface ID, ARIA, positioning,
+  nested dismissal and optional focus.
+- Load core tokens/styles.css, your theme CSS and styles/anchored-surface.css.
+  Style each part with semantic tokens and the public --poodle-recipe-* hooks
+  shown in the style recipe above.
 
 If the tag or a document is absent, these instructions are newer than the
 installed release or the build has no release tag. Check the build's source

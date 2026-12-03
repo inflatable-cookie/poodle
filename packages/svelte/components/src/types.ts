@@ -1,7 +1,34 @@
 import type { Component } from "svelte";
+import type { Attachment } from "svelte/attachments";
 import type { Readable } from "svelte/store";
+import type { DismissLayer } from "@inflatable-cookie/poodle-core";
 
+import type { AnchoredOptions } from "./anchored";
 import type { IconNodes } from "./icon-registry";
+
+export interface OverlayBindingOptions
+  extends Pick<AnchoredOptions, "placement" | "offset" | "matchWidth" | "minWidth" | "onPlacement"> {
+  open: boolean;
+  onDismiss: DismissLayer["onDismiss"];
+  id?: string;
+  focusSurface?: boolean;
+  restoreFocus?: boolean;
+}
+
+interface OverlayPart<Name extends "root" | "trigger" | "surface"> {
+  [attachment: symbol]: Attachment<HTMLElement>;
+  "data-part": Name;
+  "data-state": "open" | "closed";
+}
+
+export interface OverlayBinding {
+  readonly root: OverlayPart<"root">;
+  readonly trigger: OverlayPart<"trigger"> & {
+    "aria-expanded": boolean;
+    "aria-controls": string | undefined;
+  };
+  readonly surface: OverlayPart<"surface"> & { id: string | undefined };
+}
 
 export type {
   OverlaySurfaceGeometry,

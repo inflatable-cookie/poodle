@@ -106,6 +106,114 @@ behaviour once:
   Supplying it hands the consumer ownership of `data-placement`, for components
   that publish a coarser value there (`top` / `above`) than the resolver's
 
+## Custom overlay bindings
+
+Spread the three named parts returned by Svelte's `createOverlayBinding` or
+React's `useOverlayBinding`. The root hosts the dismiss layer and holds the
+trigger. The trigger anchors the surface, which portals to the theme root.
+
+| Part | Attributes |
+| --- | --- |
+| `root` | `data-part="root"`, `data-state="open"\|"closed"` |
+| `trigger` | `data-part="trigger"`, `data-state`, `aria-expanded` and `aria-controls` |
+| `surface` | `data-part="surface"`, `data-state` and the surface `id` |
+
+Both packages export `OverlayBinding` and `OverlayBindingOptions` from their
+package roots and the `/types` subpaths. They accept the same options.
+
+| Option | Behaviour |
+| --- | --- |
+| `open`, `onDismiss(reason)` | The caller owns open state. While open, the binding registers a host-aware layer and requests dismissal with `"escape"` or `"outside"`. The caller updates state in response. |
+| `id` | Supply a unique surface ID or let the binding allocate one. It stays fixed for the binding's lifetime, including when the surface remounts. In Svelte the default ID is assigned on mount. Pass an ID derived from `$props.id()` when the server-rendered surface needs an ID. |
+| `placement`, `offset`, `matchWidth`, `minWidth`, `onPlacement` | Forwarded to the positioning primitive with the trigger as anchor. Defaults to `"bottom-start"` with an 8 px gap and no width constraint. |
+| `focusSurface` | When true, focus the first tabbable element when the open surface mounts. Defaults to false. |
+| `restoreFocus` | When true, focus the connected trigger when `open` changes to false. Defaults to false. |
+
+`data-state` follows `open`. The trigger's `aria-expanded` is true when the
+overlay is open and its surface is mounted, and `aria-controls` then
+references the surface ID. This allows a combobox to receive dismissal during
+loading or an empty result while the listbox is absent. Keep the trigger
+mounted and render the surface when its content is ready. The caller supplies
+activation, the role and label appropriate to the control, and keyboard
+behaviour within the surface.
+
+In Svelte, create the binding during component initialization and use getters
+to pass reactive options. The surface spread attaches the `anchored` action.
+
+```svelte
+<script lang="ts">
+  import { createOverlayBinding } from "@inflatable-cookie/poodle-svelte";
+
+  let open = $state(false);
+  const overlay = createOverlayBinding({
+    get open() { return open; },
+    onDismiss: () => { open = false; },
+    restoreFocus: true,
+  });
+</script>
+
+<div {...overlay.root}>
+  <button {...overlay.trigger} type="button" onclick={() => { open = !open; }}>
+    Details
+  </button>
+  {#if open}
+    <div {...overlay.surface} class="details-surface">Additional details</div>
+  {/if}
+</div>
+```
+
+In React, spread the surface props onto `AnchoredSurface` and keep the refs
+provided by the hook.
+
+```tsx
+import { useState } from "react";
+import { AnchoredSurface, useOverlayBinding } from "@inflatable-cookie/poodle-react";
+
+export function Details() {
+  const [open, setOpen] = useState(false);
+  const overlay = useOverlayBinding({ open, onDismiss: () => setOpen(false), restoreFocus: true });
+
+  return (
+    <div {...overlay.root}>
+      <button {...overlay.trigger} type="button" onClick={() => setOpen(!open)}>
+        Details
+      </button>
+      {open && <AnchoredSurface {...overlay.surface} className="details-surface">Additional details</AnchoredSurface>}
+    </div>
+  );
+}
+```
+
+### Custom-control style recipe
+
+Load the base tokens, your selected theme and the anchored positioning shell
+in the app entry.
+
+```ts
+import "@inflatable-cookie/poodle-core/tokens/styles.css";
+import "@inflatable-cookie/poodle-core/tokens/theme-eclipse.css";
+import "@inflatable-cookie/poodle-core/styles/anchored-surface.css";
+```
+
+Set `data-theme="eclipse"` on the theme root for this example. Scope the
+appearance to the surface's own class and part attribute so it follows the
+surface through the portal. Use semantic tokens and read the applicable
+[public recipe hooks](../knowledge/architecture/007-appearance-recipe-contract.md)
+with token defaults. Set inherited overrides on the theme root to reach both
+trigger and surface.
+
+```css
+.details-surface[data-part="surface"] {
+  z-index: var(--poodle-overlay-z-menu);
+  padding: var(--poodle-space-control-y) var(--poodle-space-control-x);
+  border: var(--poodle-border-width-default) solid var(--poodle-color-border-default);
+  border-radius: var(--poodle-radius-surface);
+  background: var(--poodle-recipe-popover-surface-fill, var(--poodle-color-background-elevated));
+  color: var(--poodle-color-text-primary);
+  box-shadow: var(--poodle-recipe-popover-surface-shadow, var(--poodle-elevation-overlay));
+}
+```
+
 ## Public Geometry Observation
 
 Built-in surface elements remain private. A consumer that coordinates an

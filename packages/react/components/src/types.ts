@@ -4,10 +4,43 @@
  * `Snippet` becomes `ReactNode`. Grows per conversion batch.
  */
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefCallback } from "react";
+import type { DismissLayer } from "@inflatable-cookie/poodle-core";
 import type { IconNodes } from "@inflatable-cookie/poodle-core/icons";
 
 import type { TreeReorderProps } from "@inflatable-cookie/poodle-core/internal";
+import type { AnchoredSurfaceProps } from "./AnchoredSurface";
+
+type OverlayPositioning = Pick<
+  AnchoredSurfaceProps,
+  "placement" | "offset" | "matchWidth" | "minWidth" | "onPlacement"
+>;
+
+export interface OverlayBindingOptions extends OverlayPositioning {
+  open: boolean;
+  onDismiss: DismissLayer["onDismiss"];
+  id?: string;
+  focusSurface?: boolean;
+  restoreFocus?: boolean;
+}
+
+interface OverlayPart<Name extends "root" | "trigger" | "surface"> {
+  "data-part": Name;
+  "data-state": "open" | "closed";
+  ref: RefCallback<HTMLElement>;
+}
+
+export interface OverlayBinding {
+  readonly root: OverlayPart<"root">;
+  readonly trigger: OverlayPart<"trigger"> & {
+    "aria-expanded": boolean;
+    "aria-controls": string | undefined;
+  };
+  readonly surface: OverlayPart<"surface"> & OverlayPositioning & {
+    id: string;
+    anchor: AnchoredSurfaceProps["anchor"];
+  };
+}
 
 export type {
   OverlaySurfaceGeometry,
