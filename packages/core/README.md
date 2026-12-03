@@ -1,11 +1,11 @@
 # Poodle Core
 
 `@inflatable-cookie/poodle-core` is the framework-free web package for Poodle.
-The repository currently tracks the 0.5.3 preview release. For the published
-release and upgrade details, see the [0.5.3 release notes](https://github.com/inflatable-cookie/poodle/blob/v0.5.3/docs/release-notes/0.5.3.md).
+The repository currently tracks the 0.6.0 preview release. For the published
+release and upgrade details, see the [0.6.0 release notes](https://github.com/inflatable-cookie/poodle/blob/v0.6.0/docs/release-notes/0.6.0.md).
 
 ```sh
-npm install @inflatable-cookie/poodle-core@0.5.3
+npm install @inflatable-cookie/poodle-core@0.6.0
 ```
 
 Poodle offers three entry points.
