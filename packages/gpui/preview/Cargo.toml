@@ -25,12 +25,18 @@ required-features = ["window-capture"]
 # Keep native preview callers working by enabling the AppKit app by default.
 # Linux Rust PR checks opt out while compiling headless integration targets.
 default = ["native-preview"]
-native-preview = ["dep:objc2", "dep:objc2-foundation", "dep:objc2-app-kit"]
+native-preview = [
+    "dep:gpui_platform",
+    "dep:objc2",
+    "dep:objc2-foundation",
+    "dep:objc2-app-kit",
+]
 # Window capture needs the receipt's content hash and the frontmost-application
 # monitor that proves the run took no focus. It does NOT need `test-support`:
 # the transport uses a real GPUI window, not the in-memory test platform, so
 # the fork-era coupling between capture and test-only APIs is gone.
 window-capture = [
+    "dep:gpui_platform",
     "dep:objc2",
     "dep:objc2-foundation",
     "dep:objc2-app-kit",
@@ -46,7 +52,7 @@ window-capture = [
 gpui = { package = "gpui-unofficial", version = "~1.30.2" }
 # `Application` construction now belongs to the platform facade. `font-kit`
 # preserves native text rendering, while `test-support` enables mounted tests.
-gpui_platform = { package = "gpui-platform-gpui-unofficial", version = "~1.30.2", features = ["font-kit", "test-support"] }
+gpui_platform = { package = "gpui-platform-gpui-unofficial", version = "~1.30.2", features = ["font-kit", "test-support"], optional = true }
 
 # Poodle adapter + contracts + real components
 poodle-gpui = { path = "../adapter" }

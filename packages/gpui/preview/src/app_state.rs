@@ -155,6 +155,13 @@ impl Section {
 /// `app_state::ControlSize` paths keep resolving.
 pub use crate::presentation_axes::{ControlSize, ThemePreset};
 
+/// Theme preset selected when the preview starts without an override.
+pub const DEFAULT_THEME_PRESET: ThemePreset = ThemePreset::Eclipse;
+/// Control size selected when the preview starts without an override.
+pub const DEFAULT_CONTROL_SIZE: ControlSize = ControlSize::Sm;
+/// Density selected when the preview starts without an override.
+pub const DEFAULT_DENSITY: Density = Density::Compact;
+
 /// Swatch options for the header theme picker.
 ///
 /// Each preset's swatch is resolved from that preset's own tokens rather than
@@ -899,9 +906,9 @@ pub struct AppState {
 
 impl AppState {
     pub fn new() -> Self {
-        let preset = ThemePreset::Eclipse;
-        let density = Density::Compact;
-        let control_size = ControlSize::Sm;
+        let preset = DEFAULT_THEME_PRESET;
+        let density = DEFAULT_DENSITY;
+        let control_size = DEFAULT_CONTROL_SIZE;
 
         // Build theme with density + control-size layered on top
         let theme = preset
