@@ -29,9 +29,6 @@
 //!   focused-state scene (`window_capture/focus_evidence.rs`);
 //! - `--inset-evidence <scene|all> --out-dir <dir>` renders the inset-shadow
 //!   scene set (`window_capture/inset_evidence.rs`);
-//! - `--cohort <scenario-id> --state <initial|after-actions> --out <png>
-//!   --receipt <json>` renders one of the 29 closed Nucleus cohort scenarios
-//!   (`window_capture/cohort_capture.rs`);
 //! - `--a11y-proof [--plant-unnamed]` holds a non-activating preview window
 //!   open while the Effigy selector reads its real macOS accessibility tree;
 //! - without either, the single-Button smoke contract below applies.
@@ -92,9 +89,6 @@ mod forbidden;
 #[path = "window_capture/fixture_capture.rs"]
 mod fixture_capture;
 
-#[path = "window_capture/icon_geometry_capture.rs"]
-mod icon_geometry_capture;
-
 // g15.052 focused-state evidence: real-focus captures of the ring channel
 // for operator review. Point-in-time evidence, never a baseline.
 #[path = "window_capture/focus_evidence.rs"]
@@ -106,9 +100,6 @@ mod focus_evidence;
 // shadow layers at all.
 #[path = "window_capture/inset_evidence.rs"]
 mod inset_evidence;
-
-#[path = "window_capture/cohort_capture.rs"]
-mod cohort_capture;
 
 use presentation_axes::{ControlSize, ThemePreset};
 
@@ -166,14 +157,10 @@ const FIXTURE_USAGE: &str =
 const BATCH_USAGE: &str = "usage: poodle-window-capture --batch <manifest.json>\n\
 manifest: {\"captures\":[{\"fixture\":\"<exact-name>\",\"out\":\"<png>\",\"receipt\":\"<json>\"}]}";
 
-/// The capture modes. `--fixture` selects fixture mode; `--focus-evidence`
-/// selects the g15.052 focused-state evidence mode; without either the
-/// legacy smoke contract applies unchanged.
+/// Capture modes supported by the one-shot capture binary.
 enum CaptureMode {
     Smoke(CaptureArgs),
     Fixture(fixture_capture::FixtureArgs),
-    Cohort(cohort_capture::CohortArgs),
-    IconGeometry(icon_geometry_capture::IconGeometryArgs),
     InsetEvidence(inset_evidence::InsetEvidenceArgs),
     /// Many fixtures, ONE process. The whole point of this mode is that a
     /// batch is one application launch and one window at a time, not a
@@ -189,12 +176,8 @@ fn parse_cli(argv: &[String]) -> Result<CaptureMode> {
     if argv.iter().any(|arg| arg == "--a11y-proof") {
         a11y_proof::parse_args(argv)
             .map(|plant_unnamed| CaptureMode::AccessibilityProof { plant_unnamed })
-    } else if argv.iter().any(|arg| arg == "--cohort") {
-        cohort_capture::parse_args(argv).map(CaptureMode::Cohort)
     } else if argv.iter().any(|arg| arg == "--batch") {
         parse_batch_args(argv).map(CaptureMode::Batch)
-    } else if argv.iter().any(|arg| arg == "--icon-geometry") {
-        icon_geometry_capture::parse_args(argv).map(CaptureMode::IconGeometry)
     } else if argv.iter().any(|arg| arg == "--inset-evidence") {
         inset_evidence::parse_args(argv).map(CaptureMode::InsetEvidence)
     } else if argv.iter().any(|arg| arg == "--fixture") {
@@ -634,8 +617,6 @@ fn main() -> ! {
     match mode {
         CaptureMode::Smoke(args) => run(&args),
         CaptureMode::Fixture(args) => fixture_capture::run(&args),
-        CaptureMode::Cohort(args) => cohort_capture::run(&args),
-        CaptureMode::IconGeometry(args) => icon_geometry_capture::run(&args),
         CaptureMode::Batch(batch) => fixture_capture::run_batch(&batch),
         CaptureMode::InsetEvidence(args) => inset_evidence::run(&args),
         CaptureMode::FocusEvidence(args) => focus_evidence::run(&args),
