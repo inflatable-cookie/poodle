@@ -127,7 +127,7 @@ impl SidebarNavSpec {
     }
 
     pub fn active_indicator_color_token(&self) -> &'static str {
-        semantic::COLOR_ACCENT_LINE
+        semantic::COLOR_TEXT_PRIMARY
     }
 
     pub fn focus_ring_color_token(&self) -> &'static str {

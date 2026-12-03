@@ -8,7 +8,7 @@ Status: detailed contract
 - Layer: `composites`
 - Summary: grouped sidebar navigation list for catalogue, settings, inspector,
   and verification surfaces
-- In scope: active-item state with accent rail, optional section headings,
+- In scope: active-item state with a selection indicator, optional section headings,
   grouped and ungrouped list posture, anchor or button items, compact sidebar
   presentation, size and density scaling, disabled items, group separators,
   focus-visible ring, compact end-aligned item metadata (`endLabel`), per-item
@@ -96,7 +96,7 @@ controlled.
 |-------|---------|-----------------|
 | plain list | One untitled group | Items render as one continuous list without extra group chrome |
 | grouped | Multiple groups or titled group | Each group reads as a distinct section through spacing and separators |
-| active | Item value matches `value` | Active item shows accent fill, left border accent indicator, bolder weight, inset box-shadow |
+| active | Item value matches `value` | Active item shows the selection fill, left border indicator, bolder weight, and inset box-shadow |
 | hover | Mouse over non-disabled item | Text color primary, elevated background |
 | disabled | Item `disabled: true` | Reduced opacity, `cursor: not-allowed`, no activation |
 | focus-visible | Keyboard focus on item | Focus ring via `--poodle-border-width-focus` and `--poodle-color-accent-focusRing` |
