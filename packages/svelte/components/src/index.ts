@@ -153,6 +153,8 @@ export {
 // Overlay infrastructure: hosts building their own anchored surface get the
 // same portalling and placement the library uses (002-anchored-overlays.md).
 export { anchored, type AnchoredOptions } from "./anchored";
+export { createOverlayBinding } from "./overlay-binding.svelte";
+export type { OverlayBinding, OverlayBindingOptions } from "./types";
 export { portal } from "./portal";
 export type {
   OverlaySurfaceGeometry,

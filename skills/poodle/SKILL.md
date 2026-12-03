@@ -89,8 +89,8 @@ Two routing cautions the contracts make explicit:
 
 When Poodle lacks the control you need, use the installed core package's
 `llms.txt` alongside its `package.json`. It points to the supported root
-exports, the async tag combobox recipe and the appearance hooks at the
-installed core version. For older packages without the index, look for
+exports, the async tag combobox recipe, the overlay binding and its style
+recipe at the installed core version. For older packages without the index, look for
 `docs/contracts/core-behaviour.md` and
 `docs/guides/015-async-tag-combobox.md` at the core package's release tag.
 Use the exports documented for that installation. If the tag or reference
@@ -98,10 +98,12 @@ is missing, confirm each import against the installed package and flag the
 missing versioned reference.
 
 Build the control in the application. Use supported core behaviours for
-interaction, public Svelte helpers for DOM wiring, and Poodle tokens and
-appearance hooks for styling. Keep the application's data loading and state
-with the app. Record missing reusable behaviour and where you supplied it
-when reporting a gap.
+interaction. For an anchored popup, use `createOverlayBinding` from
+`@inflatable-cookie/poodle-svelte` or `useOverlayBinding` from
+`@inflatable-cookie/poodle-react`. Spread its `root`, `trigger` and `surface`
+onto the control's parts. Follow `docs/contracts/002-anchored-overlays.md` at
+the pinned tag for the binding API and styling with the core token, theme and
+anchored surface CSS. Keep data loading and open state with the app.
 
 ## 3. Look up components, helpers and rules
 

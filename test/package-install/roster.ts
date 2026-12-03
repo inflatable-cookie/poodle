@@ -46,6 +46,7 @@ const REACT_NON_COMPONENT_ROOT_EXPORTS = [
   "useThemeController",
   "useMotionPolicy",
   "useMotionReady",
+  "useOverlayBinding",
   "useUiPresentation",
   "validateUploadFile",
 ] as const;

@@ -155,6 +155,7 @@ export { ThemePortal } from "./portal";
 // Overlay infrastructure: hosts building their own anchored surface get the
 // same portalling and placement the library uses (002-anchored-overlays.md).
 export { AnchoredSurface, type AnchoredSurfaceProps } from "./AnchoredSurface";
+export { useOverlayBinding } from "./useOverlayBinding";
 export { Tooltip, type TooltipProps } from "./Tooltip";
 export { ListCard, type ListCardProps } from "./ListCard";
 export { ListCardCounter, type ListCardCounterProps } from "./ListCardCounter";

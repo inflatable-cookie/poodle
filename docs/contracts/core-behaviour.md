@@ -110,9 +110,19 @@ source property afterwards does not move them.
 | `pointAnchor` | Viewport `x` and `y`, optional DOM context element (default `null`). | Constructs a zero-size `VirtualAnchor`. No DOM reads or cleanup. |
 | `observeAnchorMovement` | `AnchorTarget \| null` (element or virtual anchor), surface element or `null`, and `onUpdate` callback. No defaults. | Calls back on relevant ancestor or window scroll, window resize, and anchor or surface resize where `ResizeObserver` is available. Call the returned teardown when an element changes or unmounts. It is safe to call twice and is a no-op when there is no window or anchor. |
 
-On Svelte, the public [`anchored` action](002-anchored-overlays.md) handles
-portal placement, measurement and teardown. Use `layerContains` when
-registering a dismissable surface that the action has portalled.
+## Bind and style a custom overlay
+
+Pair the portable policies with `createOverlayBinding` from
+`@inflatable-cookie/poodle-svelte` or `useOverlayBinding` from
+`@inflatable-cookie/poodle-react`. They wire the shared `root`, `trigger` and
+`surface` anatomy, anchoring, dismissal and optional focus in the adapter.
+The control owns when to open and how to handle a dismissal request.
+See the [binding API and anatomy](002-anchored-overlays.md#custom-overlay-bindings).
+
+Load core token styles, theme CSS and the anchored surface stylesheet. Style
+the three parts with semantic tokens and public `--poodle-recipe-*` hooks.
+The [custom-control style recipe](002-anchored-overlays.md#custom-control-style-recipe)
+shows the imports and a surface style that works after portalling.
 
 ## Drag and drop
 
@@ -128,5 +138,5 @@ covers the inputs, defaults and lifecycle for the web and native transports.
 ## Example
 
 Build an [async tag combobox](../guides/015-async-tag-combobox.md) using
-active-option navigation, persistent selection, token removal, dismissal and
-the public Svelte anchor action.
+active-option navigation, persistent selection and token removal with the
+public Svelte overlay binding.

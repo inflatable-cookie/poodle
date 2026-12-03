@@ -1,13 +1,11 @@
 <script lang="ts">
   import {
-    layerContains,
     moveActiveOption,
-    registerDismissLayer,
     selectionTransition,
     tokenBackspaceRemoves,
     type SelectionOptions,
   } from "@inflatable-cookie/poodle-core";
-  import { anchored, Icon } from "@inflatable-cookie/poodle-svelte";
+  import { createOverlayBinding, Icon } from "@inflatable-cookie/poodle-svelte";
 
   type Tag = { id: string; label: string; disabled?: boolean };
   type SearchState =
@@ -23,8 +21,6 @@
   } = $props();
 
   const inputId = $props.id();
-  const listId = `${inputId}-options`;
-  let root = $state<HTMLElement>();
   let input = $state<HTMLInputElement>();
   let listbox = $state<HTMLElement>();
   let retry = $state<HTMLButtonElement>();
@@ -47,7 +43,12 @@
   const activeIndex = $derived(options.findIndex((tag) => tag.id === activeId));
   const expanded = $derived(options.length > 0);
   const searchOpen = $derived(result.kind !== "idle");
-  const optionId = (index: number) => `${listId}-${index}`;
+  const optionId = (index: number) => `${inputId}-option-${index}`;
+  const overlay = createOverlayBinding({
+    get open() { return searchOpen; },
+    onDismiss: close,
+    matchWidth: true,
+  });
 
   const searchMessage = $derived.by(() => {
     if (result.kind === "loading") return "Searching for tags…";
@@ -147,16 +148,6 @@
   }
 
   $effect(() => {
-    if (!searchOpen) return;
-    return registerDismissLayer({
-      hostElement: root,
-      contains: (target) => layerContains(target, root, listbox),
-      dismissOnOutsideInteract: true,
-      onDismiss: close,
-    });
-  });
-
-  $effect(() => {
     if (activeIndex >= 0) {
       listbox?.ownerDocument.getElementById(optionId(activeIndex))?.scrollIntoView({ block: "nearest" });
     }
@@ -165,7 +156,7 @@
   $effect(() => () => request?.abort());
 </script>
 
-<div class="tag-combobox" bind:this={root}>
+<div class="tag-combobox" {...overlay.root}>
   <label for={inputId}>Tags</label>
   {#if selected.length}
     <!-- Keep list semantics when resetting markers in CSS. -->
@@ -180,14 +171,13 @@
     </ul>
   {/if}
   <input
+    {...overlay.trigger}
     bind:this={input}
     id={inputId}
     type="text"
     role="combobox"
     autocomplete="off"
     aria-autocomplete="list"
-    aria-expanded={expanded}
-    aria-controls={expanded ? listId : undefined}
     aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
     placeholder="Search tags"
     value={query}
@@ -231,9 +221,8 @@
 
 {#if expanded}
   <ul
+    {...overlay.surface}
     bind:this={listbox}
-    use:anchored={{ anchor: input ?? null, matchWidth: true }}
-    id={listId}
     class="suggestions"
     role="listbox"
     aria-label="Tag suggestions"
