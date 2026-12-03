@@ -2,13 +2,14 @@
 
 > Poodle offers a behaviour layer, a style framework, and opinionated components.
 
-Use the version in the package.json beside this file. Replace VERSION in
-each URL with that exact version (the release tag is vVERSION).
+For release-tagged links, replace VERSION with the exact version in the
+package.json beside this file. The FacetPopover guide is pinned to its source
+commit because it was added after the v0.6.0 release tag.
 
 - Supported behaviour exports: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/contracts/core-behaviour.md
 - The package root exports only that documented subset plus the Spec 069 drag and file bridges. Adapter-only helpers live on `@inflatable-cookie/poodle-core/internal`; custom controls should not import them.
 - Svelte async tag combobox recipe: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/guides/015-async-tag-combobox.md
-- Svelte facet popover recipe: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/guides/016-facet-popover.md
+- Svelte facet popover recipe: https://github.com/inflatable-cookie/poodle/blob/ab3a95fc900cdc9bb259ef7b7781c085587652a9/docs/guides/016-facet-popover.md
 - Custom overlay binding API and anatomy: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/contracts/002-anchored-overlays.md#custom-overlay-bindings
 - Custom-control style recipe: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/contracts/002-anchored-overlays.md#custom-control-style-recipe
 - Appearance recipe hooks: https://github.com/inflatable-cookie/poodle/blob/vVERSION/docs/knowledge/architecture/007-appearance-recipe-contract.md
