@@ -154,11 +154,11 @@
     "summary": [
       {
         "packageName": "@inflatable-cookie/poodle-svelte",
-        "exportCount": 220,
+        "exportCount": 221,
         "componentCount": 177,
-        "helperCount": 43,
+        "helperCount": 44,
         "previewedCount": 218,
-        "contractOnlyCount": 2
+        "contractOnlyCount": 3
       }
     ],
     "exports": [
@@ -733,6 +733,15 @@
         "sectionTitles": [
           "Catalog hub"
         ]
+      },
+      {
+        "packageName": "@inflatable-cookie/poodle-svelte",
+        "exportName": "createOverlayBinding",
+        "kind": "helper",
+        "status": "contract-only",
+        "note": "Custom overlay anatomy, positioning and dismissal. See the anchored overlays contract and the standalone async tag combobox recipe.",
+        "sectionIds": [],
+        "sectionTitles": []
       },
       {
         "packageName": "@inflatable-cookie/poodle-svelte",

@@ -27,9 +27,9 @@
     "packages": [
       {
         "packageName": "@inflatable-cookie/poodle-svelte",
-        "exportCount": 220,
+        "exportCount": 221,
         "previewedCount": 218,
-        "contractOnlyCount": 2,
+        "contractOnlyCount": 3,
         "priorityMissingExports": [
           "DragDropProvider",
           "useDragDrop"
