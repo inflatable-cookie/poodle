@@ -602,12 +602,8 @@ impl Render for PreviewRoot {
         let border_subtle = theme.resolve_color("color.border.subtle");
         let border = theme.resolve_color("color.border.default");
 
-        // Compute remaining height for the content area so scroll containers
-        // get a definite pixel height (required for gpui content-mask hit testing).
-        let window_h = window.viewport_size().height;
         let top_bar_h = px(55.0);
         let controls_h = px(80.0);
-        let content_h = window_h - top_bar_h - controls_h;
 
         // The window-level host: every pointer-down and Escape is routed
         // through the node backend's layer registry, and Tab and Shift+Tab
@@ -675,10 +671,9 @@ impl Render for PreviewRoot {
                             .debug_selector(|| "preview-shell-controls".to_string()),
                         )
                         // ── Main content area ────────────────────────────────────
-                        // Section content is a direct child of root — no intermediate wrapper.
-                        // Each section is given an explicit pixel height so overflow_y_scroll
-                        // containers get a definite content-mask for hit testing.
-                        .child(self.render_section_content(content_h, cx)),
+                        // Flex sizing keeps the scroll viewport inside this root's
+                        // allocated cell, even when it is smaller than the window.
+                        .child(self.render_section_content(cx)),
                     window_handle,
                 )
             })
@@ -1097,23 +1092,23 @@ impl PreviewRoot {
             .child(toggle_row)
     }
 
-    /// Section content router.
-    /// `available_h` is the pixel height remaining after top bar + controls.
-    fn render_section_content(&mut self, available_h: Pixels, cx: &mut Context<Self>) -> Div {
+    /// Section content router, sized by the preview root's allocated flex space.
+    fn render_section_content(&mut self, cx: &mut Context<Self>) -> Div {
         let section_content = match self.state.section {
-            Section::Components => self.render_components_section(available_h, cx),
-            Section::Tokens => self.render_tokens_section(available_h, cx),
+            Section::Components => self.render_components_section(cx),
+            Section::Tokens => self.render_tokens_section(),
         };
 
         div()
             .w_full()
-            .h(available_h)
+            .flex_1()
+            .min_h(px(0.0))
             .flex()
             .flex_col()
             .child(section_content)
     }
 
-    fn render_tokens_section(&self, available_h: Pixels, _cx: &mut Context<Self>) -> Div {
+    fn render_tokens_section(&self) -> Div {
         let theme = &self.state.theme;
         let text_primary = theme.resolve_color("color.text.primary");
         let text_secondary = theme.resolve_color("color.text.secondary");
@@ -1127,11 +1122,12 @@ impl PreviewRoot {
         let active_tab = self.state.active_token_panel.value();
         let matching_count = token_view::matching_token_count(&self.state.token_inspector_query);
 
-        div().w_full().h(available_h).child(
+        div().size_full().child(
             div()
                 .id("tokens-section")
                 .size_full()
                 .overflow_y_scroll()
+                .debug_selector(|| "preview-token-scroll".to_string())
                 .child(
                     div()
                         .flex()
@@ -1262,7 +1258,7 @@ impl PreviewRoot {
     }
 
     /// Unified component catalogue mirroring the Svelte preview information architecture.
-    fn render_components_section(&mut self, available_h: Pixels, cx: &mut Context<Self>) -> Div {
+    fn render_components_section(&mut self, cx: &mut Context<Self>) -> Div {
         let theme = &self.state.theme;
         let border_subtle = theme.resolve_color("color.border.subtle");
         let text_secondary = theme.resolve_color("color.text.secondary");
@@ -1277,12 +1273,11 @@ impl PreviewRoot {
         let sidebar = AnyView::from(self.catalogue_sidebar.clone()).cached(
             StyleRefinement::default()
                 .w(px(224.0))
-                .h(available_h)
+                .h_full()
                 .flex_shrink_0(),
         );
 
-        // Outer layout: horizontal flex row with explicit height.
-        let mut layout = div().w_full().h(available_h).flex().child(sidebar);
+        let mut layout = div().size_full().flex().child(sidebar);
 
         if let Some(component) = active_component {
             let mut hasher = DefaultHasher::new();
@@ -1304,7 +1299,9 @@ impl PreviewRoot {
                 div()
                     .id(("specimen-content", content_id))
                     .flex_1()
-                    .h(available_h)
+                    .h_full()
+                    .min_h(px(0.0))
+                    .debug_selector(|| "preview-component-page-scroll".to_string())
                     .child(
                         list(
                             self.component_page_list.clone(),
@@ -1334,8 +1331,6 @@ impl PreviewRoot {
             let groups = grouped_sections(&self.state.component_search);
             layout = layout.child(self.render_catalogue_landing(
                 &groups,
-                theme,
-                available_h,
                 text_secondary,
                 border_subtle,
                 elevated_bg,
@@ -1432,15 +1427,9 @@ impl PreviewRoot {
     }
 
     /// Landing page grid showing all components as cards.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "the catalogue layout keeps viewport and resolved theme values explicit"
-    )]
     fn render_catalogue_landing(
         &self,
         groups: &[component_registry::SectionGroup],
-        _theme: &poodle_gpui::GpuiThemeProvider,
-        available_h: Pixels,
         text_secondary: poodle_tokens::typed::ColorValue,
         border: poodle_tokens::typed::ColorValue,
         elevated_bg: poodle_tokens::typed::ColorValue,
@@ -1519,11 +1508,12 @@ impl PreviewRoot {
             landing = landing.child(section_el);
         }
 
-        div().flex_1().h(available_h).child(
+        div().flex_1().min_h(px(0.0)).child(
             div()
                 .id("catalogue-landing")
                 .size_full()
                 .overflow_y_scroll()
+                .debug_selector(|| "preview-catalogue-scroll".to_string())
                 .child(
                     div()
                         .flex()
@@ -3236,7 +3226,64 @@ mod embedding_api_tests {
         parse_control_size, parse_theme_preset, ControlSize, PreviewEmbedOptions, PreviewRoot,
         Section, ThemePreset,
     };
-    use gpui::{AppContext, TestAppContext};
+    use gpui::{
+        div, px, AnyView, AppContext, Context, InteractiveElement, IntoElement, ParentElement,
+        Render, Styled, TestAppContext,
+    };
+
+    const EMBEDDED_CELL_WIDTH: f32 = 480.0;
+    const EMBEDDED_CELL_HEIGHT: f32 = 360.0;
+
+    struct EmbeddedCellHost {
+        preview: gpui::Entity<PreviewRoot>,
+    }
+
+    impl Render for EmbeddedCellHost {
+        fn render(
+            &mut self,
+            _window: &mut gpui::Window,
+            _cx: &mut Context<Self>,
+        ) -> impl IntoElement {
+            div().size_full().child(
+                div()
+                    .w(px(EMBEDDED_CELL_WIDTH))
+                    .h(px(EMBEDDED_CELL_HEIGHT))
+                    .debug_selector(|| "embedded-preview-cell".to_string())
+                    .child(AnyView::from(self.preview.clone())),
+            )
+        }
+    }
+
+    fn settle(cx: &mut gpui::VisualTestContext) {
+        cx.run_until_parked();
+        cx.update(|window, app| {
+            window.refresh();
+            let _ = window.draw(app);
+        });
+        cx.run_until_parked();
+    }
+
+    fn assert_inside_cell(
+        cx: &mut gpui::VisualTestContext,
+        selector: &'static str,
+        cell: gpui::Bounds<gpui::Pixels>,
+    ) {
+        let bounds = cx
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} should be mounted in the embedded cell"));
+        let cell_top = f32::from(cell.origin.y);
+        let top = f32::from(bounds.origin.y);
+        let bottom = f32::from(bounds.origin.y) + f32::from(bounds.size.height);
+        let cell_bottom = cell_top + f32::from(cell.size.height);
+        assert!(
+            top >= cell_top - 1.0,
+            "{selector} starts at {top}, above embedded cell top {cell_top}"
+        );
+        assert!(
+            bottom <= cell_bottom + 1.0,
+            "{selector} ends at {bottom}, beyond embedded cell bottom {cell_bottom}"
+        );
+    }
 
     #[test]
     fn embed_options_default_and_share_cli_axis_parsers() {
@@ -3309,5 +3356,45 @@ mod embedding_api_tests {
                 super::app_state::DEFAULT_CONTROL_SIZE
             );
         });
+    }
+
+    #[test]
+    fn embedded_scroll_viewports_fit_a_cell_smaller_than_its_window() {
+        let mut app = TestAppContext::single();
+        let preview_holder = std::rc::Rc::new(std::cell::RefCell::new(None));
+        let captured_preview = preview_holder.clone();
+        let (_host, cx) = app.add_window_view(|_window, cx| {
+            let preview = cx.new(PreviewRoot::new);
+            *captured_preview.borrow_mut() = Some(preview.clone());
+            EmbeddedCellHost { preview }
+        });
+        let preview = preview_holder
+            .borrow_mut()
+            .take()
+            .expect("embedded preview root is captured");
+
+        let mut cx = cx;
+        settle(cx);
+        let cell = cx
+            .debug_bounds("embedded-preview-cell")
+            .expect("embedded cell is mounted");
+        let root = cx
+            .debug_bounds("preview-shell-root")
+            .expect("preview root is mounted");
+        assert_eq!(root, cell);
+        let window_height = cx.update(|window, _app| f32::from(window.viewport_size().height));
+        assert!(
+            f32::from(cell.size.height) < window_height,
+            "test cell is shorter than the in-memory window"
+        );
+        assert_inside_cell(&mut cx, "preview-shell-sidebar", cell);
+        assert_inside_cell(&mut cx, "preview-catalogue-scroll", cell);
+
+        cx.update(|_window, app| {
+            preview.update(app, |preview, cx| preview.set_component(Some("button"), cx));
+        });
+        settle(&mut cx);
+        assert_inside_cell(&mut cx, "preview-component-page-scroll", cell);
+        cx.update(|window, _app| window.remove_window());
     }
 }
