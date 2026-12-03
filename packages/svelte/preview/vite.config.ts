@@ -10,6 +10,7 @@ export default defineConfig({
       input: [
         fileURLToPath(new URL("./index.html", import.meta.url)),
         fileURLToPath(new URL("./async-tag-combobox.html", import.meta.url)),
+        fileURLToPath(new URL("./facet-popover.html", import.meta.url)),
       ],
     },
   },
@@ -30,7 +31,9 @@ export default defineConfig({
       "@inflatable-cookie/poodle-svelte/types": fileURLToPath(
         new URL("../components/src/types.ts", import.meta.url),
       ),
-      "@inflatable-cookie/poodle-svelte": fileURLToPath(new URL("../components/src/index.ts", import.meta.url)),
+      "@inflatable-cookie/poodle-svelte": fileURLToPath(
+        new URL("../components/src/index.ts", import.meta.url),
+      ),
     },
   },
   server: {

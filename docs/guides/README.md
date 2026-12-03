@@ -36,6 +36,7 @@ work. They use Svelte examples, but their ownership rules apply across runtimes.
 ## Build from behaviour
 
 - [Async tag combobox](015-async-tag-combobox.md)
+- [Facet popover](016-facet-popover.md)
 
 ## Ownership Rule
 

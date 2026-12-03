@@ -139,4 +139,4 @@ covers the inputs, defaults and lifecycle for the web and native transports.
 
 Build an [async tag combobox](../guides/015-async-tag-combobox.md) using
 active-option navigation, persistent selection and token removal with the
-public Svelte overlay binding.
+public Svelte overlay binding. Build a [facet popover](../guides/016-facet-popover.md) with roving focus and compare the two compositions.
