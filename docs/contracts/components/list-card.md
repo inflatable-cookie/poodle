@@ -56,10 +56,10 @@ Status: detailed contract
 | Leading | no | avatar, icon, or thumbnail snippet | width, height, border-radius, background, color |
 | Body | yes | eyebrow/title/subtitle/footer column | flex, gap |
 | Eyebrow | no | small uppercase family/category label above the title | font, color, letter-spacing, overflow |
-| Header | yes | title + accessories row | flex, gap, alignment |
+| Header | yes | wrapping title and accessories row | flex, gap, alignment |
 | Title | yes | primary text, truncated | font, color, overflow |
-| HeaderAccessories | no | shrink-proof cluster holding badges and corner next to the title | flex, gap |
-| Badges | no | inline pills/badges next to title | flex, gap |
+| HeaderAccessories | no | cluster holding badges and corner beside or below the title | flex, gap, wrapping |
+| Badges | no | pills or badges that wrap within the cluster | flex, gap, wrapping |
 | Corner | no | supplementary header-corner content (tertiary color) | flex, gap, color |
 | Subtitle | no | secondary text, truncated | font-size, color, overflow |
 | Footer | no | counter icons or links row | flex, gap |
@@ -116,7 +116,7 @@ Status: detailed contract
 | `metaContent` | custom rich metadata content when plain meta text is not enough |
 | `sashContent` | custom ribbon content when plain sash text is not enough |
 | `leading` | avatar, icon, or media thumbnail |
-| `badges` | pills or badges displayed inline with the title |
+| `badges` | pills or badges displayed beside the title when space permits |
 | `corner` | supplementary header-corner content rendered alongside badges in the header accessories cluster (tertiary text color) |
 | `footer` | counter icons, links, or supplementary info below subtitle |
 | `actions` | explicit action trigger composition |
@@ -217,7 +217,10 @@ props.
 - Leading: fixed square — 2rem (circle) or 2.75rem (rounded-square)
 - Body: flex 1, min-width 0 for truncation
 - Eyebrow: single line, truncates like the title
-- Header: flex row, title truncates, badges shrink-proof
+- Web header: the title keeps up to `8ch` of minimum width and truncates with an
+  ellipsis in default and compact layouts. The accessories move below it when
+  they do not fit alongside it. Badges wrap within the available width, and an
+  individual long badge label can wrap onto several lines.
 - Meta: flex-shrink 0
 
 ### Composition
@@ -388,14 +391,15 @@ plus the title's single-line truncation:
 |----------|-------|
 | `display` | `flex` |
 | `align-items` | `baseline` |
+| `flex-wrap` | `wrap` |
 | `gap` | `0.375rem` |
 
 ### Title
 
 | Property | Value |
 |----------|-------|
-| `flex` | `1` |
-| `min-width` | `0` |
+| `flex` | `1 1 0` |
+| `min-width` | `min(100%, 8ch)` |
 | `font-family` | `var(--poodle-typography-body-family)` |
 | `font-size` | `var(--poodle-typography-body-size)` |
 | `font-weight` | `var(--poodle-typography-font-weight-medium)` |
@@ -409,6 +413,7 @@ plus the title's single-line truncation:
 | Property | Value |
 |----------|-------|
 | `flex-shrink` | `0` |
+| `max-width` | `100%` |
 | `display` | `flex` |
 | `align-items` | `center` |
 | `flex-wrap` | `wrap` |
@@ -420,6 +425,8 @@ plus the title's single-line truncation:
 |----------|-------|
 | `display` | `inline-flex` |
 | `align-items` | `center` |
+| `flex-wrap` | `wrap` |
+| `max-width` | `100%` |
 | `gap` | `var(--poodle-space-inline-xs)` |
 
 Corner additionally sets `color: var(--poodle-color-text-tertiary)`.
@@ -505,10 +512,11 @@ A small companion component for rendering icon + count pairs in the footer snipp
 - `--list-card-sash` custom property set via inline style when `sashColor` is provided
 - Root gets `position: relative; overflow: hidden` via `list-card--has-sash` class when sash is present
 - Interactive mode adds click handling and keydown handling for Enter/Space
-- Title text always truncated with ellipsis
+- Title text truncates with an ellipsis in default and compact layouts and
+  wraps to at most two lines in stacked layout
 - Leading snippet provides default container styling (circle or rounded-square)
 - Trailing snippet is unstyled pass-through
-- Badges and corner snippets render inside the `header-accessories` cluster inline with the title
+- Badges and corner snippets render inside the `header-accessories` cluster
 - Eyebrow text or the `eyebrowContent` snippet renders above the title as the first body child
 - Footer snippet renders below subtitle for counter icons
 - Built-in context menu: when `contextMenuItems` is non-empty the card owns a context-menu overlay (right-click, or leading-trigger via `contextMenuTrigger="leading"`), with `ContextMenu`/`Shift+F10` keyboard support and `onContextAction(value)`; a standalone ContextMenu wrapper remains an alternative for fully external ownership
@@ -547,7 +555,7 @@ A small companion component for rendering icon + count pairs in the footer snipp
 - [ ] title truncation matches
 - [ ] subtitle and meta typography match
 - [ ] disabled opacity matches
-- [ ] badges render inline with title
+- [ ] badges render beside the title when space permits
 - [ ] footer renders below subtitle
 
 ### Tier 3: Implementation Freedom

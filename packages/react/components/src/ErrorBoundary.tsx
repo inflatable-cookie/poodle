@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { formatBoundaryError } from "@inflatable-cookie/poodle-core/internal";
 
 import { Button } from "./Button";
 import { EmptyState } from "./EmptyState";
@@ -10,7 +11,7 @@ export interface ErrorBoundaryProps {
 }
 
 interface ErrorBoundaryState {
-  currentError: Error | null;
+  errorMessage: string | null;
 }
 
 /**
@@ -18,24 +19,24 @@ interface ErrorBoundaryState {
  * require a class component — the only one in the package.
  */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  override state: ErrorBoundaryState = { currentError: null };
+  override state: ErrorBoundaryState = { errorMessage: null };
 
   static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
-    return { currentError: error instanceof Error ? error : new Error(String(error)) };
+    return { errorMessage: formatBoundaryError(error) };
   }
 
   reset = (): void => {
-    this.setState({ currentError: null });
+    this.setState({ errorMessage: null });
   };
 
   override render(): ReactNode {
     const { children, title = "Something went wrong", retryLabel = "Try again" } = this.props;
 
-    if (this.state.currentError) {
+    if (this.state.errorMessage !== null) {
       return (
         <EmptyState
           title={title}
-          message={this.state.currentError.message}
+          message={this.state.errorMessage}
           actions={
             <Button variant="secondary" onClick={this.reset}>
               {retryLabel}

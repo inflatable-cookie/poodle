@@ -9,9 +9,13 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
+
+  let { error = new Error("render exploded") } = $props<{ error?: unknown }>();
+
   if (!hasThrown) {
     hasThrown = true;
-    throw new Error("render exploded");
+    throw untrack(() => error);
   }
 </script>
 

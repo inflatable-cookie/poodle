@@ -8,10 +8,11 @@ import { ErrorBoundary } from "../src/ErrorBoundary";
 // the external flag is set, so the test can clear the failure before retrying.
 const failureState = { active: false };
 
-class ThrowingChild extends Component<{ shouldThrow: boolean }> {
+class ThrowingChild extends Component<{ shouldThrow: boolean; error?: unknown }> {
   render(): ReactNode {
-    if (this.props.shouldThrow && failureState.active) {
-      throw new Error("render exploded");
+    const { shouldThrow, error = new Error("render exploded") } = this.props;
+    if (shouldThrow && failureState.active) {
+      throw error;
     }
     return <span className="harness-ok">ok</span>;
   }
@@ -51,6 +52,23 @@ describe("ErrorBoundary (react)", () => {
     expect(empty).not.toBeNull();
     expect(empty.textContent).toContain("Failed to load");
     expect(empty.textContent).toContain("render exploded");
+  });
+
+  it.each([
+    { error: { status: 403, message: "Access denied" }, message: "Access denied" },
+    { error: "Connection lost", message: "Connection lost" },
+    { error: { status: 500, message: 123 }, message: null },
+  ])("renders the expected message for $error", ({ error, message }) => {
+    silenceBoundaryErrors();
+    failureState.active = true;
+    const { container } = render(
+      <ErrorBoundary>
+        <ThrowingChild shouldThrow error={error} />
+      </ErrorBoundary>,
+    );
+    const empty = container.querySelector(".poodle-empty-state");
+    expect(empty).not.toBeNull();
+    expect(empty?.querySelector("p")?.textContent ?? null).toBe(message);
   });
 
   it("re-renders children after the retry action resets the boundary", () => {

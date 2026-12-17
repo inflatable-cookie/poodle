@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { formatBoundaryError } from "@inflatable-cookie/poodle-core/internal";
 
   import { default as EmptyState } from "./EmptyState.svelte";
   import { default as Button } from "./Button.svelte";
@@ -16,19 +17,19 @@
     retryLabel = "Try again",
   }: Props = $props();
 
-  let currentError = $state<Error | null>(null);
+  let errorMessage = $state<string | null>(null);
 
   function handleError(error: unknown) {
-    currentError = error instanceof Error ? error : new Error(String(error));
+    errorMessage = formatBoundaryError(error);
   }
 
   function reset() {
-    currentError = null;
+    errorMessage = null;
   }
 </script>
 
-{#if currentError}
-  <EmptyState {title} message={currentError.message}>
+{#if errorMessage !== null}
+  <EmptyState {title} message={errorMessage}>
     {#snippet actions()}
       <Button variant="secondary" onclick={reset}>{retryLabel}</Button>
     {/snippet}

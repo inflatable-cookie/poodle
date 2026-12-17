@@ -1,5 +1,6 @@
 // Shared implementation exports for Poodle adapters, previews, and tests.
 // Consumer-facing behaviour and types are exposed through the public packages.
+export { formatBoundaryError } from "./error-boundary";
 export {
   type AgentChatAttachment,
   type ComposerKeyEvent,

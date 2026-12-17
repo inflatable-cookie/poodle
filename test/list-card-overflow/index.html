@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ListCard overflow fixture</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 1rem 1rem 1rem 15rem;
+        font-family: system-ui, sans-serif;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="svelte-mount" class="cards"></div>
+    <div id="react-mount" class="cards"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

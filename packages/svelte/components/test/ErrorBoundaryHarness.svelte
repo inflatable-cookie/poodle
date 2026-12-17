@@ -2,17 +2,18 @@
   import ErrorBoundary from "../src/ErrorBoundary.svelte";
   import ErrorBoundaryBomb from "./ErrorBoundaryBomb.svelte";
 
-  let { shouldThrow, title = "Something went wrong", retryLabel = "Try again" } = $props<{
+  let { shouldThrow, title, retryLabel, error } = $props<{
     shouldThrow: boolean;
     title?: string;
     retryLabel?: string;
+    error?: unknown;
   }>();
 </script>
 
 <ErrorBoundary {title} {retryLabel}>
   {#snippet children()}
     {#if shouldThrow}
-      <ErrorBoundaryBomb />
+      <ErrorBoundaryBomb {error} />
     {:else}
       <span class="harness-ok">ok</span>
     {/if}
