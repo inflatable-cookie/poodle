@@ -19,6 +19,7 @@
     --poodle-list-card-compact-padding-block: 0.5rem;
     --poodle-list-card-compact-padding-inline: 0.625rem;
     display: flex;
+    box-sizing: border-box;
     align-items: center;
     gap: calc(var(--poodle-list-card-gap) + var(--poodle-list-card-density-gap-adjust));
     padding:
@@ -29,6 +30,7 @@
     background: var(--poodle-list-card-fill);
     text-decoration: none;
     width: 100%;
+    min-width: 0;
     transition:
       background var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard),
       border-color var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard),
@@ -260,6 +262,7 @@
   .poodle-list-card[data-layout="stacked"] .poodle-list-card__header {
     width: 100%;
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
@@ -267,6 +270,9 @@
 
   .poodle-list-card[data-layout="stacked"] .poodle-list-card__title {
     flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     text-align: center;
     text-wrap: balance;
     white-space: normal;
@@ -295,6 +301,10 @@
 
   .poodle-list-card[data-layout="stacked"] .poodle-list-card__footer {
     margin-top: 0.125rem;
+  }
+
+  .poodle-list-card[data-layout="stacked"] .poodle-list-card__badges {
+    justify-content: center;
   }
 
   .poodle-list-card[data-layout="compact"][data-size="xs"] {
@@ -525,13 +535,14 @@
 
   .poodle-list-card__header {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: var(--poodle-space-inline-sm);
   }
 
   .poodle-list-card__title {
-    flex: 1;
-    min-width: 0;
+    flex: 1 1 0;
+    min-width: min(100%, 8ch);
     font-family: var(--poodle-typography-body-family);
     font-size: var(--poodle-typography-body-size);
     font-weight: var(--poodle-typography-font-weight-medium);
@@ -543,6 +554,7 @@
 
   .poodle-list-card__header-accessories {
     flex-shrink: 0;
+    max-width: 100%;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -553,11 +565,22 @@
   .poodle-list-card__corner {
     display: inline-flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--poodle-space-inline-xs);
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .poodle-list-card__corner {
     color: var(--poodle-recipe-list-card-corner-text, var(--poodle-color-text-tertiary));
+  }
+
+  .poodle-list-card .poodle-list-card__badges > * {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
   }
 
   .poodle-list-card__subtitle {

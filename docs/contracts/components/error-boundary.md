@@ -33,6 +33,9 @@ Status: active
 
 - Composes: `EmptyState` from composites, `Button` from `@inflatable-cookie/poodle-svelte`
 - Uses `svelte:boundary` with `onerror` handler to catch child errors
+- On web, thrown strings and string `message` properties are shown directly.
+  A plain object without a string message keeps the fallback title and retry
+  action without a generic object string.
 - Retry button resets the error state and re-renders children
 
 ### Behavior Machine

@@ -461,6 +461,10 @@
 # Shared browser-probe helpers: task-list cycle detection, the engine flag, the
 # fixture Vite factory and the failure counter. No browser needed.
 "test:browser-probe" = "bun test test/browser-probe/browser-probe.test.ts"
+"test:list-card-overflow".visibility = "public"
+"test:list-card-overflow".group = "Tests"
+"test:list-card-overflow".description = "Check ListCard badge wrapping and grid overflow in headless browsers"
+"test:list-card-overflow".run = "bun test/list-card-overflow/probe.ts"
 # g14.024 batched meter surface: headless Chromium + WebKit behavior matrix over
 # both previews. Needs playwright browsers + vite dev servers; stays out of
 # ci:web like the visual gate.
@@ -1297,6 +1301,7 @@ qa.run = "bun scripts/validation/run-board.ts qa:board"
 "probes:browser".run = "bun test/browser-probe/run-all.ts probes:browser:members"
 "probes:browser:members".visibility = "internal"
 "probes:browser:members".run = [
+  { task = "test:list-card-overflow" },
   { task = "test:meter-surface-browser" },
   { task = "test:overlay-portal-browser" },
   { task = "test:markdown-editor-preview-scroll" },
