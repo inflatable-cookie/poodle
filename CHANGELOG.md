@@ -7,6 +7,25 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-18
+
+### Added
+
+- Svelte and React expose overlay bindings for shared trigger, surface,
+  dismissal and focus wiring. A facet popover recipe shows how to use them.
+- The GPUI preview exposes a library API for embedding component specimens.
+
+### Fixed
+
+- Web `ListCard` keeps long titles and badges inside narrow cards. Header
+  accessories wrap below the title when space runs out.
+- Web `ErrorBoundary` displays a thrown plain object's string `message` and
+  keeps the fallback title and retry action when there is no displayable message.
+- GPUI uses the neutral selected fill for active `SidebarNav` items and fits
+  preview chrome and embedded specimens into narrow containers.
+
+See the [0.6.1 release notes](docs/release-notes/0.6.1.md) for downstream checks.
+
 ## [0.6.0] - 2026-12-02
 
 ### Breaking
@@ -1195,3 +1214,4 @@ supersedes `0.4.3`, which was never published.
 [0.5.2]: docs/release-notes/0.5.2.md
 [0.5.3]: docs/release-notes/0.5.3.md
 [0.6.0]: docs/release-notes/0.6.0.md
+[0.6.1]: docs/release-notes/0.6.1.md
