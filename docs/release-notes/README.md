@@ -20,6 +20,8 @@ exists yet.
 
 ## Versions
 
+- [0.6.1](0.6.1.md) — 2026-12-18 — ListCard overflow and ErrorBoundary
+  message fixes, web overlay bindings, and GPUI preview improvements.
 - [0.6.0](0.6.0.md) — 2026-12-02 — **breaking** core root export changes,
   runtime custom themes, Lucide 1.85.0 and native parity fixes.
 - [0.5.3](0.5.3.md) — 2026-12-01 — resolved colours across web and GPUI,
