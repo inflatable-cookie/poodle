@@ -132,7 +132,7 @@ when the IR rules on declarative focus intent.
 
 - Dialog is conditionally rendered with `{#if isOpen}` (full mount/unmount)
 - No intermediate opening/closing animation states in current implementation
-- Body scroll locked while open (`document.body.style.overflow = "hidden"`)
+- Body scroll locked while open through the shared core overlay scroll lock (`document.documentElement` and `document.body` `overflow: hidden`)
 
 ### Behavior Machine
 
@@ -251,8 +251,11 @@ These rules bound that deferral, and all are required behaviour:
   the element that was focused before the dialog opened
   (`document.activeElement` captured at open time); see Close-edge focus
   restore
-- body scroll lock: `document.body.style.overflow` saved and set to `"hidden"`
-  on open, restored on close and on component unmount
+- body scroll lock: while open, holds the shared core overlay lock. The first
+  holder saves the original inline `overflow` value and priority of
+  `document.documentElement` and `document.body`; the last restores both, so
+  overlapping overlays closed or unmounted in any order keep the page locked
+  until the last releases, and releasing a handle twice is harmless
 - escape listener: registered while open via `registerDismissLayer` in
   `@inflatable-cookie/poodle-core` and unregistered on close or unmount;
   `modalTransition` guards dismissal with `dismissOnEscape`
@@ -423,7 +426,8 @@ title and description sizes do not change with `data-size`.
   uses `getFocusableElements()` from `./internal` to find tabbable children
 - Dismiss layer registered via `registerDismissLayer` in an `$effect` while
   `isOpen` is true and cleaned up on close or unmount
-- Body overflow saved/restored on open/close and on component teardown
+- Body scroll lock acquired on open and released on close or component teardown
+  through the shared core overlay scroll lock
 - `previousOpen` reactive variable tracks transitions to detect open/close
   edges
 - `initialFocus` resolves inside the open-edge `$effect` after `tick()`; the

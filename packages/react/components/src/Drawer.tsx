@@ -13,6 +13,7 @@ import {
   trapFocusKeydown,
 } from "@inflatable-cookie/poodle-core";
 import {
+  lockBodyScroll,
   modalTransition,
   openFocusLayer,
   queueFocusReturn,
@@ -68,7 +69,6 @@ export function Drawer({
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const lastFocusedElement = useRef<HTMLElement | null>(null);
-  const bodyOverflow = useRef<string | null>(null);
 
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;
@@ -98,8 +98,10 @@ export function Drawer({
       }
       const focusLayer = openFocusLayer(() => surfaceRef.current, () => modalRef.current);
       const surface = surfaceRef.current;
-      const focusable = getFocusableElements(surface);
-      (focusable[0] ?? surface)?.focus();
+      if (surface && !surface.contains(document.activeElement)) {
+        const focusable = getFocusableElements(surface);
+        (focusable[0] ?? surface).focus();
+      }
       return () => {
         focusLayer.release();
         const target = lastFocusedElement.current;
@@ -117,18 +119,10 @@ export function Drawer({
   }, [isOpen]);
 
   useEffect(() => {
-    if (isOpen && modal) {
-      if (bodyOverflow.current === null) {
-        bodyOverflow.current = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-      }
-      return () => {
-        if (bodyOverflow.current !== null) {
-          document.body.style.overflow = bodyOverflow.current;
-          bodyOverflow.current = null;
-        }
-      };
+    if (!isOpen || !modal) {
+      return;
     }
+    return lockBodyScroll();
   }, [isOpen, modal]);
 
   const sendRef = useRef<(event: ModalEvent) => void>(() => {});

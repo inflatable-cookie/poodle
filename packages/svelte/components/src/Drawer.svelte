@@ -10,6 +10,7 @@
     trapFocusKeydown,
   } from "@inflatable-cookie/poodle-core";
   import {
+    lockBodyScroll,
     modalTransition,
     openFocusLayer,
     queueFocusReturn,
@@ -71,7 +72,6 @@
   // Not reactive: nothing renders from it, and `onDestroy` reads it.
   let lastFocusedElement: HTMLElement | null = null;
   let focusLayer: FocusLayer | null = null;
-  let bodyOverflow = $state<string | null>(null);
   let previousOpen = $state(false);
 
   $effect.pre(() => {
@@ -95,8 +95,11 @@
       lastFocusedElement = document.activeElement as HTMLElement | null;
       focusLayer = openFocusLayer(() => surfaceElement, () => modal);
       tick().then(() => {
+        if (!surfaceElement || surfaceElement.contains(document.activeElement)) {
+          return;
+        }
         const focusable = getFocusableElements(surfaceElement);
-        focusable[0]?.focus() ?? surfaceElement?.focus();
+        (focusable[0] ?? surfaceElement).focus();
       });
     }
 
@@ -110,23 +113,10 @@
   });
 
   $effect(() => {
-    if (typeof document === "undefined") {
+    if (!isOpen || !modal) {
       return;
     }
-
-    if (isOpen && modal) {
-      if (bodyOverflow === null) {
-        bodyOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-      }
-
-      return;
-    }
-
-    if (bodyOverflow !== null) {
-      document.body.style.overflow = bodyOverflow;
-      bodyOverflow = null;
-    }
+    return lockBodyScroll();
   });
 
   /** Custom Svelte transition: slides from the configured edge. */
@@ -204,11 +194,6 @@
     if (lastFocusedElement !== null) {
       queueFocusReturn(lastFocusedElement, surfaceElement, focusLayer);
       lastFocusedElement = null;
-    }
-
-    if (typeof document !== "undefined" && bodyOverflow !== null) {
-      document.body.style.overflow = bodyOverflow;
-      bodyOverflow = null;
     }
   });
 </script>

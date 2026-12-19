@@ -10,6 +10,7 @@
     trapFocusKeydown,
   } from "@inflatable-cookie/poodle-core";
   import {
+    lockBodyScroll,
     modalTransition,
     openFocusLayer,
     queueFocusReturn,
@@ -109,8 +110,14 @@
       lastFocusedElement = null;
     }
   }
-  let bodyOverflow = $state<string | null>(null);
   let previousOpen = $state(false);
+
+  $effect(() => {
+    if (!isOpen) {
+      return;
+    }
+    return lockBodyScroll();
+  });
 
   $effect.pre(() => {
     if (!seededDefaultOpen && open === undefined) {
@@ -147,18 +154,9 @@
         }
         focusInitialElement();
       });
-
-      if (typeof document !== "undefined") {
-        bodyOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-      }
     }
 
     if (!isOpen && previousOpen) {
-      if (typeof document !== "undefined" && bodyOverflow !== null) {
-        document.body.style.overflow = bodyOverflow;
-      }
-
       restoreFocus();
     }
 
@@ -257,9 +255,6 @@
   onDestroy(() => {
     // Unmounting while open is a close. A restore already queued stays queued.
     restoreFocus();
-    if (bodyOverflow !== null) {
-      document.body.style.overflow = bodyOverflow;
-    }
   });
 </script>
 

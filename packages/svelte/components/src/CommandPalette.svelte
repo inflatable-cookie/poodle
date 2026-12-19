@@ -1,6 +1,7 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/command-palette.css";
   import { trapFocusKeydown } from "@inflatable-cookie/poodle-core";
+  import { lockBodyScroll } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, tick } from "svelte";
 
   import { default as Icon } from "./Icon.svelte";
@@ -60,8 +61,6 @@
   let previousFocusedElement: HTMLElement | null = null;
   let activeId = $state<string | null>(null);
   let wasOpen = $state(false);
-  let previousHtmlOverflow = $state("");
-  let previousBodyOverflow = $state("");
   let panel = $state<ActionDiscoveryPanel | null>(null);
 
   let resolvedSize = $derived(size ?? resolveSemanticControlSize($uiPresentation.sizeScale, sizeRole));
@@ -84,10 +83,6 @@
   $effect(() => {
     if (open && !wasOpen) {
       previousFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      previousHtmlOverflow = document.documentElement.style.overflow;
-      previousBodyOverflow = document.body.style.overflow;
-      document.documentElement.style.overflow = "hidden";
-      document.body.style.overflow = "hidden";
       wasOpen = true;
       queueMicrotask(() => {
         void focusSearchInput();
@@ -97,10 +92,15 @@
     if (!open && wasOpen) {
       wasOpen = false;
       activeId = null;
-      document.documentElement.style.overflow = previousHtmlOverflow;
-      document.body.style.overflow = previousBodyOverflow;
       previousFocusedElement?.focus();
     }
+  });
+
+  $effect(() => {
+    if (!open) {
+      return;
+    }
+    return lockBodyScroll();
   });
 
   async function focusSearchInput(): Promise<void> {
@@ -172,10 +172,6 @@
   }
 
   onDestroy(() => {
-    if (wasOpen) {
-      document.documentElement.style.overflow = previousHtmlOverflow;
-      document.body.style.overflow = previousBodyOverflow;
-    }
     previousFocusedElement = null;
   });
 </script>

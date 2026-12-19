@@ -275,6 +275,7 @@ export {
   resolveTriggerControl,
   setFocusSuccessor,
 } from "./dom/focus";
+export { lockBodyScroll } from "./dom/body-scroll-lock";
 export { createInstanceId } from "./dom/id";
 export { INPUT_MODALITY_ATTR, getInputModality, installInputModality } from "./dom/input-modality";
 export {
