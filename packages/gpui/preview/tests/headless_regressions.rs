@@ -64715,3 +64715,220 @@ fn code_copy_feedback_through_production_app_state_scheduling() {
         let _ = poodle_gpui_node_backend::take_probe_capture();
     });
 }
+
+#[test]
+fn menu_specimen_returns_focus_to_trigger_on_close_and_does_not_steal_on_outside_click() {
+    use gpui::{
+        KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
+    };
+    use poodle_gpui_node_backend::{bounds_for, focus_state_for};
+    use poodle_gpui_preview::{PreviewEmbedOptions, PreviewRoot as LivePreviewRoot};
+
+    fn settle(cx: &mut gpui::VisualTestContext) {
+        cx.run_until_parked();
+        for _ in 0..3 {
+            cx.update(|window, app| {
+                window.refresh();
+                let _ = window.draw(app);
+            });
+            cx.run_until_parked();
+        }
+    }
+
+    fn click_id(cx: &mut gpui::VisualTestContext, id: &str) {
+        let bounds = bounds_for(id).unwrap_or_else(|| panic!("expected painted bounds for {id}"));
+        let pos = bounds.center();
+        cx.simulate_event(MouseDownEvent {
+            button: MouseButton::Left,
+            position: pos,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+            first_mouse: false,
+        });
+        cx.simulate_event(MouseUpEvent {
+            button: MouseButton::Left,
+            position: pos,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+        });
+        settle(cx);
+    }
+
+    fn press_key(cx: &mut gpui::VisualTestContext, key: &str) {
+        let os = cx.update(|_, app| app.platform_info().os);
+        let keystroke = Keystroke::parse_with_os(key, os).expect("keystroke parses");
+        cx.simulate_event(KeyDownEvent {
+            keystroke: keystroke.clone(),
+            is_held: false,
+            prefer_character_input: false,
+        });
+        cx.simulate_event(KeyUpEvent { keystroke });
+        settle(cx);
+    }
+
+    const FILE_TRIGGER: &str = "poodle-btn-menu-file-trigger";
+    const SETTINGS_TRIGGER: &str = "poodle-btn-menu-settings-trigger";
+    const ACTIONS_TRIGGER: &str = "poodle-btn-menu-actions-trigger";
+    const FILE_FIRST_ITEM: &str = "menu-item:new";
+    const SETTINGS_FIRST_ITEM: &str = "menu-item:theme";
+    const ACTIONS_FIRST_ITEM: &str = "menu-item:rename";
+    const COMPONENT_SEARCH: &str = "poodle-input-component-search";
+
+    let mut app = TestAppContext::single();
+    let (_root, mut cx) = app.add_window_view(|_window, cx| {
+        LivePreviewRoot::new_embedded(
+            PreviewEmbedOptions {
+                component: Some("menu".to_owned()),
+                ..Default::default()
+            },
+            cx,
+        )
+    });
+    settle(&mut cx);
+
+    assert!(
+        bounds_for(FILE_TRIGGER).is_some(),
+        "file menu trigger should be painted"
+    );
+    assert!(
+        bounds_for(SETTINGS_TRIGGER).is_some(),
+        "settings menu trigger should be painted"
+    );
+
+    // 1. Open with pointer, close with Escape -> focus returns to trigger.
+    click_id(&mut cx, FILE_TRIGGER);
+    assert!(
+        bounds_for(FILE_FIRST_ITEM).is_some(),
+        "file menu should open on trigger click"
+    );
+    press_key(&mut cx, "escape");
+    assert!(
+        bounds_for(FILE_FIRST_ITEM).is_none(),
+        "escape should close the file menu"
+    );
+    assert_eq!(
+        focus_state_for(FILE_TRIGGER),
+        Some(true),
+        "escape should return focus to the file menu trigger, got {:?}",
+        focus_state_for(FILE_TRIGGER)
+    );
+
+    // 2. Open with pointer, activate item with pointer -> focus returns to trigger.
+    click_id(&mut cx, FILE_TRIGGER);
+    assert!(bounds_for(FILE_FIRST_ITEM).is_some());
+    click_id(&mut cx, FILE_FIRST_ITEM);
+    assert!(
+        bounds_for(FILE_FIRST_ITEM).is_none(),
+        "activating an item should close the file menu"
+    );
+    assert_eq!(
+        focus_state_for(FILE_TRIGGER),
+        Some(true),
+        "pointer item activation should return focus to the file menu trigger, got {:?}",
+        focus_state_for(FILE_TRIGGER)
+    );
+
+    // 3. Open with keyboard Enter on focused trigger, activate item with Enter -> focus returns.
+    press_key(&mut cx, "enter");
+    assert!(
+        bounds_for(FILE_FIRST_ITEM).is_some(),
+        "Enter on focused trigger should open the file menu"
+    );
+    press_key(&mut cx, "enter");
+    assert!(
+        bounds_for(FILE_FIRST_ITEM).is_none(),
+        "Enter on menu item should close the file menu"
+    );
+    assert_eq!(
+        focus_state_for(FILE_TRIGGER),
+        Some(true),
+        "keyboard item activation should return focus to the file menu trigger, got {:?}",
+        focus_state_for(FILE_TRIGGER)
+    );
+
+    // 4. Outside click onto a non-menu focusable control (sidebar search input,
+    // which does not shift when the menu closes) closes the menu and keeps focus
+    // on the clicked control rather than stealing it back to the trigger.
+    assert!(
+        bounds_for(COMPONENT_SEARCH).is_some(),
+        "component search input should be painted"
+    );
+    click_id(&mut cx, FILE_TRIGGER);
+    assert!(bounds_for(FILE_FIRST_ITEM).is_some());
+    click_id(&mut cx, COMPONENT_SEARCH);
+    assert!(
+        bounds_for(FILE_FIRST_ITEM).is_none(),
+        "clicking outside input should close the file menu"
+    );
+    assert_ne!(
+        focus_state_for(FILE_TRIGGER),
+        Some(true),
+        "outside click on input must not steal focus back to the file menu trigger"
+    );
+    assert_eq!(
+        focus_state_for(COMPONENT_SEARCH),
+        Some(true),
+        "clicked outside input must keep focus, got {:?}",
+        focus_state_for(COMPONENT_SEARCH)
+    );
+
+    // 5. Destructive menu: item activation returns focus to its trigger.
+    assert!(
+        bounds_for(ACTIONS_TRIGGER).is_some(),
+        "actions menu trigger should be painted"
+    );
+    click_id(&mut cx, ACTIONS_TRIGGER);
+    assert!(bounds_for(ACTIONS_FIRST_ITEM).is_some());
+    click_id(&mut cx, ACTIONS_FIRST_ITEM);
+    assert!(
+        bounds_for(ACTIONS_FIRST_ITEM).is_none(),
+        "activating a destructive menu item should close it"
+    );
+    assert_eq!(
+        focus_state_for(ACTIONS_TRIGGER),
+        Some(true),
+        "activating a destructive menu item should return focus to its trigger, got {:?}",
+        focus_state_for(ACTIONS_TRIGGER)
+    );
+
+    // 6. Outside click from the destructive menu onto the settings trigger above it
+    // closes the destructive menu, opens the settings menu, and never steals focus
+    // back to the actions trigger.
+    click_id(&mut cx, ACTIONS_TRIGGER);
+    assert!(bounds_for(ACTIONS_FIRST_ITEM).is_some());
+    click_id(&mut cx, SETTINGS_TRIGGER);
+    assert!(
+        bounds_for(ACTIONS_FIRST_ITEM).is_none(),
+        "clicking outside should close the destructive menu"
+    );
+    assert!(
+        bounds_for(SETTINGS_FIRST_ITEM).is_some(),
+        "clicking settings trigger should open the settings menu"
+    );
+    assert_ne!(
+        focus_state_for(ACTIONS_TRIGGER),
+        Some(true),
+        "outside click must not steal focus back to the actions menu trigger, got {:?}",
+        focus_state_for(ACTIONS_TRIGGER)
+    );
+    assert_eq!(
+        focus_state_for(SETTINGS_FIRST_ITEM),
+        Some(true),
+        "opening settings menu should move focus to its first item, got {:?}",
+        focus_state_for(SETTINGS_FIRST_ITEM)
+    );
+
+    // 7. Escape on the settings menu closes it and restores focus to its trigger.
+    press_key(&mut cx, "escape");
+    assert!(
+        bounds_for(SETTINGS_FIRST_ITEM).is_none(),
+        "escape should close the settings menu"
+    );
+    assert_eq!(
+        focus_state_for(SETTINGS_TRIGGER),
+        Some(true),
+        "escape should return focus to the settings menu trigger, got {:?}",
+        focus_state_for(SETTINGS_TRIGGER)
+    );
+    cx.update(|window, _app| window.remove_window());
+}
