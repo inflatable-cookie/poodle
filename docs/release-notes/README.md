@@ -20,6 +20,8 @@ exists yet.
 
 ## Versions
 
+- [0.6.4](0.6.4.md) — 2026-12-19 — dialog, drawer and ListCard focus fixes,
+  ListCard keyboard access, and ignored late async results.
 - [0.6.3](0.6.3.md) — 2026-12-19 — readable custom-accent pills, theme-matched
   native controls, and confirmation dialog and Menubar fixes.
 - [0.6.2](0.6.2.md) — 2026-12-19 — menu focus restoration, embed
