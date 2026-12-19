@@ -190,8 +190,10 @@ pub fn model_picker(
         None => {}
     }
 
-    // Subdued emphasis dims the resting trigger so the picker recedes beside a
-    // more important control; hover/focus restoration is web-only (§12).
+    // Subdued emphasis dims the resting trigger icon/chevron so the picker
+    // recedes beside a more important control; the summary keeps its normal
+    // secondary text colour at full opacity. Hover/focus restoration is
+    // web-only (§12).
     let label_color = if spec.has_selection() {
         ctx.theme().resolve_color(spec.trigger_label_color_token())
     } else {
@@ -232,7 +234,7 @@ pub fn model_picker(
         let mut summary_label = Node::text(&summary);
         {
             let s = &mut summary_label.style;
-            s.descriptor.text_color = Some(dimmed);
+            s.descriptor.text_color = Some(text_secondary);
             s.text_size = Some(trigger_font);
             s.text_ellipsis = true;
             s.no_wrap = true;
@@ -607,6 +609,7 @@ mod tests {
     use super::*;
 
     use crate::test_support::test_theme as theme;
+    use poodle_specs::{ModelCapabilityAxis, ModelPickerEmphasis, ModelSelection};
 
     #[test]
     fn outside_interact_refusal_marks_the_open_surface() {
@@ -629,5 +632,33 @@ mod tests {
         assert!(node
             .find(&|n| n.interaction.on_activate.is_some())
             .is_some());
+    }
+
+    #[test]
+    fn subdued_summary_keeps_full_secondary_text() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = ModelPickerSpec::new()
+            .with_models(vec![ModelOption::new("m", "Model")])
+            .with_axes(vec![
+                ModelCapabilityAxis::toggle("speed", "Speed").with_labels("Fast", "Normal")
+            ])
+            .with_value(ModelSelection::new("m").with_axis("speed", ModelAxisValue::Flag(true)))
+            .with_emphasis(ModelPickerEmphasis::Subdued);
+        let node = model_picker(&spec, &ctx, "subdued", None);
+        let summary = node
+            .find(&|n| {
+                matches!(&n.kind, NodeKind::Text { content } if content == "Fast")
+                    && n.style.text_size == Some(14.0)
+            })
+            .expect("summary text");
+        assert_eq!(
+            summary.style.descriptor.text_color,
+            Some(poodle_adapter::ThemeProvider::resolve_color(
+                &theme,
+                "color.text.secondary"
+            ))
+        );
+        assert_eq!(summary.style.descriptor.opacity, 1.0);
     }
 }

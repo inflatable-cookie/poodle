@@ -103,7 +103,7 @@ DateRangeValue: { start: string | null; end: string | null }
 | range-start | date matches range start (range mode) | accent background, inverse text |
 | range-end | date matches range end (range mode) | accent background, inverse text |
 | in-range | date falls between start and end (range mode) | tinted accent background |
-| outside month | date belongs to adjacent month | secondary text color, reduced opacity |
+| outside month | date belongs to adjacent month | secondary text color at full opacity |
 | disabled | `disabled=true` | cursor not-allowed, reduced opacity on root |
 
 ### Component States
@@ -343,8 +343,11 @@ Rendering style roles: the year input reads the control roles (`-fill`, `-fillHo
 
 | Property | Value |
 |----------|-------|
-| `color` | `var(--poodle-color-text-secondary)` |
-| `opacity` | `0.72` |
+| `color` | `var(--poodle-recipe-calendar-not-current-month-day-text, var(--poodle-color-text-secondary))` |
+
+The outside-month colour holds on the transparent day, the hover/focus accent
+tint and the in-range fill at full opacity; selected/range-edge days use the
+selected text treatment.
 
 ### Day Button — today
 
@@ -452,7 +455,7 @@ supply the month label sizes. `sm` has no type rule, so it reads the `md` roles.
 - Controlled/uncontrolled pattern applies independently to both `value` and
   `visibleMonth`
 - `focusIso` tracking maintains the currently focused date for roving tabindex
-- Day buttons outside the visible month are rendered but visually muted
+- Day buttons outside the visible month are rendered in the secondary text colour
 - `color-mix` formulas are used for intermediate visual states (today border,
   hover tint, selected hover tint)
 - `data-size` data attribute on root reflects the resolved size
@@ -499,7 +502,7 @@ supply the month label sizes. `sm` has no type rule, so it reads the `md` roles.
 - [ ] selected treatment (`style.selection.fillSolid` background, `style.selection.textSolid` text) matches
 - [ ] hover/focus tint (color-mix accent 14%) matches
 - [ ] selected hover tint (color-mix accent 88%) matches
-- [ ] outside-month opacity (0.72) matches
+- [ ] outside-month secondary text colour holds at full opacity
 - [ ] disabled opacity (state-opacity-disabled) matches
 - [ ] focus ring on nav buttons (border-width-focus, focusRing, 0.125rem offset) matches
 - [ ] all five sizes visually match (nav button, day cell, month label per size table)

@@ -310,9 +310,8 @@ Rendering style roles: the drill back, breadcrumb and list buttons rest transpar
 
 | Property | Value |
 |----------|-------|
-| color | `var(--poodle-color-text-secondary)` |
+| color | `var(--poodle-recipe-relation-picker-sep-text, var(--poodle-color-text-tertiary))` |
 | font-size | `0.6875rem` |
-| opacity | `0.6` |
 
 ### Drill Breadcrumbs Item `.drill-breadcrumbs__item`
 
@@ -403,8 +402,13 @@ Rendering style roles: the drill back, breadcrumb and list buttons rest transpar
 
 | Property | Value |
 |----------|-------|
+| color | `var(--poodle-recipe-relation-picker-meta-text, var(--poodle-color-text-tertiary))` |
 | font-size | `var(--poodle-typography-label-size)` |
-| opacity | `0.7` |
+| `:hover` / `:active` color | `var(--poodle-recipe-relation-picker-meta-text, var(--poodle-color-text-secondary))` |
+
+The count follows the existing meta-text recipe hook at full opacity, at the
+quiet tertiary level on the resting row and secondary on the hover/active fill
+so it keeps 4.5:1.
 
 ### Drill List Empty `.drill-list__empty`
 

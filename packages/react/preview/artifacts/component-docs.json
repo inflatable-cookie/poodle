@@ -4814,7 +4814,7 @@
         "name": "emphasis",
         "type": "\"default\" | \"subdued\"",
         "default": "\"default\"",
-        "description": "Subdued dims the trigger so the picker recedes beside a more important control — its home inside AgentChatInput. Hover, focus and the open state restore full strength."
+        "description": "Subdued quiets the trigger label and dims its icon and chevron so the picker recedes beside a more important control — its home inside AgentChatInput; the summary stays readable. Hover, focus and the open state restore full strength."
       },
       {
         "name": "size",
@@ -5738,7 +5738,7 @@
         "name": "notLive",
         "type": "boolean",
         "default": "false",
-        "description": "Whether to show the card in a non-live state."
+        "description": "Whether to show the card in a non-live state (dashed border, transparent background, greyscale filter)."
       },
       {
         "name": "sash",
@@ -8391,7 +8391,7 @@
         "name": "loading",
         "type": "boolean",
         "default": "false",
-        "description": "Shows loading state (reduced opacity, pointer-events disabled). Overridden by controller.loading."
+        "description": "Shows loading state (controls disabled, quiet tertiary text, pointer-events disabled). Overridden by controller.loading."
       },
       {
         "name": "scrollTarget",

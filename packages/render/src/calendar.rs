@@ -133,14 +133,12 @@ fn calendar_day_keyboard_handler(
 }
 
 /// Build an outside-month (adjacent-month) day cell. Contract §8
-/// outside-month: `color: text-secondary`, `opacity: 0.72` (the muted
-/// opacity token).
+/// outside-month: `color: text-secondary` at full opacity.
 fn outside_cell(
     cell_size_px: f32,
     control_radius: f32,
     day_font_px: f32,
     text_secondary: ColorValue,
-    outside_opacity: f32,
     hover_bg: ColorValue,
     hover_border: ColorValue,
     date: IsoDate,
@@ -180,7 +178,6 @@ fn outside_cell(
         s.descriptor.layout.alignment.main = MainAxisAlignment::Center;
         s.text_size = Some(day_font_px);
         s.descriptor.text_color = Some(text_secondary);
-        s.descriptor.opacity = outside_opacity;
     }
     all_corners(&mut cell, control_radius);
     if !disabled {
@@ -275,8 +272,6 @@ pub(crate) fn calendar_with_identity(
     let border = theme.resolve_color("color.border.default");
     let icon_muted = theme.resolve_color("color.icon.muted");
     let disabled_opacity = theme.resolve_opacity("state.opacity.disabled");
-    // Outside-month days dim to the muted opacity token (= 0.72).
-    let outside_opacity = theme.resolve_opacity("state.opacity.muted");
     let control_radius = theme.resolve_radius("radius.control");
     let surface_radius = theme.resolve_radius("radius.surface");
 
@@ -620,7 +615,6 @@ pub(crate) fn calendar_with_identity(
                     control_radius,
                     day_font_px,
                     text_secondary,
-                    outside_opacity,
                     hover_bg,
                     hover_border,
                     IsoDate::new(prev_year, prev_month_num, outside_day)
@@ -642,7 +636,6 @@ pub(crate) fn calendar_with_identity(
                     control_radius,
                     day_font_px,
                     text_secondary,
-                    outside_opacity,
                     hover_bg,
                     hover_border,
                     IsoDate::new(following_year, following_month, outside_day)
@@ -904,5 +897,26 @@ mod tests {
         let restarted = compute_next_range(Some("2026-03-05"), Some("2026-03-12"), "2026-03-25");
         assert_eq!(restarted.start.as_deref(), Some("2026-03-25"));
         assert_eq!(restarted.end, None);
+    }
+
+    #[test]
+    fn outside_month_days_keep_secondary_text_at_full_opacity() {
+        let theme = test_theme();
+        let spec = CalendarSpec::new().with_visible_month("2026-03");
+        let node = render(&spec);
+        let outside = node
+            .find(&|n| {
+                n.a11y.role == Some(NodeRole::Cell)
+                    && n.a11y.label.as_deref() == Some("April 1, 2026")
+            })
+            .expect("trailing outside-month cell");
+        assert_eq!(
+            outside.style.descriptor.text_color,
+            Some(poodle_adapter::ThemeProvider::resolve_color(
+                &theme,
+                "color.text.secondary"
+            ))
+        );
+        assert_eq!(outside.style.descriptor.opacity, 1.0);
     }
 }

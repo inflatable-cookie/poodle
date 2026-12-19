@@ -494,11 +494,9 @@ pub fn list_card(
     }
 
     // GPUI 0.2.2's old tier kept the one-pixel hairline for not-live cards;
-    // only the dash pattern and reduced opacity changed there.
+    // the dash pattern carries the state without dimming the card text.
     if spec.is_not_live {
-        let s = &mut el.style;
-        s.border_dashed = true;
-        s.descriptor.opacity = spec.not_live_opacity();
+        el.style.border_dashed = true;
     }
 
     // Disabled: token opacity.
@@ -723,5 +721,19 @@ mod tests {
         let eyebrow = body.children.first().expect("eyebrow is first");
         assert!(eyebrow.style.no_wrap);
         assert!(eyebrow.style.text_ellipsis);
+    }
+
+    #[test]
+    fn not_live_uses_a_dashed_border_without_dimming_text() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let node = list_card(
+            &ListCardSpec::new().with_title("Draft").with_not_live(true),
+            &ctx,
+            ListCardSlots::default(),
+            None,
+        );
+        assert!(node.style.border_dashed);
+        assert_eq!(node.style.descriptor.opacity, 1.0);
     }
 }

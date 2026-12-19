@@ -116,12 +116,13 @@
      the eye; hover and focus restore full strength, so the control never looks
      disabled once you reach for it. */
   /* Colour and opacity only — never weight. Changing weight on hover reflows the
-     label and shifts everything after it. */
+     label and shifts everything after it. The summary stays at its normal
+     secondary text colour so it never drops below AA on the trigger fill; the
+     label recedes and the icon/chevron dim to carry the state. */
   .poodle-model-picker[data-emphasis="subdued"] .poodle-model-picker__label {
     color: var(--poodle-color-text-secondary);
   }
 
-  .poodle-model-picker[data-emphasis="subdued"] .poodle-model-picker__summary,
   .poodle-model-picker[data-emphasis="subdued"] .poodle-model-picker__icon,
   .poodle-model-picker[data-emphasis="subdued"] .poodle-model-picker__chevron {
     opacity: var(--poodle-state-opacity-muted);
@@ -133,13 +134,10 @@
     color: var(--poodle-color-text-primary);
   }
 
-  .poodle-model-picker[data-emphasis="subdued"]:hover .poodle-model-picker__summary,
   .poodle-model-picker[data-emphasis="subdued"]:hover .poodle-model-picker__icon,
   .poodle-model-picker[data-emphasis="subdued"]:hover .poodle-model-picker__chevron,
-  .poodle-model-picker[data-emphasis="subdued"]:focus-within .poodle-model-picker__summary,
   .poodle-model-picker[data-emphasis="subdued"]:focus-within .poodle-model-picker__icon,
   .poodle-model-picker[data-emphasis="subdued"]:focus-within .poodle-model-picker__chevron,
-  .poodle-model-picker[data-emphasis="subdued"][data-open="true"] .poodle-model-picker__summary,
   .poodle-model-picker[data-emphasis="subdued"][data-open="true"] .poodle-model-picker__icon,
   .poodle-model-picker[data-emphasis="subdued"][data-open="true"] .poodle-model-picker__chevron {
     opacity: 1;

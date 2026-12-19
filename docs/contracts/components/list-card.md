@@ -91,7 +91,7 @@ Status: detailed contract
 | `highlighted` | `boolean` | `false` | no | accent emphasis state; tints border, paints an accent-to-transparent gradient over the fill, and adds an inset accent ring (independent of selection) |
 | `selectionIndicator` | `"none" \| "checkbox"` | `"none"` | no | when `"checkbox"` and the card is selectable, renders a checkbox selection indicator; overlays the leading area when a leading snippet is present, otherwise renders inline |
 | `showReorderHandle` | `boolean` | `false` | no | visual reorder affordance; does not implement drag/drop behavior |
-| `notLive` | `boolean` | `false` | no | dashed border, reduced opacity; still interactive unlike disabled |
+| `notLive` | `boolean` | `false` | no | dashed border, transparent background, greyscale filter; still interactive unlike disabled |
 | `sash` | `string \| null` | `null` | no | short label for a diagonal corner ribbon (top-left); keep to ~4 chars |
 | `sashColor` | `string \| null` | `null` | no | custom CSS color for the sash ribbon background; defaults to positive/green |
 | `ariaLabel` | `string \| null` | `null` | no | accessible name |
@@ -143,7 +143,7 @@ Status: detailed contract
 | highlighted | `highlighted=true` | accent-tinted border, accent-to-transparent fill gradient, and inset accent ring; orthogonal to selection |
 | compact | `layout="compact"` | denser spacing, smaller leading area, single-line emphasis |
 | stacked | `layout="stacked"` | vertical layout with top leading area, body column, and bottom utility rail |
-| not-live | `notLive=true` | dashed border (2px), transparent background, greyscale filter, reduced opacity (0.72); still interactive, greyscale and opacity restore on hover |
+| not-live | `notLive=true` | dashed border (2px), transparent background, greyscale filter; text stays fully readable; still interactive, interactive hover keeps the card hover fill with corner text raised to secondary, and greyscale restores on hover |
 
 ### Active Versus Selected
 
@@ -334,9 +334,9 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 | Property | Value |
 |----------|-------|
 | `border` | `0.1875rem dashed color-mix(in srgb, var(--poodle-color-border-default) 72%, transparent)` (border-color becomes `var(--poodle-color-border-default)` on hover) |
-| `background` | `color-mix(in srgb, var(--poodle-surface) 32%, transparent)` |
+| `background` | `transparent` (an interactive hover still receives `var(--poodle-list-card-hover-fill)`) |
 | `filter` | `grayscale(1)` (restores to `grayscale(0)` on hover) |
-| `opacity` | `0.72` (restores to `1` on hover) |
+| corner text on interactive hover | `var(--poodle-recipe-list-card-corner-text, var(--poodle-color-text-secondary))` |
 
 ### Root highlighted
 
@@ -655,7 +655,7 @@ A small companion component for rendering icon + count pairs in the footer snipp
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Unpublished draft | `interactive`, `notLive`, `meta="Draft"` | Card with dashed border, reduced opacity, greyscale filter; restores on hover |
+| Unpublished draft | `interactive`, `notLive`, `meta="Draft"` | Card with dashed border, transparent background, greyscale filter; readable text; greyscale restores on hover |
 | Staging environment | `interactive`, `notLive`, `leadingShape="rounded-square"`, badges snippet with caution Pill "Pending" | Not-live card with badge |
 
 ### Corner Sash Badges

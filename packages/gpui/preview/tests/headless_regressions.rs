@@ -20038,12 +20038,9 @@ fn tool_call_disclosure_rebuilds_the_host_spec_through_mounted_input() {
             );
             assert_eq!(
                 call.children[2].style.descriptor.text_color,
-                Some(ctx.theme().resolve_color("color.text.tertiary"))
+                Some(ctx.theme().resolve_color("color.text.secondary"))
             );
-            assert_eq!(
-                call.children[2].style.descriptor.opacity,
-                ctx.theme().resolve_opacity("state.opacity.muted")
-            );
+            assert_eq!(call.children[2].style.descriptor.opacity, 1.0);
             assert_eq!(
                 call.children.last().unwrap().style.descriptor.text_color,
                 Some(ctx.theme().resolve_color("color.status.success"))
@@ -20062,8 +20059,8 @@ fn tool_call_disclosure_rebuilds_the_host_spec_through_mounted_input() {
             );
             assert_eq!(
                 failed.children[2].style.descriptor.text_color,
-                Some(ctx.theme().resolve_color("color.text.tertiary")),
-                "the already-muted detail stays tertiary when the call failed"
+                Some(ctx.theme().resolve_color("color.text.secondary")),
+                "the quiet detail stays secondary at full opacity when the call failed"
             );
         }
         let dimensions = poodle_gpui_node_backend::bounds_for("with-output")

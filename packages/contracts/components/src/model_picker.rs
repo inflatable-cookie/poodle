@@ -638,7 +638,8 @@ impl ModelPickerSpec {
         }
     }
 
-    /// Opacity applied to the trigger's icon, summary and chevron while subdued.
+    /// Opacity applied to the trigger's icon and chevron while subdued. The
+    /// summary keeps its full secondary text colour.
     pub fn trigger_subdued_opacity_token(&self) -> &'static str {
         semantic::STATE_OPACITY_MUTED
     }

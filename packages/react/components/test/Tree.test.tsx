@@ -1,4 +1,5 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Tree } from "../src/Tree";
@@ -74,6 +75,17 @@ function drag(from: HTMLElement, y: number): void {
   });
 }
 
+const treeCss = readFileSync(
+  new URL("../../../core/src/styles/tree.css", `file://${import.meta.dirname}/`),
+  "utf8",
+);
+
+function injectTreeStyles(): void {
+  const style = document.createElement("style");
+  style.textContent = treeCss;
+  document.head.appendChild(style);
+}
+
 describe("Tree row metadata (react)", () => {
   beforeEach(() => {
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -104,6 +116,39 @@ describe("Tree row metadata (react)", () => {
 
     fireEvent.click(row);
     expect(onSelectionChange).toHaveBeenCalledWith(["empty"]);
+  });
+
+  it("keeps muted icon dimming on the muted item's own row, not its children", () => {
+    injectTreeStyles();
+    const { container } = render(
+      <Tree
+        nodes={[
+          {
+            value: "muted-parent",
+            label: "Muted parent",
+            icon: "folder",
+            isMuted: true,
+            children: [
+              { value: "plain-child", label: "Plain child", icon: "file" },
+              { value: "selected-child", label: "Selected child", icon: "file" },
+            ],
+          },
+        ]}
+        expandedValues={["muted-parent"]}
+        selectedValues={["selected-child"]}
+      />,
+    );
+    const ownRowOpacity = (value: string, part: string) => {
+      const item = container.querySelector<HTMLElement>(`[data-value="${value}"]`)!;
+      const node = item.querySelector<HTMLElement>(`:scope > .poodle-tree__row .${part}`)!;
+      return Number(getComputedStyle(node).opacity || "1");
+    };
+    expect(ownRowOpacity("muted-parent", "poodle-tree__icon")).toBe(0.55);
+    expect(ownRowOpacity("muted-parent", "poodle-tree__twisty")).toBe(0.55);
+    expect(ownRowOpacity("plain-child", "poodle-tree__icon")).toBe(1);
+    expect(ownRowOpacity("plain-child", "poodle-tree__twisty")).toBe(1);
+    expect(ownRowOpacity("selected-child", "poodle-tree__icon")).toBe(1);
+    expect(ownRowOpacity("selected-child", "poodle-tree__twisty")).toBe(1);
   });
 
   it("maps a child-on-parent drop to before, inside, or after", () => {

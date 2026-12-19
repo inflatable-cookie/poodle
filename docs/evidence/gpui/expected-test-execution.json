@@ -273,7 +273,11 @@
     },
     "tool_call_disclosure_rebuilds_the_host_spec_through_mounted_input": {
       "outcome": "passed",
-      "body_sha256": "7350747850de3591095b819a6a03f1d4850a509f33a7357ad51b3485a949f677"
+      "body_sha256": "f4b32cad543a4fd8b6c4611c84871aa28c9eaf541bef3c0bba56c6ace60b1e45",
+      "run_id": "pr644-tool-call-32b1afb",
+      "command": "effigy regressions:native tool_call_disclosure_rebuilds_the_host_spec_through_mounted_input -- --exact",
+      "source_commit": "32b1afb85558da57058f881ab2b8383da2dc0ae6",
+      "lockfile_sha256": "4f147fed21b99958aa830421106dc0b434969d47332b21affb6f24f0fb607e72"
     },
     "tool_call_group_disclosure_rebuilds_the_host_spec_through_mounted_input": {
       "outcome": "passed",

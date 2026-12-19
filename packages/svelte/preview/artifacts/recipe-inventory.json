@@ -1,7 +1,7 @@
 {
   "summary": {
     "components": 150,
-    "recipeHooks": 1337,
+    "recipeHooks": 1338,
     "hookCandidates": 9,
     "metricVariables": 432
   },
@@ -2639,6 +2639,7 @@
         "--poodle-recipe-tree-icon-text",
         "--poodle-recipe-tree-inside-row-fill",
         "--poodle-recipe-tree-label--muted-text",
+        "--poodle-recipe-tree-muted-row-text",
         "--poodle-recipe-tree-rename-fill",
         "--poodle-recipe-tree-rename-text",
         "--poodle-recipe-tree-row-active-fill",

@@ -176,7 +176,6 @@
 
   .poodle-calendar__day[data-current-month="false"] {
     color: var(--poodle-recipe-calendar-not-current-month-day-text, var(--poodle-color-text-secondary));
-    opacity: 0.72;
   }
 
   .poodle-calendar__day[data-today="true"] {

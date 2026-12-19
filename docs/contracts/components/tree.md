@@ -252,7 +252,7 @@ None.
 | hover | Pointer over non-disabled row | Elevated background, text primary |
 | focus-visible | Keyboard focus on row | Focus ring via `--poodle-border-width-focus` + `--poodle-color-accent-focusRing` |
 | disabled | Node `isDisabled: true` | Reduced opacity, `cursor: not-allowed`, no select / expand, `aria-disabled="true"` |
-| muted | Node `isMuted: true` | Reduced passive emphasis; hover, focus, selection, and all interaction remain active |
+| muted | Node `isMuted: true` | Row label uses the muted-row text colour (tertiary by default) at rest; the end label follows its own `--poodle-recipe-tree-end-label-text` hook (tertiary by default); the row icon/twisty/spinner stay dimmed at rest. Hover, focus and selection restore the normal primary/selection text treatment and all interaction remains active |
 
 ### Component States
 
@@ -519,6 +519,26 @@ The chevron rotates from right (collapsed) to down (expanded). Svelte uses
 |----------|-------|
 | `color` | `var(--poodle-color-text-primary)` |
 | `background` | `color-mix(in srgb, var(--poodle-color-background-elevated) 60%, transparent)` |
+
+### `.tree__item[data-muted="true"] > .tree__row` and end labels
+
+| Property | Value |
+|----------|-------|
+| rest `color` | `var(--poodle-recipe-tree-muted-row-text, var(--poodle-color-text-tertiary))` |
+| hover / active `color` | `var(--poodle-recipe-tree-hover-row-text, var(--poodle-color-text-primary))` |
+| focus-visible (unselected) `color` | `var(--poodle-recipe-tree-row-text, var(--poodle-color-text-secondary))` |
+| selected `color` | `var(--poodle-recipe-tree-selected-row-text, var(--poodle-style-selection-text))` |
+| rest icon / twisty / spinner `opacity` | `0.55` |
+| hover / active end-label `color` | `var(--poodle-recipe-tree-end-label-text, var(--poodle-color-text-secondary))` |
+| selected end-label `color` | `var(--poodle-recipe-tree-end-label-text, var(--poodle-color-text-primary))` |
+
+The muted rest colour uses its own `--poodle-recipe-tree-muted-row-text` hook,
+so setting `--poodle-recipe-tree-row-text` still leaves normal and muted rows
+distinct. Hover, selection and focus keep their own hooks and win over the
+muted rest rule; the icons stay dimmed at rest only. Text changes colour at
+full opacity, so it stays above AA on the rest layer and on hover/active/selected
+fills. The end-label hover/active/selected colours apply to **all** tree rows,
+not only muted ones.
 
 ### `.tree__item[data-selected="true"] > .tree__row`
 

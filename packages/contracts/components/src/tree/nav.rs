@@ -90,6 +90,10 @@ impl TreeSpec {
         semantic::COLOR_TEXT_PRIMARY
     }
 
+    pub fn muted_color_token(&self) -> &'static str {
+        semantic::COLOR_TEXT_TERTIARY
+    }
+
     /// Accent base, tinted to 10% for the selected row fill (and the Svelte-only
     /// inset ring at 20%).
     pub fn selected_fill_token(&self) -> &'static str {
