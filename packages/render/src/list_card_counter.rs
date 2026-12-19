@@ -88,6 +88,13 @@ pub fn list_card_counter(
             text_color: Some(primary),
             opacity: None,
         });
+        // The icon carries its own rest colour (secondary), so the row
+        // patch alone would leave it behind on hover; web inherits the
+        // hover colour into the icon, and the icon follows here too.
+        row.children[0].style.hover = Some(StylePatch {
+            text_color: Some(primary),
+            ..StylePatch::default()
+        });
         if let Some(handler) = on_link_click {
             row.interaction.on_activate = Some(Arc::new(move || handler()));
         }
@@ -115,6 +122,33 @@ mod tests {
         assert_eq!(
             node.children[0].style.descriptor.text_color,
             Some(secondary)
+        );
+        // Unlinked: no hover restyle for the count or the icon.
+        assert_eq!(node.style.hover, None);
+        assert_eq!(node.children[0].style.hover, None);
+    }
+
+    #[test]
+    fn linked_icon_follows_count_to_primary_on_hover() {
+        let theme = crate::test_support::test_theme();
+        let ctx = RenderContext::new(&theme);
+        let spec = ListCardCounterSpec::new("file-text", 24).with_href("#items");
+        let node = list_card_counter(&spec, &ctx, None);
+        let primary = poodle_adapter::ThemeProvider::resolve_color(
+            &theme,
+            ListCardCounterSpec::text_primary_token(),
+        );
+
+        assert_eq!(
+            node.style.hover.and_then(|patch| patch.text_color),
+            Some(primary)
+        );
+        assert_eq!(
+            node.children[0]
+                .style
+                .hover
+                .and_then(|patch| patch.text_color),
+            Some(primary)
         );
     }
 }

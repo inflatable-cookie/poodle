@@ -54,9 +54,9 @@ Fully uncontrolled display component. No internal state.
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| default | no href | Icon and count tinted via `color-mix(currentColor 36%, transparent)`; icon at `opacity: 0.82` |
+| default | no href | Icon and count in `--poodle-color-text-secondary`, at full opacity |
 | linked | `href` provided | Renders as `<a>` element with `text-decoration: none` |
-| hover (linked) | Mouse over linked counter | Text color transitions to the stronger `color-mix(currentColor 58%, transparent)` tint |
+| hover (linked) | Mouse over linked counter | Icon and count color transitions to `--poodle-color-text-primary` |
 
 No internal component state. All visual states are derived from props.
 
@@ -103,10 +103,10 @@ beyond plain props. Classified in the long-tail sweep.
 | `display` | `inline-flex` |
 | `align-items` | `center` |
 | `gap` | `0.25rem` |
-| `color` | `color-mix(in srgb, currentColor 36%, transparent)` |
+| `color` | `var(--poodle-color-text-secondary)` |
 | `font-size` | `var(--poodle-typography-caption-size)` |
 | `icon size` | `0.75rem` |
-| `icon opacity` | `0.82` |
+| `icon opacity` | inherited counter colour at full opacity (no dimming) |
 | `font-variant-numeric` | `tabular-nums` |
 | `text-decoration` | `none` |
 
@@ -122,7 +122,7 @@ When `typography="inherit"`:
 
 | Property | Value |
 |----------|-------|
-| `color` | `color-mix(in srgb, currentColor 58%, transparent)` |
+| `color` | `var(--poodle-color-text-primary)` |
 
 ### Light Theme Overrides
 
