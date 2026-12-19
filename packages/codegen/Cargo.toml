@@ -19,7 +19,7 @@ path = "src/bin/poodle-codegen.rs"
 [dependencies]
 poodle-ir = { version = "0.6.1", path = "../contracts/ir" }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = "1.0.157"
 
 # Test oracle only: validates emitted JSON-surface documents against the
 # emitted JSON Schema. Not a type-mirroring emitter (ruling R4 — ts-rs,

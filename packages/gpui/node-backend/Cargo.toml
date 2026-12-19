@@ -41,6 +41,11 @@ anyhow = "1"
 # dependency here enables `std` graph-wide through feature unification while
 # the consumer gate keeps resolving current releases.
 tinyvec = { version = "1", features = ["std"] }
+# Transitive advisory floor (RUSTSEC-2026-0649, RUSTSEC-2026-0650,
+# RUSTSEC-2026-0659). serde_json reaches this graph through gpui-unofficial;
+# naming it here prevents consumers building from a git tag with their own
+# lockfile from resolving a vulnerable release. Also used by tests below.
+serde_json = "1.0.157"
 
 # Headless GPUI tests (TestAppContext / VisualTestContext). Ordinary builds
 # and the published interpretation path never pull test-support in.
@@ -48,7 +53,6 @@ tinyvec = { version = "1", features = ["std"] }
 gpui = { package = "gpui-unofficial", version = "~1.30.2", features = ["test-support"] }
 poodle-conformance = { path = "../../contracts/conformance" }
 raw-window-handle = "0.6"
-serde_json = "1"
 
 [package.metadata.poodle]
 public-intent = true
