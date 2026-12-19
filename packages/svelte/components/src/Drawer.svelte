@@ -104,13 +104,16 @@
   const isControlled = $derived(open !== undefined);
   const isOpen = $derived(isControlled ? open === true : uncontrolledOpen);
 
-  $effect(() => {
+  $effect.pre(() => {
     if (isOpen && !previousOpen) {
-      // A restore queued by the previous close must not land after a reopen.
       cancelPendingRestore?.();
-      // Untracked: capturing the return target reads other overlays' state.
       focusLayer = untrack(() => openFocusLayer(() => surfaceElement, () => modal, () => isOpen));
       lastFocusedElement = focusLayer.returnTarget;
+    }
+  });
+
+  $effect(() => {
+    if (isOpen && !previousOpen) {
       tick().then(() => {
         if (!surfaceElement || surfaceElement.contains(document.activeElement)) {
           return;

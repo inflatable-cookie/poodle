@@ -90,6 +90,11 @@
 
   const uiPresentation = getUiPresentation();
 
+  // The backdrop action runs before surface children can focus themselves.
+  function portalParent(node: HTMLElement) {
+    return portal(node.parentElement!);
+  }
+
   let surfaceElement = $state<HTMLDivElement | null>(null);
   let uncontrolledOpen = $state(false);
   let seededDefaultOpen = $state(false);
@@ -139,13 +144,16 @@
   const isControlled = $derived(open !== undefined);
   const isOpen = $derived(isControlled ? open === true : uncontrolledOpen);
 
-  $effect(() => {
+  $effect.pre(() => {
     if (isOpen && !previousOpen) {
-      // A restore queued by the previous close must not land after a reopen.
       cancelPendingRestore?.();
-      // Untracked: capturing the return target reads other overlays' state.
       focusLayer = untrack(() => openFocusLayer(() => surfaceElement, () => true, () => isOpen));
       lastFocusedElement = focusLayer.returnTarget;
+    }
+  });
+
+  $effect(() => {
+    if (isOpen && !previousOpen) {
       tick().then(() => {
         // Already-focused guard (b1a4a5e7): never steal focus when something
         // inside the surface is already focused (e.g. TextInput `autofocus` or
@@ -226,6 +234,12 @@
       }
     }
 
+    const autofocus = getFocusableElements(surface).find((element) => element.hasAttribute("autofocus"));
+    if (autofocus) {
+      autofocus.focus();
+      return;
+    }
+
     if (bare) {
       surface.focus();
       return;
@@ -260,8 +274,9 @@
 </script>
 
 {#if isOpen}
-  <div use:portal class="poodle-dialog" data-size={resolvedSize} data-density={resolvedDensity} data-width={width}>
+  <div class="poodle-dialog" data-size={resolvedSize} data-density={resolvedDensity} data-width={width}>
     <button
+      use:portalParent
       type="button"
       class={`poodle-dialog__backdrop ${overlayClassName}`}
       style={overlayStyle}

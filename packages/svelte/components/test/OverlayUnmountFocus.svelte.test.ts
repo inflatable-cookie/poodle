@@ -149,3 +149,29 @@ describe("non-modal Drawer (svelte)", () => {
     expect(document.activeElement).toBe(button("Trigger"));
   });
 });
+
+
+it("returns to the original trigger after a self-focusing replacement closes", async () => {
+  const view = render(Harness, { props: { kind: "Dialog" } });
+  button("Trigger").focus();
+  await view.rerender({ shown: true });
+  await settle();
+  await view.rerender({ shown: false, second: "Dialog", selfFocus: true });
+  await settle();
+  expect(document.activeElement).toBe(screen.getByLabelText("target"));
+  await view.rerender({ second: null });
+  await settle();
+  expect(document.activeElement).toBe(button("Trigger"));
+});
+
+
+it("returns to the trigger after a self-focusing drawer closes", async () => {
+  const view = render(Harness, { props: { kind: "Drawer", selfFocus: true } });
+  button("Trigger").focus();
+  await view.rerender({ shown: true });
+  await settle();
+  expect(document.activeElement).toBe(screen.getByLabelText("target"));
+  await view.rerender({ shown: false });
+  await settle();
+  expect(document.activeElement).toBe(button("Trigger"));
+});
