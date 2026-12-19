@@ -173,6 +173,7 @@
   let debounceTimer: ReturnType<typeof setTimeout> | null = $state(null);
   let validationTimer: ReturnType<typeof setTimeout> | null = $state(null);
   let activeValidationKey: string | null = $state(null);
+  let validationGeneration = 0;
   let internalValidationStatus: InputValidationStatus = $state("idle");
   let internalValidationMessage = $state("");
   let lastValidatedValue = $state("");
@@ -306,6 +307,7 @@
 
   $effect(() => {
     if (!validate) {
+      validationGeneration += 1;
       clearValidationTimers();
       activeValidationKey = null;
       internalValidationStatus = "idle";
@@ -316,6 +318,7 @@
   });
 
   onDestroy(() => {
+    validationGeneration += 1;
     if (debounceTimer) {
       clearTimeout(debounceTimer);
     }
@@ -466,6 +469,7 @@
     clearValidationTimers();
 
     if (!inputValue.trim() && !isSlug) {
+      validationGeneration += 1;
       activeValidationKey = null;
       internalValidationStatus = "idle";
       internalValidationMessage = "";
@@ -473,34 +477,49 @@
       return;
     }
 
+    const generation = ++validationGeneration;
     const nextValidationKey = buildValidationKey(inputValue, effectiveValidationContext);
     activeValidationKey = nextValidationKey;
     internalValidationStatus = "validating";
     internalValidationMessage = "";
 
     if (immediate || validationDebounce <= 0) {
-      void runValidation(inputValue, nextValidationKey);
+      void runValidation(inputValue, nextValidationKey, generation);
       return;
     }
 
     validationTimer = setTimeout(() => {
       validationTimer = null;
-      void runValidation(inputValue, nextValidationKey);
+      void runValidation(inputValue, nextValidationKey, generation);
     }, validationDebounce);
   }
 
-  async function runValidation(inputValue: string, validationKey: string): Promise<void> {
+  async function runValidation(
+    inputValue: string,
+    validationKey: string,
+    generation: number,
+  ): Promise<void> {
     try {
       const result = isSlug
         ? await validateSlugValue(inputValue)
         : await validate?.(inputValue, effectiveValidationContext);
-      if (activeValidationKey !== validationKey || inputValue !== currentValue) return;
+      if (
+        generation !== validationGeneration ||
+        activeValidationKey !== validationKey ||
+        inputValue !== currentValue
+      )
+        return;
       internalValidationStatus = result?.valid ? "valid" : "invalid";
       internalValidationMessage = result?.message ?? "";
       lastValidatedValue = inputValue;
       activeValidationKey = null;
     } catch {
-      if (activeValidationKey !== validationKey || inputValue !== currentValue) return;
+      if (
+        generation !== validationGeneration ||
+        activeValidationKey !== validationKey ||
+        inputValue !== currentValue
+      )
+        return;
       internalValidationStatus = "invalid";
       internalValidationMessage = "Could not validate";
       lastValidatedValue = inputValue;

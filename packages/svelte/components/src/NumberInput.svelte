@@ -17,7 +17,7 @@
 
   import { default as Icon } from "./Icon.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
 
   import type {
     ControlDensity,
@@ -73,6 +73,10 @@
     installInputModality();
   });
 
+  onDestroy(() => {
+    activeValidationKey += 1;
+  });
+
   let {
     id = "",
     value = $bindable<number | null | undefined>(undefined),
@@ -108,7 +112,7 @@
 
   let internalValidationStatus = $state<InputValidationStatus>("idle");
   let validationMessage = $state("");
-  let activeValidationKey = $state(0);
+  let activeValidationKey = 0;
   let uncontrolledValue = $state<number | null>(null);
   let seededDefaultValue = $state(false);
   let localDraft = $state<string | null>(null);

@@ -1,5 +1,5 @@
-import { fireEvent, render } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, waitFor } from "@testing-library/svelte";
+import { describe, expect, it, vi } from "vitest";
 
 import TextInput from "../src/TextInput.svelte";
 
@@ -201,5 +201,92 @@ describe("TextInput (svelte) leading and trailing icons", () => {
     expect(
       root.querySelector(".poodle-text-input__affordance--trailing")?.getAttribute("data-icon"),
     ).toBe("x-circle");
+  });
+});
+
+describe("TextInput (svelte) async validation lifecycle", () => {
+  it("ignores validation results that resolve or reject after unmount", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onValidationChange = vi.fn();
+    let resolveValidation!: (result: { valid: boolean; message?: string }) => void;
+    let rejectValidation!: (reason?: unknown) => void;
+    const validate = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<{ valid: boolean; message?: string }>((resolve) => {
+            resolveValidation = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<{ valid: boolean; message?: string }>((_resolve, reject) => {
+            rejectValidation = reject;
+          }),
+      );
+
+    try {
+      const first = render(TextInput, {
+        props: { id: "t-resolve", value: "alpha", validationDebounce: 0, validate, onValidationChange },
+      });
+      await waitFor(() => expect(validate).toHaveBeenCalledTimes(1));
+      onValidationChange.mockClear();
+      first.unmount();
+      resolveValidation({ valid: false, message: "late" });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const second = render(TextInput, {
+        props: {
+          id: "t-reject",
+          type: "slug",
+          value: "beta",
+          validationDebounce: 0,
+          validate,
+          onValidationChange,
+        },
+      });
+      await waitFor(() => expect(validate).toHaveBeenCalledTimes(2));
+      onValidationChange.mockClear();
+      second.unmount();
+      rejectValidation(new Error("failed"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(onValidationChange).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("ignores a superseded validation response with the same value and context", async () => {
+    const releases: Array<(result: { valid: boolean; message?: string }) => void> = [];
+    const validate = vi.fn(
+      () =>
+        new Promise<{ valid: boolean; message?: string }>((resolve) => {
+          releases.push(resolve);
+        }),
+    );
+    const onValidationChange = vi.fn();
+    const { container } = render(TextInput, {
+      props: { id: "t-overlap", value: "alpha", validationDebounce: 0, validate, onValidationChange },
+    });
+    const input = container.querySelector("input")!;
+
+    await waitFor(() => expect(releases).toHaveLength(1));
+    await fireEvent.blur(input);
+    await waitFor(() => expect(releases).toHaveLength(2));
+
+    releases[0]!({ valid: false, message: "stale" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onValidationChange).not.toHaveBeenCalledWith(
+      expect.objectContaining({ status: "invalid", message: "stale" }),
+    );
+
+    releases[1]!({ valid: true, message: "" });
+    await waitFor(() =>
+      expect(onValidationChange).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "valid", valid: true }),
+      ),
+    );
   });
 });

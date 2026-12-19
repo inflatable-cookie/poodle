@@ -98,6 +98,7 @@ export function LicenceActivation(props: LicenceActivationProps) {
   const fileContentsRef = useRef<string | null>(null);
   const fileReaderRef = useRef<FileReader | null>(null);
   const fileReadGenerationRef = useRef(0);
+  const accountRequestGenerationRef = useRef(0);
   const formRef = useRef<HTMLFormElement | null>(null);
   const routeRef = useRef<HTMLDivElement | null>(null);
 
@@ -113,10 +114,18 @@ export function LicenceActivation(props: LicenceActivationProps) {
     fileContentsRef.current = null;
   }, []);
 
-  useEffect(() => clearFileRead, [clearFileRead]);
+  useEffect(
+    () => () => {
+      clearFileRead();
+      accountRequestGenerationRef.current += 1;
+    },
+    [clearFileRead],
+  );
 
   useEffect(() => {
     clearFileRead();
+    accountRequestGenerationRef.current += 1;
+    setAccountBusy(false);
     setAccountRoute("accountToken");
     setKeyMessage(null);
     setRouteMessage(null);
@@ -212,21 +221,27 @@ export function LicenceActivation(props: LicenceActivationProps) {
     // route is derived from mode, so route === "accountToken" already implies
     // the account union member; mode is what the props union narrows on.
     if (props.mode !== "account") return;
+    const generation = ++accountRequestGenerationRef.current;
     const submittedLabel = machineLabelDraft;
     setAccountBusy(true);
     setRouteMessage(null);
     try {
+      const token = await props.accountTokenProvider.acquire();
+      if (generation !== accountRequestGenerationRef.current) return;
       emit({
         route: "accountToken",
         key: "",
-        token: await props.accountTokenProvider.acquire(),
+        token,
         fileContentsBase64: null,
         label: submittedLabel,
       });
     } catch {
+      if (generation !== accountRequestGenerationRef.current) return;
       setRouteMessage(LICENCE_ACCOUNT_FAILED_MESSAGE);
     } finally {
-      setAccountBusy(false);
+      if (generation === accountRequestGenerationRef.current) {
+        setAccountBusy(false);
+      }
     }
   }
 

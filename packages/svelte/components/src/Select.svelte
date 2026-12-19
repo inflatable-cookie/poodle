@@ -16,7 +16,7 @@
     type SelectResult,
   } from "@inflatable-cookie/poodle-core/internal";
   import type { Snippet } from "svelte";
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
 
   import { anchored } from "./anchored";
   import { default as Icon } from "./Icon.svelte";
@@ -109,6 +109,10 @@
 
   onMount(() => {
     installInputModality();
+  });
+
+  onDestroy(() => {
+    activeLoadRequestId += 1;
   });
   let rootElement: HTMLDivElement | null = $state(null);
   let listboxElement: HTMLDivElement | null = $state(null);

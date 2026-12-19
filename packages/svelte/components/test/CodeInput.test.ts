@@ -60,4 +60,40 @@ describe("CodeInput grouping (svelte)", () => {
     await Promise.resolve();
     expect(container.querySelector(".poodle-code-input__validation-indicator")).toBeNull();
   });
+
+  it("ignores a completion response that resolves or rejects after unmount", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let resolveValidation!: (result: { valid: boolean }) => void;
+    let rejectValidation!: (reason?: unknown) => void;
+    const validate = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise<{ valid: boolean }>((resolve) => (resolveValidation = resolve)),
+      )
+      .mockImplementationOnce(
+        () => new Promise<{ valid: boolean }>((_resolve, reject) => (rejectValidation = reject)),
+      );
+
+    try {
+      const first = render(CodeInput, { props: { length: 6, validate } });
+      await fireEvent.input(first.container.querySelector<HTMLInputElement>(".poodle-code-input__control")!, {
+        target: { value: "123456" },
+      });
+      first.unmount();
+      resolveValidation({ valid: true });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const second = render(CodeInput, { props: { length: 6, validate } });
+      await fireEvent.input(second.container.querySelector<HTMLInputElement>(".poodle-code-input__control")!, {
+        target: { value: "654321" },
+      });
+      second.unmount();
+      rejectValidation(new Error("failed"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

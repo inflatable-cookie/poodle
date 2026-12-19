@@ -8,6 +8,7 @@
     codeSlotSelection,
     sanitizeCodeValue,
   } from "@inflatable-cookie/poodle-core/internal";
+  import { onDestroy } from "svelte";
   import type { HTMLInputAttributes } from "svelte/elements";
 
   import { default as Field } from "./Field.svelte";
@@ -125,6 +126,10 @@
       uncontrolledValue = sanitizeValue(defaultValue);
       seededDefaultValue = true;
     }
+  });
+
+  onDestroy(() => {
+    validationGeneration += 1;
   });
 
   function sanitizeValue(input: string): string {

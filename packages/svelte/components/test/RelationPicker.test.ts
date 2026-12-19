@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/svelte";
+import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import RelationPicker from "../src/RelationPicker.svelte";
@@ -137,5 +137,114 @@ describe("RelationPicker (svelte)", () => {
     // Post-drill: breadcrumbs with the chosen level and the final candidate list.
     expect(container.querySelector(".poodle-drill-breadcrumbs")).not.toBeNull();
     expect(container.querySelector(".poodle-relation-picker__list")).not.toBeNull();
+  });
+
+  it("ignores stale async drill-down level results after search changes", async () => {
+    const resolvers: Array<(result: Array<{ id: string; label: string }>) => void> = [];
+    const loadLevel = vi.fn(
+      () =>
+        new Promise<Array<{ id: string; label: string }>>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    const drillDown: DrillDownConfig = {
+      levels: [{ key: "category", label: "Category", items: loadLevel }],
+    };
+    const { container } = render(RelationPicker, { props: { items, drillDown } });
+    await waitFor(() => expect(resolvers).toHaveLength(1));
+
+    const search = container.querySelector<HTMLInputElement>("#drill-search")!;
+    await fireEvent.input(search, { target: { value: "fresh" } });
+    await waitFor(() => expect(resolvers).toHaveLength(2));
+
+    resolvers[1]!([{ id: "new", label: "Fresh Item" }]);
+    await waitFor(() => expect(container.textContent).toContain("Fresh Item"));
+
+    resolvers[0]!([{ id: "old", label: "Stale Item" }]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(container.textContent).toContain("Fresh Item");
+    expect(container.textContent).not.toContain("Stale Item");
+  });
+
+  it("ignores async drill-down level and final results after unmount", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let resolveLevel!: (result: Array<{ id: string; label: string }>) => void;
+    let rejectLevel!: (reason?: unknown) => void;
+    let resolveFinal!: (result: PickerItem[]) => void;
+    let rejectFinal!: (reason?: unknown) => void;
+
+    try {
+      const firstLevel = render(RelationPicker, {
+        props: {
+          items,
+          drillDown: {
+            levels: [
+              {
+                key: "cat",
+                label: "Category",
+                items: () => new Promise((resolve) => (resolveLevel = resolve)),
+              },
+            ],
+          },
+        },
+      });
+      await waitFor(() => expect(resolveLevel).toBeDefined());
+      firstLevel.unmount();
+      resolveLevel([{ id: "late", label: "Late" }]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const secondLevel = render(RelationPicker, {
+        props: {
+          items,
+          drillDown: {
+            levels: [
+              {
+                key: "cat",
+                label: "Category",
+                items: () => new Promise((_resolve, reject) => (rejectLevel = reject)),
+              },
+            ],
+          },
+        },
+      });
+      await waitFor(() => expect(rejectLevel).toBeDefined());
+      secondLevel.unmount();
+      rejectLevel(new Error("failed"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const firstFinal = render(RelationPicker, {
+        props: {
+          items,
+          drillDown: {
+            levels: [{ key: "cat", label: "Category", items: [{ id: "a", label: "A" }] }],
+            finalItems: () => new Promise((resolve) => (resolveFinal = resolve)),
+          },
+        },
+      });
+      await fireEvent.click(firstFinal.container.querySelector(".poodle-drill-list__button")!);
+      await waitFor(() => expect(resolveFinal).toBeDefined());
+      firstFinal.unmount();
+      resolveFinal([{ id: "late", label: "Late" }]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const secondFinal = render(RelationPicker, {
+        props: {
+          items,
+          drillDown: {
+            levels: [{ key: "cat", label: "Category", items: [{ id: "a", label: "A" }] }],
+            finalItems: () => new Promise((_resolve, reject) => (rejectFinal = reject)),
+          },
+        },
+      });
+      await fireEvent.click(secondFinal.container.querySelector(".poodle-drill-list__button")!);
+      await waitFor(() => expect(rejectFinal).toBeDefined());
+      secondFinal.unmount();
+      rejectFinal(new Error("failed"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

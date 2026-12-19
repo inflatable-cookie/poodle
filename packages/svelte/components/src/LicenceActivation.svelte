@@ -94,6 +94,7 @@
   let fileContentsBase64 = $state<string | null>(null);
   let fileReader: FileReader | null = null;
   let fileReadGeneration = 0;
+  let accountRequestGeneration = 0;
   let accountBusy = $state(false);
   let formElement = $state<HTMLFormElement | null>(null);
   let routeElement = $state<HTMLDivElement | null>(null);
@@ -112,11 +113,16 @@
     fileContentsBase64 = null;
   }
 
-  onDestroy(clearFileRead);
+  onDestroy(() => {
+    clearFileRead();
+    accountRequestGeneration += 1;
+  });
 
   $effect(() => {
     mode;
     clearFileRead();
+    accountRequestGeneration += 1;
+    accountBusy = false;
     accountRoute = "accountToken";
     keyMessage = null;
     routeMessage = null;
@@ -202,21 +208,27 @@
     }
     if (!accountTokenProvider) return;
 
+    const generation = ++accountRequestGeneration;
     const submittedLabel = machineLabelDraft;
     accountBusy = true;
     routeMessage = null;
     try {
+      const token = await accountTokenProvider.acquire();
+      if (generation !== accountRequestGeneration) return;
       emit({
         route: "accountToken",
         key: "",
-        token: await accountTokenProvider.acquire(),
+        token,
         fileContentsBase64: null,
         label: submittedLabel,
       });
     } catch {
+      if (generation !== accountRequestGeneration) return;
       routeMessage = LICENCE_ACCOUNT_FAILED_MESSAGE;
     } finally {
-      accountBusy = false;
+      if (generation === accountRequestGeneration) {
+        accountBusy = false;
+      }
     }
   }
 

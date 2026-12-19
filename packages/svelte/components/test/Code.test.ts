@@ -68,4 +68,35 @@ describe("Code (svelte)", () => {
     expect(writeText).toHaveBeenCalledWith("echo hi");
     expect(button.getAttribute("aria-label")).toBe("Copied");
   });
+
+  it("does not schedule a reset timer if clipboard write settles after unmount", async () => {
+    vi.useFakeTimers();
+    let resolveCopy!: () => void;
+    let rejectCopy!: (reason?: unknown) => void;
+    const writeText = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (resolveCopy = resolve)))
+      .mockImplementationOnce(() => new Promise<void>((_resolve, reject) => (rejectCopy = reject)));
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+
+    try {
+      const first = render(Code, { props: { source: "echo hi" } });
+      await fireEvent.click(first.container.querySelector(".poodle-code__copy") as HTMLButtonElement);
+      first.unmount();
+      resolveCopy();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(vi.getTimerCount()).toBe(0);
+
+      const second = render(Code, { props: { source: "echo bye" } });
+      await fireEvent.click(second.container.querySelector(".poodle-code__copy") as HTMLButtonElement);
+      second.unmount();
+      rejectCopy(new Error("denied"));
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

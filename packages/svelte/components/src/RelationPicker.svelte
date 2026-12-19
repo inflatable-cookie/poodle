@@ -158,7 +158,11 @@
   // Load final items when drill-down completes
   $effect(() => {
     if (hasDrillCompleted && drillDown?.finalItems) {
-      loadFinalItems(drillDown.finalItems, drillContext, currentQuery);
+      let cancelled = false;
+      void loadFinalItems(drillDown.finalItems, drillContext, currentQuery, () => cancelled);
+      return () => {
+        cancelled = true;
+      };
     }
   });
 
@@ -187,7 +191,11 @@
   // Load drill-down items when level changes
   $effect(() => {
     if (currentLevel) {
-      loadDrillItems(currentLevel, drillContext, drillSearchQuery);
+      let cancelled = false;
+      void loadDrillItems(currentLevel, drillContext, drillSearchQuery, () => cancelled);
+      return () => {
+        cancelled = true;
+      };
     }
   });
 
@@ -195,6 +203,7 @@
     level: typeof currentLevel,
     context: DrillDownContext,
     searchQuery: string,
+    isCancelled: () => boolean,
   ): Promise<void> {
     if (!level) return;
 
@@ -202,11 +211,13 @@
       drillLoading = true;
       try {
         const result = await level.items(searchQuery, context);
+        if (isCancelled()) return;
         drillItems = result;
       } catch {
+        if (isCancelled()) return;
         drillItems = [];
       }
-      drillLoading = false;
+      if (!isCancelled()) drillLoading = false;
     } else {
       const q = searchQuery.trim().toLowerCase();
       drillItems = q
@@ -223,15 +234,18 @@
     fn: typeof drillDown extends null ? never : NonNullable<DrillDownConfig['finalItems']>,
     context: DrillDownContext,
     searchQuery: string,
+    isCancelled: () => boolean,
   ): Promise<void> {
     finalItemsLoading = true;
     try {
       const result = await fn(searchQuery, context);
+      if (isCancelled()) return;
       finalItemsLoaded = result;
     } catch {
+      if (isCancelled()) return;
       finalItemsLoaded = [];
     }
-    finalItemsLoading = false;
+    if (!isCancelled()) finalItemsLoading = false;
   }
 
   function buildDrillContext(): DrillDownContext {

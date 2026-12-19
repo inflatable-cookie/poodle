@@ -518,4 +518,31 @@ describe("LicenceActivation (react)", () => {
       expect((document.activeElement as HTMLElement)?.id).toMatch(/-key$/);
     });
   });
+
+  it("drops account token results and errors after unmount", async () => {
+    let resolveToken!: (token: string | null) => void;
+    let rejectToken!: (reason?: unknown) => void;
+
+    const first = mountAccount({
+      accountTokenProvider: {
+        acquire: () => new Promise<string | null>((resolve) => (resolveToken = resolve)),
+      },
+    });
+    await submit(first.container);
+    first.unmount();
+    resolveToken("tok_late");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(first.onActivate).not.toHaveBeenCalled();
+
+    const second = mountAccount({
+      accountTokenProvider: {
+        acquire: () => new Promise<string | null>((_resolve, reject) => (rejectToken = reject)),
+      },
+    });
+    await submit(second.container);
+    second.unmount();
+    rejectToken(new Error("acquire failed"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(second.onActivate).not.toHaveBeenCalled();
+  });
 });

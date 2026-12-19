@@ -353,4 +353,33 @@ describe("Select (svelte) semantic machine", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(listboxOf(container)).not.toBeNull();
   });
+
+  it("ignores lazy option results that resolve or reject after unmount", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let resolveLoad!: (items: SelectItems) => void;
+    let rejectLoad!: (reason?: unknown) => void;
+    const loadOptions = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<SelectItems>((resolve) => (resolveLoad = resolve)))
+      .mockImplementationOnce(() => new Promise<SelectItems>((_resolve, reject) => (rejectLoad = reject)));
+
+    try {
+      const first = render(Select, { props: { loadOptions, native: false } });
+      await fireEvent.click(triggerOf(first.container));
+      await waitFor(() => expect(loadOptions).toHaveBeenCalledTimes(1));
+      first.unmount();
+      resolveLoad([{ value: "late", label: "Late" }]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const second = render(Select, { props: { loadOptions, native: false } });
+      await waitFor(() => expect(loadOptions).toHaveBeenCalledTimes(2));
+      second.unmount();
+      rejectLoad(new Error("failed"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

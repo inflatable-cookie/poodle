@@ -186,4 +186,50 @@ describe("NumberInput (svelte)", () => {
       expect.objectContaining({ status: "invalid", message: "stale" }),
     );
   });
+
+  it("ignores async validation results that resolve or reject after unmount", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let resolveValidation!: (result: { valid: boolean; message: string }) => void;
+    let rejectValidation!: (reason?: unknown) => void;
+    const validate = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise<{ valid: boolean; message: string }>((resolve) => (resolveValidation = resolve)),
+      )
+      .mockImplementationOnce(
+        () => new Promise<{ valid: boolean; message: string }>((_resolve, reject) => (rejectValidation = reject)),
+      );
+    const onValidationChange = vi.fn();
+
+    try {
+      const first = render(NumberInput, {
+        props: { value: 5, min: 0, max: 10, validate, onValidationChange },
+      });
+      await fireEvent.input(first.container.querySelector<HTMLInputElement>(".poodle-number-input__control")!, {
+        target: { value: "3" },
+      });
+      await waitFor(() => expect(validate).toHaveBeenCalledTimes(1));
+      onValidationChange.mockClear();
+      first.unmount();
+      resolveValidation({ valid: false, message: "late" });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const second = render(NumberInput, {
+        props: { value: 5, min: 0, max: 10, validate, onValidationChange },
+      });
+      await fireEvent.input(second.container.querySelector<HTMLInputElement>(".poodle-number-input__control")!, {
+        target: { value: "4" },
+      });
+      await waitFor(() => expect(validate).toHaveBeenCalledTimes(2));
+      onValidationChange.mockClear();
+      second.unmount();
+      rejectValidation(new Error("failed"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(onValidationChange).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

@@ -127,6 +127,9 @@ export function NumberInput({
 
   useEffect(() => {
     installInputModality();
+    return () => {
+      activeValidationKey.current += 1;
+    };
   }, []);
 
   const [internalValidationStatus, setInternalValidationStatus] = useState<InputValidationStatus>("idle");

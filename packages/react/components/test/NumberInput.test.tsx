@@ -195,4 +195,44 @@ describe("NumberInput (react)", () => {
       expect.objectContaining({ status: "invalid", message: "stale" }),
     );
   });
+
+  it("ignores async validation results that resolve or reject after unmount", async () => {
+    let resolveValidation!: (result: { valid: boolean; message: string }) => void;
+    let rejectValidation!: (reason?: unknown) => void;
+    const validate = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise<{ valid: boolean; message: string }>((resolve) => (resolveValidation = resolve)),
+      )
+      .mockImplementationOnce(
+        () => new Promise<{ valid: boolean; message: string }>((_resolve, reject) => (rejectValidation = reject)),
+      );
+    const onValidationChange = vi.fn();
+
+    const first = render(
+      <NumberInput value={5} min={0} max={10} validate={validate} onValidationChange={onValidationChange} />,
+    );
+    fireEvent.change(first.container.querySelector<HTMLInputElement>(".poodle-number-input__control")!, {
+      target: { value: "3" },
+    });
+    await waitFor(() => expect(validate).toHaveBeenCalledTimes(1));
+    onValidationChange.mockClear();
+    first.unmount();
+    resolveValidation({ valid: false, message: "late" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const second = render(
+      <NumberInput value={5} min={0} max={10} validate={validate} onValidationChange={onValidationChange} />,
+    );
+    fireEvent.change(second.container.querySelector<HTMLInputElement>(".poodle-number-input__control")!, {
+      target: { value: "4" },
+    });
+    await waitFor(() => expect(validate).toHaveBeenCalledTimes(2));
+    onValidationChange.mockClear();
+    second.unmount();
+    rejectValidation(new Error("failed"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(onValidationChange).not.toHaveBeenCalled();
+  });
 });

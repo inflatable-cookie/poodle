@@ -40,6 +40,7 @@
 
   let copied = $state(false);
   let copyResetTimer: ReturnType<typeof setTimeout> | null = null;
+  let copyGeneration = 0;
 
   const resolvedSize = $derived(size ?? resolveSemanticControlSize($uiPresentation.sizeScale, sizeRole));
   const resolvedDensity = $derived(density ?? $uiPresentation.density);
@@ -47,8 +48,10 @@
   const highlightSet = $derived(new Set(highlightLines));
 
   async function copyToClipboard(): Promise<void> {
+    const generation = ++copyGeneration;
     try {
       await navigator.clipboard.writeText(source);
+      if (generation !== copyGeneration) return;
       if (copyResetTimer !== null) {
         clearTimeout(copyResetTimer);
       }
@@ -64,6 +67,7 @@
 
   $effect(() => {
     return () => {
+      copyGeneration += 1;
       if (copyResetTimer !== null) {
         clearTimeout(copyResetTimer);
       }

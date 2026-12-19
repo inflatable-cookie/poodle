@@ -510,4 +510,38 @@ describe("LicenceActivation (svelte)", () => {
       expect((document.activeElement as HTMLElement)?.id).toMatch(/-key$/);
     });
   });
+
+  it("drops account token results and errors after unmount", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let resolveToken!: (token: string | null) => void;
+    let rejectToken!: (reason?: unknown) => void;
+
+    try {
+      const first = mountAccount({
+        accountTokenProvider: {
+          acquire: () => new Promise<string | null>((resolve) => (resolveToken = resolve)),
+        },
+      });
+      await submit(first.container);
+      first.unmount();
+      resolveToken("tok_late");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(first.onActivate).not.toHaveBeenCalled();
+
+      const second = mountAccount({
+        accountTokenProvider: {
+          acquire: () => new Promise<string | null>((_resolve, reject) => (rejectToken = reject)),
+        },
+      });
+      await submit(second.container);
+      second.unmount();
+      rejectToken(new Error("acquire failed"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(second.onActivate).not.toHaveBeenCalled();
+
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
