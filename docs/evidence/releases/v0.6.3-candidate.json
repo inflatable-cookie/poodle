@@ -1,0 +1,159 @@
+{
+  "schema": "poodle.web-candidate-evidence.v1",
+  "version": "0.6.3",
+  "source_commit": "ee1b79227f54f905706aa48ef483384aeaadb98c",
+  "base_commit": "9bf330a2f883f843fbb0e64b34bf35685bc9de8a",
+  "previous_tag": "v0.6.2",
+  "previous_tag_commit": "23dd851c44c85fd39823e6dca466476412cae506",
+  "payload_commits": [
+    "1e27f4b96815a9491806cb578d2c8da578102ff1",
+    "245f8972208cfff34f9edf184703cebc09818663",
+    "190a4faf641f617d86671c44a0b368833de81918",
+    "984af785ad63616ece86941b48f907a25bfd0036",
+    "d4fe36a6b3ae1ac2c33798dbac139fa10c8c9a3a",
+    "22d5809623667c76958dc366a528aeb466b7e3af",
+    "9967ac85549af21b07588fa0256d32c074cea313",
+    "566f5e9a473ab7d45f3c6b2e75054c07177dc1d3",
+    "4da97508a814df69438371ef82717906fe8c0eb2",
+    "a05afbdc56f82fe8f98ed887b9fe214b6fa8c584",
+    "57ac9f3235a8f27908b82c5fbe058e4dfe1ca0e1",
+    "7a2e85fd10838d71ca4dc1e50fc0a8c17ce13a51",
+    "46695d0e9dfe88d91168333ac976f9e06475939b",
+    "2759f4da09b6bd19e4a29835de7e4d002e9a55ba",
+    "4efbe223eed27b930a8272716fcf2f6ba91f3220",
+    "b064fb479728123d78a3c3d53172b414b0ce4ce4",
+    "9bf330a2f883f843fbb0e64b34bf35685bc9de8a"
+  ],
+  "publication_set": [
+    "@inflatable-cookie/poodle-core",
+    "@inflatable-cookie/poodle-svelte"
+  ],
+  "native_train_changed": true,
+  "operator_acceptance": "Tom gave the Poodle planner standing approval to publish releases on 2026-12-19.",
+  "focused_evidence": {
+    "qualification": [
+      {
+        "selector": "effigy ci:rust",
+        "arguments": [],
+        "start": "2026-12-19T16:43:01.713489+00:00",
+        "end": "2026-12-19T16:43:19.975111+00:00",
+        "exit_code": 101,
+        "log_sha256": "f4682c1cfa325964d4e80b4e9a30f596284c49ac7a2707c1d7fb87c028e55ab3",
+        "tested_commit": "ee1b79227f54f905706aa48ef483384aeaadb98c",
+        "run_key": "poodle-0.6.3-ci-rust-ee1b79227f54",
+        "run_id": "aaaaaaaaadymdjqo67hohyjg7i",
+        "platform": "barge",
+        "provenance": "Remote preparation passed --locked without the ignored packages/contracts/conformance/Cargo.lock and could not create the lock file."
+      },
+      {
+        "selector": "effigy ci:rust",
+        "arguments": [],
+        "start": "2026-12-19T16:43:20.049294+00:00",
+        "end": "2026-12-19T16:48:27.195096+00:00",
+        "exit_code": 0,
+        "log_sha256": "402452f11e0ae23d69d7ffbd312e45551b338a2d8d61fda60b5cafe9905b258f",
+        "tested_commit": "ee1b79227f54f905706aa48ef483384aeaadb98c",
+        "run_key": "poodle-0.6.3-ci-rust-local-ee1b79227f54",
+        "run_id": "aaaaaaaaab26yymscl2oz66k7e",
+        "platform": "local",
+        "provenance": "The complete selector passed with local placement."
+      },
+      {
+        "selector": "effigy check:gpui",
+        "arguments": [],
+        "start": "2026-12-19T16:43:01.712468+00:00",
+        "end": "2026-12-19T16:44:34.999028+00:00",
+        "exit_code": 0,
+        "log_sha256": "72f387f2b63e3dc341a0f53d1a1533ca71bc8396c19b4e01b126889768073a5a",
+        "tested_commit": "ee1b79227f54f905706aa48ef483384aeaadb98c",
+        "run_key": "poodle-0.6.3-check-gpui-ee1b79227f54",
+        "run_id": "aaaaaaaaaavrgwvaptwklxyoiy"
+      },
+      {
+        "selector": "effigy regressions:native",
+        "arguments": [],
+        "start": "2026-12-19T16:44:35.062655+00:00",
+        "end": "2026-12-19T16:46:59.825363+00:00",
+        "exit_code": 0,
+        "log_sha256": "e2468cffa3bd383ed0f56372c96634f75c2ec45fcf65f53825dd1374c4e57bd4",
+        "tested_commit": "ee1b79227f54f905706aa48ef483384aeaadb98c",
+        "run_key": "poodle-0.6.3-regressions-native-ee1b79227f54",
+        "run_id": "aaaaaaaaacyuv6b3hvpbxg6ebq",
+        "passed": 395,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      {
+        "selector": "effigy release:gpui-consumer",
+        "arguments": [],
+        "start": "2026-12-19T16:46:59.927617+00:00",
+        "end": "2026-12-19T16:47:45.701536+00:00",
+        "exit_code": 0,
+        "log_sha256": "d21ef4a86964aeeff1c3b3ec92e42d3386052d4cc28d7ae2f5ede318129a5003",
+        "tested_commit": "ee1b79227f54f905706aa48ef483384aeaadb98c",
+        "run_key": "poodle-0.6.3-release-gpui-consumer-ee1b79227f54",
+        "run_id": "aaaaaaaaacnmgutxkgkyghpyle"
+      },
+      {
+        "selector": "effigy audit:security",
+        "arguments": [],
+        "start": "2026-12-19T16:43:01.714942+00:00",
+        "end": "2026-12-19T16:43:09.267591+00:00",
+        "exit_code": 0,
+        "log_sha256": "d32160ad33d4474614da90be4f26035996ebd84f5268297734aaa33731163790",
+        "tested_commit": "ee1b79227f54f905706aa48ef483384aeaadb98c",
+        "run_key": "poodle-0.6.3-audit-security-ee1b79227f54",
+        "run_id": "aaaaaaaaabtn6fp2bm3hy3tcp4"
+      },
+      {
+        "selector": "effigy update:gpui-census",
+        "arguments": [
+          "--",
+          "--record-selector-result",
+          "ee1b79227f54f905706aa48ef483384aeaadb98c",
+          "aaaaaaaaacyuv6b3hvpbxg6ebq",
+          "passed",
+          "effigy regressions:native passed"
+        ],
+        "start": "2026-12-19T16:48:38.558836+00:00",
+        "end": "2026-12-19T16:49:04.709328+00:00",
+        "exit_code": 0,
+        "log_sha256": "0685b2e6e98face83c31b51cf38ef2cc45cbef3b78fd70f6ccbb7671d373e444",
+        "tested_commit": "ee1b79227f54f905706aa48ef483384aeaadb98c",
+        "run_key": "poodle-0.6.3-update-gpui-census-ee1b79227f54",
+        "run_id": "aaaaaaaaadlyytupjngvmdt65y"
+      },
+      {
+        "selector": "effigy test:gpui-census",
+        "arguments": [],
+        "start": "2026-12-19T16:49:05.216544+00:00",
+        "end": "2026-12-19T16:49:06.859433+00:00",
+        "exit_code": 0,
+        "log_sha256": "67f4838980110ba5ad773607fc4e9700b07b2b2f593349f898b47e0c9fb014b4",
+        "tested_commit": "6e2d3d86f76e2cda45f99d3d056ce94a43d0be59",
+        "run_key": "poodle-0.6.3-test-gpui-census-6e2d3d86f76e",
+        "run_id": "aaaaaaaaacte4pjguh4nmpqr2m"
+      },
+      {
+        "selector": "effigy check:gpui-census",
+        "arguments": [],
+        "start": "2026-12-19T16:49:05.216156+00:00",
+        "end": "2026-12-19T16:49:25.815264+00:00",
+        "exit_code": 0,
+        "log_sha256": "780cf81a4cd00994f9328162f883bf7185c71351ffadf87aaeb6933eb3ccc9cf",
+        "tested_commit": "6e2d3d86f76e2cda45f99d3d056ce94a43d0be59",
+        "run_key": "poodle-0.6.3-check-gpui-census-6e2d3d86f76e",
+        "run_id": "aaaaaaaaaaiaegluonellhtwse"
+      }
+    ],
+    "census_commit": "6e2d3d86f76e2cda45f99d3d056ce94a43d0be59",
+    "ax_result": "NOT RUN. Tom waived effigy test:gpui-ax-windowed for v0.6.3 on 2026-12-19. His exact word was \"skip\", in answer to the planner, who asked him to reply \"skip\" or \"run\" and recommended skipping. No live AX pass is claimed for freeze ee1b79227f54f905706aa48ef483384aeaadb98c. Reason: the only native rendering change since v0.6.2 is custom pill colours (#629), and the proof fixture contains no pill, so the proof does not test that change.",
+    "native_consumer": "A source-free consumer compiled from a disposable local v0.6.3 tag of the freeze against the backend's crates.io gpui-unofficial ~1.30.2 identity.",
+    "web_certificate": "The candidate PR is the record for the certificate on the final evidence commit, including its result, the archive hashes and the identity-manifest digest.",
+    "release_range": "payload_commits enumerates v0.6.2..base_commit, where base_commit is the parent of the freeze.",
+    "log_retention": "run_id identifies each Effigy journal entry. log_sha256 identifies the combined output retained with the worker runs.",
+    "native_rendering_evidence": "For #629, effigy check:gpui passed the pill contrast regression pill::tests::custom_accent_text_and_dismiss_clear_aa_on_every_theme_layer on the freeze. It checks white, mid-tone and black accents across four appearances, 13 themes and four background layers at 4.5:1 or better. effigy regressions:native passed all 395 mounted regressions (run aaaaaaaaacyuv6b3hvpbxg6ebq), including pill dismissal and focus."
+  }
+}

@@ -1,10 +1,10 @@
 {
   "schema": "poodle.g18-expected-test-execution.v2",
   "command": "effigy regressions:native",
-  "source_commit": "0df2b7f054c31c04f71283465a4f53d06225ee5f",
+  "source_commit": "ee1b79227f54f905706aa48ef483384aeaadb98c",
   "lockfile": "packages/gpui/preview/Cargo.lock",
-  "lockfile_sha256": "bff295d66c99fba5c78a2bc08f7f328886aba2847f86b18b05565ebb82647c10",
-  "run_id": "aaaaaaaaadyguu24ep2m5htm7a",
+  "lockfile_sha256": "b96b6ee982cc501013f4056a294bd382d61e700215c16acd96df905559ae9a02",
+  "run_id": "aaaaaaaaacyuv6b3hvpbxg6ebq",
   "selector_outcome": "passed",
   "results": {
     "a_mounted_button_carries_its_controls_target": {
