@@ -190,13 +190,19 @@ let openedLayers = 0;
  */
 const focusLayers = new Map<number, FocusLayerRecord>();
 
+/** SVG elements take focus too, so this is wider than `instanceof HTMLElement`. */
+function canTakeFocus(element: Element | null): element is HTMLElement {
+  return element !== null && "focus" in element;
+}
+
 /**
  * The return target for an overlay that is opening. A control that stays on the
  * page is kept as it is. Focus that is on the body, or inside an overlay that
  * is going away, was left there by that overlay, so its target is taken over.
  */
 function captureReturnTarget(surface: Element | null): HTMLElement | null {
-  const active = document.activeElement as HTMLElement | null;
+  const focused = document.activeElement;
+  const active = canTakeFocus(focused) ? focused : null;
   // Latest first, so a target inside a lower closing layer falls through to it.
   const leaving = [...focusLayers.values()]
     .filter((layer) => layer.released || !layer.isOpen())
