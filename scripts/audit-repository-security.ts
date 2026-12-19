@@ -35,10 +35,11 @@ if (tracked.exitCode !== 0) {
 
 const paths = new TextDecoder().decode(tracked.stdout).split("\0").filter(Boolean);
 
-// Cargo.lock is ignored for library crates, but the two GPUI graph lockfiles
-// are reviewed source evidence even when a local checkout generated one
+// Cargo.lock is ignored for library crates, but the codegen and GPUI graph
+// lockfiles are reviewed source evidence even when a local checkout generated one
 // before it was staged. Keep their exact Git pairs inside this audit surface.
 for (const lockPath of [
+  "packages/codegen/Cargo.lock",
   "packages/gpui/node-backend/Cargo.lock",
   "packages/gpui/preview/Cargo.lock",
 ]) {

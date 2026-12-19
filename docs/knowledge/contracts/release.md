@@ -59,7 +59,7 @@ process failure, not a discovery: stop and return to planning.
 1. **Freeze release inputs.** On a candidate branch, run
    `effigy release:bump X.Y.Z` with a greater pre-1.0 version. It updates the
    lockstep JavaScript and Rust versions, internal dependency ranges and pins,
-   the Bun workspace and install-smoke lock slices, and tracked GPUI locks;
+   the Bun workspace and install-smoke lock slices, and tracked codegen and GPUI locks;
    it restamps generated outputs without refreshing third-party resolutions.
    Fold `changelog.d/*.md` into `CHANGELOG.md`, delete the fragments, add
    `docs/release-notes/<version>.md` and list it in the release-notes index.

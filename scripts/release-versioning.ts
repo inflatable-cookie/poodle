@@ -28,6 +28,7 @@ export const LOCKSTEP_CARGO_MANIFEST_PATHS = [
 ] as const;
 
 export const LOCKSTEP_CARGO_LOCK_PATHS = [
+  "packages/codegen/Cargo.lock",
   "packages/gpui/node-backend/Cargo.lock",
   "packages/gpui/preview/Cargo.lock",
 ] as const;

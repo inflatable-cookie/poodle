@@ -337,8 +337,9 @@ function cargoLock(version: string, localPackages: Array<string>): string {
 
 function cargoLocks(version: string): FixtureFiles {
   return {
-    [LOCKSTEP_CARGO_LOCK_PATHS[0]]: cargoLock(version, ["poodle-gpui-node-backend", "poodle-node"]),
-    [LOCKSTEP_CARGO_LOCK_PATHS[1]]: cargoLock(version, [
+    [LOCKSTEP_CARGO_LOCK_PATHS[0]]: cargoLock(version, ["poodle-codegen", "poodle-ir"]),
+    [LOCKSTEP_CARGO_LOCK_PATHS[1]]: cargoLock(version, ["poodle-gpui-node-backend", "poodle-node"]),
+    [LOCKSTEP_CARGO_LOCK_PATHS[2]]: cargoLock(version, [
       "poodle-gpui-preview",
       "poodle-gpui-node-backend",
     ]),
@@ -516,7 +517,7 @@ describe("web candidate admission", () => {
     expect(proof.targetVersion).toBe("0.4.1");
     expect(proof.releaseNotePath).toBe("docs/release-notes/0.4.1.md");
     expect(proof.changedPaths).toContain("packages/render/Cargo.toml");
-    expect(proof.changedPaths).toContain(LOCKSTEP_CARGO_LOCK_PATHS[0]);
+    expect(proof.changedPaths).toContain(LOCKSTEP_CARGO_LOCK_PATHS[1]);
   });
 
   test("admit a synthetic 0.5.0 candidate", async () => {
@@ -745,7 +746,7 @@ describe("web candidate admission", () => {
   test("reject third-party Cargo lock drift beside the coordinated Poodle bump", async () => {
     const { root, base, head } = await plantCandidate("0.5.0", {
       frozenExtra: {
-        [LOCKSTEP_CARGO_LOCK_PATHS[0]]: cargoLocks("0.5.0")[LOCKSTEP_CARGO_LOCK_PATHS[0]]!.replace(
+        [LOCKSTEP_CARGO_LOCK_PATHS[1]]: cargoLocks("0.5.0")[LOCKSTEP_CARGO_LOCK_PATHS[1]]!.replace(
           'version = "1.0.0"',
           'version = "1.0.1"',
         ),
