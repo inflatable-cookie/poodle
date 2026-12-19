@@ -21,7 +21,7 @@ theme (`iceberg`) and one dark theme (`eclipse`). Each image shows the
 | [`relation-picker`](./relation-picker-iceberg.png) | RelationPicker drill count + breadcrumb separator (rest + hovered row) |
 | [`calendar`](./calendar-iceberg.png) | Calendar outside-month days (rest + hovered day + in-range) |
 | [`model-picker`](./model-picker-iceberg.png) | ModelPicker subdued trigger (bare rest + outlined hovered) |
-| [`tree`](./tree-iceberg.png) | Tree muted rows (rest + hovered + selected; icons dimmed at rest) |
+| [`tree`](./tree-iceberg.png) | Tree muted rows (rest + hovered + selected; muted expanded parent with normal/selected children; icons dimmed at rest) |
 
 The `tokens:contrast` gate checks every one of these token pairs at contrast
 0.5, 0.75 and 1 and at each preset's own value.

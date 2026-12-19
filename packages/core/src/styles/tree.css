@@ -217,7 +217,7 @@
   }
 
   :where(.poodle-tree__item[data-muted="true"]:not(:hover):not(:focus-visible):not([data-selected="true"]):not([aria-disabled="true"]))
-    :is(.poodle-tree__icon, .poodle-tree__twisty, .poodle-tree__spinner) {
+    > .poodle-tree__row :is(.poodle-tree__icon, .poodle-tree__twisty, .poodle-tree__spinner) {
     opacity: 0.55;
   }
 

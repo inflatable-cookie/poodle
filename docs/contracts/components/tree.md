@@ -252,7 +252,7 @@ None.
 | hover | Pointer over non-disabled row | Elevated background, text primary |
 | focus-visible | Keyboard focus on row | Focus ring via `--poodle-border-width-focus` + `--poodle-color-accent-focusRing` |
 | disabled | Node `isDisabled: true` | Reduced opacity, `cursor: not-allowed`, no select / expand, `aria-disabled="true"` |
-| muted | Node `isMuted: true` | Row label and end label use the muted-row text colour (tertiary by default) at rest and the icon/twisty/spinner stay dimmed; hover, focus and selection restore the normal primary/selection text treatment and all interaction remains active |
+| muted | Node `isMuted: true` | Row label uses the muted-row text colour (tertiary by default) at rest; the end label follows its own `--poodle-recipe-tree-end-label-text` hook (tertiary by default); the row icon/twisty/spinner stay dimmed at rest. Hover, focus and selection restore the normal primary/selection text treatment and all interaction remains active |
 
 ### Component States
 
