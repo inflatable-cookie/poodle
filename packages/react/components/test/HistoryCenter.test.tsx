@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type {
   HistoryCenterRejectionCode,
@@ -991,7 +991,7 @@ describe("HistoryCenter (react)", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("uses one interactive trigger for the picker actions menu and returns focus to it on Escape", () => {
+  it("uses one interactive trigger for the picker actions menu and returns focus to it on Escape", async () => {
     const { rerender } = render(<HistoryCenter pages={twoForkPages} defaultOpen />);
 
     fireEvent.click(rowByEntry("c2").querySelector('[data-part="fork-disclosure"]') as HTMLElement);
@@ -1021,7 +1021,7 @@ describe("HistoryCenter (react)", () => {
     fireEvent.keyDown(firstItem, { key: "Escape" });
     expect(document.querySelector('[role="menu"]')).toBeNull();
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
   it("renders a fork off a fork at the inner depth, never confusable with a picker", () => {
