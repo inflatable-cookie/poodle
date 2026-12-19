@@ -144,16 +144,22 @@
   const isControlled = $derived(open !== undefined);
   const isOpen = $derived(isControlled ? open === true : uncontrolledOpen);
 
+  let openingFocus: Element | null = untrack(() => isOpen && typeof document !== "undefined" ? document.activeElement : null);
+  let firstFocusCapture = true;
   $effect.pre(() => {
-    if (isOpen && !previousOpen) {
-      cancelPendingRestore?.();
-      focusLayer = untrack(() => openFocusLayer(() => surfaceElement, () => true, () => isOpen));
-      lastFocusedElement = focusLayer.returnTarget;
+    if (isOpen && !previousOpen && !(firstFocusCapture && openingFocus)) {
+      openingFocus = document.activeElement;
     }
+    firstFocusCapture = false;
   });
 
   $effect(() => {
     if (isOpen && !previousOpen) {
+      // A restore queued by the previous close must not land after a reopen.
+      cancelPendingRestore?.();
+      // Untracked: capturing the return target reads other overlays' state.
+      focusLayer = untrack(() => openFocusLayer(() => surfaceElement, () => true, () => isOpen, openingFocus));
+      lastFocusedElement = focusLayer.returnTarget;
       tick().then(() => {
         // Already-focused guard (b1a4a5e7): never steal focus when something
         // inside the surface is already focused (e.g. TextInput `autofocus` or

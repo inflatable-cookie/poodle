@@ -235,3 +235,16 @@ describe("replacement chains and stacks (svelte)", () => {
     expect(document.activeElement).toBe(document.body);
   });
 });
+
+it("returns to the trigger after an else-if replacement", async () => {
+  const { default: ElseHarness } = await import("./OverlayElseSwapHarness.svelte");
+  const view = render(ElseHarness);
+  button("Trigger").focus();
+  await view.rerender({ step: 1 });
+  await settle();
+  await view.rerender({ step: 2 });
+  await settle();
+  await view.rerender({ step: 0 });
+  await settle();
+  expect(document.activeElement).toBe(button("Trigger"));
+});

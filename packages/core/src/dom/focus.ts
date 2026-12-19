@@ -200,8 +200,7 @@ function canTakeFocus(element: Element | null): element is HTMLElement {
  * page is kept as it is. Focus that is on the body, or inside an overlay that
  * is going away, was left there by that overlay, so its target is taken over.
  */
-function captureReturnTarget(surface: Element | null): HTMLElement | null {
-  const focused = document.activeElement;
+function captureReturnTarget(surface: Element | null, focused: Element | null): HTMLElement | null {
   const active = canTakeFocus(focused) ? focused : null;
   // Latest first, so a target inside a lower closing layer falls through to it.
   const leaving = [...focusLayers.values()]
@@ -210,7 +209,7 @@ function captureReturnTarget(surface: Element | null): HTMLElement | null {
   const surfaces = [surface, ...leaving.map((layer) => layer.surface())];
   const isGoing = (node: Node) => surfaces.some((candidate) => candidate?.contains(node) ?? false);
 
-  if (active !== null && active !== document.body && !isGoing(active)) {
+  if (active !== null && active !== document.body && active.isConnected && !isGoing(active)) {
     return active;
   }
 
@@ -222,6 +221,7 @@ function captureReturnTarget(surface: Element | null): HTMLElement | null {
     return next.isConnected && !isGoing(next);
   });
 
+  if (active !== null && !active.isConnected) return usable ?? active;
   return usable ?? inherited[0] ?? (active !== null && isGoing(active) ? null : active);
 }
 
@@ -229,8 +229,9 @@ export function openFocusLayer(
   surface: () => Element | null,
   isModal: () => boolean,
   isOpen: () => boolean = () => true,
+  focused: Element | null = document.activeElement,
 ): FocusLayer {
-  const returnTarget = captureReturnTarget(surface());
+  const returnTarget = captureReturnTarget(surface(), focused);
   const rank = ++openedLayers;
   const record = { surface, isModal, isOpen, returnTarget, released: false };
   focusLayers.set(rank, record);
