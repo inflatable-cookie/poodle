@@ -106,6 +106,23 @@ behaviour once:
   Supplying it hands the consumer ownership of `data-placement`, for components
   that publish a coarser value there (`top` / `above`) than the resolver's
 
+## Web Focus Return
+
+Menu, popover and picker surfaces in Svelte and React share one close rule.
+When the surface held focus and closes, Escape, a choice that closes it, a
+trigger toggle and a programmatic close return focus to the invoking control.
+An outside press keeps focus on the pressed control or returns it to the
+invoker when the press lands on empty space.
+
+The adapter waits one task for browser focus and key handling to settle. It
+restores only when focus is on the body or still inside the closing surface.
+Focus placed by the user or application stays where it landed. A surface that
+never took focus leaves it alone. Reopening cancels a pending return.
+
+A dialog opened from inside an overlay can return to its recorded control while
+the overlay is still open. Once that control is removed with the overlay, the
+dialog follows the overlay's recorded invoker. A later modal keeps its focus.
+
 ## Custom overlay bindings
 
 Spread the three named parts returned by Svelte's `createOverlayBinding` or
@@ -127,7 +144,7 @@ package roots and the `/types` subpaths. They accept the same options.
 | `id` | Supply a unique surface ID or let the binding allocate one. It stays fixed for the binding's lifetime, including when the surface remounts. In Svelte the default ID is assigned on mount. Pass an ID derived from `$props.id()` when the server-rendered surface needs an ID. |
 | `placement`, `offset`, `matchWidth`, `minWidth`, `onPlacement` | Forwarded to the positioning primitive with the trigger as anchor. Defaults to `"bottom-start"` with an 8 px gap and no width constraint. |
 | `focusSurface` | When true, focus the first tabbable element when the open surface mounts. Defaults to false. |
-| `restoreFocus` | When true, focus the connected trigger when `open` changes to false. Defaults to false. |
+| `restoreFocus` | When true, use the [web focus return rule](#web-focus-return) when the surface closes. Defaults to false. |
 
 `data-state` follows `open`. The trigger's `aria-expanded` is true when the
 overlay is open and its surface is mounted, and `aria-controls` then

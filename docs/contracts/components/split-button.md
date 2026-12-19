@@ -133,8 +133,8 @@ shared menu-list machinery. Outside dismissal is guarded by
 | `Enter` / `Space` | activates focused button or menu item; primary action participates in native form submission when `type="submit"` |
 | `ArrowDown` | opens menu from toggle; moves focus to next item in menu |
 | `ArrowUp` | moves focus to previous item in menu |
-| `Home` | moves focus to first menu item |
-| `End` | moves focus to last menu item |
+| `Home` | moves focus to first enabled menu item |
+| `End` | moves focus to last enabled menu item |
 | `Escape` | closes menu, returns focus to toggle |
 | `Tab` | moves focus out of component, closes menu |
 
@@ -142,7 +142,7 @@ shared menu-list machinery. Outside dismissal is guarded by
 
 - focus entry: primary button or toggle receives visible focus ring
 - menu open: first menu item receives focus
-- menu close: focus returns to toggle button
+- the toggle button is the invoker for the [web focus return rule](../002-anchored-overlays.md#web-focus-return)
 
 ## 7. Layout
 

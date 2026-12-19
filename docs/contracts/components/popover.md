@@ -165,16 +165,16 @@ Exercises the dismissable-layer, focus, and anchor positioning machinery.
 | `open` | `OUTSIDE_INTERACT` | `dismissOnOutsideInteract` | `closed` | as close above |
 | any | any open-direction event | `disabled` | unchanged | none |
 
-Current-implementation notes the machine must preserve: focus returns to the
-trigger on every close path (explicit, escape, and outside dismiss); escape
-and outside listeners are document-level and active only while open.
+On web the adapter applies the [web focus return rule](../002-anchored-overlays.md#web-focus-return)
+when open state commits. Escape and outside listeners are document-level and
+active only while open.
 
 #### Effects
 
 | Effect | What It Does | Cleanup |
 |--------|--------------|---------|
 | `focusOnOpen` | after render: `first-focusable` focuses first focusable element in surface; `content` focuses the surface itself; `none` does nothing | none |
-| `restoreTriggerFocus` | focuses the trigger element on close | none |
+| `restoreTriggerFocus` | close intent; the web adapter follows the [web focus return rule](../002-anchored-overlays.md#web-focus-return) | none |
 | `registerDismissLayer` | attaches document `mousedown` + `keydown(Escape)` handlers; in core this becomes registration on the shared dismissable-layer stack so nested overlays dismiss innermost-first | detach/unregister on close and on unmount |
 | `positionSurface` | anchors the surface per `placement`/`offset` through the shared anchored-overlay primitive: portalled to the theme root, placed in viewport coordinates by the collision-aware resolver, repositioned on scroll and resize (`002-anchored-overlays.md`) | dispose positioning subscription on close |
 
@@ -252,9 +252,8 @@ wiring, presence (if open/close animation is added later).
   `initialFocus`
 - focus exit: non-modal popovers do not trap focus; leaving the content may
   dismiss according to implementation policy
-- focus restoration: explicit close returns focus to the trigger — in
-  interactive mode, to the actual interactive descendant the state payload was
-  applied to, never the inert wrapper
+- on web, the [web focus return rule](../002-anchored-overlays.md#web-focus-return) uses the trigger. In
+  interactive mode it uses the actual interactive descendant.
 - live-region behavior: none by default; content semantics should carry the
   meaning
 - GPUI-native accessibility mapping notes: GPUI must expose popover ownership,

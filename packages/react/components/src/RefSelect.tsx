@@ -3,6 +3,7 @@ import { layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-c
 
 import "@inflatable-cookie/poodle-core/styles/ref-select.css";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { Icon } from "./Icon";
 import { TextInput } from "./TextInput";
@@ -76,6 +77,11 @@ export function RefSelect({
   // it exists so it can be positioned against it.
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useOverlayFocusReturn(
+    () => panelRef.current,
+    () => triggerRef.current,
+  );
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
@@ -120,7 +126,6 @@ export function RefSelect({
     // Choosing a ref is the terminal action here — unlike ModelPicker, nothing
     // follows it in the panel.
     setOpen(false);
-    triggerRef.current?.focus();
   }
 
   function setQuery(next: string): void {

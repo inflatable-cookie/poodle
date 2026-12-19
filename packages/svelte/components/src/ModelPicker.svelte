@@ -7,6 +7,7 @@
   import { layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-core";
   import { tick } from "svelte";
 
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { anchored } from "./anchored";
   import { default as Icon } from "./Icon.svelte";
   import { default as SegmentedControl } from "./SegmentedControl.svelte";
@@ -80,6 +81,11 @@
   let open = $state(false);
   let rootElement = $state<HTMLDivElement | null>(null);
   let panelElement = $state<HTMLDivElement | null>(null);
+
+  bindOverlayFocusReturn(
+    () => panelElement,
+    () => rootElement?.querySelector<HTMLElement>(".poodle-model-picker__trigger") ?? null,
+  );
   let uncontrolledValue = $state<ModelSelection | null>(null);
   // The picker's home is a composer toolbar pinned to the bottom of a
   // viewport, so it prefers to open upward and flips only when it must.

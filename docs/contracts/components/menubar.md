@@ -172,7 +172,7 @@ trigger focus.
 - focus exit: tab moves focus out of the menubar
 - submenu focus: an open menu takes focus on its first enabled item, whether a
   press opened it, it mounted open or a host set `value`
-- focus restoration: closing a menu returns focus to its owning trigger
+- the open menu’s trigger is the invoker for the [web focus return rule](../002-anchored-overlays.md#web-focus-return)
 - live-region behavior: none; roles and states carry the semantics
 - GPUI-native accessibility mapping notes: GPUI must model the menubar as a
   horizontal navigation container with submenu relationships, not as

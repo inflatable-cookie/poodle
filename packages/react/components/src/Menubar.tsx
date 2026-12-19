@@ -14,6 +14,7 @@ import {
   menuNavigableItems,
 } from "@inflatable-cookie/poodle-core/internal";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";
 import type { ControlDensity, ControlSize, MenubarItem, MenuItem, SemanticControlSizeRole } from "./types";
@@ -55,7 +56,6 @@ export function Menubar({
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const menuItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const focusIndexRef = useRef(firstEnabledIndex(items));
   const highlightRef = useRef(0);
 
   const [uncontrolledValue, setUncontrolledValue] = useState<string | null>(defaultValue);
@@ -72,16 +72,17 @@ export function Menubar({
   const hasSurface = currentMenu !== null && menuAnchor !== null;
   const selectedIndex = items.findIndex((item) => item.value === currentValue);
 
-  if (selectedIndex >= 0) {
-    focusIndexRef.current = selectedIndex;
-  }
-
   function setValue(nextValue: string | null): void {
     if (!isControlled) {
       setUncontrolledValue(nextValue);
     }
     onValueChange?.(nextValue);
   }
+
+  useOverlayFocusReturn(
+    () => overlayRef.current,
+    () => triggerRefs.current[selectedIndex] ?? null,
+  );
 
   // Keyed on what is open, not on who opened it, so mounting open and a
   // controlled host move focus too. A disabled button cannot take focus.
@@ -93,7 +94,6 @@ export function Menubar({
   }, [currentValue, hasSurface, hasFocusableItem]);
 
   function moveTriggerFocus(nextIndex: number): void {
-    focusIndexRef.current = nextIndex;
     triggerRefs.current[nextIndex]?.focus();
   }
 
@@ -104,7 +104,6 @@ export function Menubar({
       return;
     }
 
-    focusIndexRef.current = index;
     setValue(nextValue);
   }
 
@@ -125,7 +124,6 @@ export function Menubar({
 
     onAction?.(item.value);
     setValue(null);
-    triggerRefs.current[focusIndexRef.current]?.focus();
   }
 
   useEffect(() => {
@@ -171,9 +169,6 @@ export function Menubar({
               aria-controls={
                 currentValue === item.value ? `poodle-menubar-menu-${menubarId}-${item.value}` : undefined
               }
-              onFocus={() => {
-                focusIndexRef.current = index;
-              }}
               onClick={() => setValue(currentValue === item.value ? null : item.value)}
               onMouseEnter={() => {
                 if (currentValue !== null && currentValue !== item.value && !item.disabled) {
@@ -296,7 +291,6 @@ export function Menubar({
                         if (event.key === "Escape") {
                           event.preventDefault();
                           setValue(null);
-                          triggerRefs.current[index]?.focus();
                         }
 
                         if (event.key === "Enter" || event.key === " ") {

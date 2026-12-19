@@ -186,7 +186,8 @@ plain component state. Pure helpers (`filterRefs`, `refKindIcon`,
 | `Escape` | dismisses and returns focus to the trigger |
 
 Focus enters the search field on open (or the selected option when the field is
-hidden), so a keyboard user can type immediately.
+hidden), so a keyboard user can type immediately. Closing follows the
+[web focus return rule](../002-anchored-overlays.md#web-focus-return).
 
 ## 7. Layout
 

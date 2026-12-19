@@ -451,7 +451,7 @@ describe("Tabs (react)", () => {
       fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
       await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      expect(document.activeElement).toBe(trigger);
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
     } finally {
       geometry.mockRestore();
     }

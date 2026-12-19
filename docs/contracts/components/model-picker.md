@@ -367,9 +367,8 @@ adjust them. Escape or an outside interaction dismisses.
 
 - focus entry: on open, focus moves to the selected option, else the first
   enabled option
-- focus exit: Escape and outside dismiss return focus to the trigger. Selecting
-  a model does not move focus — the row keeps it, so arrow keys can walk to
-  another model or Tab can continue into the axes
+- closing follows the [web focus return rule](../002-anchored-overlays.md#web-focus-return).
+  Selecting a model keeps the overlay open and focus stays on the row.
 - the trigger's accessible name always carries model + axis summary, so the
   current configuration is announced without opening the panel
 - GPUI-native accessibility mapping: no ARIA API. The accessible name is carried on

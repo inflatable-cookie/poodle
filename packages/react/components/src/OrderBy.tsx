@@ -10,6 +10,7 @@ import { installInputModality } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/order-by.css";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { DragDropProvider } from "./drag-drop";
 import { IconButton } from "./IconButton";
@@ -77,6 +78,11 @@ export function OrderBy({
   // once it exists so it can be positioned against it.
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useOverlayFocusReturn(
+    () => panelRef.current,
+    () => rootElement?.querySelector<HTMLElement>("button[aria-expanded]") ?? null,
+  );
 
   /**
    * OrderBy always owns its controller. It is the one programme component that

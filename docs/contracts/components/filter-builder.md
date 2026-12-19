@@ -278,8 +278,8 @@ roving tabindex.
   (the combinator when shown, else the field/operator select)
 - keyboard focus within the field block draws the ring when
   `:root[data-poodle-input-modality="keyboard"]`; pointer focus paints none of it
-- focus exit: Escape and outside-dismiss return focus to the trigger (or the pill
-  that opened an edit)
+- the trigger or editing pill is the invoker for the
+  [web focus return rule](../002-anchored-overlays.md#web-focus-return)
 - no nested interactive elements — pills use separate activation and remove
   controls (see SelectionSummary extension)
 - invalid draft: the Add/Update button is disabled rather than announcing an error

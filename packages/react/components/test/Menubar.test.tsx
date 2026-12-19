@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { Menubar } from "../src/Menubar";
@@ -116,11 +116,11 @@ describe("Menubar (react) menu focus", () => {
     expect(focused()).toBe("New");
   });
 
-  it("returns focus to the trigger on Escape", () => {
+  it("returns focus to the trigger on Escape", async () => {
     render(<Menubar items={menus} defaultValue="file" />);
     fireEvent.keyDown(button("New"), { key: "Escape" });
     expect(openMenus()).toBe(0);
-    expect(document.activeElement).toBe(button("File"));
+    await waitFor(() => expect(document.activeElement).toBe(button("File")));
   });
 });
 

@@ -111,9 +111,8 @@ behavior (the Svelte implementation is the parity authority).
 - Transitions: `ACTION` emits `emitAction(value)` then closes with
   `emitOpenChange(false)`; escape/outside close via the layer stack
   (innermost-first); the outside-interaction path is guarded by
-  `dismissOnOutsideInteract` (default `true`). Every close restores focus to
-  the invocation target. If it was removed or cannot take focus, restore to
-  its nearest surviving focusable target from the recorded fallback chain,
+  `dismissOnOutsideInteract` (default `true`). The invocation target's fallback
+  is the nearest surviving focusable target from the recorded chain,
   ending at the ContextMenu root when that root is available.
 - Effects: `emitOpenChange`, `emitAction`, `focusFirstItem` (executed after
   the surface renders and is positioned)
@@ -176,10 +175,9 @@ leaf-only activation.
 
 - focus entry: keyboard invocation records the focused target and moves active
   item focus into the menu; pointer invocation records the right-clicked target
-- focus restoration: Escape, outside interaction, and item activation return
-  focus to the recorded target. If it is gone or cannot take focus, use its
-  nearest surviving focusable fallback, with the ContextMenu root as the final
-  fallback. Flyout `Arrow Left` still returns focus to its parent item.
+- the [web focus return rule](../002-anchored-overlays.md#web-focus-return) uses the
+  recorded target or its nearest surviving focusable fallback. The ContextMenu
+  root is the final fallback. Flyout `Arrow Left` returns to its parent item.
 - `trigger={false}` consumers own invocation and must restore focus using the
   same target and their nearest surviving focusable host fallback.
 - live-region behavior: none; item roles and states must be exposed through
@@ -319,9 +317,8 @@ leaf-only activation.
   against the overlay element (not the root), since the root wraps the
   invocation target and clicks on the target area should dismiss the menu
 - Document-level keydown listener closes menu on Escape from any focus context
-- Closing restores focus to the recorded invocation target after the overlay
-  is removed; a removed or unfocusable target falls back through its recorded
-  focusable chain to the root
+- Closing uses the [web focus return rule](../002-anchored-overlays.md#web-focus-return)
+  and the recorded invocation path
 - After render, the overlay position is clamped to the viewport (8px padding) so
   menus opened near edges shift inward rather than clipping; the initial render
   uses `visibility: hidden` to prevent a flash at the unclamped position

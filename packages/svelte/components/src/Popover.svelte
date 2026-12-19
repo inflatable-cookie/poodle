@@ -16,6 +16,7 @@
   } from "@inflatable-cookie/poodle-core/internal";
   import { tick, untrack, type Snippet } from "svelte";
 
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { anchored } from "./anchored";
   import type { OverlayPlacement, PopoverInitialFocus } from "./types";
 
@@ -139,6 +140,11 @@
     previousOpen = isOpen;
   });
 
+  bindOverlayFocusReturn(
+    () => surfaceElement,
+    () => resolveTriggerControl(triggerElement, triggerIsInteractive),
+  );
+
   const machineContext = $derived<PopoverContext>({
     disabled,
     dismissOnOutsideInteract,
@@ -160,31 +166,13 @@
     const result = popoverTransition(isOpen ? "open" : "closed", machineContext, event);
 
     for (const effect of result.effects) {
-      switch (effect.type) {
-        case "emitOpenChange": {
-          if (isControlled) {
-            open = effect.open;
-          } else {
-            uncontrolledOpen = effect.open;
-          }
-
-          onOpenChange?.(effect.open);
-          break;
+      if (effect.type === "emitOpenChange") {
+        if (isControlled) {
+          open = effect.open;
+        } else {
+          uncontrolledOpen = effect.open;
         }
-        case "restoreTriggerFocus": {
-          // With `triggerIsInteractive` the wrapper observes clicks without
-          // becoming a button, so the operable control is the one the caller
-          // composed inside it. Restoring focus to the wrapper would land it
-          // on something that cannot be activated — the operator would press
-          // Enter and nothing would happen.
-          resolveTriggerControl(triggerElement, triggerIsInteractive)?.focus();
-          break;
-        }
-        case "focusOnOpen": {
-          // Executed by the isOpen $effect above, which waits for the surface
-          // to render before applying the initialFocus strategy.
-          break;
-        }
+        onOpenChange?.(effect.open);
       }
     }
   }

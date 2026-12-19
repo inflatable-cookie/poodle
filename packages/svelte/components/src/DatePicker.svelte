@@ -5,6 +5,7 @@
 <script lang="ts">
   import { layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-core";
   import "@inflatable-cookie/poodle-core/styles/date-picker.css";
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { anchored } from "./anchored";
   import { default as Calendar } from "./Calendar.svelte";
   import { formatDateLabel, monthAnchorIso, todayIsoDate } from "./date";
@@ -50,6 +51,11 @@
   const uiPresentation = getUiPresentation();
   let rootElement: HTMLDivElement | null = $state(null);
   let surfaceElement: HTMLDivElement | null = $state(null);
+
+  bindOverlayFocusReturn(
+    () => surfaceElement,
+    () => rootElement?.querySelector<HTMLElement>(".poodle-date-picker__trigger") ?? null,
+  );
   let uncontrolledValue = $state<string | null>(null);
   let uncontrolledOpen = $state(false);
   let visibleMonth = $state(todayIsoDate());

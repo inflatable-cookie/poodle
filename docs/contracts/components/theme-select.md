@@ -136,8 +136,8 @@ dismissable-layer stack; selection is plain state.
 - Popover `role="dialog"` (`tabindex="-1"`); grid `role="listbox"`; tiles
   `role="option"` with `aria-selected`
 - Swatches are `aria-hidden` (decorative); the tile's text label names the option
-- On open, focus moves to the selected tile (or first); Escape / outside-click
-  dismiss
+- On open, focus moves to the selected tile or the first tile.
+- Closing follows the [web focus return rule](../002-anchored-overlays.md#web-focus-return).
 
 ## 7. Layout
 

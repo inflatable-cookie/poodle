@@ -11,6 +11,7 @@ import "@inflatable-cookie/poodle-core/styles/filter-builder.css";
 // trigger block rather than via the SelectionSummary section component.
 import "@inflatable-cookie/poodle-core/styles/selection-summary.css";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
@@ -99,6 +100,12 @@ export function FilterBuilder({
   // once it exists so it can be positioned against it.
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const invoker = useRef<HTMLButtonElement | null>(null);
+
+  useOverlayFocusReturn(
+    () => panelRef.current,
+    () => invoker.current?.isConnected ? invoker.current : rootElement?.querySelector<HTMLElement>(".poodle-filter-builder__trigger") ?? null,
+  );
 
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;
@@ -210,7 +217,7 @@ export function FilterBuilder({
     resetDraft();
   }
 
-  function editClause(id: string): void {
+  function editClause(id: string, control: HTMLButtonElement): void {
     if (disabled) return;
     const clause = clauses.find((existing) => existing.id === id);
     if (!clause) return;
@@ -218,6 +225,7 @@ export function FilterBuilder({
     setDraftOperator(clause.operator);
     setDraftOperand(cloneOperand(clause.operand));
     setEditingId(id);
+    invoker.current = control;
     setOpen(true);
   }
 
@@ -301,8 +309,9 @@ export function FilterBuilder({
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
-          onClick={() => {
+          onClick={(event) => {
             if (disabled) return;
+            invoker.current = event.currentTarget;
             setOpen((o) => {
               if (o) resetDraft();
               return !o;
@@ -336,7 +345,7 @@ export function FilterBuilder({
                     type="button"
                     className="poodle-selection-summary__chip-activate"
                     disabled={disabled}
-                    onClick={() => editClause(clause.id)}
+                    onClick={(event) => editClause(clause.id, event.currentTarget)}
                     aria-label={`Edit ${pillText}`}
                   >
                     {pillText}

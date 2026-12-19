@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { FormActions } from "../src/FormActions";
@@ -93,7 +93,7 @@ describe("FormActions (react)", () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 
-  it("uses one interactive trigger for the danger menu and returns focus to it on Escape", () => {
+  it("uses one interactive trigger for the danger menu and returns focus to it on Escape", async () => {
     const dangerItems: FormActionDangerItem[] = [
       { value: "delete", label: "Delete", onSelect: () => {} },
     ];
@@ -123,6 +123,6 @@ describe("FormActions (react)", () => {
     fireEvent.keyDown(firstItem, { key: "Escape" });
     expect(document.querySelector('[role="menu"]')).toBeNull();
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 });

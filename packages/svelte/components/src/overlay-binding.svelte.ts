@@ -1,3 +1,4 @@
+import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
 import {
   getFocusableElements,
   layerContains,
@@ -19,7 +20,6 @@ export function createOverlayBinding(options: OverlayBindingOptions): OverlayBin
   let root = $state<HTMLElement | null>(null);
   let trigger = $state<HTMLElement | null>(null);
   let surface = $state<HTMLElement | null>(null);
-  let wasOpen = false;
 
   if (suppliedId === undefined) {
     onMount(() => {
@@ -77,14 +77,13 @@ export function createOverlayBinding(options: OverlayBindingOptions): OverlayBin
     });
   });
 
-  $effect(() => {
-    if (options.open && options.focusSurface) getFocusableElements(surface)[0]?.focus();
-  });
+  bindOverlayFocusReturn(
+    () => options.open && options.restoreFocus ? surface : null,
+    () => trigger,
+  );
 
   $effect(() => {
-    const { open, restoreFocus } = options;
-    if (wasOpen && !open && restoreFocus && trigger?.isConnected) trigger.focus();
-    wasOpen = open;
+    if (options.open && options.focusSurface) getFocusableElements(surface)[0]?.focus();
   });
 
   return {

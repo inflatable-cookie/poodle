@@ -7,6 +7,7 @@
   import { layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-core";
   import { tick } from "svelte";
 
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { anchored } from "./anchored";
   import { default as Icon } from "./Icon.svelte";
   import { default as TextInput } from "./TextInput.svelte";
@@ -79,6 +80,11 @@
   let open = $state(false);
   let rootElement = $state<HTMLDivElement | null>(null);
   let panelElement = $state<HTMLDivElement | null>(null);
+
+  bindOverlayFocusReturn(
+    () => panelElement,
+    () => rootElement?.querySelector<HTMLElement>(".poodle-ref-select__trigger") ?? null,
+  );
   // Its home is a composer footer pinned to the bottom of a viewport, so it
   // prefers to open upward and flips only when it must.
   let placement = $state<"top" | "bottom">("top");
@@ -129,7 +135,6 @@
     // Choosing a ref is the terminal action here — unlike ModelPicker, nothing
     // follows it in the panel.
     open = false;
-    rootElement?.querySelector<HTMLElement>(".poodle-ref-select__trigger")?.focus();
   }
 
   function setQuery(next: string): void {

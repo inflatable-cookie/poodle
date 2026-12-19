@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -14,10 +13,8 @@ import {
   registerDismissLayer,
 } from "@inflatable-cookie/poodle-core";
 import {
-  isFocusVacuum,
   menuTransition,
   resolveTriggerControl,
-  setFocusSuccessor,
   type MenuEvent as MenuMachineEvent,
   type MenuTriggerState,
   type OverlaySurfaceGeometryChangeHandler,
@@ -25,6 +22,7 @@ import {
 
 import "@inflatable-cookie/poodle-core/styles/menu.css";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { MenuSurface, type MenuSurfaceHandle } from "./MenuSurface";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";
 import type { ControlDensity, ControlSize, MenuItem, OverlayPlacement, SemanticControlSizeRole } from "./types";
@@ -104,67 +102,14 @@ export function Menu({
     }
   };
 
-  const isOpenRef = useRef(isOpen);
-  const wasOpen = useRef(false);
-  const pendingOutsideRestore = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useOverlayFocusReturn(
+    () => surfaceRef.current?.element ?? null,
+    () => resolveTriggerControl(triggerElement, triggerIsInteractive),
+  );
 
-  const restoreTriggerFocusRef = useRef<(options?: FocusOptions) => void>(() => {});
-  restoreTriggerFocusRef.current = (options) => {
-    if (isFocusVacuum(surfaceRef.current?.element)) {
-      resolveTriggerControl(triggerElement, triggerIsInteractive)?.focus(options);
-    }
-  };
-
-  const cancelOutsideRestore = useCallback(() => {
-    if (pendingOutsideRestore.current !== null) {
-      clearTimeout(pendingOutsideRestore.current);
-      pendingOutsideRestore.current = null;
-    }
-  }, []);
-
-  useEffect(() => cancelOutsideRestore, [cancelOutsideRestore]);
-
-  // The restore is a layout effect so it runs before any Dialog opened by the
-  // same action records `document.activeElement` in its passive effect: that
-  // Dialog then remembers the trigger rather than the removed menu item. Keying
-  // on the open edge also covers programmatic closes, and leaves focus in the
-  // menu when a controlled host refuses to close.
   useLayoutEffect(() => {
-    isOpenRef.current = isOpen;
-
-    if (isOpen) {
-      wasOpen.current = true;
-      cancelOutsideRestore();
-      surfaceRef.current?.focusFirstItem();
-      return;
-    }
-
-    if (wasOpen.current && pendingOutsideRestore.current === null) {
-      restoreTriggerFocusRef.current();
-    }
-    wasOpen.current = false;
-  }, [isOpen, hasSurface, cancelOutsideRestore]);
-
-  // The edge above cannot help a Dialog that has already recorded a menu item
-  // when a controlled host closes the menu in a later update. Runs on every
-  // commit so it follows whichever surface element is current.
-  useLayoutEffect(() => {
-    const surface = surfaceRef.current?.element;
-    if (surface) {
-      setFocusSuccessor(surface, () => resolveTriggerControl(triggerElement, triggerIsInteractive));
-    }
-  });
-
-  // An outside press closes on mousedown, before the browser has moved focus to
-  // whatever was pressed. Wait for that so the pressed control keeps focus, and
-  // do not scroll: the page must not move between mousedown and mouseup.
-  const restoreAfterOutsidePress = useCallback(() => {
-    cancelOutsideRestore();
-    pendingOutsideRestore.current = setTimeout(() => {
-      pendingOutsideRestore.current = null;
-      if (!isOpenRef.current) restoreTriggerFocusRef.current({ preventScroll: true });
-    }, 0);
-  }, [cancelOutsideRestore]);
+    if (hasSurface) surfaceRef.current?.focusFirstItem();
+  }, [hasSurface]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -179,11 +124,10 @@ export function Menu({
           return;
         }
 
-        restoreAfterOutsidePress();
         sendRef.current({ type: "OUTSIDE_INTERACT" });
       },
     });
-  }, [isOpen, dismissOnOutsideInteract, restoreAfterOutsidePress]);
+  }, [isOpen, dismissOnOutsideInteract]);
 
   function handleTriggerClick(event: MouseEvent): void {
     event.preventDefault();

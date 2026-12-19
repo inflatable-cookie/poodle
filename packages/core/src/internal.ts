@@ -268,6 +268,8 @@ export {
 } from "./dom/drag-drop-geometry";
 export {
   type FocusLayer,
+  createOverlayFocusReturn,
+  firstFocusReturnTarget,
   isFocusVacuum,
   openFocusLayer,
   queueFocusReturn,

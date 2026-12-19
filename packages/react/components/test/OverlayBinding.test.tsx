@@ -114,7 +114,7 @@ describe("useOverlayBinding", () => {
     expect(outer.isConnected).toBe(false);
   });
 
-  it.each([true, false])("restores trigger focus on close when enabled (%s)", (restoreFocus) => {
+  it.each([true, false])("restores trigger focus on close when enabled (%s)", async (restoreFocus) => {
     const onDismiss = vi.fn();
     render(<Harness restoreFocus={restoreFocus} onDismiss={onDismiss} />);
     const trigger = screen.getByRole("button", { name: "Outer" });
@@ -125,6 +125,7 @@ describe("useOverlayBinding", () => {
 
     fireEvent.keyDown(close, { key: "Escape" });
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith("escape");
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.activeElement === trigger).toBe(restoreFocus);
   });
 });

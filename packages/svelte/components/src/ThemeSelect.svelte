@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import type { ThemeOption } from "./types";
 
   let nextThemeSelectId = 0;
@@ -63,6 +64,11 @@
   let open = $state(false);
   let rootElement = $state<HTMLDivElement | null>(null);
   let panelElement = $state<HTMLDivElement | null>(null);
+
+  bindOverlayFocusReturn(
+    () => panelElement,
+    () => rootElement?.querySelector<HTMLElement>(".poodle-theme-select__trigger") ?? null,
+  );
   let uncontrolledValue = $state<string>("");
   let controllerValue = $state<string>(controller ? get(controller.current) : "");
 

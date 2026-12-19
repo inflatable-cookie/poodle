@@ -3,6 +3,7 @@ import { layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-c
 
 import "@inflatable-cookie/poodle-core/styles/theme-select.css";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { Icon } from "./Icon";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";
@@ -50,6 +51,11 @@ export function ThemeSelect({
   // once it exists so it can be positioned against it.
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useOverlayFocusReturn(
+    () => panelRef.current,
+    () => rootElement?.querySelector<HTMLElement>(".poodle-theme-select__trigger") ?? null,
+  );
 
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;

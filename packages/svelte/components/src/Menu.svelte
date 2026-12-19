@@ -5,16 +5,15 @@
     registerDismissLayer,
   } from "@inflatable-cookie/poodle-core";
   import {
-    isFocusVacuum,
     menuTransition,
     resolveTriggerControl,
-    setFocusSuccessor,
     type MenuEvent as MenuMachineEvent,
     type MenuTriggerState,
     type OverlaySurfaceGeometryChangeHandler,
   } from "@inflatable-cookie/poodle-core/internal";
-  import { onDestroy, tick, untrack, type Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
 
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import MenuSurface from "./MenuSurface.svelte";
 
@@ -125,65 +124,10 @@
         },
   );
 
-  let wasOpen = false;
-  let pendingOutsideRestore: ReturnType<typeof setTimeout> | null = null;
-
-  // Runs before the closing surface leaves the DOM and before any Dialog opened
-  // by the same action records `document.activeElement`, so that Dialog
-  // remembers the trigger rather than a menu item that is about to be removed.
-  // Keying on the open edge also covers programmatic closes, and leaves focus
-  // in the menu when a controlled host refuses to close.
-  $effect.pre(() => {
-    const nowOpen = isOpen;
-
-    untrack(() => {
-      if (nowOpen) {
-        cancelOutsideRestore();
-      } else if (wasOpen && pendingOutsideRestore === null) {
-        restoreTriggerFocus();
-      }
-
-      wasOpen = nowOpen;
-    });
-  });
-
-  // The edge above cannot help a Dialog that has already recorded a menu item
-  // when a controlled host closes the menu in a later update.
-  $effect(() => {
-    if (overlayElement) {
-      setFocusSuccessor(overlayElement, () =>
-        resolveTriggerControl(triggerElement, triggerIsInteractive),
-      );
-    }
-  });
-
-  function restoreTriggerFocus(options?: FocusOptions): void {
-    if (isFocusVacuum(overlayElement)) {
-      resolveTriggerControl(triggerElement, triggerIsInteractive)?.focus(options);
-    }
-  }
-
-  // An outside press closes on mousedown, before the browser has moved focus to
-  // whatever was pressed. Wait for that so the pressed control keeps focus, and
-  // do not scroll: the page must not move between mousedown and mouseup.
-  function restoreAfterOutsidePress(): void {
-    cancelOutsideRestore();
-    pendingOutsideRestore = setTimeout(() => {
-      pendingOutsideRestore = null;
-      if (!isOpen) {
-        restoreTriggerFocus({ preventScroll: true });
-      }
-    }, 0);
-  }
-
-  function cancelOutsideRestore(): void {
-    if (pendingOutsideRestore !== null) {
-      clearTimeout(pendingOutsideRestore);
-      pendingOutsideRestore = null;
-    }
-  }
-
-  onDestroy(cancelOutsideRestore);
+  bindOverlayFocusReturn(
+    () => overlayElement,
+    () => resolveTriggerControl(triggerElement, triggerIsInteractive),
+  );
 
   function send(event: MenuMachineEvent): void {
     const result = menuTransition(isOpen ? "open" : "closed", {}, event);
@@ -250,7 +194,6 @@
           return;
         }
 
-        restoreAfterOutsidePress();
         send({ type: "OUTSIDE_INTERACT" });
       },
     });

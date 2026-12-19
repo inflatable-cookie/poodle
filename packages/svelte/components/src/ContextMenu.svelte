@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { firstFocusReturnTarget } from "@inflatable-cookie/poodle-core/internal";
   import {
     registerDismissLayer,
     layerContains,
@@ -10,6 +11,7 @@
   } from "@inflatable-cookie/poodle-core/internal";
   import { tick, type Snippet } from "svelte";
 
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import MenuSurface from "./MenuSurface.svelte";
 
@@ -59,7 +61,6 @@
   let overlayElement = $state<HTMLDivElement | null>(null);
   let surface = $state<{ focusFirstItem: () => void } | null>(null);
   let focusRestoreCandidates: HTMLElement[] = [];
-  let wasOpen = false;
   let uncontrolledOpen = $state(false);
   let uncontrolledAnchorPoint = $state<{ x: number; y: number } | null>(null);
   let seededDefaults = $state(false);
@@ -85,23 +86,13 @@
   );
 
   $effect(() => {
-    if (!isOpen) {
-      if (!wasOpen) {
-        return;
-      }
-
-      wasOpen = false;
-      const candidates = focusRestoreCandidates;
-      focusRestoreCandidates = [];
-      tick().then(() => setTimeout(() => restoreFocus(candidates), 0));
-      return;
-    }
-
-    wasOpen = true;
-    tick().then(() => {
-      surface?.focusFirstItem();
-    });
+    if (isOpen) tick().then(() => surface?.focusFirstItem());
   });
+
+  bindOverlayFocusReturn(
+    () => overlayElement,
+    () => firstFocusReturnTarget(focusRestoreCandidates),
+  );
 
   function rememberInvoker(target: EventTarget | null): void {
     const element = target instanceof HTMLElement
@@ -124,19 +115,6 @@
       candidates.push(rootElement);
     }
     focusRestoreCandidates = candidates;
-  }
-
-  function restoreFocus(candidates: HTMLElement[]): void {
-    for (const candidate of candidates) {
-      if (!candidate.isConnected) {
-        continue;
-      }
-
-      candidate.focus();
-      if (candidate.ownerDocument.activeElement === candidate) {
-        return;
-      }
-    }
   }
 
   function send(event: MenuMachineEvent): void {

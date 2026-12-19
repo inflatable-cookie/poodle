@@ -14,6 +14,7 @@
   } from "@inflatable-cookie/poodle-core/internal";
   import { tick } from "svelte";
 
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { findNextEnabledIndex, firstEnabledIndex, menuNavigableItems } from "./internal";
   import { anchored } from "./anchored";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
@@ -114,6 +115,11 @@
     onValueChange?.(nextValue);
   }
 
+  bindOverlayFocusReturn(
+    () => overlayElement,
+    () => triggerElements[selectedIndex] ?? null,
+  );
+
   function moveTriggerFocus(nextIndex: number): void {
     focusIndex = nextIndex;
     triggerElements[nextIndex]?.focus();
@@ -147,7 +153,6 @@
 
     onAction?.(item.value);
     setValue(null);
-    triggerElements[focusIndex]?.focus();
   }
 
   $effect(() => {
@@ -281,7 +286,6 @@
                     if (event.key === "Escape") {
                       event.preventDefault();
                       setValue(null);
-                      triggerElements[index]?.focus();
                     }
 
                     if (event.key === "Enter" || event.key === " ") {

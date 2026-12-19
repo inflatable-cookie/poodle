@@ -1,16 +1,16 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/list-card.css";
-  import { onDestroy, tick, untrack, type Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
 
   import { registerDismissLayer, pointAnchor } from "@inflatable-cookie/poodle-core";
   import {
-    isFocusVacuum,
+    firstFocusReturnTarget,
     menuListCanActivate,
     menuListNavigate,
     menuNavigableItems,
-    setFocusSuccessor,
   } from "@inflatable-cookie/poodle-core/internal";
 
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { anchored } from "./anchored";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { ControlDensity, ControlSize, MenuItem, SemanticControlSizeRole } from "./types";
@@ -145,18 +145,9 @@
   let contextMenuHighlightIndex = $state(0);
   let contextMenuItemElements = $state<Array<HTMLButtonElement | null>>([]);
   let focusRestoreCandidates: HTMLElement[] = [];
-  let wasContextMenuOpen = false;
   let pendingMenuFocus = false;
-  let pendingOutsideRestore: ReturnType<typeof setTimeout> | null = null;
 
   const isRootFocusable = $derived(isInteractive && !disabled);
-
-  function cancelOutsideRestore(): void {
-    if (pendingOutsideRestore !== null) {
-      clearTimeout(pendingOutsideRestore);
-      pendingOutsideRestore = null;
-    }
-  }
 
   function rememberContextMenuInvoker(target: EventTarget | null, fromKeyboard: boolean): void {
     const active = rootElement?.ownerDocument.activeElement ?? null;
@@ -178,7 +169,6 @@
     const addCandidate = (el: HTMLElement | null) => {
       if (!el || candidates.includes(el)) return;
       if (el === rootElement && !isRootFocusable) return;
-      if (!isFocusableCandidate(el)) return;
       candidates.push(el);
     };
 
@@ -208,62 +198,6 @@
 
     focusRestoreCandidates = candidates;
   }
-
-  function isFocusableCandidate(candidate: HTMLElement): boolean {
-    if (!candidate.isConnected || candidate.matches(":disabled")) {
-      return false;
-    }
-    return (
-      candidate.tabIndex >= 0 ||
-      candidate.getAttribute("tabindex") !== null ||
-      candidate.matches(
-        'a[href], area[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false" i])',
-      )
-    );
-  }
-
-  function firstFocusableCandidate(candidates: HTMLElement[]): HTMLElement | null {
-    return candidates.find(isFocusableCandidate) ?? null;
-  }
-
-  function restoreContextMenuFocus(
-    candidates: HTMLElement[],
-    options?: FocusOptions,
-  ): void {
-    if (!isFocusVacuum(overlayElement)) {
-      return;
-    }
-
-    if (useLeadingContextMenu) {
-      if (leadingElement?.isConnected) {
-        leadingElement.focus(options);
-      }
-      return;
-    }
-
-    for (const candidate of candidates) {
-      if (!candidate.isConnected) {
-        continue;
-      }
-      candidate.focus(options);
-      if (candidate.ownerDocument.activeElement === candidate) {
-        return;
-      }
-    }
-  }
-
-  function restoreAfterOutsidePress(): void {
-    cancelOutsideRestore();
-    const candidates = [...focusRestoreCandidates];
-    pendingOutsideRestore = setTimeout(() => {
-      pendingOutsideRestore = null;
-      if (!contextMenuOpen) {
-        restoreContextMenuFocus(candidates, { preventScroll: true });
-      }
-    }, 0);
-  }
-
-  onDestroy(cancelOutsideRestore);
 
   function offsetControlSize(size: ControlSize, offset: number): ControlSize {
     const baseIndex = controlSizes.indexOf(size);
@@ -397,34 +331,10 @@
     handleContextMenuKeydown(event);
   }
 
-  $effect.pre(() => {
-    const nowOpen = contextMenuOpen;
-
-    untrack(() => {
-      if (nowOpen) {
-        cancelOutsideRestore();
-      } else if (wasContextMenuOpen && pendingOutsideRestore === null) {
-        restoreContextMenuFocus(focusRestoreCandidates);
-      }
-
-      wasContextMenuOpen = nowOpen;
-    });
-  });
-
-  $effect(() => {
-    if (!overlayElement) {
-      return;
-    }
-
-    const candidates = [...focusRestoreCandidates];
-    const leadingMode = useLeadingContextMenu;
-    setFocusSuccessor(overlayElement, () => {
-      if (leadingMode) {
-        return leadingElement?.isConnected ? leadingElement : null;
-      }
-      return firstFocusableCandidate(candidates);
-    });
-  });
+  bindOverlayFocusReturn(
+    () => overlayElement,
+    () => useLeadingContextMenu ? leadingElement : firstFocusReturnTarget(focusRestoreCandidates),
+  );
 
   $effect(() => {
     if (!contextMenuOpen || !hasContextMenu || !pendingMenuFocus) {
@@ -448,15 +358,7 @@
       contains: (target) =>
         (overlayElement?.contains(target) ?? false) || (leadingElement?.contains(target) ?? false),
       dismissOnOutsideInteract,
-      onDismiss: (reason) => {
-        if (reason === "escape") {
-          closeContextMenu();
-          return;
-        }
-
-        restoreAfterOutsidePress();
-        closeContextMenu();
-      },
+      onDismiss: closeContextMenu,
     });
   });
 </script>

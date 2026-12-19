@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DataTable } from "../src/DataTable";
@@ -164,7 +164,7 @@ describe("DataTable (react)", () => {
     expect(filterInput).not.toBeNull();
   });
 
-  it("uses one interactive trigger for the row actions menu, keeps row clicks away, and returns focus on Escape", () => {
+  it("uses one interactive trigger for the row actions menu, keeps row clicks away, and returns focus on Escape", async () => {
     const onRowClick = vi.fn();
     const onRowActionSelect = vi.fn();
     const rowActions: TableRowAction[] = [
@@ -207,7 +207,7 @@ describe("DataTable (react)", () => {
     fireEvent.keyDown(firstItem, { key: "Escape" });
     expect(document.querySelector('[role="menu"]')).toBeNull();
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
 
     fireEvent.click(container.querySelector("tbody td") as HTMLElement);
     expect(onRowClick).toHaveBeenCalledWith({ rowId: "r1", row: rows[0] });

@@ -159,7 +159,7 @@ this machinery.
 
 - focus entry: trigger receives focus ring via outline
 - focus transition: opening the overlay moves focus into the calendar
-- focus restoration: closing the overlay returns focus to the trigger
+- the trigger is the invoker for the [web focus return rule](../002-anchored-overlays.md#web-focus-return)
 - live-region behavior: none; calendar, time field, and timezone select handle their own announcements
 - GPUI-native accessibility mapping notes: GPUI must expose button with haspopup, expanded state, and dialog relationship through native accessibility APIs
 
