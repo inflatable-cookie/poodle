@@ -77,6 +77,8 @@ test("ignores non-declaration --poodle-*: text inside CSS and code strings", () 
       ".w { border-width: var(--poodle-missing-obj); }",
       ".v { top: var(--poodle-missing-attr); }",
       ".u { left: var(--poodle-missing-empty); }",
+      ".t { right: var(--poodle-missing-label-key); }",
+      ".s { bottom: var(--poodle-missing-unused-style); }",
       "",
     ].join("\n"),
   );
@@ -95,6 +97,8 @@ test("ignores non-declaration --poodle-*: text inside CSS and code strings", () 
     [
       `export const msg = "--poodle-missing-msg: not a style";`,
       `export const obj = { content: "--poodle-missing-obj:" };`,
+      `export const labels = { "--poodle-missing-label-key": "a label" };`,
+      `export const unusedStyle = { "--poodle-missing-unused-style": "1rem" };`,
       "",
     ].join("\n"),
   );
@@ -107,6 +111,8 @@ test("ignores non-declaration --poodle-*: text inside CSS and code strings", () 
     "--poodle-missing-obj",
     "--poodle-missing-attr",
     "--poodle-missing-empty",
+    "--poodle-missing-label-key",
+    "--poodle-missing-unused-style",
   ]) {
     expect(result.output).toContain(name);
   }
@@ -127,6 +133,8 @@ test("accepts inline definitions from Svelte, React, and TypeScript and hooks wi
       "  padding: var(--poodle-from-set-property);",
       "  margin: var(--poodle-from-directive);",
       "  inset: var(--poodle-from-style-binding);",
+      "  outline-offset: var(--poodle-from-react-style-obj);",
+      "  border-radius: var(--poodle-from-style-helper);",
       "  color: var(--poodle-recipe-widget-text, currentColor);",
       "  z-index: var(--poodle-tree-drop-depth, 0);",
       "}",
@@ -140,14 +148,22 @@ test("accepts inline definitions from Svelte, React, and TypeScript and hooks wi
       `<script lang="ts">`,
       `  const widgetStyle = $derived("--poodle-from-style-binding: 1rem");`,
       `</script>`,
-      `<div style="--poodle-from-svelte: 2rem" style:--poodle-from-directive="3rem" data-s={widgetStyle}></div>`,
+      `<div style="--poodle-from-svelte: 2rem" style:--poodle-from-directive="3rem"></div>`,
+      `<div style={widgetStyle}></div>`,
       "",
     ].join("\n"),
   );
   writeFile(
     root,
     "packages/react/components/src/Widget.tsx",
-    `export const Widget = () => <div style={{ "--poodle-from-react": "2rem" }} />;\n`,
+    [
+      `function helperStyle() { return { "--poodle-from-style-helper": "0.5rem" }; }`,
+      `export function Widget() {`,
+      `  const boxStyle = { "--poodle-from-react-style-obj": "2px" };`,
+      `  return <div style={{ "--poodle-from-react": "2rem" }}><span style={boxStyle} /><i style={helperStyle()} /></div>;`,
+      `}`,
+      "",
+    ].join("\n"),
   );
   writeFile(
     root,

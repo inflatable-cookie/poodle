@@ -43,10 +43,14 @@ const CUSTOM_PROP_DECL = /^(--poodle-[A-Za-z0-9_-]+)\s*:\s*([\s\S]*)$/;
 const CUSTOM_PROP_DECL_AT_INDEX = /(--poodle-[A-Za-z0-9_-]+)\s*:/y;
 const SET_PROPERTY_CALL = /\.setProperty\(\s*["'`](--poodle-[A-Za-z0-9_-]+)["'`]/g;
 const SVELTE_STYLE_DIRECTIVE = /(?<![A-Za-z0-9_-])style:(--poodle-[A-Za-z0-9_-]+)/g;
-const OBJECT_STYLE_KEY = /[{,]\s*(?:"(--poodle-[A-Za-z0-9_-]+)"|'(--poodle-[A-Za-z0-9_-]+)')\s*:/g;
+const OBJECT_STYLE_KEY =
+  /[{,]\s*(?:"(--poodle-[A-Za-z0-9_-]+)"|'(--poodle-[A-Za-z0-9_-]+)'|\[\s*(?:"(--poodle-[A-Za-z0-9_-]+)"|'(--poodle-[A-Za-z0-9_-]+)')(?:\s+as\s+[A-Za-z_$][A-Za-z0-9_$.]*)?\s*\])\s*:/g;
 const STYLE_ATTR_QUOTED = /(?<![A-Za-z0-9_-])style\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-const STYLE_ATTR_EXPR = /(?<![A-Za-z0-9_-])style\s*=\s*\{/g;
+const STYLE_ATTR_EXPR = /(?<![A-Za-z0-9_-])(?:[a-z][A-Za-z0-9]*Style|style)\s*=\s*\{/g;
+const SVELTE_STYLE_SHORTHAND = /\{([A-Za-z_$][A-Za-z0-9_$]*Style)\}/g;
 const STYLE_BINDING = /\b(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*(?::[^=]+)?=/g;
+const STYLE_FUNCTION = /\bfunction\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\([^)]*\)(?:\s*:[^{]+)?\s*\{/g;
+const IDENTIFIER = /\b[A-Za-z_$][A-Za-z0-9_$]*\b/g;
 const VAR_REFERENCE = /\bvar\(\s*(--poodle-[A-Za-z0-9_-]+)/g;
 
 export type CssVariableFailure = {
@@ -391,16 +395,39 @@ function collectStyleExpressionStrings(expression: string, defined: Set<string>)
   }
 }
 
+function collectStyleObjectKeys(expression: string, defined: Set<string>): void {
+  const outsideTemplates = maskStrings(expression, true);
+  for (const match of expression.matchAll(OBJECT_STYLE_KEY)) {
+    const name = match[1] ?? match[2] ?? match[3] ?? match[4];
+    if (name !== undefined && match.index !== undefined) {
+      const opener = outsideTemplates[match.index];
+      if (opener === "{" || opener === ",") {
+        defined.add(name);
+      }
+    }
+  }
+}
+
+function collectStyleExpression(expression: string, defined: Set<string>): void {
+  collectStyleExpressionStrings(expression, defined);
+  collectStyleObjectKeys(expression, defined);
+}
+
+function collectReferencedIdentifiers(expression: string, targets: Set<string>): void {
+  const outsideStrings = maskStrings(expression, true);
+  for (const match of outsideStrings.matchAll(IDENTIFIER)) {
+    targets.add(match[0]);
+  }
+}
+
 function collectCodeDefinitions(stripped: string, defined: Set<string>): void {
-  // 1. Imperative DOM style.setProperty("--poodle-...", ...) calls outside strings.
   const outsideTemplates = maskStrings(stripped, true);
-  // For setProperty and object keys, we need the quoted property name itself,
-  // so scan stripped code skipping non-matching string bodies via strict patterns
-  // anchored to syntax outside strings.
+  const referencedStyleNames = new Set<string>();
+
+  // 1. Imperative DOM style.setProperty("--poodle-...", ...) calls outside strings.
   for (const match of stripped.matchAll(SET_PROPERTY_CALL)) {
     const name = match[1];
     if (name !== undefined && match.index !== undefined) {
-      // Confirm `.setProperty` itself is outside a string literal.
       if (outsideTemplates[match.index] === ".") {
         defined.add(name);
       }
@@ -415,19 +442,7 @@ function collectCodeDefinitions(stripped: string, defined: Set<string>): void {
     }
   }
 
-  // 3. Object literal keys (`{ "--poodle-...": value }`), where the colon sits
-  //    outside the quotes so string contents like `"--poodle-missing:"` never match.
-  for (const match of stripped.matchAll(OBJECT_STYLE_KEY)) {
-    const name = match[1] ?? match[2];
-    if (name !== undefined && match.index !== undefined) {
-      const opener = outsideTemplates[match.index];
-      if (opener === "{" || opener === ",") {
-        defined.add(name);
-      }
-    }
-  }
-
-  // 4. Quoted `style="..."` / `style='...'` attributes.
+  // 3. Quoted `style="..."` / `style='...'` attributes.
   for (const match of stripped.matchAll(STYLE_ATTR_QUOTED)) {
     const attrValue = match[1] ?? match[2];
     if (attrValue !== undefined && match.index !== undefined) {
@@ -437,20 +452,44 @@ function collectCodeDefinitions(stripped: string, defined: Set<string>): void {
     }
   }
 
-  // 5. Expression `style={...}` attributes.
+  // 4. Expression `style={...}` and `*Style={...}` attributes: scan inline
+  //    strings and object keys directly, and record referenced local bindings.
   for (const match of outsideTemplates.matchAll(STYLE_ATTR_EXPR)) {
     if (match.index !== undefined) {
       const openBrace = match.index + match[0].length - 1;
-      collectStyleExpressionStrings(readBalancedBraces(stripped, openBrace), defined);
+      const expr = readBalancedBraces(stripped, openBrace);
+      collectStyleExpression(expr, defined);
+      collectReferencedIdentifiers(expr, referencedStyleNames);
     }
   }
 
-  // 6. Variable bindings whose name carries `style` (e.g. `rangeStyle`, `checkboxStyles`).
+  // 5. Svelte shorthand `{contentStyle}` prop handoffs.
+  for (const match of outsideTemplates.matchAll(SVELTE_STYLE_SHORTHAND)) {
+    const name = match[1];
+    if (name !== undefined) {
+      referencedStyleNames.add(name);
+    }
+  }
+
+  // 6. Local variable bindings referenced by a style attribute or `*Style` prop.
   for (const match of outsideTemplates.matchAll(STYLE_BINDING)) {
     const bindingName = match[1];
-    if (bindingName !== undefined && /style/i.test(bindingName) && match.index !== undefined) {
+    if (
+      bindingName !== undefined &&
+      referencedStyleNames.has(bindingName) &&
+      match.index !== undefined
+    ) {
       const initStart = match.index + match[0].length;
-      collectStyleExpressionStrings(readInitializer(stripped, initStart), defined);
+      collectStyleExpression(readInitializer(stripped, initStart), defined);
+    }
+  }
+
+  // 7. Local helper functions called by a style attribute or `*Style` prop.
+  for (const match of outsideTemplates.matchAll(STYLE_FUNCTION)) {
+    const fnName = match[1];
+    if (fnName !== undefined && referencedStyleNames.has(fnName) && match.index !== undefined) {
+      const openBrace = match.index + match[0].length - 1;
+      collectStyleExpression(readBalancedBraces(stripped, openBrace), defined);
     }
   }
 }
