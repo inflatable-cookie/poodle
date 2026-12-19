@@ -80,7 +80,7 @@
   }
 
   function setOpen(nextOpen: boolean): void {
-    if (!isControlled) {
+    if (open === undefined) {
       uncontrolledOpen = nextOpen;
     } else {
       // Write back through the binding before notifying, so `bind:open` works

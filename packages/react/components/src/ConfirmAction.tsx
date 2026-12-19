@@ -93,7 +93,7 @@ export function ConfirmAction({
         cancelLabel={cancelLabel}
         size={resolvedSize}
         density={resolvedDensity}
-        onConfirm={() => void handleConfirm()}
+        onConfirm={handleConfirm}
         onCancel={handleCancel}
         onOpenChange={setOpen}
       >

@@ -51,11 +51,6 @@
     open = true;
   }
 
-  async function handleConfirm(): Promise<void> {
-    await onConfirm?.();
-    open = false;
-  }
-
   function handleCancel(): void {
     onCancel?.();
     open = false;
@@ -97,7 +92,7 @@
   {cancelLabel}
   size={resolvedSize}
   density={resolvedDensity}
-  onConfirm={handleConfirm}
+  {onConfirm}
   onCancel={handleCancel}
   onOpenChange={handleOpenChange}
 >

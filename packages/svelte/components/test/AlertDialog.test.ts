@@ -2,6 +2,7 @@ import { fireEvent, render } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import AlertDialog from "../src/AlertDialog.svelte";
+import UnmountHarness from "./AlertDialogUnmountHarness.svelte";
 
 // The Dialog inside AlertDialog portals to the theme root, so its surface is
 // not reachable from the render container — same pattern as the Dialog suites.
@@ -14,6 +15,39 @@ describe("AlertDialog (svelte)", () => {
     render(AlertDialog, {
       props: { title: "Delete entry?", open: true, ...props },
     });
+
+  it("closes after its host removes it during confirmation", async () => {
+    const warning = vi.spyOn(console, "warn");
+    const onOpenChange = vi.fn();
+    const { getByText } = render(UnmountHarness, { props: { onOpenChange } });
+    await fireEvent.click(getByText("Open"));
+    await flush();
+    const confirm = [...document.querySelectorAll("button")].find((el) =>
+      el.textContent?.includes("Confirm"),
+    )!;
+    await fireEvent.click(confirm);
+    await flush();
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(warning).not.toHaveBeenCalled();
+    warning.mockRestore();
+  });
+
+  it("writes the bound value after its host removes it", async () => {
+    const warning = vi.spyOn(console, "warn");
+    const onOpenChange = vi.fn();
+    const getOpen = vi.fn();
+    const { getByText } = render(UnmountHarness, { props: { onOpenChange, getOpen, bound: true } });
+    await fireEvent.click(getByText("Open"));
+    await flush();
+    await fireEvent.click(
+      [...document.querySelectorAll("button")].find((el) => el.textContent?.includes("Confirm"))!,
+    );
+    await flush();
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(getOpen).toHaveBeenLastCalledWith(false);
+    expect(warning).not.toHaveBeenCalled();
+    warning.mockRestore();
+  });
 
   it("opens as an alertdialog with the given title and item detail", async () => {
     renderAlertDialog({ itemLabel: "Entry", itemValue: "Q3 report" });
@@ -59,9 +93,9 @@ describe("AlertDialog (svelte)", () => {
 
   it("shows the working state and holds the dialog while onConfirm is pending", async () => {
     let resolveConfirm: (() => void) | undefined;
-    const onConfirm = vi.fn().mockImplementation(
-      () => new Promise<void>((resolve) => (resolveConfirm = resolve)),
-    );
+    const onConfirm = vi
+      .fn()
+      .mockImplementation(() => new Promise<void>((resolve) => (resolveConfirm = resolve)));
     renderAlertDialog({ onConfirm });
     await flush();
 
