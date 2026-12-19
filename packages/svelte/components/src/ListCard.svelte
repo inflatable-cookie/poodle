@@ -287,6 +287,9 @@
 
   function handleKeydown(event: KeyboardEvent) {
     if (disabled || href) return;
+    // A key press on consumer content inside the card (a footer button, link,
+    // input) belongs to that content. Only the card root itself acts on it.
+    if (event.target !== event.currentTarget) return;
 
     if ((interactive || selectable) && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
