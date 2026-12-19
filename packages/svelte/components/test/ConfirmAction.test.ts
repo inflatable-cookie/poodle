@@ -14,12 +14,12 @@ function flush(): Promise<void> {
 describe("ConfirmAction (svelte)", () => {
   it("can be unmounted during confirmation", async () => {
     const warning = vi.spyOn(console, "warn");
-    let unmount: () => Promise<void>;
+    let unmount: () => void;
     const { container, unmount: remove } = render(ConfirmAction, {
       props: {
         title: "Delete?",
         onConfirm: async () => {
-          await unmount();
+          unmount();
         },
       },
     });
@@ -34,6 +34,21 @@ describe("ConfirmAction (svelte)", () => {
     await flush();
     expect(warning).not.toHaveBeenCalled();
     warning.mockRestore();
+  });
+
+  it("keeps the dialog open when confirmation rejects", async () => {
+    const onConfirm = vi.fn().mockRejectedValue(new Error("failed"));
+    const { container } = render(ConfirmAction, { props: { title: "Delete?", onConfirm } });
+    await fireEvent.click(container.querySelector("button")!);
+    await flush();
+    await fireEvent.click(
+      [...document.querySelectorAll("button")].find((button) =>
+        button.textContent?.includes("Confirm"),
+      )!,
+    );
+    await flush();
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(document.querySelector(".poodle-dialog__surface")).not.toBeNull();
   });
 
   it("renders the default trigger button with the trigger label", () => {
