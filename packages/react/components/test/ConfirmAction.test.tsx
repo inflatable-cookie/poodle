@@ -4,6 +4,43 @@ import { describe, expect, it, vi } from "vitest";
 import { ConfirmAction } from "../src/ConfirmAction";
 
 describe("ConfirmAction (react)", () => {
+  it("can be unmounted during confirmation", async () => {
+    const warning = vi.spyOn(console, "error");
+    let unmount: () => void;
+    const result = render(
+      <ConfirmAction
+        title="Delete?"
+        onConfirm={async () => {
+          unmount();
+        }}
+      />,
+    );
+    unmount = result.unmount;
+    fireEvent.click(result.container.querySelector("button")!);
+    await waitFor(() => expect(document.querySelector(".poodle-dialog__surface")).not.toBeNull());
+    await act(async () => {
+      fireEvent.click(
+        [...document.querySelectorAll("button")].find((el) => el.textContent?.includes("Confirm"))!,
+      );
+    });
+    expect(warning).not.toHaveBeenCalled();
+    warning.mockRestore();
+  });
+
+  it("keeps the dialog open when confirmation rejects", async () => {
+    const { container } = render(
+      <ConfirmAction title="Delete?" onConfirm={() => Promise.reject(new Error("failed"))} />,
+    );
+    fireEvent.click(container.querySelector("button")!);
+    await waitFor(() => expect(document.querySelector(".poodle-dialog__surface")).not.toBeNull());
+    await act(async () => {
+      fireEvent.click(
+        [...document.querySelectorAll("button")].find((el) => el.textContent?.includes("Confirm"))!,
+      );
+    });
+    expect(document.querySelector(".poodle-dialog__surface")).not.toBeNull();
+  });
+
   it("renders the default trigger button with the trigger label", () => {
     const { container } = render(
       <ConfirmAction title="Delete record?" triggerLabel="Delete record" />,

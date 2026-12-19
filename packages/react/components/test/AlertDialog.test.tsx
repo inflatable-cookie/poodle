@@ -31,6 +31,26 @@ describe("AlertDialog (react)", () => {
       </AlertDialog>,
     );
 
+  it("notifies after being unmounted during confirmation", async () => {
+    const warning = vi.spyOn(console, "error");
+    const onOpenChange = vi.fn();
+    let unmount: () => void;
+    const result = renderAlertDialog({
+      onOpenChange,
+      onConfirm: async () => {
+        unmount();
+      },
+    });
+    unmount = result.unmount;
+    await flush();
+    await actClick(
+      [...document.querySelectorAll("button")].find((el) => el.textContent?.includes("Confirm"))!,
+    );
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(warning).not.toHaveBeenCalled();
+    warning.mockRestore();
+  });
+
   it("opens as an alertdialog with the given title and item detail", async () => {
     renderAlertDialog({ itemLabel: "Entry", itemValue: "Q3 report" });
     await flush();
@@ -75,9 +95,9 @@ describe("AlertDialog (react)", () => {
 
   it("shows the working state while onConfirm is pending", async () => {
     let resolveConfirm: (() => void) | undefined;
-    const onConfirm = vi.fn().mockImplementation(
-      () => new Promise<void>((resolve) => (resolveConfirm = resolve)),
-    );
+    const onConfirm = vi
+      .fn()
+      .mockImplementation(() => new Promise<void>((resolve) => (resolveConfirm = resolve)));
     renderAlertDialog({ onConfirm });
     await flush();
 

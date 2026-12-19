@@ -12,6 +12,30 @@ function flush(): Promise<void> {
 }
 
 describe("ConfirmAction (svelte)", () => {
+  it("can be unmounted during confirmation", async () => {
+    const warning = vi.spyOn(console, "warn");
+    let unmount: () => Promise<void>;
+    const { container, unmount: remove } = render(ConfirmAction, {
+      props: {
+        title: "Delete?",
+        onConfirm: async () => {
+          await unmount();
+        },
+      },
+    });
+    unmount = remove;
+    await fireEvent.click(container.querySelector("button")!);
+    await flush();
+    await fireEvent.click(
+      [...document.querySelectorAll("button")].find((button) =>
+        button.textContent?.includes("Confirm"),
+      )!,
+    );
+    await flush();
+    expect(warning).not.toHaveBeenCalled();
+    warning.mockRestore();
+  });
+
   it("renders the default trigger button with the trigger label", () => {
     const { container } = render(ConfirmAction, {
       props: { title: "Delete record?", triggerLabel: "Delete record" },
