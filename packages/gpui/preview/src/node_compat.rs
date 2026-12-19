@@ -7617,6 +7617,8 @@ impl Menu {
         let mut wrapper = poodle_node::Node::container();
         wrapper.style.descriptor.layout.direction = poodle_node::LayoutDirection::Column;
         wrapper.style.descriptor.layout.spacing.gap = self.theme.resolve_space("space.inline.xs");
+        wrapper.position = poodle_node::NodePosition::Relative;
+        let has_trigger = self.trigger.is_some();
         let open = self.spec.current_open();
         let trigger_id = self
             .trigger
@@ -7639,6 +7641,15 @@ impl Menu {
         if open {
             let mut panel =
                 poodle_render::menu(&self.spec, &RenderContext::new(&self.theme), self.on_select);
+            if has_trigger {
+                // Match the preview floating overlay anchor (36px trigger plus 4px gap).
+                panel.position = poodle_node::NodePosition::Absolute {
+                    top: Some(40.0),
+                    left: Some(0.0),
+                    right: None,
+                    bottom: None,
+                };
+            }
             if let Some(on_dismiss) = on_dismiss {
                 let layer_id = format!(
                     "{}:layer",

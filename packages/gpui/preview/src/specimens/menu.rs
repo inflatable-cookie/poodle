@@ -138,7 +138,7 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
 
     let examples = div()
         .flex()
-        .flex_col()
+        .flex_wrap()
         .gap(px(24.0))
         .child(
             div()

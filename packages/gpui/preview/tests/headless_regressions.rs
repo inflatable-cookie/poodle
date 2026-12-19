@@ -64795,6 +64795,20 @@ fn menu_specimen_returns_focus_to_trigger_on_close_and_does_not_steal_on_outside
         "settings menu trigger should be painted"
     );
 
+    let settings_bounds = bounds_for(SETTINGS_TRIGGER).unwrap();
+    click_id(&mut cx, FILE_TRIGGER);
+    assert_eq!(
+        bounds_for(SETTINGS_TRIGGER),
+        Some(settings_bounds),
+        "opening the menu must not move its sibling"
+    );
+    click_id(&mut cx, SETTINGS_TRIGGER);
+    assert!(
+        bounds_for(SETTINGS_FIRST_ITEM).is_some(),
+        "one click should switch menus"
+    );
+    press_key(&mut cx, "escape");
+
     // 1. Open with pointer, close with Escape -> focus returns to trigger.
     click_id(&mut cx, FILE_TRIGGER);
     assert!(
@@ -64846,8 +64860,7 @@ fn menu_specimen_returns_focus_to_trigger_on_close_and_does_not_steal_on_outside
         focus_state_for(FILE_TRIGGER)
     );
 
-    // 4. Outside click onto a non-menu focusable control (sidebar search input,
-    // which does not shift when the menu closes) closes the menu and keeps focus
+    // 4. Outside click onto the sidebar search input closes the menu and keeps focus
     // on the clicked control rather than stealing it back to the trigger.
     assert!(
         bounds_for(COMPONENT_SEARCH).is_some(),
@@ -64891,7 +64904,7 @@ fn menu_specimen_returns_focus_to_trigger_on_close_and_does_not_steal_on_outside
         focus_state_for(ACTIONS_TRIGGER)
     );
 
-    // 6. Outside click from the destructive menu onto the settings trigger above it
+    // 6. Outside click from the destructive menu onto the settings trigger
     // closes the destructive menu, opens the settings menu, and never steals focus
     // back to the actions trigger.
     click_id(&mut cx, ACTIONS_TRIGGER);
@@ -64931,4 +64944,38 @@ fn menu_specimen_returns_focus_to_trigger_on_close_and_does_not_steal_on_outside
         focus_state_for(SETTINGS_TRIGGER)
     );
     cx.update(|window, _app| window.remove_window());
+}
+
+#[test]
+fn triggerless_menu_variants_keep_separate_mounted_bounds() {
+    use gpui::{div, prelude::*};
+    use poodle_specs::{MenuEntry, MenuSpec};
+    run_headless(|cx| {
+        let build = Rc::new(|| {
+            let make_menu = |id: &'static str| {
+                node_compat::Menu::from_spec(
+                    MenuSpec::new(vec![MenuEntry::new(id, id)]).with_open(true),
+                    &theme(),
+                )
+            };
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(12.0))
+                .child(make_menu("variant-first"))
+                .child(make_menu("variant-second"))
+                .into_any_element()
+        });
+        let mut driver = HeadlessDriver::new_element_in_box(cx, build, 400.0, 400.0);
+        driver.wait_for_focus_handle("menu-item:variant-first");
+        driver.wait_for_focus_handle("menu-item:variant-second");
+        let first = poodle_gpui_node_backend::bounds_for("menu-item:variant-first").unwrap();
+        let second = poodle_gpui_node_backend::bounds_for("menu-item:variant-second").unwrap();
+        assert!(first.size.height > px(0.0));
+        assert!(second.size.height > px(0.0));
+        assert!(
+            first.bottom() <= second.top(),
+            "triggerless menus must not overlap: {first:?}, {second:?}"
+        );
+    });
 }
