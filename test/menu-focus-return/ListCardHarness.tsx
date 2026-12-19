@@ -4,7 +4,7 @@ import { AlertDialog } from "../../packages/react/components/src/AlertDialog";
 import { ListCard } from "../../packages/react/components/src/ListCard";
 import type { MenuItem } from "../../packages/react/components/src/types";
 
-const items: MenuItem[] = [
+const items: Array<MenuItem> = [
   { value: "disabled-first", label: "Disabled first", disabled: true },
   { value: "rename", label: "Rename" },
   { value: "delete", label: "Delete" },
