@@ -141,6 +141,9 @@ None. EmbedPreview is a pure display component.
 - Iframe: `sandbox="allow-scripts allow-same-origin allow-popups"` for security
 - Iframe: `allowfullscreen` attribute
 - Iframe: `frameborder="0"` attribute
+- `parsed.originalEmbed` is rendered with `{@html}` only for `generic` embeds
+  (never for known providers); it is untrusted raw input and must be sanitized
+  by the caller when generic embeds are allowed
 - `trustedHtml` is rendered with `{@html}` and must be sanitized by the caller
   before being passed to the component
 - Error and empty icons: decorative SVGs (no aria attributes needed as
@@ -309,9 +312,17 @@ Composed `TextLink` primitive; the composite overrides only sizing/wrapping (lin
 
 | Provider | Generated URL |
 |----------|--------------|
-| `youtube` | `https://www.youtube-nocookie.com/embed/{id}` |
-| `vimeo` | `https://player.vimeo.com/video/{id}` |
-| default/generic | `parsed.originalUrl` (may be null) |
+| `youtube` | `https://www.youtube-nocookie.com/embed/{id}` (plus validated `?start={seconds}` from `originalUrl`'s `start`/`t` only when `originalUrl`'s host matches YouTube) |
+| `vimeo` | `https://player.vimeo.com/video/{id}` (plus validated `?h={hash}` and `#t={time}` from `originalUrl` only when `originalUrl`'s host matches Vimeo) |
+| `audioboom` | `https://embeds.audioboom.com/posts/{id}/embed/v5` |
+| default/generic | `parsed.originalUrl` only when it is a valid `http:` or `https:` URL (otherwise `null`) |
+
+Known providers (`youtube`, `vimeo`, `audioboom`) always render from their
+derived provider URL and never fall back to `parsed.originalEmbed`. Only
+`generic` embeds render `parsed.originalEmbed`, which is untrusted raw markup
+that consumers must sanitise before passing to `EmbedPreview` when allowing
+generic embeds. Non-`http:`/`https:` URLs are never used as an iframe `src` or
+fallback link `href`.
 
 ### Light Theme Overrides
 

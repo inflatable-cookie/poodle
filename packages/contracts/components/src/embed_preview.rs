@@ -64,20 +64,13 @@ impl EmbedPreviewSpec {
     }
 
     pub fn embed_url(&self) -> Option<String> {
-        let parsed = self.parsed.as_ref()?;
-        match parsed.provider.as_str() {
-            "youtube" => Some(format!(
-                "https://www.youtube-nocookie.com/embed/{}",
-                parsed.id
-            )),
-            "vimeo" => Some(format!("https://player.vimeo.com/video/{}", parsed.id)),
-            _ => parsed.original_url.clone(),
-        }
+        self.parsed.as_ref()?.preview_embed_url()
     }
 
     pub fn has_raw_embed(&self) -> bool {
         self.parsed
             .as_ref()
+            .filter(|parsed| !ParsedEmbed::is_known_provider(&parsed.provider))
             .and_then(|parsed| parsed.original_embed.as_ref())
             .is_some()
     }

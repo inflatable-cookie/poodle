@@ -103,4 +103,92 @@ describe("EmbedPreview (svelte)", () => {
     expect(containerEl.dataset.fixedAspect).toBe("true");
     expect(containerEl.style.aspectRatio).toMatch(/^1\.3333333333333333/);
   });
+
+  it("builds audioboom iframe URL from id rather than originalUrl", () => {
+    const { container } = render(EmbedPreview, {
+      props: {
+        parsed: {
+          provider: "audioboom",
+          id: "8571234",
+          originalUrl: "https://example.invalid/evil",
+          originalEmbed: '<iframe src="https://example.invalid/evil"></iframe>',
+          embedType: "audio" as const,
+        },
+      },
+    });
+    const iframe = container.querySelector(".poodle-embed-preview__iframe") as HTMLIFrameElement;
+    expect(iframe.getAttribute("src")).toBe(
+      "https://embeds.audioboom.com/posts/8571234/embed/v5",
+    );
+  });
+
+  it("preserves validated YouTube start time and Vimeo h hash and #t= time", () => {
+    const yt = render(EmbedPreview, {
+      props: {
+        parsed: {
+          provider: "youtube",
+          id: "dQw4w9WgXcQ",
+          originalUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s&autoplay=1",
+        },
+      },
+    });
+    expect(yt.container.querySelector("iframe")?.getAttribute("src")).toBe(
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90",
+    );
+
+    const vm = render(EmbedPreview, {
+      props: {
+        parsed: {
+          provider: "vimeo",
+          id: "76979871",
+          originalUrl: "https://player.vimeo.com/video/76979871?h=a1b2c3d4e5&autoplay=1#t=45s",
+        },
+      },
+    });
+    expect(vm.container.querySelector("iframe")?.getAttribute("src")).toBe(
+      "https://player.vimeo.com/video/76979871?h=a1b2c3d4e5#t=45s",
+    );
+  });
+
+  it("renders from id only when stored originalUrl is another host or has invalid params", () => {
+    const spoofed = render(EmbedPreview, {
+      props: {
+        parsed: {
+          provider: "youtube",
+          id: "dQw4w9WgXcQ",
+          originalUrl: "https://example.invalid/watch?v=dQw4w9WgXcQ&t=90",
+        },
+      },
+    });
+    expect(spoofed.container.querySelector("iframe")?.getAttribute("src")).toBe(
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+    );
+
+    const invalidVimeo = render(EmbedPreview, {
+      props: {
+        parsed: {
+          provider: "vimeo",
+          id: "76979871",
+          originalUrl: "https://player.vimeo.com/video/76979871?h=bad!hash#t=nope",
+        },
+      },
+    });
+    expect(invalidVimeo.container.querySelector("iframe")?.getAttribute("src")).toBe(
+      "https://player.vimeo.com/video/76979871",
+    );
+  });
+
+  it("never uses a javascript: originalUrl as iframe src or fallback link href", () => {
+    const { container } = render(EmbedPreview, {
+      props: {
+        parsed: {
+          provider: "generic",
+          id: "javascript:alert(1)",
+          originalUrl: "javascript:alert(1)",
+        },
+      },
+    });
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector("a[href^='javascript:']")).toBeNull();
+  });
 });
