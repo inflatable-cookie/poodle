@@ -526,7 +526,9 @@ export function HistoryCenter({
     }
 
     // The picker's Select owns every key on its trigger (arrows open the
-    // listbox, Enter/Space pick an option); the machine never maps them.
+    // listbox, Enter/Space pick an option), and the actions-menu button in
+    // the same picker wrapper keeps native Enter/Space activation; the
+    // machine never maps them.
     if (event.target instanceof HTMLElement && event.target.closest('[data-part="picker-select"]') !== null) {
       return;
     }
