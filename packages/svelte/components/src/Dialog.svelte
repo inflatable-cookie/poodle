@@ -17,7 +17,7 @@
     type FocusLayer,
     type ModalEvent,
   } from "@inflatable-cookie/poodle-core/internal";
-  import { onDestroy, tick, type Snippet } from "svelte";
+  import { onDestroy, tick, untrack, type Snippet } from "svelte";
   import { portal } from "./portal";
   import { default as IconButton } from "./IconButton.svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
@@ -143,8 +143,9 @@
     if (isOpen && !previousOpen) {
       // A restore queued by the previous close must not land after a reopen.
       cancelPendingRestore?.();
-      lastFocusedElement = document.activeElement as HTMLElement | null;
-      focusLayer = openFocusLayer(() => surfaceElement, () => true);
+      // Untracked: capturing the return target reads other overlays' state.
+      focusLayer = untrack(() => openFocusLayer(() => surfaceElement, () => true, () => isOpen));
+      lastFocusedElement = focusLayer.returnTarget;
       tick().then(() => {
         // Already-focused guard (b1a4a5e7): never steal focus when something
         // inside the surface is already focused (e.g. TextInput `autofocus` or

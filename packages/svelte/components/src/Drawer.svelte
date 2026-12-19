@@ -17,7 +17,7 @@
     type FocusLayer,
     type ModalEvent,
   } from "@inflatable-cookie/poodle-core/internal";
-  import { onDestroy, tick, type Snippet } from "svelte";
+  import { onDestroy, tick, untrack, type Snippet } from "svelte";
   import { fade } from "svelte/transition";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
 
@@ -72,7 +72,21 @@
   // Not reactive: nothing renders from it, and `onDestroy` reads it.
   let lastFocusedElement: HTMLElement | null = null;
   let focusLayer: FocusLayer | null = null;
+  let cancelPendingRestore: (() => void) | null = null;
   let previousOpen = $state(false);
+
+  /**
+   * Hand focus back after a close or an unmount while open. Forgetting the
+   * target keeps a close followed by an unmount to one restore.
+   */
+  function restoreFocus(): void {
+    focusLayer?.release();
+    if (lastFocusedElement !== null) {
+      cancelPendingRestore?.();
+      cancelPendingRestore = queueFocusReturn(lastFocusedElement, surfaceElement, focusLayer);
+      lastFocusedElement = null;
+    }
+  }
 
   $effect.pre(() => {
     if (!seededDefaultOpen && open === undefined) {
@@ -92,8 +106,11 @@
 
   $effect(() => {
     if (isOpen && !previousOpen) {
-      lastFocusedElement = document.activeElement as HTMLElement | null;
-      focusLayer = openFocusLayer(() => surfaceElement, () => modal);
+      // A restore queued by the previous close must not land after a reopen.
+      cancelPendingRestore?.();
+      // Untracked: capturing the return target reads other overlays' state.
+      focusLayer = untrack(() => openFocusLayer(() => surfaceElement, () => modal, () => isOpen));
+      lastFocusedElement = focusLayer.returnTarget;
       tick().then(() => {
         if (!surfaceElement || surfaceElement.contains(document.activeElement)) {
           return;
@@ -104,9 +121,7 @@
     }
 
     if (!isOpen && previousOpen) {
-      focusLayer?.release();
-      lastFocusedElement?.focus();
-      lastFocusedElement = null;
+      restoreFocus();
     }
 
     previousOpen = isOpen;
@@ -189,12 +204,8 @@
   });
 
   onDestroy(() => {
-    // Unmounting while open is a close. The close edge above never ran.
-    focusLayer?.release();
-    if (lastFocusedElement !== null) {
-      queueFocusReturn(lastFocusedElement, surfaceElement, focusLayer);
-      lastFocusedElement = null;
-    }
+    // Unmounting while open is a close. A restore already queued stays queued.
+    restoreFocus();
   });
 </script>
 

@@ -162,13 +162,13 @@ identical.
   focusable element in the surface, falling back to the surface itself (via
   `tabindex="-1"`) when there is none
 - focus trap: required when `modal=true`; disallowed when `modal=false`
-- focus restoration: explicit close returns focus to the invoking control or
-  reasonable fallback
-- unmounting an open drawer counts as a close. Its restore is deferred by one
-  macrotask, happens once, moves focus only out of a vacuum, follows a removed
-  target's registered successor, and never reaches behind a dialog or modal
-  drawer that opened later, as in
-  [Dialog](dialog.md#close-edge-focus-restore)
+- focus restoration: closing, including unmount while open, returns focus to
+  what held it when the drawer opened, by the
+  [Dialog rules](dialog.md#close-edge-focus-restore): deferred by one
+  macrotask, once, only out of a vacuum, cancelled by a reopen, following a
+  removed target's registered successor, never behind a dialog or modal drawer
+  that opened later, and handed on to a replacement. A non-modal drawer closed
+  while focus is on the page behind it leaves focus there
 - body scroll lock: applied only when `modal=true`; holds the shared core
   overlay lock while open and releases it on close, a modal-to-non-modal
   change, or unmount while open, so overlapping overlays closed in any order
