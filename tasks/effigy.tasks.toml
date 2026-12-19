@@ -399,6 +399,8 @@
   { run = "sh scripts/rust-driver.sh deny --manifest-path packages/render/Cargo.toml check advisories sources" },
   { run = "sh scripts/rust-driver.sh deny --manifest-path packages/gpui/node-backend/Cargo.toml check advisories sources" },
   { run = "sh scripts/rust-driver.sh deny --manifest-path packages/gpui/adapter/Cargo.toml check advisories sources" },
+  { run = "sh scripts/rust-driver.sh deny --manifest-path packages/gpui/preview/Cargo.toml check advisories sources" },
+  { run = "sh scripts/rust-driver.sh deny --manifest-path packages/codegen/Cargo.toml check advisories sources" },
 ]
 "test:repository-security" = "bun test scripts/audit-repository-security.test.ts"
 "test:svelte-public-components" = "bun test test/fixtures/svelte-public-components.test.ts"
