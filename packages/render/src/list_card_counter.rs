@@ -88,12 +88,17 @@ pub fn list_card_counter(
             text_color: Some(primary),
             opacity: None,
         });
-        // The icon carries its own rest colour (secondary) and no hover
-        // patch of its own: GPUI SVG tint does not inherit from ancestors,
-        // and an icon-local hover patch would only fire over the icon's own
-        // bounds. The node backend carries this row's hover text colour to
-        // descendant SVG icons as a group hover, so the icon follows the
-        // count anywhere over the row, matching web's inherited colour.
+        // The icon carries its own rest colour (secondary) plus this hover
+        // patch as an opt-in: GPUI SVG tint does not inherit from
+        // ancestors, and an icon-local hover would only fire over the
+        // icon's own bounds, so the node backend applies the patch as a
+        // group hover tied to this row's hitbox. The icon then follows
+        // the count anywhere over the row, matching web's inherited
+        // colour. Icons without the patch are untouched by the carry.
+        row.children[0].style.hover = Some(StylePatch {
+            text_color: Some(primary),
+            ..StylePatch::default()
+        });
         if let Some(handler) = on_link_click {
             row.interaction.on_activate = Some(Arc::new(move || handler()));
         }
@@ -142,12 +147,12 @@ mod tests {
             ListCardCounterSpec::text_secondary_token(),
         );
 
-        // The row patch is the hover source. The icon keeps its explicit
-        // rest colour and declares no hover patch of its own — an
-        // icon-local patch would fire only over the icon's bounds. The
-        // node backend turns this row hover into a group hover for the
-        // descendant SVG icon (see `list_card_counter` above), so hovering
-        // the count recolours the icon too.
+        // The row patch is the hover source for the count. The icon keeps
+        // its explicit rest colour and declares the primary hover tint as
+        // an opt-in patch: an icon-local patch alone would fire only over
+        // the icon's bounds, so the node backend applies it as a group
+        // hover tied to the row (see `list_card_counter` above), and
+        // hovering the count recolours the icon too.
         assert_eq!(
             node.style.hover.and_then(|patch| patch.text_color),
             Some(primary)
@@ -156,6 +161,12 @@ mod tests {
             node.children[0].style.descriptor.text_color,
             Some(secondary)
         );
-        assert_eq!(node.children[0].style.hover, None);
+        assert_eq!(
+            node.children[0]
+                .style
+                .hover
+                .and_then(|patch| patch.text_color),
+            Some(primary)
+        );
     }
 }

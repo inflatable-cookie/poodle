@@ -293,9 +293,18 @@ thread_local! {
 /// Interpret one node (and its subtree) as a GPUI element.
 pub fn to_gpui(node: &Node) -> AnyElement {
     TO_GPUI_PREWALKS.with(|count| count.set(count.get() + 1));
-    // A fresh conversion starts with no inherited hover group; pushes and
-    // pops inside one conversion are balanced (see `apply_shared`).
-    HOVER_GROUP_SCOPE.with(|scope| scope.borrow_mut().clear());
+    // A fresh outermost conversion starts with no inherited hover group;
+    // pushes and pops inside one conversion are balanced (see
+    // `apply_shared`). Nested conversions share the outer scope: only
+    // depth 1 clears, and every entry decrements on the way out.
+    let depth = HOVER_CONVERSION_DEPTH.with(|depth| {
+        let next = depth.get() + 1;
+        depth.set(next);
+        next
+    });
+    if depth == 1 {
+        HOVER_GROUP_SCOPE.with(|scope| scope.borrow_mut().clear());
+    }
     // Layer registration runs for every independently converted root; the
     // frame-scoped registries are cleared by the host's overlay_frame_begin
     // once per rendered frame (the production preview and the conformance
@@ -307,7 +316,9 @@ pub fn to_gpui(node: &Node) -> AnyElement {
     // the tree — before the build, while the parent/child relation still
     // exists. Paint order and measured rectangles cannot recover it.
     drag::collect_drop_depths(node);
-    to_gpui_impl(node)
+    let element = to_gpui_impl(node);
+    HOVER_CONVERSION_DEPTH.with(|depth| depth.set(depth.get().saturating_sub(1)));
+    element
 }
 
 #[cfg(test)]
@@ -638,17 +649,22 @@ where
     build_box(node, wrapped)
 }
 
-/// Carry the nearest ancestor's hover text colour to an SVG icon that
-/// declares no hover patch of its own, as a GPUI group hover: the tint
-/// follows the ancestor's hitbox (the whole row), not just the icon's own
-/// bounds. An icon with its own hover patch keeps the existing path
-/// (wrapper box in `build_svg_leaf`), and disabled icons keep their baked
-/// style, matching `apply_state_patches`.
+/// Apply an opt-in SVG icon's own hover text colour as a GPUI group hover
+/// tied to the nearest hovered ancestor's hitbox (the whole row), instead
+/// of only over the icon's own bounds. The icon's own `text_color` patch
+/// is the opt-in (see `StylePatch`): icons without one keep their explicit
+/// colour under ancestor hovers, unaffected by this path. With no hovered
+/// ancestor group, the icon keeps the existing own-hover path (wrapper
+/// box in `build_svg_leaf`); disabled icons keep their baked style,
+/// matching `apply_state_patches`.
 fn apply_inherited_icon_hover(el: gpui::Svg, node: &Node) -> gpui::Svg {
-    if node.interaction.disabled || node.style.hover.is_some() {
+    if node.interaction.disabled {
         return el;
     }
-    let Some((group, text_color)) = nearest_hover_group() else {
+    let Some(text_color) = node.style.hover.and_then(|patch| patch.text_color) else {
+        return el;
+    };
+    let Some((group, _ancestor_color)) = nearest_hover_group() else {
         return el;
     };
     record_probe_channel("surface.state-patches.hover-inherited-icon");
@@ -871,13 +887,20 @@ fn nearest_hover_group() -> Option<(String, ColorValue)> {
 thread_local! {
     /// Whether the subtree currently being built sits inside a focused node.
     static FOCUS_SCOPE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    /// Hover text colours from ancestors currently being built, innermost
-    /// last: (GPUI group name, hover text colour). A descendant SVG icon
-    /// without its own hover patch takes its tint from the nearest entry
-    /// as a group hover — GPUI SVG tint does not inherit ancestor text
-    /// style, and an icon-local hover would only fire over the icon.
+    /// Hovered ancestors currently being built, innermost last: (GPUI
+    /// group name, the ancestor's hover text colour). A descendant SVG
+    /// icon that opts in with its own hover text patch registers that
+    /// tint as a group hover under the nearest entry's group — GPUI SVG
+    /// tint does not inherit ancestor text style, and an icon-local hover
+    /// would only fire over the icon. The stored colour marks the entry
+    /// as a hover-text ancestor; the icon paints its own declared tint.
     static HOVER_GROUP_SCOPE: RefCell<Vec<(String, ColorValue)>> =
         const { RefCell::new(Vec::new()) };
+    /// Conversion depth for `to_gpui`: only the outermost entry clears
+    /// `HOVER_GROUP_SCOPE`, so a nested conversion (tooltip, measured
+    /// text, tracked scroll helpers converting inside another conversion)
+    /// cannot drop the outer scope mid-build.
+    static HOVER_CONVERSION_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// Whether the subtree currently being built sits inside an overlay
     /// (deferred) node. GPUI forbids calling `defer_draw` during its
     /// deferred pass, so a nested overlay surface (a menu inside a popover)

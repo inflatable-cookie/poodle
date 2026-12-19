@@ -145,10 +145,11 @@ None.
 - Expected crate/module surface: `poodle_gpui::primitives::list_card_counter`
 - Render as inline flex with icon and text child
 - Link behavior may need to be handled via click callback rather than href
-- The icon declares no hover patch of its own; the node backend carries the
-  row's hover text colour to descendant SVG icons as a GPUI group hover, so
+- The icon declares the primary hover tint as an opt-in patch; the node
+  backend applies it as a GPUI group hover tied to the row's hitbox, so
   hovering the count recolours the icon (GPUI SVG tint does not inherit
-  ancestor text style)
+  ancestor text style). Icons without the patch keep their explicit colour
+  under ancestor hovers
 - for `typography="inherit"`, non-CSS runtimes may approximate parent-owned
   `em` scaling with ratio-preserving metrics from a 1rem baseline until
   parent-relative inline layout exists

@@ -71,6 +71,8 @@ type Row = {
   mark?: true;
   /** Set to `RULED_LABELS` where the ruled label ratios replace the 4.5:1 rule. */
   exempt?: typeof RULED_LABELS;
+  /** Hold the floor exactly, with no printed-table rounding tolerance. */
+  exact?: true;
 };
 
 /**
@@ -145,7 +147,7 @@ const ROWS: readonly Row[] = [
   // Secondary is its rest and icon colour; primary is the linked-hover
   // colour on the same fills. The highlighted fill is the card's 10% accent
   // wash over the rest fill.
-  { name: "list card counter secondary on card fills", floors: every(TEXT_AA), pairs: [
+  { name: "list card counter secondary on card fills", exact: true, floors: every(TEXT_AA), pairs: [
     ...(["color.fill.rest", "color.fill.hover", "color.select.neutral"] as const)
       .flatMap((fill) => layers.map((layer): Pair => ({
         fg: [layer, fill, "color.text.secondary"],
@@ -156,7 +158,7 @@ const ROWS: readonly Row[] = [
       bg: [layer, "color.fill.rest", { path: "color.accent.base", alpha: 0.1 }],
     })),
   ] },
-  { name: "list card counter primary on card fills", floors: every(TEXT_AA), pairs: [
+  { name: "list card counter primary on card fills", exact: true, floors: every(TEXT_AA), pairs: [
     ...(["color.fill.rest", "color.fill.hover", "color.select.neutral"] as const)
       .flatMap((fill) => layers.map((layer): Pair => ({
         fg: [layer, fill, "color.text.primary"],
@@ -226,7 +228,8 @@ function checkRows(label: string, paint: (stack: Stack) => RGB, floorOf: (row: R
   return ROWS.map((row) => {
     const ratio = Math.min(...row.pairs.map(({ fg, bg }) => contrastRatio(paint(fg), paint(bg))));
     const floor = floorOf(row);
-    if (ratio < floor - (row.exempt ? RULED_ROUNDING : ROUNDING)) {
+    const tolerance = row.exact ? 0 : row.exempt ? RULED_ROUNDING : ROUNDING;
+    if (ratio < floor - tolerance) {
       failures.push(`${label}: ${row.name} is ${ratio.toFixed(2)}:1, floor ${floor}:1`);
     }
     return ratio.toFixed(1);

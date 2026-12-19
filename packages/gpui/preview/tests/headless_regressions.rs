@@ -50858,15 +50858,22 @@ fn first_mounted_parity_list_card_counter() {
         Some(theme_provider.resolve_color("color.text.primary"))
     );
     assert_eq!(witness.style.text_size, Some(rem_to_px(0.75)));
-    // The icon keeps its explicit secondary rest colour and declares no
-    // hover patch of its own: GPUI SVG tint does not inherit ancestor
-    // text style, and the backend carries the row hover to the icon as a
-    // group hover, so hovering the count recolours the icon too.
+    // The icon keeps its explicit secondary rest colour and declares the
+    // primary hover tint as an opt-in patch: GPUI SVG tint does not
+    // inherit ancestor text style, and the backend applies the patch as
+    // a group hover tied to the row, so hovering the count recolours
+    // the icon too. Icons without the patch are untouched.
     assert_eq!(
         witness.children[0].style.descriptor.text_color,
         Some(theme_provider.resolve_color("color.text.secondary"))
     );
-    assert_eq!(witness.children[0].style.hover, None);
+    assert_eq!(
+        witness.children[0]
+            .style
+            .hover
+            .and_then(|patch| patch.text_color),
+        Some(theme_provider.resolve_color("color.text.primary"))
+    );
 
     // The static variant stays an inert statistic: no identity, no focus,
     // no activation, matching the Svelte plain `<span>`.
