@@ -1,5 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/data-table.css";
+  import type { MenuTriggerState } from "@inflatable-cookie/poodle-core/internal";
   import type { Snippet } from "svelte";
 
   import { default as Button } from "./Button.svelte";
@@ -547,8 +548,9 @@
                       ariaLabel={`Actions for ${getRowPrimaryLabel(row)}`}
                       placement="bottom-end"
                       onAction={(value) => handleMenuAction(row, actions, value)}
+                      triggerIsInteractive
                     >
-                      {#snippet trigger()}
+                      {#snippet trigger(state: MenuTriggerState)}
                         <span class="poodle-data-table__actions-trigger" data-row-action-trigger="true">
                           <IconButton
                             icon="ellipsis"
@@ -556,6 +558,8 @@
                             sizeRole="chrome"
                             ariaLabel={`Actions for ${getRowPrimaryLabel(row)}`}
                             tooltip="Actions"
+                            expanded={state.expanded}
+                            hasPopup={state.hasPopup}
                           />
                         </span>
                       {/snippet}

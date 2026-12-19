@@ -898,11 +898,11 @@ export function Tabs({
           <Menu
             items={collapsedMenuItems}
             ariaLabel={ariaLabel ?? "Sections"}
-            triggerAriaLabel={ariaLabel ?? "Sections"}
             size={resolvedSize}
             density={resolvedDensity}
             onAction={(nextValue) => send({ type: "SELECT", value: nextValue })}
-            trigger={
+            triggerIsInteractive
+            trigger={(state) => (
               <Button
                 type="button"
                 variant="secondary"
@@ -911,10 +911,12 @@ export function Tabs({
                 leadingIcon="menu"
                 chevron
                 ariaLabel={ariaLabel ?? collapseTriggerLabel}
+                ariaExpanded={state.expanded}
+                aria-haspopup={state.hasPopup}
               >
                 {collapseTriggerLabel}
               </Button>
-            }
+            )}
           />
 
           {actions ? <div className="poodle-tabs__actions" data-part="actions">{actions}</div> : null}

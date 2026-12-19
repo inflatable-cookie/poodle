@@ -1,5 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/form-actions.css";
+  import type { MenuTriggerState } from "@inflatable-cookie/poodle-core/internal";
   import type { Snippet } from "svelte";
 
   import { default as IconButton } from "./IconButton.svelte";
@@ -59,10 +60,17 @@
 
   {#if hasDangerMenu}
     <div class="poodle-form-actions__danger-menu" data-visible={showResponsiveDangerSwap ? "responsive" : "always"}>
-      <Menu items={collapsedDangerItems} ariaLabel="More actions" placement="top-end" onAction={handleDangerAction}>
-        {#snippet trigger()}
+      <Menu items={collapsedDangerItems} ariaLabel="More actions" placement="top-end" onAction={handleDangerAction} triggerIsInteractive>
+        {#snippet trigger(state: MenuTriggerState)}
           <span>
-          <IconButton icon="ellipsis" ariaLabel="More actions" variant="ghost" sizeRole="chrome" />
+          <IconButton
+            icon="ellipsis"
+            ariaLabel="More actions"
+            variant="ghost"
+            sizeRole="chrome"
+            expanded={state.expanded}
+            hasPopup={state.hasPopup}
+          />
           </span>
         {/snippet}
       </Menu>

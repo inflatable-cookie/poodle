@@ -218,6 +218,8 @@ async function openForkMenu(): Promise<void> {
   await fireEvent.click(trigger);
 }
 
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 /** The menu item, without activating it — for enabled/disabled assertions. */
 async function forkActionItem(name: string | RegExp): Promise<HTMLElement> {
   await openForkMenu();
@@ -831,9 +833,47 @@ describe("HistoryCenter (svelte)", () => {
     expect(screen.getByRole("button", { name: "Continuations" })).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Rename branch feature/alt" })).toBeNull();
     const trigger = document.querySelector(
-      "[data-part='picker-actions'] .poodle-menu__trigger",
+      "[data-part='picker-actions'] .poodle-menu__trigger button",
     );
     expect(trigger).toBeTruthy();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("uses one interactive trigger for the picker actions menu and returns focus to it on Escape", async () => {
+    render(HistoryCenterHostHarness, {
+      props: {
+        pages: twoForkPages,
+        continuationsByEntry: twoForkContinuations,
+        runsByFork: twoForkRuns,
+        defaultOpen: true,
+      },
+    });
+
+    await fireEvent.click(rowByEntry("c2").querySelector('[data-part="fork-disclosure"]') as HTMLElement);
+
+    const actions = document.querySelector("[data-part='picker-actions']") as HTMLElement;
+    const wrapper = actions.querySelector(".poodle-menu__trigger") as HTMLElement;
+    for (const attribute of ["role", "tabindex", "aria-expanded", "aria-haspopup", "aria-label"]) {
+      expect(wrapper.hasAttribute(attribute)).toBe(false);
+    }
+    expect(wrapper.querySelectorAll("button, [tabindex]")).toHaveLength(1);
+    const trigger = wrapper.querySelector("button") as HTMLButtonElement;
+    expect(trigger.getAttribute("aria-label")).toBe("Actions for feature/alt");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+
+    expect(await fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
+    await fireEvent.click(trigger);
+    await settle();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+
+    const firstItem = document.querySelector('[role="menuitem"]') as HTMLElement;
+    expect(document.activeElement).toBe(firstItem);
+    await fireEvent.keyDown(firstItem, { key: "Escape" });
+    await settle();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(trigger);
   });
 

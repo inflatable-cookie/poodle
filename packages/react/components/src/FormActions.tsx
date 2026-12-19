@@ -64,11 +64,19 @@ export function FormActions({
             ariaLabel="More actions"
             placement="top-end"
             onAction={handleDangerAction}
-            trigger={
+            triggerIsInteractive
+            trigger={(state) => (
               <span>
-                <IconButton icon="ellipsis" ariaLabel="More actions" variant="ghost" sizeRole="chrome" />
+                <IconButton
+                  icon="ellipsis"
+                  ariaLabel="More actions"
+                  variant="ghost"
+                  sizeRole="chrome"
+                  expanded={state.expanded}
+                  hasPopup={state.hasPopup}
+                />
               </span>
-            }
+            )}
           />
         </div>
       ) : null}

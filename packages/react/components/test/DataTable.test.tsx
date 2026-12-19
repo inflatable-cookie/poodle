@@ -2,7 +2,7 @@ import { fireEvent, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DataTable } from "../src/DataTable";
-import type { TableColumn, TableRow } from "../src/types";
+import type { TableColumn, TableRow, TableRowAction } from "../src/types";
 
 const columns: TableColumn[] = [
   { id: "name", label: "Name", sortable: true },
@@ -162,5 +162,54 @@ describe("DataTable (react)", () => {
       'input[aria-label="Filter Team"]',
     ) as HTMLInputElement;
     expect(filterInput).not.toBeNull();
+  });
+
+  it("uses one interactive trigger for the row actions menu, keeps row clicks away, and returns focus on Escape", () => {
+    const onRowClick = vi.fn();
+    const onRowActionSelect = vi.fn();
+    const rowActions: TableRowAction[] = [
+      { value: "edit", label: "Edit" },
+      { value: "delete", label: "Delete", tone: "danger" },
+    ];
+    const { container } = render(
+      <DataTable
+        columns={columns}
+        rows={[rows[0]]}
+        rowActions={rowActions}
+        onRowClick={onRowClick}
+        onRowActionSelect={onRowActionSelect}
+      />,
+    );
+
+    const actions = container.querySelector(".poodle-data-table__actions") as HTMLElement;
+    const wrapper = actions.querySelector(".poodle-menu__trigger") as HTMLElement;
+    expect(actions.querySelector('[data-row-action-trigger="true"]')).toBeTruthy();
+    for (const attribute of ["role", "tabindex", "aria-expanded", "aria-haspopup", "aria-label"]) {
+      expect(wrapper.hasAttribute(attribute)).toBe(false);
+    }
+    expect(wrapper.querySelectorAll("button, [tabindex]")).toHaveLength(1);
+    const trigger = wrapper.querySelector("button") as HTMLButtonElement;
+    expect(trigger.getAttribute("aria-label")).toBe("Actions for Ada");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+
+    // Enter reaches the button as its native click: the wrapper must leave
+    // the keydown uncancelled, then the browser's click opens the menu once.
+    expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(onRowActionSelect).not.toHaveBeenCalled();
+
+    const firstItem = document.querySelector('[role="menuitem"]') as HTMLElement;
+    expect(document.activeElement).toBe(firstItem);
+    fireEvent.keyDown(firstItem, { key: "Escape" });
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(container.querySelector("tbody td") as HTMLElement);
+    expect(onRowClick).toHaveBeenCalledWith({ rowId: "r1", row: rows[0] });
   });
 });

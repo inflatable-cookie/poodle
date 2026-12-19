@@ -2,7 +2,9 @@ import { fireEvent, render } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import DataTable from "../src/DataTable.svelte";
-import type { TableColumn, TableRow } from "../src/types";
+import type { TableColumn, TableRow, TableRowAction } from "../src/types";
+
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 const columns: TableColumn[] = [
   { id: "name", label: "Name", sortable: true },
@@ -178,5 +180,56 @@ describe("DataTable (svelte)", () => {
       'input[aria-label="Filter Team"]',
     ) as HTMLInputElement;
     expect(filterInput).not.toBeNull();
+  });
+
+  it("uses one interactive trigger for the row actions menu, keeps row clicks away, and returns focus on Escape", async () => {
+    const onRowClick = vi.fn();
+    const onRowActionSelect = vi.fn();
+    const rowActions: TableRowAction[] = [
+      { value: "edit", label: "Edit" },
+      { value: "delete", label: "Delete", tone: "danger" },
+    ];
+    const { container } = render(DataTable, {
+      props: {
+        columns,
+        rows: [rows[0]],
+        rowActions,
+        onRowClick,
+        onRowActionSelect,
+      },
+    });
+
+    const actions = container.querySelector(".poodle-data-table__actions") as HTMLElement;
+    const wrapper = actions.querySelector(".poodle-menu__trigger") as HTMLElement;
+    expect(actions.querySelector('[data-row-action-trigger="true"]')).toBeTruthy();
+    for (const attribute of ["role", "tabindex", "aria-expanded", "aria-haspopup", "aria-label"]) {
+      expect(wrapper.hasAttribute(attribute)).toBe(false);
+    }
+    expect(wrapper.querySelectorAll("button, [tabindex]")).toHaveLength(1);
+    const trigger = wrapper.querySelector("button") as HTMLButtonElement;
+    expect(trigger.getAttribute("aria-label")).toBe("Actions for Ada");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+
+    // Enter reaches the button as its native click: the wrapper must leave
+    // the keydown uncancelled, then the browser's click opens the menu once.
+    expect(await fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
+    await fireEvent.click(trigger);
+    await settle();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(onRowActionSelect).not.toHaveBeenCalled();
+
+    const firstItem = document.querySelector('[role="menuitem"]') as HTMLElement;
+    expect(document.activeElement).toBe(firstItem);
+    await fireEvent.keyDown(firstItem, { key: "Escape" });
+    await settle();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+
+    await fireEvent.click(container.querySelector("tbody td") as HTMLElement);
+    expect(onRowClick).toHaveBeenCalledWith({ rowId: "r1", row: rows[0] });
   });
 });

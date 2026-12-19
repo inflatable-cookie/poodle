@@ -163,7 +163,10 @@ describe("Select keyboard Tab in a trap (svelte)", () => {
     expect(document.querySelector('[role="listbox"]')).toBeNull();
     expect(trigger.textContent).toBe(pickedBefore);
     const landed = document.activeElement as HTMLElement;
-    expect(landed.classList.contains("poodle-menu__trigger")).toBe(true);
+    expect(landed.closest(".poodle-menu__trigger")).not.toBeNull();
+    expect(landed.tagName).toBe("BUTTON");
+    expect(landed.getAttribute("aria-haspopup")).toBe("menu");
+    expect(landed.getAttribute("aria-label")).toBe("Actions for feature/alt");
     expect(
       (document.querySelector(".poodle-history-center") as HTMLElement).contains(landed),
     ).toBe(true);

@@ -985,9 +985,42 @@ describe("HistoryCenter (react)", () => {
     // Focus returns to the actions menu trigger — the control the rename was
     // opened from, now that the pencil is a menu item.
     const trigger = document.querySelector(
-      "[data-part='picker-actions'] .poodle-menu__trigger",
+      "[data-part='picker-actions'] .poodle-menu__trigger button",
     );
     expect(trigger).toBeTruthy();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("uses one interactive trigger for the picker actions menu and returns focus to it on Escape", () => {
+    const { rerender } = render(<HistoryCenter pages={twoForkPages} defaultOpen />);
+
+    fireEvent.click(rowByEntry("c2").querySelector('[data-part="fork-disclosure"]') as HTMLElement);
+    rerender(<HistoryCenter pages={twoForkPages} defaultOpen continuationsResult={c2Result} />);
+    rerender(
+      <HistoryCenter pages={twoForkPages} defaultOpen continuationsResult={c2Result} runResult={x1TwoForkRun} />,
+    );
+
+    const actions = document.querySelector("[data-part='picker-actions']") as HTMLElement;
+    const wrapper = actions.querySelector(".poodle-menu__trigger") as HTMLElement;
+    for (const attribute of ["role", "tabindex", "aria-expanded", "aria-haspopup", "aria-label"]) {
+      expect(wrapper.hasAttribute(attribute)).toBe(false);
+    }
+    expect(wrapper.querySelectorAll("button, [tabindex]")).toHaveLength(1);
+    const trigger = wrapper.querySelector("button") as HTMLButtonElement;
+    expect(trigger.getAttribute("aria-label")).toBe("Actions for feature/alt");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+
+    expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+
+    const firstItem = document.querySelector('[role="menuitem"]') as HTMLElement;
+    expect(document.activeElement).toBe(firstItem);
+    fireEvent.keyDown(firstItem, { key: "Escape" });
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(trigger);
   });
 

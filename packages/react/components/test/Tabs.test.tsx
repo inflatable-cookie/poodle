@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Tabs } from "../src/Tabs";
@@ -409,5 +409,51 @@ describe("Tabs (react)", () => {
     expect(shell?.getAttribute("aria-hidden")).toBe("true");
     expect(shell?.contains(measure)).toBe(true);
     expect(container.querySelectorAll('[data-part="list"]')).toHaveLength(1);
+  });
+
+  it("uses one interactive trigger for the collapsed menu and returns focus to it on Escape", async () => {
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    const geometry = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains("poodle-tabs")) return { width: 120 } as DOMRect;
+        if (this.classList.contains("poodle-tabs__list--measure")) return { width: 400 } as DOMRect;
+        return original.call(this);
+      });
+    try {
+      const { container } = render(
+        <Tabs items={items} defaultValue="mix" collapseWhenOverflow />,
+      );
+      await waitFor(() =>
+        expect(container.querySelector(".poodle-tabs__collapsed")).not.toBeNull(),
+      );
+
+      const collapsed = container.querySelector(".poodle-tabs__collapsed") as HTMLElement;
+      const wrapper = collapsed.querySelector(".poodle-menu__trigger") as HTMLElement;
+      for (const attribute of ["role", "tabindex", "aria-expanded", "aria-haspopup", "aria-label"]) {
+        expect(wrapper.hasAttribute(attribute)).toBe(false);
+      }
+      expect(wrapper.querySelectorAll("button, [tabindex]")).toHaveLength(1);
+      const trigger = wrapper.querySelector("button") as HTMLButtonElement;
+      expect(trigger.getAttribute("aria-label")).toBe("Mix");
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+
+      expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
+      fireEvent.click(trigger);
+      await waitFor(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
+      expect(trigger.getAttribute("aria-expanded")).toBe("true");
+      expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+
+      await waitFor(() =>
+        expect(document.activeElement).toBe(document.querySelector('.poodle-menu-surface__item')),
+      );
+      fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+      await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      geometry.mockRestore();
+    }
   });
 });

@@ -13,6 +13,7 @@
     type HistoryCenterRowId,
     type HistoryContinuation,
     type HistoryPathPage,
+    type MenuTriggerState,
     type PopoverTriggerState,
   } from "@inflatable-cookie/poodle-core/internal";
   import { tick } from "svelte";
@@ -518,7 +519,9 @@
     }
 
     // The picker's Select owns every key on its trigger (arrows open the
-    // listbox, Enter/Space pick an option); the machine never maps them.
+    // listbox, Enter/Space pick an option), and the actions-menu button in
+    // the same picker wrapper keeps native Enter/Space activation; the
+    // machine never maps them.
     if (event.target instanceof HTMLElement && event.target.closest("[data-part=\"picker-select\"]") !== null) {
       return;
     }
@@ -587,7 +590,7 @@
   function focusPickerActions(): void {
     tick().then(() => {
       listElement
-        ?.querySelector<HTMLElement>('[data-part="picker-actions"] .poodle-menu__trigger')
+        ?.querySelector<HTMLElement>('[data-part="picker-actions"] .poodle-menu__trigger button')
         ?.focus();
     });
   }
@@ -921,16 +924,18 @@
                           size="xs"
                           density={resolvedDensity}
                           ariaLabel="Fork actions"
-                          triggerAriaLabel={picked === undefined ? "Fork actions" : `Actions for ${picked.branchName ?? picked.branchId}`}
                           onAction={(value) => runPickerAction(value, row.anchorEntryId, picked, renameTarget)}
+                          triggerIsInteractive
                         >
-                          {#snippet trigger()}
+                          {#snippet trigger(state: MenuTriggerState)}
                             <IconButton
                               icon="ellipsis"
-                              ariaLabel="Fork actions"
+                              ariaLabel={picked === undefined ? "Fork actions" : `Actions for ${picked.branchName ?? picked.branchId}`}
                               variant="ghost"
                               size="xs"
                               density={resolvedDensity}
+                              expanded={state.expanded}
+                              hasPopup={state.hasPopup}
                             />
                           {/snippet}
                         </Menu>

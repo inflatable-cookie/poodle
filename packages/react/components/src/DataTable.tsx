@@ -501,7 +501,8 @@ export function DataTable({
                               const action = actions.find((candidate) => candidate.value === value);
                               if (action) requestRowAction(row, action);
                             }}
-                            trigger={
+                            triggerIsInteractive
+                            trigger={(state) => (
                               <span className="poodle-data-table__actions-trigger" data-row-action-trigger="true">
                                 <IconButton
                                   icon="ellipsis"
@@ -509,9 +510,11 @@ export function DataTable({
                                   sizeRole="chrome"
                                   ariaLabel={`Actions for ${getRowPrimaryLabel(row)}`}
                                   tooltip="Actions"
+                                  expanded={state.expanded}
+                                  hasPopup={state.hasPopup}
                                 />
                               </span>
-                            }
+                            )}
                           />
                         ) : null
                       ) : showLegacyRowAction ? (

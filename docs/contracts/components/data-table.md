@@ -210,17 +210,25 @@ beyond plain props. Classified in the long-tail sweep.
 - Row selection: `aria-selected` on `<tr>`
 - Select-all: describes "all visible rows"
 - Row action buttons: `aria-label` includes row context
+- Row actions menu: `Menu` uses an interactive trigger; the ellipsis
+  `IconButton` itself is the single tab stop and carries the row-context
+  `aria-label`, `aria-haspopup="menu"` and `aria-expanded`; the wrapper is
+  roleless and untabbable. `data-row-action-trigger="true"` stays on its
+  wrapper so row click ignores the trigger.
 
 ### Keyboard
 
 - `Tab`: moves through sortable headers, selection controls, and row-action
   triggers in DOM order
 - `Space`: toggles row selection when checkbox is focused
-- `Enter` or `Space`: activates sortable headers and row actions when focused
+- `Enter` or `Space`: activates sortable headers and row actions when focused;
+  on the row-actions menu trigger, Enter opens the menu once and Escape returns
+  focus to that trigger
 
 ### Focus
 
-- Focus-visible ring on sort buttons and row action buttons
+- Focus-visible ring on sort buttons, row action buttons and the row-actions
+  menu trigger
 - Sort changes and selection changes do not move focus
 
 ## 9. Toolbar
