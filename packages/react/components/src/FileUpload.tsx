@@ -89,6 +89,7 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(function
   const files = isControlled ? controlledFiles : uncontrolledFiles;
   const filesRef = useRef(files);
   filesRef.current = files;
+  const mountedRef = useRef(true);
 
   function commitFiles(next: FileUploadItem[]): void {
     if (!isControlled) {
@@ -139,6 +140,7 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(function
 
       if (compress && file.type.startsWith("image/")) {
         const compressed = await compressImage(file, compressionOptions);
+        if (!mountedRef.current) return;
         if (compressed !== file) {
           originalFile = file;
           processedFile = compressed;
@@ -256,7 +258,9 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(function
   }
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       for (const f of filesRef.current) {
         if (f.previewUrl) {
           URL.revokeObjectURL(f.previewUrl);

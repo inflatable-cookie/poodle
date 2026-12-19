@@ -1,4 +1,4 @@
-import { useId, type ChangeEvent } from "react";
+import { useEffect, useId, useRef, type ChangeEvent } from "react";
 import { buildVisiblePages, canRequestPage } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/pagination.css";
@@ -90,6 +90,14 @@ export function Pagination({
 }: PaginationProps) {
   const uiPresentation = useUiPresentation();
   const limitSelectId = useId();
+  const requestGeneration = useRef(0);
+
+  useEffect(
+    () => () => {
+      requestGeneration.current += 1;
+    },
+    [],
+  );
 
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;
@@ -145,6 +153,7 @@ export function Pagination({
 
   async function handlePageRequest(nextPage: number): Promise<void> {
     if (!canRequestPage(nextPage, safeCurrentPage, safeTotalPages)) return;
+    const generation = ++requestGeneration.current;
 
     if (controller) {
       if (nextPage === safeCurrentPage - 1) {
@@ -160,16 +169,19 @@ export function Pagination({
       onPageChange?.(nextPage);
     }
 
+    if (generation !== requestGeneration.current) return;
     scrollIntoView();
   }
 
   async function handleLimitChange(event: ChangeEvent<HTMLSelectElement>): Promise<void> {
     const nextLimit = Number(event.target.value);
+    const generation = ++requestGeneration.current;
     if (controller) {
       await controller.setPageSize(nextLimit);
     } else {
       onLimitChange?.(nextLimit);
     }
+    if (generation !== requestGeneration.current) return;
     scrollIntoView();
   }
 

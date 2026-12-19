@@ -1,7 +1,7 @@
 import { createRef } from "react";
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import iconNodes from "lucide-static/icon-nodes.json";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { IconProvider } from "../src/IconProvider";
 import { TextInput, type TextInputHandle } from "../src/TextInput";
@@ -231,5 +231,50 @@ describe("TextInput (react) leading and trailing icons", () => {
     expect(
       root.querySelector(".poodle-text-input__affordance--trailing")?.getAttribute("data-icon"),
     ).toBe("x-circle");
+  });
+});
+
+describe("TextInput (react) async validation lifecycle", () => {
+  it("ignores a superseded validation response with the same value and context", async () => {
+    const releases: Array<(result: { valid: boolean; message?: string }) => void> = [];
+    const validate = vi.fn(
+      () =>
+        new Promise<{ valid: boolean; message?: string }>((resolve) => {
+          releases.push(resolve);
+        }),
+    );
+    const onValidationChange = vi.fn();
+    const { container } = render(
+      <TextInput
+        id="t-overlap"
+        value="alpha"
+        validationDebounce={0}
+        validate={validate}
+        onValidationChange={onValidationChange}
+      />,
+    );
+    const input = container.querySelector("input")!;
+
+    await waitFor(() => expect(releases).toHaveLength(1));
+    fireEvent.blur(input);
+    await waitFor(() => expect(releases).toHaveLength(2));
+
+    await act(async () => {
+      releases[0]!({ valid: false, message: "stale" });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(onValidationChange).not.toHaveBeenCalledWith(
+      expect.objectContaining({ status: "invalid", message: "stale" }),
+    );
+
+    await act(async () => {
+      releases[1]!({ valid: true, message: "" });
+      await Promise.resolve();
+    });
+    await waitFor(() =>
+      expect(onValidationChange).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "valid", valid: true }),
+      ),
+    );
   });
 });

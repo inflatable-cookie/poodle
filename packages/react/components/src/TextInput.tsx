@@ -189,6 +189,7 @@ export const TextInput = forwardRef<TextInputHandle, TextInputProps>(function Te
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const validationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeValidationKey = useRef<string | null>(null);
+  const validationGeneration = useRef(0);
   // Card 048: IME composition stays browser-native, but the value path is
   // gated — the browser fires `input` events with the partial buffer during
   // composition, and none of them may reach onValueChange. The buffer is
@@ -317,16 +318,26 @@ export const TextInput = forwardRef<TextInputHandle, TextInputProps>(function Te
   const currentValueRef = useRef(currentValue);
   currentValueRef.current = currentValue;
 
-  async function runValidation(inputValue: string, key: string): Promise<void> {
+  async function runValidation(inputValue: string, key: string, generation: number): Promise<void> {
     try {
       const result = isSlug ? await validateSlugValue(inputValue) : await validate?.(inputValue, effectiveValidationContext);
-      if (activeValidationKey.current !== key || inputValue !== currentValueRef.current) return;
+      if (
+        generation !== validationGeneration.current ||
+        activeValidationKey.current !== key ||
+        inputValue !== currentValueRef.current
+      )
+        return;
       setInternalValidationStatus(result?.valid ? "valid" : "invalid");
       setInternalValidationMessage(result?.message ?? "");
       lastValidatedValue.current = inputValue;
       activeValidationKey.current = null;
     } catch {
-      if (activeValidationKey.current !== key || inputValue !== currentValueRef.current) return;
+      if (
+        generation !== validationGeneration.current ||
+        activeValidationKey.current !== key ||
+        inputValue !== currentValueRef.current
+      )
+        return;
       setInternalValidationStatus("invalid");
       setInternalValidationMessage("Could not validate");
       lastValidatedValue.current = inputValue;
@@ -339,6 +350,7 @@ export const TextInput = forwardRef<TextInputHandle, TextInputProps>(function Te
     clearValidationTimers();
 
     if (!inputValue.trim() && !isSlug) {
+      validationGeneration.current += 1;
       activeValidationKey.current = null;
       setInternalValidationStatus("idle");
       setInternalValidationMessage("");
@@ -346,18 +358,19 @@ export const TextInput = forwardRef<TextInputHandle, TextInputProps>(function Te
       return;
     }
 
+    const generation = ++validationGeneration.current;
     const nextKey = buildValidationKey(inputValue, effectiveValidationContext);
     activeValidationKey.current = nextKey;
     setInternalValidationStatus("validating");
     setInternalValidationMessage("");
 
     if (immediate || validationDebounce <= 0) {
-      void runValidation(inputValue, nextKey);
+      void runValidation(inputValue, nextKey, generation);
       return;
     }
     validationTimer.current = setTimeout(() => {
       validationTimer.current = null;
-      void runValidation(inputValue, nextKey);
+      void runValidation(inputValue, nextKey, generation);
     }, validationDebounce);
   }
 
@@ -398,6 +411,7 @@ export const TextInput = forwardRef<TextInputHandle, TextInputProps>(function Te
   // reset when validator removed
   useEffect(() => {
     if (!validate) {
+      validationGeneration.current += 1;
       clearValidationTimers();
       activeValidationKey.current = null;
       setInternalValidationStatus("idle");
@@ -409,6 +423,7 @@ export const TextInput = forwardRef<TextInputHandle, TextInputProps>(function Te
 
   useEffect(
     () => () => {
+      validationGeneration.current += 1;
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
       if (validationTimer.current) clearTimeout(validationTimer.current);
     },

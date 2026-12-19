@@ -1,5 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/file-upload.css";
+  import { onDestroy } from "svelte";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
 
   import type { ControlDensity, ControlSize, FileUploadItem, SemanticControlSizeRole } from "./types";
@@ -61,6 +62,11 @@
 
   let inputElement: HTMLInputElement | null = null;
   let dragActive = $state(false);
+  let destroyed = false;
+
+  onDestroy(() => {
+    destroyed = true;
+  });
 
   function createPreviewUrl(file: File): string | null {
     if (!showPreview || !file.type.startsWith("image/")) {
@@ -102,6 +108,7 @@
 
       if (compress && file.type.startsWith("image/")) {
         const compressed = await compressImage(file, compressionOptions);
+        if (destroyed) return;
         if (compressed !== file) {
           originalFile = file;
           processedFile = compressed;

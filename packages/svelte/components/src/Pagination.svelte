@@ -5,6 +5,7 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/pagination.css";
   import { buildVisiblePages, canRequestPage } from "@inflatable-cookie/poodle-core/internal";
+  import { onDestroy } from "svelte";
 
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
 
@@ -82,6 +83,11 @@
 
   const uiPresentation = getUiPresentation();
   const limitSelectId = `poodle-pagination-limit-${++nextPaginationId}`;
+  let requestGeneration = 0;
+
+  onDestroy(() => {
+    requestGeneration += 1;
+  });
 
   const resolvedSize = $derived(size ?? resolveSemanticControlSize($uiPresentation.sizeScale, sizeRole));
   const resolvedDensity = $derived(density ?? $uiPresentation.density);
@@ -168,6 +174,8 @@
       return;
     }
 
+    const generation = ++requestGeneration;
+
     if (controller) {
       if (nextPage === safeCurrentPage - 1) {
         await controller.prevPage();
@@ -182,11 +190,13 @@
       onPageChange?.(nextPage);
     }
 
+    if (generation !== requestGeneration) return;
     scrollIntoView();
   }
 
   async function handleLimitChange(event: Event): Promise<void> {
     const nextLimit = Number((event.target as HTMLSelectElement).value);
+    const generation = ++requestGeneration;
 
     if (controller) {
       await controller.setPageSize(nextLimit);
@@ -194,6 +204,7 @@
       onLimitChange?.(nextLimit);
     }
 
+    if (generation !== requestGeneration) return;
     scrollIntoView();
   }
 </script>

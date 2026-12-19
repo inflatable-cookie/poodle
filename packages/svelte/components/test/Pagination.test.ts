@@ -166,4 +166,80 @@ describe("Pagination (svelte)", () => {
     expect(select.disabled).toBe(true);
     expect(container.querySelector(".poodle-pagination--loading")).not.toBeNull();
   });
+
+  it("does not scroll after unmount or after a newer controller request supersedes it", async () => {
+    const scrollParent = document.createElement("div");
+    scrollParent.style.overflowY = "auto";
+    Object.defineProperty(scrollParent, "scrollHeight", { value: 500, configurable: true });
+    Object.defineProperty(scrollParent, "clientHeight", { value: 100, configurable: true });
+    const scrollTo = vi.fn();
+    scrollParent.scrollTo = scrollTo;
+    const target = document.createElement("div");
+    target.getBoundingClientRect = () => ({ top: 200 }) as DOMRect;
+    scrollParent.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    scrollParent.appendChild(target);
+    document.body.appendChild(scrollParent);
+
+    try {
+      const resolvers: Array<() => void> = [];
+      let rejectLimit!: (reason?: unknown) => void;
+      const controller = {
+        currentPage: 2,
+        pageSize: 20,
+        total: 100,
+        totalPages: 5,
+        showingFrom: 21,
+        showingTo: 40,
+        hasPrevPage: true,
+        hasNextPage: true,
+        prevPage: () => new Promise<void>((resolve) => resolvers.push(resolve)),
+        nextPage: () => new Promise<void>((resolve) => resolvers.push(resolve)),
+        setPageSize: () => new Promise<void>((_resolve, reject) => (rejectLimit = reject)),
+      };
+
+      const view = render(Pagination, {
+        props: {
+          controller,
+          scrollTarget: target,
+          showLimitSelector: true,
+          limitOptions: [10, 20, 50],
+        },
+      });
+      await fireEvent.click(view.container.querySelector<HTMLButtonElement>('button[aria-label="Previous page"]')!);
+      await fireEvent.click(view.container.querySelector<HTMLButtonElement>('button[aria-label="Next page"]')!);
+      resolvers[0]!();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      view.unmount();
+      resolvers[1]!();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      const rejectView = render(Pagination, {
+        props: {
+          controller,
+          scrollTarget: target,
+          showLimitSelector: true,
+          limitOptions: [10, 20, 50],
+        },
+      });
+      const unhandled: unknown[] = [];
+      const onUnhandled = (reason: unknown) => {
+        unhandled.push(reason);
+      };
+      process.once("unhandledRejection", onUnhandled);
+      await fireEvent.change(rejectView.container.querySelector<HTMLSelectElement>(".poodle-pagination__limit select")!, {
+        target: { value: "50" },
+      });
+      rejectView.unmount();
+      rejectLimit(new Error("limit failed"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      process.off("unhandledRejection", onUnhandled);
+      expect(unhandled).toHaveLength(1);
+      expect(scrollTo).not.toHaveBeenCalled();
+    } finally {
+      scrollParent.remove();
+    }
+  });
 });
