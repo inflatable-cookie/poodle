@@ -7,6 +7,42 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-19
+
+### Security
+
+- In earlier versions, an embed could pass a provider allow-list while loading
+  another host or carrying extra markup. Upgrade to 0.6.2. For known providers,
+  `renderEmbed` now builds its own iframe and discards the pasted markup.
+  Treat `originalEmbed` as untrusted raw input and reparse stored results
+  before relying on their provider labels.
+- The Rust embed parser follows the same provider rules. Native consumers of
+  `poodle-gpui-node-backend` now require `serde_json` 1.0.157 or newer.
+  Tracked native locks also replace yanked dependencies.
+
+### Fixed
+
+- Svelte and React menus restore focus to their trigger on close, including
+  after a dialog launched from a menu item closes. React `Menu` and
+  `Popover` also move focus into their content when mounted open.
+- `DataTable`, `FormActions`, `HistoryCenter` and `Tabs` now give their menu
+  trigger one tab stop on the real button. Update tests that target the old
+  wrapper.
+- Restored spacing in rich text, code editor and agent question record.
+- GPUI preview menus restore focus to their trigger on Escape, item
+  activation and trigger toggle-close. macOS capture and live accessibility
+  proof windows are configured to stay in the background and let pointer
+  events pass through.
+
+### Changed
+
+- Web `Menu` adds opt-in `triggerIsInteractive` and `IconButton` adds
+  `hasPopup`. React `MenuProps` is now a union. Replace interfaces that extend
+  it with type aliases.
+- Component styles no longer read undeclared variables as accidental
+  overrides. The [0.6.2 release notes](docs/release-notes/0.6.2.md) list
+  the removed names.
+
 ## [0.6.1] - 2026-12-18
 
 ### Added
@@ -1215,3 +1251,4 @@ supersedes `0.4.3`, which was never published.
 [0.5.3]: docs/release-notes/0.5.3.md
 [0.6.0]: docs/release-notes/0.6.0.md
 [0.6.1]: docs/release-notes/0.6.1.md
+[0.6.2]: docs/release-notes/0.6.2.md
