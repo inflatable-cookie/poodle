@@ -102,17 +102,19 @@ export function Popover({
 
   const machineContext: PopoverContext = { disabled, dismissOnOutsideInteract, initialFocus };
 
-  // initial focus on open (after the surface renders)
+  // initial focus on open (after the surface renders). Mounted open, the
+  // surface only exists once its anchor does, one render later.
+  const hasSurface = isOpen && rootElement !== null;
   useEffect(() => {
-    if (isOpen && !previousOpen.current && surfaceRef.current) {
+    if (hasSurface && !previousOpen.current && surfaceRef.current) {
       if (initialFocus === "content") {
         surfaceRef.current.focus();
       } else if (initialFocus === "first-focusable") {
         getFocusableElements(surfaceRef.current)[0]?.focus();
       }
     }
-    previousOpen.current = isOpen;
-  }, [isOpen, initialFocus]);
+    previousOpen.current = hasSurface;
+  }, [hasSurface, initialFocus]);
 
   const sendRef = useRef<(event: PopoverEvent) => void>(() => {});
   sendRef.current = (event: PopoverEvent) => {

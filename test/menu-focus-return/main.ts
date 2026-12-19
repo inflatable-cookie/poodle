@@ -19,10 +19,11 @@ const query = new URLSearchParams(location.search);
 const interactive = query.has("interactive");
 const late = query.has("late");
 const slow = query.has("slow");
+const mounted = query.has("mounted");
 const target = requireMountElement("mount");
 
 if (query.get("framework") === "react") {
-  createRoot(target).render(createElement(ReactHarness, { interactive, late, slow }));
+  createRoot(target).render(createElement(ReactHarness, { interactive, late, slow, mounted }));
 } else {
-  mount(Harness, { target, props: { interactive, late, slow } });
+  mount(Harness, { target, props: { interactive, late, slow, mounted } });
 }

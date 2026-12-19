@@ -44,6 +44,17 @@ async function run(page: Page, origin: string, framework: string, mode: string):
       )) === 1,
   );
 
+  await reset();
+  await page.goto(`${page.url()}&mounted`, { waitUntil: "networkidle" });
+  await settle(page);
+  check(name("mounted open takes focus"), await onItem("Rename"));
+  await page.keyboard.press("Escape");
+  await settle(page);
+  check(
+    name("Escape after mounting open returns to the trigger"),
+    (await menu.count()) === 0 && (await onTrigger()),
+  );
+
   for (const key of ["Enter", "Space", "ArrowDown"]) {
     await reset();
     await page.keyboard.press(key);

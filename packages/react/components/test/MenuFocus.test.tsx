@@ -13,6 +13,7 @@ const items: MenuItem[] = [
 interface HarnessProps {
   interactive?: boolean;
   open?: boolean | null;
+  defaultOpen?: boolean;
   refuseClose?: boolean;
   confirm?: boolean;
   /** Opens the dialog from a later task, as an async `onAction` would. */
@@ -25,6 +26,7 @@ interface HarnessProps {
 function Harness({
   interactive = false,
   open = null,
+  defaultOpen,
   refuseClose = false,
   confirm = false,
   confirmDelay = 0,
@@ -36,6 +38,7 @@ function Harness({
 
   const menuProps = {
     items,
+    defaultOpen,
     open: open === null ? null : open && !closed,
     onAction: (value: string) => {
       if (confirm && confirmDelay > 0) setTimeout(() => setConfirming(true), confirmDelay);
@@ -82,6 +85,19 @@ describe.each([
     await settle();
     expect(document.activeElement).toBe(row("rename"));
   }
+
+  it.each([
+    { prop: "open", props: { open: true } },
+    { prop: "defaultOpen", props: { defaultOpen: true } },
+  ])("focuses the first item when it mounts with $prop, then returns to the trigger", async ({ props }) => {
+    render(<Harness interactive={interactive} {...props} />);
+    await settle();
+    expect(document.activeElement).toBe(row("rename"));
+    await fireEvent.keyDown(row("rename"), { key: "Escape" });
+    await settle();
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(button("Actions"));
+  });
 
   it("returns to the trigger on Escape", async () => {
     render(<Harness interactive={interactive} />);

@@ -86,6 +86,9 @@ export function Menu({
   const resolvedDensity = density ?? uiPresentation.density;
   const isControlled = open !== null;
   const isOpen = isControlled ? open === true : uncontrolledOpen;
+  // The surface waits for its anchor. Rendered sooner, it would mount in place
+  // and then remount through the portal, dropping the focus it had been given.
+  const hasSurface = isOpen && triggerElement !== null;
 
   const sendRef = useRef<(event: MenuMachineEvent) => void>(() => {});
   sendRef.current = (event: MenuMachineEvent) => {
@@ -140,11 +143,11 @@ export function Menu({
       restoreTriggerFocusRef.current();
     }
     wasOpen.current = false;
-  }, [isOpen, cancelOutsideRestore]);
+  }, [isOpen, hasSurface, cancelOutsideRestore]);
 
   // The edge above cannot help a Dialog that has already recorded a menu item
   // when a controlled host closes the menu in a later update. Runs on every
-  // commit because the surface element is replaced once its anchor exists.
+  // commit so it follows whichever surface element is current.
   useLayoutEffect(() => {
     const surface = surfaceRef.current?.element;
     if (surface) {
@@ -222,7 +225,7 @@ export function Menu({
         {typeof trigger === "function" ? trigger({ expanded: isOpen, hasPopup: "menu" }) : trigger}
       </div>
 
-      {isOpen ? (
+      {hasSurface ? (
         <MenuSurface
           ref={surfaceRef}
           items={items}

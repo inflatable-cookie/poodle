@@ -233,3 +233,18 @@ describe("Popover — interactive trigger semantics", () => {
     });
   });
 });
+
+describe("Popover — mounted open", () => {
+  it.each([{ open: true }, { defaultOpen: true }])(
+    "focuses its first focusable element when it mounts with %o",
+    async (props) => {
+      render(
+        <Popover {...props} trigger="Open popover">
+          <button type="button">Inside</button>
+        </Popover>,
+      );
+      await act(async () => {});
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Inside" }));
+    },
+  );
+});
