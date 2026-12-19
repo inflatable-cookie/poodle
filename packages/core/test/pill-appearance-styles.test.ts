@@ -126,7 +126,10 @@ function resolveVars(value: string, props: Declarations, stack: string[] = []): 
       throw new Error(`custom property cycle: ${[...stack, name].join(" -> ")}`);
     }
     const owned = props[name];
-    if (owned !== undefined) {
+    if (owned === "initial") {
+      // An unregistered custom property resets to the guaranteed-invalid value.
+      result += fallback !== null ? resolveVars(fallback, props, stack) : "";
+    } else if (owned !== undefined) {
       // Component-owned variable: substitute through the cascade.
       result += resolveVars(owned, props, [...stack, name]);
     } else if (name.startsWith("--poodle-recipe-")) {
@@ -257,6 +260,17 @@ describe("pill.css appearance recipes", () => {
     expect(fill).not.toBe(resolved("root", neutralSolid, "--poodle-pill-fill"));
     expect(fill).not.toBe(resolved("root", customTint, "--poodle-pill-fill"));
     expect(resolved("root", customSolid, "--poodle-pill-text")).toBe("var(--poodle-color-text-primary)");
+  });
+
+  test("custom accent foregrounds keep their recipe overrides", () => {
+    for (const appearance of APPEARANCES) {
+      const attrs = { "data-tone": "neutral", "data-appearance": appearance, "data-accent": "custom" };
+      const props = cascade("root", attrs);
+      const hook = appearance === "solid" ? "--poodle-recipe-pill-solid-text" : "--poodle-recipe-pill-text";
+      const text = props["--poodle-pill-text"]!;
+      expect(resolveVars(text, props)).toBe("var(--poodle-color-text-primary)");
+      expect(resolveVars(text, { ...props, [hook]: "#123456" })).toBe("#123456");
+    }
   });
 
   test("muted drops the fill and uses secondary text in every appearance", () => {

@@ -35,6 +35,10 @@ has a Rust mirror too. The 13 presets live in the token sources
 ([`theme-presets.json`](../../../packages/tokens/schema/theme-presets.json)),
 and the token build generates core's `themePresets` from them. The same build
 resolves them into every built-in theme's CSS, TypeScript and Rust literals.
+On the web, the generated CSS also sets `color-scheme` from the preset on
+each theme scope, with Iceberg's light scheme on the unthemed root. Native
+controls and scrollbars follow the nearest theme scope. `applyCustomTheme`
+sets an inline scheme on its target and restores the previous value on cleanup.
 
 `effigy theme-resolver:vectors` generates the
 [shared vectors](../../../packages/contracts/headless/vectors/theme-resolver.json)

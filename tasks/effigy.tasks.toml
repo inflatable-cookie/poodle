@@ -366,6 +366,12 @@
 # validation narrow instead of running the full core unit suite.
 "test:core-listbox".visibility = "internal"
 "test:core-listbox".run = "bun test --timeout 120000 packages/core/test/listbox.test.ts"
+"test:pill".visibility = "internal"
+"test:pill".run = [
+  { task = "core:build" },
+  { run = "bun test packages/core/test/pill-appearance-styles.test.ts" },
+  { run = "bunx vitest run packages/svelte/components/test/Pill.test.ts packages/react/components/test/Pill.test.tsx" },
+]
 "theme-resolver:vectors".visibility = "public"
 "theme-resolver:vectors".group = "Maintenance"
 "theme-resolver:vectors".description = "Generate shared theme resolver test vectors"

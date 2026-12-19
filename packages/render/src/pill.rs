@@ -10,7 +10,7 @@ use poodle_node::{
 };
 use poodle_specs::{InlineTypographyMode, PillAppearance, PillFont, PillSize, PillSpec, PillTone};
 
-use crate::color::{hex_color, mix_srgb, solid_tone_surface, with_alpha, TRANSPARENT, WHITE};
+use crate::color::{hex_color, mix_srgb, solid_tone_surface, with_alpha, TRANSPARENT};
 use crate::context::RenderContext;
 use crate::presentation::rem_to_px;
 
@@ -62,6 +62,16 @@ fn pill_colors(spec: &PillSpec, ctx: &RenderContext<'_>) -> (ColorValue, ColorVa
         return (surface.background, surface.border, surface.foreground);
     }
 
+    if let Some(accent) = custom_accent {
+        let slate_08 = ColorValue(148.0 / 255.0, 163.0 / 255.0, 184.0 / 255.0, 0.08);
+        let slate_12 = ColorValue(148.0 / 255.0, 163.0 / 255.0, 184.0 / 255.0, 0.12);
+        let mut fill = mix_srgb(accent, slate_08, 0.16);
+        if spec.appearance == PillAppearance::Subtle {
+            fill = with_alpha(fill, fill.3 * 0.5);
+        }
+        return (fill, mix_srgb(accent, slate_12, 0.30), text_primary);
+    }
+
     let fill = match spec.appearance {
         PillAppearance::Badge => match spec.tone {
             PillTone::Neutral => mix_srgb(surface_bg, text_primary, 0.96),
@@ -100,20 +110,6 @@ fn pill_colors(spec: &PillSpec, ctx: &RenderContext<'_>) -> (ColorValue, ColorVa
         },
         _ => ctx.theme().resolve_color(spec.text_color_token()),
     };
-
-    // Custom accent (contract §8): a parseable hex overrides fill/border/text.
-    // The slate base is a Svelte literal with no semantic token. Colour-space
-    // note as with checkbox hex: the custom colour lands in sRGB and converts
-    // at the backend edge — the old tier mixed raw values; pinned divergence.
-    if let Some(accent) = custom_accent {
-        let slate_08 = ColorValue(148.0 / 255.0, 163.0 / 255.0, 184.0 / 255.0, 0.08);
-        let slate_12 = ColorValue(148.0 / 255.0, 163.0 / 255.0, 184.0 / 255.0, 0.12);
-        return (
-            mix_srgb(accent, slate_08, 0.18),
-            mix_srgb(accent, slate_12, 0.30),
-            mix_srgb(accent, WHITE, 0.88),
-        );
-    }
 
     (fill, border, text)
 }
@@ -307,7 +303,7 @@ fn pill_inner(
         });
 
         let mut icon = Node::icon("x", rem_to_px(font_size * 0.75));
-        icon.style.descriptor.text_color = Some(ctx.theme().resolve_color("color.icon.muted"));
+        icon.style.descriptor.text_color = Some(text_color);
         if let Some(instance_id) = instance_id {
             icon.runtime_id = Some(format!("pill:{instance_id}:dismiss-icon"));
         }
@@ -331,7 +327,9 @@ mod tests {
     use super::*;
     use poodle_node::NodeKind;
 
+    use crate::color::{composite_over, contrast_ratio};
     use crate::test_support::test_theme as theme;
+    use crate::test_support::TestThemeProvider;
 
     #[test]
     fn omitted_size_follows_chrome_and_explicit_size_bypasses_the_role() {
@@ -505,6 +503,67 @@ mod tests {
                 neutral_expected.foreground
             )
         );
+    }
+
+    #[test]
+    fn custom_accent_text_and_dismiss_clear_aa_on_every_theme_layer() {
+        use poodle_tokens::themes::*;
+        let themes = [
+            CLAY,
+            COBALT,
+            ECLIPSE,
+            FOREST,
+            GRAPHITE,
+            HORNET,
+            ICEBERG,
+            MEADOW,
+            MIDNIGHT,
+            NORD,
+            ROSE,
+            SOLARIZED,
+            SOLARIZED_LIGHT,
+        ];
+        for definition in themes {
+            let theme = TestThemeProvider::from_theme(&definition);
+            let ctx = RenderContext::new(&theme);
+            let primary = ctx.theme().resolve_color("color.text.primary");
+            for accent in ["#ffffff", "#6184a8", "#000000"] {
+                for appearance in [
+                    PillAppearance::Tint,
+                    PillAppearance::Subtle,
+                    PillAppearance::Solid,
+                    PillAppearance::Badge,
+                ] {
+                    let spec = PillSpec::new()
+                        .with_accent_color(accent)
+                        .with_appearance(appearance)
+                        .with_dismissible(true);
+                    let node = pill_with_handlers(&spec, &ctx, None, None, "contrast");
+                    let fill = node.style.descriptor.background.expect("pill fill");
+                    let text = node.style.descriptor.text_color.expect("pill text");
+                    let icon = node
+                        .find(&|node| {
+                            node.runtime_id.as_deref() == Some("pill:contrast:dismiss-icon")
+                        })
+                        .and_then(|node| node.style.descriptor.text_color)
+                        .expect("dismiss icon color");
+                    assert_eq!(text, primary);
+                    assert_eq!(icon, text);
+                    for layer in ["canvas", "surface", "panel", "elevated"] {
+                        let under = ctx
+                            .theme()
+                            .resolve_color(&format!("color.background.{layer}"));
+                        let background = composite_over(fill, under);
+                        let ratio = contrast_ratio(composite_over(text, background), background);
+                        assert!(
+                            ratio >= 4.5,
+                            "{} {appearance:?} {accent} on {layer}: {ratio:.2}:1",
+                            definition.name
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]
