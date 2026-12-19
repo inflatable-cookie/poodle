@@ -195,7 +195,10 @@ async function runMenubar(page: Page, origin: string, framework: string): Promis
     await reset(`&open=${prop}`);
     check(name(`mounted with ${prop} takes focus`), await focused("New"));
     await press("Escape");
-    check(name(`Escape after mounting with ${prop} returns to the trigger`), await closedOn("File"));
+    check(
+      name(`Escape after mounting with ${prop} returns to the trigger`),
+      await closedOn("File"),
+    );
   }
 
   for (const key of ["Enter", "Space", "ArrowDown"]) {
