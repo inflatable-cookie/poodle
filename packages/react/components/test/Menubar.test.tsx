@@ -131,3 +131,25 @@ it("closes when a controlled value returns to null", async () => {
   view.rerender(<Menubar items={items} value={null} />);
   expect(document.querySelector(".poodle-menubar__overlay")).toBeNull();
 });
+
+it("navigates enabled ends and keeps focus when switching to an all-disabled menu", () => {
+  const menus: MenubarItem[] = [
+    { value: "file", label: "File", items: [{ value: "a", label: "A", disabled: true }, { value: "b", label: "B" }, { value: "c", label: "C" }, { value: "d", label: "D", disabled: true }] },
+    { value: "edit", label: "Edit", items: [{ value: "x", label: "X", disabled: true }] },
+  ];
+  const view = render(<Menubar items={menus} />);
+  fireEvent.click(view.getByText("File"));
+  expect(document.activeElement?.textContent).toBe("B");
+  fireEvent.keyDown(document.activeElement!, { key: "End" });
+  expect(document.activeElement?.textContent).toBe("C");
+  fireEvent.keyDown(document.activeElement!, { key: "Home" });
+  expect(document.activeElement?.textContent).toBe("B");
+  fireEvent.mouseEnter(view.getByText("Edit"));
+  expect(document.activeElement?.textContent).toBe("Edit");
+});
+
+it("clears a default value when mounted controlled", () => {
+  const view = render(<Menubar items={items} value="file" defaultValue="file" />);
+  view.rerender(<Menubar items={items} value={null} defaultValue="file" />);
+  expect(document.querySelector('[role="menu"]')).toBeNull();
+});

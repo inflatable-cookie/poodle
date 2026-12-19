@@ -211,20 +211,21 @@ async function runMenubar(page: Page, origin: string, framework: string): Promis
   }
 
   await reset();
+  await trigger("Edit").click();
+  await settle(page);
+  check(name("click skips a disabled first item"), await focused("Redo"));
+  await reset();
   await trigger("File").click();
   await settle(page);
   check(name("click opens on the first item"), await focused("New"));
   await trigger("Edit").hover();
   await settle(page);
-  // Svelte aims at a disabled first item and drops focus instead.
-  if (framework === "react") {
-    check(name("hovering to the next menu takes its first enabled item"), await focused("Redo"));
-  }
+  check(name("hovering to the next menu takes its first enabled item"), await focused("Redo"));
   await trigger("File").hover();
   await settle(page);
   check(name("hovering back takes that menu's first item"), await focused("New"));
   await press("ArrowRight");
-  if (framework === "react") {
+  {
     check(name("ArrowRight moves to the next menu"), await focused("Redo"));
     await press("ArrowLeft");
     check(name("ArrowLeft moves to the previous menu"), await focused("New"));

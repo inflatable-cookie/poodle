@@ -81,6 +81,7 @@ MenuItem: {
 - uncontrolled: `value` is null, uses `defaultValue` as initial state
 - `value` represents which top-level menu is currently open; null means all
   closed
+- Returning `value` from a menu to null closes the menu and hands control back to the component.
 - module-level `nextMenubarId` counter for unique IDs across instances
 - internal tracking: `focusIndex`, `highlightIndex`, `lastOpenValue`
 

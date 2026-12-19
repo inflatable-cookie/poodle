@@ -63,9 +63,13 @@
 
   $effect.pre(() => {
     if (!seededDefaultValue) {
-      uncontrolledValue = defaultValue;
+      uncontrolledValue = value == null ? defaultValue : null;
       seededDefaultValue = true;
     }
+  });
+
+  $effect.pre(() => {
+    if (value != null) uncontrolledValue = null;
   });
 
   const resolvedSize = $derived(size ?? resolveSemanticControlSize($uiPresentation.sizeScale, sizeRole));
@@ -85,14 +89,18 @@
 
   $effect(() => {
     if (currentValue !== lastOpenValue) {
-      highlightIndex = 0;
+      highlightIndex = menuListNavigate(actionableItems, 0, "first");
       lastOpenValue = currentValue;
     }
   });
 
   $effect(() => {
     if (currentValue && actionableItems.length > 0) {
-    tick().then(() => menuItemElements[highlightIndex]?.focus());
+      const hasEnabled = actionableItems.some((item) => !item.disabled);
+      tick().then(() => {
+        if (hasEnabled) menuItemElements[highlightIndex]?.focus();
+        else triggerElements[selectedIndex]?.focus();
+      });
     }
   });
 
@@ -248,14 +256,14 @@
 
                     if (event.key === "Home") {
                       event.preventDefault();
-                      highlightIndex = 0;
-                      menuItemElements[0]?.focus();
+                      highlightIndex = menuListNavigate(actionableItems, highlightIndex, "first");
+                      menuItemElements[highlightIndex]?.focus();
                     }
 
                     if (event.key === "End") {
                       event.preventDefault();
-                      highlightIndex = actionableItems.length - 1;
-                      menuItemElements[actionableItems.length - 1]?.focus();
+                      highlightIndex = menuListNavigate(actionableItems, highlightIndex, "last");
+                      menuItemElements[highlightIndex]?.focus();
                     }
 
                     if (event.key === "ArrowRight") {
