@@ -38,14 +38,14 @@
     "input_dispatch": "gpui-test-platform-dispatch"
   },
   "package": "poodle-gpui-preview",
-  "package_version": "0.6.1",
-  "source_commit": "e7e2ffb4821e3260757f30b7d0694fa5512c569b",
+  "package_version": "0.6.2",
+  "source_commit": "0df2b7f054c31c04f71283465a4f53d06225ee5f",
   "lockfile": "packages/gpui/preview/Cargo.lock",
-  "lockfile_sha256": "9c08e03499b1186a9f8f1cc83e6bbb09ad9bc29c9d247e28d13a92270876b0e1",
+  "lockfile_sha256": "bff295d66c99fba5c78a2bc08f7f328886aba2847f86b18b05565ebb82647c10",
   "distribution": "workspace",
   "execution": {
     "command": "effigy regressions:native",
-    "run_id": "aaaaaaaaabdla2adsdbine7lki",
+    "run_id": "aaaaaaaaadyguu24ep2m5htm7a",
     "outcome": "passed",
     "body_sha256": "03dcccbbda74cc6a238055e93ef82df3ced9e38205838d4f33b600a779a86de3"
   },
