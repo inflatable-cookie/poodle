@@ -11,6 +11,8 @@
     open?: boolean | null;
     refuseClose?: boolean;
     confirm?: boolean;
+    /** Opens the dialog from a later task, as an async `onAction` would. */
+    confirmDelay?: number;
     onAction?: (value: string) => void;
     onOpenChange?: (open: boolean) => void;
   }
@@ -20,6 +22,7 @@
     open = $bindable(null),
     refuseClose = false,
     confirm = false,
+    confirmDelay = 0,
     onAction = undefined,
     onOpenChange = undefined,
   }: Props = $props();
@@ -33,7 +36,8 @@
   let confirming = $state(false);
 
   function handleAction(value: string): void {
-    if (confirm) confirming = true;
+    if (confirm && confirmDelay > 0) setTimeout(() => (confirming = true), confirmDelay);
+    else if (confirm) confirming = true;
     onAction?.(value);
   }
 

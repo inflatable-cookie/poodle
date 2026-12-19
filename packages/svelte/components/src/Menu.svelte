@@ -8,6 +8,7 @@
     isFocusVacuum,
     menuTransition,
     resolveTriggerControl,
+    setFocusSuccessor,
     type MenuEvent as MenuMachineEvent,
     type MenuTriggerState,
     type OverlaySurfaceGeometryChangeHandler,
@@ -127,17 +128,15 @@
   let wasOpen = false;
   let pendingOutsideRestore: ReturnType<typeof setTimeout> | null = null;
 
-  let pendingItemReturn: ReturnType<typeof setTimeout> | null = null;
-
-  // Runs before the closing surface leaves the DOM. Keying on the open edge
-  // covers programmatic closes, and leaves focus in the menu when a controlled
-  // host refuses to close.
+  // Runs before the closing surface leaves the DOM and before any Dialog opened
+  // by the same action records `document.activeElement`, so that Dialog
+  // remembers the trigger rather than a menu item that is about to be removed.
+  // Keying on the open edge also covers programmatic closes, and leaves focus
+  // in the menu when a controlled host refuses to close.
   $effect.pre(() => {
     const nowOpen = isOpen;
 
     untrack(() => {
-      cancelItemReturn();
-
       if (nowOpen) {
         cancelOutsideRestore();
       } else if (wasOpen && pendingOutsideRestore === null) {
@@ -146,6 +145,16 @@
 
       wasOpen = nowOpen;
     });
+  });
+
+  // The edge above cannot help a Dialog that has already recorded a menu item
+  // when a controlled host closes the menu in a later update.
+  $effect(() => {
+    if (overlayElement) {
+      setFocusSuccessor(overlayElement, () =>
+        resolveTriggerControl(triggerElement, triggerIsInteractive),
+      );
+    }
   });
 
   function restoreTriggerFocus(options?: FocusOptions): void {
@@ -174,52 +183,7 @@
     }
   }
 
-  // Focus leaves the item before `onAction` runs. A Dialog opened there records
-  // `document.activeElement`, and a controlled host may close the menu in a later
-  // update, when that Dialog would already hold a soon-to-be-removed item.
-  function activate(value: string): void {
-    if (isFocusVacuum(overlayElement)) {
-      const item = document.activeElement;
-      resolveTriggerControl(triggerElement, triggerIsInteractive)?.focus({ preventScroll: true });
-      returnToItemIfStillOpen(item);
-    }
-
-    send({ type: "ACTION", value });
-  }
-
-  // A menu still open afterwards was refused, or closes later: give
-  // focus back to the item unless the host has moved it.
-  function returnToItemIfStillOpen(item: Element | null): void {
-    cancelItemReturn();
-    pendingItemReturn = setTimeout(() => {
-      pendingItemReturn = null;
-      const control = resolveTriggerControl(triggerElement, triggerIsInteractive);
-      if (!isOpen || document.activeElement !== control) {
-        return;
-      }
-
-      if (item instanceof HTMLElement && overlayElement?.contains(item)) {
-        item.focus({ preventScroll: true });
-      }
-
-      // The host may have removed or disabled the item.
-      if (document.activeElement === control) {
-        surface?.focusFirstItem();
-      }
-    }, 0);
-  }
-
-  function cancelItemReturn(): void {
-    if (pendingItemReturn !== null) {
-      clearTimeout(pendingItemReturn);
-      pendingItemReturn = null;
-    }
-  }
-
-  onDestroy(() => {
-    cancelOutsideRestore();
-    cancelItemReturn();
-  });
+  onDestroy(cancelOutsideRestore);
 
   function send(event: MenuMachineEvent): void {
     const result = menuTransition(isOpen ? "open" : "closed", {}, event);
@@ -267,14 +231,7 @@
     if (event.key === "ArrowDown" || (isActivationKey && !triggerIsInteractive)) {
       event.preventDefault();
       event.stopPropagation();
-
-      // Focus can sit on the trigger of an open menu, for example after a
-      // Dialog closes over a menu the host kept open.
-      if (isOpen) {
-        surface?.focusFirstItem();
-      } else {
-        send({ type: "OPEN" });
-      }
+      send({ type: "OPEN" });
     }
   }
 
@@ -327,7 +284,7 @@
       anchor={triggerElement}
       placement={placement}
       {onSurfaceGeometryChange}
-      onAction={activate}
+      onAction={(value) => send({ type: "ACTION", value })}
     />
   {/if}
 </div>

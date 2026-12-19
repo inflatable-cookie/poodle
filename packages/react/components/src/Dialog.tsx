@@ -16,6 +16,7 @@ import {
 import {
   isFocusVacuum,
   modalTransition,
+  resolveFocusReturn,
   type ModalEvent,
 } from "@inflatable-cookie/poodle-core/internal";
 
@@ -155,7 +156,7 @@ export function Dialog({
             // Only restore into a focus vacuum — never overwrite focus the
             // application placed deliberately in the same macrotask.
             if (isFocusVacuum(surfaceRef.current)) {
-              target.focus();
+              resolveFocusReturn(target).focus();
             }
           }, 0);
         }

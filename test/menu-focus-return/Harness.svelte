@@ -5,9 +5,10 @@
   import type { MenuTriggerState } from "@inflatable-cookie/poodle-core/internal";
   import { items } from "./items";
 
-  let { interactive, late }: { interactive: boolean; late: boolean } = $props();
+  let { interactive, late, slow }: { interactive: boolean; late: boolean; slow: boolean } = $props();
 
   // `late` is a controlled host that applies each change in a later update.
+  // `slow` opens the dialog after async work, but still before that close.
   let hostOpen = $state(false);
 
   let confirming = $state(false);
@@ -15,7 +16,11 @@
 
   function onAction(value: string): void {
     if (value === "delete") {
-      confirming = true;
+      if (slow) {
+        setTimeout(() => (confirming = true), 100);
+      } else {
+        confirming = true;
+      }
     }
   }
 

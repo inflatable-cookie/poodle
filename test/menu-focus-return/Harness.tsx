@@ -5,8 +5,19 @@ import { IconButton } from "../../packages/react/components/src/IconButton";
 import { Menu } from "../../packages/react/components/src/Menu";
 import { items } from "./items";
 
-/** `late` is a controlled host that applies each change in a later update. */
-export function Harness({ interactive, late }: { interactive: boolean; late: boolean }) {
+/**
+ * `late` is a controlled host that applies each change in a later update.
+ * `slow` opens the dialog after async work, but still before that close.
+ */
+export function Harness({
+  interactive,
+  late,
+  slow,
+}: {
+  interactive: boolean;
+  late: boolean;
+  slow: boolean;
+}) {
   const [hostOpen, setHostOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [opens, setOpens] = useState(0);
@@ -16,7 +27,11 @@ export function Harness({ interactive, late }: { interactive: boolean; late: boo
     open: late ? hostOpen : null,
     onAction: (value: string) => {
       if (value === "delete") {
-        setConfirming(true);
+        if (slow) {
+          setTimeout(() => setConfirming(true), 100);
+        } else {
+          setConfirming(true);
+        }
       }
     },
     onOpenChange: (open: boolean) => {

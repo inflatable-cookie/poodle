@@ -128,6 +128,37 @@ export function isFocusVacuum(closingSurface: Element | null | undefined): boole
   return active === null || active === document.body || (closingSurface?.contains(active) ?? false);
 }
 
+const focusSuccessors = new WeakMap<Element, () => HTMLElement | null>();
+
+/**
+ * Names the element that stands in for a transient surface once it is gone. A
+ * Dialog opened from a menu item records that item as its return target, and
+ * the host may close the menu at any later time, so no focus move made by the
+ * menu itself can be early enough in every ordering.
+ */
+export function setFocusSuccessor(surface: Element, successor: () => HTMLElement | null): void {
+  focusSuccessors.set(surface, successor);
+}
+
+/**
+ * Where to return focus for a recorded target: the target itself while it is in
+ * the document, otherwise the successor of the surface it was removed with.
+ */
+export function resolveFocusReturn(target: HTMLElement): HTMLElement {
+  if (target.isConnected) {
+    return target;
+  }
+
+  for (let node: Element | null = target; node; node = node.parentElement) {
+    const successor = focusSuccessors.get(node)?.();
+    if (successor) {
+      return successor;
+    }
+  }
+
+  return target;
+}
+
 const TRIGGER_CONTROL_SELECTOR =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 

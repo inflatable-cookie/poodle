@@ -12,6 +12,7 @@
   import {
     isFocusVacuum,
     modalTransition,
+    resolveFocusReturn,
     type ModalEvent,
   } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, tick, type Snippet } from "svelte";
@@ -169,7 +170,7 @@
           // something outside the closing surface holds focus, the restore is
           // abandoned.
           if (isFocusVacuum(surfaceElement)) {
-            target.focus();
+            resolveFocusReturn(target).focus();
           }
         }, 0);
       }

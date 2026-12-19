@@ -101,22 +101,25 @@ async function run(page: Page, origin: string, framework: string, mode: string):
   );
 
   // A controlled host that closes the menu well after the dialog has opened.
-  await page.goto(`${page.url()}&late`, { waitUntil: "networkidle" });
-  await trigger.focus();
-  await page.keyboard.press("ArrowDown");
-  await page.getByRole("menuitem", { name: "Delete", exact: true }).waitFor();
-  await settle(page);
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
-  await dialog.waitFor();
-  check(name("late host still shows the menu behind the dialog"), (await menu.count()) === 1);
-  await page.locator('[role="menu"]').waitFor({ state: "detached" });
-  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-  await settle(page);
-  check(
-    name("cancelled AlertDialog returns to the trigger after a late close"),
-    (await dialog.count()) === 0 && (await onTrigger()),
-  );
+  for (const query of ["late", "late&slow"]) {
+    await reset();
+    await page.goto(`${page.url()}&${query}`, { waitUntil: "networkidle" });
+    await trigger.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.getByRole("menuitem", { name: "Delete", exact: true }).waitFor();
+    await settle(page);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await dialog.waitFor();
+    check(name(`${query}: menu is still open behind the dialog`), (await menu.count()) === 1);
+    await page.locator('[role="menu"]').waitFor({ state: "detached" });
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await settle(page);
+    check(
+      name(`${query}: cancelled AlertDialog returns to the trigger`),
+      (await dialog.count()) === 0 && (await onTrigger()),
+    );
+  }
 
   await reset();
   await page.keyboard.press("ArrowDown");

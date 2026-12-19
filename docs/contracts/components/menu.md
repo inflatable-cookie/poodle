@@ -154,9 +154,9 @@ behavior (the Svelte implementation is the parity authority).
   `emitOpenChange(false)`; escape/outside close via the layer stack
   (innermost-first); the outside-interaction path is guarded by
   `dismissOnOutsideInteract` (default `true`). The machine emits no focus
-  effect. The Menu adapter moves focus to the trigger before `onAction`, and
-  restores it when its open state actually closes, which covers controlled and
-  programmatic closes (see "Focus And Announcement").
+  effect: the Menu adapter restores focus when its open state actually closes,
+  so controlled and programmatic closes are covered and a refused close leaves
+  focus alone (see "Focus And Announcement").
 - Effects: `emitOpenChange`, `emitAction`, `focusFirstItem` (executed after
   the surface renders and is positioned)
 - Machinery dependencies: dismissable-layer stack; anchor positioning via
@@ -232,12 +232,9 @@ behavior (the Svelte implementation is the parity authority).
   `onOpenChange` has moved elsewhere stays there.
 - an outside press restores only after the browser has focused whatever was
   pressed, so a pressed control keeps focus
-- the trigger already holds focus when `onAction` runs, so a Dialog opened there
-  records the trigger as its own return target, even when a controlled host
-  closes the menu in a later update
-- if the menu is still open after `onAction` and the host has not moved focus,
-  focus goes back to the activated item, so a refused close keeps the menu usable
-- an opening key pressed on the trigger of an open menu focuses its first item
+- a Dialog opened from `onAction` returns focus to the trigger once the menu has
+  closed, whichever happens first and however late either is. While the host
+  still keeps the menu open, the Dialog returns focus to the activated item.
 - auto-repeat from a held `Enter` or `Space` does not reopen the menu after it
   activates an item
 - live-region behavior: none; item kind, checked state, and disabled state must

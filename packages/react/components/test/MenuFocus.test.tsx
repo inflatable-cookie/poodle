@@ -15,6 +15,8 @@ interface HarnessProps {
   open?: boolean | null;
   refuseClose?: boolean;
   confirm?: boolean;
+  /** Opens the dialog from a later task, as an async `onAction` would. */
+  confirmDelay?: number;
   onAction?: (value: string) => void;
   onOpenChange?: (open: boolean) => void;
 }
@@ -25,6 +27,7 @@ function Harness({
   open = null,
   refuseClose = false,
   confirm = false,
+  confirmDelay = 0,
   onAction,
   onOpenChange,
 }: HarnessProps) {
@@ -35,7 +38,8 @@ function Harness({
     items,
     open: open === null ? null : open && !closed,
     onAction: (value: string) => {
-      if (confirm) setConfirming(true);
+      if (confirm && confirmDelay > 0) setTimeout(() => setConfirming(true), confirmDelay);
+      else if (confirm) setConfirming(true);
       onAction?.(value);
     },
     onOpenChange: (next: boolean) => {
@@ -136,37 +140,40 @@ describe.each([
     expect(document.activeElement).toBe(button("Actions"));
   });
 
-  it.each(["before", "after"])(
-    "is the AlertDialog's return target when the host closes the menu later, %s cancel",
-    async (order) => {
-      const view = render(<Harness interactive={interactive} open={false} />);
-      view.rerender(<Harness interactive={interactive} open refuseClose confirm />);
-      await settle();
-      await fireEvent.keyDown(row("delete"), { key: "Enter" });
-      await settle();
-      // The host has not applied the close yet, so the item is still mounted.
-      expect(menu()).not.toBeNull();
-      expect(screen.getByRole("alertdialog").contains(document.activeElement)).toBe(true);
+  it.each([
+    { opens: "at once", confirmDelay: 0 },
+    { opens: "after async work", confirmDelay: 20 },
+  ])("is the AlertDialog's target when it opens $opens and the host closes later still", async ({ confirmDelay }) => {
+    const view = render(<Harness interactive={interactive} open={false} />);
+    view.rerender(<Harness interactive={interactive} open refuseClose confirm confirmDelay={confirmDelay} />);
+    await settle();
+    await fireEvent.keyDown(row("delete"), { key: "Enter" });
+    const dialog = await screen.findByRole("alertdialog");
+    await settle();
+    expect(menu()).not.toBeNull();
+    view.rerender(<Harness interactive={interactive} open={false} refuseClose confirm confirmDelay={confirmDelay} />);
+    await settle();
+    expect(menu()).toBeNull();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await fireEvent.click(button("Cancel"));
+    await settle();
+    expect(document.activeElement).toBe(button("Actions"));
+  });
 
-      if (order === "before") {
-        view.rerender(<Harness interactive={interactive} open={false} refuseClose confirm />);
-        await settle();
-        expect(screen.getByRole("alertdialog").contains(document.activeElement)).toBe(true);
-      }
-      await fireEvent.click(button("Cancel"));
-      await settle();
-      expect(document.activeElement).toBe(button("Actions"));
-      if (order === "after") {
-        // The menu is still open, and reachable from the trigger.
-        await fireEvent.keyDown(button("Actions"), { key: "ArrowDown" });
-        expect(document.activeElement).toBe(row("rename"));
-        view.rerender(<Harness interactive={interactive} open={false} refuseClose confirm />);
-        await settle();
-        expect(document.activeElement).toBe(button("Actions"));
-      }
-      expect(menu()).toBeNull();
-    },
-  );
+  it("follows the menu when an AlertDialog is cancelled before the host closes it", async () => {
+    const view = render(<Harness interactive={interactive} open={false} />);
+    view.rerender(<Harness interactive={interactive} open refuseClose confirm />);
+    await settle();
+    row("delete").focus();
+    await fireEvent.keyDown(row("delete"), { key: "Enter" });
+    await settle();
+    await fireEvent.click(button("Cancel"));
+    await settle();
+    expect(document.activeElement).toBe(row("delete"));
+    view.rerender(<Harness interactive={interactive} open={false} refuseClose confirm />);
+    await settle();
+    expect(document.activeElement).toBe(button("Actions"));
+  });
 
   it.each(["onAction", "onOpenChange"])("leaves focus where %s put it", async (callback) => {
     render(<Harness interactive={interactive} {...{ [callback]: () => button("Elsewhere").focus() }} />);
