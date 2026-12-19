@@ -166,6 +166,80 @@ describe("RelationPicker (svelte)", () => {
     expect(container.textContent).not.toContain("Stale Item");
   });
 
+  it("clears loading and shows static level items when navigating back from a pending async level", async () => {
+    let resolveLevel1!: (result: Array<{ id: string; label: string }>) => void;
+    const drillDown: DrillDownConfig = {
+      levels: [
+        {
+          key: "group",
+          label: "Group",
+          items: [{ id: "g1", label: "Group One" }],
+        },
+        {
+          key: "item",
+          label: "Item",
+          items: () => new Promise((resolve) => (resolveLevel1 = resolve)),
+        },
+      ],
+    };
+
+    const { container } = render(RelationPicker, { props: { items, drillDown } });
+    await fireEvent.click(container.querySelector(".poodle-drill-list__button")!);
+    await waitFor(() => expect(resolveLevel1).toBeDefined());
+    expect(container.querySelector(".poodle-picker-shell")?.getAttribute("data-state")).toBe("loading");
+
+    await fireEvent.click(container.querySelector(".poodle-drill-breadcrumbs__item")!);
+    await waitFor(() =>
+      expect(container.querySelector(".poodle-picker-shell")?.getAttribute("data-state")).toBe("ready"),
+    );
+    expect(container.textContent).toContain("Group One");
+
+    resolveLevel1([{ id: "late", label: "Late Item" }]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(container.textContent).toContain("Group One");
+    expect(container.textContent).not.toContain("Late Item");
+  });
+
+  it("clears final loading state when finalItems is removed while pending", async () => {
+    let resolveFinal!: (result: PickerItem[]) => void;
+    const drillDown: DrillDownConfig = {
+      levels: [
+        {
+          key: "group",
+          label: "Group",
+          items: [{ id: "g1", label: "Group One" }],
+        },
+      ],
+      finalItems: () => new Promise((resolve) => (resolveFinal = resolve)),
+    };
+
+    const { container, rerender } = render(RelationPicker, { props: { items, drillDown } });
+    await fireEvent.click(container.querySelector(".poodle-drill-list__button")!);
+    await waitFor(() => expect(resolveFinal).toBeDefined());
+    expect(container.querySelector(".poodle-picker-shell")?.getAttribute("data-state")).toBe("loading");
+
+    // Removing finalItems leaves no successor load; loading must clear immediately.
+    await rerender({
+      items,
+      drillDown: {
+        levels: [
+          {
+            key: "group",
+            label: "Group",
+            items: [{ id: "g1", label: "Group One" }],
+          },
+        ],
+      },
+    });
+    await waitFor(() =>
+      expect(container.querySelector(".poodle-picker-shell")?.getAttribute("data-state")).toBe("ready"),
+    );
+
+    resolveFinal([{ id: "late", label: "Late Candidate" }]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(container.textContent).not.toContain("Late Candidate");
+  });
+
   it("ignores async drill-down level and final results after unmount", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     let resolveLevel!: (result: Array<{ id: string; label: string }>) => void;

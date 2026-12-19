@@ -163,6 +163,8 @@
       return () => {
         cancelled = true;
       };
+    } else {
+      finalItemsLoading = false;
     }
   });
 
@@ -196,6 +198,8 @@
       return () => {
         cancelled = true;
       };
+    } else {
+      drillLoading = false;
     }
   });
 
@@ -219,6 +223,7 @@
       }
       if (!isCancelled()) drillLoading = false;
     } else {
+      drillLoading = false;
       const q = searchQuery.trim().toLowerCase();
       drillItems = q
         ? level.items.filter((item) =>
