@@ -361,3 +361,72 @@ describe("captured focus on removed surfaces", () => {
     }
   });
 });
+
+test("a removed capture inherits a closing layer whose surface is gone", async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const { document } = createDom();
+  const previous = globalThis.document;
+  globalThis.document = document;
+  try {
+    const trigger = document.createElement("button");
+    const removed = document.createElement("button");
+    document.body.append(trigger, removed);
+    trigger.focus();
+    let open = true;
+    const old = openFocusLayer(
+      () => null,
+      () => true,
+      () => open,
+    );
+    removed.focus();
+    removed.remove();
+    open = false;
+    const next = openFocusLayer(
+      () => null,
+      () => true,
+      () => true,
+      removed,
+    );
+    expect(next.returnTarget).toBe(trigger);
+    next.release();
+    old.release();
+  } finally {
+    globalThis.document = previous;
+  }
+});
+
+test("a removed capture keeps its successor when the closing layer has no target", async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const { document } = createDom();
+  const previous = globalThis.document;
+  globalThis.document = document;
+  try {
+    const trigger = document.createElement("button");
+    const surface = document.createElement("div");
+    const item = document.createElement("button");
+    document.body.append(trigger, surface);
+    surface.append(item);
+    setFocusSuccessor(surface, () => trigger);
+    let open = true;
+    const old = openFocusLayer(
+      () => surface,
+      () => true,
+      () => open,
+    );
+    item.focus();
+    surface.remove();
+    open = false;
+    const next = openFocusLayer(
+      () => null,
+      () => true,
+      () => true,
+      item,
+    );
+    expect(next.returnTarget).toBe(item);
+    expect(resolveFocusReturn(next.returnTarget!)).toBe(trigger);
+    next.release();
+    old.release();
+  } finally {
+    globalThis.document = previous;
+  }
+});

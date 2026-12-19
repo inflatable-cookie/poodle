@@ -221,7 +221,9 @@ function captureReturnTarget(surface: Element | null, focused: Element | null): 
     return next.isConnected && !isGoing(next);
   });
 
-  if (active !== null && !active.isConnected) return usable ?? active;
+  if (active !== null && !active.isConnected) {
+    return usable ?? active;
+  }
   return usable ?? inherited[0] ?? (active !== null && isGoing(active) ? null : active);
 }
 

@@ -12,17 +12,25 @@ export function ReactHarness() {
   const [mode, setMode] = useState("");
   return (
     <>
-      <button onClick={() => setMode("text")}>text</button>
-      <button onClick={() => setMode("plain")}>plain</button>
-      <button onClick={() => setMode("effect")}>effect</button>
+      <button type="button" onClick={() => setMode("text")}>
+        text
+      </button>
+      <button type="button" onClick={() => setMode("plain")}>
+        plain
+      </button>
+      <button type="button" onClick={() => setMode("effect")}>
+        effect
+      </button>
       <Dialog
         open={!!mode}
         title="Example"
         onOpenChange={(open) => {
-          if (!open) setMode("");
+          if (!open) {
+            setMode("");
+          }
         }}
       >
-        <button>first</button>
+        <button type="button">first</button>
         {mode === "text" ? (
           <TextInput autofocus ariaLabel="target" />
         ) : mode === "plain" ? (
