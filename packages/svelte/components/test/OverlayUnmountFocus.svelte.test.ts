@@ -109,6 +109,22 @@ describe.each(["Dialog", "AlertDialog", "Drawer"] as const)("%s (svelte) focus r
   });
 });
 
+describe.each(["Dialog", "AlertDialog"] as const)("%s (svelte) reopened before its restore", (kind) => {
+  it("cancels the queued restore", async () => {
+    const view = render(Harness, { props: { kind } });
+    button("Trigger").focus();
+    await view.rerender({ shown: true });
+    await settle();
+    const focus = vi.spyOn(button("Trigger"), "focus");
+    await view.rerender({ open: false });
+    await view.rerender({ open: true });
+    await settle();
+    expect(focus).not.toHaveBeenCalled();
+    const surface = screen.getByRole(kind === "Dialog" ? "dialog" : "alertdialog");
+    expect(surface.contains(document.activeElement)).toBe(true);
+  });
+});
+
 describe("Dialog (svelte) replaced on the close edge", () => {
   it("does not pull focus behind a dialog opened as it closes", async () => {
     const view = render(Harness, { props: { kind: "Dialog" } });

@@ -91,6 +91,8 @@ describe.each(["Dialog", "AlertDialog", "Drawer"] as const)("%s (react) focus re
     button("Trigger").focus();
     view.rerender(wrap(<Harness kind={kind} shown />));
     await settle();
+    expect(document.activeElement).not.toBe(button("Trigger"));
+    expect(document.activeElement).not.toBe(document.body);
     view.rerender(wrap(<Harness kind={kind} />));
     await settle();
     expect(document.activeElement).toBe(button("Trigger"));
@@ -178,6 +180,21 @@ describe.each(["Dialog", "AlertDialog", "Drawer"] as const)("%s (react) focus re
     update({ shown: false });
     await settle();
     expect(document.activeElement).toBe(button("Second inside"));
+  });
+});
+
+describe.each(["Dialog", "AlertDialog"] as const)("%s (react) reopened before its restore", (kind) => {
+  it("cancels the queued restore", async () => {
+    const update = mount({ kind });
+    button("Trigger").focus();
+    update({ shown: true });
+    await settle();
+    const focus = vi.spyOn(button("Trigger"), "focus");
+    update({ open: false });
+    update({ open: true });
+    await settle();
+    expect(focus).not.toHaveBeenCalled();
+    expect(screen.getByRole(kind === "Dialog" ? "dialog" : "alertdialog").contains(document.activeElement)).toBe(true);
   });
 });
 

@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   getFocusableElements,
   registerDismissLayer,
@@ -72,10 +80,13 @@ export function Drawer({
   const isOpen = isControlled ? open === true : uncontrolledOpen;
 
   // A cleanup that still sees these as true is an unmount, not a close.
+  // Written on commit, so an abandoned render cannot pose as a close.
   const openRef = useRef(isOpen);
-  openRef.current = isOpen;
   const modalRef = useRef(modal);
-  modalRef.current = modal;
+  useLayoutEffect(() => {
+    openRef.current = isOpen;
+    modalRef.current = modal;
+  });
   const cancelPendingRestore = useRef<(() => void) | null>(null);
 
   useEffect(() => {

@@ -171,15 +171,9 @@ export interface FocusLayer {
 }
 
 let openedLayers = 0;
-const focusLayers = new Map<
-  number,
-  { surface: () => Element | null; isModal: () => boolean }
->();
+const focusLayers = new Map<number, { surface: () => Element | null; isModal: () => boolean }>();
 
-export function openFocusLayer(
-  surface: () => Element | null,
-  isModal: () => boolean,
-): FocusLayer {
+export function openFocusLayer(surface: () => Element | null, isModal: () => boolean): FocusLayer {
   const rank = ++openedLayers;
   focusLayers.set(rank, { surface, isModal });
 
