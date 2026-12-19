@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 
-import { getFocusableElements, openFocusLayer, trapFocusKeydown } from "../src/dom/focus.ts";
+import {
+  getFocusableElements,
+  openFocusLayer,
+  trapFocusKeydown,
+  setFocusSuccessor,
+  resolveFocusReturn,
+} from "../src/dom/focus.ts";
 
 let activeWindow: Window | null = null;
 
@@ -16,11 +22,7 @@ afterEach(() => {
   activeWindow = null;
 });
 
-function pressTab(
-  window: Window,
-  surface: HTMLElement,
-  shiftKey = false,
-): KeyboardEvent {
+function pressTab(window: Window, surface: HTMLElement, shiftKey = false): KeyboardEvent {
   const event = new window.KeyboardEvent("keydown", {
     key: "Tab",
     shiftKey,
@@ -86,13 +88,7 @@ describe("getFocusableElements (happy-dom)", () => {
     root.append(anchor, anchorNoHref, map, linkEl, editable, editableTrue, editableFalse, details);
     document.body.appendChild(root);
 
-    expect(getFocusableElements(root)).toEqual([
-      anchor,
-      area,
-      editable,
-      editableTrue,
-      summary,
-    ]);
+    expect(getFocusableElements(root)).toEqual([anchor, area, editable, editableTrue, summary]);
   });
 
   test("excludes candidates removed from sequential tab order via negative tabindex, type=hidden, or inert", () => {
@@ -309,7 +305,10 @@ describe("openFocusLayer (happy-dom)", () => {
       document.body.appendChild(icon);
       icon.focus();
 
-      const layer = openFocusLayer(() => null, () => true);
+      const layer = openFocusLayer(
+        () => null,
+        () => true,
+      );
       layer.release();
 
       expect(layer.returnTarget as Element | null).toBe(icon);
@@ -317,4 +316,117 @@ describe("openFocusLayer (happy-dom)", () => {
       globalThis.document = previous;
     }
   });
+});
+
+describe("captured focus on removed surfaces", () => {
+  test.each(["leaving", "successor", "inside"])("handles %s", async (kind) => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const { document } = createDom();
+    const previous = globalThis.document;
+    globalThis.document = document;
+    try {
+      const trigger = document.createElement("button");
+      const surface = document.createElement("div");
+      const menu = document.createElement("div");
+      const item = document.createElement("button");
+      document.body.append(trigger, surface);
+      surface.append(menu);
+      menu.append(item);
+      setFocusSuccessor(menu, () => trigger);
+      trigger.focus();
+      let open = true;
+      const old =
+        kind === "successor"
+          ? null
+          : openFocusLayer(
+              () => surface,
+              () => true,
+              () => open,
+            );
+      item.focus();
+      const recorded = document.activeElement;
+      surface.remove();
+      open = false;
+      const next = openFocusLayer(
+        () => null,
+        () => true,
+        () => true,
+        recorded,
+      );
+      expect(resolveFocusReturn(next.returnTarget!)).toBe(trigger);
+      next.release();
+      old?.release();
+    } finally {
+      globalThis.document = previous;
+    }
+  });
+});
+
+test("a removed capture inherits a closing layer whose surface is gone", async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const { document } = createDom();
+  const previous = globalThis.document;
+  globalThis.document = document;
+  try {
+    const trigger = document.createElement("button");
+    const removed = document.createElement("button");
+    document.body.append(trigger, removed);
+    trigger.focus();
+    let open = true;
+    const old = openFocusLayer(
+      () => null,
+      () => true,
+      () => open,
+    );
+    removed.focus();
+    removed.remove();
+    open = false;
+    const next = openFocusLayer(
+      () => null,
+      () => true,
+      () => true,
+      removed,
+    );
+    expect(next.returnTarget).toBe(trigger);
+    next.release();
+    old.release();
+  } finally {
+    globalThis.document = previous;
+  }
+});
+
+test("a removed capture keeps its successor when the closing layer has no target", async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const { document } = createDom();
+  const previous = globalThis.document;
+  globalThis.document = document;
+  try {
+    const trigger = document.createElement("button");
+    const surface = document.createElement("div");
+    const item = document.createElement("button");
+    document.body.append(trigger, surface);
+    surface.append(item);
+    setFocusSuccessor(surface, () => trigger);
+    let open = true;
+    const old = openFocusLayer(
+      () => surface,
+      () => true,
+      () => open,
+    );
+    item.focus();
+    surface.remove();
+    open = false;
+    const next = openFocusLayer(
+      () => null,
+      () => true,
+      () => true,
+      item,
+    );
+    expect(next.returnTarget).toBe(item);
+    expect(resolveFocusReturn(next.returnTarget!)).toBe(trigger);
+    next.release();
+    old.release();
+  } finally {
+    globalThis.document = previous;
+  }
 });

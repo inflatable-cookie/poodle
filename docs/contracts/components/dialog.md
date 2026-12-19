@@ -76,7 +76,7 @@ Status: detailed contract
 | `size` | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `null` | no | explicit control size override; when null, resolves from inherited presentation |
 | `sizeRole` | `"chrome" \| "control" \| "prominent"` | `"control"` | no | semantic size offset from inherited presentation |
 | `density` | `ControlDensity \| null` | `null` | no | explicit density override for spacing |
-| `initialFocus` | `"auto" \| "none" \| string` | `"auto"` | no | where focus lands when the dialog opens. `"auto"` focuses the first focusable element in the content region (`.dialog__body`), skipping header chrome such as the close button; the surface itself when the body has none or in `bare` mode (where no body region exists). `"none"` focuses nothing on open (the focus trap still applies). Any other string is a CSS selector resolved within the surface, falling back to `"auto"` behaviour when it matches nothing |
+| `initialFocus` | `"auto" \| "none" \| string` | `"auto"` | no | where focus lands when the dialog opens. `"auto"` first focuses a usable element with `autofocus` in the surface, then falls back to the first focusable element in the content region (`.dialog__body`), skipping header chrome such as the close button; the surface itself when the body has none or in `bare` mode (where no body region exists). `"none"` focuses nothing on open (the focus trap still applies). Any other string is a CSS selector resolved within the surface, falling back to `"auto"` behaviour when it matches nothing |
 
 `initialFocus` is **web-only** and is deliberately absent from `DialogSpec`
 and `FormDialogSpec`. The `"auto"`/`"none"` policy is portable intent, but the

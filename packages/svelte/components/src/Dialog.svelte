@@ -90,6 +90,11 @@
 
   const uiPresentation = getUiPresentation();
 
+  // The backdrop action runs before surface children can focus themselves.
+  function portalParent(node: HTMLElement) {
+    return portal(node.parentElement!);
+  }
+
   let surfaceElement = $state<HTMLDivElement | null>(null);
   let uncontrolledOpen = $state(false);
   let seededDefaultOpen = $state(false);
@@ -139,12 +144,21 @@
   const isControlled = $derived(open !== undefined);
   const isOpen = $derived(isControlled ? open === true : uncontrolledOpen);
 
+  let openingFocus: Element | null = untrack(() => isOpen && typeof document !== "undefined" ? document.activeElement : null);
+  let firstFocusCapture = true;
+  $effect.pre(() => {
+    if (isOpen && !previousOpen && !(firstFocusCapture && openingFocus)) {
+      openingFocus = document.activeElement;
+    }
+    firstFocusCapture = false;
+  });
+
   $effect(() => {
     if (isOpen && !previousOpen) {
       // A restore queued by the previous close must not land after a reopen.
       cancelPendingRestore?.();
       // Untracked: capturing the return target reads other overlays' state.
-      focusLayer = untrack(() => openFocusLayer(() => surfaceElement, () => true, () => isOpen));
+      focusLayer = untrack(() => openFocusLayer(() => surfaceElement, () => true, () => isOpen, openingFocus));
       lastFocusedElement = focusLayer.returnTarget;
       tick().then(() => {
         // Already-focused guard (b1a4a5e7): never steal focus when something
@@ -226,6 +240,12 @@
       }
     }
 
+    const autofocus = getFocusableElements(surface).find((element) => element.hasAttribute("autofocus"));
+    if (autofocus) {
+      autofocus.focus();
+      return;
+    }
+
     if (bare) {
       surface.focus();
       return;
@@ -260,8 +280,9 @@
 </script>
 
 {#if isOpen}
-  <div use:portal class="poodle-dialog" data-size={resolvedSize} data-density={resolvedDensity} data-width={width}>
+  <div class="poodle-dialog" data-size={resolvedSize} data-density={resolvedDensity} data-width={width}>
     <button
+      use:portalParent
       type="button"
       class={`poodle-dialog__backdrop ${overlayClassName}`}
       style={overlayStyle}

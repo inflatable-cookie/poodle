@@ -1339,3 +1339,10 @@ qa.run = "bun scripts/validation/run-board.ts qa:board"
   { task = "test:block-slider-inline" },
   { task = "test:rich-text-image-policy" },
 ]
+
+"test:dialog-focus-probe".description = "Test dialog focus in headless Chromium"
+"test:dialog-focus-probe".run = "bun test/dialog-focus-probe/probe.ts"
+"test:dialog-focus-targeted".description = "Test dialog focus and overlay return"
+"test:dialog-focus-targeted".run = "bunx vitest run packages/svelte/components/test/DialogInitialFocus.svelte.test.ts packages/svelte/components/test/OverlayUnmountFocus.svelte.test.ts packages/svelte/components/test/AlertDialog.test.ts packages/svelte/components/test/DrawerInitialFocus.svelte.test.ts packages/svelte/components/test/OverlaySwapFocus.svelte.test.ts"
+
+"test:focus-layer".run = "bun test packages/core/test/focus.test.ts"

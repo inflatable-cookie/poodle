@@ -46,13 +46,15 @@ describe("Dialog initialFocus (svelte)", () => {
   });
 
   it("a selector resolves within the surface", async () => {
-    render(DialogInitialFocusHarness, { props: { initialFocus: "[data-testid='in-body-button']" } });
+    render(DialogInitialFocusHarness, {
+      props: { initialFocus: "[data-testid='in-body-button']" },
+    });
     await flush();
 
     expect(document.activeElement).toBe(screen.getByTestId("in-body-button"));
   });
 
-  it("an unmatched selector falls back to \"auto\" behaviour", async () => {
+  it('an unmatched selector falls back to "auto" behaviour', async () => {
     render(DialogInitialFocusHarness, { props: { initialFocus: "#does-not-exist" } });
     await flush();
 
@@ -81,7 +83,11 @@ describe("Dialog initialFocus (svelte)", () => {
 
   it("bare mode still honours an explicit initialFocus selector and falls back to the surface when unmatched", async () => {
     const matched = render(DialogInitialFocusHarness, {
-      props: { bare: true, initialFocus: "[data-testid='in-body-button']", ariaLabel: "Bare settings" },
+      props: {
+        bare: true,
+        initialFocus: "[data-testid='in-body-button']",
+        ariaLabel: "Bare settings",
+      },
     });
     await flush();
     expect(document.activeElement).toBe(screen.getByTestId("in-body-button"));
@@ -170,4 +176,22 @@ describe("FormDialog initialFocus (svelte)", () => {
 
     expect(document.activeElement).toBe(screen.getByTestId("form-second-field"));
   });
+});
+
+it.each([
+  ["auto", "auto-field"],
+  ["[data-testid='in-body-button']", "in-body-button"],
+  ["none", null],
+])("autofocus respects initialFocus %s", async (initialFocus, expected) => {
+  const trigger = document.createElement("button");
+  document.body.append(trigger);
+  trigger.focus();
+  render(DialogInitialFocusHarness, { props: { initialFocus, autofocus: true } });
+  await flush();
+  if (expected) expect(document.activeElement).toBe(screen.getByTestId(expected));
+  else
+    expect(
+      document.querySelector(".poodle-dialog__surface")!.contains(document.activeElement),
+    ).toBe(false);
+  trigger.remove();
 });
