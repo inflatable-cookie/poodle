@@ -123,3 +123,11 @@ describe("Menubar (react) menu focus", () => {
     expect(document.activeElement).toBe(button("File"));
   });
 });
+
+it("closes when a controlled value returns to null", async () => {
+  const view = render(<Menubar items={items} value={null} />);
+  await fireEvent.click(view.getByRole("menuitem", { name: "File" }));
+  view.rerender(<Menubar items={items} value="file" />);
+  view.rerender(<Menubar items={items} value={null} />);
+  expect(document.querySelector(".poodle-menubar__overlay")).toBeNull();
+});
