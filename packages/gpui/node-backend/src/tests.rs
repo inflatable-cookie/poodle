@@ -809,3 +809,91 @@ fn ancestor_hover_text_colour_is_carried_to_a_descendant_icon() {
         "a disabled icon must not gain a group hover"
     );
 }
+
+/// A nested public conversion must not clear the outer conversion's hover
+/// scope. Host compositions convert subtrees with `to_gpui` while an outer
+/// conversion is in flight — the tracked-scroll adapter converts its
+/// content that way, as tooltip and measured-node hosts do from paint. The
+/// outer conversion is held open here with the same guard and scope push
+/// `apply_shared` performs for a hovered container; the nested call then
+/// runs through the tracked-scroll path, with an opted-in icon inside it
+/// and another after it, still under the outer hovered ancestor. A
+/// clear-on-entry regression empties the scope at the nested call and
+/// loses both icons' group hovers.
+#[test]
+fn nested_conversion_keeps_the_outer_hover_scope() {
+    let hover_red = || {
+        Some(StylePatch {
+            text_color: Some(ColorValue(1.0, 0.0, 0.0, 1.0)),
+            ..StylePatch::default()
+        })
+    };
+    let opted_icon = || {
+        let mut icon = Node::icon("file-text", 12.0);
+        icon.style.descriptor.text_color = Some(ColorValue(0.0, 0.0, 1.0, 1.0));
+        icon.style.hover = hover_red();
+        icon
+    };
+
+    let mut outer = Node::container();
+    outer.id = Some("outer-row".into());
+    outer.style.hover = hover_red();
+    let outer_entry = hover_group_entry(&outer, "outer-row").expect("hovered outer row");
+    let _outer_guard = HoverConversionGuard::new();
+    HOVER_GROUP_SCOPE.with(|scope| scope.borrow_mut().push(outer_entry));
+
+    // Inside the nested tracked-scroll conversion: its content converts
+    // through public `to_gpui` at depth 2.
+    let state = TrackedScrollState::new();
+    let content = Node::container().child(opted_icon());
+    let jump = Node::container();
+    begin_probe_capture();
+    let _region = tracked_vertical_scroll(
+        &content,
+        &jump,
+        &state,
+        TrackedScrollOptions {
+            viewport_id: "nested-viewport",
+            jump_id: "nested-jump",
+            pin_threshold: 24.0,
+            auto_follow: false,
+            is_empty: true,
+        },
+    );
+    let inside = take_probe_capture();
+    assert!(
+        inside.contains(&"surface.state-patches.hover-inherited-icon"),
+        "the opted-in icon inside the nested conversion must keep the outer group: {inside:?}"
+    );
+
+    // After the nested call, still inside the outer conversion: the outer
+    // entry must still be the nearest hover group.
+    assert_eq!(
+        nearest_hover_group().map(|(group, _)| group),
+        Some("outer-row".to_owned()),
+        "the nested conversion must not clear the outer hover scope"
+    );
+    begin_probe_capture();
+    let _after = to_gpui(&Node::container().child(opted_icon()));
+    let after = take_probe_capture();
+    assert!(
+        after.contains(&"surface.state-patches.hover-inherited-icon"),
+        "the opted-in icon after the nested conversion must keep the outer group: {after:?}"
+    );
+
+    // Balance: pop the outer entry as `apply_shared` would, end the guard,
+    // and the depth counter returns to zero.
+    HOVER_GROUP_SCOPE.with(|scope| {
+        scope.borrow_mut().pop();
+    });
+    drop(_outer_guard);
+    assert_eq!(
+        HOVER_CONVERSION_DEPTH.with(|depth| depth.get()),
+        0,
+        "conversion depth must balance after nested conversions"
+    );
+    assert!(
+        nearest_hover_group().is_none(),
+        "the hover scope must be empty after the outer conversion ends"
+    );
+}

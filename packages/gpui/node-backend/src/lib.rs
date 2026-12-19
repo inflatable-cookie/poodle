@@ -290,21 +290,37 @@ thread_local! {
     static TO_GPUI_PREWALKS: Cell<u32> = const { Cell::new(0) };
 }
 
+/// Depth guard for one `to_gpui` conversion. A fresh outermost conversion
+/// starts with no inherited hover group; pushes and pops inside one
+/// conversion are balanced (see `apply_shared`). Nested conversions share
+/// the outer scope: only the outermost entry clears, and the decrement
+/// rides on drop so a panicking conversion cannot strand the depth.
+struct HoverConversionGuard;
+
+impl HoverConversionGuard {
+    fn new() -> Self {
+        let depth = HOVER_CONVERSION_DEPTH.with(|depth| {
+            let next = depth.get() + 1;
+            depth.set(next);
+            next
+        });
+        if depth == 1 {
+            HOVER_GROUP_SCOPE.with(|scope| scope.borrow_mut().clear());
+        }
+        Self
+    }
+}
+
+impl Drop for HoverConversionGuard {
+    fn drop(&mut self) {
+        HOVER_CONVERSION_DEPTH.with(|depth| depth.set(depth.get().saturating_sub(1)));
+    }
+}
+
 /// Interpret one node (and its subtree) as a GPUI element.
 pub fn to_gpui(node: &Node) -> AnyElement {
+    let _hover_guard = HoverConversionGuard::new();
     TO_GPUI_PREWALKS.with(|count| count.set(count.get() + 1));
-    // A fresh outermost conversion starts with no inherited hover group;
-    // pushes and pops inside one conversion are balanced (see
-    // `apply_shared`). Nested conversions share the outer scope: only
-    // depth 1 clears, and every entry decrements on the way out.
-    let depth = HOVER_CONVERSION_DEPTH.with(|depth| {
-        let next = depth.get() + 1;
-        depth.set(next);
-        next
-    });
-    if depth == 1 {
-        HOVER_GROUP_SCOPE.with(|scope| scope.borrow_mut().clear());
-    }
     // Layer registration runs for every independently converted root; the
     // frame-scoped registries are cleared by the host's overlay_frame_begin
     // once per rendered frame (the production preview and the conformance
@@ -316,9 +332,7 @@ pub fn to_gpui(node: &Node) -> AnyElement {
     // the tree — before the build, while the parent/child relation still
     // exists. Paint order and measured rectangles cannot recover it.
     drag::collect_drop_depths(node);
-    let element = to_gpui_impl(node);
-    HOVER_CONVERSION_DEPTH.with(|depth| depth.set(depth.get().saturating_sub(1)));
-    element
+    to_gpui_impl(node)
 }
 
 #[cfg(test)]
