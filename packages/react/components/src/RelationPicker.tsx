@@ -165,7 +165,11 @@ export function RelationPicker({
 
   // Load drill-down items when the level or its search changes.
   useEffect(() => {
-    if (!currentLevel) return;
+    if (!currentLevel) {
+      // No level is pending any more, so a load cancelled above has no successor.
+      setDrillLoading(false);
+      return;
+    }
     let cancelled = false;
 
     async function load(level: DrillDownLevel): Promise<void> {
@@ -179,6 +183,7 @@ export function RelationPicker({
         }
         if (!cancelled) setDrillLoading(false);
       } else {
+        setDrillLoading(false);
         const q = drillSearchQuery.trim().toLowerCase();
         setDrillItems(
           q
@@ -198,7 +203,11 @@ export function RelationPicker({
 
   // Load final items when drill-down completes.
   useEffect(() => {
-    if (!hasDrillCompleted || !drillDown?.finalItems) return;
+    if (!hasDrillCompleted || !drillDown?.finalItems) {
+      // No final load is pending any more, so a load cancelled above has no successor.
+      setFinalItemsLoading(false);
+      return;
+    }
     let cancelled = false;
     const fn = drillDown.finalItems;
 
