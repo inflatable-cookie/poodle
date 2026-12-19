@@ -137,13 +137,7 @@ impl ToolCallSpec {
         semantic::COLOR_TEXT_SECONDARY
     }
     pub fn detail_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_TERTIARY
-    }
-    /// The payload is the dimmest thing in the transcript — there to be
-    /// recognised, not read. The text ramp bottoms out at tertiary, so the last
-    /// step down is opacity rather than a fourth colour.
-    pub fn detail_opacity_token(&self) -> &'static str {
-        semantic::STATE_OPACITY_MUTED
+        semantic::COLOR_TEXT_SECONDARY
     }
     pub fn icon_token(&self) -> &'static str {
         semantic::COLOR_TEXT_SECONDARY

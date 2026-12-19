@@ -252,7 +252,7 @@ None.
 | hover | Pointer over non-disabled row | Elevated background, text primary |
 | focus-visible | Keyboard focus on row | Focus ring via `--poodle-border-width-focus` + `--poodle-color-accent-focusRing` |
 | disabled | Node `isDisabled: true` | Reduced opacity, `cursor: not-allowed`, no select / expand, `aria-disabled="true"` |
-| muted | Node `isMuted: true` | Reduced passive emphasis; hover, focus, selection, and all interaction remain active |
+| muted | Node `isMuted: true` | Row label and end label use the tertiary text colour at rest; hover, focus and selection restore the normal primary/selection text treatment and all interaction remains active |
 
 ### Component States
 
@@ -519,6 +519,18 @@ The chevron rotates from right (collapsed) to down (expanded). Svelte uses
 |----------|-------|
 | `color` | `var(--poodle-color-text-primary)` |
 | `background` | `color-mix(in srgb, var(--poodle-color-background-elevated) 60%, transparent)` |
+
+### `.tree__item[data-muted="true"] > .tree__row` and end labels
+
+| Property | Value |
+|----------|-------|
+| rest `color` | `var(--poodle-recipe-tree-row-text, var(--poodle-color-text-tertiary))` |
+| hover / focus-visible `color` | `var(--poodle-recipe-tree-row-text, var(--poodle-color-text-primary))` |
+| hover / active end-label `color` | `var(--poodle-recipe-tree-end-label-text, var(--poodle-color-text-secondary))` |
+| selected end-label `color` | `var(--poodle-recipe-tree-end-label-text, var(--poodle-color-text-primary))` |
+
+The muted treatment changes colour at full opacity rather than dimming the row,
+so its text stays above AA on the rest layer and on hover/active/selected fills.
 
 ### `.tree__item[data-selected="true"] > .tree__row`
 

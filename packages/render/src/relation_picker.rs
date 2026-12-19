@@ -102,6 +102,7 @@ pub fn relation_picker(
 
     let text_primary = ctx.theme().resolve_color("color.text.primary");
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
+    let text_tertiary = ctx.theme().resolve_color("color.text.tertiary");
     let border = ctx.theme().resolve_color("color.border.subtle");
     let accent = ctx.theme().resolve_color("color.accent.base");
     let accent_text = ctx.theme().resolve_color("color.accent.text");
@@ -122,6 +123,7 @@ pub fn relation_picker(
         ctx,
         effective_size,
         text_secondary,
+        text_tertiary,
         accent_text,
         label_size,
         &handlers,
@@ -187,6 +189,7 @@ pub fn relation_picker(
                         item,
                         text_primary,
                         text_secondary,
+                        text_tertiary,
                         radius,
                         item_gap,
                         item_x,
@@ -341,6 +344,7 @@ fn build_search(
     ctx: &RenderContext<'_>,
     effective_size: ControlSize,
     text_secondary: ColorValue,
+    text_tertiary: ColorValue,
     accent: ColorValue,
     label_size: f32,
     handlers: &RelationPickerHandlers,
@@ -389,7 +393,7 @@ fn build_search(
                 crumb.style.text_weight = Some(LABEL_WEIGHT);
                 crumb.interaction.focusable = true;
                 crumbs = crumbs
-                    .child(label_node("/", text_secondary, label_size, None))
+                    .child(label_node("/", text_tertiary, label_size, None))
                     .child(crumb);
             }
 
@@ -486,6 +490,7 @@ fn drill_row(
     item: &poodle_specs::DrillDownItem,
     text_primary: ColorValue,
     text_secondary: ColorValue,
+    text_tertiary: ColorValue,
     radius: f32,
     item_gap: f32,
     item_x: f32,
@@ -544,7 +549,7 @@ fn drill_row(
     let mut chevron = Node::icon("chevron-right", rem_to_px(0.875));
     chevron.style.descriptor.text_color = Some(text_secondary);
     let trailing = trailing
-        .child(label_node(&meta, text_secondary, label_size, None))
+        .child(label_node(&meta, text_tertiary, label_size, None))
         .child(chevron);
 
     row.child(copy).child(trailing)

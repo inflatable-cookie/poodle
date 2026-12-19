@@ -97,6 +97,12 @@ pub fn pagination_with_handlers(
 
     let text_primary = ctx.theme().resolve_color(spec.button_text_token());
     let text_secondary = ctx.theme().resolve_color(spec.ellipsis_color_token());
+    let text_tertiary = ctx.theme().resolve_color("color.text.tertiary");
+    let quiet_text = if spec.is_loading {
+        text_tertiary
+    } else {
+        text_secondary
+    };
     let border_color = ctx.theme().resolve_color(spec.button_border_token());
     let surface = ctx.theme().resolve_color(spec.button_fill_token());
     let accent = ctx.theme().resolve_color(spec.current_fill_token());
@@ -153,16 +159,12 @@ pub fn pagination_with_handlers(
         pad.bottom = pad.top;
     }
 
-    if spec.is_loading {
-        root.style.descriptor.opacity = disabled_opacity;
-    }
-
     // ── info row ───────────────────────────────────────────────────────────────
     if spec.show_info {
         if let Some(text) = spec.info_string() {
             let mut info = Node::text(&text);
             info.style.text_size = Some(label_size);
-            info.style.descriptor.text_color = Some(text_secondary);
+            info.style.descriptor.text_color = Some(quiet_text);
             root = root.child(info);
         }
     }
@@ -319,7 +321,7 @@ pub fn pagination_with_handlers(
                         let mut dots = Node::text("...");
                         dots.style.text_size = Some(font_size);
                         dots.style.text_weight = Some(600);
-                        dots.style.descriptor.text_color = Some(text_secondary);
+                        dots.style.descriptor.text_color = Some(quiet_text);
                         pages_row = pages_row.child(cell.child(dots));
                     }
                 }
@@ -330,14 +332,14 @@ pub fn pagination_with_handlers(
             // Contract: full center summary = "Page X of Y".
             let mut label = Node::text(spec.full_summary());
             label.style.text_size = Some(label_size);
-            label.style.descriptor.text_color = Some(text_secondary);
+            label.style.descriptor.text_color = Some(quiet_text);
             root = root.child(label);
         }
         PaginationVariant::Simple => {
             // Contract: simple center summary = item range "X–Y of Z".
             let mut label = Node::text(spec.simple_summary());
             label.style.text_size = Some(label_size);
-            label.style.descriptor.text_color = Some(text_secondary);
+            label.style.descriptor.text_color = Some(quiet_text);
             root = root.child(label);
         }
     }
@@ -485,6 +487,11 @@ fn build_limit_selector(
     gap: f32,
 ) -> Node {
     let text_secondary = ctx.theme().resolve_color(spec.ellipsis_color_token());
+    let quiet_text = if spec.is_loading {
+        ctx.theme().resolve_color("color.text.tertiary")
+    } else {
+        text_secondary
+    };
     let text_primary = ctx.theme().resolve_color(spec.button_text_token());
     let raw_border = ctx.theme().resolve_color(spec.button_border_token());
     let border_color = with_alpha(raw_border, raw_border.3 * 0.78);
@@ -554,9 +561,9 @@ fn build_limit_selector(
             s.descriptor.layout.spacing.gap = gap;
         }
         return row
-            .child(text("Show", text_secondary))
+            .child(text("Show", quiet_text))
             .child(select_box)
-            .child(text("per page", text_secondary));
+            .child(text("per page", quiet_text));
     }
 
     // Static <select> visual when the host did not wire controlled state.
@@ -593,9 +600,9 @@ fn build_limit_selector(
         s.descriptor.layout.alignment.cross = CrossAxisAlignment::Center;
         s.descriptor.layout.spacing.gap = rem_to_px(0.375);
     }
-    row.child(text("Show", text_secondary))
+    row.child(text("Show", quiet_text))
         .child(select_box)
-        .child(text("per page", text_secondary))
+        .child(text("per page", quiet_text))
 }
 
 #[cfg(test)]
@@ -697,10 +704,25 @@ mod tests {
         );
         let node = render(
             &PaginationSpec {
+                total_items: Some(200),
                 is_loading: true,
                 ..numbered_spec()
             },
             &handlers,
+        );
+
+        assert_eq!(node.style.descriptor.opacity, 1.0);
+        let info = node
+            .find(&|n| {
+                matches!(&n.kind, NodeKind::Text { content } if content.starts_with("Showing"))
+            })
+            .expect("info text");
+        assert_eq!(
+            info.style.descriptor.text_color,
+            Some(poodle_adapter::ThemeProvider::resolve_color(
+                &theme(),
+                "color.text.tertiary"
+            ))
         );
 
         let trigger = limit_trigger(&node);

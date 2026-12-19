@@ -157,7 +157,7 @@ between 1 and totalPages.
 | focus | button receives focus-visible | accent background tint, outline removed |
 | current | page button matches current page | accent background fill, accent border tint |
 | disabled button | boundary reached or loading | reduced opacity, not-allowed cursor |
-| loading | `loading` prop or `controller.loading` | entire component at 0.7 opacity with pointer-events disabled |
+| loading | `loading` prop or `controller.loading` | all page buttons and the limit select disabled; info, limit label, ellipsis and summary text at the quiet tertiary colour; pointer-events disabled |
 | compact | `compact` prop | reduced padding and tighter gap |
 
 ### Visibility Rules
@@ -318,8 +318,11 @@ default. Container chrome is opt-in via the `chrome` prop (the deprecated
 
 | Property | Value |
 |----------|-------|
-| `opacity` | `0.7` |
 | `pointer-events` | `none` |
+
+Info, limit label, ellipsis and summary text switch to
+`--poodle-color-text-tertiary` (each part's recipe hook still wins); buttons and
+the limit select take the shared disabled state.
 
 ### Info `.pagination__info`
 
@@ -539,7 +542,7 @@ The `xs`, `lg`, and `xl` font sizes are the defaults of
 - [ ] Current-page border color-mix formula matches
 - [ ] Hover/focus accent background (12% mix) matches
 - [ ] Disabled opacity uses `var(--poodle-state-opacity-disabled)`
-- [ ] Loading state opacity (0.7) and pointer-events match
+- [ ] Loading state disabled controls, quiet tertiary text and pointer-events match
 - [ ] Compact mode padding and gap match
 - [ ] Ellipsis styling matches
 - [ ] Summary and info typography matches

@@ -8,7 +8,7 @@
 </script>
 
 <SpecimenLayout>
-  <SpecimenGroup label="Status" description="Success, running and failure. Only the label takes the danger colour — the detail is already the dimmest thing in the row.">
+  <SpecimenGroup label="Status" description="Success, running and failure. Only the label takes the danger colour — the detail stays quiet in secondary text at full contrast.">
       <ToolCall id="ok" label="Ran command" detail="effigy cp-api/test:latex" status="success" />
       <ToolCall id="run" label="Ran command" detail="cargo build --release" status="running" />
       <ToolCall id="err" label="Ran command" detail="effigy check:gpui" status="error" />

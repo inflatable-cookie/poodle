@@ -148,15 +148,14 @@
 
   .poodle-list-card[data-not-live="true"] {
     border: 0.1875rem dashed color-mix(in srgb, var(--poodle-color-border-default) 72%, transparent);
-    background: color-mix(in srgb, var(--poodle-list-card-fill) 32%, transparent);
+    background: transparent;
     filter: grayscale(1);
-    opacity: 0.72;
   }
 
   .poodle-list-card[data-not-live="true"]:hover:not([data-disabled="true"]) {
     border-color: var(--poodle-recipe-list-card-not-live-hover-border, var(--poodle-color-border-default));
+    background: transparent;
     filter: grayscale(0);
-    opacity: 1;
   }
 
   .poodle-list-card[data-layout="compact"] {

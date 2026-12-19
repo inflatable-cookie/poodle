@@ -107,7 +107,6 @@ pub fn tool_call(spec: &ToolCallSpec, ctx: &RenderContext<'_>, handlers: ToolCal
             let s = &mut d.style;
             s.text_size = Some(font_size);
             s.descriptor.text_color = Some(detail_color);
-            s.descriptor.opacity = ctx.theme().resolve_opacity(spec.detail_opacity_token());
             s.descriptor.layout.width = LayoutSizing::Grow;
             s.min_width = Some(0.0);
         }
@@ -222,5 +221,27 @@ mod tests {
             .find(&|node| node.runtime_id.as_deref() == Some(expected.as_str()))
             .is_none());
         assert_eq!(first_trigger.id.as_deref(), Some("with-output"));
+    }
+
+    #[test]
+    fn detail_uses_full_secondary_text_without_opacity() {
+        let theme = theme();
+        let ctx = RenderContext::new(&theme);
+        let node = tool_call(
+            &ToolCallSpec::new("ok", "Ran command").with_detail("bun test"),
+            &ctx,
+            ToolCallHandlers::default(),
+        );
+        let detail = node
+            .find(&|n| matches!(&n.kind, poodle_node::NodeKind::Text { content } if content == "bun test"))
+            .expect("detail text");
+        assert_eq!(
+            detail.style.descriptor.text_color,
+            Some(poodle_adapter::ThemeProvider::resolve_color(
+                &theme,
+                "color.text.secondary"
+            ))
+        );
+        assert_eq!(detail.style.descriptor.opacity, 1.0);
     }
 }

@@ -256,6 +256,7 @@ export function Pagination({
                       data-current={visiblePage === safeCurrentPage}
                       aria-current={visiblePage === safeCurrentPage ? "page" : undefined}
                       aria-label={`Page ${visiblePage}`}
+                      disabled={isLoading}
                       onClick={() => handlePageRequest(visiblePage)}
                     >
                       {visiblePage}

@@ -161,8 +161,10 @@ describe("Pagination (svelte)", () => {
       },
     });
     const next = container.querySelector<HTMLButtonElement>('button[aria-label="Next page"]')!;
+    const page = container.querySelector<HTMLButtonElement>('button[aria-label="Page 3"]')!;
     const select = container.querySelector<HTMLSelectElement>(".poodle-pagination__limit select")!;
     expect(next.disabled).toBe(true);
+    expect(page.disabled).toBe(true);
     expect(select.disabled).toBe(true);
     expect(container.querySelector(".poodle-pagination--loading")).not.toBeNull();
   });

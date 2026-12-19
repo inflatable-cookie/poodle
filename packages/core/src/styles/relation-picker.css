@@ -104,9 +104,8 @@
   }
 
   .poodle-drill-breadcrumbs__sep {
-    color: var(--poodle-recipe-relation-picker-sep-text, var(--poodle-color-text-secondary));
+    color: var(--poodle-recipe-relation-picker-sep-text, var(--poodle-color-text-tertiary));
     font-size: var(--poodle-typography-caption-size);
-    opacity: 0.6;
   }
 
   .poodle-drill-breadcrumbs__item {
@@ -213,8 +212,13 @@
   }
 
   .poodle-drill-list__count {
+    color: var(--poodle-recipe-relation-picker-meta-text, var(--poodle-color-text-tertiary));
     font-size: var(--poodle-typography-label-size);
-    opacity: 0.7;
+  }
+
+  .poodle-drill-list__button:hover .poodle-drill-list__count,
+  .poodle-drill-list__button:active .poodle-drill-list__count {
+    color: var(--poodle-recipe-relation-picker-meta-text, var(--poodle-color-text-secondary));
   }
 
   .poodle-drill-list__empty {

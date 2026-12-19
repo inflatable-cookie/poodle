@@ -410,11 +410,6 @@ impl ListCardSpec {
     pub fn leading_tint_ratio(&self) -> f32 {
         0.12
     }
-
-    /// Not-live opacity. Contract §4/§8: `0.72`.
-    pub fn not_live_opacity(&self) -> f32 {
-        0.72
-    }
 }
 
 #[cfg(test)]

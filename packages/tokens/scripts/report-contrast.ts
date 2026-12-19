@@ -142,6 +142,62 @@ const ROWS: readonly Row[] = [
       bg: [layer, "color.select.accent"],
     })),
     floors: [10.8, 11.0, 11.2, 8.7, 9.8, 8.6, 9.0, 9.8, 8.7, 9.9, 5.9, 7.4, 11.2] },
+  // poodle#378: text formerly muted with opacity. Each row checks the token
+  // pair on the surfaces the text actually sits on (including hovered and
+  // selected fills) at each contrast setting and preset.
+  { name: "tool call detail on row surfaces", exact: true, floors: every(TEXT_AA), pairs: [
+    ...onLayers("color.text.secondary"),
+    ...layers.map((layer): Pair => ({
+      fg: [layer, "color.fill.hover", "color.text.secondary"],
+      bg: [layer, "color.fill.hover"],
+    })),
+  ] },
+  { name: "list card not-live text on layers", exact: true, floors: every(TEXT_AA),
+    pairs: onLayers("color.text.primary", "color.text.secondary", "color.text.tertiary") },
+  { name: "pagination loading text on layers", exact: true, floors: every(TEXT_AA),
+    pairs: onLayers("color.text.tertiary") },
+  { name: "relation picker quiet text on row surfaces", exact: true, floors: every(TEXT_AA), pairs: [
+    ...onLayers("color.text.tertiary"),
+    ...(["color.fill.hover", "color.fill.active"] as const).flatMap((fill) =>
+      layers.map((layer): Pair => ({
+        fg: [layer, fill, "color.text.secondary"],
+        bg: [layer, fill],
+      }))),
+  ] },
+  { name: "calendar outside-month text on day surfaces", exact: true, floors: every(TEXT_AA), pairs: [
+    ...onLayers("color.text.secondary"),
+    ...layers.map((layer): Pair => ({
+      fg: [layer, { path: "color.accent.base", alpha: 0.14 }, "color.text.secondary"],
+      bg: [layer, { path: "color.accent.base", alpha: 0.14 }],
+    })),
+    ...layers.map((layer): Pair => ({
+      fg: [layer, "color.select.neutral", "color.text.secondary"],
+      bg: [layer, "color.select.neutral"],
+    })),
+  ] },
+  { name: "model picker subdued summary on trigger surfaces", exact: true, floors: every(TEXT_AA), pairs: [
+    ...onLayers("color.text.secondary"),
+    ...layers.map((layer): Pair => ({
+      fg: [layer, "color.fill.rest", "color.text.secondary"],
+      bg: [layer, "color.fill.rest"],
+    })),
+    ...layers.map((layer): Pair => ({
+      fg: [layer, "color.fill.hover", "color.text.secondary"],
+      bg: [layer, "color.fill.hover"],
+    })),
+  ] },
+  { name: "tree muted row text on row surfaces", exact: true, floors: every(TEXT_AA), pairs: [
+    ...onLayers("color.text.tertiary"),
+    ...(["color.fill.hover", "color.fill.active"] as const).flatMap((fill) =>
+      layers.flatMap((layer): Pair[] => [
+        { fg: [layer, fill, "color.text.primary"], bg: [layer, fill] },
+        { fg: [layer, fill, "color.text.secondary"], bg: [layer, fill] },
+      ])),
+    ...layers.map((layer): Pair => ({
+      fg: [layer, "color.select.neutral", "color.text.primary"],
+      bg: [layer, "color.select.neutral"],
+    })),
+  ] },
   // ListCardCounter (poodle#375): the counter sits on the card's rest, hover,
   // selected and highlighted fills, composited over each background layer.
   // Secondary is its rest and icon colour; primary is the linked-hover

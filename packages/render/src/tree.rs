@@ -116,6 +116,7 @@ struct TreeMetrics {
     show_guides: bool,
     show_icons: bool,
     row_color: ColorValue,
+    muted_color: ColorValue,
     selected_color: ColorValue,
     selected_fill: ColorValue,
     guide_color: ColorValue,
@@ -154,6 +155,7 @@ pub fn tree(spec: &TreeSpec, ctx: &RenderContext<'_>, handlers: TreeHandlers) ->
         show_guides: spec.show_guides,
         show_icons: spec.show_icons,
         row_color: ctx.theme().resolve_color(spec.row_color_token()),
+        muted_color: ctx.theme().resolve_color(spec.muted_color_token()),
         selected_color: ctx.theme().resolve_color(spec.row_selected_color_token()),
         selected_fill: ctx.theme().resolve_color(spec.selected_fill_token()),
         guide_color: ctx.theme().resolve_color(spec.guide_color_token()),
@@ -539,6 +541,8 @@ fn render_row(
     } else {
         let (text_color, weight) = if is_selected {
             (m.selected_color, 600)
+        } else if node.is_muted && !is_focused {
+            (m.muted_color, 500)
         } else {
             (m.row_color, 500)
         };
@@ -640,9 +644,6 @@ fn render_row(
         row.interaction.disabled = true;
         row.style.descriptor.opacity = m.disabled_opacity;
     } else {
-        if node.is_muted && !is_selected && !is_focused {
-            row.style.descriptor.opacity = 0.55;
-        }
         row.interaction.focusable = true;
         row.style.descriptor.cursor = CursorHint::Pointer;
     }
@@ -807,5 +808,29 @@ mod tests {
             inside_row.style.descriptor.background,
             Some(with_alpha(accent_base, accent_base.3 * 0.12))
         );
+    }
+
+    #[test]
+    fn muted_row_uses_tertiary_text_without_opacity() {
+        let theme = test_theme();
+        let ctx = RenderContext::new(&theme);
+        let mut muted = TreeNode::new("m", "Muted");
+        muted.is_muted = true;
+        let node = tree(&TreeSpec::new(vec![muted]), &ctx, TreeHandlers::default());
+        let label = node
+            .find(&|n| matches!(&n.kind, poodle_node::NodeKind::Text { content } if content == "Muted"))
+            .expect("muted label");
+        assert_eq!(
+            label.style.descriptor.text_color,
+            Some(poodle_adapter::ThemeProvider::resolve_color(
+                &theme,
+                "color.text.tertiary"
+            ))
+        );
+        assert_eq!(label.style.descriptor.opacity, 1.0);
+        let row = node
+            .find(&|n| n.a11y.role == Some(NodeRole::TreeItem))
+            .expect("tree row");
+        assert_eq!(row.style.descriptor.opacity, 1.0);
     }
 }

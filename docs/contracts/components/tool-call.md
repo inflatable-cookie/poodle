@@ -39,7 +39,7 @@ control that cannot do anything should not be in the tab order at all.
 | Trigger | yes | the whole row is the hit target, not just the chevron | `--poodle-radius-control`, `--poodle-color-background-elevated` (hover) |
 | Icon | yes | the kind glyph — terminal for a command, pencil for a file change | `--poodle-color-text-secondary`, `--poodle-size-icon-sm` |
 | Label | yes | the kind in words: "Ran command", "File change" | `--poodle-color-text-secondary`, `--poodle-typography-label-size` |
-| Detail | no | the argument line, single-line and ellipsised. The dimmest thing in the transcript | `--poodle-color-text-tertiary`, `--poodle-state-opacity-muted`, `--poodle-typography-code-family` |
+| Detail | no | the argument line, single-line and ellipsised. Quiet text kept at full readability | `--poodle-color-text-secondary`, `--poodle-typography-code-family` |
 | Disclosure | no | chevron, rotated when expanded | `--poodle-color-text-tertiary` |
 | Status | yes | tick, cross, or spinner | `--poodle-color-status-success`, `--poodle-color-status-danger` |
 | Output | no | the `Code` component in block form | (Code contract) |
@@ -83,7 +83,7 @@ host with its own vocabulary is never stuck with the fallback.
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| default | `status="success"` | dimmed row, tick at the trailing edge |
+| default | `status="success"` | quiet row at full text contrast, tick at the trailing edge |
 | running | `status="running"` | spinner replaces the tick; detail still shown |
 | error | `status="error"` | cross in the danger colour; the label takes the danger colour too |
 | hover | pointer over an interactive row | elevated background across the whole row |
@@ -91,8 +91,8 @@ host with its own vocabulary is never stuck with the fallback.
 | non-interactive | no output | no chevron, no hover, not in the tab order |
 
 Only the label takes the danger colour on error, not the detail: the detail is
-already the dimmest thing in the row, and colouring it red as well makes a
-failed row read as a solid block of alarm rather than a line you can scan.
+already the quiet secondary text in the row, and colouring it red as well makes
+a failed row read as a solid block of alarm rather than a line you can scan.
 
 ## 5. Events
 
@@ -145,8 +145,7 @@ Size-stepped text reads the per-size `agentText` type roles
 | Property | Token |
 |----------|-------|
 | label colour | `--poodle-color-text-secondary` |
-| detail colour | `--poodle-color-text-tertiary` |
-| detail opacity | `--poodle-state-opacity-muted` |
+| detail colour | `--poodle-color-text-secondary` |
 | label weight | `--poodle-typography-label-weight` |
 | detail font | `--poodle-typography-code-family`, `--poodle-typography-label-size` |
 | icon colour | `--poodle-color-text-secondary` |
@@ -174,15 +173,13 @@ inset and the gaps between parts. Density never changes row height.
 
 ### Reading Order Within The Row
 
-Three steps, brightest to dimmest: the prose around the row, then the label,
-then the payload.
+Two text steps: the prose around the row, then the label and payload.
 
 The label carries weight but sits below the prose in brightness — it is what
 you scan down the column, so it has to be findable without competing with what
-the agent actually said. The payload is dimmer still: it is there to be
-recognised, not read, and you only look at an argument when something is wrong.
-The text ramp bottoms out at tertiary, so the last step down is the muted
-opacity rather than a fourth colour.
+the agent actually said. The payload uses the same quiet secondary text token
+at full opacity and the code face keeps it recognisable as an argument; nothing
+is dimmed below the AA contrast floor.
 
 The status indicator keeps its full-strength colour throughout. That is signal,
 not chrome.

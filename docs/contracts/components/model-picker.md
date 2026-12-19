@@ -101,7 +101,7 @@ level set behind it changes.
 | `showAxisSummary` | `boolean` | `true` | no | when false the trigger shows only the model label |
 | `showModelDescriptions` | `boolean` | `true` | no | when false option descriptions are not rendered |
 | `variant` | `"bare" \| "outlined"` | `"bare"` | no | `bare` is a borderless inline trigger (composer toolbars); `outlined` draws the standard control border/fill |
-| `emphasis` | `"default" \| "subdued"` | `"default"` | no | `subdued` dims the trigger's label, icon, summary and chevron so the picker recedes beside a more important control; hover, focus and the open state restore full strength. Orthogonal to `variant` |
+| `emphasis` | `"default" \| "subdued"` | `"default"` | no | `subdued` quiets the trigger's label and dims its icon and chevron so the picker recedes beside a more important control; the summary stays at its readable secondary colour. Hover, focus and the open state restore full strength. Orthogonal to `variant` |
 | `sizeRole` | `SemanticControlSizeRole` | `"control"` | no | semantic size role for inherited sizing |
 | `size` | `ControlSize \| null` | `null` | no | explicit size override |
 | `density` | `ControlDensity \| null` | `null` | no | explicit density override |
@@ -231,8 +231,8 @@ const models = [
 |-------|---------|-----------------|
 | empty | no model selected | trigger shows `placeholder` in muted text; no summary |
 | selected | a model is selected | trigger shows the model label plus the axis summary |
-| subdued at rest | `emphasis="subdued"` | label drops to secondary; icon, summary and chevron sit at `--poodle-state-opacity-muted` |
-| subdued on approach | `emphasis="subdued"` and hover / focus-within / open | label returns to primary and the dimmed parts to full opacity, so the control never reads as disabled once reached for |
+| subdued at rest | `emphasis="subdued"` | label drops to secondary; icon and chevron sit at `--poodle-state-opacity-muted`; summary remains secondary at full opacity |
+| subdued on approach | `emphasis="subdued"` and hover / focus-within / open | label returns to primary and icon/chevron return to full opacity, so the control never reads as disabled once reached for |
 
 Emphasis changes colour and opacity only — never font weight or any other metric.
 A weight change would reflow the label under the pointer and shift everything
@@ -516,9 +516,9 @@ Rendering style roles: the trigger reads the control border and fill, including 
 
 - [ ] trigger anatomy (icon, label, summary, chevron) and spacing match
 - [ ] `bare` vs `outlined` trigger treatment matches
-- [ ] `subdued` dims label/icon/summary/chevron at rest and restores them on
-      hover, focus and open; accessible names, font weight and layout metrics are
-      unchanged either way
+- [ ] `subdued` quiets the label and dims the icon/chevron at rest, keeps the
+      summary readable, and restores them on hover, focus and open; accessible
+      names, font weight and layout metrics are unchanged either way
 - [ ] surface anchoring (upward), radius, elevation match
 - [ ] option row anatomy (icon, label, description, badge, check) matches
 - [ ] two-column split (models left, axes right, divided) whenever axes apply;

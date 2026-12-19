@@ -23,8 +23,26 @@
   }
 
   .poodle-pagination--loading {
-    opacity: 0.7;
     pointer-events: none;
+  }
+
+  /* Loading text stays at the quiet tertiary level rather than dimming the
+     whole component with opacity. Buttons and the limit select carry the
+     shared disabled state; the paging text remains readable. */
+  .poodle-pagination--loading .poodle-pagination__info {
+    color: var(--poodle-recipe-pagination-info-text, var(--poodle-color-text-tertiary));
+  }
+
+  .poodle-pagination--loading .poodle-pagination__limit {
+    color: var(--poodle-recipe-pagination-limit-text, var(--poodle-color-text-tertiary));
+  }
+
+  .poodle-pagination--loading .poodle-pagination__ellipsis {
+    color: var(--poodle-recipe-pagination-ellipsis-text, var(--poodle-color-text-tertiary));
+  }
+
+  .poodle-pagination--loading .poodle-pagination__summary {
+    color: var(--poodle-recipe-pagination-summary-text, var(--poodle-color-text-tertiary));
   }
 
   .poodle-pagination__info {
