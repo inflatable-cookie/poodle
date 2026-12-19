@@ -39,10 +39,14 @@ const OVERRIDE_HOOKS = new Set<string>([
   "--poodle-tree-drop-depth",
 ]);
 
-const CSS_DEFINITION = /(--poodle-[A-Za-z0-9_-]+)\s*:/g;
-const CODE_STYLE_DEFINITION = /(--poodle-[A-Za-z0-9_-]+)["']?\s*:/g;
-const SET_PROPERTY_DEFINITION = /\.setProperty\(\s*["'`](--poodle-[A-Za-z0-9_-]+)["'`]/g;
-const SVELTE_STYLE_DIRECTIVE = /\bstyle:(--poodle-[A-Za-z0-9_-]+)/g;
+const CUSTOM_PROP_DECL = /^(--poodle-[A-Za-z0-9_-]+)\s*:\s*([\s\S]*)$/;
+const CUSTOM_PROP_DECL_AT_INDEX = /(--poodle-[A-Za-z0-9_-]+)\s*:/y;
+const SET_PROPERTY_CALL = /\.setProperty\(\s*["'`](--poodle-[A-Za-z0-9_-]+)["'`]/g;
+const SVELTE_STYLE_DIRECTIVE = /(?<![A-Za-z0-9_-])style:(--poodle-[A-Za-z0-9_-]+)/g;
+const OBJECT_STYLE_KEY = /[{,]\s*(?:"(--poodle-[A-Za-z0-9_-]+)"|'(--poodle-[A-Za-z0-9_-]+)')\s*:/g;
+const STYLE_ATTR_QUOTED = /(?<![A-Za-z0-9_-])style\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+const STYLE_ATTR_EXPR = /(?<![A-Za-z0-9_-])style\s*=\s*\{/g;
+const STYLE_BINDING = /\b(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*(?::[^=]+)?=/g;
 const VAR_REFERENCE = /\bvar\(\s*(--poodle-[A-Za-z0-9_-]+)/g;
 
 export type CssVariableFailure = {
@@ -148,16 +152,305 @@ function stripComments(source: string, isCss: boolean): string {
   return out;
 }
 
-function collectDefinitions(source: string, isCss: boolean, defined: Set<string>): void {
-  const patterns = isCss
-    ? [CSS_DEFINITION]
-    : [CODE_STYLE_DEFINITION, SET_PROPERTY_DEFINITION, SVELTE_STYLE_DIRECTIVE];
-  for (const pattern of patterns) {
-    for (const match of source.matchAll(pattern)) {
-      const name = match[1];
-      if (name !== undefined) {
+/**
+ * Replace the contents of single- and double-quoted string literals with
+ * spaces (preserving newlines) so text inside strings cannot pose as CSS
+ * declarations or `var(...)` calls.
+ */
+function maskStrings(source: string, includeTemplates = false): string {
+  let out = "";
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i];
+    if (ch === '"' || ch === "'" || (includeTemplates && ch === "`")) {
+      const quote = ch;
+      let j = i + 1;
+      while (j < source.length) {
+        const inner = source[j];
+        if (inner === "\\" && j + 1 < source.length) {
+          j += 2;
+          continue;
+        }
+        if (inner === quote) {
+          j += 1;
+          break;
+        }
+        j += 1;
+      }
+      const end = Math.min(j, source.length);
+      out += quote + maskRange(source, i + 1, Math.max(i + 1, end - 1));
+      if (end > i + 1 && source[end - 1] === quote) {
+        out += quote;
+      }
+      i = end;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+/**
+ * Collect `--poodle-*` declarations only at declaration-start positions inside
+ * CSS blocks (after `{` or `;` at brace depth >= 1), with comments and string
+ * literals already masked.
+ */
+function collectCssDefinitions(maskedCss: string, defined: Set<string>): void {
+  let depth = 0;
+  let expectProperty = false;
+  let i = 0;
+
+  while (i < maskedCss.length) {
+    const ch = maskedCss[i] ?? "";
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (ch === "{") {
+      depth += 1;
+      expectProperty = true;
+      i += 1;
+      continue;
+    }
+    if (ch === "}") {
+      depth = Math.max(0, depth - 1);
+      expectProperty = true;
+      i += 1;
+      continue;
+    }
+    if (ch === ";") {
+      expectProperty = true;
+      i += 1;
+      continue;
+    }
+
+    if (depth >= 1 && expectProperty) {
+      CUSTOM_PROP_DECL_AT_INDEX.lastIndex = i;
+      const match = CUSTOM_PROP_DECL_AT_INDEX.exec(maskedCss);
+      const name = match?.[1];
+      if (match && name !== undefined) {
+        defined.add(name);
+        i += match[0].length;
+        expectProperty = false;
+        continue;
+      }
+      expectProperty = false;
+    }
+
+    i += 1;
+  }
+}
+
+/**
+ * Parse a CSS inline style string (e.g. from `style="..."` or a template
+ * literal inside a style binding) and collect custom property declarations
+ * whose value is non-empty.
+ */
+function collectInlineStyleDeclarations(styleText: string, defined: Set<string>): void {
+  const masked = maskStrings(styleText);
+  let start = 0;
+  let parenDepth = 0;
+  let braceDepth = 0;
+
+  const inspectSegment = (segStart: number, segEnd: number): void => {
+    const segment = styleText.slice(segStart, segEnd).trim();
+    const match = CUSTOM_PROP_DECL.exec(segment);
+    const name = match?.[1];
+    const value = match?.[2]?.trim() ?? "";
+    if (name !== undefined && value.length > 0) {
+      defined.add(name);
+    }
+  };
+
+  for (let i = 0; i < masked.length; i += 1) {
+    const ch = masked[i];
+    if (ch === "(") {
+      parenDepth += 1;
+    } else if (ch === ")") {
+      parenDepth = Math.max(0, parenDepth - 1);
+    } else if (ch === "{") {
+      braceDepth += 1;
+    } else if (ch === "}") {
+      braceDepth = Math.max(0, braceDepth - 1);
+    } else if (ch === ";" && parenDepth === 0 && braceDepth === 0) {
+      inspectSegment(start, i);
+      start = i + 1;
+    }
+  }
+  inspectSegment(start, styleText.length);
+}
+
+function readBalancedBraces(source: string, openBraceIndex: number): string {
+  let depth = 1;
+  let i = openBraceIndex + 1;
+  let quote: string | null = null;
+  while (i < source.length && depth > 0) {
+    const ch = source[i];
+    if (quote !== null) {
+      if (ch === "\\" && i + 1 < source.length) {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+    } else if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+    }
+    i += 1;
+  }
+  return source.slice(openBraceIndex + 1, Math.max(openBraceIndex + 1, i - 1));
+}
+
+function readInitializer(source: string, startIndex: number): string {
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let braceDepth = 0;
+  let quote: string | null = null;
+  let i = startIndex;
+
+  while (i < source.length) {
+    if (quote === null && parenDepth === 0 && bracketDepth === 0 && braceDepth === 0) {
+      if (source[i] === ";" || source.startsWith("</script>", i)) {
+        break;
+      }
+    }
+    const ch = source[i];
+    if (quote !== null) {
+      if (ch === "\\" && i + 1 < source.length) {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+    } else if (ch === "(") {
+      parenDepth += 1;
+    } else if (ch === ")") {
+      parenDepth = Math.max(0, parenDepth - 1);
+    } else if (ch === "[") {
+      bracketDepth += 1;
+    } else if (ch === "]") {
+      bracketDepth = Math.max(0, bracketDepth - 1);
+    } else if (ch === "{") {
+      braceDepth += 1;
+    } else if (ch === "}") {
+      braceDepth = Math.max(0, braceDepth - 1);
+    }
+    i += 1;
+  }
+  return source.slice(startIndex, i);
+}
+
+/**
+ * Extract string and template literals from a JS/TS expression known to
+ * produce an inline style string, and parse CSS custom property declarations
+ * from each literal.
+ */
+function collectStyleExpressionStrings(expression: string, defined: Set<string>): void {
+  let i = 0;
+  while (i < expression.length) {
+    const ch = expression[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const quote = ch;
+      let j = i + 1;
+      while (j < expression.length) {
+        const inner = expression[j];
+        if (inner === "\\" && j + 1 < expression.length) {
+          j += 2;
+          continue;
+        }
+        if (quote === "`" && inner === "$" && expression[j + 1] === "{") {
+          const innerEnd = j + 2 + readBalancedBraces(expression, j + 1).length;
+          j = Math.min(innerEnd + 1, expression.length);
+          continue;
+        }
+        if (inner === quote) {
+          break;
+        }
+        j += 1;
+      }
+      collectInlineStyleDeclarations(expression.slice(i + 1, j), defined);
+      i = j + 1;
+      continue;
+    }
+    i += 1;
+  }
+}
+
+function collectCodeDefinitions(stripped: string, defined: Set<string>): void {
+  // 1. Imperative DOM style.setProperty("--poodle-...", ...) calls outside strings.
+  const outsideTemplates = maskStrings(stripped, true);
+  // For setProperty and object keys, we need the quoted property name itself,
+  // so scan stripped code skipping non-matching string bodies via strict patterns
+  // anchored to syntax outside strings.
+  for (const match of stripped.matchAll(SET_PROPERTY_CALL)) {
+    const name = match[1];
+    if (name !== undefined && match.index !== undefined) {
+      // Confirm `.setProperty` itself is outside a string literal.
+      if (outsideTemplates[match.index] === ".") {
         defined.add(name);
       }
+    }
+  }
+
+  // 2. Svelte `style:--poodle-...` directives outside strings.
+  for (const match of outsideTemplates.matchAll(SVELTE_STYLE_DIRECTIVE)) {
+    const name = match[1];
+    if (name !== undefined) {
+      defined.add(name);
+    }
+  }
+
+  // 3. Object literal keys (`{ "--poodle-...": value }`), where the colon sits
+  //    outside the quotes so string contents like `"--poodle-missing:"` never match.
+  for (const match of stripped.matchAll(OBJECT_STYLE_KEY)) {
+    const name = match[1] ?? match[2];
+    if (name !== undefined && match.index !== undefined) {
+      const opener = outsideTemplates[match.index];
+      if (opener === "{" || opener === ",") {
+        defined.add(name);
+      }
+    }
+  }
+
+  // 4. Quoted `style="..."` / `style='...'` attributes.
+  for (const match of stripped.matchAll(STYLE_ATTR_QUOTED)) {
+    const attrValue = match[1] ?? match[2];
+    if (attrValue !== undefined && match.index !== undefined) {
+      if (outsideTemplates[match.index] === "s") {
+        collectInlineStyleDeclarations(attrValue, defined);
+      }
+    }
+  }
+
+  // 5. Expression `style={...}` attributes.
+  for (const match of outsideTemplates.matchAll(STYLE_ATTR_EXPR)) {
+    if (match.index !== undefined) {
+      const openBrace = match.index + match[0].length - 1;
+      collectStyleExpressionStrings(readBalancedBraces(stripped, openBrace), defined);
+    }
+  }
+
+  // 6. Variable bindings whose name carries `style` (e.g. `rangeStyle`, `checkboxStyles`).
+  for (const match of outsideTemplates.matchAll(STYLE_BINDING)) {
+    const bindingName = match[1];
+    if (bindingName !== undefined && /style/i.test(bindingName) && match.index !== undefined) {
+      const initStart = match.index + match[0].length;
+      collectStyleExpressionStrings(readInitializer(stripped, initStart), defined);
     }
   }
 }
@@ -173,7 +466,7 @@ function lineOf(source: string, index: number): number {
 }
 
 export function collectCssVariableFailures(root: string = ROOT): Array<CssVariableFailure> {
-  const sources: Array<{ file: string; isCss: boolean; stripped: string }> = [];
+  const sources: Array<{ file: string; scanText: string }> = [];
   const defined = new Set<string>();
 
   for (const dir of SCAN_DIRS) {
@@ -181,30 +474,36 @@ export function collectCssVariableFailures(root: string = ROOT): Array<CssVariab
       const isCss = CSS_EXTENSIONS.has(path.extname(file));
       const raw = fs.readFileSync(path.join(root, file), "utf8");
       const stripped = stripComments(raw, isCss);
-      collectDefinitions(stripped, isCss, defined);
-      sources.push({ file, isCss, stripped });
+      if (isCss) {
+        const maskedCss = maskStrings(stripped);
+        collectCssDefinitions(maskedCss, defined);
+        sources.push({ file, scanText: maskedCss });
+      } else {
+        collectCodeDefinitions(stripped, defined);
+        sources.push({ file, scanText: stripped });
+      }
     }
   }
 
   const failures: Array<CssVariableFailure> = [];
-  for (const { file, stripped } of sources) {
-    for (const match of stripped.matchAll(VAR_REFERENCE)) {
+  for (const { file, scanText } of sources) {
+    for (const match of scanText.matchAll(VAR_REFERENCE)) {
       const name = match[1];
       if (name === undefined || match.index === undefined) {
         continue;
       }
       let cursor = match.index + match[0].length;
-      while (cursor < stripped.length && /\s/.test(stripped[cursor] ?? "")) {
+      while (cursor < scanText.length && /\s/.test(scanText[cursor] ?? "")) {
         cursor += 1;
       }
-      const hasFallback = stripped[cursor] === ",";
+      const hasFallback = scanText[cursor] === ",";
 
       if (isOverrideHook(name)) {
         if (!hasFallback) {
           failures.push({
             kind: "hook-missing-fallback",
             file,
-            line: lineOf(stripped, match.index),
+            line: lineOf(scanText, match.index),
             name,
           });
         }
@@ -215,7 +514,7 @@ export function collectCssVariableFailures(root: string = ROOT): Array<CssVariab
         failures.push({
           kind: "undefined-variable",
           file,
-          line: lineOf(stripped, match.index),
+          line: lineOf(scanText, match.index),
           name,
         });
       }

@@ -65,6 +65,53 @@ test("fails when an intentional override hook lacks a fallback", () => {
   expect(result.output).toContain("override hook must specify a fallback");
 });
 
+test("ignores non-declaration --poodle-*: text inside CSS and code strings", () => {
+  const root = fixtureRepo();
+  writeFile(
+    root,
+    "packages/core/src/styles/non-decl.css",
+    [
+      '.x { content: "--poodle-missing-css:"; gap: var(--poodle-missing-css); }',
+      ".y { margin: var(--poodle-missing-inline); }",
+      ".z { padding: var(--poodle-missing-msg); }",
+      ".w { border-width: var(--poodle-missing-obj); }",
+      ".v { top: var(--poodle-missing-attr); }",
+      ".u { left: var(--poodle-missing-empty); }",
+      "",
+    ].join("\n"),
+  );
+  writeFile(
+    root,
+    "packages/svelte/components/src/NonDecl.svelte",
+    [
+      `<div style="content: '--poodle-missing-inline:'" data-label="--poodle-missing-attr: 1rem"></div>`,
+      `<div style="--poodle-missing-empty:"></div>`,
+      "",
+    ].join("\n"),
+  );
+  writeFile(
+    root,
+    "packages/core/src/non-decl.ts",
+    [
+      `export const msg = "--poodle-missing-msg: not a style";`,
+      `export const obj = { content: "--poodle-missing-obj:" };`,
+      "",
+    ].join("\n"),
+  );
+  const result = runCssVariableGate(root);
+  expect(result.status).not.toBe(0);
+  for (const name of [
+    "--poodle-missing-css",
+    "--poodle-missing-inline",
+    "--poodle-missing-msg",
+    "--poodle-missing-obj",
+    "--poodle-missing-attr",
+    "--poodle-missing-empty",
+  ]) {
+    expect(result.output).toContain(name);
+  }
+});
+
 test("accepts inline definitions from Svelte, React, and TypeScript and hooks with fallbacks", () => {
   const root = fixtureRepo();
   writeFile(
@@ -79,6 +126,7 @@ test("accepts inline definitions from Svelte, React, and TypeScript and hooks wi
       "  height: var(--poodle-from-react);",
       "  padding: var(--poodle-from-set-property);",
       "  margin: var(--poodle-from-directive);",
+      "  inset: var(--poodle-from-style-binding);",
       "  color: var(--poodle-recipe-widget-text, currentColor);",
       "  z-index: var(--poodle-tree-drop-depth, 0);",
       "}",
@@ -88,7 +136,13 @@ test("accepts inline definitions from Svelte, React, and TypeScript and hooks wi
   writeFile(
     root,
     "packages/svelte/components/src/Widget.svelte",
-    `<div style="--poodle-from-svelte: 2rem" style:--poodle-from-directive="3rem"></div>\n`,
+    [
+      `<script lang="ts">`,
+      `  const widgetStyle = $derived("--poodle-from-style-binding: 1rem");`,
+      `</script>`,
+      `<div style="--poodle-from-svelte: 2rem" style:--poodle-from-directive="3rem" data-s={widgetStyle}></div>`,
+      "",
+    ].join("\n"),
   );
   writeFile(
     root,
