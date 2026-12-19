@@ -7815,7 +7815,7 @@ impl IntoElement for ContextMenu {
 
     fn into_element(self) -> Self::Element {
         let menu = self.spec.current_open().then(|| {
-            let node = poodle_render::context_menu(
+            let mut node = poodle_render::context_menu(
                 &self.spec,
                 &RenderContext::new(&self.theme),
                 poodle_render::ContextMenuHandlers {
@@ -7823,17 +7823,16 @@ impl IntoElement for ContextMenu {
                     ..poodle_render::ContextMenuHandlers::default()
                 },
             );
-            let menu = poodle_gpui_node_backend::to_gpui(&node);
-            if let Some((x, y)) = self.spec.anchor_point {
-                div()
-                    .absolute()
-                    .left(px(x as f32))
-                    .top(px(y as f32))
-                    .child(menu)
-                    .into_any_element()
-            } else {
-                menu
-            }
+            // Match Svelte's fallback anchor offset (+16px from the root's
+            // top-left) when no pointer anchor point is supplied.
+            let (x, y) = self.spec.anchor_point.unwrap_or((16, 16));
+            node.position = poodle_node::NodePosition::Absolute {
+                top: Some(y as f32),
+                left: Some(x as f32),
+                right: None,
+                bottom: None,
+            };
+            poodle_gpui_node_backend::to_gpui(&node)
         });
         if let Some(trigger) = self.trigger {
             let mut host = div().relative().child(trigger);
@@ -7842,7 +7841,7 @@ impl IntoElement for ContextMenu {
             }
             host.into_any_element()
         } else {
-            menu.unwrap_or_else(|| div().into_any_element())
+            menu.unwrap_or_else(|| div().absolute().size_0().into_any_element())
         }
     }
 }

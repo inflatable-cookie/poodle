@@ -64979,3 +64979,365 @@ fn triggerless_menu_variants_keep_separate_mounted_bounds() {
         );
     });
 }
+
+#[test]
+fn unanchored_context_menu_floats_without_moving_siblings() {
+    use gpui::{div, prelude::*};
+    use poodle_specs::{ContextMenuSpec, ListCardSpec, MenuEntry, MenuItemKind};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    const DEFAULT_TRIGGER: &str = "context-menu-default-trigger";
+    const DEFAULT_SIBLING: &str = "context-menu-default-sibling";
+    const LIST_CARD_TRIGGER: &str = "context-menu-list-card-trigger";
+    const LIST_CARD_SIBLING: &str = "context-menu-list-card-sibling";
+    const ANCHORED_HOST: &str = "context-menu-anchored-host";
+    const ANCHORED_SIBLING: &str = "context-menu-anchored-sibling";
+    const TRIGGERLESS_SIBLING: &str = "context-menu-triggerless-sibling";
+
+    fn marker(
+        id: &'static str,
+        height: f32,
+        on_click: Option<Arc<dyn Fn() + Send + Sync>>,
+    ) -> Node {
+        let mut node = Node::container();
+        node.id = Some(id.to_owned());
+        node.runtime_id = Some(id.to_owned());
+        node.style.descriptor.layout.height = LayoutSizing::Fixed(height);
+        node.style.descriptor.layout.width = LayoutSizing::Fixed(260.0);
+        if let Some(handler) = on_click {
+            node.interaction.on_activate = Some(handler);
+        }
+        node
+    }
+
+    let default_items = || {
+        vec![
+            MenuEntry::new("cut", "Cut").with_shortcut_label("\u{2318}X"),
+            MenuEntry::new("copy", "Copy").with_shortcut_label("\u{2318}C"),
+            MenuEntry::new("paste", "Paste").with_shortcut_label("\u{2318}V"),
+            MenuEntry::new("sep1", "").with_kind(MenuItemKind::Separator),
+            MenuEntry::new("select-all", "Select all").with_shortcut_label("\u{2318}A"),
+            MenuEntry::new("sep2", "").with_kind(MenuItemKind::Separator),
+            MenuEntry::new("delete", "Delete").with_disabled(true),
+        ]
+    };
+
+    let list_card_items = || {
+        vec![
+            MenuEntry::new("open", "Open"),
+            MenuEntry::new("rename", "Rename"),
+            MenuEntry::new("duplicate", "Duplicate"),
+            MenuEntry::new("sep", "").with_kind(MenuItemKind::Separator),
+            MenuEntry::new("card-delete", "Delete"),
+        ]
+    };
+
+    // Panel chrome inset: 1px border + 0.25rem (4px) padding on top and left.
+    let chrome_inset = 1.0 + 4.0;
+
+    run_headless(|cx| {
+        // 1. Default example shape (specimens/context_menu.rs).
+        let default_open = Arc::new(AtomicBool::new(false));
+        let default_actions = Arc::new(Mutex::new(Vec::<String>::new()));
+        let build_default = {
+            let default_open = Arc::clone(&default_open);
+            let default_actions = Arc::clone(&default_actions);
+            Rc::new(move || {
+                let open = default_open.load(Ordering::SeqCst);
+                let actions = Arc::clone(&default_actions);
+                let trigger =
+                    poodle_gpui_node_backend::to_gpui(&marker(DEFAULT_TRIGGER, 128.0, None));
+                let sibling =
+                    poodle_gpui_node_backend::to_gpui(&marker(DEFAULT_SIBLING, 32.0, None));
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(12.0))
+                    .child(
+                        node_compat::ContextMenu::from_spec(
+                            ContextMenuSpec::new(default_items()).with_default_open(open),
+                            &theme(),
+                        )
+                        .with_id("specimen-context-menu")
+                        .with_trigger(trigger)
+                        .on_select(Arc::new(move |value| {
+                            actions
+                                .lock()
+                                .expect("default actions")
+                                .push(value.to_owned());
+                        })),
+                    )
+                    .child(sibling)
+                    .into_any_element()
+            })
+        };
+        let mut driver = HeadlessDriver::new_element_in_box(cx, build_default, 400.0, 500.0);
+        let closed_sibling =
+            poodle_gpui_node_backend::bounds_for(DEFAULT_SIBLING).expect("closed default sibling");
+        let trigger_bounds =
+            poodle_gpui_node_backend::bounds_for(DEFAULT_TRIGGER).expect("default trigger");
+
+        default_open.store(true, Ordering::SeqCst);
+        driver.draw_frame();
+        driver.wait_for_focus_handle("menu-item:cut");
+
+        let open_sibling =
+            poodle_gpui_node_backend::bounds_for(DEFAULT_SIBLING).expect("open default sibling");
+        assert_eq!(
+            open_sibling, closed_sibling,
+            "opening an unanchored default ContextMenu must not move its sibling"
+        );
+        let cut_bounds =
+            poodle_gpui_node_backend::bounds_for("menu-item:cut").expect("cut item bounds");
+        assert!(
+            (f32::from(cut_bounds.origin.x - trigger_bounds.origin.x) - (16.0 + chrome_inset))
+                .abs()
+                <= 1.0
+                && (f32::from(cut_bounds.origin.y - trigger_bounds.origin.y) - (16.0 + chrome_inset))
+                    .abs()
+                    <= 1.0,
+            "unanchored ContextMenu panel should anchor at +16px from root top-left: trigger={trigger_bounds:?}, cut={cut_bounds:?}"
+        );
+
+        driver.pointer_activate_id("menu-item:cut");
+        assert_eq!(
+            default_actions.lock().expect("default actions").as_slice(),
+            ["cut"],
+            "default ContextMenu item should take pointer input"
+        );
+        driver.focus_element("menu-item:cut");
+        assert_eq!(
+            poodle_gpui_node_backend::focus_state_for("menu-item:cut"),
+            Some(true),
+            "default ContextMenu item should accept focus"
+        );
+        driver.dispatch_key_raw("down");
+        driver.draw_frame();
+        assert_eq!(
+            poodle_gpui_node_backend::focus_state_for("menu-item:copy"),
+            Some(true),
+            "ArrowDown should move focus inside unanchored default ContextMenu"
+        );
+        driver.dispatch_key_raw("enter");
+        assert_eq!(
+            default_actions.lock().expect("default actions").as_slice(),
+            ["cut", "copy"],
+            "default ContextMenu item should take keyboard input"
+        );
+
+        // 2. List-card caller shape (specimens/list_card.rs).
+        let card_open = Arc::new(AtomicBool::new(false));
+        let card_actions = Arc::new(Mutex::new(Vec::<String>::new()));
+        let sibling_clicked = Arc::new(AtomicBool::new(false));
+        let build_card = {
+            let card_open = Arc::clone(&card_open);
+            let card_actions = Arc::clone(&card_actions);
+            let sibling_clicked = Arc::clone(&sibling_clicked);
+            Rc::new(move || {
+                let open = card_open.load(Ordering::SeqCst);
+                let actions = Arc::clone(&card_actions);
+                let sibling_flag = Arc::clone(&sibling_clicked);
+                let card = node_compat::ListCard::from_spec(
+                    ListCardSpec::new()
+                        .with_title("Right-click for actions")
+                        .with_subtitle("Context menu on the whole card")
+                        .with_meta("12 KB")
+                        .with_interactive(true),
+                    &theme(),
+                );
+                let trigger_host =
+                    div()
+                        .relative()
+                        .child(card)
+                        .child(poodle_gpui_node_backend::to_gpui(&{
+                            let mut probe = marker(LIST_CARD_TRIGGER, 1.0, None);
+                            probe.position = NodePosition::Absolute {
+                                top: Some(0.0),
+                                left: Some(0.0),
+                                right: None,
+                                bottom: None,
+                            };
+                            probe
+                        }));
+                let sibling = poodle_gpui_node_backend::to_gpui(&marker(
+                    LIST_CARD_SIBLING,
+                    120.0,
+                    Some(Arc::new(move || {
+                        sibling_flag.store(true, Ordering::SeqCst);
+                    })),
+                ));
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(16.0))
+                    .child(
+                        node_compat::ContextMenu::from_spec(
+                            ContextMenuSpec::new(list_card_items()).with_open(open),
+                            &theme(),
+                        )
+                        .with_trigger(trigger_host)
+                        .on_select(Arc::new(move |value| {
+                            actions.lock().expect("card actions").push(value.to_owned());
+                        })),
+                    )
+                    .child(sibling)
+                    .into_any_element()
+            })
+        };
+        let mut driver = HeadlessDriver::new_element_in_box(cx, build_card, 400.0, 500.0);
+        let closed_card_sibling = poodle_gpui_node_backend::bounds_for(LIST_CARD_SIBLING)
+            .expect("closed list-card sibling");
+        let card_trigger_bounds = poodle_gpui_node_backend::bounds_for(LIST_CARD_TRIGGER)
+            .expect("list-card trigger origin");
+
+        card_open.store(true, Ordering::SeqCst);
+        driver.draw_frame();
+        driver.wait_for_focus_handle("menu-item:open");
+
+        let open_card_sibling = poodle_gpui_node_backend::bounds_for(LIST_CARD_SIBLING)
+            .expect("open list-card sibling");
+        assert_eq!(
+            open_card_sibling, closed_card_sibling,
+            "opening an unanchored list-card ContextMenu must not move its sibling"
+        );
+        let open_item_bounds =
+            poodle_gpui_node_backend::bounds_for("menu-item:open").expect("open item bounds");
+        assert!(
+            (f32::from(open_item_bounds.origin.x - card_trigger_bounds.origin.x)
+                - (16.0 + chrome_inset))
+                .abs()
+                <= 1.0
+                && (f32::from(open_item_bounds.origin.y - card_trigger_bounds.origin.y)
+                    - (16.0 + chrome_inset))
+                    .abs()
+                    <= 1.0,
+            "list-card ContextMenu panel should anchor at +16px from card root: trigger={card_trigger_bounds:?}, item={open_item_bounds:?}"
+        );
+        let delete_bounds = poodle_gpui_node_backend::bounds_for("menu-item:card-delete")
+            .expect("card-delete item bounds");
+        assert!(
+            delete_bounds.bottom() > open_card_sibling.top(),
+            "floating list-card ContextMenu should overlap its sibling rather than push it: item={delete_bounds:?}, sibling={open_card_sibling:?}"
+        );
+
+        driver.pointer_activate_id("menu-item:card-delete");
+        assert!(
+            !sibling_clicked.load(Ordering::SeqCst),
+            "clicking an overlapping ContextMenu item must not click through to the sibling"
+        );
+        assert_eq!(
+            card_actions.lock().expect("card actions").as_slice(),
+            ["card-delete"],
+            "overlapping list-card ContextMenu item should take pointer input"
+        );
+        driver.focus_element("menu-item:open");
+        assert_eq!(
+            poodle_gpui_node_backend::focus_state_for("menu-item:open"),
+            Some(true),
+            "list-card ContextMenu item should accept focus"
+        );
+        driver.dispatch_key_raw("down");
+        driver.draw_frame();
+        assert_eq!(
+            poodle_gpui_node_backend::focus_state_for("menu-item:rename"),
+            Some(true),
+            "ArrowDown should move focus inside unanchored list-card ContextMenu"
+        );
+        driver.dispatch_key_raw("enter");
+        assert_eq!(
+            card_actions.lock().expect("card actions").as_slice(),
+            ["card-delete", "rename"],
+            "list-card ContextMenu item should take keyboard input"
+        );
+
+        // 3. Anchored caller (tree.rs shape) keeps its explicit anchor and never shifts siblings.
+        let anchored_open = Arc::new(AtomicBool::new(false));
+        let build_anchored = {
+            let anchored_open = Arc::clone(&anchored_open);
+            Rc::new(move || {
+                let open = anchored_open.load(Ordering::SeqCst);
+                let host_probe =
+                    poodle_gpui_node_backend::to_gpui(&marker(ANCHORED_HOST, 1.0, None));
+                let sibling =
+                    poodle_gpui_node_backend::to_gpui(&marker(ANCHORED_SIBLING, 40.0, None));
+                let mut container = div()
+                    .relative()
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.0))
+                    .child(host_probe)
+                    .child(sibling);
+                if open {
+                    container = container.child(
+                        node_compat::ContextMenu::from_spec(
+                            ContextMenuSpec::new(vec![MenuEntry::new("anchored-cut", "Cut")])
+                                .with_default_open(true),
+                            &theme(),
+                        )
+                        .anchor_point((24, 32)),
+                    );
+                }
+                container.into_any_element()
+            })
+        };
+        let mut driver = HeadlessDriver::new_element_in_box(cx, build_anchored, 400.0, 300.0);
+        let closed_anchored_sibling = poodle_gpui_node_backend::bounds_for(ANCHORED_SIBLING)
+            .expect("closed anchored sibling");
+        let anchored_host =
+            poodle_gpui_node_backend::bounds_for(ANCHORED_HOST).expect("anchored host");
+        anchored_open.store(true, Ordering::SeqCst);
+        driver.draw_frame();
+        driver.wait_for_focus_handle("menu-item:anchored-cut");
+        assert_eq!(
+            poodle_gpui_node_backend::bounds_for(ANCHORED_SIBLING),
+            Some(closed_anchored_sibling),
+            "opening an anchored ContextMenu must not move its sibling"
+        );
+        let anchored_item = poodle_gpui_node_backend::bounds_for("menu-item:anchored-cut")
+            .expect("anchored item bounds");
+        assert!(
+            (f32::from(anchored_item.origin.x - anchored_host.origin.x) - (24.0 + chrome_inset))
+                .abs()
+                <= 1.0
+                && (f32::from(anchored_item.origin.y - anchored_host.origin.y)
+                    - (32.0 + chrome_inset))
+                    .abs()
+                    <= 1.0,
+            "anchored ContextMenu should honor its explicit anchor_point: host={anchored_host:?}, item={anchored_item:?}"
+        );
+
+        // 4. Triggerless unanchored caller also floats without moving its sibling.
+        let triggerless_open = Arc::new(AtomicBool::new(false));
+        let build_triggerless = {
+            let triggerless_open = Arc::clone(&triggerless_open);
+            Rc::new(move || {
+                let open = triggerless_open.load(Ordering::SeqCst);
+                let sibling =
+                    poodle_gpui_node_backend::to_gpui(&marker(TRIGGERLESS_SIBLING, 40.0, None));
+                div()
+                    .relative()
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.0))
+                    .child(node_compat::ContextMenu::from_spec(
+                        ContextMenuSpec::new(vec![MenuEntry::new("bare-cut", "Cut")])
+                            .with_open(open),
+                        &theme(),
+                    ))
+                    .child(sibling)
+                    .into_any_element()
+            })
+        };
+        let mut driver = HeadlessDriver::new_element_in_box(cx, build_triggerless, 400.0, 300.0);
+        let closed_triggerless_sibling = poodle_gpui_node_backend::bounds_for(TRIGGERLESS_SIBLING)
+            .expect("closed triggerless sibling");
+        triggerless_open.store(true, Ordering::SeqCst);
+        driver.draw_frame();
+        driver.wait_for_focus_handle("menu-item:bare-cut");
+        assert_eq!(
+            poodle_gpui_node_backend::bounds_for(TRIGGERLESS_SIBLING),
+            Some(closed_triggerless_sibling),
+            "opening a triggerless unanchored ContextMenu must not move its sibling"
+        );
+    });
+}
