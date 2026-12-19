@@ -1,4 +1,4 @@
-/** Menu focus return with real key presses, clicks and focus. Run through
+/** Menu and Menubar focus with real key presses, clicks and focus. Run through
  * test:menu-focus-return. A simulated DOM cannot prove these: the browser turns
  * Enter and Space into clicks, repeats held keys, and moves focus on mousedown.
  */
@@ -173,6 +173,71 @@ async function run(page: Page, origin: string, framework: string, mode: string):
   );
 }
 
+async function runMenubar(page: Page, origin: string, framework: string): Promise<void> {
+  const name = (claim: string) => `${framework} menubar: ${claim}`;
+  const trigger = (label: string) => page.getByRole("menuitem", { name: label, exact: true });
+  const focused = (label: string) =>
+    trigger(label).evaluate((node) => node === document.activeElement);
+  const closedOn = async (label: string) =>
+    (await page.getByRole("menu").count()) === 0 && (await focused(label));
+  const press = async (key: string) => {
+    await page.keyboard.press(key);
+    await settle(page);
+  };
+  const reset = async (query = "") => {
+    await page.goto(`${origin}/?framework=${framework}&menubar${query}`, {
+      waitUntil: "networkidle",
+    });
+    await settle(page);
+  };
+
+  for (const prop of ["value", "defaultValue"]) {
+    await reset(`&open=${prop}`);
+    check(name(`mounted with ${prop} takes focus`), await focused("New"));
+    await press("Escape");
+    check(name(`Escape after mounting with ${prop} returns to the trigger`), await closedOn("File"));
+  }
+
+  for (const key of ["Enter", "Space", "ArrowDown"]) {
+    await reset();
+    await trigger("File").focus();
+    await press(key);
+    check(name(`${key} opens on the first item`), await focused("New"));
+    await press("Escape");
+    check(name(`Escape after ${key} returns to the trigger`), await closedOn("File"));
+  }
+
+  await reset();
+  await trigger("File").click();
+  await settle(page);
+  check(name("click opens on the first item"), await focused("New"));
+  await trigger("Edit").hover();
+  await settle(page);
+  // Svelte aims at a disabled first item and drops focus instead.
+  if (framework === "react") {
+    check(name("hovering to the next menu takes its first enabled item"), await focused("Redo"));
+  }
+  await trigger("File").hover();
+  await settle(page);
+  check(name("hovering back takes that menu's first item"), await focused("New"));
+  await press("ArrowRight");
+  if (framework === "react") {
+    check(name("ArrowRight moves to the next menu"), await focused("Redo"));
+    await press("ArrowLeft");
+    check(name("ArrowLeft moves to the previous menu"), await focused("New"));
+    await press("ArrowRight");
+    await press("Escape");
+    check(name("Escape returns to the current menu's trigger"), await closedOn("Edit"));
+  }
+
+  await reset();
+  await trigger("File").click();
+  await settle(page);
+  await trigger("File").click();
+  await settle(page);
+  check(name("click on the open trigger closes"), (await page.getByRole("menu").count()) === 0);
+}
+
 await withFixture(import.meta.url, async (origin) => {
   for (const [, browserType] of selectedEngines()) {
     await withBrowser(browserType, async (browser) => {
@@ -182,6 +247,7 @@ await withFixture(import.meta.url, async (origin) => {
         for (const mode of ["default", "interactive"]) {
           await run(page, origin, framework, mode);
         }
+        await runMenubar(page, origin, framework);
       }
     });
   }

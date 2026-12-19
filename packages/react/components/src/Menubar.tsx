@@ -1,6 +1,6 @@
 import "@inflatable-cookie/poodle-core/styles/menubar.css";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import {
   findNextEnabledIndex,
@@ -57,7 +57,6 @@ export function Menubar({
   const menuItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const focusIndexRef = useRef(firstEnabledIndex(items));
   const highlightRef = useRef(0);
-  const pendingMenuFocus = useRef(false);
 
   const [uncontrolledValue, setUncontrolledValue] = useState<string | null>(defaultValue);
 
@@ -67,6 +66,9 @@ export function Menubar({
   const resolvedDensity = density ?? uiPresentation.density;
   const currentMenu = items.find((item) => item.value === currentValue) ?? null;
   const actionableItems = menuNavigableItems(currentMenu?.items ?? []);
+  const hasFocusableItem = actionableItems.some((item) => !item.disabled);
+  // The surface waits for its anchor, so there is no item to focus before that.
+  const hasSurface = currentMenu !== null && menuAnchor !== null;
   const selectedIndex = items.findIndex((item) => item.value === currentValue);
 
   if (selectedIndex >= 0) {
@@ -77,19 +79,16 @@ export function Menubar({
     if (!isControlled) {
       setUncontrolledValue(nextValue);
     }
-    if (nextValue !== null) {
-      highlightRef.current = 0;
-      pendingMenuFocus.current = true;
-    }
     onValueChange?.(nextValue);
   }
 
-  useEffect(() => {
-    if (currentValue && actionableItems.length > 0 && pendingMenuFocus.current) {
-      pendingMenuFocus.current = false;
-      menuItemRefs.current[highlightRef.current]?.focus();
-    }
-  });
+  // Keyed on what is open, not on who opened it, so mounting open and a
+  // controlled host move focus too. A disabled button cannot take focus.
+  useLayoutEffect(() => {
+    if (!hasSurface) return;
+    highlightRef.current = menuListNavigate(actionableItems, 0, "first");
+    menuItemRefs.current[highlightRef.current]?.focus();
+  }, [currentValue, hasSurface, hasFocusableItem]);
 
   function moveTriggerFocus(nextIndex: number): void {
     focusIndexRef.current = nextIndex;

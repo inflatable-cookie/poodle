@@ -41,3 +41,85 @@ describe("Menubar (react) dismissOnOutsideInteract", () => {
     expect(overlayOf()).not.toBeNull();
   });
 });
+
+describe("Menubar (react) menu focus", () => {
+  const menus: MenubarItem[] = [
+    ...items,
+    {
+      value: "edit",
+      label: "Edit",
+      items: [
+        { value: "undo", label: "Undo", disabled: true },
+        { value: "redo", label: "Redo" },
+      ],
+    },
+  ];
+  const button = (label: string) =>
+    [...document.querySelectorAll("button")].find((node) => node.textContent === label)!;
+  const focused = () => document.activeElement?.textContent;
+  const openMenus = () => document.querySelectorAll('[role="menu"]').length;
+
+  it.each(["Enter", " ", "ArrowDown"])("focuses the first item when %j opens a menu", (key) => {
+    render(<Menubar items={menus} />);
+    fireEvent.keyDown(button("File"), { key });
+    expect(focused()).toBe("New");
+  });
+
+  it("focuses the first item when a click opens a menu, and again on reopen", () => {
+    render(<Menubar items={menus} />);
+    fireEvent.click(button("File"));
+    expect(focused()).toBe("New");
+
+    fireEvent.click(button("File"));
+    expect(openMenus()).toBe(0);
+    button("File").focus();
+    fireEvent.click(button("File"));
+    expect(focused()).toBe("New");
+  });
+
+  it("focuses the first item when mounted with defaultValue", () => {
+    render(<Menubar items={menus} defaultValue="file" />);
+    expect(focused()).toBe("New");
+  });
+
+  it("focuses the first item when mounted with value, and follows the host", () => {
+    const view = render(<Menubar items={menus} value="file" />);
+    expect(focused()).toBe("New");
+    view.rerender(<Menubar items={menus} value="edit" />);
+    expect(focused()).toBe("Redo");
+  });
+
+  it("focuses the first enabled item when moving between open menus", () => {
+    render(<Menubar items={menus} />);
+    fireEvent.click(button("File"));
+    fireEvent.mouseEnter(button("Edit"));
+    expect(focused()).toBe("Redo");
+    fireEvent.keyDown(button("Redo"), { key: "ArrowLeft" });
+    expect(focused()).toBe("New");
+    fireEvent.keyDown(button("New"), { key: "ArrowRight" });
+    expect(focused()).toBe("Redo");
+    // The highlight starts on the focused item, so the arrows move from it.
+    fireEvent.keyDown(button("Redo"), { key: "ArrowDown" });
+    expect(focused()).toBe("Redo");
+  });
+
+  it("leaves focus alone when the host passes an equal items array", () => {
+    const view = render(<Menubar items={menus} defaultValue="file" />);
+    button("Open").focus();
+    view.rerender(<Menubar items={[...menus]} defaultValue="file" />);
+    expect(focused()).toBe("Open");
+  });
+
+  it("focuses the first item when items arrive for an open menu", () => {
+    const view = render(<Menubar items={[{ value: "file", label: "File", items: [] }]} defaultValue="file" />);
+    view.rerender(<Menubar items={menus} defaultValue="file" />);
+    expect(focused()).toBe("New");
+  });
+
+  it("returns focus to the trigger on Escape", () => {
+    render(<Menubar items={menus} defaultValue="file" />);
+    fireEvent.keyDown(button("New"), { key: "Escape" });
+    expect(openMenus()).toBe(0);
+    expect(document.activeElement).toBe(button("File"));
+  });
+});

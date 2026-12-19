@@ -10,6 +10,8 @@ import { mount } from "svelte";
 import { requireMountElement } from "../browser-probe/mount-element";
 import { Harness as ReactHarness } from "./Harness";
 import Harness from "./Harness.svelte";
+import { MenubarHarness as ReactMenubarHarness } from "./MenubarHarness";
+import MenubarHarness from "./MenubarHarness.svelte";
 
 document.documentElement.dataset.theme = "eclipse";
 document.documentElement.dataset.density = "default";
@@ -22,7 +24,16 @@ const slow = query.has("slow");
 const mounted = query.has("mounted");
 const target = requireMountElement("mount");
 
-if (query.get("framework") === "react") {
+const react = query.get("framework") === "react";
+
+if (query.has("menubar")) {
+  const open = query.get("open");
+  if (react) {
+    createRoot(target).render(createElement(ReactMenubarHarness, { mounted: open }));
+  } else {
+    mount(MenubarHarness, { target, props: { mounted: open } });
+  }
+} else if (react) {
   createRoot(target).render(createElement(ReactHarness, { interactive, late, slow, mounted }));
 } else {
   mount(Harness, { target, props: { interactive, late, slow, mounted } });

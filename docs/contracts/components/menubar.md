@@ -169,7 +169,8 @@ trigger focus.
 - focus entry: first trigger participates in tab order; subsequent triggers
   reached via arrow keys (roving tabindex)
 - focus exit: tab moves focus out of the menubar
-- submenu focus: opening a menu moves active item focus into the submenu
+- submenu focus: an open menu takes focus on its first enabled item, whether a
+  press opened it, it mounted open or a host set `value`
 - focus restoration: closing a menu returns focus to its owning trigger
 - live-region behavior: none; roles and states carry the semantics
 - GPUI-native accessibility mapping notes: GPUI must model the menubar as a
