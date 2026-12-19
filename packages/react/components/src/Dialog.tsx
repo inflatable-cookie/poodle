@@ -13,6 +13,7 @@ import {
   trapFocusKeydown,
 } from "@inflatable-cookie/poodle-core";
 import {
+  lockBodyScroll,
   modalTransition,
   openFocusLayer,
   queueFocusReturn,
@@ -94,7 +95,6 @@ export function Dialog({
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const lastFocusedElement = useRef<HTMLElement | null>(null);
-  const bodyOverflow = useRef<string | null>(null);
 
   const effectiveRole = kind ?? role;
   // A titled dialog takes its accessible name from the rendered title via
@@ -124,14 +124,10 @@ export function Dialog({
       lastFocusedElement.current = document.activeElement as HTMLElement | null;
       const focusLayer = openFocusLayer(() => surfaceRef.current, () => true);
       pendingFocus.current = true;
-      bodyOverflow.current = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
+      const releaseBodyScroll = lockBodyScroll();
       return () => {
         pendingFocus.current = false;
-        if (bodyOverflow.current !== null) {
-          document.body.style.overflow = bodyOverflow.current;
-          bodyOverflow.current = null;
-        }
+        releaseBodyScroll();
 
         // This cleanup runs for both a close and an unmount while open, and
         // both restore focus, one macrotask later.

@@ -3,6 +3,7 @@ import "@inflatable-cookie/poodle-core/styles/command-palette.css";
 import { useEffect, useRef, useState } from "react";
 
 import { trapFocusKeydown } from "@inflatable-cookie/poodle-core";
+import { lockBodyScroll } from "@inflatable-cookie/poodle-core/internal";
 
 import { ActionDiscoveryPanel, type ActionDiscoveryPanelHandle } from "./ActionDiscoveryPanel";
 import { Icon } from "./Icon";
@@ -59,8 +60,6 @@ export function CommandPalette({
   const [activeId, setActiveId] = useState<string | null>(null);
   const panelRef = useRef<ActionDiscoveryPanelHandle | null>(null);
   const previousFocusedElement = useRef<HTMLElement | null>(null);
-  const previousHtmlOverflow = useRef("");
-  const previousBodyOverflow = useRef("");
 
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;
@@ -94,10 +93,7 @@ export function CommandPalette({
 
     previousFocusedElement.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    previousHtmlOverflow.current = document.documentElement.style.overflow;
-    previousBodyOverflow.current = document.body.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
+    const releaseBodyScroll = lockBodyScroll();
 
     const input = document.getElementById(queryInputId) as HTMLInputElement | null;
     input?.focus();
@@ -107,8 +103,7 @@ export function CommandPalette({
 
     return () => {
       setActiveId(null);
-      document.documentElement.style.overflow = previousHtmlOverflow.current;
-      document.body.style.overflow = previousBodyOverflow.current;
+      releaseBodyScroll();
       // Defer past the closing event's default action: React flushes this
       // cleanup synchronously inside the keydown dispatch, and restoring
       // focus immediately would let the browser's default Enter action

@@ -157,8 +157,10 @@ identical.
 
 ### Focus And Announcement
 
-- focus entry: opening may place focus inside the drawer or on the drawer
-  surface depending on content
+- focus entry: on open, the already-focused guard runs first: if focus is
+  already inside the surface it is not moved. Otherwise focus goes to the first
+  focusable element in the surface, falling back to the surface itself (via
+  `tabindex="-1"`) when there is none
 - focus trap: required when `modal=true`; disallowed when `modal=false`
 - focus restoration: explicit close returns focus to the invoking control or
   reasonable fallback
@@ -167,7 +169,11 @@ identical.
   target's registered successor, and never reaches behind a dialog or modal
   drawer that opened later, as in
   [Dialog](dialog.md#close-edge-focus-restore)
-- body scroll lock: applied only when `modal=true`
+- body scroll lock: applied only when `modal=true`; holds the shared core
+  overlay lock while open and releases it on close, a modal-to-non-modal
+  change, or unmount while open, so overlapping overlays closed in any order
+  keep the page locked until the last releases and then restore the original
+  inline `overflow`
 - live-region behavior: none beyond dialog-like announcement of the drawer's
   title and content context
 - GPUI-native accessibility mapping notes: GPUI must preserve the difference
@@ -306,7 +312,8 @@ identical.
   allowing non-modal posture when configured
 - edge positioning should not compromise semantic naming or focus restoration
 - backdrop rendered as a `<button>` element for accessible click handling
-- body scroll lock applied only in modal posture
+- body scroll lock applied only in modal posture through the shared core
+  overlay scroll lock
 - surface overflow set to `auto` for built-in scroll support
 - composition is snippet-first: `children` and optional `actions`
 
