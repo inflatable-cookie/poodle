@@ -566,9 +566,7 @@ Affixes use a single flat `padding-inline: 0.625rem` (no separate margin); horiz
 In single-line mode the counter sits inline; in multiline mode it is absolutely positioned (`inset-inline-end: 0.5rem`, `inset-block-end: 0.375rem`) over the bottom-right of the textarea.
 
 In either style, the `--poodle-recipe-text-input-char-count-font` shorthand
-overrides the count typography. Apps that already set
-`--poodle-typography-code-xs` can continue to supply that shorthand. Poodle
-leaves it unset.
+overrides the count typography. Poodle leaves it unset.
 
 ### Character Count over limit `.text-input__char-count--over`
 

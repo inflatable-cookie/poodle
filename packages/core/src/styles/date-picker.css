@@ -76,10 +76,7 @@
   .poodle-date-picker[data-size="sm"] .poodle-date-picker__trigger { font-size: var(--poodle-style-typography-controlSummary-sm-size); }
   .poodle-date-picker[data-size="sm"] .poodle-date-picker__indicator { font-size: var(--poodle-style-typography-controlHint-sm-size); }
   .poodle-date-picker[data-size="md"] {
-    --poodle-date-picker-trigger-height: var(
-      --poodle-size-control-height-md,
-      var(--poodle-size-control-height)
-    );
+    --poodle-date-picker-trigger-height: var(--poodle-size-control-height);
   }
   .poodle-date-picker[data-size="lg"] { --poodle-date-picker-trigger-height: 2.75rem; }
   .poodle-date-picker[data-size="lg"] .poodle-date-picker__trigger { font-size: var(--poodle-style-typography-controlSummary-lg-size); }

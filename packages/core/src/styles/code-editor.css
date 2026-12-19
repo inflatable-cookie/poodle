@@ -136,7 +136,7 @@
 
 .poodle-code-editor__diagnostic-message {
   border-block-start: 0.0625rem solid var(--poodle-color-border-subtle);
-  padding: var(--poodle-space-stack-xs) var(--poodle-space-inline-md);
+  padding: 0.25rem var(--poodle-space-inline-md);
   color: var(--poodle-color-text-secondary);
 }
 

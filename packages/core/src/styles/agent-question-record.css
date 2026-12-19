@@ -42,7 +42,7 @@
 .poodle-agent-question-record__options {
   display: flex;
   flex-direction: column;
-  gap: var(--poodle-space-stack-xs);
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;

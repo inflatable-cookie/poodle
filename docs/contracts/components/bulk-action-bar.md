@@ -162,7 +162,7 @@ beyond plain props. Classified in the long-tail sweep.
 | `right` | `var(--poodle-bulk-action-bar-right, max(1rem, env(safe-area-inset-right)))` |
 | `bottom` | `var(--poodle-bulk-action-bar-bottom, max(1rem, env(safe-area-inset-bottom)))` |
 | `left` | `var(--poodle-bulk-action-bar-left, max(1rem, env(safe-area-inset-left)))` |
-| `z-index` | `var(--poodle-z-index-sticky, 40)` |
+| `z-index` | `40` |
 | `box-sizing` | `border-box` |
 | `max-width` | `var(--poodle-bulk-action-bar-max-width, none)` |
 | `display` | `flex` |

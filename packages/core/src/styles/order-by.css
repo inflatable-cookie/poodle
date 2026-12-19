@@ -267,9 +267,7 @@
   .poodle-order-by[data-size="sm"] .poodle-order-by__summary { font-size: var(--poodle-style-typography-controlSummary-sm-size); }
 
   .poodle-order-by[data-size="md"] {
-    --poodle-order-by-control-height: var(--poodle-size-control-height-md,
-      var(--poodle-size-control-height)
-    );
+    --poodle-order-by-control-height: var(--poodle-size-control-height);
     --poodle-order-by-trigger-height: var(--poodle-order-by-control-height);
   }
 

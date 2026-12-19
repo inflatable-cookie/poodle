@@ -105,7 +105,7 @@
 
 .poodle-model-connection-picker__copy {
   display: grid;
-  gap: var(--poodle-space-stack-2xs, 0.125rem);
+  gap: 0.125rem;
   min-width: 0;
 }
 
@@ -168,7 +168,7 @@
 
 .poodle-model-connection-setup__header {
   display: grid;
-  gap: var(--poodle-space-stack-2xs, 0.125rem);
+  gap: 0.125rem;
   min-width: 0;
 }
 
@@ -292,7 +292,7 @@
 
 .poodle-model-connection-card__identity {
   display: grid;
-  gap: var(--poodle-space-stack-2xs, 0.125rem);
+  gap: 0.125rem;
   min-width: 0;
 }
 
@@ -446,7 +446,7 @@
 
 .poodle-model-catalogue-editor__identity {
   display: grid;
-  gap: var(--poodle-space-stack-2xs, 0.125rem);
+  gap: 0.125rem;
   min-width: 0;
 }
 
@@ -490,7 +490,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--poodle-space-inline-2xs, 0.125rem);
+  gap: 0.125rem;
   flex-shrink: 0;
 }
 

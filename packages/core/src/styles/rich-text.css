@@ -172,7 +172,7 @@
   background: var(--poodle-style-control-fill);
   border: 0.0625rem solid var(--poodle-style-control-border);
   border-radius: var(--poodle-radius-control);
-  padding: var(--poodle-space-stack-2xs) var(--poodle-space-inline-sm);
+  padding: 0.125rem var(--poodle-space-inline-sm);
 }
 
 :root[data-poodle-input-modality="keyboard"] .poodle-rich-text-editor__link-input:focus-visible {
@@ -242,7 +242,7 @@
   font-size: calc(0.8125em * var(--poodle-typography-code-adjustmentRatio));
   background: var(--poodle-color-fill-rest);
   border-radius: var(--poodle-radius-control);
-  padding: 0 var(--poodle-space-inline-2xs);
+  padding: 0 0.125rem;
 }
 
 .poodle-rich-text-editor__viewport .ProseMirror pre,
@@ -286,7 +286,7 @@
 .poodle-rich-text-renderer th,
 .poodle-rich-text-renderer td {
   border: 0.0625rem solid var(--poodle-color-border-subtle);
-  padding: var(--poodle-space-stack-xs) var(--poodle-space-inline-sm);
+  padding: 0.25rem var(--poodle-space-inline-sm);
   text-align: start;
   vertical-align: top;
   min-inline-size: 1rem;

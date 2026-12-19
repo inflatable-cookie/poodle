@@ -71,8 +71,8 @@
   }
 
   .poodle-card[data-layout="compact"] {
-    --poodle-card-padding-block: var(--poodle-space-panel-y-sm, 0.5rem);
-    --poodle-card-padding-inline: var(--poodle-space-panel-x-sm, 0.625rem);
+    --poodle-card-padding-block: 0.5rem;
+    --poodle-card-padding-inline: 0.625rem;
     --poodle-card-gap: var(--poodle-space-stack-sm);
   }
 
