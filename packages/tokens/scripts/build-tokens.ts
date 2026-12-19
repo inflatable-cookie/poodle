@@ -410,8 +410,12 @@ function contrastScaledCssValue(value: string): string | null {
   return `oklab(from ${value} calc(var(--poodle-contrast-anchor-l) + (l - var(--poodle-contrast-anchor-l)) * ${CONTRAST_VAR}) a b)`;
 }
 
-function buildCssBlock(selector: string, entries: ResolvedTokenEntry[]): string {
-  const lines: string[] = [];
+function buildCssBlock(
+  selector: string,
+  entries: ResolvedTokenEntry[],
+  scheme?: ThemePresetSource["scheme"],
+): string {
+  const lines = scheme ? [`  color-scheme: ${scheme};`] : [];
   const canvas = entries.find((entry) => entry.path === "color.background.canvas");
   const canvasRgb = canvas ? parseColorLiteral(String(canvas.resolvedValue)) : null;
   if (canvasRgb) {
@@ -471,9 +475,13 @@ for (const { id, evenTint } of presets) {
   if (evenTint !== true) throw new Error(`Theme preset "${id}" must store evenTint: true`);
 }
 
-function presetColors(id: string): Record<string, string> {
+function themePreset(id: string): ThemePresetSource {
   const preset = presetById.get(id);
   if (!preset) throw new Error(`Theme "${id}" has no preset`);
+  return preset;
+}
+
+function presetColors(preset: ThemePresetSource): Record<string, string> {
   const { scheme, base, baseBlend, accent, accentBlend, contrast, evenTint } = preset;
   const settings = { scheme, base, baseBlend, accent, accentBlend, contrast, evenTint };
   return themeTokens(resolveTheme(settings).roles, scheme);
@@ -489,7 +497,8 @@ function declaredColors(node: JsonObject, prefix: string[]): [string, JsonObject
 }
 
 const themeColorDeclarations = declaredColors(schema.semantic.color as JsonObject, ["color"]);
-const rootColors = presetColors(ROOT_PRESET);
+const rootPreset = themePreset(ROOT_PRESET);
+const rootColors = presetColors(rootPreset);
 for (const [tokenPath, declaration] of themeColorDeclarations) {
   if ("$value" in declaration) {
     throw new Error(`${tokenPath} must not author a value: theme colours come from presets`);
@@ -523,10 +532,12 @@ function resolveModeEntries(modeEntries: TokenEntry[]): ResolvedTokenEntry[] {
 }
 
 // Every theme named in the metadata paints one preset of the same id.
-const themeDefinitions = Object.keys(themesMetadata).sort().map<NamedModeDefinition>((name) => {
-  const colors = presetColors(name);
+const themeDefinitions = Object.keys(themesMetadata).sort().map((name) => {
+  const preset = themePreset(name);
+  const colors = presetColors(preset);
   return {
     name,
+    scheme: preset.scheme,
     selector: themesMetadata[name].selector,
     description: themesMetadata[name].description,
     entries: resolveModeEntries(
@@ -736,13 +747,13 @@ const defaultPaths = new Set(defaultStyle.entries.map(({ path }) => path));
 const baseCssEntries = semanticEntries.filter(({ path }) => !legacyFontPaths.has(path) && !defaultPaths.has(path));
 writeFile(
   "css/poodle-tokens.css",
-  `${cssHeader}${buildCssBlock(":root", [...primitiveEntries, ...baseCssEntries])}${buildStyleCss(defaultStyle, defaultScope, `:where(${defaultScope})`)}${buildSharedFontBindings()}`,
+  `${cssHeader}${buildCssBlock(":root", [...primitiveEntries, ...baseCssEntries], rootPreset.scheme)}${buildStyleCss(defaultStyle, defaultScope, `:where(${defaultScope})`)}${buildSharedFontBindings()}`,
 );
 
 for (const theme of themeDefinitions) {
   writeFile(
     `css/poodle-theme-${theme.name}.css`,
-    `${cssHeader}${buildCssBlock(theme.selector, theme.entries)}`,
+    `${cssHeader}${buildCssBlock(theme.selector, theme.entries, theme.scheme)}`,
   );
 }
 
@@ -751,7 +762,7 @@ for (const theme of themeDefinitions) {
 writeFile(
   "css/poodle-themes.css",
   `${cssHeader}${themeDefinitions
-    .map((theme) => buildCssBlock(theme.selector, theme.entries))
+    .map((theme) => buildCssBlock(theme.selector, theme.entries, theme.scheme))
     .join("\n")}`,
 );
 

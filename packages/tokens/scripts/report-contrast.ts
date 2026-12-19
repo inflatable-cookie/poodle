@@ -1,7 +1,7 @@
 /**
  * Theme colour gate (`effigy tokens:contrast`).
  *
- * Four laws:
+ * Five laws:
  *
  * 1. Every preset holds the minimum-contrast table of the role mapping study
  *    (poodle#228). The table describes the full ramp, `--poodle-contrast: 1`,
@@ -11,12 +11,16 @@
  * 3. In the same engines, the softer settings (the shipped 0.75, and 0.5)
  *    keep WCAG AA: 4.5:1 for text, 3:1 for thin marks.
  * 4. In the same engines, every solid Pill, Callout and RemediationBanner
- *    holds 4.5:1 text at all three settings, in every theme.
+ *    holds 4.5:1 text at all three settings, in every theme, as do custom
+ *    Pill labels and dismiss controls across appearances and accents.
+ * 5. Native controls pick up the scheme of their theme scope, including
+ *    nested themes and inline custom themes.
  *
  * One named exception to the 4.5:1 text rule: `RULED_LABELS`, below.
  */
 import { readFile } from "node:fs/promises";
-import { chromium, firefox, webkit, type BrowserType } from "playwright";
+import { fileURLToPath } from "node:url";
+import { chromium, firefox, webkit, type BrowserType, type Page } from "playwright";
 import { themePresets } from "../../core/src/theme-presets";
 import { resolveTheme } from "../../core/src/theme-resolver";
 import { themeTokens } from "../../core/src/theme-tokens";
@@ -170,7 +174,18 @@ const SOLID_SURFACES = [
   })),
 ];
 const solidCases = SOLID_SURFACES.flatMap(({ component, tones, markup }) =>
-  tones.map((tone) => ({ component, tone, markup: markup(tone) })));
+  tones.map((tone) => ({ component, name: `solid ${component} ${tone}`, markup: markup(tone) })));
+const customPillCases = ["tint", "subtle", "solid", "badge"].flatMap((appearance) =>
+  ["#ffffff", "#6184a8", "#000000"].map((accent) => ({
+    component: "custom pill",
+    name: `${appearance} custom pill ${accent}`,
+    markup: `<span class="poodle-pill" data-appearance="${appearance}" data-tone="neutral" `
+      + `data-accent="custom" style="--poodle-pill-accent:${accent}"><span data-text>x</span>`
+      + '<button class="poodle-pill__dismiss" type="button" aria-label="Dismiss">×</button></span>',
+  })),
+);
+const surfaceCases = [...solidCases, ...customPillCases];
+const surfaceGroups = [...new Set(surfaceCases.map(({ component }) => component))];
 
 /** The lowest ratio of each row, checked against the floor `floorOf` names. */
 function checkRows(label: string, paint: (stack: Stack) => RGB, floorOf: (row: Row) => number): string[] {
@@ -208,16 +223,51 @@ const css = (await Promise.all([
   ...SOLID_SURFACES.map(({ component }) => componentStyles(component)),
 ])).join("\n");
 
+async function checkNestedScheme(page: Page): Promise<void> {
+  const { outputs } = await Bun.build({
+    entrypoints: [fileURLToPath(new URL("../../core/src/theme-custom.ts", import.meta.url))],
+    target: "browser",
+  });
+  const moduleUrl = `data:text/javascript;base64,${Buffer.from(await outputs[0]!.text()).toString("base64")}`;
+  const schemes = await page.evaluate(async (url) => {
+    const { applyCustomTheme } = await import(url) as typeof import("../../core/src/theme-custom");
+    const root = document.documentElement;
+    root.dataset.theme = "iceberg";
+    const subtree = document.createElement("section");
+    subtree.dataset.theme = "eclipse";
+    const input = document.createElement("input");
+    input.type = "date";
+    subtree.append(input);
+    document.body.append(subtree);
+
+    const before = getComputedStyle(input).colorScheme;
+    const restore = applyCustomTheme(subtree, { scheme: "light" });
+    const custom = getComputedStyle(input).colorScheme;
+    restore();
+    const restored = getComputedStyle(input).colorScheme;
+    subtree.remove();
+    return { root: getComputedStyle(root).colorScheme, before, custom, restored };
+  }, moduleUrl);
+  const expected = { root: "light", before: "dark", custom: "light", restored: "dark" };
+  for (const key of Object.keys(expected) as (keyof typeof expected)[]) {
+    if (schemes[key] !== expected[key]) {
+      failures.push(`chromium nested theme (${key}): color-scheme ${schemes[key]}, expected ${expected[key]}`);
+    }
+  }
+  console.log(`chromium: light root, nested, custom and restored schemes: ${Object.values(schemes).join(", ")}.`);
+}
+
 async function checkEngine(engine: string, browserType: BrowserType): Promise<void> {
   const browser = await browserType.launch();
   try {
     const page = await browser.newPage();
     await page.setContent(`<style>${css}</style><div id="probe"></div>`
-      + solidCases.map(({ markup }) => `<div data-solid>${markup}</div>`).join(""));
+      + surfaceCases.map(({ markup }) => `<div data-surface>${markup}</div>`).join(""));
+    if (engine === "chromium") await checkNestedScheme(page);
 
     for (const contrast of CONTRASTS) {
       const columns = new Map<string, string[]>();
-      const solids = new Map<string, string[]>();
+      const surfaces = new Map<string, string[]>();
       for (const theme of ["", ...Object.keys(themes)]) {
         const sampled = await page.evaluate(({ theme, contrast, cssVars, colorTokens, stacks }) => {
           const root = document.documentElement;
@@ -242,18 +292,20 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
             }
             return Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3) as [number, number, number];
           };
-          // Each solid surface over each layer, then its text over that.
-          const solids = Array.from(document.querySelectorAll<HTMLElement>("[data-solid]"), (host) => {
+          // Each surface over each layer, then its text and dismiss glyph.
+          const surfaces = Array.from(document.querySelectorAll<HTMLElement>("[data-surface]"), (host) => {
             const surface = host.firstElementChild as HTMLElement;
             const fill = getComputedStyle(surface).backgroundColor;
-            const text = getComputedStyle(surface.querySelector("[data-text]")!).color;
+            const inks = Array.from(surface.querySelectorAll("[data-text], .poodle-pill__dismiss"),
+              (element) => getComputedStyle(element).color);
             return ["canvas", "surface", "panel", "elevated"].map((layer) => {
               const under = computed(`color.background.${layer}`);
-              return { fill: paint([under, fill]), text: paint([under, fill, text]) };
+              return { layer, fill: paint([under, fill]), inks: inks.map((ink) => paint([under, fill, ink])) };
             });
           });
           return {
-            solids,
+            scheme: getComputedStyle(probe).colorScheme,
+            surfaces,
             tokens: colorTokens.map((path) => {
               const color = computed(path);
               return { path, color, onBlack: paint(["#000000", color]), onWhite: paint(["#ffffff", color]) };
@@ -263,6 +315,10 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
         }, { theme, contrast, cssVars, colorTokens, stacks });
 
         if (contrast === 1) {
+          const expectedScheme = themePresets.find(([id]) => id === (theme || "iceberg"))?.[2];
+          if (sampled.scheme !== expectedScheme) {
+            failures.push(`${engine} ${theme || ":root"}: color-scheme ${sampled.scheme}, expected ${expectedScheme}`);
+          }
           const authored: Record<string, string> = themes[(theme || "iceberg") as keyof typeof themes].overrides;
           for (const { path, color, onBlack, onWhite } of sampled.tokens) {
             const literal = authored[path]!;
@@ -278,18 +334,20 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
         }
 
         const worst = new Map<string, number>();
-        for (const [index, layers] of sampled.solids.entries()) {
-          const { component, tone } = solidCases[index]!;
-          for (const { fill, text } of layers) {
-            const ratio = contrastRatio(text, fill);
-            worst.set(component, Math.min(worst.get(component) ?? Infinity, ratio));
-            if (ratio < TEXT_AA) {
-              failures.push(`${engine} ${theme || ":root"} at ${contrast}: solid ${component} ${tone} is ${ratio.toFixed(2)}:1, floor ${TEXT_AA}:1`);
-              break;
+        for (const [index, layers] of sampled.surfaces.entries()) {
+          const { component, name } = surfaceCases[index]!;
+          for (const { layer, fill, inks } of layers) {
+            for (const [inkIndex, ink] of inks.entries()) {
+              const ratio = contrastRatio(ink, fill);
+              worst.set(component, Math.min(worst.get(component) ?? Infinity, ratio));
+              if (ratio < TEXT_AA) {
+                const part = inkIndex === 0 ? "text" : "dismiss";
+                failures.push(`${engine} ${theme || ":root"} at ${contrast}: ${name} ${part} on ${layer} is ${ratio.toFixed(2)}:1, floor ${TEXT_AA}:1`);
+              }
             }
           }
         }
-        solids.set(theme || ":root", [...worst.values()].map((ratio) => ratio.toFixed(2)));
+        surfaces.set(theme || ":root", surfaceGroups.map((group) => worst.get(group)!.toFixed(2)));
 
         // Full contrast paints the literals the table is read from.
         if (!theme || contrast === 1) continue;
@@ -308,10 +366,10 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
         report(`Painted in Chromium, --poodle-contrast ${contrast}`, columns);
       }
       if (engine === "chromium") {
-        console.log(`\n### Solid surfaces, lowest text ratio in Chromium, --poodle-contrast ${contrast}\n`);
-        console.log(`| Theme | ${SOLID_SURFACES.map(({ component }) => component).join(" | ")} |`);
-        console.log(`| --- |${" ---: |".repeat(SOLID_SURFACES.length)}`);
-        for (const [theme, ratios] of solids) console.log(`| ${theme} | ${ratios.join(" | ")} |`);
+        console.log(`\n### Component surfaces, lowest foreground ratio in Chromium, --poodle-contrast ${contrast}\n`);
+        console.log(`| Theme | ${surfaceGroups.join(" | ")} |`);
+        console.log(`| --- |${" ---: |".repeat(surfaceGroups.length)}`);
+        for (const [theme, ratios] of surfaces) console.log(`| ${theme} | ${ratios.join(" | ")} |`);
       }
     }
     console.log(`${engine}: checked ${Object.keys(themes).length} themes and the root.`);

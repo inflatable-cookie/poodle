@@ -67,7 +67,7 @@ Status: detailed contract
 | success | `tone="success"` | green-tinted fill and border, primary text |
 | warning | `tone="warning"` | amber-tinted fill and border, primary text |
 | danger | `tone="danger"` | red-tinted fill and border, primary text |
-| custom accent | `accent` provided | accent-tinted fill, border, and text using the provided color |
+| custom accent | `accent` provided | accent-tinted fill and border with primary theme text |
 | tint | default (`appearance="tint"`) | ordinary tone-tinted shell; the base recipes below apply with no appearance override |
 | solid | `appearance="solid"` | one opaque tone-tinted colour used for both fill and border with primary foreground |
 | subtle | `appearance="subtle"` | 50% transparent fill overlay |
@@ -230,9 +230,14 @@ cycle. `solid` and `badge` assign `--poodle-pill-fill` directly.
 
 | Custom Property | Value |
 |-----------------|-------|
-| `--poodle-pill-tint-fill` | `color-mix(in srgb, var(--poodle-pill-accent) 18%, rgba(148, 163, 184, 0.08))` |
+| `--poodle-pill-tint-fill` | `color-mix(in srgb, var(--poodle-pill-accent) 16%, rgba(148, 163, 184, 0.08))` |
 | `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-pill-accent) 30%, rgba(148, 163, 184, 0.12))` |
-| `--poodle-pill-text` | `color-mix(in srgb, var(--poodle-pill-accent) 88%, white)` |
+| `--poodle-pill-text` | `var(--poodle-recipe-pill-text, var(--poodle-color-text-primary))` |
+
+Unmuted custom accent labels and dismiss glyphs default to primary theme
+text across appearances. The default recipes keep at least 4.5:1 contrast
+on built-in theme layers, including with pure white and black accents.
+Muted pills use secondary text. The recipe hooks can override the defaults.
 
 ### Appearance: subtle `.pill[data-appearance="subtle"]`
 
@@ -264,7 +269,7 @@ Neutral badge `.pill[data-appearance="badge"][data-tone="neutral"]`:
 | Custom Property | Value |
 |-----------------|-------|
 | `--poodle-pill-fill` | `var(--poodle-recipe-pill-neutral-fill, var(--poodle-style-surface-fill))` |
-| `--poodle-pill-text` | `var(--poodle-color-text-secondary)` |
+| `--poodle-pill-text` | `var(--poodle-color-text-secondary)`, or `var(--poodle-color-text-primary)` with a custom accent |
 
 Tone badges (`success` / `info` / `warning` / `danger`):
 

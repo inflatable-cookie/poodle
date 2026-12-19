@@ -65,13 +65,13 @@ fn relative_luminance(color: ColorValue) -> f32 {
     0.2126 * linear(color.0) + 0.7152 * linear(color.1) + 0.0722 * linear(color.2)
 }
 
-fn contrast_ratio(a: ColorValue, b: ColorValue) -> f32 {
+pub(crate) fn contrast_ratio(a: ColorValue, b: ColorValue) -> f32 {
     let lighter = relative_luminance(a).max(relative_luminance(b));
     let darker = relative_luminance(a).min(relative_luminance(b));
     (lighter + 0.05) / (darker + 0.05)
 }
 
-fn composite_over(foreground: ColorValue, background: ColorValue) -> ColorValue {
+pub(crate) fn composite_over(foreground: ColorValue, background: ColorValue) -> ColorValue {
     let alpha = foreground.3 + background.3 * (1.0 - foreground.3);
     if alpha == 0.0 {
         return TRANSPARENT;

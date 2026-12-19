@@ -6,6 +6,7 @@
     --poodle-pill-fill: var(--poodle-pill-tint-fill);
     --poodle-pill-border: var(--poodle-recipe-pill-border, var(--poodle-style-surface-border));
     --poodle-pill-text: var(--poodle-recipe-pill-text, var(--poodle-color-text-secondary));
+    --poodle-pill-custom-text: initial;
     --poodle-pill-tone-base: var(--poodle-color-text-secondary);
     --poodle-pill-min-height: 1.25rem;
     --poodle-pill-min-width-base: 0rem;
@@ -66,9 +67,10 @@
 
   .poodle-pill[data-accent="custom"] {
     --poodle-pill-tone-base: var(--poodle-pill-accent);
-    --poodle-pill-tint-fill: var(--poodle-recipe-pill-fill, color-mix(in srgb, var(--poodle-pill-accent) 18%, rgba(148, 163, 184, 0.08)));
+    --poodle-pill-tint-fill: var(--poodle-recipe-pill-fill, color-mix(in srgb, var(--poodle-pill-accent) 16%, rgba(148, 163, 184, 0.08)));
     --poodle-pill-border: var(--poodle-recipe-pill-border, color-mix(in srgb, var(--poodle-pill-accent) 30%, rgba(148, 163, 184, 0.12)));
-    --poodle-pill-text: var(--poodle-recipe-pill-text, color-mix(in srgb, var(--poodle-pill-accent) 88%, white));
+    --poodle-pill-custom-text: var(--poodle-recipe-pill-text, var(--poodle-color-text-primary));
+    --poodle-pill-text: var(--poodle-pill-custom-text);
   }
 
   /* Subtle halves the ordinary tint fill. It derives from the non-recursive
@@ -173,7 +175,7 @@
 
   .poodle-pill[data-appearance="badge"][data-tone="neutral"] {
     --poodle-pill-fill: var(--poodle-recipe-pill-neutral-fill, var(--poodle-style-surface-fill));
-    --poodle-pill-text: var(--poodle-recipe-pill-neutral-text, var(--poodle-color-text-secondary));
+    --poodle-pill-text: var(--poodle-recipe-pill-neutral-text, var(--poodle-pill-custom-text, var(--poodle-color-text-secondary)));
   }
 
   .poodle-pill[data-appearance="badge"][data-tone="success"] {
