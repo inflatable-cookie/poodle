@@ -64795,6 +64795,20 @@ fn menu_specimen_returns_focus_to_trigger_on_close_and_does_not_steal_on_outside
         "settings menu trigger should be painted"
     );
 
+    let settings_bounds = bounds_for(SETTINGS_TRIGGER).unwrap();
+    click_id(&mut cx, FILE_TRIGGER);
+    assert_eq!(
+        bounds_for(SETTINGS_TRIGGER),
+        Some(settings_bounds),
+        "opening the menu must not move its sibling"
+    );
+    click_id(&mut cx, SETTINGS_TRIGGER);
+    assert!(
+        bounds_for(SETTINGS_FIRST_ITEM).is_some(),
+        "one click should switch menus"
+    );
+    press_key(&mut cx, "escape");
+
     // 1. Open with pointer, close with Escape -> focus returns to trigger.
     click_id(&mut cx, FILE_TRIGGER);
     assert!(
