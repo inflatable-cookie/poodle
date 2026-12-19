@@ -162,6 +162,11 @@ export function resolveFocusReturn(target: HTMLElement): HTMLElement {
 /** An open dialog or drawer, ranked by when it opened. */
 export interface FocusLayer {
   /**
+   * Where focus goes back to when this layer closes: what held it at the open,
+   * or the target handed on by a layer that was going away.
+   */
+  readonly returnTarget: HTMLElement | null;
+  /**
    * True when a modal that opened after this layer is still open and does not
    * hold `target`: focusing it would reach behind that modal.
    */
@@ -170,21 +175,85 @@ export interface FocusLayer {
   release(): void;
 }
 
-let openedLayers = 0;
-const focusLayers = new Map<number, { surface: () => Element | null; isModal: () => boolean }>();
+interface FocusLayerRecord {
+  surface: () => Element | null;
+  isModal: () => boolean;
+  isOpen: () => boolean;
+  returnTarget: HTMLElement | null;
+  released: boolean;
+}
 
-export function openFocusLayer(surface: () => Element | null, isModal: () => boolean): FocusLayer {
+let openedLayers = 0;
+/**
+ * Open layers, plus released ones for the rest of the current task so that a
+ * replacement opening in the same update can take over their return target.
+ */
+const focusLayers = new Map<number, FocusLayerRecord>();
+
+/** SVG elements take focus too, so this is wider than `instanceof HTMLElement`. */
+function canTakeFocus(element: Element | null): element is HTMLElement {
+  return element !== null && "focus" in element;
+}
+
+/**
+ * The return target for an overlay that is opening. A control that stays on the
+ * page is kept as it is. Focus that is on the body, or inside an overlay that
+ * is going away, was left there by that overlay, so its target is taken over.
+ */
+function captureReturnTarget(surface: Element | null): HTMLElement | null {
+  const focused = document.activeElement;
+  const active = canTakeFocus(focused) ? focused : null;
+  // Latest first, so a target inside a lower closing layer falls through to it.
+  const leaving = [...focusLayers.values()]
+    .filter((layer) => layer.released || !layer.isOpen())
+    .reverse();
+  const surfaces = [surface, ...leaving.map((layer) => layer.surface())];
+  const isGoing = (node: Node) => surfaces.some((candidate) => candidate?.contains(node) ?? false);
+
+  if (active !== null && active !== document.body && !isGoing(active)) {
+    return active;
+  }
+
+  const inherited = leaving.flatMap(({ returnTarget }) =>
+    returnTarget !== null && returnTarget !== document.body ? [returnTarget] : [],
+  );
+  const usable = inherited.find((target) => {
+    const next = resolveFocusReturn(target);
+    return next.isConnected && !isGoing(next);
+  });
+
+  return usable ?? inherited[0] ?? (active !== null && isGoing(active) ? null : active);
+}
+
+export function openFocusLayer(
+  surface: () => Element | null,
+  isModal: () => boolean,
+  isOpen: () => boolean = () => true,
+): FocusLayer {
+  const returnTarget = captureReturnTarget(surface());
   const rank = ++openedLayers;
-  focusLayers.set(rank, { surface, isModal });
+  const record = { surface, isModal, isOpen, returnTarget, released: false };
+  focusLayers.set(rank, record);
 
   return {
+    returnTarget,
     isBehindLaterModal: (target) =>
       [...focusLayers].some(
         ([other, layer]) =>
-          other > rank && layer.isModal() && !(layer.surface()?.contains(target) ?? false),
+          other > rank &&
+          !layer.released &&
+          layer.isModal() &&
+          !(layer.surface()?.contains(target) ?? false),
       ),
     release: () => {
-      focusLayers.delete(rank);
+      if (record.released) {
+        return;
+      }
+      record.released = true;
+      // The component may be gone before a replacement asks.
+      const closed = record.surface();
+      record.surface = () => closed;
+      setTimeout(() => focusLayers.delete(rank), 0);
     },
   };
 }

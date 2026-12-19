@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 
-import { getFocusableElements, trapFocusKeydown } from "../src/dom/focus.ts";
+import { getFocusableElements, openFocusLayer, trapFocusKeydown } from "../src/dom/focus.ts";
 
 let activeWindow: Window | null = null;
 
@@ -295,5 +295,26 @@ describe("trapFocusKeydown (happy-dom)", () => {
     const event = pressTab(window, surface, false);
     expect(event.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(surface);
+  });
+});
+
+describe("openFocusLayer (happy-dom)", () => {
+  test("keeps a focused SVG control as the return target", () => {
+    const { document } = createDom();
+    const previous = globalThis.document;
+    globalThis.document = document;
+    try {
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("tabindex", "0");
+      document.body.appendChild(icon);
+      icon.focus();
+
+      const layer = openFocusLayer(() => null, () => true);
+      layer.release();
+
+      expect(layer.returnTarget as Element | null).toBe(icon);
+    } finally {
+      globalThis.document = previous;
+    }
   });
 });

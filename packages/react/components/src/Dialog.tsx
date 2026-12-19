@@ -121,8 +121,8 @@ export function Dialog({
     if (isOpen) {
       // A restore queued by the previous close must not land after a reopen.
       cancelPendingRestore.current?.();
-      lastFocusedElement.current = document.activeElement as HTMLElement | null;
       const focusLayer = openFocusLayer(() => surfaceRef.current, () => true);
+      lastFocusedElement.current = focusLayer.returnTarget;
       pendingFocus.current = true;
       const releaseBodyScroll = lockBodyScroll();
       return () => {

@@ -79,40 +79,35 @@ export function Drawer({
   const isControlled = open !== undefined;
   const isOpen = isControlled ? open === true : uncontrolledOpen;
 
-  // A cleanup that still sees these as true is an unmount, not a close.
-  // Written on commit, so an abandoned render cannot pose as a close.
-  const openRef = useRef(isOpen);
+  // Read by the focus layer after renders that do not re-run its effect.
+  // Written on commit, so an abandoned render cannot change it.
   const modalRef = useRef(modal);
   useLayoutEffect(() => {
-    openRef.current = isOpen;
     modalRef.current = modal;
   });
+  // Cancels the deferred focus restore. Only a reopen uses it: unmounting is a
+  // close, so a queued restore outlives the component.
   const cancelPendingRestore = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (isOpen) {
+      // A restore queued by the previous close must not land after a reopen.
       cancelPendingRestore.current?.();
-      // StrictMode re-runs this with focus already inside; keep the first target.
-      if (!surfaceRef.current?.contains(document.activeElement)) {
-        lastFocusedElement.current = document.activeElement as HTMLElement | null;
-      }
-      const focusLayer = openFocusLayer(() => surfaceRef.current, () => modalRef.current);
       const surface = surfaceRef.current;
+      const focusLayer = openFocusLayer(() => surface, () => modalRef.current);
+      lastFocusedElement.current = focusLayer.returnTarget;
       if (surface && !surface.contains(document.activeElement)) {
         const focusable = getFocusableElements(surface);
         (focusable[0] ?? surface).focus();
       }
       return () => {
+        // This cleanup runs for both a close and an unmount while open, and
+        // both restore focus, one macrotask later.
         focusLayer.release();
         const target = lastFocusedElement.current;
-        if (openRef.current) {
-          // Unmounted while open: deferred and guarded, like a Dialog.
-          if (target !== null) {
-            cancelPendingRestore.current = queueFocusReturn(target, surface, focusLayer);
-          }
-        } else {
-          target?.focus();
-          lastFocusedElement.current = null;
+        lastFocusedElement.current = null;
+        if (target !== null) {
+          cancelPendingRestore.current = queueFocusReturn(target, surface, focusLayer);
         }
       };
     }

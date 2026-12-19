@@ -229,6 +229,13 @@ These rules bound that deferral, and all are required behaviour:
   that opened after this one is still open, focus is restored only to a target
   inside it. This covers one dialog replacing another in the same update,
   including a replacement with `initialFocus="none"`.
+- **A replacement takes over the return target.** A dialog or drawer that opens
+  into the focus vacuum left by one closing or unmounting in the same update —
+  focus on `body`, or still inside either surface — records that one's return
+  target, so closing it goes back to where focus was before the first opened.
+  This holds along a chain of replacements and for Drawer in either direction.
+  When a control outside those surfaces has focus, that control is the target.
+  A reopen before the restore runs takes over its own target the same way.
 
 ### Focus And Announcement
 
