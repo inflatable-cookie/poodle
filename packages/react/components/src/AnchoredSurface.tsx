@@ -20,6 +20,7 @@ import {
   anchorElement,
   createInstanceId,
   isAnchorClipped,
+  isPointAnchorClipped,
   observeOverlaySurfaceGeometry,
   resolveClipRect,
   resolveLayerZIndex,
@@ -160,7 +161,12 @@ export const AnchoredSurface = forwardRef<HTMLElement, AnchoredSurfaceProps>(
         const anchorRect = anchor.getBoundingClientRect();
         const viewport = { width: window.innerWidth, height: window.innerHeight };
 
-        if (isAnchorClipped(anchorRect, resolveClipRect(anchorElement(anchor), viewport))) {
+        const clipRect = resolveClipRect(anchorElement(anchor), viewport);
+        const clipped =
+          "nodeType" in anchor
+            ? isAnchorClipped(anchorRect, clipRect)
+            : isPointAnchorClipped(anchorRect, clipRect);
+        if (clipped) {
           surface.dataset.anchorHidden = "true";
           geometryObserver.current?.update({
             onChange: onSurfaceGeometryChange,

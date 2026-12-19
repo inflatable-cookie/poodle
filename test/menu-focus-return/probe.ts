@@ -242,6 +242,64 @@ async function runMenubar(page: Page, origin: string, framework: string): Promis
   check(name("click on the open trigger closes"), (await page.getByRole("menu").count()) === 0);
 }
 
+async function runListCard(page: Page, origin: string, framework: string): Promise<void> {
+  const name = (claim: string) => `${framework} list-card: ${claim}`;
+  const trigger = page.getByRole("button", { name: "Clip actions", exact: true });
+  const menu = page.getByRole("menu");
+  const onTrigger = () => trigger.evaluate((node) => node === document.activeElement);
+  const onItem = (label: string) =>
+    page
+      .getByRole("menuitem", { name: label, exact: true })
+      .evaluate((node) => node === document.activeElement);
+  const reset = async () => {
+    await page.goto(`${origin}/?framework=${framework}&list-card`, { waitUntil: "networkidle" });
+    await trigger.focus();
+  };
+
+  await reset();
+  check(
+    name("leading trigger exposes aria-haspopup and collapsed aria-expanded"),
+    (await trigger.getAttribute("aria-haspopup")) === "menu" &&
+      (await trigger.getAttribute("aria-expanded")) === "false",
+  );
+
+  await trigger.click();
+  await settle(page);
+  check(
+    name("opening skips disabled first item and sets aria-expanded"),
+    (await trigger.getAttribute("aria-expanded")) === "true" && (await onItem("Rename")),
+  );
+
+  await page.keyboard.press("Escape");
+  await settle(page);
+  check(
+    name("Escape returns focus to leading trigger"),
+    (await menu.count()) === 0 &&
+      (await trigger.getAttribute("aria-expanded")) === "false" &&
+      (await onTrigger()),
+  );
+
+  await reset();
+  await trigger.click();
+  await settle(page);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await dialog.waitFor();
+  await settle(page);
+  check(
+    name("AlertDialog takes focus"),
+    (await menu.count()) === 0 &&
+      (await dialog.evaluate((node) => node.contains(document.activeElement))),
+  );
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await settle(page);
+  check(
+    name("cancelled AlertDialog returns focus to leading trigger"),
+    (await dialog.count()) === 0 && (await onTrigger()),
+  );
+}
+
 await withFixture(import.meta.url, async (origin) => {
   for (const [, browserType] of selectedEngines()) {
     await withBrowser(browserType, async (browser) => {
@@ -252,6 +310,7 @@ await withFixture(import.meta.url, async (origin) => {
           await run(page, origin, framework, mode);
         }
         await runMenubar(page, origin, framework);
+        await runListCard(page, origin, framework);
       }
     });
   }

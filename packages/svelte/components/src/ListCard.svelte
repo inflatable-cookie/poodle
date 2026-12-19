@@ -1,10 +1,16 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/list-card.css";
-  import { tick, type Snippet } from "svelte";
+  import { onDestroy, tick, untrack, type Snippet } from "svelte";
 
   import { registerDismissLayer, pointAnchor } from "@inflatable-cookie/poodle-core";
+  import {
+    isFocusVacuum,
+    menuListCanActivate,
+    menuListNavigate,
+    menuNavigableItems,
+    setFocusSuccessor,
+  } from "@inflatable-cookie/poodle-core/internal";
 
-  import { menuNavigableItems } from "./internal";
   import { anchored } from "./anchored";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { ControlDensity, ControlSize, MenuItem, SemanticControlSizeRole } from "./types";
@@ -138,6 +144,126 @@
   let contextMenuAnchorPoint = $state<{ x: number; y: number } | null>(null);
   let contextMenuHighlightIndex = $state(0);
   let contextMenuItemElements = $state<Array<HTMLButtonElement | null>>([]);
+  let focusRestoreCandidates: HTMLElement[] = [];
+  let wasContextMenuOpen = false;
+  let pendingMenuFocus = false;
+  let pendingOutsideRestore: ReturnType<typeof setTimeout> | null = null;
+
+  const isRootFocusable = $derived(isInteractive && !disabled);
+
+  function cancelOutsideRestore(): void {
+    if (pendingOutsideRestore !== null) {
+      clearTimeout(pendingOutsideRestore);
+      pendingOutsideRestore = null;
+    }
+  }
+
+  function rememberContextMenuInvoker(target: EventTarget | null, fromKeyboard: boolean): void {
+    const active = rootElement?.ownerDocument.activeElement ?? null;
+    const priorActive =
+      active instanceof HTMLElement &&
+      active !== active.ownerDocument.body &&
+      active.isConnected &&
+      !(overlayElement?.contains(active) ?? false)
+        ? active
+        : null;
+    const targetEl =
+      target instanceof HTMLElement
+        ? target
+        : target instanceof Element
+          ? target.parentElement
+          : null;
+    const candidates: HTMLElement[] = [];
+
+    const addCandidate = (el: HTMLElement | null) => {
+      if (!el || candidates.includes(el)) return;
+      if (el === rootElement && !isRootFocusable) return;
+      if (!isFocusableCandidate(el)) return;
+      candidates.push(el);
+    };
+
+    const start =
+      fromKeyboard && priorActive && rootElement?.contains(priorActive)
+        ? priorActive
+        : targetEl && rootElement?.contains(targetEl)
+          ? targetEl
+          : isRootFocusable
+            ? rootElement
+            : null;
+
+    let current = start;
+    while (current) {
+      addCandidate(current);
+      if (current === rootElement) break;
+      current = current.parentElement;
+    }
+
+    if (isRootFocusable) {
+      addCandidate(rootElement);
+    }
+
+    if (!fromKeyboard && !isRootFocusable && priorActive) {
+      addCandidate(priorActive);
+    }
+
+    focusRestoreCandidates = candidates;
+  }
+
+  function isFocusableCandidate(candidate: HTMLElement): boolean {
+    if (!candidate.isConnected || candidate.matches(":disabled")) {
+      return false;
+    }
+    return (
+      candidate.tabIndex >= 0 ||
+      candidate.getAttribute("tabindex") !== null ||
+      candidate.matches(
+        'a[href], area[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false" i])',
+      )
+    );
+  }
+
+  function firstFocusableCandidate(candidates: HTMLElement[]): HTMLElement | null {
+    return candidates.find(isFocusableCandidate) ?? null;
+  }
+
+  function restoreContextMenuFocus(
+    candidates: HTMLElement[],
+    options?: FocusOptions,
+  ): void {
+    if (!isFocusVacuum(overlayElement)) {
+      return;
+    }
+
+    if (useLeadingContextMenu) {
+      if (leadingElement?.isConnected) {
+        leadingElement.focus(options);
+      }
+      return;
+    }
+
+    for (const candidate of candidates) {
+      if (!candidate.isConnected) {
+        continue;
+      }
+      candidate.focus(options);
+      if (candidate.ownerDocument.activeElement === candidate) {
+        return;
+      }
+    }
+  }
+
+  function restoreAfterOutsidePress(): void {
+    cancelOutsideRestore();
+    const candidates = [...focusRestoreCandidates];
+    pendingOutsideRestore = setTimeout(() => {
+      pendingOutsideRestore = null;
+      if (!contextMenuOpen) {
+        restoreContextMenuFocus(candidates, { preventScroll: true });
+      }
+    }, 0);
+  }
+
+  onDestroy(cancelOutsideRestore);
 
   function offsetControlSize(size: ControlSize, offset: number): ControlSize {
     const baseIndex = controlSizes.indexOf(size);
@@ -175,31 +301,50 @@
   function openContextMenuAt(x: number, y: number) {
     if (!hasContextMenu) return;
     contextMenuAnchorPoint = { x, y };
+    contextMenuHighlightIndex = menuListNavigate(actionableContextMenuItems, 0, "first");
+    pendingMenuFocus = true;
     contextMenuOpen = true;
   }
 
   function closeContextMenu() {
+    pendingMenuFocus = false;
     contextMenuOpen = false;
     contextMenuHighlightIndex = 0;
+  }
+
+  function focusContextMenuIndex(index: number): void {
+    if (actionableContextMenuItems.length === 0) return;
+    contextMenuHighlightIndex = index;
+    contextMenuItemElements[index]?.focus();
   }
 
   function moveContextMenuHighlight(direction: 1 | -1): void {
     const count = actionableContextMenuItems.length;
     if (count === 0) return;
 
-    let nextIndex = contextMenuHighlightIndex;
-    for (let step = 0; step < count; step += 1) {
-      nextIndex = (nextIndex + direction + count) % count;
-      if (!actionableContextMenuItems[nextIndex]?.disabled) {
-        contextMenuHighlightIndex = nextIndex;
-        contextMenuItemElements[nextIndex]?.focus();
-        return;
-      }
-    }
+    focusContextMenuIndex(
+      menuListNavigate(
+        actionableContextMenuItems,
+        contextMenuHighlightIndex,
+        direction === 1 ? "next" : "prev",
+      ),
+    );
+  }
+
+  function moveContextMenuBoundary(boundary: "start" | "end"): void {
+    if (actionableContextMenuItems.length === 0) return;
+
+    focusContextMenuIndex(
+      menuListNavigate(
+        actionableContextMenuItems,
+        contextMenuHighlightIndex,
+        boundary === "start" ? "first" : "last",
+      ),
+    );
   }
 
   function activateContextMenuItem(item: MenuItem): void {
-    if (item.disabled || item.kind === "separator") return;
+    if (!menuListCanActivate(item)) return;
     onContextAction?.(item.value);
     closeContextMenu();
   }
@@ -209,6 +354,7 @@
     if (useLeadingContextMenu) return;
     event.preventDefault();
     event.stopPropagation();
+    rememberContextMenuInvoker(event.target, false);
     openContextMenuAt(event.clientX, event.clientY);
   }
 
@@ -222,6 +368,7 @@
       return;
     }
 
+    focusRestoreCandidates = [];
     const rect = leadingElement.getBoundingClientRect();
     openContextMenuAt(rect.left + rect.width / 2, rect.bottom + 4);
   }
@@ -237,6 +384,7 @@
       }
       const rect = rootElement?.getBoundingClientRect();
       if (!rect) return;
+      rememberContextMenuInvoker(event.target, true);
       openContextMenuAt(rect.left + 16, rect.top + 16);
     }
   }
@@ -246,13 +394,44 @@
     handleContextMenuKeydown(event);
   }
 
+  $effect.pre(() => {
+    const nowOpen = contextMenuOpen;
+
+    untrack(() => {
+      if (nowOpen) {
+        cancelOutsideRestore();
+      } else if (wasContextMenuOpen && pendingOutsideRestore === null) {
+        restoreContextMenuFocus(focusRestoreCandidates);
+      }
+
+      wasContextMenuOpen = nowOpen;
+    });
+  });
+
   $effect(() => {
-    if (!contextMenuOpen) {
+    if (!overlayElement) {
       return;
     }
 
+    const candidates = [...focusRestoreCandidates];
+    const leadingMode = useLeadingContextMenu;
+    setFocusSuccessor(overlayElement, () => {
+      if (leadingMode) {
+        return leadingElement?.isConnected ? leadingElement : null;
+      }
+      return firstFocusableCandidate(candidates);
+    });
+  });
+
+  $effect(() => {
+    if (!contextMenuOpen || !hasContextMenu || !pendingMenuFocus) {
+      return;
+    }
+
+    pendingMenuFocus = false;
     tick().then(() => {
-      contextMenuItemElements[contextMenuHighlightIndex]?.focus();
+      if (!contextMenuOpen || !hasContextMenu) return;
+      focusContextMenuIndex(menuListNavigate(actionableContextMenuItems, 0, "first"));
     });
   });
 
@@ -266,7 +445,15 @@
       contains: (target) =>
         (overlayElement?.contains(target) ?? false) || (leadingElement?.contains(target) ?? false),
       dismissOnOutsideInteract,
-      onDismiss: () => closeContextMenu(),
+      onDismiss: (reason) => {
+        if (reason === "escape") {
+          closeContextMenu();
+          return;
+        }
+
+        restoreAfterOutsidePress();
+        closeContextMenu();
+      },
     });
   });
 </script>
@@ -331,9 +518,16 @@
           data-interactive={true}
           data-selection-overlay={showSelectionOverlay}
           aria-label={contextMenuAriaLabel ?? `${title} actions`}
+          aria-haspopup="menu"
+          aria-expanded={contextMenuOpen}
           onclick={toggleContextMenuFromLeading}
           onkeydown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
+              if (event.repeat) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+              }
               toggleContextMenuFromLeading(event);
             }
           }}
@@ -551,9 +745,16 @@
           data-interactive={true}
           data-selection-overlay={showSelectionOverlay}
           aria-label={contextMenuAriaLabel ?? `${title} actions`}
+          aria-haspopup="menu"
+          aria-expanded={contextMenuOpen}
           onclick={toggleContextMenuFromLeading}
           onkeydown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
+              if (event.repeat) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+              }
               toggleContextMenuFromLeading(event);
             }
           }}
@@ -751,14 +952,12 @@
 
             if (event.key === "Home") {
               event.preventDefault();
-              contextMenuHighlightIndex = 0;
-              contextMenuItemElements[0]?.focus();
+              moveContextMenuBoundary("start");
             }
 
             if (event.key === "End") {
               event.preventDefault();
-              contextMenuHighlightIndex = actionableContextMenuItems.length - 1;
-              contextMenuItemElements[actionableContextMenuItems.length - 1]?.focus();
+              moveContextMenuBoundary("end");
             }
 
             if (event.key === "Enter" || event.key === " ") {

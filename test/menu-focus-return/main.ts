@@ -10,6 +10,8 @@ import { mount } from "svelte";
 import { requireMountElement } from "../browser-probe/mount-element";
 import { Harness as ReactHarness } from "./Harness";
 import Harness from "./Harness.svelte";
+import { ListCardHarness as ReactListCardHarness } from "./ListCardHarness";
+import ListCardHarness from "./ListCardHarness.svelte";
 import { MenubarHarness as ReactMenubarHarness } from "./MenubarHarness";
 import MenubarHarness from "./MenubarHarness.svelte";
 
@@ -26,7 +28,13 @@ const target = requireMountElement("mount");
 
 const react = query.get("framework") === "react";
 
-if (query.has("menubar")) {
+if (query.has("list-card")) {
+  if (react) {
+    createRoot(target).render(createElement(ReactListCardHarness));
+  } else {
+    mount(ListCardHarness, { target });
+  }
+} else if (query.has("menubar")) {
   const open = query.get("open");
   if (react) {
     createRoot(target).render(createElement(ReactMenubarHarness, { mounted: open }));
