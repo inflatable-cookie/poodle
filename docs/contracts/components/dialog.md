@@ -209,11 +209,15 @@ event — the Enter keyup that just submitted, for example — must dispatch bef
 the trigger regains focus, or it re-activates the trigger and reopens the
 dialog.
 
-Two rules bound that deferral, and both are required behaviour:
+Three rules bound that deferral, and all are required behaviour:
 
 - **It is cancelled** if the dialog reopens or unmounts first. A restore must
   never fire after the component is gone, and a restore queued by one close
   must never land after a subsequent open.
+- **A removed target can name a stand-in.** If the recorded element has left the
+  document, focus goes to the successor its surface registered, such as the
+  trigger of the Menu whose item opened the dialog. With no successor nothing
+  changes.
 - **It restores only into a focus vacuum.** If, when the timer fires, focus sits
   outside the closing surface — the application moved it deliberately to a page
   anchor, a search result, the next field — the restore is abandoned. The

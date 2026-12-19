@@ -2238,6 +2238,7 @@ export const componentDocsMap: Record<string, ComponentDocs> = {
       { name: "describedBy", type: "string | null", default: "null", description: "ID of an element that describes the button." },
       { name: "expanded", type: "boolean | null", default: "null", description: "Optional expanded state for disclosure or popover triggers." },
       { name: "controls", type: "string | null", default: "null", description: "ID of the surface controlled by the button." },
+      { name: "hasPopup", type: '"menu" | "listbox" | "tree" | "grid" | "dialog" | null', default: "null", description: "Kind of surface the button opens; renders aria-haspopup when set." },
       { name: "type", type: 'HTMLButtonElement["type"]', default: '"button"', description: "HTML button type attribute." },
     ],
     slots: [
@@ -2956,9 +2957,10 @@ export const componentDocsMap: Record<string, ComponentDocs> = {
       { name: "placement", type: "OverlayPlacement", default: '"bottom-start"', description: "Preferred placement of the menu." },
       { name: "ariaLabel", type: "string | null", default: "null", description: "Accessible label for the menu." },
       { name: "triggerAriaLabel", type: "string | null", default: "null", description: "Accessible label for the trigger wrapper, useful for icon-only triggers." },
+      { name: "triggerIsInteractive", type: "boolean", default: "false", description: "Set when the trigger is itself a control, such as an IconButton. The wrapper drops its button semantics and the trigger snippet receives MenuTriggerState to apply to the control." },
     ],
     slots: [
-      { name: "trigger", description: "Element that opens the menu." },
+      { name: "trigger", description: "Element that opens the menu. Zero-argument by default; with triggerIsInteractive it receives MenuTriggerState." },
     ],
     events: [
       { name: "openChange", payload: "{ open: boolean }", description: "Fires when the open state changes." },

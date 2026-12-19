@@ -58,6 +58,7 @@ export interface IconButtonProps extends DataAttributeProps {
   describedBy?: string | null;
   expanded?: boolean | null;
   controls?: string | null;
+  hasPopup?: "menu" | "listbox" | "tree" | "grid" | "dialog" | null;
   type?: "button" | "submit" | "reset";
   onClick?: ((event: MouseEvent<HTMLButtonElement>) => void) | null;
   onFocus?: ((event: FocusEvent<HTMLButtonElement>) => void) | null;
@@ -83,6 +84,7 @@ export function IconButton({
   describedBy = null,
   expanded = null,
   controls = null,
+  hasPopup = null,
   type = "button",
   onClick = null,
   onFocus = null,
@@ -181,6 +183,7 @@ export function IconButton({
         aria-pressed={isToggle ? currentPressed : undefined}
         aria-expanded={expanded ?? undefined}
         aria-controls={controls ?? undefined}
+        aria-haspopup={hasPopup ?? undefined}
         onClick={handleClick}
         onFocus={(event) => {
           if (getInputModality() === "keyboard") sendHover({ type: "ENTER" });

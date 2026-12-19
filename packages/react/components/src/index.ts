@@ -6,6 +6,7 @@ export { ToastStack, type ToastStackProps } from "./ToastStack";
 export { Accordion, type AccordionProps } from "./Accordion";
 export { Collapsible, type CollapsibleProps } from "./Collapsible";
 export { Menu, type MenuProps } from "./Menu";
+export type { MenuTriggerState } from "@inflatable-cookie/poodle-core/internal";
 export { Menubar, type MenubarProps } from "./Menubar";
 export { CommandPalette, type CommandPaletteProps } from "./CommandPalette";
 export {

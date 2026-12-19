@@ -118,6 +118,64 @@ function isTabbable(element: HTMLElement): boolean {
   return element.closest("[inert]") === null;
 }
 
+/**
+ * True when nothing the application chose holds focus: focus is on the body,
+ * or still inside a surface that is closing. Overlays restore focus only into
+ * a vacuum, so they never overwrite focus the application or user has placed.
+ */
+export function isFocusVacuum(closingSurface: Element | null | undefined): boolean {
+  const active = document.activeElement;
+  return active === null || active === document.body || (closingSurface?.contains(active) ?? false);
+}
+
+const focusSuccessors = new WeakMap<Element, () => HTMLElement | null>();
+
+/**
+ * Names the element that stands in for a transient surface once it is gone. A
+ * Dialog opened from a menu item records that item as its return target, and
+ * the host may close the menu at any later time, so no focus move made by the
+ * menu itself can be early enough in every ordering.
+ */
+export function setFocusSuccessor(surface: Element, successor: () => HTMLElement | null): void {
+  focusSuccessors.set(surface, successor);
+}
+
+/**
+ * Where to return focus for a recorded target: the target itself while it is in
+ * the document, otherwise the successor of the surface it was removed with.
+ */
+export function resolveFocusReturn(target: HTMLElement): HTMLElement {
+  if (target.isConnected) {
+    return target;
+  }
+
+  for (let node: Element | null = target; node; node = node.parentElement) {
+    const successor = focusSuccessors.get(node)?.();
+    if (successor) {
+      return successor;
+    }
+  }
+
+  return target;
+}
+
+const TRIGGER_CONTROL_SELECTOR =
+  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * The element that should regain focus when a triggered overlay closes. An
+ * interactive trigger's wrapper is inert, so focus belongs on the control the
+ * caller composed inside it; otherwise the wrapper is the control.
+ */
+export function resolveTriggerControl(
+  wrapper: HTMLElement | null,
+  triggerIsInteractive: boolean,
+): HTMLElement | null {
+  return triggerIsInteractive
+    ? (wrapper?.querySelector<HTMLElement>(TRIGGER_CONTROL_SELECTOR) ?? wrapper)
+    : wrapper;
+}
+
 export function getFocusableElements(root: HTMLElement | null): Array<HTMLElement> {
   if (!root) {
     return [];

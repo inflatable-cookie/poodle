@@ -10,7 +10,9 @@
     trapFocusKeydown,
   } from "@inflatable-cookie/poodle-core";
   import {
+    isFocusVacuum,
     modalTransition,
+    resolveFocusReturn,
     type ModalEvent,
   } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, tick, type Snippet } from "svelte";
@@ -167,13 +169,8 @@
           // race against an application that has already placed focus. If
           // something outside the closing surface holds focus, the restore is
           // abandoned.
-          const active = document.activeElement;
-          const vacuum =
-            active === null ||
-            active === document.body ||
-            (surfaceElement?.contains(active) ?? false);
-          if (vacuum) {
-            target.focus();
+          if (isFocusVacuum(surfaceElement)) {
+            resolveFocusReturn(target).focus();
           }
         }, 0);
       }

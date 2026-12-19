@@ -998,8 +998,8 @@ Tab variants: `"card"` | `"pill"` | `"block"`
 
 ```svelte
 <script lang="ts">
-  import { Menu, Button } from "@inflatable-cookie/poodle-svelte";
-  import type { MenuItem } from "@inflatable-cookie/poodle-svelte";
+  import { Menu, IconButton } from "@inflatable-cookie/poodle-svelte";
+  import type { MenuItem, MenuTriggerState } from "@inflatable-cookie/poodle-svelte";
 
   const items: MenuItem[] = [
     { value: "edit", label: "Edit", shortcutLabel: "⌘E" },
@@ -1009,12 +1009,25 @@ Tab variants: `"card"` | `"pill"` | `"block"`
   ];
 </script>
 
-<Menu {items} onAction={handleAction}>
-  {#snippet trigger()}
-    <Button variant="ghost">Actions</Button>
+<Menu {items} onAction={handleAction} triggerIsInteractive>
+  {#snippet trigger(state: MenuTriggerState)}
+    <IconButton
+      icon="ellipsis"
+      ariaLabel="Actions"
+      variant="ghost"
+      expanded={state.expanded}
+      hasPopup={state.hasPopup}
+    />
   {/snippet}
 </Menu>
 ```
+
+A trigger that is itself a control must use `triggerIsInteractive` and apply the
+`MenuTriggerState` payload to that control. Plain, non-interactive content can
+use the default zero-argument trigger snippet.
+
+Focus returns to the trigger when the menu closes, unless `onAction`,
+`onOpenChange` or the user has moved it elsewhere.
 
 ---
 

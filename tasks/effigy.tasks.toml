@@ -1285,12 +1285,19 @@ qa.run = "bun scripts/validation/run-board.ts qa:board"
   { task = "test:menu-cascade-geometry-chromium" },
   { task = "test:menu-cascade-geometry-webkit" },
 ]
+# Menu focus return on Escape, action, dialog cancel and outside press, with real keys.
+"test:menu-focus-return-chromium" = "bun test/menu-focus-return/probe.ts --browser=chromium"
+"test:menu-focus-return-webkit" = "bun test/menu-focus-return/probe.ts --browser=webkit"
+"test:menu-focus-return" = [
+  { task = "test:menu-focus-return-chromium" },
+  { task = "test:menu-focus-return-webkit" },
+]
 "test:menu-components".visibility = "public"
 "test:menu-components".group = "Tests"
 "test:menu-components".description = "Test Svelte and React menu components"
-"test:menu-components".run = "bunx vitest run packages/svelte/components/test/Menu.test.ts packages/svelte/components/test/ContextMenu.test.ts packages/react/components/test/Menu.test.tsx packages/react/components/test/ContextMenu.test.tsx --testTimeout 15000 --teardownTimeout 5000"
+"test:menu-components".run = "bunx vitest run packages/svelte/components/test/Menu.test.ts packages/svelte/components/test/MenuFocus.test.ts packages/svelte/components/test/ContextMenu.test.ts packages/react/components/test/Menu.test.tsx packages/react/components/test/MenuFocus.test.tsx packages/react/components/test/ContextMenu.test.tsx --testTimeout 15000 --teardownTimeout 5000"
 "test:menu-react-components".visibility = "internal"
-"test:menu-react-components".run = "bunx vitest run packages/react/components/test/Menu.test.tsx packages/react/components/test/ContextMenu.test.tsx --testTimeout 15000 --teardownTimeout 5000"
+"test:menu-react-components".run = "bunx vitest run packages/react/components/test/Menu.test.tsx packages/react/components/test/MenuFocus.test.tsx packages/react/components/test/ContextMenu.test.tsx --testTimeout 15000 --teardownTimeout 5000"
 
 # Milestone QA: every one-off browser probe under test/, one at a time. Needs
 # playwright browsers and built web dists (`effigy web:dist`); stays out of
@@ -1317,6 +1324,7 @@ qa.run = "bun scripts/validation/run-board.ts qa:board"
   { task = "test:rich-text-controlled-echo" },
   { task = "test:rich-text-heading-mode" },
   { task = "test:menu-cascade-geometry" },
+  { task = "test:menu-focus-return" },
   { task = "test:drag-drop-fast-release" },
   { task = "test:drag-drop-browser" },
   { task = "test:block-slider-inline" },

@@ -63,6 +63,10 @@ Host `data-*` attributes are forwarded to the root `<button>` in the web
 runtimes. They are a web-only attribute pass-through and stay out of
 `IconButtonSpec`.
 
+`hasPopup` (`"menu" | "listbox" | "tree" | "grid" | "dialog" | null`, default
+`null`) is also web-only. It renders `aria-haspopup` on the root `<button>` when
+the button opens that kind of surface.
+
 ### ButtonVariant
 
 ```
@@ -142,6 +146,7 @@ same machine Tooltip runs). Pressed state is plain controllable state.
 - `aria-busy="true"` when `loading=true`
 - `aria-pressed` when `pressed !== null` (renders true or false)
 - `aria-expanded` when `expanded !== null`; `aria-controls` when `controls` is provided
+- `aria-haspopup` when `hasPopup` is provided (web only)
 - `aria-describedby` links to the built-in tooltip element (auto-generated id);
   when the tooltip is open, the tooltip id replaces any `describedBy` value (not combined)
 - The tooltip element uses `role="tooltip"` and is referenced by

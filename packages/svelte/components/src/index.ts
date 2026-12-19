@@ -157,6 +157,7 @@ export { createOverlayBinding } from "./overlay-binding.svelte";
 export type { OverlayBinding, OverlayBindingOptions } from "./types";
 export { portal } from "./portal";
 export type {
+  MenuTriggerState,
   OverlaySurfaceGeometry,
   OverlaySurfaceGeometryChange,
   OverlaySurfaceGeometryChangeHandler,
