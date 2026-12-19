@@ -57,6 +57,14 @@ pub const FORBIDDEN: &[(&str, &str)] = &[
     ("orderFrontRegardless", "AppKit window raising"),
     ("activateIgnoringOtherApps", "AppKit application activation"),
     (
+        "ActivationPolicy::Regular",
+        "Regular activation policy registers the process as a foreground Dock app",
+    ),
+    (
+        "WindowingRequest::Windowed",
+        "Windowed request promotes macOS GPUI to ActivationPolicy::Regular",
+    ),
+    (
         "osascript",
         "System Events scripting is the old focus-stealing path",
     ),
@@ -183,6 +191,57 @@ mod tests {
         assert!(
             transport.contains("focus: false"),
             "the capture window must never be opened focused"
+        );
+    }
+
+    /// Both `capture_batch` and `accessibility_window` must launch through the
+    /// shared non-activating application builder so GPUI sets
+    /// `ActivationPolicy::Accessory` before `[app run]` and keeps it in
+    /// `did_finish_launching`, and both must configure their window to ignore
+    /// pointer events so accidental clicks cannot activate the app.
+    #[test]
+    fn the_transport_launches_as_non_activating_accessory_and_ignores_mouse_events() {
+        let transport = include_str!("transport.rs");
+        let code_lines: Vec<&str> = transport
+            .lines()
+            .map(str::trim_start)
+            .filter(|line| !line.starts_with("//"))
+            .collect();
+        let app_calls = code_lines
+            .iter()
+            .filter(|line| line.contains("gpui_platform::application()"))
+            .count();
+        assert_eq!(
+            app_calls, 1,
+            "every transport entry point must construct GPUI through non_activating_application"
+        );
+        assert!(
+            code_lines
+                .iter()
+                .any(|line| line.contains(".with_windowing(NON_ACTIVATING_WINDOWING)")),
+            "non_activating_application must configure NON_ACTIVATING_WINDOWING before run"
+        );
+        let entry_calls = code_lines
+            .iter()
+            .filter(|line| line.contains("non_activating_application(assets).run("))
+            .count();
+        assert_eq!(
+            entry_calls, 2,
+            "both capture_batch and accessibility_window must use non_activating_application"
+        );
+        assert!(
+            code_lines
+                .iter()
+                .any(|line| line.contains("ns_window.setIgnoresMouseEvents(true)")),
+            "opened transport windows must ignore mouse events"
+        );
+        let window_config_calls = code_lines
+            .iter()
+            .filter(|line| line.contains("configure_non_activating_window(window)"))
+            .count();
+        assert_eq!(
+            window_config_calls, 2,
+            "both capture_one and accessibility_window must configure their opened window"
         );
     }
 }

@@ -2,7 +2,12 @@
 //!
 //! Captures the macOS window-server output for a GPUI window:
 //!
-//! - one GPUI window is opened with `focus: false`, `show: true`;
+//! - the GPUI application starts with `WindowingRequest::Headless`
+//!   (`ActivationPolicy::Accessory` on macOS, applied before `[app run]` and
+//!   retained in `did_finish_launching`), so the process never registers as a
+//!   `Regular` Dock app that macOS can auto-activate when another app yields;
+//! - one GPUI window is opened with `focus: false`, `show: true`, and
+//!   `ignoresMouseEvents = true` so clicks pass through without activating it;
 //! - `App::activate`, `Window::activate_window`, `makeKeyAndOrderFront`, and
 //!   System Events activation are never called from anywhere in this binary
 //!   (`crate::forbidden` pins that as a test over these sources);
@@ -36,7 +41,7 @@ use std::time::{Duration, Instant};
 use anyhow::{bail, Context as _, Result};
 use gpui::{
     px, size, App, AppContext as _, AssetSource, AsyncApp, Bounds, Entity, Point, Render,
-    TitlebarOptions, Window, WindowBounds, WindowOptions,
+    TitlebarOptions, Window, WindowBounds, WindowOptions, WindowingRequest,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::Serialize;
@@ -91,6 +96,24 @@ pub const MIN_FOREGROUND_SAMPLES: u64 = 8;
 /// How long the live accessibility proof keeps its non-activating window open
 /// for the external AXUIElement reader.
 pub const ACCESSIBILITY_PROOF_HOLD: Duration = Duration::from_secs(12);
+
+/// Initial windowing mode for the non-activating macOS transport.
+///
+/// In pinned `gpui_macos` (`platform.rs`), `MacPlatform::new` defaults to
+/// `ActivationPolicy::Regular` and `did_finish_launching` applies that policy
+/// to `NSApplication`, registering an unbundled CLI process as a regular
+/// foreground app that macOS can auto-activate when another app quits or
+/// yields focus. `WindowingRequest::Headless` maps to
+/// `ActivationPolicy::Accessory` before `[app run]` and keeps it `Accessory`
+/// in `did_finish_launching`, while retaining full `NSWindow`, `screencapture`,
+/// and `AXUIElement` support.
+pub const NON_ACTIVATING_WINDOWING: WindowingRequest = WindowingRequest::Headless;
+
+fn non_activating_application<A: AssetSource>(assets: A) -> gpui::Application {
+    gpui_platform::application()
+        .with_windowing(NON_ACTIVATING_WINDOWING)
+        .with_assets(assets)
+}
 
 /// What a scene's frame hook reports about its own readiness.
 pub enum Settled {
@@ -406,33 +429,31 @@ pub fn capture_batch<V: Render, A: AssetSource>(
     // Baseline BEFORE the application exists, let alone a window.
     let monitor = Arc::new(ForegroundMonitor::start());
 
-    gpui_platform::application()
-        .with_assets(assets)
-        .run(move |cx: &mut App| {
-            if !fonts.is_empty() {
-                if let Err(error) = cx
-                    .text_system()
-                    .add_fonts(fonts)
-                    .with_context(|| "load the capture scene fonts")
-                {
+    non_activating_application(assets).run(move |cx: &mut App| {
+        if !fonts.is_empty() {
+            if let Err(error) = cx
+                .text_system()
+                .add_fonts(fonts)
+                .with_context(|| "load the capture scene fonts")
+            {
+                fail(error);
+            }
+        }
+
+        let monitor = Arc::clone(&monitor);
+        cx.spawn(async move |cx: &mut AsyncApp| {
+            let total = shots.len();
+            for (index, shot) in shots.into_iter().enumerate() {
+                if let Err(error) = capture_one(cx, shot, &monitor, index + 1, total).await {
+                    monitor.stop();
                     fail(error);
                 }
             }
-
-            let monitor = Arc::clone(&monitor);
-            cx.spawn(async move |cx: &mut AsyncApp| {
-                let total = shots.len();
-                for (index, shot) in shots.into_iter().enumerate() {
-                    if let Err(error) = capture_one(cx, shot, &monitor, index + 1, total).await {
-                        monitor.stop();
-                        fail(error);
-                    }
-                }
-                monitor.stop();
-                std::process::exit(0);
-            })
-            .detach();
-        });
+            monitor.stop();
+            std::process::exit(0);
+        })
+        .detach();
+    });
 
     // `Application::run` does not return on macOS; if it ever does, the run
     // produced no capture, which is a failure rather than a silent success.
@@ -457,49 +478,57 @@ pub fn accessibility_window<V: Render, A: AssetSource>(
     }
 
     let monitor = Arc::new(ForegroundMonitor::start());
-    gpui_platform::application()
-        .with_assets(assets)
-        .run(move |cx: &mut App| {
-            if !fonts.is_empty() {
-                if let Err(error) = cx
-                    .text_system()
-                    .add_fonts(fonts)
-                    .with_context(|| "load the accessibility proof fonts")
-                {
-                    fail(error);
-                }
+    non_activating_application(assets).run(move |cx: &mut App| {
+        if !fonts.is_empty() {
+            if let Err(error) = cx
+                .text_system()
+                .add_fonts(fonts)
+                .with_context(|| "load the accessibility proof fonts")
+            {
+                fail(error);
             }
+        }
 
-            let bounds = Bounds {
-                origin: Point {
-                    x: px(0.0),
-                    y: px(0.0),
-                },
-                size: size(px(720.0), px(280.0)),
-            };
-            if let Err(error) = cx.open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    // Give AppKit the proof title when it creates the native
-                    // window. The AX audit can then wait for its own window
-                    // instead of racing the default process title.
-                    titlebar: Some(TitlebarOptions {
-                        title: Some(initial_title.to_owned().into()),
-                        appears_transparent: true,
-                        ..Default::default()
-                    }),
-                    focus: false,
-                    show: true,
-                    is_movable: false,
-                    is_resizable: false,
-                    is_minimizable: false,
+        let bounds = Bounds {
+            origin: Point {
+                x: px(0.0),
+                y: px(0.0),
+            },
+            size: size(px(720.0), px(280.0)),
+        };
+        let window = match cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                // Give AppKit the proof title when it creates the native
+                // window. The AX audit can then wait for its own window
+                // instead of racing the default process title.
+                titlebar: Some(TitlebarOptions {
+                    title: Some(initial_title.to_owned().into()),
+                    appears_transparent: true,
                     ..Default::default()
-                },
-                build,
-            ) {
+                }),
+                focus: false,
+                show: true,
+                is_movable: false,
+                is_resizable: false,
+                is_minimizable: false,
+                ..Default::default()
+            },
+            build,
+        ) {
+            Ok(window) => window,
+            Err(error) => {
                 monitor.stop();
                 fail(error.context("open the non-activating accessibility proof window"));
             }
+        };
+        if let Err(error) = window
+            .update(cx, |_, window, _| configure_non_activating_window(window))
+            .and_then(|inner| inner)
+        {
+            monitor.stop();
+            fail(error.context("configure the non-activating accessibility proof window"));
+        }
 
             println!(
                 "GPUI_AX_WINDOW pid={} hold_ms={}",
@@ -597,11 +626,13 @@ async fn capture_one<V: Render>(
     let opened = Instant::now();
     let settled: Rc<RefCell<Option<Result<()>>>> = Rc::new(RefCell::new(None));
     let chain = Rc::clone(&settled);
-    cx.update_window(window.into(), move |_, window, _cx| {
+    cx.update_window(window.into(), move |_, window, _cx| -> Result<()> {
+        configure_non_activating_window(window)?;
         window.refresh();
         schedule_settle(window, 1, on_frame, chain);
+        Ok(())
     })
-    .with_context(|| format!("schedule the settle chain for {label}"))?;
+    .with_context(|| format!("schedule the settle chain for {label}"))??;
 
     // Wait for the scene to report itself settled. The run loop keeps
     // painting on this thread between polls.
@@ -775,12 +806,8 @@ pub fn png_dimensions(bytes: &[u8]) -> Result<(u32, u32)> {
     Ok((width, height))
 }
 
-/// Read the Window Server id from the AppKit window backing this exact GPUI
-/// window. The raw handle is an NSView pointer on macOS; following its
-/// documented `window` relationship keeps capture bound to the current scene
-/// even while an earlier batch window is still disappearing from the Window
-/// Server.
-fn window_server_id(window: &Window) -> Result<u64> {
+/// Resolve the AppKit `NSWindow` backing this exact GPUI window.
+fn ns_window_for(window: &Window) -> Result<objc2::rc::Retained<objc2_app_kit::NSWindow>> {
     let handle = HasWindowHandle::window_handle(window)
         .map_err(|error| anyhow::anyhow!("read GPUI's raw window handle: {error:?}"))?;
     let RawWindowHandle::AppKit(appkit) = handle.as_raw() else {
@@ -791,9 +818,25 @@ fn window_server_id(window: &Window) -> Result<u64> {
     // the live NSView backing this window. The borrowed GPUI Window keeps it
     // alive for the duration of this lookup.
     let view = unsafe { &*view_ptr };
-    let ns_window = view
-        .window()
-        .with_context(|| "GPUI's NSView is not attached to an NSWindow")?;
+    view.window()
+        .with_context(|| "GPUI's NSView is not attached to an NSWindow")
+}
+
+/// Ignore pointer events on capture and proof windows so even an accidental
+/// click over the window cannot activate the `Accessory` application.
+fn configure_non_activating_window(window: &Window) -> Result<()> {
+    let ns_window = ns_window_for(window)?;
+    ns_window.setIgnoresMouseEvents(true);
+    Ok(())
+}
+
+/// Read the Window Server id from the AppKit window backing this exact GPUI
+/// window. The raw handle is an NSView pointer on macOS; following its
+/// documented `window` relationship keeps capture bound to the current scene
+/// even while an earlier batch window is still disappearing from the Window
+/// Server.
+fn window_server_id(window: &Window) -> Result<u64> {
+    let ns_window = ns_window_for(window)?;
     let id = ns_window.windowNumber();
     if id <= 0 {
         bail!("AppKit returned an invalid Window Server id {id}");
@@ -1134,5 +1177,17 @@ mod tests {
         assert!(verify_device_size(240.0, 80.0, 240, 80).is_err());
         assert!(verify_device_size(240.0, 80.0, 480, 216).is_err());
         assert!(verify_device_size(240.0, 80.0, 616, 262).is_err());
+    }
+
+    /// On macOS, `gpui_macos`'s `MacPlatform` defaults to
+    /// `ActivationPolicy::Regular` unless initialized with
+    /// `WindowingRequest::Headless` (`ActivationPolicy::Accessory`). Pin that
+    /// the shared transport always requests the non-regular initial policy.
+    #[test]
+    fn the_transport_requests_accessory_activation_policy_at_launch() {
+        assert!(matches!(
+            NON_ACTIVATING_WINDOWING,
+            WindowingRequest::Headless
+        ));
     }
 }
