@@ -304,7 +304,7 @@ values below are the defaults.
 |------|----------------|---------------------|-----------------------|
 | `xs` (`[data-size="xs"]`) | `1.5rem` | `0.75rem` | `0.625rem` |
 | `sm` (`[data-size="sm"]`) | `1.75rem` | `0.8125rem` | `0.6875rem` |
-| `md` (`[data-size="md"]`) | `var(--poodle-size-control-height-md, var(--poodle-size-control-height))` | `var(--poodle-typography-body-size)` (base) | `0.75rem` (base) |
+| `md` (`[data-size="md"]`) | `var(--poodle-size-control-height)` | `var(--poodle-typography-body-size)` (base) | `0.75rem` (base) |
 | `lg` (`[data-size="lg"]`) | `2.75rem` | `0.9375rem` | `0.8125rem` |
 | `xl` (`[data-size="xl"]`) | `3.25rem` | `1rem` | `0.875rem` |
 
@@ -342,7 +342,7 @@ values below are the defaults.
 - Hosts may provide curated `timeZoneOptions` when product policy requires them;
   if empty, implementation may source a default timezone list internally
 - Partial values are allowed during editing
-- `data-size` data attribute on root reflects the resolved size; it sets an absolute trigger height (`xs:1.5rem` … `xl:3.25rem`, `md` via `--poodle-size-control-height-md`) plus per-size trigger and indicator font-sizes — it does **not** set per-size padding
+- `data-size` data attribute on root reflects the resolved size; it sets an absolute trigger height (`xs:1.5rem` … `xl:3.25rem`, `md` via `--poodle-size-control-height`) plus per-size trigger and indicator font-sizes — it does **not** set per-size padding
 - `data-density` — resolved density value (`compact`, `default`, or `comfortable`); density alone drives trigger horizontal padding (`compact` −0.125rem, `comfortable` +0.125rem from `--poodle-space-control-x`)
 
 ## 10. GPUI Notes

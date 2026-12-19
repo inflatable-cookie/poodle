@@ -10,7 +10,7 @@
   .poodle-page-loading[data-presentation="overlay"] {
     position: fixed;
     inset: 0;
-    z-index: var(--poodle-overlay-z-modal, 1000);
+    z-index: 1000;
   }
 
   .poodle-page-loading[data-presentation="inline"] {

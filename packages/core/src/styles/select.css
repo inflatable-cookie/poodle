@@ -431,9 +431,7 @@
   .poodle-select--custom[data-size="sm"] { padding: 0; }
 
   .poodle-select[data-size="md"] {
-    --poodle-select-control-height: var(--poodle-size-control-height-md,
-      var(--poodle-size-control-height)
-    );
+    --poodle-select-control-height: var(--poodle-size-control-height);
     --poodle-select-inline-padding-size-adjust: 0rem;
   }
   .poodle-select[data-size="md"] .poodle-select__control,

@@ -267,7 +267,7 @@ through `onOpenChange` and `onQueryChange` rather than mutating those props.
 | Property | Value |
 |----------|-------|
 | `width` | `calc(100vw - 1rem)` |
-| `padding` | `var(--poodle-space-panel-y) var(--poodle-space-panel-x-sm, 0.75rem)` |
+| `padding` | `var(--poodle-space-panel-y) 0.75rem` |
 
 #### `.command-palette__header`
 

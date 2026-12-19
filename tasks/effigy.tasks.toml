@@ -822,10 +822,12 @@
 # coverage lives beside the gate.
 "drift:react-stylesheets".visibility = "public"
 "drift:react-stylesheets".group = "Validation"
-"drift:react-stylesheets".description = "Check React component stylesheet imports"
+"drift:react-stylesheets".description = "Check React component stylesheet imports and CSS custom properties"
 "drift:react-stylesheets".run = [
   { run = "bun scripts/check-react-stylesheet-imports.ts" },
   { run = "bun test scripts/check-react-stylesheet-imports.test.ts" },
+  { run = "bun scripts/check-css-variables.ts" },
+  { run = "bun test scripts/check-css-variables.test.ts" },
 ]
 # Pure contract crates only — each is a separate crate tree, all cross-platform
 # (no GPUI deps). Native component crates are covered locally/nightly.

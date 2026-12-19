@@ -34,9 +34,7 @@
   .poodle-time-input[data-size="xs"] { --poodle-time-input-control-height: 1.5rem; font-size: var(--poodle-style-typography-controlSummary-xs-size); }
   .poodle-time-input[data-size="sm"] { --poodle-time-input-control-height: 1.75rem; font-size: var(--poodle-style-typography-controlSummary-sm-size); }
   .poodle-time-input[data-size="md"] {
-    --poodle-time-input-control-height: var(--poodle-size-control-height-md,
-      var(--poodle-size-control-height)
-    );
+    --poodle-time-input-control-height: var(--poodle-size-control-height);
   }
   .poodle-time-input[data-size="lg"] { --poodle-time-input-control-height: 2.75rem; font-size: var(--poodle-style-typography-controlSummary-lg-size); }
   .poodle-time-input[data-size="xl"] { --poodle-time-input-control-height: 3.25rem; font-size: var(--poodle-style-typography-controlSummary-xl-size); }

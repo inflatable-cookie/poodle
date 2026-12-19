@@ -151,7 +151,7 @@ beyond plain props. Classified in the long-tail sweep.
 |----------|-------|
 | `position` | `fixed` |
 | `inset` | `0` |
-| `z-index` | `var(--poodle-overlay-z-modal, 1000)` |
+| `z-index` | `1000` |
 
 #### `.page-loading[data-presentation="inline"]`
 

@@ -126,9 +126,7 @@
   .poodle-number-input__field[data-size="sm"] .poodle-number-input__control { font-size: var(--poodle-style-typography-controlSummary-sm-size); }
 
   .poodle-number-input__field[data-size="md"] {
-    --poodle-number-input-control-height: var(--poodle-size-control-height-md,
-      var(--poodle-size-control-height)
-    );
+    --poodle-number-input-control-height: var(--poodle-size-control-height);
   }
 
   .poodle-number-input__field[data-size="lg"] { --poodle-number-input-control-height: 2.75rem; }

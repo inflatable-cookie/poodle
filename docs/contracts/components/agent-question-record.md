@@ -46,7 +46,7 @@ on.
 | Root | yes | the record; carries which outcome it holds | `--poodle-color-background-surface`, `--poodle-radius-control`, `--poodle-color-border-subtle` |
 | Header | no | the question's short label | (Eyebrow contract) |
 | Prompt | yes | what was asked, one step down from live prose — it is history, not the current subject | `--poodle-color-text-secondary` |
-| Options | no | what was on offer, so "why did it pick that" has its alternatives | `--poodle-space-stack-xs` |
+| Options | no | what was on offer, so "why did it pick that" has its alternatives | `0.25rem` |
 | Option | no | one option; the chosen one carries `data-chosen="true"` | `--poodle-color-text-tertiary` |
 | Option Mark | no | the tick on the chosen option | `--poodle-color-accent-base` |
 | Option Label | yes | the option text; chosen at full strength, the rest dimmed | `--poodle-color-text-primary` / `--poodle-color-text-tertiary` |
@@ -109,7 +109,7 @@ They are dimmed rather than dropped, so the chosen one still reads first.
 | Aspect | Rule |
 |--------|------|
 | width | fills the transcript block |
-| option gap | `--poodle-space-stack-xs` |
+| option gap | `0.25rem` |
 | card inset | `--poodle-space-inline-md` |
 
 ## 8. Token Usage

@@ -253,7 +253,7 @@ this machinery.
 
 Size sets trigger `min-height`, trigger `font-size`, and indicator `font-size`.
 Svelte ships absolute trigger heights; the `md` base resolves from
-`var(--poodle-size-control-height-md, var(--poodle-size-control-height))`. Size
+`var(--poodle-size-control-height)`. Size
 does **not** alter horizontal padding — density owns that (see below).
 
 The `controlSummary` roles supply the trigger sizes and the `controlHint` roles
@@ -264,7 +264,7 @@ values below are the defaults.
 |------|----------------------|---------------------|-----------------------|
 | `xs` | `1.5rem` | `0.75rem` | `0.625rem` |
 | `sm` | `1.75rem` | `0.8125rem` | `0.6875rem` |
-| `md` | `var(--poodle-size-control-height-md, var(--poodle-size-control-height))` | `var(--poodle-typography-body-size)` | `0.75rem` |
+| `md` | `var(--poodle-size-control-height)` | `var(--poodle-typography-body-size)` | `0.75rem` |
 | `lg` | `2.75rem` | `0.9375rem` | `0.8125rem` |
 | `xl` | `3.25rem` | `1rem` | `0.875rem` |
 
