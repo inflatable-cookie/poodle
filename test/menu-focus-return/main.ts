@@ -17,10 +17,11 @@ document.documentElement.dataset.controlSize = "md";
 
 const query = new URLSearchParams(location.search);
 const interactive = query.has("interactive");
+const late = query.has("late");
 const target = requireMountElement("mount");
 
 if (query.get("framework") === "react") {
-  createRoot(target).render(createElement(ReactHarness, { interactive }));
+  createRoot(target).render(createElement(ReactHarness, { interactive, late }));
 } else {
-  mount(Harness, { target, props: { interactive } });
+  mount(Harness, { target, props: { interactive, late } });
 }

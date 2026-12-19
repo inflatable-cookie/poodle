@@ -136,6 +136,38 @@ describe.each([
     expect(document.activeElement).toBe(button("Actions"));
   });
 
+  it.each(["before", "after"])(
+    "is the AlertDialog's return target when the host closes the menu later, %s cancel",
+    async (order) => {
+      const view = render(<Harness interactive={interactive} open={false} />);
+      view.rerender(<Harness interactive={interactive} open refuseClose confirm />);
+      await settle();
+      await fireEvent.keyDown(row("delete"), { key: "Enter" });
+      await settle();
+      // The host has not applied the close yet, so the item is still mounted.
+      expect(menu()).not.toBeNull();
+      expect(screen.getByRole("alertdialog").contains(document.activeElement)).toBe(true);
+
+      if (order === "before") {
+        view.rerender(<Harness interactive={interactive} open={false} refuseClose confirm />);
+        await settle();
+        expect(screen.getByRole("alertdialog").contains(document.activeElement)).toBe(true);
+      }
+      await fireEvent.click(button("Cancel"));
+      await settle();
+      expect(document.activeElement).toBe(button("Actions"));
+      if (order === "after") {
+        // The menu is still open, and reachable from the trigger.
+        await fireEvent.keyDown(button("Actions"), { key: "ArrowDown" });
+        expect(document.activeElement).toBe(row("rename"));
+        view.rerender(<Harness interactive={interactive} open={false} refuseClose confirm />);
+        await settle();
+        expect(document.activeElement).toBe(button("Actions"));
+      }
+      expect(menu()).toBeNull();
+    },
+  );
+
   it.each(["onAction", "onOpenChange"])("leaves focus where %s put it", async (callback) => {
     render(<Harness interactive={interactive} {...{ [callback]: () => button("Elsewhere").focus() }} />);
     await fireEvent.click(button("Actions"));

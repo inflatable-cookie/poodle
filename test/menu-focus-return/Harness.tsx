@@ -5,18 +5,24 @@ import { IconButton } from "../../packages/react/components/src/IconButton";
 import { Menu } from "../../packages/react/components/src/Menu";
 import { items } from "./items";
 
-export function Harness({ interactive }: { interactive: boolean }) {
+/** `late` is a controlled host that applies each change in a later update. */
+export function Harness({ interactive, late }: { interactive: boolean; late: boolean }) {
+  const [hostOpen, setHostOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [opens, setOpens] = useState(0);
 
   const menu = {
     items,
+    open: late ? hostOpen : null,
     onAction: (value: string) => {
       if (value === "delete") {
         setConfirming(true);
       }
     },
     onOpenChange: (open: boolean) => {
+      if (late) {
+        setTimeout(() => setHostOpen(open), open ? 0 : 300);
+      }
       if (open) {
         setOpens((count) => count + 1);
       }

@@ -5,7 +5,10 @@
   import type { MenuTriggerState } from "@inflatable-cookie/poodle-core/internal";
   import { items } from "./items";
 
-  let { interactive }: { interactive: boolean } = $props();
+  let { interactive, late }: { interactive: boolean; late: boolean } = $props();
+
+  // `late` is a controlled host that applies each change in a later update.
+  let hostOpen = $state(false);
 
   let confirming = $state(false);
   let opens = $state(0);
@@ -17,6 +20,9 @@
   }
 
   function onOpenChange(open: boolean): void {
+    if (late) {
+      setTimeout(() => (hostOpen = open), open ? 0 : 300);
+    }
     if (open) {
       opens += 1;
     }
@@ -25,13 +31,13 @@
 
 <AlertDialog open={confirming} title="Delete?" onOpenChange={(open) => (confirming = open)} />
 {#if interactive}
-  <Menu {items} {onAction} {onOpenChange} triggerIsInteractive>
+  <Menu {items} {onAction} {onOpenChange} bind:open={() => (late ? hostOpen : null), () => {}} triggerIsInteractive>
     {#snippet trigger(state: MenuTriggerState)}
       <IconButton icon="ellipsis" ariaLabel="Actions" expanded={state.expanded} hasPopup={state.hasPopup} />
     {/snippet}
   </Menu>
 {:else}
-  <Menu {items} {onAction} {onOpenChange} triggerAriaLabel="Actions">
+  <Menu {items} {onAction} {onOpenChange} bind:open={() => (late ? hostOpen : null), () => {}} triggerAriaLabel="Actions">
     {#snippet trigger()}Actions{/snippet}
   </Menu>
 {/if}

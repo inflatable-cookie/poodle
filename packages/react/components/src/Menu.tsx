@@ -120,13 +120,22 @@ export function Menu({
 
   useEffect(() => cancelOutsideRestore, [cancelOutsideRestore]);
 
-  // The restore is a layout effect so it runs before any Dialog opened by the
-  // same action records `document.activeElement` in its passive effect: that
-  // Dialog then remembers the trigger rather than the removed menu item. Keying
-  // on the open edge also covers programmatic closes, and leaves focus in the
-  // menu when a controlled host refuses to close.
+  const pendingItemReturn = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelItemReturn = useCallback(() => {
+    if (pendingItemReturn.current !== null) {
+      clearTimeout(pendingItemReturn.current);
+      pendingItemReturn.current = null;
+    }
+  }, []);
+
+  useEffect(() => cancelItemReturn, [cancelItemReturn]);
+
+  // Keying the restore on the open edge covers programmatic closes, and leaves
+  // focus in the menu when a controlled host refuses to close.
   useLayoutEffect(() => {
     isOpenRef.current = isOpen;
+    cancelItemReturn();
 
     if (isOpen) {
       wasOpen.current = true;
@@ -139,7 +148,7 @@ export function Menu({
       restoreTriggerFocusRef.current();
     }
     wasOpen.current = false;
-  }, [isOpen, cancelOutsideRestore]);
+  }, [isOpen, cancelOutsideRestore, cancelItemReturn]);
 
   // An outside press closes on mousedown, before the browser has moved focus to
   // whatever was pressed. Wait for that so the pressed control keeps focus, and
@@ -171,6 +180,37 @@ export function Menu({
     });
   }, [isOpen, dismissOnOutsideInteract, restoreAfterOutsidePress]);
 
+  // Focus leaves the item before `onAction` runs. A Dialog opened there records
+  // `document.activeElement`, and a controlled host may close the menu in a later
+  // update, when that Dialog would already hold a soon-to-be-removed item.
+  function activate(value: string): void {
+    if (isFocusVacuum(surfaceRef.current?.element)) {
+      const item = document.activeElement;
+      resolveTriggerControl(triggerElement, triggerIsInteractive)?.focus({ preventScroll: true });
+      returnToItemIfStillOpen(item);
+    }
+
+    sendRef.current({ type: "ACTION", value });
+  }
+
+  // A menu still open afterwards was refused, or closes later: give
+  // focus back to the item unless the host has moved it.
+  function returnToItemIfStillOpen(item: Element | null): void {
+    cancelItemReturn();
+    pendingItemReturn.current = setTimeout(() => {
+      pendingItemReturn.current = null;
+      const control = resolveTriggerControl(triggerElement, triggerIsInteractive);
+      if (!isOpenRef.current || document.activeElement !== control) return;
+
+      if (item instanceof HTMLElement && surfaceRef.current?.element?.contains(item)) {
+        item.focus({ preventScroll: true });
+      }
+
+      // The host may have removed or disabled the item.
+      if (document.activeElement === control) surfaceRef.current?.focusFirstItem();
+    }, 0);
+  }
+
   function handleTriggerClick(event: MouseEvent): void {
     event.preventDefault();
     event.stopPropagation();
@@ -192,7 +232,11 @@ export function Menu({
     if (event.key === "ArrowDown" || (isActivationKey && !triggerIsInteractive)) {
       event.preventDefault();
       event.stopPropagation();
-      sendRef.current({ type: "OPEN" });
+
+      // Focus can sit on the trigger of an open menu, for example after a
+      // Dialog closes over a menu the host kept open.
+      if (isOpen) surfaceRef.current?.focusFirstItem();
+      else sendRef.current({ type: "OPEN" });
     }
   }
 
@@ -221,7 +265,7 @@ export function Menu({
           anchor={triggerElement}
           placement={placement}
           onSurfaceGeometryChange={onSurfaceGeometryChange}
-          onAction={(value) => sendRef.current({ type: "ACTION", value })}
+          onAction={activate}
         />
       ) : null}
     </div>
