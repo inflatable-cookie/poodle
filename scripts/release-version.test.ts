@@ -247,10 +247,14 @@ function fixture(): string {
   );
   writeFileSync(
     join(root, LOCKSTEP_CARGO_LOCK_PATHS[0]),
-    cargoLock(["poodle-gpui-node-backend", "poodle-node"]),
+    cargoLock(["poodle-codegen", "poodle-ir"]),
   );
   writeFileSync(
     join(root, LOCKSTEP_CARGO_LOCK_PATHS[1]),
+    cargoLock(["poodle-gpui-node-backend", "poodle-node"]),
+  );
+  writeFileSync(
+    join(root, LOCKSTEP_CARGO_LOCK_PATHS[2]),
     cargoLock(["poodle-gpui-preview", "poodle-gpui-node-backend"]),
   );
   const smokeLockPath = join(root, SVELTE_SMOKE_LOCK_PATH);
@@ -359,7 +363,7 @@ describe("lockstep release version bump", () => {
     const root = fixture();
     const lockBefore = readFileSync(join(root, "bun.lock"), "utf8");
     const smokeLockBefore = readFileSync(join(root, SVELTE_SMOKE_LOCK_PATH), "utf8");
-    const rustLockBefore = readFileSync(join(root, LOCKSTEP_CARGO_LOCK_PATHS[0]), "utf8");
+    const rustLockBefore = readFileSync(join(root, LOCKSTEP_CARGO_LOCK_PATHS[1]), "utf8");
     const changed = bumpLockstepVersion(root, TARGET_VERSION);
 
     expect(changed).toContain("package.json");
@@ -388,10 +392,10 @@ describe("lockstep release version bump", () => {
       updateSmokeLockText(smokeLockBefore, `>=${SOURCE_VERSION} <0.5`, `>=${TARGET_VERSION} <0.5`),
     );
     expect(smokeLockAfter).toContain("sha512-unchanged");
-    expect(readFileSync(join(root, LOCKSTEP_CARGO_LOCK_PATHS[0]), "utf8")).toContain(
+    expect(readFileSync(join(root, LOCKSTEP_CARGO_LOCK_PATHS[1]), "utf8")).toContain(
       '"poodle-node ' + TARGET_VERSION + '"',
     );
-    expect(readFileSync(join(root, LOCKSTEP_CARGO_LOCK_PATHS[0]), "utf8")).toContain(
+    expect(readFileSync(join(root, LOCKSTEP_CARGO_LOCK_PATHS[1]), "utf8")).toContain(
       "external-resolution-stays-fixed",
     );
     expect(rustLockBefore).toContain('version = "' + SOURCE_VERSION + '"');
@@ -434,7 +438,7 @@ describe("lockstep release version bump", () => {
       SVELTE_SMOKE_LOCK_PATH,
     ].map((path) => join(root, path));
     const before = paths.map((path) => readFileSync(path, "utf8"));
-    const lateDestination = join(root, LOCKSTEP_CARGO_LOCK_PATHS[1]);
+    const lateDestination = join(root, LOCKSTEP_CARGO_LOCK_PATHS[2]);
     const write = fs.writeFileSync;
     const rename = fs.renameSync;
     const failure = new Error(`planted ${phase} failure`);
