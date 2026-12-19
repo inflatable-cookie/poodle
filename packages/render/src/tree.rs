@@ -283,6 +283,7 @@ fn render_row(
     let is_expanded = is_branch && spec.is_expanded(&node.value);
     let is_selected = spec.is_selected(&node.value);
     let is_focused = m.focused.as_deref() == Some(node.value.as_str());
+    let is_muted = node.is_muted && !node.is_disabled && !is_selected && !is_focused;
 
     let mut row = Node::container();
     // Contract §6: every row is a *named* treeitem carrying its depth, its
@@ -435,6 +436,9 @@ fn render_row(
         let mut g = Node::text(glyph);
         g.style.descriptor.text_color = Some(m.twisty_color);
         g.style.text_size = Some(m.chevron_font);
+        if is_muted {
+            g.style.descriptor.opacity = 0.55;
+        }
         twisty = twisty.child(g);
 
         // Its own handler, always — clicks bubble to the nearest clickable
@@ -494,6 +498,9 @@ fn render_row(
             Some(name) => {
                 let mut i = Node::icon(name, m.icon_font);
                 i.style.descriptor.text_color = Some(m.icon_color);
+                if is_muted {
+                    i.style.descriptor.opacity = 0.55;
+                }
                 i
             }
             None => {
@@ -541,7 +548,7 @@ fn render_row(
     } else {
         let (text_color, weight) = if is_selected {
             (m.selected_color, 600)
-        } else if node.is_muted && !is_focused {
+        } else if is_muted {
             (m.muted_color, 500)
         } else {
             (m.row_color, 500)
@@ -814,7 +821,7 @@ mod tests {
     fn muted_row_uses_tertiary_text_without_opacity() {
         let theme = test_theme();
         let ctx = RenderContext::new(&theme);
-        let mut muted = TreeNode::new("m", "Muted");
+        let mut muted = TreeNode::new("m", "Muted").with_icon("file");
         muted.is_muted = true;
         let node = tree(&TreeSpec::new(vec![muted]), &ctx, TreeHandlers::default());
         let label = node
@@ -828,6 +835,10 @@ mod tests {
             ))
         );
         assert_eq!(label.style.descriptor.opacity, 1.0);
+        let icon = node
+            .find(&|n| matches!(&n.kind, poodle_node::NodeKind::Icon { .. }))
+            .expect("muted icon");
+        assert_eq!(icon.style.descriptor.opacity, 0.55);
         let row = node
             .find(&|n| n.a11y.role == Some(NodeRole::TreeItem))
             .expect("tree row");

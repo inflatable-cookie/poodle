@@ -10,7 +10,8 @@ theme (`iceberg`) and one dark theme (`eclipse`). Each image shows the
 - **Fixture:** a standalone HTML page built from the real
   `packages/tokens/artifacts/css` token/theme/style sheets and the real
   component stylesheets, with the component anatomy classes copied from the
-  Svelte sources. Hover states are driven with Playwright.
+  Svelte sources. Hover states are driven with Playwright in a per-state page
+  so the hover is active when the capture lands.
 
 | State | What the captures show |
 |---|---|
@@ -20,7 +21,7 @@ theme (`iceberg`) and one dark theme (`eclipse`). Each image shows the
 | [`relation-picker`](./relation-picker-iceberg.png) | RelationPicker drill count + breadcrumb separator (rest + hovered row) |
 | [`calendar`](./calendar-iceberg.png) | Calendar outside-month days (rest + hovered day + in-range) |
 | [`model-picker`](./model-picker-iceberg.png) | ModelPicker subdued trigger (bare rest + outlined hovered) |
-| [`tree`](./tree-iceberg.png) | Tree muted rows (rest + hovered + selected) |
+| [`tree`](./tree-iceberg.png) | Tree muted rows (rest + hovered + selected; icons dimmed at rest) |
 
 The `tokens:contrast` gate checks every one of these token pairs at contrast
 0.5, 0.75 and 1 and at each preset's own value.

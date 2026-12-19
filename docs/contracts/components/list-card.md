@@ -143,7 +143,7 @@ Status: detailed contract
 | highlighted | `highlighted=true` | accent-tinted border, accent-to-transparent fill gradient, and inset accent ring; orthogonal to selection |
 | compact | `layout="compact"` | denser spacing, smaller leading area, single-line emphasis |
 | stacked | `layout="stacked"` | vertical layout with top leading area, body column, and bottom utility rail |
-| not-live | `notLive=true` | dashed border (2px), transparent background, greyscale filter; text stays fully readable; still interactive, greyscale restores on hover |
+| not-live | `notLive=true` | dashed border (2px), transparent background, greyscale filter; text stays fully readable; still interactive, interactive hover keeps the card hover fill with corner text raised to secondary, and greyscale restores on hover |
 
 ### Active Versus Selected
 
@@ -342,8 +342,9 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 | Property | Value |
 |----------|-------|
 | `border` | `0.1875rem dashed color-mix(in srgb, var(--poodle-color-border-default) 72%, transparent)` (border-color becomes `var(--poodle-color-border-default)` on hover) |
-| `background` | `transparent` |
+| `background` | `transparent` (an interactive hover still receives `var(--poodle-list-card-hover-fill)`) |
 | `filter` | `grayscale(1)` (restores to `grayscale(0)` on hover) |
+| corner text on interactive hover | `var(--poodle-recipe-list-card-corner-text, var(--poodle-color-text-secondary))` |
 
 ### Root highlighted
 

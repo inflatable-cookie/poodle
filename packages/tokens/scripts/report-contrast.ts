@@ -152,8 +152,13 @@ const ROWS: readonly Row[] = [
       bg: [layer, "color.fill.hover"],
     })),
   ] },
-  { name: "list card not-live text on layers", exact: true, floors: every(TEXT_AA),
-    pairs: onLayers("color.text.primary", "color.text.secondary", "color.text.tertiary") },
+  { name: "list card not-live text on card surfaces", exact: true, floors: every(TEXT_AA), pairs: [
+    ...onLayers("color.text.primary", "color.text.secondary", "color.text.tertiary"),
+    ...layers.flatMap((layer): Pair[] => [
+      { fg: [layer, "color.fill.hover", "color.text.primary"], bg: [layer, "color.fill.hover"] },
+      { fg: [layer, "color.fill.hover", "color.text.secondary"], bg: [layer, "color.fill.hover"] },
+    ]),
+  ] },
   { name: "pagination loading text on layers", exact: true, floors: every(TEXT_AA),
     pairs: onLayers("color.text.tertiary") },
   { name: "relation picker quiet text on row surfaces", exact: true, floors: every(TEXT_AA), pairs: [

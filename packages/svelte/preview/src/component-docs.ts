@@ -1898,7 +1898,7 @@ export const componentDocsMap: Record<string, ComponentDocs> = {
       { name: "loading", type: "boolean", default: "false", description: "Show the loading footer; suppresses the empty message, since results may still be arriving." },
       { name: "emptyLabel", type: "string", default: '"No refs found"', description: "Empty-state text." },
       { name: "variant", type: '"bare" | "outlined"', default: '"bare"', description: "Borderless inline trigger (composer footers) or the standard bordered control." },
-      { name: "emphasis", type: '"default" | "subdued"', default: '"default"', description: "Subdued quiets the trigger label and dims its icon and chevron so it recedes in a composer footer; the summary stays readable. Hover, focus and open restore it." },
+      { name: "emphasis", type: '"default" | "subdued"', default: '"default"', description: "Subdued dims the trigger so it recedes in a composer footer; hover, focus and open restore it." },
       { name: "size", type: "ControlSize | null", default: "null", description: "Explicit size override. Supports xs, sm, md, lg, and xl." },
       { name: "density", type: "ControlDensity | null", default: "null", description: "Explicit density override. Supports compact, default, and comfortable." },
       { name: "ariaLabel", type: "string", default: '"Ref"', description: "Accessible name for the trigger and dialog." },
