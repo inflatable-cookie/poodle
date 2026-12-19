@@ -3,12 +3,13 @@
   import { registerDismissLayer, layerContains } from "@inflatable-cookie/poodle-core";
   import { tick, type Snippet } from "svelte";
 
-  import { menuNavigableItems } from "./internal";
+  import { menuListNavigate, menuNavigableItems } from "@inflatable-cookie/poodle-core/internal";
   import {
     getUiPresentation,
     resolveSemanticControlSize,
     resolveSupportingVisualSize,
   } from "./presentation";
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { anchored } from "./anchored";
   import { default as Spinner } from "./Spinner.svelte";
 
@@ -73,6 +74,11 @@
   const resolvedVisualSize = $derived(resolveSupportingVisualSize(resolvedSize));
   const actionableItems = $derived(menuNavigableItems(items));
 
+  bindOverlayFocusReturn(
+    () => menuElement,
+    () => toggleElement,
+  );
+
   $effect(() => {
     if (!menuOpen) {
       return;
@@ -80,6 +86,7 @@
 
     tick().then(() => {
       syncMenuHeight();
+      highlightIndex = menuListNavigate(actionableItems, 0, "first");
       itemElements[highlightIndex]?.focus();
     });
   });
@@ -142,13 +149,7 @@
       // The menu is portalled out of the root, so both are "inside".
       contains: (target) => layerContains(target, rootElement, menuElement),
       dismissOnOutsideInteract,
-      onDismiss: (reason) => {
-        closeMenu();
-
-        if (reason === "escape") {
-          toggleElement?.focus();
-        }
-      },
+      onDismiss: closeMenu,
     });
   });
 
@@ -244,13 +245,13 @@
               }
               if (event.key === "Home") {
                 event.preventDefault();
-                highlightIndex = 0;
-                itemElements[0]?.focus();
+                highlightIndex = menuListNavigate(actionableItems, 0, "first");
+                itemElements[highlightIndex]?.focus();
               }
               if (event.key === "End") {
                 event.preventDefault();
-                highlightIndex = actionableItems.length - 1;
-                itemElements[actionableItems.length - 1]?.focus();
+                highlightIndex = menuListNavigate(actionableItems, 0, "last");
+                itemElements[highlightIndex]?.focus();
               }
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();

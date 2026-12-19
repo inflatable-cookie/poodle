@@ -16,6 +16,7 @@
   import { installInputModality } from "@inflatable-cookie/poodle-core/internal";
   import { onMount, tick } from "svelte";
 
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { anchored } from "./anchored";
   import { default as Button } from "./Button.svelte";
   import { default as Checkbox } from "./Checkbox.svelte";
@@ -94,6 +95,12 @@
   let open = $state(false);
   let rootElement = $state<HTMLDivElement | null>(null);
   let panelElement = $state<HTMLDivElement | null>(null);
+  let invoker = $state<HTMLButtonElement | null>(null);
+
+  bindOverlayFocusReturn(
+    () => panelElement,
+    () => invoker?.isConnected ? invoker : rootElement?.querySelector<HTMLElement>(".poodle-filter-builder__trigger") ?? null,
+  );
   let uncontrolledValue = $state<FilterExpression>({ combinator: "and", clauses: [] });
 
   // Draft: never emitted until valid. editingId is set when editing an existing
@@ -231,7 +238,7 @@
     resetDraft();
   }
 
-  function editClause(id: string): void {
+  function editClause(id: string, control: HTMLButtonElement): void {
     if (disabled) return;
     const clause = clauses.find((existing) => existing.id === id);
     if (!clause) return;
@@ -239,6 +246,7 @@
     draftOperator = clause.operator;
     draftOperand = cloneOperand(clause.operand);
     editingId = id;
+    invoker = control;
     open = true;
   }
 
@@ -338,7 +346,10 @@
       aria-haspopup="dialog"
       aria-expanded={open ? "true" : "false"}
       aria-controls={open ? panelId : undefined}
-      onclick={toggleOpen}
+      onclick={(event) => {
+        invoker = event.currentTarget;
+        toggleOpen();
+      }}
     >
       {#if !compact}
         <span class="poodle-filter-builder__label" data-combinator={combinatorActive ? "true" : "false"}>{openerLabel}</span>
@@ -358,7 +369,7 @@
             type="button"
             class="poodle-selection-summary__chip-activate"
             disabled={disabled}
-            onclick={() => editClause(clause.id)}
+            onclick={(event) => editClause(clause.id, event.currentTarget)}
             aria-label={`Edit ${pillText}`}
           >
             {pillText}

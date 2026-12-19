@@ -12,6 +12,7 @@ import {
 
 import "@inflatable-cookie/poodle-core/styles/date-time-picker.css";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { Calendar } from "./Calendar";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";
@@ -64,6 +65,11 @@ export function DateTimePicker({
   // once it exists so it can be positioned against it.
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
+
+  useOverlayFocusReturn(
+    () => surfaceRef.current,
+    () => rootElement?.querySelector<HTMLElement>(".poodle-date-time-picker__trigger") ?? null,
+  );
   const [uncontrolledValue, setUncontrolledValue] = useState<DateTimeValue>(() => normalizeDateTimeValue(defaultValue));
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const [visibleMonth, setVisibleMonth] = useState(() => monthAnchorIso(defaultValue.date ?? todayIsoDate()));

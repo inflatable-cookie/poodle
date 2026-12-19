@@ -5,6 +5,7 @@
 <script lang="ts">
   import { layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-core";
   import "@inflatable-cookie/poodle-core/styles/date-time-range-picker.css";
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { anchored } from "./anchored";
   import { default as Calendar } from "./Calendar.svelte";
   import { default as TimeInput } from "./TimeInput.svelte";
@@ -60,6 +61,11 @@
   const uiPresentation = getUiPresentation();
   let rootElement: HTMLDivElement | null = $state(null);
   let surfaceElement: HTMLDivElement | null = $state(null);
+
+  bindOverlayFocusReturn(
+    () => surfaceElement,
+    () => rootElement?.querySelector<HTMLElement>(".poodle-date-time-range-picker__trigger") ?? null,
+  );
   let uncontrolledValue = $state<DateTimeRangeValue>({
     start: { date: null, time: null },
     end: { date: null, time: null },

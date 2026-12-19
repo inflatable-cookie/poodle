@@ -13,8 +13,9 @@ import {
   registerDismissLayer,
   layerContains,
 } from "@inflatable-cookie/poodle-core";
-import { menuNavigableItems } from "@inflatable-cookie/poodle-core/internal";
+import { menuListNavigate, menuNavigableItems } from "@inflatable-cookie/poodle-core/internal";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { Spinner } from "./Spinner";
 import { resolveSemanticControlSize, resolveSupportingVisualSize, useUiPresentation } from "./presentation";
@@ -97,6 +98,11 @@ export function SplitButton({
     setMenuMaxHeight(available > 0 ? `${Math.floor(available)}px` : null);
   }
 
+  useOverlayFocusReturn(
+    () => menuRef.current,
+    () => toggleRef.current,
+  );
+
   useEffect(() => {
     if (!menuOpen) {
       return;
@@ -109,7 +115,7 @@ export function SplitButton({
   }, [menuOpen]);
 
   function openMenu(): void {
-    highlightRef.current = 0;
+    highlightRef.current = menuListNavigate(actionableItems, 0, "first");
     pendingMenuFocus.current = true;
     setMenuOpen(true);
   }
@@ -160,13 +166,7 @@ export function SplitButton({
       // The menu is portalled out of the root, so both are "inside".
       contains: (target) => layerContains(target, rootElement, menuRef.current),
       dismissOnOutsideInteract,
-      onDismiss: (reason) => {
-        closeMenu();
-
-        if (reason === "escape") {
-          toggleRef.current?.focus();
-        }
-      },
+      onDismiss: closeMenu,
     });
   }, [menuOpen, dismissOnOutsideInteract]);
 
@@ -274,13 +274,13 @@ export function SplitButton({
                   }
                   if (event.key === "Home") {
                     event.preventDefault();
-                    highlightRef.current = 0;
-                    itemRefs.current[0]?.focus();
+                    highlightRef.current = menuListNavigate(actionableItems, 0, "first");
+                    itemRefs.current[highlightRef.current]?.focus();
                   }
                   if (event.key === "End") {
                     event.preventDefault();
-                    highlightRef.current = actionableItems.length - 1;
-                    itemRefs.current[actionableItems.length - 1]?.focus();
+                    highlightRef.current = menuListNavigate(actionableItems, 0, "last");
+                    itemRefs.current[highlightRef.current]?.focus();
                   }
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();

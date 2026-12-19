@@ -94,6 +94,7 @@ describe("createOverlayBinding", () => {
 
     await fireEvent.keyDown(close, { key: "Escape" });
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith("escape");
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.activeElement === trigger).toBe(restoreFocus);
   });
 });

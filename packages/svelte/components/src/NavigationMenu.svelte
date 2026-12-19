@@ -7,6 +7,7 @@
   import { registerDismissLayer } from "@inflatable-cookie/poodle-core";
   import type { Snippet } from "svelte";
 
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { findNextEnabledIndex, firstEnabledIndex } from "./internal";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
 
@@ -65,6 +66,7 @@
   const uiPresentation = getUiPresentation();
 
   let rootElement = $state<HTMLDivElement | null>(null);
+  let viewportElement = $state<HTMLDivElement | null>(null);
   let triggerElements = $state<Array<HTMLButtonElement | null>>([]);
   let uncontrolledValue = $state<string | null>(null);
   let seededDefaultValue = $state(false);
@@ -96,6 +98,11 @@
       }
     }
   });
+
+  bindOverlayFocusReturn(
+    () => viewportElement,
+    () => triggerElements[selectedIndex] ?? null,
+  );
 
   function setValue(nextValue: string | null): void {
     if (!isControlled) {
@@ -192,6 +199,7 @@
 
   {#if currentItem}
     <div
+      bind:this={viewportElement}
       class="poodle-navigation-menu__viewport"
       id={`poodle-navigation-menu-panel-${menuId}-${currentItem.value}`}
       aria-labelledby={`poodle-navigation-menu-trigger-${menuId}-${currentItem.value}`}

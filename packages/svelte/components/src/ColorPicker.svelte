@@ -5,6 +5,7 @@
 <script lang="ts">
   import { layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-core";
   import "@inflatable-cookie/poodle-core/styles/color-picker.css";
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { anchored } from "./anchored";
   import { default as Slider } from "./Slider.svelte";
   import { default as SegmentedControl } from "./SegmentedControl.svelte";
@@ -64,6 +65,11 @@
 
   let rootElement = $state<HTMLDivElement | null>(null);
   let surfaceElement = $state<HTMLDivElement | null>(null);
+
+  bindOverlayFocusReturn(
+    () => surfaceElement,
+    () => rootElement?.querySelector<HTMLElement>(".poodle-color-picker__trigger") ?? null,
+  );
   let gradientElement = $state<HTMLDivElement | null>(null);
   let uncontrolledValue = $state("#6366f1");
   let uncontrolledOpen = $state(false);

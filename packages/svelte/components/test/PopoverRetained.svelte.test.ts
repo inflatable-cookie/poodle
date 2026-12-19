@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { hydrate, tick, unmount } from "svelte";
 import { describe, expect, it } from "vitest";
 
@@ -42,7 +42,7 @@ describe("Popover — retained regressions", () => {
     surfaceAction.focus();
     await fireEvent.keyDown(document, { key: "Escape" });
 
-    expect(document.activeElement).toBe(screen.getByTestId("inner-trigger"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("inner-trigger")));
   });
 });
 
@@ -121,15 +121,16 @@ describe("Popover — interactive trigger semantics (g15.041)", () => {
     render(Harness, { props: { triggerIsInteractive: true, defaultOpen: true } });
 
     const control = screen.getByTestId("inner-trigger");
+    screen.getByTestId("surface-action").focus();
     await fireEvent.mouseDown(document.body);
     expect(screen.queryByTestId("surface-action")).toBeNull();
-    expect(document.activeElement).toBe(control);
+    await waitFor(() => expect(document.activeElement).toBe(control));
 
     await fireEvent.click(control);
     expect(screen.getByTestId("surface-action")).toBeTruthy();
     await fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("surface-action")).toBeNull();
-    expect(document.activeElement).toBe(control);
+    await waitFor(() => expect(document.activeElement).toBe(control));
   });
 
   it("follows a controlled open prop driven through onOpenChange", async () => {

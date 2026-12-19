@@ -1,5 +1,5 @@
 import axe from "axe-core";
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import FacetPopover from "../../preview/src/recipes/facet-popover/FacetPopover.svelte";
 
@@ -41,10 +41,10 @@ describe("facet popover recipe", () => {
     expect(screen.getByRole("status").textContent).toContain("Research removed");
     await fireEvent.keyDown(research, { key: "Escape" });
     expect(menu.isConnected).toBe(false);
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
     await fireEvent.click(trigger);
     await fireEvent.mouseDown(document.body);
     expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 });

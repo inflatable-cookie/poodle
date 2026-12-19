@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 
 import {
+  createOverlayFocusReturn,
   getFocusableElements,
   openFocusLayer,
   trapFocusKeydown,
@@ -429,4 +430,31 @@ test("a removed capture keeps its successor when the closing layer has no target
   } finally {
     globalThis.document = previous;
   }
+});
+
+describe("transient overlay focus return", () => {
+  test("reopening before a queued return leaves a surface that never took focus alone", async () => {
+    const { document } = createDom();
+    const trigger = document.createElement("button");
+    const surface = document.createElement("div");
+    const action = document.createElement("button");
+    surface.append(action);
+    document.body.append(trigger, surface);
+    const update = createOverlayFocusReturn();
+    const resolveTrigger = () => trigger;
+
+    update(surface, resolveTrigger);
+    action.focus();
+    expect(document.activeElement).toBe(action);
+    action.blur();
+    update(null, resolveTrigger);
+
+    update(surface, resolveTrigger);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.activeElement).toBe(document.body);
+
+    update(null, resolveTrigger);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.activeElement).toBe(document.body);
+  });
 });

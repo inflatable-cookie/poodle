@@ -1,7 +1,6 @@
 import "@inflatable-cookie/poodle-core/styles/list-card.css";
 
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -17,13 +16,13 @@ import {
   pointAnchor,
 } from "@inflatable-cookie/poodle-core";
 import {
-  isFocusVacuum,
+  firstFocusReturnTarget,
   menuListCanActivate,
   menuListNavigate,
   menuNavigableItems,
-  setFocusSuccessor,
 } from "@inflatable-cookie/poodle-core/internal";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";
 import type { ControlDensity, ControlSize, MenuItem, SemanticControlSizeRole } from "./types";
@@ -181,24 +180,9 @@ export function ListCard({
   const highlightRef = useRef(0);
   const pendingMenuFocus = useRef(false);
   const focusRestoreCandidates = useRef<HTMLElement[]>([]);
-  const wasContextMenuOpen = useRef(false);
-  const pendingOutsideRestore = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isOpenRef = useRef(false);
-  const useLeadingRef = useRef(useLeadingContextMenu);
-  useLeadingRef.current = useLeadingContextMenu;
 
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const [contextMenuAnchorPoint, setContextMenuAnchorPoint] = useState<{ x: number; y: number } | null>(null);
-  isOpenRef.current = contextMenuOpen;
-
-  const cancelOutsideRestore = useCallback(() => {
-    if (pendingOutsideRestore.current !== null) {
-      clearTimeout(pendingOutsideRestore.current);
-      pendingOutsideRestore.current = null;
-    }
-  }, []);
-
-  useEffect(() => cancelOutsideRestore, [cancelOutsideRestore]);
 
   function rememberContextMenuInvoker(target: EventTarget | null, fromKeyboard: boolean): void {
     const active = rootRef.current?.ownerDocument.activeElement ?? null;
@@ -220,7 +204,6 @@ export function ListCard({
     const addCandidate = (el: HTMLElement | null) => {
       if (!el || candidates.includes(el)) return;
       if (el === rootRef.current && !isRootFocusable) return;
-      if (!isFocusableCandidate(el)) return;
       candidates.push(el);
     };
 
@@ -250,57 +233,6 @@ export function ListCard({
 
     focusRestoreCandidates.current = candidates;
   }
-
-  function isFocusableCandidate(candidate: HTMLElement): boolean {
-    if (!candidate.isConnected || candidate.matches(":disabled")) {
-      return false;
-    }
-    return (
-      candidate.tabIndex >= 0 ||
-      candidate.getAttribute("tabindex") !== null ||
-      candidate.matches(
-        'a[href], area[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false" i])',
-      )
-    );
-  }
-
-  function firstFocusableCandidate(candidates: HTMLElement[]): HTMLElement | null {
-    return candidates.find(isFocusableCandidate) ?? null;
-  }
-
-  const restoreContextMenuFocus = useCallback((candidates: HTMLElement[], options?: FocusOptions) => {
-    if (!isFocusVacuum(overlayRef.current)) {
-      return;
-    }
-
-    if (useLeadingRef.current) {
-      if (leadingRef.current?.isConnected) {
-        leadingRef.current.focus(options);
-      }
-      return;
-    }
-
-    for (const candidate of candidates) {
-      if (!candidate.isConnected) {
-        continue;
-      }
-      candidate.focus(options);
-      if (candidate.ownerDocument.activeElement === candidate) {
-        return;
-      }
-    }
-  }, []);
-
-  const restoreAfterOutsidePress = useCallback(() => {
-    cancelOutsideRestore();
-    const candidates = [...focusRestoreCandidates.current];
-    pendingOutsideRestore.current = setTimeout(() => {
-      pendingOutsideRestore.current = null;
-      if (!isOpenRef.current) {
-        restoreContextMenuFocus(candidates, { preventScroll: true });
-      }
-    }, 0);
-  }, [cancelOutsideRestore, restoreContextMenuFocus]);
 
   function openContextMenuAt(x: number, y: number) {
     if (!hasContextMenu) return;
@@ -429,37 +361,18 @@ export function ListCard({
     handleContextMenuKeydown(event);
   }
 
-  useLayoutEffect(() => {
-    if (contextMenuOpen) {
-      wasContextMenuOpen.current = true;
-      cancelOutsideRestore();
-      if (hasContextMenu && pendingMenuFocus.current) {
-        pendingMenuFocus.current = false;
-        focusContextMenuIndex(menuListNavigate(actionableContextMenuItems, 0, "first"));
-      }
-      return;
-    }
-
-    if (wasContextMenuOpen.current && pendingOutsideRestore.current === null) {
-      restoreContextMenuFocus(focusRestoreCandidates.current);
-    }
-    wasContextMenuOpen.current = false;
-  }, [contextMenuOpen, hasContextMenu, cancelOutsideRestore, restoreContextMenuFocus]);
+  const returnCandidates = focusRestoreCandidates.current;
+  useOverlayFocusReturn(
+    () => overlayRef.current,
+    () => useLeadingContextMenu ? leadingRef.current : firstFocusReturnTarget(returnCandidates),
+  );
 
   useLayoutEffect(() => {
-    const surface = overlayRef.current;
-    if (!surface) {
-      return;
+    if (contextMenuOpen && hasContextMenu && pendingMenuFocus.current) {
+      pendingMenuFocus.current = false;
+      focusContextMenuIndex(menuListNavigate(actionableContextMenuItems, 0, "first"));
     }
-    const candidates = [...focusRestoreCandidates.current];
-    const leadingMode = useLeadingContextMenu;
-    setFocusSuccessor(surface, () => {
-      if (leadingMode) {
-        return leadingRef.current?.isConnected ? leadingRef.current : null;
-      }
-      return firstFocusableCandidate(candidates);
-    });
-  });
+  }, [contextMenuOpen, hasContextMenu]);
 
   useEffect(() => {
     if (!contextMenuOpen) return;
@@ -469,17 +382,9 @@ export function ListCard({
       contains: (target) =>
         (overlayRef.current?.contains(target) ?? false) || (leadingRef.current?.contains(target) ?? false),
       dismissOnOutsideInteract,
-      onDismiss: (reason) => {
-        if (reason === "escape") {
-          closeContextMenu();
-          return;
-        }
-
-        restoreAfterOutsidePress();
-        closeContextMenu();
-      },
+      onDismiss: closeContextMenu,
     });
-  }, [contextMenuOpen, dismissOnOutsideInteract, restoreAfterOutsidePress]);
+  }, [contextMenuOpen, dismissOnOutsideInteract]);
 
   const rootStyle: CSSProperties | undefined =
     accentColor || sashColor

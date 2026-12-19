@@ -1,3 +1,4 @@
+import { firstFocusReturnTarget } from "@inflatable-cookie/poodle-core/internal";
 import {
   useEffect,
   useMemo,
@@ -17,6 +18,7 @@ import {
   type MenuEvent as MenuMachineEvent,
 } from "@inflatable-cookie/poodle-core/internal";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { MenuSurface, type MenuSurfaceHandle } from "./MenuSurface";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";
 import type { ControlDensity, ControlSize, MenuItem, SemanticControlSizeRole } from "./types";
@@ -63,7 +65,6 @@ export function ContextMenu({
   const surfaceRef = useRef<MenuSurfaceHandle | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const focusRestoreCandidates = useRef<HTMLElement[]>([]);
-  const wasOpen = useRef(false);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const [uncontrolledAnchorPoint, setUncontrolledAnchorPoint] = useState<{ x: number; y: number } | null>(anchorPoint);
 
@@ -84,18 +85,14 @@ export function ContextMenu({
   );
 
   useEffect(() => {
-    if (isOpen) {
-      wasOpen.current = true;
-      surfaceRef.current?.focusFirstItem();
-      return;
-    }
-
-    if (!wasOpen.current) return;
-    wasOpen.current = false;
-    const candidates = focusRestoreCandidates.current;
-    focusRestoreCandidates.current = [];
-    setTimeout(() => restoreFocus(candidates), 0);
+    if (isOpen) surfaceRef.current?.focusFirstItem();
   }, [isOpen]);
+
+  const returnCandidates = focusRestoreCandidates.current;
+  useOverlayFocusReturn(
+    () => surfaceRef.current?.element ?? null,
+    () => firstFocusReturnTarget(returnCandidates),
+  );
 
   function rememberInvoker(target: EventTarget | null): void {
     const element = target instanceof HTMLElement
@@ -118,14 +115,6 @@ export function ContextMenu({
       candidates.push(rootRef.current);
     }
     focusRestoreCandidates.current = candidates;
-  }
-
-  function restoreFocus(candidates: HTMLElement[]): void {
-    for (const candidate of candidates) {
-      if (!candidate.isConnected) continue;
-      candidate.focus();
-      if (candidate.ownerDocument.activeElement === candidate) return;
-    }
   }
 
   function send(event: MenuMachineEvent): void {

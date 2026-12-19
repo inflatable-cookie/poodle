@@ -164,6 +164,7 @@ stay adapter-side.
 - Trigger shows focus ring on `:focus-visible`
 - Gradient pad shows focus ring on `:focus-visible`
 - All inputs and sliders have standard focus behavior
+- Closing the popover follows the [web focus return rule](../002-anchored-overlays.md#web-focus-return)
 - Swatch shows outline on `:focus-visible`
 
 ## 7. Layout

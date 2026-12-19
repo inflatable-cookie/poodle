@@ -7,7 +7,7 @@ import {
   type PopoverState,
 } from "@inflatable-cookie/poodle-core";
 import { AnchoredSurface, useOverlayBinding } from "@inflatable-cookie/poodle-react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { describe, expect, it } from "vitest";
 
@@ -151,10 +151,10 @@ describe("React facet popover recipe", () => {
     expect(screen.getByRole("status").textContent).toContain("Research removed");
     fireEvent.keyDown(research, { key: "Escape" });
     expect(menu.isConnected).toBe(false);
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
     fireEvent.click(trigger);
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 });

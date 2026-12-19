@@ -124,8 +124,9 @@ function isTabbable(element: HTMLElement): boolean {
  * a vacuum, so they never overwrite focus the application or user has placed.
  */
 export function isFocusVacuum(closingSurface: Element | null | undefined): boolean {
-  const active = document.activeElement;
-  return active === null || active === document.body || (closingSurface?.contains(active) ?? false);
+  const owner = closingSurface?.ownerDocument ?? document;
+  const active = owner.activeElement;
+  return active === null || active === owner.body || (closingSurface?.contains(active) ?? false);
 }
 
 const focusSuccessors = new WeakMap<Element, () => HTMLElement | null>();
@@ -145,21 +146,23 @@ export function setFocusSuccessor(surface: Element, successor: () => HTMLElement
  * the document, otherwise the successor of the surface it was removed with.
  */
 export function resolveFocusReturn(target: HTMLElement): HTMLElement {
-  if (target.isConnected) {
-    return target;
-  }
-
-  for (let node: Element | null = target; node; node = node.parentElement) {
-    const successor = focusSuccessors.get(node)?.();
-    if (successor) {
-      return successor;
+  const visited = new Set<HTMLElement>();
+  let next = target;
+  while (!next.isConnected && !visited.has(next)) {
+    visited.add(next);
+    let successor: HTMLElement | null = null;
+    for (let node: Element | null = next; node && !successor; node = node.parentElement) {
+      successor = focusSuccessors.get(node)?.() ?? null;
     }
+    if (!successor) {
+      break;
+    }
+    next = successor;
   }
-
-  return target;
+  return next;
 }
 
-/** An open dialog or drawer, ranked by when it opened. */
+/** An overlay ranked by when it opened. */
 export interface FocusLayer {
   /**
    * Where focus goes back to when this layer closes: what held it at the open,
@@ -179,7 +182,7 @@ interface FocusLayerRecord {
   surface: () => Element | null;
   isModal: () => boolean;
   isOpen: () => boolean;
-  returnTarget: HTMLElement | null;
+  readonly returnTarget: HTMLElement | null;
   released: boolean;
 }
 
@@ -234,12 +237,17 @@ export function openFocusLayer(
   focused: Element | null = document.activeElement,
 ): FocusLayer {
   const returnTarget = captureReturnTarget(surface(), focused);
+  return registerFocusLayer({ surface, isModal, isOpen, returnTarget, released: false });
+}
+
+function registerFocusLayer(record: FocusLayerRecord): FocusLayer {
   const rank = ++openedLayers;
-  const record = { surface, isModal, isOpen, returnTarget, released: false };
   focusLayers.set(rank, record);
 
   return {
-    returnTarget,
+    get returnTarget() {
+      return record.returnTarget;
+    },
     isBehindLaterModal: (target) =>
       [...focusLayers].some(
         ([other, layer]) =>
@@ -268,22 +276,106 @@ export function openFocusLayer(
  * opened after the closing overlay. Returns a cancel function for a reopen.
  */
 export function queueFocusReturn(
-  target: HTMLElement,
+  target: HTMLElement | (() => HTMLElement | null),
   closingSurface: Element | null,
   layer: FocusLayer | null,
+  options?: FocusOptions,
 ): () => void {
   const timer = setTimeout(() => {
     if (!isFocusVacuum(closingSurface)) {
       return;
     }
 
-    const next = resolveFocusReturn(target);
-    if (!layer?.isBehindLaterModal(next)) {
-      next.focus();
+    const destination = typeof target === "function" ? target() : target;
+    if (!destination) {
+      return;
+    }
+    const next = resolveFocusReturn(destination);
+    if (next.isConnected && !layer?.isBehindLaterModal(next)) {
+      next.focus(options);
     }
   }, 0);
 
   return () => clearTimeout(timer);
+}
+
+/**
+ * Tracks the focus owned by a transient overlay. Feed it the committed open
+ * surface (or null on close) and a resolver for that surface's invoking control.
+ * A later commit of the same surface can update the resolver.
+ */
+export function createOverlayFocusReturn(): (
+  surface: Element | null,
+  resolveTrigger: () => HTMLElement | null,
+) => void {
+  let current: {
+    surface: Element;
+    resolveTrigger: () => HTMLElement | null;
+    close: () => void;
+  } | null = null;
+  let cancelReturn: (() => void) | undefined;
+
+  return (surface, resolveTrigger) => {
+    if (current && current.surface === surface) {
+      current.resolveTrigger = resolveTrigger;
+      return;
+    }
+
+    current?.close();
+    current = null;
+    if (!surface) {
+      return;
+    }
+
+    cancelReturn?.();
+    const owner = surface.ownerDocument;
+    let ownedFocus = surface.contains(owner.activeElement);
+    const onFocusIn = () => {
+      ownedFocus = surface.contains(owner.activeElement);
+    };
+    owner.addEventListener("focusin", onFocusIn, true);
+
+    // The resolver belongs to this surface, so a dialog can follow it later.
+    const successor = () => connection.resolveTrigger();
+    const layer = registerFocusLayer({
+      surface: () => surface,
+      isModal: () => false,
+      isOpen: () => surface.isConnected,
+      get returnTarget() {
+        return ownedFocus ? successor() : null;
+      },
+      released: false,
+    });
+    const connection = {
+      surface,
+      resolveTrigger,
+      close() {
+        owner.removeEventListener("focusin", onFocusIn, true);
+        layer.release();
+        if (ownedFocus) {
+          // Let mousedown place focus and keep the page still during the press.
+          cancelReturn = queueFocusReturn(successor, surface, layer, { preventScroll: true });
+        }
+      },
+    };
+    current = connection;
+    setFocusSuccessor(surface, successor);
+  };
+}
+
+/** First connected control in a context menu's recorded invocation path. */
+export function firstFocusReturnTarget(candidates: ReadonlyArray<HTMLElement>): HTMLElement | null {
+  return (
+    candidates.find(
+      (candidate) =>
+        candidate.isConnected &&
+        !candidate.matches(':disabled, input[type="hidden"]') &&
+        !candidate.closest("[hidden], [inert]") &&
+        candidate.getClientRects().length > 0 &&
+        candidate.ownerDocument.defaultView?.getComputedStyle(candidate).visibility !== "hidden" &&
+        (candidate.hasAttribute("tabindex") || candidate.matches(FOCUSABLE_SELECTOR)),
+    ) ?? null
+  );
 }
 
 const TRIGGER_CONTROL_SELECTOR =

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { Popover } from "../src";
@@ -35,7 +35,7 @@ describe("Popover — retained regressions", () => {
     expect(screen.getByTestId("surface-action")).toBeTruthy();
   });
 
-  it("restores focus to the interactive trigger, not its wrapper", () => {
+  it("restores focus to the interactive trigger, not its wrapper", async () => {
     render(
       <Popover
         defaultOpen
@@ -61,6 +61,6 @@ describe("Popover — retained regressions", () => {
     screen.getByTestId("surface-action").focus();
     fireEvent.keyDown(document, { key: "Escape" });
 
-    expect(document.activeElement).toBe(screen.getByTestId("inner-trigger"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("inner-trigger")));
   });
 });

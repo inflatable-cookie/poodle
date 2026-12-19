@@ -144,7 +144,7 @@ a panel is open; the outside-interaction path is guarded by
 - focus exit: tab moves focus out of the navigation menu
 - viewport focus: opening a viewport may move focus into the viewport content
   if it contains focusable elements
-- focus restoration: closing a viewport returns focus to its owning trigger
+- the open viewport’s trigger is the invoker for the [web focus return rule](../002-anchored-overlays.md#web-focus-return)
 - `aria-expanded` state announced on trigger focus
 - live-region behavior: none; expanded state and labeling carry the semantics
 - GPUI-native accessibility mapping notes: GPUI must model the navigation menu

@@ -1,3 +1,4 @@
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import {
   getFocusableElements,
   layerContains,
@@ -17,7 +18,6 @@ export function useOverlayBinding(options: OverlayBindingOptions): OverlayBindin
   const [trigger, setTrigger] = useState<HTMLElement | null>(null);
   const [surface, setSurface] = useState<HTMLElement | null>(null);
   const dismiss = useRef(onDismiss);
-  const wasOpen = useRef(false);
   const state = open ? "open" : "closed";
   const expanded = open && surface !== null;
 
@@ -35,14 +35,14 @@ export function useOverlayBinding(options: OverlayBindingOptions): OverlayBindin
     });
   }, [open, root, trigger, surface]);
 
+  useOverlayFocusReturn(
+    () => open && restoreFocus ? surface : null,
+    () => trigger,
+  );
+
   useLayoutEffect(() => {
     if (open && focusSurface) getFocusableElements(surface)[0]?.focus();
   }, [open, focusSurface, surface]);
-
-  useLayoutEffect(() => {
-    if (wasOpen.current && !open && restoreFocus && trigger?.isConnected) trigger.focus();
-    wasOpen.current = open;
-  }, [open, restoreFocus, trigger]);
 
   return {
     root: { "data-part": "root", "data-state": state, ref: setRoot },

@@ -3,6 +3,7 @@ import { layerContains, registerDismissLayer } from "@inflatable-cookie/poodle-c
 
 import "@inflatable-cookie/poodle-core/styles/model-picker.css";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { Icon } from "./Icon";
 import { SegmentedControl } from "./SegmentedControl";
@@ -81,6 +82,11 @@ export function ModelPicker({
   // it exists so it can be positioned against it.
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useOverlayFocusReturn(
+    () => panelRef.current,
+    () => triggerRef.current,
+  );
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);

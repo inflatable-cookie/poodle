@@ -240,6 +240,7 @@ moves it one position later.
 - The direction-toggle and remove IconButtons in each item are size `xs`,
   variant `ghost`
 - Opening the surface auto-focuses its first focusable control
+- The summary or icon trigger is the invoker for the [web focus return rule](../002-anchored-overlays.md#web-focus-return)
 
 ## 7. Layout
 

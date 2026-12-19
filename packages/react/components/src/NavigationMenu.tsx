@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboard
 
 import { findNextEnabledIndex, firstEnabledIndex, registerDismissLayer } from "@inflatable-cookie/poodle-core";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";
 import type {
   ActiveEdge,
@@ -59,6 +60,7 @@ export function NavigationMenu({
   const uiPresentation = useUiPresentation();
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const [uncontrolledValue, setUncontrolledValue] = useState<string | null>(defaultValue);
@@ -74,6 +76,11 @@ export function NavigationMenu({
   const firstEnabled = firstEnabledIndex(items);
   const resolvedFocusIndex =
     selectedIndex >= 0 ? selectedIndex : firstEnabled >= 0 && focusIndex === 0 ? firstEnabled : focusIndex;
+
+  useOverlayFocusReturn(
+    () => viewportRef.current,
+    () => triggerRefs.current[selectedIndex] ?? null,
+  );
 
   function setValue(nextValue: string | null): void {
     if (!isControlled) {
@@ -176,6 +183,7 @@ export function NavigationMenu({
 
       {currentItem ? (
         <div
+          ref={viewportRef}
           className="poodle-navigation-menu__viewport"
           id={`poodle-navigation-menu-panel-${menuId}-${currentItem.value}`}
           aria-labelledby={`poodle-navigation-menu-trigger-${menuId}-${currentItem.value}`}

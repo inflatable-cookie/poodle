@@ -306,7 +306,9 @@ uses the dismissable-layer stack (innermost-first), guarded by
 
 - focus entry: root receives visible focus treatment (border-color, background, box-shadow changes); option buttons in custom mode draw the standard ring (`border-width-focus` solid `accent-focusRing`, offset `focus-outline-offset`)
 - focus exit: focus treatment clears
-- custom mode: highlight moves via `aria-activedescendant` (no DOM focus change); closing the dropdown keeps focus on the input/trigger
+- custom mode: highlight moves via `aria-activedescendant`. The input or trigger
+  keeps focus while the listbox is open, so the [web focus return rule](../002-anchored-overlays.md#web-focus-return)
+  has no surface focus to restore.
 - live-region behavior: none; native select handles value announcement; custom mode uses `aria-activedescendant`
 - GPUI-native accessibility mapping notes: GPUI must expose select/combobox semantics with option list, selected value, and expanded state through the native accessibility tree
 

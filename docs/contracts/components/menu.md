@@ -226,15 +226,8 @@ behavior (the Svelte implementation is the parity authority).
 
 - focus entry: trigger participates in tab order; opening moves active item
   focus into the menu
-- focus exit: every close returns focus to the root trigger when focus is still
-  in the menu or a submenu, or has fallen to `body`. In interactive mode that is
-  the real control, not the wrapper. Focus that the user, `onAction` or
-  `onOpenChange` has moved elsewhere stays there.
-- an outside press restores only after the browser has focused whatever was
-  pressed, so a pressed control keeps focus
-- a Dialog opened from `onAction` returns focus to the trigger once the menu has
-  closed, whichever happens first and however late either is. While the host
-  still keeps the menu open, the Dialog returns focus to the activated item.
+- on web, the [web focus return rule](../002-anchored-overlays.md#web-focus-return) uses the root trigger.
+  In interactive mode the caller's nested control is the invoker.
 - auto-repeat from a held `Enter` or `Space` does not reopen the menu after it
   activates an item
 - live-region behavior: none; item kind, checked state, and disabled state must

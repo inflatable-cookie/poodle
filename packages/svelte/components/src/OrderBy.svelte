@@ -17,6 +17,7 @@
   import { installInputModality } from "@inflatable-cookie/poodle-core/internal";
   import { onMount, tick } from "svelte";
 
+  import { bindOverlayFocusReturn } from "./overlay-focus-return.svelte";
   import { anchored } from "./anchored";
   import { default as Button } from "./Button.svelte";
   import { default as DragDropProvider } from "./DragDropProvider.svelte";
@@ -86,6 +87,11 @@
   let addFieldValue = $state("");
   let rootElement = $state<HTMLDivElement | null>(null);
   let panelElement = $state<HTMLDivElement | null>(null);
+
+  bindOverlayFocusReturn(
+    () => panelElement,
+    () => rootElement?.querySelector<HTMLElement>("button[aria-expanded]") ?? null,
+  );
   let uncontrolledValue = $state<OrderByValue>([]);
   let seededUncontrolledValue = $state(false);
 

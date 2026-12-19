@@ -25,6 +25,7 @@ import {
   rgbToHsv,
 } from "@inflatable-cookie/poodle-core/internal";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { NumberInput } from "./NumberInput";
 import { SegmentedControl } from "./SegmentedControl";
@@ -88,6 +89,11 @@ export function ColorPicker({
   // once it exists so it can be positioned against it.
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
+
+  useOverlayFocusReturn(
+    () => surfaceRef.current,
+    () => rootElement?.querySelector<HTMLElement>(".poodle-color-picker__trigger") ?? null,
+  );
   const gradientRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
 

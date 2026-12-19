@@ -150,7 +150,7 @@ this machinery.
 - focus entry: trigger receives visible focus ring treatment
 - focus on open: when surface opens, focus moves to the Calendar grid (selected
   day, today, or first day)
-- focus on close: focus returns to the trigger button
+- the trigger is the invoker for the [web focus return rule](../002-anchored-overlays.md#web-focus-return)
 - live-region behavior: Calendar month label handles month-change announcements
 - GPUI-native accessibility mapping notes: GPUI must expose trigger as a button
   with haspopup and expanded state; overlay must present as a dialog containing

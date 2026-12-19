@@ -1,7 +1,7 @@
 import { act } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Button, Popover, type PopoverTriggerState } from "../src";
@@ -60,7 +60,7 @@ describe("Popover — interactive trigger semantics", () => {
     expect(trigger.getAttribute("aria-controls")).toBe(dialog!.id);
   });
 
-  it("opens and closes from the real control, repeatedly, and restores focus to it", () => {
+  it("opens and closes from the real control, repeatedly, and restores focus to it", async () => {
     render(
       <Popover
         triggerIsInteractive
@@ -93,13 +93,13 @@ describe("Popover — interactive trigger semantics", () => {
     screen.getByTestId("surface-action").focus();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(surface()).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
 
     // Outside interact close restores focus to the real control as well.
     fireEvent.click(trigger);
     fireEvent.mouseDown(document.body);
     expect(surface()).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
   it("stays inert for a controlled open request until the host confirms", () => {

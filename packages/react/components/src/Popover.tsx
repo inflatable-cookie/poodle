@@ -16,6 +16,7 @@ import {
 
 import "@inflatable-cookie/poodle-core/styles/popover.css";
 
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 import { AnchoredSurface } from "./AnchoredSurface";
 import { reactifyPart } from "./parts";
 import type { OverlayPlacement, PopoverInitialFocus } from "./types";
@@ -102,6 +103,11 @@ export function Popover({
 
   const machineContext: PopoverContext = { disabled, dismissOnOutsideInteract, initialFocus };
 
+  useOverlayFocusReturn(
+    () => surfaceRef.current,
+    () => resolveTriggerControl(triggerRef.current, triggerIsInteractive),
+  );
+
   // initial focus on open (after the surface renders). Mounted open, the
   // surface only exists once its anchor does, one render later.
   const hasSurface = isOpen && rootElement !== null;
@@ -120,23 +126,9 @@ export function Popover({
   sendRef.current = (event: PopoverEvent) => {
     const result = popoverTransition(isOpen ? "open" : "closed", machineContext, event);
     for (const effect of result.effects) {
-      switch (effect.type) {
-        case "emitOpenChange":
-          if (!isControlled) setUncontrolledOpen(effect.open);
-          onOpenChange?.(effect.open);
-          break;
-        case "restoreTriggerFocus": {
-          // With `triggerIsInteractive` the wrapper observes clicks without
-          // becoming a button, so the operable control is the one the caller
-          // composed inside it. Restoring focus to the wrapper would land it
-          // on something that cannot be activated — the operator would press
-          // Enter and nothing would happen.
-          resolveTriggerControl(triggerRef.current, triggerIsInteractive)?.focus();
-          break;
-        }
-        case "focusOnOpen":
-          // handled by the isOpen effect above
-          break;
+      if (effect.type === "emitOpenChange") {
+        if (!isControlled) setUncontrolledOpen(effect.open);
+        onOpenChange?.(effect.open);
       }
     }
   };
