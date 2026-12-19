@@ -50858,6 +50858,15 @@ fn first_mounted_parity_list_card_counter() {
         Some(theme_provider.resolve_color("color.text.primary"))
     );
     assert_eq!(witness.style.text_size, Some(rem_to_px(0.75)));
+    // The icon keeps its explicit secondary rest colour and declares no
+    // hover patch of its own: GPUI SVG tint does not inherit ancestor
+    // text style, and the backend carries the row hover to the icon as a
+    // group hover, so hovering the count recolours the icon too.
+    assert_eq!(
+        witness.children[0].style.descriptor.text_color,
+        Some(theme_provider.resolve_color("color.text.secondary"))
+    );
+    assert_eq!(witness.children[0].style.hover, None);
 
     // The static variant stays an inert statistic: no identity, no focus,
     // no activation, matching the Svelte plain `<span>`.
@@ -50950,9 +50959,36 @@ fn first_mounted_parity_list_card_counter() {
             f32::from(row_bounds.size.width) > 0.0 && f32::from(row_bounds.size.height) > 0.0,
             "the counter paints positive dimensions"
         );
+
+        // Hovering the count end of the row — outside the icon's own
+        // bounds — still registers row hover (the tooltip lifecycle proves
+        // the row hitbox is active there), which is what carries the
+        // primary hover tone to the icon as a group hover.
+        driver.pointer_hover(payload_frac(ROW, 0.95, 0.5));
+        assert!(
+            poodle_gpui_node_backend::is_tooltip_pending(ROW),
+            "hover over the count must start row hover"
+        );
+        driver.advance_clock(poodle_gpui_node_backend::TOOLTIP_DELAY);
+        driver.draw_frame();
+        assert!(
+            poodle_gpui_node_backend::is_tooltip_visible(ROW),
+            "row hover from the count end must paint the tooltip"
+        );
+        driver.pointer_hover(point(px(8.0), px(8.0)));
+        driver.draw_frame();
+        assert!(
+            !poodle_gpui_node_backend::is_tooltip_visible(ROW),
+            "pointer leave must hide the tooltip again"
+        );
+
         assert!(theme_provider.resolve_color("color.text.secondary").3 > 0.0);
         assert!(driver.mounted_observation().is_valid());
-        let _ = poodle_gpui_node_backend::take_probe_capture();
+        let probe_channels = poodle_gpui_node_backend::take_probe_capture();
+        assert!(
+            probe_channels.contains(&"surface.state-patches.hover-inherited-icon"),
+            "mounted counter icon must receive the row hover as a group hover: {probe_channels:?}"
+        );
     });
 }
 

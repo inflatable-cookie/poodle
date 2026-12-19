@@ -293,6 +293,9 @@ thread_local! {
 /// Interpret one node (and its subtree) as a GPUI element.
 pub fn to_gpui(node: &Node) -> AnyElement {
     TO_GPUI_PREWALKS.with(|count| count.set(count.get() + 1));
+    // A fresh conversion starts with no inherited hover group; pushes and
+    // pops inside one conversion are balanced (see `apply_shared`).
+    HOVER_GROUP_SCOPE.with(|scope| scope.borrow_mut().clear());
     // Layer registration runs for every independently converted root; the
     // frame-scoped registries are cleared by the host's overlay_frame_begin
     // once per rendered frame (the production preview and the conformance
@@ -635,6 +638,25 @@ where
     build_box(node, wrapped)
 }
 
+/// Carry the nearest ancestor's hover text colour to an SVG icon that
+/// declares no hover patch of its own, as a GPUI group hover: the tint
+/// follows the ancestor's hitbox (the whole row), not just the icon's own
+/// bounds. An icon with its own hover patch keeps the existing path
+/// (wrapper box in `build_svg_leaf`), and disabled icons keep their baked
+/// style, matching `apply_state_patches`.
+fn apply_inherited_icon_hover(el: gpui::Svg, node: &Node) -> gpui::Svg {
+    if node.interaction.disabled || node.style.hover.is_some() {
+        return el;
+    }
+    let Some((group, text_color)) = nearest_hover_group() else {
+        return el;
+    };
+    record_probe_channel("surface.state-patches.hover-inherited-icon");
+    el.group_hover(SharedString::from(group), move |s| {
+        s.text_color(color(text_color))
+    })
+}
+
 /// SVG leaves can carry the vocabulary's rotation channel directly. GPUI
 /// exposes transforms on SVG elements, but not on generic Styled elements.
 fn build_svg_leaf(node: &Node, el: gpui::Svg) -> AnyElement {
@@ -644,6 +666,7 @@ fn build_svg_leaf(node: &Node, el: gpui::Svg) -> AnyElement {
     let el = apply_paint(el, node);
     let el = apply_text(el, node);
     let el = apply_cursor(el, node);
+    let el = apply_inherited_icon_hover(el, node);
     // `node.id` or `runtime_id` forces the wrapper: an identified leaf must go
     // through `build_box` so its paint bounds are recorded for `bounds_for`
     // observation (the g15.047 capture seam). The wrapper carries the
@@ -795,11 +818,49 @@ where
     let el = apply_text(el, node);
     let el = apply_cursor(el, node);
     let el = apply_state_patches(el, node);
+    // Carry a hover text colour to descendant SVG icons as a GPUI group
+    // hover (see HOVER_GROUP_SCOPE): the group name rides on this element,
+    // the colour rides on the scope stack while children build.
+    let hover_group = hover_group_entry(node, id);
+    let el = match &hover_group {
+        Some((group, _)) => el.group(SharedString::from(group.clone())),
+        None => el,
+    };
     // Inset shadow bands paint under the node's own children, so the painter
     // goes in before them (g16.005: crates.io `BoxShadow` has no inset flag,
     // so the backend paints these layers itself).
     let el = inset_shadow::apply(el, node, id);
-    apply_children(el, node, id)
+    if let Some(entry) = &hover_group {
+        HOVER_GROUP_SCOPE.with(|scope| scope.borrow_mut().push(entry.clone()));
+    }
+    let el = apply_children(el, node, id);
+    if hover_group.is_some() {
+        HOVER_GROUP_SCOPE.with(|scope| {
+            scope.borrow_mut().pop();
+        });
+    }
+    el
+}
+
+/// The group-hover entry a node with a hover text patch contributes to its
+/// descendants: the GPUI group name its own element registers under, plus
+/// the hover colour. `None` for disabled nodes, which keeps the baked
+/// style and gets no patches (see `apply_state_patches`).
+fn hover_group_entry(node: &Node, id: &str) -> Option<(String, ColorValue)> {
+    if node.interaction.disabled {
+        return None;
+    }
+    let text_color = node.style.hover.and_then(|patch| patch.text_color)?;
+    let group = if id.is_empty() {
+        element_id_text(&element_id(node))
+    } else {
+        id.to_owned()
+    };
+    Some((group, text_color))
+}
+
+fn nearest_hover_group() -> Option<(String, ColorValue)> {
+    HOVER_GROUP_SCOPE.with(|scope| scope.borrow().last().cloned())
 }
 
 // The id `element_id` would assign, as a string, for keying editor state.
@@ -810,6 +871,13 @@ where
 thread_local! {
     /// Whether the subtree currently being built sits inside a focused node.
     static FOCUS_SCOPE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Hover text colours from ancestors currently being built, innermost
+    /// last: (GPUI group name, hover text colour). A descendant SVG icon
+    /// without its own hover patch takes its tint from the nearest entry
+    /// as a group hover — GPUI SVG tint does not inherit ancestor text
+    /// style, and an icon-local hover would only fire over the icon.
+    static HOVER_GROUP_SCOPE: RefCell<Vec<(String, ColorValue)>> =
+        const { RefCell::new(Vec::new()) };
     /// Whether the subtree currently being built sits inside an overlay
     /// (deferred) node. GPUI forbids calling `defer_draw` during its
     /// deferred pass, so a nested overlay surface (a menu inside a popover)

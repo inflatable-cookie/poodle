@@ -30,8 +30,15 @@ import { themes } from "../artifacts/ts/themes";
 
 type TokenPath = keyof typeof cssVars;
 type RGB = readonly [number, number, number];
+/**
+ * A stack entry: a token, or a token at a fraction of its alpha (the
+ * highlighted card's 10% accent wash).
+ */
+type StackEntry = TokenPath | { readonly path: TokenPath; readonly alpha: number };
 /** Colours painted in order; each translucent one composites on those before. */
-type Stack = readonly TokenPath[];
+type Stack = readonly StackEntry[];
+const stackKey = (stack: Stack): string =>
+  stack.map((entry) => (typeof entry === "string" ? entry : `${entry.path}@${entry.alpha}`)).join(" ");
 /** A foreground read against a background. */
 type Pair = { fg: Stack; bg: Stack };
 
@@ -133,6 +140,33 @@ const ROWS: readonly Row[] = [
       bg: [layer, "color.select.accent"],
     })),
     floors: [10.8, 11.0, 11.2, 8.7, 9.8, 8.6, 9.0, 9.8, 8.7, 9.9, 5.9, 7.4, 11.2] },
+  // ListCardCounter (poodle#375): the counter sits on the card's rest, hover,
+  // selected and highlighted fills, composited over each background layer.
+  // Secondary is its rest and icon colour; primary is the linked-hover
+  // colour on the same fills. The highlighted fill is the card's 10% accent
+  // wash over the rest fill.
+  { name: "list card counter secondary on card fills", floors: every(TEXT_AA), pairs: [
+    ...(["color.fill.rest", "color.fill.hover", "color.select.neutral"] as const)
+      .flatMap((fill) => layers.map((layer): Pair => ({
+        fg: [layer, fill, "color.text.secondary"],
+        bg: [layer, fill],
+      }))),
+    ...layers.map((layer): Pair => ({
+      fg: [layer, "color.fill.rest", { path: "color.accent.base", alpha: 0.1 }, "color.text.secondary"],
+      bg: [layer, "color.fill.rest", { path: "color.accent.base", alpha: 0.1 }],
+    })),
+  ] },
+  { name: "list card counter primary on card fills", floors: every(TEXT_AA), pairs: [
+    ...(["color.fill.rest", "color.fill.hover", "color.select.neutral"] as const)
+      .flatMap((fill) => layers.map((layer): Pair => ({
+        fg: [layer, fill, "color.text.primary"],
+        bg: [layer, fill],
+      }))),
+    ...layers.map((layer): Pair => ({
+      fg: [layer, "color.fill.rest", { path: "color.accent.base", alpha: 0.1 }, "color.text.primary"],
+      bg: [layer, "color.fill.rest", { path: "color.accent.base", alpha: 0.1 }],
+    })),
+  ] },
 ];
 
 /** The table is printed to one decimal place. */
@@ -211,7 +245,7 @@ function report(title: string, columns: Map<string, string[]>): void {
 const colorTokens = (Object.keys(cssVars) as TokenPath[]).filter((path) => path.startsWith("color."));
 const stacks: Stack[] = [...new Map(
   ROWS.flatMap(({ pairs }) => pairs.flatMap(({ fg, bg }) => [fg, bg]))
-    .map((stack) => [stack.join(" "), stack]),
+    .map((stack) => [stackKey(stack), stack]),
 ).values()];
 
 const stylesheet = (name: string) =>
@@ -282,6 +316,10 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
             probe.style.backgroundColor = `var(${cssVars[path as keyof typeof cssVars]})`;
             return getComputedStyle(probe).backgroundColor;
           };
+          const computedMixed = (path: string, alpha: number) => {
+            probe.style.backgroundColor = `color-mix(in srgb, var(${cssVars[path as keyof typeof cssVars]}) ${alpha * 100}%, transparent)`;
+            return getComputedStyle(probe).backgroundColor;
+          };
           const paint = (colors: string[]) => {
             context.clearRect(0, 0, 1, 1);
             for (const color of colors) {
@@ -310,7 +348,8 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
               const color = computed(path);
               return { path, color, onBlack: paint(["#000000", color]), onWhite: paint(["#ffffff", color]) };
             }),
-            stacks: stacks.map((stack) => paint(stack.map(computed))),
+            stacks: stacks.map((stack) => paint(stack.map((entry) =>
+              typeof entry === "string" ? computed(entry) : computedMixed(entry.path, entry.alpha)))),
           };
         }, { theme, contrast, cssVars, colorTokens, stacks });
 
@@ -351,11 +390,11 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
 
         // Full contrast paints the literals the table is read from.
         if (!theme || contrast === 1) continue;
-        const painted = new Map(stacks.map((stack, index) => [stack.join(" "), sampled.stacks[index]!]));
+        const painted = new Map(stacks.map((stack, index) => [stackKey(stack), sampled.stacks[index]!]));
         const column = (COLUMNS as readonly string[]).indexOf(theme);
         columns.set(theme, checkRows(
           `${engine} ${theme} at ${contrast}`,
-          (stack) => painted.get(stack.join(" "))!,
+          (stack) => painted.get(stackKey(stack))!,
           (row) => {
             if (row.mark) return MARK_AA;
             return row.exempt ? Math.min(row.floors[column]!, TEXT_AA) : TEXT_AA;
@@ -379,10 +418,13 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
 }
 
 function resolvedPaint(tokens: Record<string, string>): (stack: Stack) => RGB {
-  return (stack) => stack.reduce<[number, number, number]>((under, path) => {
+  return (stack) => stack.reduce<[number, number, number]>((under, entry) => {
+    const path = typeof entry === "string" ? entry : entry.path;
+    const scale = typeof entry === "string" ? 1 : entry.alpha;
     const [r, g, b, a = 255] = tokens[path]!.slice(1).match(/../g)!.map((part) => parseInt(part, 16));
+    const alpha = (a! / 255) * scale;
     return [r!, g!, b!].map((channel, index) =>
-      Math.round((channel * a + under[index]! * (255 - a)) / 255)) as [number, number, number];
+      Math.round(channel * alpha + under[index]! * (1 - alpha))) as [number, number, number];
   }, [0, 0, 0]);
 }
 

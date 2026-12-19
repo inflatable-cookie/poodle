@@ -88,13 +88,12 @@ pub fn list_card_counter(
             text_color: Some(primary),
             opacity: None,
         });
-        // The icon carries its own rest colour (secondary), so the row
-        // patch alone would leave it behind on hover; web inherits the
-        // hover colour into the icon, and the icon follows here too.
-        row.children[0].style.hover = Some(StylePatch {
-            text_color: Some(primary),
-            ..StylePatch::default()
-        });
+        // The icon carries its own rest colour (secondary) and no hover
+        // patch of its own: GPUI SVG tint does not inherit from ancestors,
+        // and an icon-local hover patch would only fire over the icon's own
+        // bounds. The node backend carries this row's hover text colour to
+        // descendant SVG icons as a group hover, so the icon follows the
+        // count anywhere over the row, matching web's inherited colour.
         if let Some(handler) = on_link_click {
             row.interaction.on_activate = Some(Arc::new(move || handler()));
         }
@@ -129,7 +128,7 @@ mod tests {
     }
 
     #[test]
-    fn linked_icon_follows_count_to_primary_on_hover() {
+    fn linked_row_hover_carries_primary_to_the_icon() {
         let theme = crate::test_support::test_theme();
         let ctx = RenderContext::new(&theme);
         let spec = ListCardCounterSpec::new("file-text", 24).with_href("#items");
@@ -138,17 +137,25 @@ mod tests {
             &theme,
             ListCardCounterSpec::text_primary_token(),
         );
+        let secondary = poodle_adapter::ThemeProvider::resolve_color(
+            &theme,
+            ListCardCounterSpec::text_secondary_token(),
+        );
 
+        // The row patch is the hover source. The icon keeps its explicit
+        // rest colour and declares no hover patch of its own — an
+        // icon-local patch would fire only over the icon's bounds. The
+        // node backend turns this row hover into a group hover for the
+        // descendant SVG icon (see `list_card_counter` above), so hovering
+        // the count recolours the icon too.
         assert_eq!(
             node.style.hover.and_then(|patch| patch.text_color),
             Some(primary)
         );
         assert_eq!(
-            node.children[0]
-                .style
-                .hover
-                .and_then(|patch| patch.text_color),
-            Some(primary)
+            node.children[0].style.descriptor.text_color,
+            Some(secondary)
         );
+        assert_eq!(node.children[0].style.hover, None);
     }
 }

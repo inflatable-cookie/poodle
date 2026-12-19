@@ -106,7 +106,7 @@ beyond plain props. Classified in the long-tail sweep.
 | `color` | `var(--poodle-color-text-secondary)` |
 | `font-size` | `var(--poodle-typography-caption-size)` |
 | `icon size` | `0.75rem` |
-| `icon opacity` | inherited counter colour at full opacity (no dimming) |
+| `icon color` | inherited from the counter (secondary at rest, primary on linked hover); no opacity dimming |
 | `font-variant-numeric` | `tabular-nums` |
 | `text-decoration` | `none` |
 
@@ -145,6 +145,10 @@ None.
 - Expected crate/module surface: `poodle_gpui::primitives::list_card_counter`
 - Render as inline flex with icon and text child
 - Link behavior may need to be handled via click callback rather than href
+- The icon declares no hover patch of its own; the node backend carries the
+  row's hover text colour to descendant SVG icons as a GPUI group hover, so
+  hovering the count recolours the icon (GPUI SVG tint does not inherit
+  ancestor text style)
 - for `typography="inherit"`, non-CSS runtimes may approximate parent-owned
   `em` scaling with ratio-preserving metrics from a 1rem baseline until
   parent-relative inline layout exists

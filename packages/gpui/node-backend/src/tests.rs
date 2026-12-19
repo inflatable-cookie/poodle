@@ -714,3 +714,74 @@ fn a_dialog_root_overlay_stays_inside_its_host_slot() {
         );
     });
 }
+
+/// An SVG icon under a container whose hover patch carries a text colour
+/// takes that colour as a group hover, so the tint follows the container's
+/// hitbox anywhere over it — not just over the icon's own bounds (GPUI
+/// SVG tint does not inherit ancestor text style). Without an ancestor
+/// hover patch, or with its own hover patch, the icon declares nothing.
+#[test]
+fn ancestor_hover_text_colour_is_carried_to_a_descendant_icon() {
+    let hover_red = || {
+        Some(StylePatch {
+            text_color: Some(ColorValue(1.0, 0.0, 0.0, 1.0)),
+            ..StylePatch::default()
+        })
+    };
+    let icon = || {
+        let mut icon = Node::icon("file-text", 12.0);
+        icon.style.descriptor.text_color = Some(ColorValue(0.0, 0.0, 1.0, 1.0));
+        icon
+    };
+
+    // Nearest ancestor entry wins, and a disabled ancestor contributes none.
+    let mut row = Node::container();
+    row.id = Some("row".into());
+    row.style.hover = hover_red();
+    let entry = hover_group_entry(&row, "row");
+    assert_eq!(
+        entry,
+        Some(("row".to_owned(), ColorValue(1.0, 0.0, 0.0, 1.0)))
+    );
+    row.interaction.disabled = true;
+    assert_eq!(hover_group_entry(&row, "row"), None);
+
+    // Conversion of a hovered container with a patchless icon records the
+    // inherited group hover for the icon leaf.
+    let mut hovered = Node::container();
+    hovered.style.hover = hover_red();
+    hovered = hovered.child(icon());
+    begin_probe_capture();
+    let _ = to_gpui(&hovered);
+    let channels = take_probe_capture();
+    assert!(
+        channels.contains(&"surface.state-patches.hover-inherited-icon"),
+        "descendant icon must receive the ancestor hover as a group hover: {channels:?}"
+    );
+    assert!(
+        nearest_hover_group().is_none(),
+        "the scope stack must be balanced after conversion"
+    );
+
+    // No ancestor hover patch: nothing is carried.
+    let plain = Node::container().child(icon());
+    begin_probe_capture();
+    let _ = to_gpui(&plain);
+    assert!(
+        !take_probe_capture().contains(&"surface.state-patches.hover-inherited-icon"),
+        "an icon without a hovered ancestor must not gain a group hover"
+    );
+
+    // The icon's own hover patch keeps its own path; nothing is inherited.
+    let mut own = Node::container();
+    own.style.hover = hover_red();
+    let mut own_icon = icon();
+    own_icon.style.hover = hover_red();
+    let own = own.child(own_icon);
+    begin_probe_capture();
+    let _ = to_gpui(&own);
+    assert!(
+        !take_probe_capture().contains(&"surface.state-patches.hover-inherited-icon"),
+        "an icon with its own hover patch must not also take the ancestor's"
+    );
+}
