@@ -7,6 +7,33 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-19
+
+### Added
+
+- `Tree` adds the `--poodle-recipe-tree-muted-row-text` CSS recipe hook for
+  muted row text at rest (defaulting to tertiary text).
+
+### Fixed
+
+- `ListCardCounter` and opacity-muted text in `ToolCall`, `ListCard`,
+  `Pagination`, `RelationPicker`, `Calendar`, `ModelPicker` and `Tree` now
+  meet WCAG AA 4.5:1 contrast across every built-in theme at full opacity.
+- Menus, popovers and pickers share one focus-return rule: focus returns to
+  the invoking control just after the overlay closes, unless the user or
+  application has already moved focus elsewhere. `SplitButton` opens on the
+  first enabled item and skips disabled items on Home and End.
+- `ConfirmAction` triggers run their own click handler on Enter and Space
+  keyboard activation without repeating on held keys.
+- In GPUI, `ListCardCounter`'s icon follows the row's hover colour anywhere
+  over the row, and the shared Rust renderer matches the muted-text contrast
+  updates for `ToolCall`, `ListCard`, `Pagination`, `RelationPicker`,
+  `Calendar`, `ModelPicker` and `Tree`.
+
+Consumer tests that check overlay focus immediately after close, or styles
+customizing `Tree` recipe hooks, should check the
+[0.6.5 release notes](docs/release-notes/0.6.5.md).
+
 ## [0.6.4] - 2026-12-19
 
 ### Fixed
@@ -1299,3 +1326,4 @@ supersedes `0.4.3`, which was never published.
 [0.6.2]: docs/release-notes/0.6.2.md
 [0.6.3]: docs/release-notes/0.6.3.md
 [0.6.4]: docs/release-notes/0.6.4.md
+[0.6.5]: docs/release-notes/0.6.5.md
