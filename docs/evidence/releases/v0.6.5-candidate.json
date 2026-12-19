@@ -1,0 +1,160 @@
+{
+  "schema": "poodle.web-candidate-evidence.v1",
+  "version": "0.6.5",
+  "source_commit": "d908bf308d4fbcb2dba8678dc8ad909c6d322e56",
+  "base_commit": "a0e16487099b8673cbee73a399c6aa23e75586a0",
+  "previous_tag": "v0.6.4",
+  "previous_tag_commit": "c810720950175f2a2b43089521c4e68f95bd375e",
+  "payload_commits": [
+    "d878f81580de55054e4c569cef6c4e302c5e5763",
+    "59ff4c6c753489fbd9702f6988a97d75ffbfb57a",
+    "26a52ef6dc73b1ac93f7e3d047ffd767dce5df87",
+    "689f6e1bda94b290fe727a89b3623f56783cc206",
+    "3084836ba973dacdbc91c0aa422412a64a21f492",
+    "d2a2fa992b8a7e7056981dc59213b27dbb6a40f1",
+    "dc321269fe722b7e242e5d45b30c82d65bcc27b8",
+    "1e1e772238baf48ac7a6e5a67f1ce4b3e50af2ba",
+    "da63cd19f2b018cdebff315f184fb080cba0384f",
+    "ec8c72dbea73c836d2e6c0a79c1891b4b7505f12",
+    "e30b08f87723a4824beba00cfef60bf965283ab1",
+    "86efa9be0ca0a530aebc1fc3ba78d0030eb18d0a",
+    "1b0247ad75d4021fc765968f72ba1ee9d82ee884",
+    "d3f9e7578551e483da08c7a543d4d56f4111728c",
+    "32b1afb85558da57058f881ab2b8383da2dc0ae6",
+    "6c9b209842da536d4715e2870aa9dd12ed877367",
+    "733633f845e949a50faeabd2e65091824608d465",
+    "a0e16487099b8673cbee73a399c6aa23e75586a0"
+  ],
+  "publication_set": [
+    "@inflatable-cookie/poodle-core",
+    "@inflatable-cookie/poodle-svelte"
+  ],
+  "native_train_changed": true,
+  "operator_acceptance": "Tom gave the Poodle planner standing approval to publish releases on 2026-12-19.",
+  "focused_evidence": {
+    "qualification": [
+      {
+        "selector": "effigy ci:rust",
+        "arguments": [],
+        "start": "2026-12-19T21:22:20.384443+00:00",
+        "end": "2026-12-19T21:22:34.472464+00:00",
+        "exit_code": 101,
+        "log_sha256": "c0d00edd5c263f74391f1c9bed738d36071172f3c1f7725f74988bd7386009d0",
+        "tested_commit": "d908bf308d4fbcb2dba8678dc8ad909c6d322e56",
+        "run_key": "poodle-0.6.5-ci-rust-d908bf308d4f",
+        "run_id": "agrjalzmraa76bqaq6ugywwkym",
+        "platform": "barge",
+        "provenance": "Remote preparation passed --locked without the ignored packages/contracts/conformance/Cargo.lock and could not create the lock file."
+      },
+      {
+        "selector": "effigy ci:rust",
+        "arguments": [],
+        "start": "2026-12-19T21:22:34.513060+00:00",
+        "end": "2026-12-19T21:23:39.238293+00:00",
+        "exit_code": 0,
+        "log_sha256": "975dc794d8b44a105ec28d1627b8b9685b0eb61911af5d07b7845f8090f98a75",
+        "tested_commit": "d908bf308d4fbcb2dba8678dc8ad909c6d322e56",
+        "run_key": "poodle-0.6.5-ci-rust-local-d908bf308d4f",
+        "run_id": "agrjal3dwexza6hos35pstp7dy",
+        "platform": "local",
+        "provenance": "The complete selector passed with local placement."
+      },
+      {
+        "selector": "effigy check:gpui",
+        "arguments": [],
+        "start": "2026-12-19T21:23:39.290201+00:00",
+        "end": "2026-12-19T21:23:49.892581+00:00",
+        "exit_code": 0,
+        "log_sha256": "ab1887ae75c5f7e32e40604b0b32d14d60208f48113d0dd0268c9b6ae3b2fff1",
+        "tested_commit": "d908bf308d4fbcb2dba8678dc8ad909c6d322e56",
+        "run_key": "poodle-0.6.5-check-gpui-d908bf308d4f",
+        "run_id": "agrjamdawjg2xx6znlri53wi5a"
+      },
+      {
+        "selector": "effigy regressions:native",
+        "arguments": [],
+        "start": "2026-12-19T21:23:49.932529+00:00",
+        "end": "2026-12-19T21:23:56.763725+00:00",
+        "exit_code": 0,
+        "log_sha256": "5ab2789233d7e7dae65e2d7123bb2b57e0f55d21941089c32db19addb0236d04",
+        "tested_commit": "d908bf308d4fbcb2dba8678dc8ad909c6d322e56",
+        "run_key": "poodle-0.6.5-regressions-native-d908bf308d4f",
+        "run_id": "agrjamekhxqdffsbmwwjtzcvrq",
+        "passed": 395,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      {
+        "selector": "effigy release:gpui-consumer",
+        "arguments": [],
+        "start": "2026-12-19T21:23:56.810836+00:00",
+        "end": "2026-12-19T21:24:36.286520+00:00",
+        "exit_code": 0,
+        "log_sha256": "45fe0acbba655f260feb79eb16c22f8e478b4a35635ea1f523026a5d3cd2fca8",
+        "tested_commit": "d908bf308d4fbcb2dba8678dc8ad909c6d322e56",
+        "run_key": "poodle-0.6.5-release-gpui-consumer-d908bf308d4f",
+        "run_id": "agrjamffec6kkrv75jy6uooy5a"
+      },
+      {
+        "selector": "effigy audit:security",
+        "arguments": [],
+        "start": "2026-12-19T21:22:11.226945+00:00",
+        "end": "2026-12-19T21:22:20.325662+00:00",
+        "exit_code": 0,
+        "log_sha256": "cdfa2ccca80b016c29051142000bb16de47e69102e98b4a6dbec60a6943b8bde",
+        "tested_commit": "d908bf308d4fbcb2dba8678dc8ad909c6d322e56",
+        "run_key": "poodle-0.6.5-audit-security-d908bf308d4f",
+        "run_id": "agrjalyiywihkzuvdkxpentzh4"
+      },
+      {
+        "selector": "effigy update:gpui-census",
+        "arguments": [
+          "--",
+          "--record-selector-result",
+          "d908bf308d4fbcb2dba8678dc8ad909c6d322e56",
+          "agrjamekhxqdffsbmwwjtzcvrq",
+          "passed",
+          "effigy regressions:native passed"
+        ],
+        "start": "2026-12-19T21:24:55.226587+00:00",
+        "end": "2026-12-19T21:25:48.258332+00:00",
+        "exit_code": 0,
+        "log_sha256": "2b5b62349b99453e1925fe7a463c7a3f4da0ab29f9a685be08acd5d2f4c30947",
+        "tested_commit": "d908bf308d4fbcb2dba8678dc8ad909c6d322e56",
+        "run_key": "poodle-0.6.5-update-gpui-census-d908bf308d4f",
+        "run_id": "agrjammjmbponz7ddx3v72utfy"
+      },
+      {
+        "selector": "effigy test:gpui-census",
+        "arguments": [],
+        "start": "2026-12-19T21:25:48.503701+00:00",
+        "end": "2026-12-19T21:25:50.196328+00:00",
+        "exit_code": 0,
+        "log_sha256": "8427c6a54b66a6186a84a788bb13ef3db1b409db0d4c6aa3f6965cb6d44f6d2c",
+        "tested_commit": "bd2d42c3c724dda353b718e1fca829c7a549c638",
+        "run_key": "poodle-0.6.5-test-gpui-census-bd2d42c3c724",
+        "run_id": "agrjamszpjz5i6n6gvd67l67b4"
+      },
+      {
+        "selector": "effigy check:gpui-census",
+        "arguments": [],
+        "start": "2026-12-19T21:25:50.289764+00:00",
+        "end": "2026-12-19T21:26:09.755156+00:00",
+        "exit_code": 0,
+        "log_sha256": "220ede3e3fc39c160a6dcd8df6f1c383bd1f22ecd4b8d5253e41b7ef66bd6886",
+        "tested_commit": "bd2d42c3c724dda353b718e1fca829c7a549c638",
+        "run_key": "poodle-0.6.5-check-gpui-census-bd2d42c3c724",
+        "run_id": "agrjamtasjcgpjuffmmfuj5geu"
+      }
+    ],
+    "census_commit": "bd2d42c3c724dda353b718e1fca829c7a549c638",
+    "ax_result": "NOT RUN (waived by Tom for v0.6.5 on 2026-12-19; exact word: \"Skip\"). This release changes shared native drawing code (GPUI node-backend opt-in hover carry in #639 and shared Rust renderer/spec muted-text updates in #644), while native accessibility and the GPUI requirement (gpui-unofficial ~1.30.2) did not change. The planner asked Tom to reply \"run\" or \"skip\", noted that the release rule requires the proof because #639 changes the shared GPUI node backend, and recommended one run; Tom ruled \"Skip\". No live AX pass is claimed for this freeze. Headless native evidence covering the changes: poodle-gpui-node-backend unit tests (63 passed) and conformance tests (4 passed) in effigy check:gpui (run agrjamdawjg2xx6znlri53wi5a) covering the #639 hover-carry opt-in, patchless, no-ancestor, disabled and nested-conversion cases; poodle-render unit tests (757 passed) covering the #639 ListCardCounter and #644 ToolCall, ListCard, Pagination, RelationPicker, Calendar, ModelPicker and Tree muted-text contrast changes; and effigy regressions:native (395 passed, run agrjamekhxqdffsbmwwjtzcvrq) including the extended ListCardCounter mounted hover test over the count end of the row (#639) and the updated ToolCall mounted regression expecting secondary text at full opacity (#644).",
+    "native_consumer": "A source-free consumer compiled from a disposable local v0.6.5 tag of the freeze against the backend's crates.io gpui-unofficial ~1.30.2 identity.",
+    "web_certificate": "The candidate PR is the record for the certificate on the final evidence commit, including its result, the archive hashes and the identity-manifest digest.",
+    "release_range": "payload_commits enumerates v0.6.4..base_commit, where base_commit is the parent of the freeze. It includes the v0.6.4 candidate merge (#641), which adds no payload of its own.",
+    "log_retention": "run_id identifies each Effigy journal entry. log_sha256 identifies the combined output retained with the worker runs.",
+    "native_rendering_evidence": "Shared native drawing changed in #639 (GPUI node-backend group-hover icon tint carry for ListCardCounter) and #644 (shared Rust renderer and specs for ToolCall, ListCard, Pagination, RelationPicker, Calendar, ModelPicker and Tree). Covered headlessly by effigy check:gpui (run agrjamdawjg2xx6znlri53wi5a: 54 preview, 757 render, 63 node-backend and 4 conformance tests passed) and effigy regressions:native (run agrjamekhxqdffsbmwwjtzcvrq: all 395 mounted regressions passed, including the extended ListCardCounter hover test and updated ToolCall full-opacity detail test)."
+  }
+}
