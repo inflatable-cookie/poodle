@@ -382,6 +382,56 @@ fn embed_preview_spec_uses_public_parse_surface() {
     );
     assert!(generic.has_raw_embed());
     assert_eq!(auto.effective_aspect_ratio(), None);
+
+    let yt_with_time = EmbedPreviewSpec::new().with_parsed(
+        ParsedEmbed::new("youtube", "dQw4w9WgXcQ")
+            .with_original_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s&autoplay=1"),
+    );
+    assert_eq!(
+        yt_with_time.embed_url().as_deref(),
+        Some("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90")
+    );
+
+    let spoofed_yt = EmbedPreviewSpec::new().with_parsed(
+        ParsedEmbed::new("youtube", "dQw4w9WgXcQ")
+            .with_original_url("https://example.invalid/watch?v=dQw4w9WgXcQ&t=90"),
+    );
+    assert_eq!(
+        spoofed_yt.embed_url().as_deref(),
+        Some("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")
+    );
+
+    let vimeo_unlisted = EmbedPreviewSpec::new().with_parsed(
+        ParsedEmbed::new("vimeo", "76979871").with_original_url(
+            "https://player.vimeo.com/video/76979871?h=abc123xyz&autoplay=1#t=45s",
+        ),
+    );
+    assert_eq!(
+        vimeo_unlisted.embed_url().as_deref(),
+        Some("https://player.vimeo.com/video/76979871?h=abc123xyz#t=45s")
+    );
+
+    let vimeo_invalid = EmbedPreviewSpec::new().with_parsed(
+        ParsedEmbed::new("vimeo", "76979871")
+            .with_original_url("https://player.vimeo.com/video/76979871?h=bad!hash#t=nope"),
+    );
+    assert_eq!(
+        vimeo_invalid.embed_url().as_deref(),
+        Some("https://player.vimeo.com/video/76979871")
+    );
+
+    let audioboom = EmbedPreviewSpec::new().with_parsed(
+        ParsedEmbed::new("audioboom", "8571234").with_original_url("https://example.invalid/evil"),
+    );
+    assert_eq!(
+        audioboom.embed_url().as_deref(),
+        Some("https://embeds.audioboom.com/posts/8571234/embed/v5")
+    );
+
+    let js_generic = EmbedPreviewSpec::new().with_parsed(
+        ParsedEmbed::new("generic", "javascript:alert(1)").with_original_url("javascript:alert(1)"),
+    );
+    assert_eq!(js_generic.embed_url(), None);
 }
 
 #[test]

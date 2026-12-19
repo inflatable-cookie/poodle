@@ -98,11 +98,26 @@ describe("file upload", () => {
 
 describe("embed helpers", () => {
   test("preserves iframe markup while resolving its provider", () => {
-    for (const [src, provider, id] of [
-      ["https://www.youtube.com/embed/abc-1", "youtube", "abc-1"],
-      ["https://player.vimeo.com/video/123", "vimeo", "123"],
-      ["https://embeds.audioboom.com/posts/456/embed/v5", "audioboom", "456"],
-    ]) {
+    for (const [src, provider, id, expectedHtml] of [
+      [
+        "https://www.youtube.com/embed/abc-1",
+        "youtube",
+        "abc-1",
+        '<iframe src="https://www.youtube.com/embed/abc-1" width="640" height="360" loading="lazy" allowfullscreen></iframe>',
+      ],
+      [
+        "https://player.vimeo.com/video/123",
+        "vimeo",
+        "123",
+        '<iframe src="https://player.vimeo.com/video/123" width="640" height="360" loading="lazy" allowfullscreen></iframe>',
+      ],
+      [
+        "https://embeds.audioboom.com/posts/456/embed/v5",
+        "audioboom",
+        "456",
+        '<iframe src="https://embeds.audioboom.com/posts/456/embed/v5" width="640" height="360" loading="lazy"></iframe>',
+      ],
+    ] as const) {
       const html = `<iframe src="${src}" width="640" height="360"></iframe>`;
       const parsed = detectParsedEmbed(html);
       expect(parsed).toMatchObject({
@@ -113,9 +128,9 @@ describe("embed helpers", () => {
         width: 640,
         height: 360,
       });
-      expect(parsed && renderEmbed(parsed)).toBe(html);
+      expect(parsed && renderEmbed(parsed)).toBe(expectedHtml);
     }
-    expect(parseEmbed("https://example.com", { allowGeneric: false }).error).toBe(
+    expect(parseEmbed("https://example.invalid", { allowGeneric: false }).error).toBe(
       "Generic embeds are not allowed",
     );
     expect(parseEmbed("https://youtu.be/abc", { allowedProviders: ["vimeo"] }).error).toBe(

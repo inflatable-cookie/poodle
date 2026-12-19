@@ -76,8 +76,8 @@ Poodle also exports generic embed helpers from the same composite package:
 type ParsedEmbed = {
   provider: string;      // "youtube" | "vimeo" | "audioboom" | "generic"
   id: string;            // provider-specific ID or URL
-  originalUrl?: string;  // the original URL if applicable
-  originalEmbed?: string; // the original iframe embed code if applicable
+  originalUrl?: string;  // validated http: or https: URL if applicable
+  originalEmbed?: string; // raw pasted iframe input; untrusted and must not be rendered without sanitising
   width?: number;        // extracted width (if present in embed code)
   height?: number;       // extracted height (if present in embed code)
   embedType?: "video" | "audio" | "generic"; // media kind of the detected embed
@@ -91,21 +91,33 @@ type EmbedParseState = {
 
 ### Supported Detection Rules
 
-Both runtimes are expected to resolve `parsed` using the same pattern set:
+Both runtimes resolve `parsed` using the same host-matched URL and iframe rules.
 
-Iframe markup is detected first and its source is resolved using the URL rules below.
+Iframe markup is detected first. Attributes are read by whole attribute name
+(case-insensitive, first duplicate wins, quoted and unquoted values supported).
+Only `http:` and `https:` sources (including protocol-relative `//...` sources,
+normalised to `https:`) become `originalUrl`; any other scheme (such as
+`javascript:` or `data:`) is a parse failure. Ambiguous markup — including
+`srcdoc`, extra markup outside a single `<iframe>`, or malformed tag syntax —
+is treated as `generic` and never matched as a known provider.
 
-| Input Pattern | Result |
-|---------------|--------|
-| `youtu.be/{id}` | `provider="youtube"`, `id={id}`, `originalUrl=input` |
-| `youtube.com/watch?v={id}` | `provider="youtube"`, `id={id}`, `originalUrl=input` |
-| `youtube.com/embed/{id}` | `provider="youtube"`, `id={id}`, `originalUrl=input` |
-| `vimeo.com/{digits}` or `player.vimeo.com/video/{digits}` (web) | `provider="vimeo"`, `id={digits}`, `originalUrl=input`, `embedType="video"` |
-| `audioboom.com/posts/{digits}` | `provider="audioboom"`, `id={digits}`, `originalUrl=input`, `embedType="audio"` |
-| valid `http://` or `https://` URL (no whitespace) | `provider="generic"`, `id=input`, `originalUrl=input`, `embedType="generic"` |
-| `<iframe ... src="...">` embed code | provider/`id`/`embedType` resolved by recursively detecting the `src`; falls back to `provider="generic"`, `id=src or raw input`, `embedType="generic"`. `originalUrl=src when present`, `originalEmbed=input`, `width`/`height` parsed when numeric |
-| empty or whitespace only | `parsed=null` (success, no error) |
-| non-matching text | `parsed=null`, `error="Could not parse embed source"` |
+Providers are matched on the parsed URL host (exact host or listed subdomain)
+and path or query parameters, never by substring:
+
+| Input Pattern | Allowed Hosts | Result |
+|---------------|---------------|--------|
+| `youtu.be/{id}` | `youtu.be`, `www.youtu.be` | `provider="youtube"`, `id={id}`, `originalUrl` |
+| `/watch?v={id}` (`v` in any query position) | `youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com` | `provider="youtube"`, `id={id}`, `originalUrl` |
+| `/embed/{id}` | `youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com`, `youtube-nocookie.com`, `www.youtube-nocookie.com` | `provider="youtube"`, `id={id}`, `originalUrl` |
+| `/{digits}`, `/{digits}/{hash}`, or `/video/{digits}` | `vimeo.com`, `www.vimeo.com`, `m.vimeo.com`, `player.vimeo.com` | `provider="vimeo"`, `id={digits}`, `originalUrl`, `embedType="video"` |
+| `/posts/{digits}` (with optional `-slug` or `/embed/...`) | `audioboom.com`, `www.audioboom.com`, `embeds.audioboom.com` | `provider="audioboom"`, `id={digits}`, `originalUrl`, `embedType="audio"` |
+| valid `http://` or `https://` URL (no whitespace) | any other host | `provider="generic"`, `id=url`, `originalUrl=url`, `embedType="generic"` |
+| `<iframe ...>` embed code | parsed `src` (if present) must be `http:` or `https:` | resolves known provider when unambiguous; otherwise `provider="generic"`, `id=src or raw input`, `embedType="generic"`. `originalEmbed` preserves the raw input; `width`/`height` parsed when numeric |
+| empty or whitespace only | — | `parsed=null` (success, no error) |
+| non-`http:`/`https:` scheme or non-matching text | — | `parsed=null`, `error="Could not parse embed source"` |
+
+URLs without a scheme (such as `youtu.be/{id}` or `vimeo.com/{digits}`) are
+normalised to `https://` when they match a known provider.
 
 Native iframe dimensions use the leading integer in the unsigned 32-bit
 range. A negative or out-of-range dimension is omitted.
@@ -114,6 +126,24 @@ Provider restriction runs after detection. If `providers` is non-empty and the
 detected provider is not listed, `parsed` resolves to `null` and `error`
 becomes `Provider "{provider}" is not allowed`. When the resolver disallows
 generic embeds, the error is `Generic embeds are not allowed`.
+
+### Rendering And Security Rules
+
+- `originalEmbed` holds the raw pasted input and is **untrusted**; consumers
+  must not render it directly without sanitising.
+- For known providers (`youtube`, `vimeo`, `audioboom`), `renderEmbed` always
+  builds its own `<iframe>` from `provider` and `id` (carrying over parsed
+  positive integer `width` and `height` when present) and never returns
+  `originalEmbed`.
+- When building a known-provider iframe URL, `renderEmbed` preserves only
+  validated provider playback parameters read from `originalUrl` after
+  re-matching `originalUrl`'s host to `provider`: YouTube `start` or `t`
+  (emitted as `?start={seconds}`), and Vimeo `h` hash and `#t=` start time
+  (emitted as `?h={hash}#t={time}`). Invalid values and all other parameters
+  are dropped.
+- For `generic` embeds, `renderEmbed` keeps returning `originalEmbed` when
+  present for consumers that allow `generic`. That markup is **untrusted** and
+  the consumer must sanitise it before rendering.
 
 ### Slots
 

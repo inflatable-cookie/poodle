@@ -1,5 +1,10 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/embed-preview.css";
+  import {
+    getEmbedPreviewUrl,
+    isKnownEmbedProvider,
+    normalizeSafeEmbedUrl,
+  } from "@inflatable-cookie/poodle-core/internal";
   import { default as Skeleton } from "./Skeleton.svelte";
   import { default as TextLink } from "./TextLink.svelte";
 
@@ -21,22 +26,15 @@
     emptyMessage?: string;
   } = $props();
 
-  const embedUrl = $derived(parsed ? getEmbedUrl(parsed) : null);
+  const embedUrl = $derived(parsed ? getEmbedPreviewUrl(parsed) : null);
+  const allowRawEmbed = $derived(
+    Boolean(parsed && !isKnownEmbedProvider(parsed.provider) && parsed.originalEmbed),
+  );
+  const safeFallbackUrl = $derived(normalizeSafeEmbedUrl(parsed?.originalUrl));
   const isAudio = $derived(parsed?.provider === "audioboom");
   const effectiveAspectRatio = $derived(isAudio ? "auto" : aspectRatio);
   const hasFixedAspectRatio = $derived(effectiveAspectRatio !== "auto");
   const containerStyle = $derived(hasFixedAspectRatio ? `aspect-ratio: ${effectiveAspectRatio}` : "");
-
-  function getEmbedUrl(embed: ParsedEmbed): string | null {
-    switch (embed.provider) {
-      case "youtube":
-        return `https://www.youtube-nocookie.com/embed/${embed.id}`;
-      case "vimeo":
-        return `https://player.vimeo.com/video/${embed.id}`;
-      default:
-        return embed.originalUrl ?? null;
-    }
-  }
 </script>
 
 <div class="poodle-embed-preview">
@@ -77,7 +75,7 @@
         class="poodle-embed-preview__iframe"
       ></iframe>
     </div>
-  {:else if parsed?.originalEmbed}
+  {:else if allowRawEmbed && parsed?.originalEmbed}
     <div
       class="poodle-embed-preview__container"
       data-fixed-aspect={hasFixedAspectRatio}
@@ -95,8 +93,8 @@
     </div>
   {:else if parsed}
     <div class="poodle-embed-preview__fallback">
-      <TextLink href={parsed.originalUrl} target="_blank" rel="noopener noreferrer">
-        {parsed.originalUrl ?? parsed.id}
+      <TextLink href={safeFallbackUrl} target="_blank" rel="noopener noreferrer">
+        {safeFallbackUrl ?? parsed.id}
       </TextLink>
     </div>
   {/if}
