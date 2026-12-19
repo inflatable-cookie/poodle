@@ -1287,7 +1287,8 @@ qa.run = "bun scripts/validation/run-board.ts qa:board"
   { task = "test:menu-cascade-geometry-chromium" },
   { task = "test:menu-cascade-geometry-webkit" },
 ]
-# Menu focus return on Escape, action, dialog cancel and outside press, with real keys.
+# Menu focus return on Escape, action, dialog cancel and outside press, and Menubar
+# menu focus, with real keys.
 "test:menu-focus-return-chromium" = "bun test/menu-focus-return/probe.ts --browser=chromium"
 "test:menu-focus-return-webkit" = "bun test/menu-focus-return/probe.ts --browser=webkit"
 "test:menu-focus-return" = [
