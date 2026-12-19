@@ -32,7 +32,7 @@ Status: detailed contract
 |------|----------|-------------|---------------|
 | TriggerZone | yes | either a custom trigger snippet wrapper or default Button | delegates to Button or custom element |
 | DefaultTrigger | conditional | Button with `variant="secondary"` and tone derived from the `tone` prop | delegates to Button contract |
-| TriggerSlot | conditional | `<span role="presentation">` wrapper with click/keydown handlers | layout only |
+| TriggerSlot | conditional | `<span role="presentation">` wrapper that opens on click and supplies keyboard click behavior when its focusable child has no native activation | layout only |
 | AlertDialog | yes | AlertDialog primitive managing the confirmation dialog | delegates to AlertDialog contract |
 | BodySlot | no | additional content rendered inside the AlertDialog body | layout delegated to consumer |
 
@@ -109,9 +109,10 @@ component-owned behavioral logic; no separate machine is warranted.
 ### Semantics
 
 - Default trigger: standard Button semantics (variant="secondary", derived tone)
-- Custom trigger wrapper: `<span role="presentation">` with click and keydown
-  handlers — the slotted element is expected to be an interactive element
-  (Button, IconButton, etc.)
+- Custom trigger wrapper: `<span role="presentation">` opens on bubbled clicks.
+  Native controls keep their keyboard activation, so their own click handlers
+  run before the dialog opens. For focusable children without native keyboard
+  activation, Enter and Space produce one click when the key is released.
 - AlertDialog: delegates all dialog accessibility to the AlertDialog primitive
   (role="alertdialog", aria-labelledby, aria-describedby, focus trap)
 
@@ -119,7 +120,7 @@ component-owned behavioral logic; no separate machine is warranted.
 
 | Key | Behavior |
 |-----|----------|
-| `Enter` / `Space` | activates the trigger (default button or custom trigger wrapper keydown handler) |
+| `Enter` / `Space` | activates the default button. For a custom trigger, native buttons activate themselves; links use native Enter activation and keyboard click fallback for Space; other focusable elements use keyboard click fallback for both keys. Held keys do not repeat activation. |
 | `Escape` | closes the AlertDialog (delegated to AlertDialog) |
 | `Tab` | cycles focus within the open AlertDialog (delegated to AlertDialog) |
 
@@ -127,8 +128,8 @@ component-owned behavioral logic; no separate machine is warranted.
 
 - when opened: focus moves to the AlertDialog (delegated to AlertDialog primitive)
 - when closed: focus returns to the trigger element
-- custom trigger wrapper handles `keydown` for Enter and Space with
-  `e.preventDefault()` to avoid double-activation
+- custom trigger keyboard fallback emits one click after key release, so the
+  key press that opens the dialog cannot activate a button inside it
 
 ## 7. Layout
 
