@@ -7,6 +7,28 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-19
+
+### Fixed
+
+- `Dialog`, `AlertDialog` and `Drawer` return focus when they are unmounted
+  while open. A dialog or drawer that replaces another returns focus to where
+  it was before the first opened.
+- `Drawer` returns focus by `Dialog`'s rules: just after closing, and only if
+  nothing else has taken focus.
+- `Dialog`, modal `Drawer` and `CommandPalette` share one page scroll lock, so
+  the page stays locked until the last one closes.
+- The Svelte `Drawer` focuses its first control on opening. In Svelte,
+  fields that focus themselves as a dialog or drawer opens keep focus.
+- `ListCard`'s menu returns focus when it closes and skips disabled items.
+  Enter and Space work on controls inside a card.
+- Controls ignore async results that settle after they unmount or are
+  superseded. React `RelationPicker` no longer sticks on loading after a
+  pending load is cancelled.
+
+Applications with their own focus workarounds or drawer focus tests should
+check the [0.6.4 release notes](docs/release-notes/0.6.4.md).
+
 ## [0.6.3] - 2026-12-19
 
 ### Fixed
@@ -1276,3 +1298,4 @@ supersedes `0.4.3`, which was never published.
 [0.6.1]: docs/release-notes/0.6.1.md
 [0.6.2]: docs/release-notes/0.6.2.md
 [0.6.3]: docs/release-notes/0.6.3.md
+[0.6.4]: docs/release-notes/0.6.4.md
