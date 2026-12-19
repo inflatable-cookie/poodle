@@ -20,6 +20,8 @@ exists yet.
 
 ## Versions
 
+- [0.6.2](0.6.2.md) — 2026-12-19 — menu focus restoration, embed
+  allow-list hardening, stylesheet fixes and native dependency updates.
 - [0.6.1](0.6.1.md) — 2026-12-18 — ListCard overflow and ErrorBoundary
   message fixes, web overlay bindings, and GPUI preview improvements.
 - [0.6.0](0.6.0.md) — 2026-12-02 — **breaking** core root export changes,
