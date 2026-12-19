@@ -145,7 +145,8 @@ actions call the shared close paths.
 ### Focus And Announcement
 
 - focus entry: confirm button receives initial focus
-- focus exit: focus restores to previously focused element (via Dialog)
+- focus exit: focus restores to previously focused element (via Dialog),
+  including when an open AlertDialog is unmounted
 - working state: escape and backdrop dismiss suppressed
 - failed async confirm: dialog stays open so caller can show errors or retry
 

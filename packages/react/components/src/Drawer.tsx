@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   getFocusableElements,
   registerDismissLayer,
@@ -6,6 +14,8 @@ import {
 } from "@inflatable-cookie/poodle-core";
 import {
   modalTransition,
+  openFocusLayer,
+  queueFocusReturn,
   type ModalEvent,
 } from "@inflatable-cookie/poodle-core/internal";
 
@@ -69,13 +79,39 @@ export function Drawer({
   const isControlled = open !== undefined;
   const isOpen = isControlled ? open === true : uncontrolledOpen;
 
+  // A cleanup that still sees these as true is an unmount, not a close.
+  // Written on commit, so an abandoned render cannot pose as a close.
+  const openRef = useRef(isOpen);
+  const modalRef = useRef(modal);
+  useLayoutEffect(() => {
+    openRef.current = isOpen;
+    modalRef.current = modal;
+  });
+  const cancelPendingRestore = useRef<(() => void) | null>(null);
+
   useEffect(() => {
     if (isOpen) {
-      lastFocusedElement.current = document.activeElement as HTMLElement | null;
-      const focusable = getFocusableElements(surfaceRef.current);
-      (focusable[0] ?? surfaceRef.current)?.focus();
+      cancelPendingRestore.current?.();
+      // StrictMode re-runs this with focus already inside; keep the first target.
+      if (!surfaceRef.current?.contains(document.activeElement)) {
+        lastFocusedElement.current = document.activeElement as HTMLElement | null;
+      }
+      const focusLayer = openFocusLayer(() => surfaceRef.current, () => modalRef.current);
+      const surface = surfaceRef.current;
+      const focusable = getFocusableElements(surface);
+      (focusable[0] ?? surface)?.focus();
       return () => {
-        lastFocusedElement.current?.focus();
+        focusLayer.release();
+        const target = lastFocusedElement.current;
+        if (openRef.current) {
+          // Unmounted while open: deferred and guarded, like a Dialog.
+          if (target !== null) {
+            cancelPendingRestore.current = queueFocusReturn(target, surface, focusLayer);
+          }
+        } else {
+          target?.focus();
+          lastFocusedElement.current = null;
+        }
       };
     }
   }, [isOpen]);

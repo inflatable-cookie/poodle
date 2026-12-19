@@ -162,6 +162,11 @@ identical.
 - focus trap: required when `modal=true`; disallowed when `modal=false`
 - focus restoration: explicit close returns focus to the invoking control or
   reasonable fallback
+- unmounting an open drawer counts as a close. Its restore is deferred by one
+  macrotask, happens once, moves focus only out of a vacuum, follows a removed
+  target's registered successor, and never reaches behind a dialog or modal
+  drawer that opened later, as in
+  [Dialog](dialog.md#close-edge-focus-restore)
 - body scroll lock: applied only when `modal=true`
 - live-region behavior: none beyond dialog-like announcement of the drawer's
   title and content context

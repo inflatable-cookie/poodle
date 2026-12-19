@@ -204,26 +204,31 @@ and Drawer.
 #### Close-edge focus restore
 
 On close the dialog restores focus to whatever held it when the dialog opened,
-**deferred by one macrotask**. The deferral is required: a pending keyboard
+**deferred by one macrotask**. Unmounting an open dialog counts as a close. The deferral is required: a pending keyboard
 event — the Enter keyup that just submitted, for example — must dispatch before
 the trigger regains focus, or it re-activates the trigger and reopens the
 dialog.
 
-Three rules bound that deferral, and all are required behaviour:
+These rules bound that deferral, and all are required behaviour:
 
-- **It is cancelled** if the dialog reopens or unmounts first. A restore must
-  never fire after the component is gone, and a restore queued by one close
-  must never land after a subsequent open.
+- **It outlives the component.** Unmounting while open, or while a restore is
+  queued, still restores, once.
+- **It is cancelled** if the same dialog reopens first. A restore queued by one
+  close must never land after a subsequent open.
 - **A removed target can name a stand-in.** If the recorded element has left the
   document, focus goes to the successor its surface registered, such as the
   trigger of the Menu whose item opened the dialog. With no successor nothing
-  changes.
+  happens.
 - **It restores only into a focus vacuum.** If, when the timer fires, focus sits
   outside the closing surface — the application moved it deliberately to a page
   anchor, a search result, the next field — the restore is abandoned. The
   deferral exists to stop focus falling to `body`, not to win a race against the
   host. Restoring when focus is on `body`, is `null`, or is still inside the
   closing surface covers the vacuum case exactly.
+- **It never reaches behind a later modal.** While a dialog or modal drawer
+  that opened after this one is still open, focus is restored only to a target
+  inside it. This covers one dialog replacing another in the same update,
+  including a replacement with `initialFocus="none"`.
 
 ### Focus And Announcement
 
@@ -242,8 +247,10 @@ Three rules bound that deferral, and all are required behaviour:
     throwing
 - focus trap: Tab/Shift+Tab cycle is constrained to the surface; when no
   focusable elements exist, Tab is prevented and surface is re-focused
-- focus restoration: on close, focus returns to the element that was focused
-  before the dialog opened (`document.activeElement` captured at open time)
+- focus restoration: on close, including unmount while open, focus returns to
+  the element that was focused before the dialog opened
+  (`document.activeElement` captured at open time); see Close-edge focus
+  restore
 - body scroll lock: `document.body.style.overflow` saved and set to `"hidden"`
   on open, restored on close and on component unmount
 - escape listener: registered while open via `registerDismissLayer` in
