@@ -92,4 +92,37 @@ describe("FormActions (react)", () => {
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(onDelete).not.toHaveBeenCalled();
   });
+
+  it("uses one interactive trigger for the danger menu and returns focus to it on Escape", () => {
+    const dangerItems: FormActionDangerItem[] = [
+      { value: "delete", label: "Delete", onSelect: () => {} },
+    ];
+    const { container } = render(
+      <FormActions dangerItems={dangerItems}>
+        <button type="button">Save changes</button>
+      </FormActions>,
+    );
+    const menu = container.querySelector(".poodle-form-actions__danger-menu") as HTMLElement;
+    const wrapper = menu.querySelector(".poodle-menu__trigger") as HTMLElement;
+    for (const attribute of ["role", "tabindex", "aria-expanded", "aria-haspopup", "aria-label"]) {
+      expect(wrapper.hasAttribute(attribute)).toBe(false);
+    }
+    expect(wrapper.querySelectorAll("button, [tabindex]")).toHaveLength(1);
+    const trigger = wrapper.querySelector("button") as HTMLButtonElement;
+    expect(trigger.getAttribute("aria-label")).toBe("More actions");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+
+    expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+
+    const firstItem = document.querySelector('[role="menuitem"]') as HTMLElement;
+    expect(document.activeElement).toBe(firstItem);
+    fireEvent.keyDown(firstItem, { key: "Escape" });
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+  });
 });

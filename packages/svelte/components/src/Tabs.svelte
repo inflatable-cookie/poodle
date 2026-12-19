@@ -22,6 +22,7 @@
     tabIndicatorBox,
     tabsKeydownEvent,
     tabsTransition,
+    type MenuTriggerState,
     type TabsContext as HeadlessTabsContext,
     type TabsEvent as HeadlessTabsEvent,
   } from "@inflatable-cookie/poodle-core/internal";
@@ -901,12 +902,12 @@
       <Menu
         items={collapsedMenuItems}
         ariaLabel={ariaLabel ?? "Sections"}
-        triggerAriaLabel={ariaLabel ?? "Sections"}
         size={resolvedSize}
         density={resolvedDensity}
         onAction={(value) => send({ type: "SELECT", value })}
+        triggerIsInteractive
       >
-        {#snippet trigger()}
+        {#snippet trigger(state: MenuTriggerState)}
           <Button
             type="button"
             variant="secondary"
@@ -915,6 +916,8 @@
             leadingIcon="menu"
             chevron
             ariaLabel={ariaLabel ?? collapseTriggerLabel}
+            ariaExpanded={state.expanded}
+            aria-haspopup={state.hasPopup}
           >
             {collapseTriggerLabel}
           </Button>

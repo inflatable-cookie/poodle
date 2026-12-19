@@ -529,7 +529,7 @@ the surface applies `trapFocusKeydown` while open.
 | fork badge | `data-part` | `fork-badge` — rendered only when `forkCount > 1`, reads `forkCount` |
 | picker | `data-part` / `data-anchor` / roving tabindex | `picker` / the anchor entry id — rendered whenever the open entry's `forkCount >= 1`, persisting across a choice (R1) |
 | picker select | `data-part` (wrapper) | `picker-select` — Poodle's `Select`, its value the tentative pick, options the forks; `PICK_CONTINUATION` on change. The trigger and the option rows carry the fork label and its branch name. Disabled from the row's `disabled` signal alone (`forkCount <= 1` — nothing to choose between; R1). Replaced by the rename input while a rename is open (R3) |
-| picker actions | `data-part` (wrapper) | `picker-actions` — an ellipsis `Menu` after the `Select`, holding `Rename`, `Checkout` and `Delete`. Every item acts on whichever fork the `Select` currently shows. `Delete` appears only when the host supplies its callback. `Checkout` is disabled when no fork is picked, when the picked fork is already the current one, or while a rename is open — it never inherits the row's `disabled` signal, so the auto-chosen single fork still counts as picked (R1). Focus returns to the menu trigger after a rename commits or cancels. |
+| picker actions | `data-part` (wrapper) | `picker-actions` — an ellipsis `Menu` after the `Select`, holding `Rename`, `Checkout` and `Delete`. Its interactive trigger is the `IconButton` itself (`aria-haspopup="menu"`, `aria-expanded`, named `Actions for <branch>` when a fork is picked else `Fork actions`); the wrapper is roleless and untabbable. Every item acts on whichever fork the `Select` currently shows. `Delete` appears only when the host supplies its callback. `Checkout` is disabled when no fork is picked, when the picked fork is already the current one, or while a rename is open — it never inherits the row's `disabled` signal, so the auto-chosen single fork still counts as picked (R1). Focus returns to the actions-menu `IconButton` after a rename commits or cancels. |
 | picker rename input | `data-part` | `picker-rename-input` — the inline input that takes the `Select`'s place while a rename is open, seeded with the selected fork's current name (R3) |
 | not-yet-loaded | `data-part` / `data-anchor` / roving tabindex | `not-yet-loaded` / the anchor entry id |
 | rejection | `data-part` / `role` | `rejection` / `status` |
@@ -588,9 +588,13 @@ region (R6) and the picker (R1) — one event, both sites.
   the button's label scope and reads as part of the accessible name).
 - The picker row is Poodle's `Select` (a labelled combobox; its listbox
   options carry `aria-selected` for the selection) followed by one ellipsis
-  `Menu`. The trigger and every option carry the fork label, its branch name,
-  its entry count and its derived relative time. The menu holds `Rename`,
-  `Checkout` and `Delete`, each acting on whichever fork the `Select` shows.
+  `Menu`. The select trigger and every option carry the fork label, its branch
+  name, its entry count and its derived relative time. The menu's interactive
+  trigger is its `IconButton`: the single tab stop, carrying
+  `aria-haspopup="menu"`, `aria-expanded` and the specific accessible name
+  `Actions for <branch>` when a fork is picked (else `Fork actions`); its
+  wrapper is roleless and untabbable. The menu holds `Rename`, `Checkout` and
+  `Delete`, each acting on whichever fork the `Select` shows.
   While a rename is open the inline input takes the `Select`'s place (R3).
   Checkout is disabled until a fork that is not the current one is selected
   (R4: `AlreadyAtTarget` stays a race, not a normal path) and while a rename

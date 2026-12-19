@@ -290,7 +290,7 @@ export function HistoryCenter({
     if (!pendingFocusRestore.current) return;
     pendingFocusRestore.current = false;
     listRef.current
-      ?.querySelector<HTMLElement>('[data-part="picker-actions"] .poodle-menu__trigger')
+      ?.querySelector<HTMLElement>('[data-part="picker-actions"] .poodle-menu__trigger button')
       ?.focus();
   });
 
@@ -952,23 +952,25 @@ export function HistoryCenter({
                                       size="xs"
                                       density={resolvedDensity}
                                       ariaLabel="Fork actions"
-                                      triggerAriaLabel={
-                                        picked === undefined
-                                          ? "Fork actions"
-                                          : `Actions for ${picked.branchName ?? picked.branchId}`
-                                      }
                                       onAction={(value) =>
                                         runPickerAction(value, row.anchorEntryId, picked, renameTarget)
                                       }
-                                      trigger={
-                                          <IconButton
-                                            icon="ellipsis"
-                                            ariaLabel="Fork actions"
-                                            variant="ghost"
-                                            size="xs"
-                                            density={resolvedDensity}
-                                          />
-                                        }
+                                      triggerIsInteractive
+                                      trigger={(state) => (
+                                        <IconButton
+                                          icon="ellipsis"
+                                          ariaLabel={
+                                            picked === undefined
+                                              ? "Fork actions"
+                                              : `Actions for ${picked.branchName ?? picked.branchId}`
+                                          }
+                                          variant="ghost"
+                                          size="xs"
+                                          density={resolvedDensity}
+                                          expanded={state.expanded}
+                                          hasPopup={state.hasPopup}
+                                        />
+                                      )}
                                     />
                                   </span>
                                 </div>

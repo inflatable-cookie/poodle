@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import FormActionsHarness from "./FormActionsHarness.svelte";
 import type { FormActionDangerItem } from "../src/types";
 
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 describe("FormActions (svelte)", () => {
   it("applies alignment and exposes the separation and border flags", () => {
     const { container } = render(FormActionsHarness, {
@@ -67,5 +69,36 @@ describe("FormActions (svelte)", () => {
     await fireEvent.click(items[1]);
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it("uses one interactive trigger for the danger menu and returns focus to it on Escape", async () => {
+    const dangerItems: FormActionDangerItem[] = [
+      { value: "delete", label: "Delete", onSelect: () => {} },
+    ];
+    const { container } = render(FormActionsHarness, { props: { dangerItems } });
+    const menu = container.querySelector(".poodle-form-actions__danger-menu") as HTMLElement;
+    const wrapper = menu.querySelector(".poodle-menu__trigger") as HTMLElement;
+    for (const attribute of ["role", "tabindex", "aria-expanded", "aria-haspopup", "aria-label"]) {
+      expect(wrapper.hasAttribute(attribute)).toBe(false);
+    }
+    expect(wrapper.querySelectorAll("button, [tabindex]")).toHaveLength(1);
+    const trigger = wrapper.querySelector("button") as HTMLButtonElement;
+    expect(trigger.getAttribute("aria-label")).toBe("More actions");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+
+    expect(await fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
+    await fireEvent.click(trigger);
+    await settle();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+
+    const firstItem = document.querySelector('[role="menuitem"]') as HTMLElement;
+    expect(document.activeElement).toBe(firstItem);
+    await fireEvent.keyDown(firstItem, { key: "Escape" });
+    await settle();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
   });
 });

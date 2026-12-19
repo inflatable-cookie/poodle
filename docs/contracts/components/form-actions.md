@@ -86,7 +86,9 @@ beyond plain props. Classified in the long-tail sweep.
 
 - neutral structural container; no implicit ARIA role
 - action order must remain logical for keyboard and screen reader users
-- collapsed danger trigger must expose an `aria-label`
+- collapsed danger trigger is one interactive `IconButton` with `aria-label`
+  "More actions", `aria-haspopup="menu"` and `aria-expanded`; the `Menu`
+  wrapper is roleless and not a tab stop
 
 ## 7. Layout
 

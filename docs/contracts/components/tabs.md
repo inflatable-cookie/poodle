@@ -404,6 +404,10 @@ the spec.
 - Tab: `role="tab"`, `aria-selected`, `aria-controls` (links to panel id)
 - Panel: `role="tabpanel"`, `tabindex="0"`, `aria-labelledby` (links to tab id)
 - Close: `aria-label="Close {tab.label}"`
+- Collapsed overflow: the `Menu` trigger is the `Button` itself, carrying
+  `aria-expanded`, `aria-haspopup="menu"` and the accessible name
+  `ariaLabel ?? collapseLabel ?? active tab label ?? "Sections"`; the wrapper is
+  roleless and untabbable
 
 ### Keyboard
 
