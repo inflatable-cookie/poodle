@@ -13,10 +13,12 @@ export function Harness({
   interactive,
   late,
   slow,
+  mounted,
 }: {
   interactive: boolean;
   late: boolean;
   slow: boolean;
+  mounted: boolean;
 }) {
   const [hostOpen, setHostOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -24,6 +26,7 @@ export function Harness({
 
   const menu = {
     items,
+    defaultOpen: mounted,
     open: late ? hostOpen : null,
     onAction: (value: string) => {
       if (value === "delete") {
