@@ -54,9 +54,9 @@ Fully uncontrolled display component. No internal state.
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| default | no href | Icon and count tinted via `color-mix(currentColor 36%, transparent)`; icon at `opacity: 0.82` |
+| default | no href | Icon and count in `--poodle-color-text-secondary`, at full opacity |
 | linked | `href` provided | Renders as `<a>` element with `text-decoration: none` |
-| hover (linked) | Mouse over linked counter | Text color transitions to the stronger `color-mix(currentColor 58%, transparent)` tint |
+| hover (linked) | Mouse over linked counter | Icon and count color transitions to `--poodle-color-text-primary` |
 
 No internal component state. All visual states are derived from props.
 
@@ -103,10 +103,10 @@ beyond plain props. Classified in the long-tail sweep.
 | `display` | `inline-flex` |
 | `align-items` | `center` |
 | `gap` | `0.25rem` |
-| `color` | `color-mix(in srgb, currentColor 36%, transparent)` |
+| `color` | `var(--poodle-color-text-secondary)` |
 | `font-size` | `var(--poodle-typography-caption-size)` |
 | `icon size` | `0.75rem` |
-| `icon opacity` | `0.82` |
+| `icon color` | inherited from the counter (secondary at rest, primary on linked hover); no opacity dimming |
 | `font-variant-numeric` | `tabular-nums` |
 | `text-decoration` | `none` |
 
@@ -122,7 +122,7 @@ When `typography="inherit"`:
 
 | Property | Value |
 |----------|-------|
-| `color` | `color-mix(in srgb, currentColor 58%, transparent)` |
+| `color` | `var(--poodle-color-text-primary)` |
 
 ### Light Theme Overrides
 
@@ -145,6 +145,11 @@ None.
 - Expected crate/module surface: `poodle_gpui::primitives::list_card_counter`
 - Render as inline flex with icon and text child
 - Link behavior may need to be handled via click callback rather than href
+- The icon declares the primary hover tint as an opt-in patch; the node
+  backend applies it as a GPUI group hover tied to the row's hitbox, so
+  hovering the count recolours the icon (GPUI SVG tint does not inherit
+  ancestor text style). Icons without the patch keep their explicit colour
+  under ancestor hovers
 - for `typography="inherit"`, non-CSS runtimes may approximate parent-owned
   `em` scaling with ratio-preserving metrics from a 1rem baseline until
   parent-relative inline layout exists

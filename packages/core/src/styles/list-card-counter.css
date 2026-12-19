@@ -8,7 +8,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--poodle-list-card-counter-gap);
-    color: color-mix(in srgb, currentColor 36%, transparent);
+    color: var(--poodle-color-text-secondary);
     font-size: var(--poodle-list-card-counter-font-size);
     font-variant-numeric: tabular-nums;
     text-decoration: none;
@@ -17,7 +17,6 @@
   .poodle-list-card-counter .poodle-icon {
     width: var(--poodle-list-card-counter-icon-size);
     height: var(--poodle-list-card-counter-icon-size);
-    opacity: 0.82;
   }
 
   .poodle-list-card-counter[data-typography="inherit"] {
@@ -28,7 +27,7 @@
   }
 
   a.poodle-list-card-counter:hover {
-    color: color-mix(in srgb, currentColor 58%, transparent);
+    color: var(--poodle-color-text-primary);
   }
 
   a.poodle-list-card-counter:focus-visible {

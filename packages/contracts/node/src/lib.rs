@@ -481,6 +481,12 @@ pub struct FocusRing {
 
 /// The subset of style a state change may swap in. Fields are `None` to keep
 /// the base value.
+///
+/// A `text_color` on an icon node's own patch is an opt-in: the GPUI backend
+/// applies it as a group hover tied to the nearest hovered ancestor's
+/// hitbox, because GPUI SVG tint does not inherit ancestor text style and a
+/// patch alone would only fire over the icon's own bounds. Icons without
+/// the patch keep their explicit colour under ancestor hovers.
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
 pub struct StylePatch {
     pub background: Option<ColorValue>,

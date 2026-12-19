@@ -433,7 +433,11 @@
     },
     "first_mounted_parity_list_card_counter": {
       "outcome": "passed",
-      "body_sha256": "af56c9aa8cb2291e3bc2a4c39e3324d5523bca50b5bcbe5c5427512e58942271"
+      "body_sha256": "cf1d29e25be426743b1bba2a9ab99a90bedf7ed4f6b6d98954440ac507c1a856",
+      "run_id": "pr639-counter-rerun-3084836b",
+      "command": "effigy regressions:native first_mounted_parity_list_card_counter -- --exact",
+      "source_commit": "3084836ba973dacdbc91c0aa422412a64a21f492",
+      "lockfile_sha256": "4f147fed21b99958aa830421106dc0b434969d47332b21affb6f24f0fb607e72"
     },
     "first_mounted_parity_history_center": {
       "outcome": "passed",
