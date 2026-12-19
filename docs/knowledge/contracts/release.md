@@ -70,9 +70,16 @@ process failure, not a discovery: stop and return to planning.
    `effigy release:gpui-consumer`. The consumer selector creates a disposable
    local bare repository, tags HEAD and compiles a fresh consumer with the
    backend and the same GPUI crate identity; it does not tag the working
-   repository. Run `effigy test:gpui-ax-windowed` on a macOS host with Accessibility
-   permission for its AXUIElement probe. If the candidate worker lacks that
-   trust, the operator runs it during milestone QA on the same frozen commit.
+   repository.
+
+   Run the live accessibility proof, `effigy test:gpui-ax-windowed`, only when
+   the release changes GPUI rendering, native accessibility or the GPUI version
+   since the previous tag (operator ruling 2026-12-19). Web-only changes, other
+   dependency updates and preview or capture tooling do not need it. It opens
+   windows, so each run needs operator approval, on a macOS host with
+   Accessibility permission for its AXUIElement probe. If the candidate worker
+   lacks that trust, the operator runs it during milestone QA on the same
+   frozen commit.
 3. **Bind evidence.** Capture the successful full native regression run ID and
    refresh the census against the frozen commit:
    `effigy update:gpui-census -- --record-selector-result <freeze-commit> <run-id> passed "effigy regressions:native passed"`.
@@ -82,8 +89,9 @@ process failure, not a discovery: stop and return to planning.
    (`poodle.web-candidate-evidence.v1`) to the frozen `source_commit`, base,
    payload commits since the previous tag, manifest publication set, operator
    acceptance, `native_train_changed: true`, and focused evidence for both
-   distribution paths, including the AX commit and result. Commit that record
-   as evidence; never substitute a different source commit for a gate.
+   distribution paths, including the AX commit and result, or the reason the
+   proof was not required. Commit that record as evidence; never substitute a
+   different source commit for a gate.
 4. **Certify and review.** Run `effigy release:web-certificate` once on the
    stable candidate head. It runs changed-range admission followed by a single
    build, pack and source-free install of the archive set. Record the certified
