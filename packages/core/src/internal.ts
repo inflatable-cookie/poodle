@@ -266,6 +266,7 @@ export {
   treeOutlineRows,
   treeResolveOutlineDrop,
 } from "./dom/drag-drop-geometry";
+export { isFocusVacuum, resolveTriggerControl } from "./dom/focus";
 export { createInstanceId } from "./dom/id";
 export { INPUT_MODALITY_ATTR, getInputModality, installInputModality } from "./dom/input-modality";
 export {
@@ -404,6 +405,7 @@ export { type MdBlock, type MdInline, blocksFromMarkdown } from "./markdown-bloc
 export { type MarkdownHtmlPolicy, sanitizeMarkdownHtml } from "./markdown-html";
 export {
   type MenuEvent,
+  type MenuTriggerState,
   menuItemHasSubmenu,
   menuListCanActivate,
   menuListNavigate,

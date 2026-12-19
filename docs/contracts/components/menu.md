@@ -17,7 +17,8 @@ Status: detailed contract
 
 ```text
 [Root .menu]  <div>
-  ├── [Trigger .menu__trigger]  <div role="button"> (wraps trigger snippet)
+  ├── [Trigger .menu__trigger]  <div role="button"> (wraps trigger snippet;
+  │                             roleless in interactive trigger mode)
   └── [Overlay .menu__overlay]  <div role="menu">
         └── [Item .menu__item | Separator .menu__separator]...
               └── [Meta .menu__meta] (optional shortcut label)
@@ -41,7 +42,7 @@ Status: detailed contract
 
 | Snippet | Purpose |
 |------|---------|
-| `trigger` | named snippet for custom trigger content; wrapped in `<div class="menu__trigger">` with `role="button"` |
+| `trigger` | named snippet for custom trigger content; wrapped in `<div class="menu__trigger">`, which is the button unless `triggerIsInteractive` is set (see "Trigger Modes") |
 
 ### Public Props
 
@@ -56,7 +57,7 @@ Status: detailed contract
 | `density` | `"compact" \| "default" \| "comfortable" \| null` | `null` | no | explicit density override for item spacing; when null, resolves from inherited presentation |
 | `dismissOnOutsideInteract` | `boolean` | `true` | no | outside dismissal: a mousedown outside the trigger and overlay closes the menu |
 | `ariaLabel` | `string \| null` | `null` | no | menu label when item set needs one |
-| `triggerAriaLabel` | `string \| null` | `null` | no | accessible label for the trigger wrapper, useful for icon-only triggers |
+| `triggerAriaLabel` | `string \| null` | `null` | no | accessible label for the trigger wrapper, useful for icon-only triggers; unused in interactive trigger mode, where the real control names itself |
 | `onOpenChange` | `(open: boolean) => void` | `undefined` | no | called when the menu opens or closes |
 | `onAction` | `(value: string) => void` | `undefined` | no | called when an actionable item commits |
 | `onSurfaceGeometryChange` | `(change: OverlaySurfaceGeometryChange) => void` | `undefined` | no | web-only, host-neutral viewport snapshot stream for every private surface owned by this Menu |
@@ -77,6 +78,38 @@ MenuItem: {
 ```
 
 `OverlayPlacement` is defined in `../004-shared-control-types.md` (all 12 placements). Not restated here.
+
+### Trigger Modes (web adapters)
+
+Web adapters accept `triggerIsInteractive` as a discriminating prop with two
+compile-time shapes. Native hosts own their trigger and do not need this
+DOM-only switch.
+
+- **Default mode** (`triggerIsInteractive` absent or `false`): `trigger` is a
+  zero-argument Svelte snippet / React node. The wrapper owns `role="button"`,
+  the tab stop, the opening keys, `aria-expanded` and `triggerAriaLabel`. Use
+  this for plain text or other non-interactive content.
+- **Interactive mode** (`triggerIsInteractive: true`): `trigger` is a
+  state-aware render: `Snippet<[MenuTriggerState]>` in Svelte,
+  `(state: MenuTriggerState) => ReactNode` in React. Compose one natively
+  clickable control, such as `IconButton` or `Button`, and apply both state
+  fields to it. The wrapper has no role, tab stop, label or disclosure ARIA. It
+  observes bubbled clicks and `Arrow Down`; `Enter` and `Space` reach it as the
+  control's own click.
+
+```
+MenuTriggerState: {
+  expanded: boolean;   // aria-expanded
+  hasPopup: "menu";    // aria-haspopup
+}
+```
+
+`IconButton` takes these as `expanded` and `hasPopup`; `Button` takes
+`ariaExpanded` and the native `aria-haspopup` attribute.
+
+TypeScript accepts a zero-argument Svelte snippet in interactive mode, so a
+trigger that drops the state gets no type error and exposes no disclosure
+semantics.
 
 ### Controlled And Uncontrolled
 
@@ -120,8 +153,10 @@ behavior (the Svelte implementation is the parity authority).
 - Transitions: `ACTION` emits `emitAction(value)` then closes with
   `emitOpenChange(false)`; escape/outside close via the layer stack
   (innermost-first); the outside-interaction path is guarded by
-  `dismissOnOutsideInteract` (default `true`). Closing does not restore
-  trigger focus (matches pre-machine behavior).
+  `dismissOnOutsideInteract` (default `true`). The machine emits no focus
+  effect: the Menu adapter restores focus when its open state actually closes,
+  so controlled and programmatic closes are covered and a refused close leaves
+  focus alone (see "Focus And Announcement").
 - Effects: `emitOpenChange`, `emitAction`, `focusFirstItem` (executed after
   the surface renders and is positioned)
 - Machinery dependencies: dismissable-layer stack; anchor positioning via
@@ -139,7 +174,10 @@ behavior (the Svelte implementation is the parity authority).
 
 ### Semantics
 
-- Trigger: `role="button"`, `aria-expanded` reflecting open state
+- Trigger, default mode: the wrapper has `role="button"` and `aria-expanded`
+  reflecting open state
+- Trigger, interactive mode: the wrapper is roleless and untabbable; the one real
+  control inside it carries `aria-haspopup="menu"` and `aria-expanded`
 - Overlay: `role="menu"`, `aria-label` when provided
 - Items: `role="menuitem"` for action kind, `role="menuitemcheckbox"` for
   checkbox kind, `role="menuitemradio"` for radio kind
@@ -188,8 +226,16 @@ behavior (the Svelte implementation is the parity authority).
 
 - focus entry: trigger participates in tab order; opening moves active item
   focus into the menu
-- focus exit: dismissal restores focus to the trigger unless action semantics
-  intentionally move focus elsewhere
+- focus exit: every close returns focus to the root trigger when focus is still
+  in the menu or a submenu, or has fallen to `body`. In interactive mode that is
+  the real control, not the wrapper. Focus that the user, `onAction` or
+  `onOpenChange` has moved elsewhere stays there.
+- an outside press restores only after the browser has focused whatever was
+  pressed, so a pressed control keeps focus
+- a Dialog opened from `onAction` records the trigger as its own return target,
+  because the menu restores focus before the Dialog reads it
+- auto-repeat from a held `Enter` or `Space` does not reopen the menu after it
+  activates an item
 - live-region behavior: none; item kind, checked state, and disabled state must
   be exposed through menu semantics
 - GPUI-native accessibility mapping notes: GPUI must expose the menu as a

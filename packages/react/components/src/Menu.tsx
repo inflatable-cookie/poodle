@@ -14,8 +14,11 @@ import {
   registerDismissLayer,
 } from "@inflatable-cookie/poodle-core";
 import {
+  isFocusVacuum,
   menuTransition,
+  resolveTriggerControl,
   type MenuEvent as MenuMachineEvent,
+  type MenuTriggerState,
   type OverlaySurfaceGeometryChangeHandler,
 } from "@inflatable-cookie/poodle-core/internal";
 
@@ -25,7 +28,7 @@ import { MenuSurface, type MenuSurfaceHandle } from "./MenuSurface";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";
 import type { ControlDensity, ControlSize, MenuItem, OverlayPlacement, SemanticControlSizeRole } from "./types";
 
-export interface MenuProps {
+interface MenuCommonProps {
   items?: MenuItem[];
   open?: boolean | null;
   defaultOpen?: boolean;
@@ -39,8 +42,18 @@ export interface MenuProps {
   onOpenChange?: (open: boolean) => void;
   onAction?: (value: string) => void;
   onSurfaceGeometryChange?: OverlaySurfaceGeometryChangeHandler;
-  trigger?: ReactNode;
 }
+
+/**
+ * `triggerIsInteractive` discriminates the two trigger shapes (contract §3,
+ * "Trigger Modes"). By default the wrapper is the button; in interactive mode
+ * the caller applies `MenuTriggerState` to the real control inside it.
+ */
+type MenuTriggerProps =
+  | { triggerIsInteractive?: false; trigger?: ReactNode }
+  | { triggerIsInteractive: true; trigger: (state: MenuTriggerState) => ReactNode };
+
+export type MenuProps = MenuCommonProps & MenuTriggerProps;
 
 export function Menu({
   items = [],
@@ -53,6 +66,7 @@ export function Menu({
   size = null,
   density = null,
   dismissOnOutsideInteract = true,
+  triggerIsInteractive = false,
   onOpenChange,
   onAction,
   onSurfaceGeometryChange,
@@ -86,10 +100,57 @@ export function Menu({
     }
   };
 
+  const isOpenRef = useRef(isOpen);
+  const wasOpen = useRef(false);
+  const pendingOutsideRestore = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const restoreTriggerFocusRef = useRef<(options?: FocusOptions) => void>(() => {});
+  restoreTriggerFocusRef.current = (options) => {
+    if (isFocusVacuum(surfaceRef.current?.element)) {
+      resolveTriggerControl(triggerElement, triggerIsInteractive)?.focus(options);
+    }
+  };
+
+  const cancelOutsideRestore = useCallback(() => {
+    if (pendingOutsideRestore.current !== null) {
+      clearTimeout(pendingOutsideRestore.current);
+      pendingOutsideRestore.current = null;
+    }
+  }, []);
+
+  useEffect(() => cancelOutsideRestore, [cancelOutsideRestore]);
+
+  // The restore is a layout effect so it runs before any Dialog opened by the
+  // same action records `document.activeElement` in its passive effect: that
+  // Dialog then remembers the trigger rather than the removed menu item. Keying
+  // on the open edge also covers programmatic closes, and leaves focus in the
+  // menu when a controlled host refuses to close.
   useLayoutEffect(() => {
-    if (!isOpen) return;
-    surfaceRef.current?.focusFirstItem();
-  }, [isOpen]);
+    isOpenRef.current = isOpen;
+
+    if (isOpen) {
+      wasOpen.current = true;
+      cancelOutsideRestore();
+      surfaceRef.current?.focusFirstItem();
+      return;
+    }
+
+    if (wasOpen.current && pendingOutsideRestore.current === null) {
+      restoreTriggerFocusRef.current();
+    }
+    wasOpen.current = false;
+  }, [isOpen, cancelOutsideRestore]);
+
+  // An outside press closes on mousedown, before the browser has moved focus to
+  // whatever was pressed. Wait for that so the pressed control keeps focus, and
+  // do not scroll: the page must not move between mousedown and mouseup.
+  const restoreAfterOutsidePress = useCallback(() => {
+    cancelOutsideRestore();
+    pendingOutsideRestore.current = setTimeout(() => {
+      pendingOutsideRestore.current = null;
+      if (!isOpenRef.current) restoreTriggerFocusRef.current({ preventScroll: true });
+    }, 0);
+  }, [cancelOutsideRestore]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -98,9 +159,17 @@ export function Menu({
       contains: (target) =>
         layerContains(target as Node, rootRef.current, surfaceRef.current?.element),
       dismissOnOutsideInteract,
-      onDismiss: (reason) => sendRef.current(reason === "escape" ? { type: "ESCAPE" } : { type: "OUTSIDE_INTERACT" }),
+      onDismiss: (reason) => {
+        if (reason === "escape") {
+          sendRef.current({ type: "ESCAPE" });
+          return;
+        }
+
+        restoreAfterOutsidePress();
+        sendRef.current({ type: "OUTSIDE_INTERACT" });
+      },
     });
-  }, [isOpen, dismissOnOutsideInteract]);
+  }, [isOpen, dismissOnOutsideInteract, restoreAfterOutsidePress]);
 
   function handleTriggerClick(event: MouseEvent): void {
     event.preventDefault();
@@ -109,7 +178,18 @@ export function Menu({
   }
 
   function handleTriggerKeydown(event: KeyboardEvent): void {
-    if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
+    const isActivationKey = event.key === "Enter" || event.key === " ";
+
+    // The press that activated an item may still be held once focus is back on
+    // the trigger. Its repeats must not reopen the menu.
+    if (isActivationKey && event.repeat) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    // An interactive trigger turns Enter and Space into a native click.
+    if (event.key === "ArrowDown" || (isActivationKey && !triggerIsInteractive)) {
       event.preventDefault();
       event.stopPropagation();
       sendRef.current({ type: "OPEN" });
@@ -121,14 +201,14 @@ export function Menu({
       <div
         ref={setTriggerElement}
         className="poodle-menu__trigger"
-        role="button"
-        tabIndex={0}
-        aria-expanded={isOpen}
-        aria-label={triggerAriaLabel ?? undefined}
+        role={triggerIsInteractive ? undefined : "button"}
+        tabIndex={triggerIsInteractive ? undefined : 0}
+        aria-expanded={triggerIsInteractive ? undefined : isOpen}
+        aria-label={triggerIsInteractive ? undefined : (triggerAriaLabel ?? undefined)}
         onClick={handleTriggerClick}
         onKeyDown={handleTriggerKeydown}
       >
-        {trigger}
+        {typeof trigger === "function" ? trigger({ expanded: isOpen, hasPopup: "menu" }) : trigger}
       </div>
 
       {isOpen ? (

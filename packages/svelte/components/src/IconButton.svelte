@@ -50,6 +50,7 @@
     describedBy?: string | null;
     expanded?: boolean | null;
     controls?: string | null;
+    hasPopup?: "menu" | "listbox" | "tree" | "grid" | "dialog" | null;
     type?: HTMLButtonElement["type"];
     onClick?: ((event: MouseEvent) => void) | null;
     onFocus?: ((event: FocusEvent) => void) | null;
@@ -76,6 +77,7 @@
     describedBy = null,
     expanded = null,
     controls = null,
+    hasPopup = null,
     type = "button",
     onClick = null,
     onFocus = null,
@@ -212,6 +214,7 @@
     aria-pressed={isToggle ? (currentPressed ? "true" : "false") : undefined}
     aria-expanded={expanded === null ? undefined : expanded ? "true" : "false"}
     aria-controls={controls ?? undefined}
+    aria-haspopup={hasPopup ?? undefined}
     onclick={handleClick}
     onfocus={handleFocus}
     onblur={handleBlur}

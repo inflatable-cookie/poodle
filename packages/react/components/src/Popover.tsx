@@ -9,6 +9,7 @@ import {
 } from "@inflatable-cookie/poodle-core";
 import {
   popoverParts,
+  resolveTriggerControl,
   type PopoverTriggerState,
   type OverlaySurfaceGeometryChangeHandler,
 } from "@inflatable-cookie/poodle-core/internal";
@@ -128,12 +129,7 @@ export function Popover({
           // composed inside it. Restoring focus to the wrapper would land it
           // on something that cannot be activated — the operator would press
           // Enter and nothing would happen.
-          const target = triggerIsInteractive
-            ? triggerRef.current?.querySelector<HTMLElement>(
-                'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-              ) ?? triggerRef.current
-            : triggerRef.current;
-          target?.focus();
+          resolveTriggerControl(triggerRef.current, triggerIsInteractive)?.focus();
           break;
         }
         case "focusOnOpen":

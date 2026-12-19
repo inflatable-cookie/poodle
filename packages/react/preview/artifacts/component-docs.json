@@ -5612,6 +5612,12 @@
         "description": "ID of the surface controlled by the button."
       },
       {
+        "name": "hasPopup",
+        "type": "\"menu\" | \"listbox\" | \"tree\" | \"grid\" | \"dialog\" | null",
+        "default": "null",
+        "description": "Kind of surface the button opens; renders aria-haspopup when set."
+      },
+      {
         "name": "type",
         "type": "HTMLButtonElement[\"type\"]",
         "default": "\"button\"",
@@ -7321,12 +7327,18 @@
         "type": "string | null",
         "default": "null",
         "description": "Accessible label for the trigger wrapper, useful for icon-only triggers."
+      },
+      {
+        "name": "triggerIsInteractive",
+        "type": "boolean",
+        "default": "false",
+        "description": "Set when the trigger is itself a control, such as an IconButton. The wrapper drops its button semantics and the trigger snippet receives MenuTriggerState to apply to the control."
       }
     ],
     "slots": [
       {
         "name": "trigger",
-        "description": "Element that opens the menu."
+        "description": "Element that opens the menu. Zero-argument by default; with triggerIsInteractive it receives MenuTriggerState."
       }
     ],
     "events": [

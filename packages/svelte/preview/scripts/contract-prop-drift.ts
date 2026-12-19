@@ -82,6 +82,12 @@ const BASELINE: Record<string, { contractOnly?: string[]; svelteOnly?: string[] 
       "tabReorderable",
     ],
   },
+  // icon-button `hasPopup` — DOM-only `aria-haspopup` (documented in contract
+  //   prose); IconButtonSpec has no popup-kind field.
+  "icon-button": { svelteOnly: ["hasPopup"] },
+  // menu `triggerIsInteractive` — DOM-only switch (documented in contract §3,
+  //   "Trigger Modes"); native hosts own their trigger.
+  menu: { svelteOnly: ["triggerIsInteractive"] },
   // popover `triggerIsInteractive` — DOM-only switch (documented in contract
   //   prose §TriggerIsInteractive); native composes its trigger directly and
   //   has no equivalent.

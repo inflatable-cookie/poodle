@@ -14,6 +14,7 @@ import {
   trapFocusKeydown,
 } from "@inflatable-cookie/poodle-core";
 import {
+  isFocusVacuum,
   modalTransition,
   type ModalEvent,
 } from "@inflatable-cookie/poodle-core/internal";
@@ -153,12 +154,7 @@ export function Dialog({
             pendingRestore.current = null;
             // Only restore into a focus vacuum — never overwrite focus the
             // application placed deliberately in the same macrotask.
-            const active = document.activeElement;
-            const vacuum =
-              active === null ||
-              active === document.body ||
-              (surfaceRef.current?.contains(active) ?? false);
-            if (vacuum) {
+            if (isFocusVacuum(surfaceRef.current)) {
               target.focus();
             }
           }, 0);

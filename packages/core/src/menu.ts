@@ -5,8 +5,9 @@
  *
  * Owns overlay state and the action-then-close sequence. Item navigation
  * (roving focus, typeahead) lives in the menu surface and joins the machine
- * in a later batch. Unlike Popover, closing does not restore trigger focus
- * (matches pre-machine behavior).
+ * in a later batch. Focus restoration is not a machine effect: Menu and
+ * ContextMenu return focus to different places, so each adapter restores it
+ * when its open state actually closes.
  */
 
 import type { TransitionResult } from "./machine";
@@ -15,6 +16,16 @@ import type { MenuState, MenuContext, MenuEvent, MenuEffect } from "./generated/
 export type { MenuState, MenuContext, MenuEvent };
 
 export type MenuResult = TransitionResult<MenuState, MenuContext, MenuEffect>;
+
+/**
+ * Trigger state the web adapters hand to the caller's real control in
+ * interactive trigger mode: `expanded` becomes `aria-expanded` and `hasPopup`
+ * becomes `aria-haspopup`.
+ */
+export type MenuTriggerState = Readonly<{
+  expanded: boolean;
+  hasPopup: "menu";
+}>;
 
 function open(context: MenuContext): MenuResult {
   return {

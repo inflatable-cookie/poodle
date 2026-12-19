@@ -1,0 +1,39 @@
+<script lang="ts">
+  import AlertDialog from "../../packages/svelte/components/src/AlertDialog.svelte";
+  import IconButton from "../../packages/svelte/components/src/IconButton.svelte";
+  import Menu from "../../packages/svelte/components/src/Menu.svelte";
+  import type { MenuTriggerState } from "@inflatable-cookie/poodle-core/internal";
+  import { items } from "./items";
+
+  let { interactive }: { interactive: boolean } = $props();
+
+  let confirming = $state(false);
+  let opens = $state(0);
+
+  function onAction(value: string): void {
+    if (value === "delete") {
+      confirming = true;
+    }
+  }
+
+  function onOpenChange(open: boolean): void {
+    if (open) {
+      opens += 1;
+    }
+  }
+</script>
+
+<AlertDialog open={confirming} title="Delete?" onOpenChange={(open) => (confirming = open)} />
+{#if interactive}
+  <Menu {items} {onAction} {onOpenChange} triggerIsInteractive>
+    {#snippet trigger(state: MenuTriggerState)}
+      <IconButton icon="ellipsis" ariaLabel="Actions" expanded={state.expanded} hasPopup={state.hasPopup} />
+    {/snippet}
+  </Menu>
+{:else}
+  <Menu {items} {onAction} {onOpenChange} triggerAriaLabel="Actions">
+    {#snippet trigger()}Actions{/snippet}
+  </Menu>
+{/if}
+<button type="button" style="margin-left: 320px">Elsewhere</button>
+<output>{opens}</output>

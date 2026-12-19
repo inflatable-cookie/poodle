@@ -118,6 +118,33 @@ function isTabbable(element: HTMLElement): boolean {
   return element.closest("[inert]") === null;
 }
 
+/**
+ * True when nothing the application chose holds focus: focus is on the body,
+ * or still inside a surface that is closing. Overlays restore focus only into
+ * a vacuum, so they never overwrite focus the application or user has placed.
+ */
+export function isFocusVacuum(closingSurface: Element | null | undefined): boolean {
+  const active = document.activeElement;
+  return active === null || active === document.body || (closingSurface?.contains(active) ?? false);
+}
+
+const TRIGGER_CONTROL_SELECTOR =
+  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * The element that should regain focus when a triggered overlay closes. An
+ * interactive trigger's wrapper is inert, so focus belongs on the control the
+ * caller composed inside it; otherwise the wrapper is the control.
+ */
+export function resolveTriggerControl(
+  wrapper: HTMLElement | null,
+  triggerIsInteractive: boolean,
+): HTMLElement | null {
+  return triggerIsInteractive
+    ? (wrapper?.querySelector<HTMLElement>(TRIGGER_CONTROL_SELECTOR) ?? wrapper)
+    : wrapper;
+}
+
 export function getFocusableElements(root: HTMLElement | null): Array<HTMLElement> {
   if (!root) {
     return [];
