@@ -120,8 +120,8 @@ through `onOpenChange` and `onQueryChange` rather than mutating those props.
 - On close: focus restores to the previously focused element
 - Body scroll is locked while the palette is open through the shared core
   overlay scroll lock (`overflow: hidden` on html and body); the original inline
-  values are restored when the last open overlay releases it, including on
-  unmount
+  values and priorities are restored when the last open overlay releases it,
+  including on unmount
 - Active item auto-resets to first enabled item when items change and current
   active is no longer valid
 

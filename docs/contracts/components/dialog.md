@@ -252,10 +252,10 @@ These rules bound that deferral, and all are required behaviour:
   (`document.activeElement` captured at open time); see Close-edge focus
   restore
 - body scroll lock: while open, holds the shared core overlay lock. The first
-  holder saves the original inline `overflow` of `document.documentElement` and
-  `document.body`; the last restores them, so overlapping overlays closed or
-  unmounted in any order keep the page locked until the last releases, and
-  releasing a handle twice is harmless
+  holder saves the original inline `overflow` value and priority of
+  `document.documentElement` and `document.body`; the last restores both, so
+  overlapping overlays closed or unmounted in any order keep the page locked
+  until the last releases, and releasing a handle twice is harmless
 - escape listener: registered while open via `registerDismissLayer` in
   `@inflatable-cookie/poodle-core` and unregistered on close or unmount;
   `modalTransition` guards dismissal with `dismissOnEscape`

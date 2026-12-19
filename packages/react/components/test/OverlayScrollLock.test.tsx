@@ -174,6 +174,23 @@ describe("overlay body scroll lock (react)", () => {
     expect(document.body.style.overflow).toBe("auto");
   });
 
+  it("restores inline overflow priority on html and body when the last overlay closes", async () => {
+    document.documentElement.style.setProperty("overflow", "auto", "important");
+    document.body.style.setProperty("overflow", "scroll", "important");
+    const view = mount({ first: "Dialog", firstOpen: true, second: "Drawer", secondOpen: true });
+    await settle();
+    expect(document.body.style.overflow).toBe("hidden");
+
+    await view.update({ firstOpen: false });
+    expect(document.body.style.overflow).toBe("hidden");
+
+    await view.update({ secondOpen: false });
+    expect(document.body.style.overflow).toBe("scroll");
+    expect(document.body.style.getPropertyPriority("overflow")).toBe("important");
+    expect(document.documentElement.style.overflow).toBe("auto");
+    expect(document.documentElement.style.getPropertyPriority("overflow")).toBe("important");
+  });
+
   it("does not lock scroll for a non-modal Drawer", async () => {
     document.body.style.overflow = "scroll";
     const view = mount({ first: "Drawer", firstOpen: true, firstModal: false });

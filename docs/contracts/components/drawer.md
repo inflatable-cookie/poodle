@@ -173,7 +173,7 @@ identical.
   overlay lock while open and releases it on close, a modal-to-non-modal
   change, or unmount while open, so overlapping overlays closed in any order
   keep the page locked until the last releases and then restore the original
-  inline `overflow`
+  inline `overflow` value and priority
 - live-region behavior: none beyond dialog-like announcement of the drawer's
   title and content context
 - GPUI-native accessibility mapping notes: GPUI must preserve the difference

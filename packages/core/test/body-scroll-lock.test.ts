@@ -58,10 +58,29 @@ describe("lockBodyScroll", () => {
 
     other();
     expect(document.body.style.overflow).toBe("auto");
+    expect(document.body.style.getPropertyPriority("overflow")).toBe("");
 
     const last = lockBodyScroll();
     last();
     last();
     expect(document.body.style.overflow).toBe("auto");
+  });
+
+  test("preserves the inline overflow declaration priority for html and body", () => {
+    const document = installDocument();
+    document.documentElement.style.setProperty("overflow", "auto", "important");
+    document.body.style.setProperty("overflow", "scroll", "important");
+
+    const release = lockBodyScroll();
+    expect(document.documentElement.style.getPropertyValue("overflow")).toBe("hidden");
+    expect(document.body.style.getPropertyValue("overflow")).toBe("hidden");
+    expect(document.documentElement.style.getPropertyPriority("overflow")).toBe("important");
+    expect(document.body.style.getPropertyPriority("overflow")).toBe("important");
+
+    release();
+    expect(document.documentElement.style.getPropertyValue("overflow")).toBe("auto");
+    expect(document.documentElement.style.getPropertyPriority("overflow")).toBe("important");
+    expect(document.body.style.getPropertyValue("overflow")).toBe("scroll");
+    expect(document.body.style.getPropertyPriority("overflow")).toBe("important");
   });
 });
