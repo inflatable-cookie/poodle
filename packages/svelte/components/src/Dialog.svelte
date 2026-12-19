@@ -10,9 +10,10 @@
     trapFocusKeydown,
   } from "@inflatable-cookie/poodle-core";
   import {
-    isFocusVacuum,
     modalTransition,
-    resolveFocusReturn,
+    openFocusLayer,
+    queueFocusReturn,
+    type FocusLayer,
     type ModalEvent,
   } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, tick, type Snippet } from "svelte";
@@ -91,14 +92,21 @@
   let surfaceElement = $state<HTMLDivElement | null>(null);
   let uncontrolledOpen = $state(false);
   let seededDefaultOpen = $state(false);
-  let lastFocusedElement = $state<HTMLElement | null>(null);
-  // Handle for the deferred close-edge focus restore, so it can be cancelled.
-  let pendingRestore: ReturnType<typeof setTimeout> | null = null;
+  // Not reactive: nothing renders from it, and `onDestroy` reads it.
+  let lastFocusedElement: HTMLElement | null = null;
+  let focusLayer: FocusLayer | null = null;
+  let cancelPendingRestore: (() => void) | null = null;
 
-  function cancelPendingRestore(): void {
-    if (pendingRestore !== null) {
-      clearTimeout(pendingRestore);
-      pendingRestore = null;
+  /**
+   * Hand focus back after a close or an unmount while open. Forgetting the
+   * target keeps a close followed by an unmount to one restore.
+   */
+  function restoreFocus(): void {
+    focusLayer?.release();
+    if (lastFocusedElement !== null) {
+      cancelPendingRestore?.();
+      cancelPendingRestore = queueFocusReturn(lastFocusedElement, surfaceElement, focusLayer);
+      lastFocusedElement = null;
     }
   }
   let bodyOverflow = $state<string | null>(null);
@@ -127,8 +135,9 @@
   $effect(() => {
     if (isOpen && !previousOpen) {
       // A restore queued by the previous close must not land after a reopen.
-      cancelPendingRestore();
+      cancelPendingRestore?.();
       lastFocusedElement = document.activeElement as HTMLElement | null;
+      focusLayer = openFocusLayer(() => surfaceElement, () => true);
       tick().then(() => {
         // Already-focused guard (b1a4a5e7): never steal focus when something
         // inside the surface is already focused (e.g. TextInput `autofocus` or
@@ -150,30 +159,7 @@
         document.body.style.overflow = bodyOverflow;
       }
 
-      // Defer the focus restore one macrotask: a pending keyboard event
-      // (e.g. the Enter keyup that just submitted the dialog) must dispatch
-      // before the trigger regains focus, or it re-activates the trigger
-      // button and reopens the dialog.
-      //
-      // The handle is kept so the restore can be cancelled. Without that it
-      // outlives the Dialog: it fires after unmount, and it overwrites focus
-      // the application placed deliberately in the same macrotask.
-      const target = lastFocusedElement;
-      lastFocusedElement = null;
-      if (target !== null) {
-        cancelPendingRestore();
-        pendingRestore = setTimeout(() => {
-          pendingRestore = null;
-          // Only restore into a focus vacuum. The deferral exists to stop
-          // focus falling to `body` when the surface goes away — not to win a
-          // race against an application that has already placed focus. If
-          // something outside the closing surface holds focus, the restore is
-          // abandoned.
-          if (isFocusVacuum(surfaceElement)) {
-            resolveFocusReturn(target).focus();
-          }
-        }, 0);
-      }
+      restoreFocus();
     }
 
     previousOpen = isOpen;
@@ -269,7 +255,8 @@
   });
 
   onDestroy(() => {
-    cancelPendingRestore();
+    // Unmounting while open is a close. A restore already queued stays queued.
+    restoreFocus();
     if (bodyOverflow !== null) {
       document.body.style.overflow = bodyOverflow;
     }

@@ -11,6 +11,9 @@
   } from "@inflatable-cookie/poodle-core";
   import {
     modalTransition,
+    openFocusLayer,
+    queueFocusReturn,
+    type FocusLayer,
     type ModalEvent,
   } from "@inflatable-cookie/poodle-core/internal";
   import { onDestroy, tick, type Snippet } from "svelte";
@@ -65,7 +68,9 @@
   let surfaceElement = $state<HTMLDivElement | null>(null);
   let uncontrolledOpen = $state(false);
   let seededDefaultOpen = $state(false);
-  let lastFocusedElement = $state<HTMLElement | null>(null);
+  // Not reactive: nothing renders from it, and `onDestroy` reads it.
+  let lastFocusedElement: HTMLElement | null = null;
+  let focusLayer: FocusLayer | null = null;
   let bodyOverflow = $state<string | null>(null);
   let previousOpen = $state(false);
 
@@ -88,6 +93,7 @@
   $effect(() => {
     if (isOpen && !previousOpen) {
       lastFocusedElement = document.activeElement as HTMLElement | null;
+      focusLayer = openFocusLayer(() => surfaceElement, () => modal);
       tick().then(() => {
         const focusable = getFocusableElements(surfaceElement);
         focusable[0]?.focus() ?? surfaceElement?.focus();
@@ -95,7 +101,9 @@
     }
 
     if (!isOpen && previousOpen) {
+      focusLayer?.release();
       lastFocusedElement?.focus();
+      lastFocusedElement = null;
     }
 
     previousOpen = isOpen;
@@ -191,6 +199,13 @@
   });
 
   onDestroy(() => {
+    // Unmounting while open is a close. The close edge above never ran.
+    focusLayer?.release();
+    if (lastFocusedElement !== null) {
+      queueFocusReturn(lastFocusedElement, surfaceElement, focusLayer);
+      lastFocusedElement = null;
+    }
+
     if (typeof document !== "undefined" && bodyOverflow !== null) {
       document.body.style.overflow = bodyOverflow;
       bodyOverflow = null;

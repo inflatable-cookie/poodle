@@ -159,6 +159,67 @@ export function resolveFocusReturn(target: HTMLElement): HTMLElement {
   return target;
 }
 
+/** An open dialog or drawer, ranked by when it opened. */
+export interface FocusLayer {
+  /**
+   * True when a modal that opened after this layer is still open and does not
+   * hold `target`: focusing it would reach behind that modal.
+   */
+  isBehindLaterModal(target: Node): boolean;
+  /** Call when the layer closes. The layer keeps its rank afterwards. */
+  release(): void;
+}
+
+let openedLayers = 0;
+const focusLayers = new Map<
+  number,
+  { surface: () => Element | null; isModal: () => boolean }
+>();
+
+export function openFocusLayer(
+  surface: () => Element | null,
+  isModal: () => boolean,
+): FocusLayer {
+  const rank = ++openedLayers;
+  focusLayers.set(rank, { surface, isModal });
+
+  return {
+    isBehindLaterModal: (target) =>
+      [...focusLayers].some(
+        ([other, layer]) =>
+          other > rank && layer.isModal() && !(layer.surface()?.contains(target) ?? false),
+      ),
+    release: () => {
+      focusLayers.delete(rank);
+    },
+  };
+}
+
+/**
+ * Returns focus to `target` one macrotask after its overlay closed or was
+ * removed, so a pending keyup dispatches before the trigger can be
+ * re-activated. Focus moves only out of a vacuum, and never behind a modal that
+ * opened after the closing overlay. Returns a cancel function for a reopen.
+ */
+export function queueFocusReturn(
+  target: HTMLElement,
+  closingSurface: Element | null,
+  layer: FocusLayer | null,
+): () => void {
+  const timer = setTimeout(() => {
+    if (!isFocusVacuum(closingSurface)) {
+      return;
+    }
+
+    const next = resolveFocusReturn(target);
+    if (!layer?.isBehindLaterModal(next)) {
+      next.focus();
+    }
+  }, 0);
+
+  return () => clearTimeout(timer);
+}
+
 const TRIGGER_CONTROL_SELECTOR =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 

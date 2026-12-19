@@ -267,7 +267,10 @@ export {
   treeResolveOutlineDrop,
 } from "./dom/drag-drop-geometry";
 export {
+  type FocusLayer,
   isFocusVacuum,
+  openFocusLayer,
+  queueFocusReturn,
   resolveFocusReturn,
   resolveTriggerControl,
   setFocusSuccessor,
