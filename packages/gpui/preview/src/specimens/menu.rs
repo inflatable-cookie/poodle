@@ -10,10 +10,17 @@ use poodle_gpui::GpuiThemeProvider;
 use poodle_specs::{ButtonSpec, ButtonVariant, EyebrowSpec, MenuEntry, MenuItemKind, MenuSpec};
 use std::sync::Arc;
 
+const FILE_TRIGGER_ID: &str = "poodle-btn-menu-file-trigger";
+const SETTINGS_TRIGGER_ID: &str = "poodle-btn-menu-settings-trigger";
+const ACTIONS_TRIGGER_ID: &str = "poodle-btn-menu-actions-trigger";
+
 fn menu_click(
     state: &AppState,
     key: &'static str,
     close_keys: [&'static str; 2],
+    was_open: bool,
+    trigger_id: &'static str,
+    first_item_id: &'static str,
 ) -> Arc<dyn Fn() + Send + Sync> {
     let events = state.node_events.clone();
     Arc::new(move || {
@@ -25,10 +32,32 @@ fn menu_click(
                 value: false,
             });
         }
+        if was_open {
+            poodle_gpui_node_backend::request_focus(trigger_id);
+        } else {
+            poodle_gpui_node_backend::request_focus(first_item_id);
+        }
     })
 }
 
-fn menu_select(state: &AppState, open_key: &'static str) -> Arc<dyn Fn(&str) + Send + Sync> {
+fn menu_dismiss(
+    state: &AppState,
+    open_key: &'static str,
+) -> Arc<dyn Fn(poodle_node::DismissReason) + Send + Sync> {
+    let events = state.node_events.clone();
+    Arc::new(move |_reason| {
+        events.lock().unwrap().push(NodeSpecimenEvent::SetToggle {
+            key: open_key.to_string(),
+            value: false,
+        });
+    })
+}
+
+fn menu_select(
+    state: &AppState,
+    open_key: &'static str,
+    trigger_id: &'static str,
+) -> Arc<dyn Fn(&str) + Send + Sync> {
     let events = state.node_events.clone();
     Arc::new(move |value| {
         events.lock().unwrap().push(NodeSpecimenEvent::Change {
@@ -36,6 +65,7 @@ fn menu_select(state: &AppState, open_key: &'static str) -> Arc<dyn Fn(&str) + S
             value_key: "menu-last-action".to_string(),
             value: value.to_string(),
         });
+        poodle_gpui_node_backend::request_focus(trigger_id);
     })
 }
 
@@ -135,9 +165,13 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                                 state,
                                 "menu-file-open",
                                 ["menu-settings-open", "menu-destructive-open"],
+                                file_open,
+                                FILE_TRIGGER_ID,
+                                "menu-item:new",
                             )),
                         )
-                        .on_select(menu_select(state, "menu-file-open")),
+                        .on_select(menu_select(state, "menu-file-open", FILE_TRIGGER_ID))
+                        .on_dismiss(menu_dismiss(state, "menu-file-open")),
                 ),
         )
         .child(
@@ -165,9 +199,13 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                                 state,
                                 "menu-settings-open",
                                 ["menu-file-open", "menu-destructive-open"],
+                                settings_open,
+                                SETTINGS_TRIGGER_ID,
+                                "menu-item:theme",
                             )),
                         )
-                        .on_select(settings_select(state)),
+                        .on_select(settings_select(state))
+                        .on_dismiss(menu_dismiss(state, "menu-settings-open")),
                 ),
         )
         .child(
@@ -205,9 +243,17 @@ pub(crate) fn render(state: &AppState, cx: &mut Context<PreviewRoot>) -> Div {
                             state,
                             "menu-destructive-open",
                             ["menu-file-open", "menu-settings-open"],
+                            destructive_open,
+                            ACTIONS_TRIGGER_ID,
+                            "menu-item:rename",
                         )),
                     )
-                    .on_select(menu_select(state, "menu-destructive-open")),
+                    .on_select(menu_select(
+                        state,
+                        "menu-destructive-open",
+                        ACTIONS_TRIGGER_ID,
+                    ))
+                    .on_dismiss(menu_dismiss(state, "menu-destructive-open")),
                 ),
         )
         // --- Last action feedback ---

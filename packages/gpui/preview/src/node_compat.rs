@@ -7562,8 +7562,10 @@ fn native_alert_dialog_spacing(
 pub(crate) struct Menu {
     spec: MenuSpec,
     theme: GpuiThemeProvider,
+    instance_id: Option<String>,
     trigger: Option<poodle_node::Node>,
     on_select: Option<Arc<dyn Fn(&str) + Send + Sync>>,
+    on_dismiss: Option<Arc<dyn Fn(poodle_node::DismissReason) + Send + Sync>>,
 }
 
 impl Menu {
@@ -7571,12 +7573,15 @@ impl Menu {
         Self {
             spec,
             theme: theme.clone(),
+            instance_id: None,
             trigger: None,
             on_select: None,
+            on_dismiss: None,
         }
     }
 
-    pub(crate) fn with_id(self, _id: impl Into<String>) -> Self {
+    pub(crate) fn with_id(mut self, id: impl Into<String>) -> Self {
+        self.instance_id = Some(id.into());
         self
     }
 
@@ -7590,6 +7595,14 @@ impl Menu {
         self
     }
 
+    pub(crate) fn on_dismiss(
+        mut self,
+        handler: Arc<dyn Fn(poodle_node::DismissReason) + Send + Sync>,
+    ) -> Self {
+        self.on_dismiss = Some(handler);
+        self
+    }
+
     pub(crate) fn size(mut self, size: ControlSize) -> Self {
         self.spec.size = Some(size);
         self
@@ -7600,19 +7613,51 @@ impl Menu {
         self
     }
 
-    fn into_node(self) -> poodle_node::Node {
+    fn into_node(mut self) -> poodle_node::Node {
         let mut wrapper = poodle_node::Node::container();
         wrapper.style.descriptor.layout.direction = poodle_node::LayoutDirection::Column;
         wrapper.style.descriptor.layout.spacing.gap = self.theme.resolve_space("space.inline.xs");
-        if let Some(trigger) = self.trigger {
+        let open = self.spec.current_open();
+        let trigger_id = self
+            .trigger
+            .as_ref()
+            .and_then(|node| node.runtime_id.clone().or_else(|| node.id.clone()));
+        let on_dismiss = open.then_some(self.on_dismiss).flatten();
+        if let Some(mut trigger) = self.trigger.take() {
+            if on_dismiss.is_some() {
+                let layer_id = format!(
+                    "{}:layer",
+                    self.instance_id
+                        .as_deref()
+                        .or(trigger_id.as_deref())
+                        .unwrap_or("menu")
+                );
+                trigger.interaction.dismiss_layer = Some(layer_id);
+            }
             wrapper = wrapper.child(trigger);
         }
-        if self.spec.current_open() {
-            wrapper = wrapper.child(poodle_render::menu(
-                &self.spec,
-                &RenderContext::new(&self.theme),
-                self.on_select,
-            ));
+        if open {
+            let mut panel =
+                poodle_render::menu(&self.spec, &RenderContext::new(&self.theme), self.on_select);
+            if let Some(on_dismiss) = on_dismiss {
+                let layer_id = format!(
+                    "{}:layer",
+                    self.instance_id
+                        .as_deref()
+                        .or(trigger_id.as_deref())
+                        .unwrap_or("menu")
+                );
+                panel.interaction.dismiss_layer = Some(layer_id);
+                panel.interaction.on_dismiss = Some(Arc::new(move |reason| {
+                    if reason == poodle_node::DismissReason::Escape {
+                        if let Some(id) = &trigger_id {
+                            poodle_gpui_node_backend::request_focus(id);
+                        }
+                    }
+                    on_dismiss(reason);
+                }));
+            }
+            wrapper = wrapper.child(panel);
         }
         wrapper
     }
