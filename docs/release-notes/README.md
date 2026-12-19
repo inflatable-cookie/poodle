@@ -20,6 +20,9 @@ exists yet.
 
 ## Versions
 
+- [0.6.5](0.6.5.md) — 2026-12-19 — readable ListCardCounter and muted text in
+  every theme, unified overlay focus return, ConfirmAction keyboard triggers,
+  and GPUI counter hover and muted-text parity.
 - [0.6.4](0.6.4.md) — 2026-12-19 — dialog, drawer and ListCard focus fixes,
   ListCard keyboard access, and ignored late async results.
 - [0.6.3](0.6.3.md) — 2026-12-19 — readable custom-accent pills, theme-matched
