@@ -61,6 +61,7 @@ export function Menubar({
   const [uncontrolledValue, setUncontrolledValue] = useState<string | null>(defaultValue);
 
   const isControlled = controlledValue !== undefined && controlledValue !== null;
+  if (isControlled && uncontrolledValue !== null) setUncontrolledValue(null);
   const currentValue = controlledValue ?? uncontrolledValue;
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;
@@ -87,7 +88,8 @@ export function Menubar({
   useLayoutEffect(() => {
     if (!hasSurface) return;
     highlightRef.current = menuListNavigate(actionableItems, 0, "first");
-    menuItemRefs.current[highlightRef.current]?.focus();
+    if (hasFocusableItem) menuItemRefs.current[highlightRef.current]?.focus();
+    else triggerRefs.current[selectedIndex]?.focus();
   }, [currentValue, hasSurface, hasFocusableItem]);
 
   function moveTriggerFocus(nextIndex: number): void {
@@ -269,14 +271,14 @@ export function Menubar({
 
                         if (event.key === "Home") {
                           event.preventDefault();
-                          highlightRef.current = 0;
-                          menuItemRefs.current[0]?.focus();
+                          highlightRef.current = menuListNavigate(actionableItems, highlightRef.current, "first");
+                          menuItemRefs.current[highlightRef.current]?.focus();
                         }
 
                         if (event.key === "End") {
                           event.preventDefault();
-                          highlightRef.current = actionableItems.length - 1;
-                          menuItemRefs.current[actionableItems.length - 1]?.focus();
+                          highlightRef.current = menuListNavigate(actionableItems, highlightRef.current, "last");
+                          menuItemRefs.current[highlightRef.current]?.focus();
                         }
 
                         if (event.key === "ArrowRight") {
