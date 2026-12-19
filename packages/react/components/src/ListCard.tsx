@@ -1,6 +1,7 @@
 import "@inflatable-cookie/poodle-core/styles/list-card.css";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -15,7 +16,13 @@ import {
   registerDismissLayer,
   pointAnchor,
 } from "@inflatable-cookie/poodle-core";
-import { menuNavigableItems } from "@inflatable-cookie/poodle-core/internal";
+import {
+  isFocusVacuum,
+  menuListCanActivate,
+  menuListNavigate,
+  menuNavigableItems,
+  setFocusSuccessor,
+} from "@inflatable-cookie/poodle-core/internal";
 
 import { AnchoredSurface } from "./AnchoredSurface";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";
@@ -160,6 +167,7 @@ export function ListCard({
   const showActions = !trailing && Boolean(actions);
   const showUtilityRail = isStacked && (Boolean(trailing) || showMeta || showActions);
   const isInteractive = Boolean(href) || interactive || selectable;
+  const isRootFocusable = isInteractive && !disabled;
   const showSelectionIndicator = selectable && selectionIndicator === "checkbox";
   const showSelectionOverlay = showSelectionIndicator && Boolean(leading);
   const actionableContextMenuItems = menuNavigableItems(contextMenuItems ?? []);
@@ -172,40 +180,175 @@ export function ListCard({
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const highlightRef = useRef(0);
   const pendingMenuFocus = useRef(false);
+  const focusRestoreCandidates = useRef<HTMLElement[]>([]);
+  const wasContextMenuOpen = useRef(false);
+  const pendingOutsideRestore = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isOpenRef = useRef(false);
+  const useLeadingRef = useRef(useLeadingContextMenu);
+  useLeadingRef.current = useLeadingContextMenu;
 
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const [contextMenuAnchorPoint, setContextMenuAnchorPoint] = useState<{ x: number; y: number } | null>(null);
+  isOpenRef.current = contextMenuOpen;
+
+  const cancelOutsideRestore = useCallback(() => {
+    if (pendingOutsideRestore.current !== null) {
+      clearTimeout(pendingOutsideRestore.current);
+      pendingOutsideRestore.current = null;
+    }
+  }, []);
+
+  useEffect(() => cancelOutsideRestore, [cancelOutsideRestore]);
+
+  function rememberContextMenuInvoker(target: EventTarget | null, fromKeyboard: boolean): void {
+    const active = rootRef.current?.ownerDocument.activeElement ?? null;
+    const priorActive =
+      active instanceof HTMLElement &&
+      active !== active.ownerDocument.body &&
+      active.isConnected &&
+      !(overlayRef.current?.contains(active) ?? false)
+        ? active
+        : null;
+    const targetEl =
+      target instanceof HTMLElement
+        ? target
+        : target instanceof Element
+          ? target.parentElement
+          : null;
+    const candidates: HTMLElement[] = [];
+
+    const addCandidate = (el: HTMLElement | null) => {
+      if (!el || candidates.includes(el)) return;
+      if (el === rootRef.current && !isRootFocusable) return;
+      if (!isFocusableCandidate(el)) return;
+      candidates.push(el);
+    };
+
+    const start =
+      fromKeyboard && priorActive && rootRef.current?.contains(priorActive)
+        ? priorActive
+        : targetEl && rootRef.current?.contains(targetEl)
+          ? targetEl
+          : isRootFocusable
+            ? rootRef.current
+            : null;
+
+    let current = start;
+    while (current) {
+      addCandidate(current);
+      if (current === rootRef.current) break;
+      current = current.parentElement;
+    }
+
+    if (isRootFocusable) {
+      addCandidate(rootRef.current);
+    }
+
+    if (!fromKeyboard && !isRootFocusable && priorActive) {
+      addCandidate(priorActive);
+    }
+
+    focusRestoreCandidates.current = candidates;
+  }
+
+  function isFocusableCandidate(candidate: HTMLElement): boolean {
+    if (!candidate.isConnected || candidate.matches(":disabled")) {
+      return false;
+    }
+    return (
+      candidate.tabIndex >= 0 ||
+      candidate.getAttribute("tabindex") !== null ||
+      candidate.matches(
+        'a[href], area[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false" i])',
+      )
+    );
+  }
+
+  function firstFocusableCandidate(candidates: HTMLElement[]): HTMLElement | null {
+    return candidates.find(isFocusableCandidate) ?? null;
+  }
+
+  const restoreContextMenuFocus = useCallback((candidates: HTMLElement[], options?: FocusOptions) => {
+    if (!isFocusVacuum(overlayRef.current)) {
+      return;
+    }
+
+    if (useLeadingRef.current) {
+      if (leadingRef.current?.isConnected) {
+        leadingRef.current.focus(options);
+      }
+      return;
+    }
+
+    for (const candidate of candidates) {
+      if (!candidate.isConnected) {
+        continue;
+      }
+      candidate.focus(options);
+      if (candidate.ownerDocument.activeElement === candidate) {
+        return;
+      }
+    }
+  }, []);
+
+  const restoreAfterOutsidePress = useCallback(() => {
+    cancelOutsideRestore();
+    const candidates = [...focusRestoreCandidates.current];
+    pendingOutsideRestore.current = setTimeout(() => {
+      pendingOutsideRestore.current = null;
+      if (!isOpenRef.current) {
+        restoreContextMenuFocus(candidates, { preventScroll: true });
+      }
+    }, 0);
+  }, [cancelOutsideRestore, restoreContextMenuFocus]);
 
   function openContextMenuAt(x: number, y: number) {
     if (!hasContextMenu) return;
-    highlightRef.current = 0;
+    highlightRef.current = menuListNavigate(actionableContextMenuItems, 0, "first");
     setContextMenuAnchorPoint({ x, y });
     pendingMenuFocus.current = true;
     setContextMenuOpen(true);
   }
 
   function closeContextMenu() {
+    pendingMenuFocus.current = false;
     setContextMenuOpen(false);
     highlightRef.current = 0;
+  }
+
+  function focusContextMenuIndex(index: number): void {
+    if (actionableContextMenuItems.length === 0) return;
+    highlightRef.current = index;
+    itemRefs.current[index]?.focus();
   }
 
   function moveContextMenuHighlight(direction: 1 | -1): void {
     const count = actionableContextMenuItems.length;
     if (count === 0) return;
 
-    let nextIndex = highlightRef.current;
-    for (let step = 0; step < count; step += 1) {
-      nextIndex = (nextIndex + direction + count) % count;
-      if (!actionableContextMenuItems[nextIndex]?.disabled) {
-        highlightRef.current = nextIndex;
-        itemRefs.current[nextIndex]?.focus();
-        return;
-      }
-    }
+    focusContextMenuIndex(
+      menuListNavigate(
+        actionableContextMenuItems,
+        highlightRef.current,
+        direction === 1 ? "next" : "prev",
+      ),
+    );
+  }
+
+  function moveContextMenuBoundary(boundary: "start" | "end"): void {
+    if (actionableContextMenuItems.length === 0) return;
+
+    focusContextMenuIndex(
+      menuListNavigate(
+        actionableContextMenuItems,
+        highlightRef.current,
+        boundary === "start" ? "first" : "last",
+      ),
+    );
   }
 
   function activateContextMenuItem(item: MenuItem): void {
-    if (item.disabled || item.kind === "separator") return;
+    if (!menuListCanActivate(item)) return;
     onContextAction?.(item.value);
     closeContextMenu();
   }
@@ -242,6 +385,7 @@ export function ListCard({
     if (useLeadingContextMenu) return;
     event.preventDefault();
     event.stopPropagation();
+    rememberContextMenuInvoker(event.target, false);
     openContextMenuAt(event.clientX, event.clientY);
   }
 
@@ -255,6 +399,7 @@ export function ListCard({
       return;
     }
 
+    focusRestoreCandidates.current = [];
     const rect = leadingRef.current.getBoundingClientRect();
     openContextMenuAt(rect.left + rect.width / 2, rect.bottom + 4);
   }
@@ -270,6 +415,7 @@ export function ListCard({
       }
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
+      rememberContextMenuInvoker(event.target, true);
       openContextMenuAt(rect.left + 16, rect.top + 16);
     }
   }
@@ -279,12 +425,37 @@ export function ListCard({
     handleContextMenuKeydown(event);
   }
 
-  useEffect(() => {
-    if (!contextMenuOpen) return;
-    if (!pendingMenuFocus.current) return;
-    pendingMenuFocus.current = false;
-    itemRefs.current[highlightRef.current]?.focus();
-  }, [contextMenuOpen]);
+  useLayoutEffect(() => {
+    if (contextMenuOpen) {
+      wasContextMenuOpen.current = true;
+      cancelOutsideRestore();
+      if (hasContextMenu && pendingMenuFocus.current) {
+        pendingMenuFocus.current = false;
+        focusContextMenuIndex(menuListNavigate(actionableContextMenuItems, 0, "first"));
+      }
+      return;
+    }
+
+    if (wasContextMenuOpen.current && pendingOutsideRestore.current === null) {
+      restoreContextMenuFocus(focusRestoreCandidates.current);
+    }
+    wasContextMenuOpen.current = false;
+  }, [contextMenuOpen, hasContextMenu, cancelOutsideRestore, restoreContextMenuFocus]);
+
+  useLayoutEffect(() => {
+    const surface = overlayRef.current;
+    if (!surface) {
+      return;
+    }
+    const candidates = [...focusRestoreCandidates.current];
+    const leadingMode = useLeadingContextMenu;
+    setFocusSuccessor(surface, () => {
+      if (leadingMode) {
+        return leadingRef.current?.isConnected ? leadingRef.current : null;
+      }
+      return firstFocusableCandidate(candidates);
+    });
+  });
 
   useEffect(() => {
     if (!contextMenuOpen) return;
@@ -294,9 +465,17 @@ export function ListCard({
       contains: (target) =>
         (overlayRef.current?.contains(target) ?? false) || (leadingRef.current?.contains(target) ?? false),
       dismissOnOutsideInteract,
-      onDismiss: () => closeContextMenu(),
+      onDismiss: (reason) => {
+        if (reason === "escape") {
+          closeContextMenu();
+          return;
+        }
+
+        restoreAfterOutsidePress();
+        closeContextMenu();
+      },
     });
-  }, [contextMenuOpen, dismissOnOutsideInteract]);
+  }, [contextMenuOpen, dismissOnOutsideInteract, restoreAfterOutsidePress]);
 
   const rootStyle: CSSProperties | undefined =
     accentColor || sashColor
@@ -334,9 +513,16 @@ export function ListCard({
         data-interactive={true}
         data-selection-overlay={showSelectionOverlay}
         aria-label={contextMenuAriaLabel ?? `${title} actions`}
+        aria-haspopup="menu"
+        aria-expanded={contextMenuOpen}
         onClick={toggleContextMenuFromLeading}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
+            if (event.repeat) {
+              event.preventDefault();
+              event.stopPropagation();
+              return;
+            }
             toggleContextMenuFromLeading(event);
           }
         }}
@@ -490,14 +676,12 @@ export function ListCard({
 
                 if (event.key === "Home") {
                   event.preventDefault();
-                  highlightRef.current = 0;
-                  itemRefs.current[0]?.focus();
+                  moveContextMenuBoundary("start");
                 }
 
                 if (event.key === "End") {
                   event.preventDefault();
-                  highlightRef.current = actionableContextMenuItems.length - 1;
-                  itemRefs.current[actionableContextMenuItems.length - 1]?.focus();
+                  moveContextMenuBoundary("end");
                 }
 
                 if (event.key === "Enter" || event.key === " ") {

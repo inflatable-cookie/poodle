@@ -193,6 +193,9 @@ props.
 - The eyebrow is presentational emphasis above the title; it does not change
   the accessible name. Interactive and link roots keep `aria-label` from the
   `ariaLabel` prop or `title` alone.
+- When `contextMenuTrigger="leading"` (with non-empty `contextMenuItems`, not
+  `selectable` and not `disabled`), the leading control is a button with
+  `aria-haspopup="menu"` and `aria-expanded` matching the menu's open state.
 
 ### Keyboard
 
@@ -202,12 +205,31 @@ props.
 | `Enter` | activates card (when interactive) |
 | `Space` | activates card (when interactive) |
 | `Tab` | moves focus to/from card |
+| `ContextMenu` / `Shift+F10` | opens the built-in context menu (or toggles it when `contextMenuTrigger="leading"`) |
+| `ArrowDown` / `ArrowUp` / `Home` / `End` | moves focus inside the open context menu, skipping separators and disabled items |
+| `Escape` | dismisses the open context menu |
 
 ### Focus And Announcement
 
 - focus entry: card root receives visible focus ring (when interactive)
 - focus exit: focus ring clears immediately
 - non-interactive cards are not focusable
+- opening the built-in context menu moves focus to the first enabled item
+- closing the menu restores focus only out of a focus vacuum (body or the
+  closing menu itself), so focus placed elsewhere by `onContextAction` or by
+  pressing another outside control stays where it landed; pressing empty space
+  returns focus after the click settles
+- with `contextMenuTrigger="leading"`, Escape, choosing an item, and toggling
+  closed return focus to the leading button; held `Enter`/`Space` repeats on
+  that button do not reopen the menu. The menu registers a focus successor
+  pointing at the leading button so a dialog opened from a menu item returns
+  focus there after the item has unmounted
+- with `contextMenuTrigger="context"`, closing returns focus to the invoking
+  focusable descendant (falling back to the card root when interactive), or to
+  the previously focused element when right-clicking a non-interactive card; a
+  non-interactive card is never made focusable for context-menu focus return
+- unmounting the card or clearing its menu items while open cancels any pending
+  outside-press restore and does not throw or steal focus
 
 ## 7. Layout
 
