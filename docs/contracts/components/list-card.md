@@ -175,7 +175,7 @@ props.
 
 | Callback | When It Runs | Payload | Notes |
 |----------|--------------|---------|-------|
-| `onClick` | card activated (when interactive) | `MouseEvent` | suppressed while disabled |
+| `onClick` | card activated (when interactive): by pointer, by Enter/Space on the card root, or by a nested control's click bubbling up (see §6 Keyboard) | `MouseEvent` | suppressed while disabled |
 | `onSelectedChange` | selectable card toggled | `boolean` | receives the next selected state; suppressed while disabled |
 | `onContextAction` | a context-menu item is activated | `string` | the item's `value`; separators and disabled items fire nothing, and the menu closes after it fires |
 
@@ -202,12 +202,25 @@ props.
 | Key | Behavior |
 |-----|----------|
 | `Enter` | activates link roots |
-| `Enter` | activates card (when interactive) |
-| `Space` | activates card (when interactive) |
-| `Tab` | moves focus to/from card |
-| `ContextMenu` / `Shift+F10` | opens the built-in context menu (or toggles it when `contextMenuTrigger="leading"`) |
+| `Enter` / `Space` | activates the card when the card root itself has focus: `onClick` when interactive, toggles `selected` when selectable |
+| `Enter` / `Space` on a nested control | belongs to that control (see below); the card neither cancels nor acts on it |
+| `Tab` | moves focus to/from card and to its nested controls |
+| `ContextMenu` / `Shift+F10` | opens the built-in context menu from the card or any nested control (or toggles it when `contextMenuTrigger="leading"`) |
 | `ArrowDown` / `ArrowUp` / `Home` / `End` | moves focus inside the open context menu, skipping separators and disabled items |
 | `Escape` | dismisses the open context menu |
+
+Nested controls are the consumer's footer buttons, counter links, inputs,
+checkboxes, and any portal rendered from the card. A key press on one is
+its own: the card does not cancel it, so a button or link gets its normal
+activation. Keyboard activation of a nested button produces the same click as
+a pointer press, and that click bubbles to the card as a pointer click does:
+an interactive card runs `onClick`, and a selectable card toggles. Pointer
+behaviour is unchanged.
+
+To keep the card from reacting to a nested control, the consumer stops
+propagation in that control's click handler. `ListCardCounter` does this for
+counters with `href`, and a `contextMenuTrigger="leading"` button does it for
+its own activation.
 
 ### Focus And Announcement
 
@@ -533,7 +546,7 @@ A small companion component for rendering icon + count pairs in the footer snipp
 - `--list-card-accent` custom property set via inline style when `accentColor` is provided
 - `--list-card-sash` custom property set via inline style when `sashColor` is provided
 - Root gets `position: relative; overflow: hidden` via `list-card--has-sash` class when sash is present
-- Interactive mode adds click handling and keydown handling for Enter/Space
+- Interactive mode adds click handling, and keydown handling for Enter/Space on the card root only; nested controls keep their own keys (§6 Keyboard)
 - Title text truncates with an ellipsis in default and compact layouts and
   wraps to at most two lines in stacked layout
 - Leading snippet provides default container styling (circle or rounded-square)
