@@ -117,7 +117,7 @@ describe("embed helpers", () => {
         "456",
         '<iframe src="https://embeds.audioboom.com/posts/456/embed/v5" width="640" height="360" loading="lazy"></iframe>',
       ],
-    ]) {
+    ] as const) {
       const html = `<iframe src="${src}" width="640" height="360"></iframe>`;
       const parsed = detectParsedEmbed(html);
       expect(parsed).toMatchObject({

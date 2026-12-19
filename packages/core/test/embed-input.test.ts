@@ -33,6 +33,13 @@ describe("embed allow-list and host matching", () => {
       '<iframe src="data:text/html,<script>alert(1)</script>"></iframe>',
       '<iframe src="vbscript:msgbox(1)"></iframe>',
       '<iframe src="ftp://example.invalid/video.mp4"></iframe>',
+      '<iframe src=javascript:alert("1")></iframe>',
+      "<iframe src=javascript:alert('1')></iframe>",
+      "<iframe src=javascript:a=1></iframe>",
+      "<iframe src=javascript:`1`></iframe>",
+      "<iframe src=data:text/html,<script>alert(1)</script>></iframe>",
+      "<iframe src=data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==></iframe>",
+      "<iframe data-x=a=1 src=javascript:alert(1)></iframe>",
       "javascript:alert(1)",
       "data:text/html,<h1>hi</h1>",
       "ftp://example.invalid/video.mp4",
@@ -143,18 +150,18 @@ describe("embed allow-list and host matching", () => {
     );
 
     const vimeoQuery = detectParsedEmbed(
-      "https://player.vimeo.com/video/76979871?h=a1b2c3d4e5&autoplay=1#t=1m2s",
+      "https://player.vimeo.com/video/76979871?h=abc123xyz&autoplay=1#t=1m2s",
     );
     expect(renderEmbed(vimeoQuery!)).toBe(
-      '<iframe src="https://player.vimeo.com/video/76979871?h=a1b2c3d4e5#t=1m2s" loading="lazy" allowfullscreen></iframe>',
+      '<iframe src="https://player.vimeo.com/video/76979871?h=abc123xyz#t=1m2s" loading="lazy" allowfullscreen></iframe>',
     );
     expect(getEmbedPreviewUrl(vimeoQuery!)).toBe(
-      "https://player.vimeo.com/video/76979871?h=a1b2c3d4e5#t=1m2s",
+      "https://player.vimeo.com/video/76979871?h=abc123xyz#t=1m2s",
     );
 
-    const vimeoPathHash = detectParsedEmbed("https://vimeo.com/76979871/a1b2c3d4e5#t=90s");
+    const vimeoPathHash = detectParsedEmbed("https://vimeo.com/76979871/abc123xyz#t=90s");
     expect(renderEmbed(vimeoPathHash!)).toBe(
-      '<iframe src="https://player.vimeo.com/video/76979871?h=a1b2c3d4e5#t=90s" loading="lazy" allowfullscreen></iframe>',
+      '<iframe src="https://player.vimeo.com/video/76979871?h=abc123xyz#t=90s" loading="lazy" allowfullscreen></iframe>',
     );
   });
 

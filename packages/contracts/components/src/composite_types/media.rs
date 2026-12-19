@@ -409,8 +409,8 @@ fn match_known_provider(url: &ParsedHttpUrl) -> Option<(&'static str, String)> {
     if YOUTUBE_MAIN_HOSTS.contains(&host) {
         if segments.len() == 1 && segments[0] == "watch" {
             let video_id = url.query.as_deref().and_then(|q| query_param(q, "v"))?;
-            if is_youtube_id(video_id) {
-                return Some(("youtube", video_id.to_owned()));
+            if is_youtube_id(&video_id) {
+                return Some(("youtube", video_id));
             }
             return None;
         }
@@ -460,12 +460,12 @@ fn match_known_provider(url: &ParsedHttpUrl) -> Option<(&'static str, String)> {
 fn extract_youtube_start_seconds(url: &ParsedHttpUrl) -> Option<u32> {
     let query = url.query.as_deref()?;
     if let Some(start) = query_param(query, "start") {
-        if let Some(seconds) = parse_unsigned_integer_seconds(start) {
+        if let Some(seconds) = parse_unsigned_integer_seconds(&start) {
             return Some(seconds);
         }
     }
     if let Some(t) = query_param(query, "t") {
-        return parse_duration_seconds(t);
+        return parse_duration_seconds(&t);
     }
     None
 }
@@ -473,7 +473,7 @@ fn extract_youtube_start_seconds(url: &ParsedHttpUrl) -> Option<u32> {
 fn extract_vimeo_hash(url: &ParsedHttpUrl) -> Option<String> {
     if let Some(query) = url.query.as_deref() {
         if let Some(h) = query_param(query, "h") {
-            return is_vimeo_hash(h).then(|| h.to_owned());
+            return is_vimeo_hash(&h).then_some(h);
         }
     }
 
@@ -609,7 +609,7 @@ fn parse_iframe_markup(input: &str) -> ParsedIframeMarkup {
             index += 1;
         }
 
-        if index == name_start || ambiguous {
+        if index == name_start {
             ambiguous = true;
             break;
         }
@@ -653,7 +653,7 @@ fn parse_iframe_markup(input: &str) -> ParsedIframeMarkup {
                     }
                     index += 1;
                 }
-                if index == value_start || ambiguous {
+                if index == value_start {
                     ambiguous = true;
                     break;
                 }
@@ -755,17 +755,57 @@ fn path_segments(path: &str) -> Vec<&str> {
     normalized.split('/').collect()
 }
 
-fn query_param<'a>(query: &'a str, key: &str) -> Option<&'a str> {
+fn query_param(query: &str, key: &str) -> Option<String> {
     for pair in query.split('&') {
-        if let Some((k, v)) = pair.split_once('=') {
-            if k == key {
-                return Some(v);
-            }
-        } else if pair == key {
-            return Some("");
+        if pair.is_empty() {
+            continue;
+        }
+        let (raw_k, raw_v) = pair.split_once('=').unwrap_or((pair, ""));
+        if percent_decode_query_component(raw_k) == key {
+            return Some(percent_decode_query_component(raw_v));
         }
     }
     None
+}
+
+fn percent_decode_query_component(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'+' => {
+                out.push(b' ');
+                index += 1;
+            }
+            b'%' if index + 2 < bytes.len() => {
+                if let (Some(hi), Some(lo)) = (
+                    decode_hex_nibble(bytes[index + 1]),
+                    decode_hex_nibble(bytes[index + 2]),
+                ) {
+                    out.push((hi << 4) | lo);
+                    index += 3;
+                } else {
+                    out.push(b'%');
+                    index += 1;
+                }
+            }
+            byte => {
+                out.push(byte);
+                index += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn decode_hex_nibble(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
 }
 
 fn extract_audioboom_post_id(segment: &str) -> Option<&str> {
@@ -818,7 +858,7 @@ fn is_digits(value: &str) -> bool {
 }
 
 fn is_vimeo_hash(value: &str) -> bool {
-    !value.is_empty() && value.len() <= 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
+    !value.is_empty() && value.len() <= 64 && value.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
 #[cfg(test)]
@@ -880,6 +920,13 @@ mod tests {
             r#"<iframe src="javascript:alert(1)"></iframe>"#,
             r#"<iframe src="data:text/html,<script>alert(1)</script>"></iframe>"#,
             r#"<iframe src="ftp://example.invalid/video.mp4"></iframe>"#,
+            r#"<iframe src=javascript:alert("1")></iframe>"#,
+            r#"<iframe src=javascript:alert('1')></iframe>"#,
+            r#"<iframe src=javascript:a=1></iframe>"#,
+            r#"<iframe src=javascript:`1`></iframe>"#,
+            r#"<iframe src=data:text/html,<script>alert(1)</script>></iframe>"#,
+            r#"<iframe src=data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==></iframe>"#,
+            r#"<iframe data-x=a=1 src=javascript:alert(1)></iframe>"#,
             "javascript:alert(1)",
             "data:text/html,<h1>hi</h1>",
             "ftp://example.invalid/video.mp4",
@@ -938,14 +985,19 @@ mod tests {
             ),
             ("vimeo.com/76979871", "vimeo", "76979871"),
             (
-                "https://www.vimeo.com/76979871/a1b2c3d4e5",
+                "https://www.vimeo.com/76979871/abc123xyz",
                 "vimeo",
                 "76979871",
             ),
             (
-                r#"<iframe src="//player.vimeo.com/video/76979871?h=a1b2c3d4e5"></iframe>"#,
+                r#"<iframe src="//player.vimeo.com/video/76979871?h=abc123xyz"></iframe>"#,
                 "vimeo",
                 "76979871",
+            ),
+            (
+                "https://www.youtube.com/watch?%76=dQw4w9WgXcQ&t=%39%30",
+                "youtube",
+                "dQw4w9WgXcQ",
             ),
             ("audioboom.com/posts/8571234", "audioboom", "8571234"),
             (

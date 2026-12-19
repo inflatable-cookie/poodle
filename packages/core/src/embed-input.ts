@@ -711,7 +711,7 @@ function parseIframeMarkup(input: string): ParsedIframeMarkup {
     }
 
     const name = input.slice(nameStart, index).toLowerCase();
-    if (!name || ambiguous) {
+    if (!name) {
       ambiguous = true;
       break;
     }
@@ -752,7 +752,7 @@ function parseIframeMarkup(input: string): ParsedIframeMarkup {
           }
           index += 1;
         }
-        if (index === valueStart || ambiguous) {
+        if (index === valueStart) {
           ambiguous = true;
           break;
         }
@@ -876,5 +876,5 @@ function isDigits(value: string): boolean {
 }
 
 function isVimeoHash(value: string): boolean {
-  return /^[0-9a-fA-F]{1,64}$/.test(value);
+  return /^[0-9A-Za-z]{1,64}$/.test(value);
 }

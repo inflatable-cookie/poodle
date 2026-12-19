@@ -335,7 +335,7 @@ None.
 - Raw embed code rendered via `{@html parsed.originalEmbed}`; `trustedHtml`
   renders the caller-provided sanitized HTML in the same container
 - Aspect ratio applied via inline `style` attribute on the container
-- `embedUrl` is a reactive derived value from `parsed` via `getEmbedUrl()`
+- `embedUrl` is a reactive derived value from `parsed` via `getEmbedPreviewUrl()`
 - `isAudio` is derived from `parsed?.provider === "audioboom"`
 - `effectiveAspectRatio` is derived: `"auto"` for audio, otherwise
   `aspectRatio` prop

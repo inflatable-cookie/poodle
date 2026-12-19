@@ -403,12 +403,12 @@ fn embed_preview_spec_uses_public_parse_surface() {
 
     let vimeo_unlisted = EmbedPreviewSpec::new().with_parsed(
         ParsedEmbed::new("vimeo", "76979871").with_original_url(
-            "https://player.vimeo.com/video/76979871?h=a1b2c3d4e5&autoplay=1#t=45s",
+            "https://player.vimeo.com/video/76979871?h=abc123xyz&autoplay=1#t=45s",
         ),
     );
     assert_eq!(
         vimeo_unlisted.embed_url().as_deref(),
-        Some("https://player.vimeo.com/video/76979871?h=a1b2c3d4e5#t=45s")
+        Some("https://player.vimeo.com/video/76979871?h=abc123xyz#t=45s")
     );
 
     let vimeo_invalid = EmbedPreviewSpec::new().with_parsed(
