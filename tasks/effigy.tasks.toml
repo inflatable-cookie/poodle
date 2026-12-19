@@ -206,6 +206,7 @@
 "react:preview".description = "Build packages and start the React preview"
 "react:preview".run = [{ task = "react:package" }, { task = "react:run" }]
 "react:docs" = "bun run --cwd packages/react/preview docs:export"
+"svelte:docs" = "bun run --cwd packages/svelte/preview docs:export-json"
 "react:reports".visibility = "public"
 "react:reports".group = "Reports"
 "react:reports".description = "Generate React preview reports"
@@ -898,11 +899,11 @@
 # Fails if the working tree is dirty. Belongs at the END of any gate that
 # runs a write-mode generator.
 #
-# `ci:web` and `docs:check` both do: `react:docs`, `report:parity` and
-# `report:accessibility` are writers, and `report:parity` reaches `tokens:build`
-# in write mode. So a gate can regenerate an artifact, disagree with what is
-# committed, and still exit 0 -- which is exactly how the web gate stayed red
-# on `audit:tokens` from 45caae82 until 5854634c while nothing pointed at the
+# `ci:web` and `docs:check` both run `react:docs`, `svelte:docs`, `report:parity`
+# and `report:accessibility`; `report:parity` reaches `tokens:build` in write
+# mode. So a gate can regenerate an artifact, disagree with what is committed,
+# and still exit 0 -- which is exactly how the web gate stayed red on
+# `audit:tokens` from 45caae82 until 5854634c while nothing pointed at the
 # cause. A checker cannot dirty the tree; only a writer can, so this catches
 # the writers without having to remove them.
 "gate:snapshot" = "bun scripts/gate-tree-guard.ts --snapshot"
@@ -984,6 +985,7 @@
   { task = "docs:value-domain-drift" },
   { task = "docs:capability-drift" },
   { task = "react:docs" },
+  { task = "svelte:docs" },
   { task = "report:parity" },
   { task = "report:accessibility" },
   { task = "gate:clean" },
@@ -1246,6 +1248,7 @@
   { task = "check:parity-evidence-ledger" },
   { task = "check:gpui-census" },
   { task = "react:docs" },
+  { task = "svelte:docs" },
   { task = "report:parity" },
   { task = "report:accessibility" },
   { task = "docs:build" },
