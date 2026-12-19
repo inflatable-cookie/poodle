@@ -7,6 +7,29 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-19
+
+### Fixed
+
+- Custom-accent `Pill` labels and dismiss glyphs use the theme's primary text
+  colour on the web and in GPUI, with a slightly lighter tint, so they stay
+  readable in every built-in theme.
+- Svelte `AlertDialog` and `ConfirmAction` can be unmounted during
+  `onConfirm`. React `ConfirmAction` waits for the `onConfirm` promise and
+  stays open when it rejects.
+- React `Menubar` moves focus into a menu when it opens. In Svelte and React,
+  `Menubar` focus skips disabled items, and changing a controlled `value` to
+  `null` closes the menu.
+- GPUI preview `Menu` and `ContextMenu` panels float over the page and no
+  longer move surrounding content.
+
+### Changed
+
+- Token and theme stylesheets set `color-scheme`, so browser-painted controls
+  and scrollbars follow the theme. Applications that set their own
+  `color-scheme` should check the
+  [0.6.3 release notes](docs/release-notes/0.6.3.md).
+
 ## [0.6.2] - 2026-12-19
 
 ### Security
@@ -1252,3 +1275,4 @@ supersedes `0.4.3`, which was never published.
 [0.6.0]: docs/release-notes/0.6.0.md
 [0.6.1]: docs/release-notes/0.6.1.md
 [0.6.2]: docs/release-notes/0.6.2.md
+[0.6.3]: docs/release-notes/0.6.3.md
