@@ -1,0 +1,132 @@
+{
+  "schema": "poodle.web-candidate-evidence.v1",
+  "version": "0.6.6",
+  "source_commit": "25dacf81b9f67a67b2b22c561373ac5e7e4ffe55",
+  "base_commit": "e88f9447e184fcdbb7c864b27bcbf486cab656aa",
+  "previous_tag": "v0.6.5",
+  "previous_tag_commit": "94d79aedad3ba8d93ff09690017ac5ee83517af2",
+  "payload_commits": [
+    "9b6069f941bfedd86a7b87c4b23585cf5460510e",
+    "e89fbd11ab558156cc7bb9d1394a176eff90dc96",
+    "36df7ec2014b5178476f32492cde80ef18505c22",
+    "342810179682691e2e0c036fb045723fdbd59b36",
+    "0b6dfc904d12ba722750d5ec5e095287b3061d88",
+    "e88f9447e184fcdbb7c864b27bcbf486cab656aa"
+  ],
+  "publication_set": [
+    "@inflatable-cookie/poodle-core",
+    "@inflatable-cookie/poodle-svelte"
+  ],
+  "native_train_changed": true,
+  "operator_acceptance": "Tom gave the Poodle planner standing approval to publish releases on 2026-12-19.",
+  "focused_evidence": {
+    "qualification": [
+      {
+        "selector": "effigy audit:security",
+        "arguments": [],
+        "start": "2026-12-20T17:18:57.355015+00:00",
+        "end": "2026-12-20T17:19:05.700604+00:00",
+        "exit_code": 0,
+        "log_sha256": "0964c24a3da91aac923f34288e7d8be986f92e3356822dbb1c9a085b5e2100b1",
+        "tested_commit": "25dacf81b9f67a67b2b22c561373ac5e7e4ffe55",
+        "run_key": "poodle-0.6.6-audit-security-25dacf81b9f6",
+        "run_id": "aaaaaaaaabk7zhb375u3wnf7r4"
+      },
+      {
+        "selector": "effigy ci:rust",
+        "arguments": [],
+        "start": "2026-12-20T17:19:05.742901+00:00",
+        "end": "2026-12-20T17:23:58.033617+00:00",
+        "exit_code": 0,
+        "log_sha256": "d1a30a89ab8a581078bd5045c64ac53a58ea30abe280e9f4490813d0cd956e2d",
+        "tested_commit": "25dacf81b9f67a67b2b22c561373ac5e7e4ffe55",
+        "run_key": "poodle-0.6.6-ci-rust-25dacf81b9f6",
+        "run_id": "aaaaaaaaadp57owr6rhzdbh5he"
+      },
+      {
+        "selector": "effigy check:gpui",
+        "arguments": [],
+        "start": "2026-12-20T17:23:58.047224+00:00",
+        "end": "2026-12-20T17:24:08.096290+00:00",
+        "exit_code": 0,
+        "log_sha256": "42ac0fd8000c3e24089c3d504bcda390c7c9c793dc9fe63d2bc9a6785a8fb495",
+        "tested_commit": "25dacf81b9f67a67b2b22c561373ac5e7e4ffe55",
+        "run_key": "poodle-0.6.6-check-gpui-25dacf81b9f6",
+        "run_id": "aaaaaaaaacekdex72jf4h73ypy"
+      },
+      {
+        "selector": "effigy regressions:native",
+        "arguments": [],
+        "start": "2026-12-20T17:24:08.109253+00:00",
+        "end": "2026-12-20T17:24:15.014810+00:00",
+        "exit_code": 0,
+        "log_sha256": "c388485c1b619c41b09e69a26bb6ec8169db20fa180759fd8240fedabb8535ae",
+        "tested_commit": "25dacf81b9f67a67b2b22c561373ac5e7e4ffe55",
+        "run_key": "poodle-0.6.6-regressions-native-25dacf81b9f6",
+        "run_id": "aaaaaaaaaaz2likwbm5g63xhoa",
+        "passed": 395,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0
+      },
+      {
+        "selector": "effigy release:gpui-consumer",
+        "arguments": [],
+        "start": "2026-12-20T17:24:15.028173+00:00",
+        "end": "2026-12-20T17:24:45.024039+00:00",
+        "exit_code": 0,
+        "log_sha256": "da5fffa97b07d46e4e942061d8a71eff8acd919094c1b1c9a267face517a3464",
+        "tested_commit": "25dacf81b9f67a67b2b22c561373ac5e7e4ffe55",
+        "run_key": "poodle-0.6.6-release-gpui-consumer-25dacf81b9f6",
+        "run_id": "aaaaaaaaacol46suxdndsq6z3u"
+      },
+      {
+        "selector": "effigy update:gpui-census",
+        "arguments": [
+          "--",
+          "--record-selector-result",
+          "25dacf81b9f67a67b2b22c561373ac5e7e4ffe55",
+          "aaaaaaaaaaz2likwbm5g63xhoa",
+          "passed",
+          "effigy regressions:native passed"
+        ],
+        "start": "2026-12-20T17:24:45.038044+00:00",
+        "end": "2026-12-20T17:25:05.858161+00:00",
+        "exit_code": 0,
+        "log_sha256": "e276f5cd52da63936ee771462773be8b30c8eaf3a49adb605b37de678f20fb34",
+        "tested_commit": "25dacf81b9f67a67b2b22c561373ac5e7e4ffe55",
+        "run_key": "poodle-0.6.6-update-gpui-census-25dacf81b9f6",
+        "run_id": "aaaaaaaaaa2b4fma55t3em35qe"
+      },
+      {
+        "selector": "effigy test:gpui-census",
+        "arguments": [],
+        "start": "2026-12-20T17:25:06.045376+00:00",
+        "end": "2026-12-20T17:25:06.816859+00:00",
+        "exit_code": 0,
+        "log_sha256": "ec06a111a301300c5952b440ab7540cef45333773c3b6acaa2a8b241d8f495d5",
+        "tested_commit": "544f38b3d4cc25c4bcc21a96937246c9be5358dc",
+        "run_key": "poodle-0.6.6-test-gpui-census-544f38b3d4cc",
+        "run_id": "aaaaaaaaabfkqfujxpnvo3nypm"
+      },
+      {
+        "selector": "effigy check:gpui-census",
+        "arguments": [],
+        "start": "2026-12-20T17:25:06.830310+00:00",
+        "end": "2026-12-20T17:25:20.282391+00:00",
+        "exit_code": 0,
+        "log_sha256": "17435d5739c090f9d7a3f9bca34d916f8e87636bd23e462145f5c6d78381f848",
+        "tested_commit": "544f38b3d4cc25c4bcc21a96937246c9be5358dc",
+        "run_key": "poodle-0.6.6-check-gpui-census-544f38b3d4cc",
+        "run_id": "aaaaaaaaabmhucuwwgq5m2bp6m"
+      }
+    ],
+    "census_commit": "544f38b3d4cc25c4bcc21a96937246c9be5358dc",
+    "ax_result": "NOT REQUIRED (operator ruling 2026-12-19). Confirmed from the diff between the v0.6.5 freeze (d908bf308d4fbcb2dba8678dc8ad909c6d322e56) and the v0.6.6 freeze (25dacf81b9f67a67b2b22c561373ac5e7e4ffe55): ignoring lockstep version bumps and generated evidence, only web distribution build/tests (#647), spec 070 (#647), the Svelte preview component docs snapshot (#645), and Effigy task definitions (#645, #647) changed. No GPUI rendering, native accessibility, or GPUI version requirement (gpui-unofficial ~1.30.2) changed since v0.6.5.",
+    "native_consumer": "A source-free consumer compiled from a disposable local v0.6.6 tag of the freeze against the backend's crates.io gpui-unofficial ~1.30.2 identity.",
+    "web_certificate": "The candidate PR is the record for the certificate on the final evidence commit, including its result, the archive hashes and the identity-manifest digest.",
+    "release_range": "payload_commits enumerates v0.6.5..base_commit, where base_commit is the parent of the freeze. It includes the v0.6.5 candidate merge (#646), which adds no payload of its own.",
+    "log_retention": "run_id identifies each Effigy journal entry. log_sha256 identifies the combined output retained with the worker runs."
+  }
+}

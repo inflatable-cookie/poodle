@@ -20,6 +20,8 @@ exists yet.
 
 ## Versions
 
+- [0.6.6](0.6.6.md) — 2026-12-20 — fix Svelte dev SSR crash when passing
+  elements into Poodle components through children or snippets.
 - [0.6.5](0.6.5.md) — 2026-12-19 — readable ListCardCounter and muted text in
   every theme, unified overlay focus return, ConfirmAction keyboard triggers,
   and GPUI counter hover and muted-text parity.
