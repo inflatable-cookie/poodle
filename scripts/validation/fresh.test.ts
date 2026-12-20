@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
 import { activatePinnedBun } from "../pinned-bun";
+import { run, runCapture } from "../../test/package-install/command";
 import { pathWithPinnedBun, pinnedBunVersion } from "./fresh";
 
 const roots: Array<string> = [];
@@ -155,6 +156,50 @@ describe("ci:fresh pinned Bun", () => {
       ),
     );
     expect(activeEnv.PATH).toBe(env.PATH);
+  });
+
+  test("children spawned via command helpers inherit the pinned Bun PATH", async () => {
+    const { root, bin, env } = fixture();
+    const pinned = join(bin, "pinned-bun");
+    const log = join(root, "bun-log.txt");
+    executable(join(bin, "bun"), 'test "$*" = "--version" && echo 0.0.1');
+    executable(
+      pinned,
+      `if [ "$1" = "--version" ]; then echo ${version}; else echo "$*" > '${log}'; fi`,
+    );
+    executable(join(bin, "bunx"), `test "$1" = bun@${version} && echo "$PINNED_BUN_FIXTURE"`);
+    const previousPath = process.env.PATH;
+    const previousPinned = process.env.PINNED_BUN_FIXTURE;
+    const previousMarker = process.env.POODLE_PINNED_BUN_ACTIVE;
+    process.env.PATH = env.PATH;
+    process.env.PINNED_BUN_FIXTURE = pinned;
+    delete process.env.POODLE_PINNED_BUN_ACTIVE;
+    const spy = spyOn(console, "log").mockImplementation(() => {});
+    let activation: ReturnType<typeof activatePinnedBun> | undefined;
+    try {
+      activation = activatePinnedBun({ label: "release:test", repoRoot: root });
+      expect((await runCapture(["bun", "--version"], root)).trim()).toBe(version);
+      await run(["bun", "record"], root);
+      expect(readFileSync(log, "utf8")).toContain("record");
+    } finally {
+      activation?.cleanup();
+      spy.mockRestore();
+      if (previousPath === undefined) {
+        delete process.env.PATH;
+      } else {
+        process.env.PATH = previousPath;
+      }
+      if (previousPinned === undefined) {
+        delete process.env.PINNED_BUN_FIXTURE;
+      } else {
+        process.env.PINNED_BUN_FIXTURE = previousPinned;
+      }
+      if (previousMarker === undefined) {
+        delete process.env.POODLE_PINNED_BUN_ACTIVE;
+      } else {
+        process.env.POODLE_PINNED_BUN_ACTIVE = previousMarker;
+      }
+    }
   });
 });
 

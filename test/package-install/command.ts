@@ -7,7 +7,7 @@ export async function run(
     cwd,
     stdout: "inherit",
     stderr: "inherit",
-    env: env ? { ...globalThis.process.env, ...env } : undefined,
+    env: { ...globalThis.process.env, ...env },
   });
   const exitCode = await child.exited;
   if (exitCode !== 0) {
@@ -36,7 +36,7 @@ export async function runResult(
     cwd,
     stdout: "pipe",
     stderr: "pipe",
-    env: env ? { ...globalThis.process.env, ...env } : undefined,
+    env: { ...globalThis.process.env, ...env },
   });
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(child.stdout).text(),

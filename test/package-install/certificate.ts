@@ -127,7 +127,13 @@ export async function runInstalledPackageProof({
   archiveCertificate: boolean;
   archiveOutputDir: string | undefined;
 }) {
-  const bunVersion = pinnedBunVersion(readFileSync(join(repoRoot, "package.json"), "utf8"));
+  const pinnedVersion = pinnedBunVersion(readFileSync(join(repoRoot, "package.json"), "utf8"));
+  const bunVersion = Bun.version;
+  if (bunVersion !== pinnedVersion) {
+    throw new Error(
+      `installed certificate must run on pinned Bun ${pinnedVersion}, active Bun is ${bunVersion}`,
+    );
+  }
   const exactSourceCommit = requireExactCommit(
     (await runCapture(["git", "rev-parse", "HEAD"], repoRoot)).trim(),
     "certification source commit",
