@@ -1,6 +1,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { Callout } from "../src/Callout";
 import { ToastStack } from "../src/ToastStack";
 import type { ToastItem } from "../src/types";
 
@@ -22,6 +23,26 @@ describe("ToastStack (react)", () => {
     expect(toasts[0].dataset.tone).toBe("success");
     expect(toasts[0].textContent).toContain("Changes saved");
     expect(toasts[0].textContent).toContain("Your settings were updated.");
+  });
+
+  it.each(["info", "success", "warning", "danger"] as const)(
+    "renders a decorative %s icon, the one Callout uses for that tone",
+    (tone) => {
+      const { container } = render(<ToastStack items={[{ id: "t", title: "Heads up", tone }]} />);
+      const icon = container.querySelector(".poodle-toast__icon") as HTMLElement;
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+      const glyph = icon.querySelector("svg") as SVGElement;
+      expect(glyph.innerHTML).not.toBe("");
+
+      const callout = render(<Callout tone={tone} title="Heads up" />);
+      const calloutGlyph = callout.container.querySelector(".poodle-callout__icon svg") as SVGElement;
+      expect(glyph.innerHTML).toBe(calloutGlyph.innerHTML);
+    },
+  );
+
+  it("shows the info icon when a toast has no tone", () => {
+    const { container } = render(<ToastStack items={[{ id: "t", title: "Plain" }]} />);
+    expect(container.querySelector(".poodle-toast__icon svg")).not.toBeNull();
   });
 
   it("escalates danger toasts to assertive announcements", () => {

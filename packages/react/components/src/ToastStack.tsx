@@ -17,7 +17,7 @@ import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { useMotionPolicy } from "./motion-policy";
 import { resolveSemanticControlSize, useUiPresentation } from "./presentation";
-import type { ControlDensity, ControlSize, SemanticControlSizeRole, ToastItem } from "./types";
+import type { ControlDensity, ControlSize, SemanticControlSizeRole, ToastItem, ToastTone } from "./types";
 
 export interface ToastStackProps {
   items?: ToastItem[];
@@ -30,6 +30,14 @@ export interface ToastStackProps {
 }
 
 const EMPTY_TOAST_ITEMS: ToastItem[] = [];
+
+// The same icons Callout uses for each tone.
+const toneIcon: Record<ToastTone, string> = {
+  success: "check",
+  warning: "triangle-alert",
+  danger: "circle-x",
+  info: "info",
+};
 
 export function ToastStack({
   items = EMPTY_TOAST_ITEMS,
@@ -270,6 +278,10 @@ function ToastRow({
       >
         <Icon name="x" />
       </button>
+
+      <span className="poodle-toast__icon" aria-hidden="true">
+        <Icon name={toneIcon[item.tone ?? "info"]} size={resolvedSize} />
+      </span>
 
       <div className="poodle-toast__copy">
         <strong>{item.title}</strong>

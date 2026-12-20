@@ -5,7 +5,6 @@
   align-items: center;
   gap: var(--poodle-space-inline-md);
   padding: var(--poodle-space-panel-y) var(--poodle-space-panel-x);
-  border: 0.0625rem solid var(--poodle-remediation-banner-tone);
   border-radius: var(--poodle-radius-surface);
   background: color-mix(in srgb, var(--poodle-remediation-banner-tone) 10%, var(--poodle-color-background-panel));
   color: var(--poodle-color-text-primary);
@@ -15,7 +14,9 @@
 .poodle-remediation-banner[data-tone="success"] { --poodle-remediation-banner-tone: var(--poodle-color-status-success); }
 .poodle-remediation-banner[data-tone="danger"] { --poodle-remediation-banner-tone: var(--poodle-color-status-danger); }
 .poodle-remediation-banner[data-tone="pending"] { --poodle-remediation-banner-tone: var(--poodle-color-accent-line); }
+/* The icon takes the status colour, as in Callout; neutral is secondary text. */
 .poodle-remediation-banner__icon { display: inline-flex; color: var(--poodle-remediation-banner-tone); }
+.poodle-remediation-banner[data-tone="neutral"] .poodle-remediation-banner__icon { color: var(--poodle-color-text-secondary); }
 .poodle-remediation-banner__content { display: grid; gap: var(--poodle-space-inline-sm); min-width: 0; }
 .poodle-remediation-banner__content strong { font-family: var(--poodle-typography-label-family); font-size: var(--poodle-typography-label-size); line-height: var(--poodle-typography-label-lineHeight); }
 .poodle-remediation-banner__content p { margin: 0; color: var(--poodle-color-text-secondary); font-size: var(--poodle-typography-body-size); }
@@ -26,7 +27,6 @@
 .poodle-remediation-banner[data-fill="solid"] {
   --poodle-remediation-banner-solid-color: color-mix(in srgb, var(--poodle-remediation-banner-tone) 34%, var(--poodle-color-background-surface));
   background: var(--poodle-remediation-banner-solid-color);
-  border-color: var(--poodle-remediation-banner-solid-color);
   background-clip: padding-box;
   color: var(--poodle-color-text-primary);
 }
@@ -37,6 +37,7 @@
   --poodle-remediation-banner-solid-color: color-mix(in srgb, var(--poodle-remediation-banner-tone) 24%, var(--poodle-color-background-surface));
 }
 .poodle-remediation-banner[data-fill="solid"] .poodle-remediation-banner__icon,
+.poodle-remediation-banner[data-fill="solid"][data-tone="neutral"] .poodle-remediation-banner__icon,
 .poodle-remediation-banner[data-fill="solid"] .poodle-remediation-banner__content,
 .poodle-remediation-banner[data-fill="solid"] .poodle-remediation-banner__content p,
 .poodle-remediation-banner[data-fill="solid"] .poodle-remediation-banner__dismiss {

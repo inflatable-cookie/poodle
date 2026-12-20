@@ -11,8 +11,7 @@ Status: detailed contract
   articles with dismiss buttons, optional action affordances, and polite
   live-region posture
 - In scope: toast ordering, title/message copy, optional action affordance,
-  dismissal, tone-based styling (info/success/warning/danger), left accent
-  bar, polite live-region posture, size-aware typography, density-aware
+  dismissal, tone-based styling (info/success/warning/danger) with a status icon, polite live-region posture, size-aware typography, density-aware
   spacing
 - Out of scope: long-lived inline status, blocking errors, background queue
   persistence, system notification integration, auto-dismiss timers, operation
@@ -23,9 +22,10 @@ Status: detailed contract
 ```text
 [Stack .toast-stack]  <ul>
   └── [Toast .toast]  <li> (repeated)
-        ├── [AccentBar .toast::before]  pseudo-element
         ├── [DismissButton .toast__dismiss]  <button>
         │     └── [Icon]  Icon primitive (name="x")
+        ├── [StatusIcon .toast__icon]  <span aria-hidden="true">
+        │     └── [Icon]  Icon primitive (tone icon)
         ├── [Copy .toast__copy]  <div>
         │     ├── [Title]  <strong>
         │     └── [Message]  <p> (optional)
@@ -36,8 +36,8 @@ Status: detailed contract
 | Part | Required | Description | Token Targets |
 |------|----------|-------------|---------------|
 | Stack | yes | `<ul>` container (native list semantics; `role="list"` is not permitted on `<section>`) | stack gap |
-| Toast | yes | `<li>` (native list item; `role="listitem"` is not permitted on `<article>`) | tone color, border, background, elevation, radius |
-| AccentBar | yes | `::before` pseudo-element left accent stripe | tone color (82% mix with white) |
+| Toast | yes | `<li>` (native list item; `role="listitem"` is not permitted on `<article>`) | border, background, elevation, radius |
+| StatusIcon | yes | decorative tone icon in the first grid column, the same icons Callout uses for each tone (`info`, `check`, `triangle-alert`, `circle-x`); `aria-hidden`, since the tone is already announced | tone color |
 | DismissButton | yes | absolute-positioned close button (x icon) | text-secondary, hover: text-primary |
 | Copy | yes | title and optional message | layout only |
 | Title | yes | `<strong>` toast heading | text-primary (inherited) |
@@ -85,10 +85,10 @@ type ToastItem = {
 |-------|---------|-----------------|
 | empty | `items` is empty | nothing rendered (empty section) |
 | populated | `items` has entries | stack of toast articles |
-| info | `tone="info"` (or undefined) | blue accent bar and border tint (fallback `#3b82f6`) |
-| success | `tone="success"` | success-colored accent bar and border tint |
-| warning | `tone="warning"` | warning-colored accent bar and border tint |
-| danger | `tone="danger"` | danger-colored accent bar and border tint; `aria-live="assertive"` |
+| info | `tone="info"` (or undefined) | `info` icon in the info status colour |
+| success | `tone="success"` | `check` icon in the success colour |
+| warning | `tone="warning"` | `triangle-alert` icon in the warning colour |
+| danger | `tone="danger"` | `circle-x` icon in the danger colour; `aria-live="assertive"` |
 
 ### Component States
 
@@ -154,14 +154,14 @@ beyond plain props. Classified in the long-tail sweep.
 
 - stack gap: `var(--poodle-space-stack-sm)`
 - toast padding: `var(--poodle-space-panel-x)` (with extra 1.5rem on right for dismiss button)
-- toast internal gap: `var(--poodle-space-stack-sm)`
+- toast internal gap: `var(--poodle-space-stack-sm)` between rows and `var(--poodle-space-inline-md)` between the icon and the copy
 - toast border-radius: `calc(var(--poodle-radius-surface) - 0.125rem)`
 - dismiss button: 1.25rem x 1.25rem, positioned top-right (0.375rem inset)
-- accent bar width: 0.1875rem (3px)
+- no bar down an edge: the icon is the toast's one tone mark
 
 ### Composition
 
-- composes: `Button` primitive (for action buttons), `Icon` primitive (for dismiss x)
+- composes: `Button` primitive (for action buttons), `Icon` primitive (for dismiss x and the tone icon)
 - parent expectations: positioned container (fixed/absolute) for toast overlay
 - child expectations: none (self-contained)
 - resizing rules: toasts fill container width
@@ -189,7 +189,8 @@ beyond plain props. Classified in the long-tail sweep.
 |----------|-------|
 | `--poodle-toast-tone` | `var(--poodle-color-status-info)` (default) |
 | display | `grid` |
-| gap | `var(--poodle-space-stack-sm)` |
+| grid-template-columns | `auto minmax(0, 1fr)` |
+| gap | `var(--poodle-space-stack-sm) var(--poodle-space-inline-md)` |
 | padding | `var(--poodle-space-panel-x)` |
 | padding-right | `calc(var(--poodle-space-panel-x) + 1.5rem)` |
 | border | `0.0625rem solid var(--poodle-style-surface-border)` |
@@ -199,15 +200,14 @@ beyond plain props. Classified in the long-tail sweep.
 | position | `relative` |
 | overflow | `hidden` |
 
-### Toast Accent Bar (`.toast::before`)
+### Toast Status Icon (`.toast__icon`)
 
 | Property | Value |
 |----------|-------|
-| content | `""` |
-| position | `absolute` |
-| inset | `0 auto 0 0` |
-| width | `0.1875rem` |
-| background | `color-mix(in srgb, var(--poodle-toast-tone) 82%, white 6%)` |
+| grid-column / grid-row | `1` / `1`; every other in-flow child sits in column `2` |
+| display | `inline-flex` |
+| align-items / justify-content | `center` |
+| color | `var(--poodle-toast-tone)` |
 
 ### Tone Custom Property Values
 
@@ -374,7 +374,7 @@ ordinary host focus order. Only then retain any inert visual remnant.
 
 - expected crate/module surface: `poodle_gpui::composites::toast_stack`
 - spec struct: `ToastStackSpec` with items, size, density
-- tone-based accent bar may use platform-specific drawing
+- GPUI still draws the left accent bar until the native sweep task (poodle#387 changed the web look)
 - danger toasts set `NodeRole::Alert`; other toasts stay `ListItem`. This is
   renderer-role metadata, not GPUI assistive-technology proof.
 - presence is renderer-owned: the host owns the item list, timers, and the
@@ -409,8 +409,8 @@ ordinary host focus order. Only then retain any inert visual remnant.
 ### Tier 2: Visual Parity
 
 - [ ] all five sizes visually match per size table
-- [ ] left accent bar rendering matches
-- [ ] tone color treatment matches (border, gradient, accent)
+- [ ] status icon per tone matches (no accent bar)
+- [ ] tone color treatment matches (icon colour)
 - [ ] elevation and background treatment match
 - [ ] dismiss button placement matches
 - [ ] density spacing matches

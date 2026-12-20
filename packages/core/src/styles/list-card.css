@@ -59,81 +59,40 @@
     border-color: var(--poodle-recipe-list-card-hover-border, color-mix(in srgb, var(--poodle-color-border-default) 52%, transparent));
   }
 
-  /* Active — the card you are currently on.
+  /* Each state is shown one way (sweep group 1). No bar down an edge and no
+   * ring: a bar cannot follow a rounded corner and two marks for one state read
+   * as noise.
    *
-   * Deliberately quieter than `selected`, which paints a full accent border, a
-   * 16% fill and a ring because it marks a card picked out for an action.
-   * Active is always on for exactly one card in a list, so at that weight it
-   * would shout permanently. A bar down the leading edge reads as "you are
-   * here" without competing with anything.
+   *   active      the card you are on: the neutral selection fill, a semibold
+   *               title. Always on for one card, so it stays quiet.
+   *   selected    picked for an action: one neutral edge, the fill unchanged.
+   *   highlighted one soft accent fill (or the card's accentColor).
    *
-   * An inset box-shadow, not a pseudo-element. A positioned rectangle cannot
-   * follow the card's corner radius and juts out squarely at the top and
-   * bottom left; an inset shadow is clipped by the border radius, so the bar
-   * curves with the card the way a real border does. It also costs no layout,
-   * where thickening `border-left` would shift the content sideways.
-   *
-   * `selected` and `highlighted` own the box-shadow property too, so the
-   * combinations are spelled out below rather than left to cascade order —
-   * otherwise marking a selected card active would silently drop its ring.
+   * Active and selected combine as fill plus edge. Highlighted outranks the
+   * active fill, and selected still draws its edge over either.
    */
   .poodle-list-card[data-active="true"] {
-    box-shadow: inset var(--poodle-recipe-list-card-active-bar-width, 0.1875rem) 0 0 0
-      var(--poodle-recipe-list-card-active-bar, var(--poodle-style-selection-indicator));
+    background: var(--poodle-recipe-list-card-active-fill, var(--poodle-style-selection-itemFill));
   }
 
-  /* The title takes primary weight so the state survives for anyone who cannot
-     separate the bar from the border by colour alone. */
   .poodle-list-card[data-active="true"] .poodle-list-card__title {
     color: var(--poodle-color-text-primary);
+    font-weight: var(--poodle-typography-font-weight-semibold);
   }
 
+  /* The edge is text.secondary: no border role reaches 3:1 against the card
+     fill in every theme (border.strong is 2.6-3.0:1), and a selected edge is a
+     state mark. `effigy tokens:contrast` holds it at 3:1. */
   .poodle-list-card[data-selected="true"] {
-    border-color: var(--poodle-recipe-list-card-selected-border, var(--poodle-style-selection-itemBorder));
-    background: var(--poodle-style-selection-itemFill);
-    box-shadow: var(--poodle-recipe-list-card-selected-shadow, 0 0 0 0.0625rem var(--poodle-style-selection-itemBorder),
-      inset 0 0 0 0.0625rem var(--poodle-style-selection-itemBorder));
+    border-color: var(--poodle-recipe-list-card-selected-border, var(--poodle-color-text-secondary));
   }
 
   .poodle-list-card--interactive[data-selected="true"]:hover:not([data-disabled="true"]) {
-    border-color: var(--poodle-recipe-list-card-selected-hover-border, var(--poodle-style-selection-itemBorder));
+    border-color: var(--poodle-recipe-list-card-selected-hover-border, var(--poodle-color-text-secondary));
   }
 
   .poodle-list-card[data-highlighted="true"] {
-    border-color: var(--poodle-recipe-list-card-highlighted-border, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-line)) 34%, transparent));
-    background:
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 10%, transparent),
-        transparent 24%
-      ),
-      var(--poodle-list-card-fill);
-    box-shadow: var(--poodle-recipe-list-card-highlighted-shadow, inset 0 0 0 0.0625rem color-mix(
-        in srgb,
-        var(--list-card-accent, var(--poodle-color-accent-line)) 12%,
-        transparent
-      ));
-  }
-
-  /* Active composed with the two states that also paint a box-shadow. Declared
-     after both so the bar survives, and repeating their rings so they do too. */
-  .poodle-list-card[data-active="true"][data-selected="true"] {
-    box-shadow:
-      inset var(--poodle-recipe-list-card-active-bar-width, 0.1875rem) 0 0 0
-        var(--poodle-recipe-list-card-active-bar, var(--poodle-style-selection-indicator)),
-      0 0 0 0.0625rem var(--poodle-style-selection-itemBorder),
-      inset 0 0 0 0.0625rem var(--poodle-style-selection-itemBorder);
-  }
-
-  .poodle-list-card[data-active="true"][data-highlighted="true"] {
-    box-shadow:
-      inset var(--poodle-recipe-list-card-active-bar-width, 0.1875rem) 0 0 0
-        var(--poodle-recipe-list-card-active-bar, var(--poodle-style-selection-indicator)),
-      inset 0 0 0 0.0625rem color-mix(
-        in srgb,
-        var(--list-card-accent, var(--poodle-color-accent-line)) 12%,
-        transparent
-      );
+    background: var(--poodle-recipe-list-card-highlighted-fill, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 10%, var(--poodle-list-card-fill)));
   }
 
   .poodle-list-card:focus-visible {
@@ -460,8 +419,9 @@
     height: var(--poodle-list-card-leading-box-size);
     overflow: hidden;
     border-radius: 999px;
-    background: var(--poodle-recipe-list-card-leading-fill, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 12%, transparent));
-    color: var(--poodle-recipe-list-card-leading-text, var(--list-card-accent, var(--poodle-color-accent-text)));
+    /* No circle and a neutral icon unless the app passes an accentColor. */
+    background: var(--poodle-recipe-list-card-leading-fill, color-mix(in srgb, var(--list-card-accent, transparent) 12%, transparent));
+    color: var(--poodle-recipe-list-card-leading-text, var(--list-card-accent, var(--poodle-color-text-secondary)));
     font-size: var(--poodle-list-card-leading-font-size);
     font-weight: var(--poodle-typography-font-weight-semibold);
     transition:
@@ -481,13 +441,14 @@
     cursor: pointer;
   }
 
+  /* A fill change only: no inset ring. A card with no accent gets a faint
+     neutral wash. */
   .poodle-list-card__leading[data-interactive="true"]:hover {
-    background: var(--poodle-recipe-list-card-hover-leading-fill, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 22%, transparent));
-    box-shadow: var(--poodle-recipe-list-card-hover-leading-shadow, inset 0 0 0 0.0625rem color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-line)) 34%, transparent));
+    background: var(--poodle-recipe-list-card-hover-leading-fill, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-text-secondary)) 16%, transparent));
   }
 
   .poodle-list-card__leading[data-interactive="true"]:active {
-    background: var(--poodle-recipe-list-card-active-leading-fill, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 30%, transparent));
+    background: var(--poodle-recipe-list-card-active-leading-fill, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-text-secondary)) 24%, transparent));
   }
 
   .poodle-list-card__leading[data-interactive="true"]:focus-visible {
@@ -520,16 +481,14 @@
     gap: 0.0625rem;
   }
 
-  /* The card's eyebrow lane reuses the Eyebrow primitive's values (default sm
-     size) with the title's single-line truncation. list-card.md §8. */
+  /* The card's eyebrow lane is a sentence-case caption with the title's
+     single-line truncation. list-card.md §8. */
   .poodle-list-card__eyebrow {
     color: var(--poodle-recipe-eyebrow-text, var(--poodle-color-text-secondary));
     font-family: var(--poodle-typography-label-family);
-    font-size: var(--poodle-style-typography-eyebrow-xs-size);
-    font-weight: var(--poodle-style-typography-overline-weight);
-    letter-spacing: 0.12em;
+    font-size: var(--poodle-style-typography-caption-size);
+    font-weight: var(--poodle-typography-font-weight-medium);
     line-height: var(--poodle-style-typography-body-lineHeightRatio);
-    text-transform: uppercase;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

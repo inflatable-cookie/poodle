@@ -96,7 +96,7 @@ controlled.
 |-------|---------|-----------------|
 | plain list | One untitled group | Items render as one continuous list without extra group chrome |
 | grouped | Multiple groups or titled group | Each group reads as a distinct section through spacing and separators |
-| active | Item value matches `value` | Active item shows the selection fill, left border indicator, bolder weight, and inset box-shadow |
+| active | Item value matches `value` | Active item shows the selection fill and a bolder weight. No bar and no ring; the row's height and text position do not change |
 | hover | Mouse over non-disabled item | Text color primary, elevated background |
 | disabled | Item `disabled: true` | Reduced opacity, `cursor: not-allowed`, no activation |
 | focus-visible | Keyboard focus on item | Focus ring via `--poodle-border-width-focus` and `--poodle-color-accent-focusRing` |
@@ -283,8 +283,8 @@ figures.
 | `min-height` | `var(--poodle-sidebar-nav-item-height)` |
 | `padding` | `var(--poodle-sidebar-nav-item-padding-block) var(--poodle-sidebar-nav-item-padding-inline)` |
 | `border` | `0` |
-| `border-left` | `0.1875rem solid transparent` |
-| `border-radius` | `0.1875rem calc(var(--poodle-radius-control) - 0.125rem) calc(var(--poodle-radius-control) - 0.125rem) 0.1875rem` |
+| `border-left` | `0.1875rem solid transparent` (reserves the space the old bar took, so text position is unchanged; the fill paints under it) |
+| `border-radius` | `var(--poodle-radius-control)` |
 | `background` | `transparent` |
 | `color` | `var(--poodle-color-text-secondary)` |
 | `font-family` | `var(--poodle-typography-label-family)` |
@@ -339,12 +339,9 @@ item's colour and weight changes apply to the label only.
 | `color` | `var(--poodle-color-text-primary)` |
 | `font-weight` | `var(--poodle-recipe-sidebar-nav-item--active-font-weight, var(--poodle-typography-font-weight-semibold))` |
 | `background` | `var(--poodle-style-selection-itemFill)` |
-| `box-shadow` | `inset 0 0 0 0.0625rem var(--poodle-style-selection-itemFill)` |
-| `border-left-color` | `var(--poodle-style-selection-indicator)` |
+| `box-shadow` | `var(--poodle-recipe-sidebar-nav-item--active-shadow, none)` |
 
-The active indicator is implemented as a left border on the item element itself. When inactive, the left border is transparent. When active, it takes the selection indicator colour, which resolves to primary text by default.
-
-The inset ring also draws the left edge that `border-left-color` marks. That doubled edge is kept for the redesign to remove. The ring reads the item fill, so it goes neutral with the fill under a neutral selection style.
+The current item is shown by the fill and the weight alone. The left border stays transparent in every state, and there is no inset ring: the state is not shown by a bar down one edge of a rounded box. An app may still set `--poodle-recipe-sidebar-nav-item--active-fill` and `--poodle-recipe-sidebar-nav-item--active-shadow`.
 
 ### `.poodle-sidebar-nav__item:focus-visible`
 
@@ -383,7 +380,7 @@ None.
 ## 10. GPUI Notes
 
 - Expected crate/module surface: `poodle_gpui::composites::sidebar_nav`
-- Active indicator is a left border (not a pseudo-element); GPUI uses a border or equivalent edge element
+- The active state is a fill and weight change; the web keeps a transparent 3px left border only to hold row geometry. GPUI still draws its edge indicator until the native sweep task
 - Size/density scaling must match the custom property override tables
 - `SidebarNavItem.endLabel` renders through the shared renderer: the item
   becomes a row with a flexible, wrapping label and a fixed, one-line end
@@ -433,7 +430,7 @@ None.
 
 ### Tier 2: Visual Parity
 
-- [ ] active fill, left border indicator, and inset box-shadow match
+- [ ] active fill and weight match (no indicator, no ring)
 - [ ] hover background and color match
 - [ ] group separator border matches
 - [ ] group title typography (uppercase, accent color, weight) matches
@@ -452,13 +449,13 @@ None.
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Plain list | One untitled group with items (Overview, Components, Tokens, Guides), `value="components"` | Continuous list with "Components" active, left border indicator visible |
+| Plain list | One untitled group with items (Overview, Components, Tokens, Guides), `value="components"` | Continuous list with "Components" active as a fill with semibold weight |
 
 ### Multiple Groups
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Grouped list | Two groups: "Foundation" (Button, Checkbox, Switch) and "Composites" (DataTable, FormDialog), `value="button"` | Two labelled sections separated by border, "Button" active with left border indicator |
+| Grouped list | Two groups: "Foundation" (Button, Checkbox, Switch) and "Composites" (DataTable, FormDialog), `value="button"` | Two labelled sections separated by border, "Button" active as a fill with semibold weight |
 
 ### Disabled Items
 

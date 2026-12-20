@@ -174,8 +174,8 @@ const ROWS: readonly Row[] = [
   { name: "calendar outside-month text on day surfaces", exact: true, floors: every(TEXT_AA), pairs: [
     ...onLayers("color.text.secondary"),
     ...layers.map((layer): Pair => ({
-      fg: [layer, { path: "color.accent.base", alpha: 0.14 }, "color.text.secondary"],
-      bg: [layer, { path: "color.accent.base", alpha: 0.14 }],
+      fg: [layer, { path: "color.accent.base", alpha: 0.1 }, "color.text.secondary"],
+      bg: [layer, { path: "color.accent.base", alpha: 0.1 }],
     })),
     ...layers.map((layer): Pair => ({
       fg: [layer, "color.select.neutral", "color.text.secondary"],
@@ -232,6 +232,39 @@ const ROWS: readonly Row[] = [
       bg: [layer, "color.fill.rest", { path: "color.accent.base", alpha: 0.1 }],
     })),
   ] },
+  // Design sweep group 1 (poodle#387). The selected ListCard is marked by one
+  // neutral edge, text.secondary, with no fill change: it must read 3:1 against
+  // the card's rest, hover and active fills.
+  { name: "list card selected edge on card fills", mark: true, exact: true, floors: every(MARK_AA), pairs:
+    (["color.fill.rest", "color.fill.hover", "color.select.neutral"] as const)
+      .flatMap((fill) => layers.map((layer): Pair => ({
+        fg: [layer, fill, "color.text.secondary"],
+        bg: [layer, fill],
+      }))) },
+  // The highlighted card is one soft accent fill (10%) over the rest fill; its
+  // title (primary) and eyebrow and subtitle (secondary) sit on it.
+  { name: "list card text on highlighted fill", exact: true, floors: every(TEXT_AA), pairs:
+    (["color.text.primary", "color.text.secondary"] as const).flatMap((ink) =>
+      layers.map((layer): Pair => ({
+        fg: [layer, "color.fill.rest", { path: "color.accent.base", alpha: 0.1 }, ink],
+        bg: [layer, "color.fill.rest", { path: "color.accent.base", alpha: 0.1 }],
+      }))) },
+  // NavCard icon and count, and a neutral Callout or banner icon, are
+  // secondary text on the card's rest and hover fills.
+  { name: "nav card icon and count on card fills", exact: true, floors: every(TEXT_AA), pairs:
+    (["color.fill.rest", "color.fill.hover"] as const).flatMap((fill) =>
+      layers.map((layer): Pair => ({
+        fg: [layer, fill, "color.text.secondary"],
+        bg: [layer, fill],
+      }))) },
+  // The status icon of a Callout, RemediationBanner or Toast, in the status
+  // colour, on the 10% tint of the panel fill the notice paints (no circle).
+  { name: "status icons on notice tints", mark: true, exact: true, floors: every(MARK_AA), pairs:
+    (["color.status.info", "color.status.success", "color.status.warning", "color.status.danger"] as const)
+      .map((status): Pair => ({
+        fg: ["color.background.panel", { path: status, alpha: 0.1 }, status],
+        bg: ["color.background.panel", { path: status, alpha: 0.1 }],
+      })) },
 ];
 
 /** The table is printed to one decimal place. */
