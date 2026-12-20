@@ -150,11 +150,7 @@ describe("ci:fresh pinned Bun", () => {
     const activeEnv = { ...env };
     expect(() =>
       activatePinnedBun({ label: "release:test", repoRoot: root, env: activeEnv }),
-    ).toThrow(
-      new RegExp(
-        `could not fetch pinned Bun ${version.replaceAll(".", "\\.")}.*refusing to fall back to PATH`,
-      ),
-    );
+    ).toThrow(new RegExp(`could not fetch pinned Bun ${version}.*refusing to fall back to PATH`));
     expect(activeEnv.PATH).toBe(env.PATH);
   });
 
