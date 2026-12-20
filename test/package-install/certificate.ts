@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
 import { readNpmPublicationAuthority } from "../../scripts/npm-publication";
+import { pinnedBunVersion } from "../../scripts/pinned-bun";
 import { runCapture } from "./command";
 import { proveConsumerRuntime } from "./consumer-runtime";
 import { provePackRepeatability, sha256File } from "./pack-repeatability";
@@ -62,11 +63,13 @@ async function writeArchiveCertificate({
   exactSourceCommit,
   archiveOutputDir,
   packedPackages,
+  bunVersion,
 }: {
   repoRoot: string;
   exactSourceCommit: string;
   archiveOutputDir: string | undefined;
   packedPackages: ReadonlyArray<PackedPackage>;
+  bunVersion: string;
 }) {
   // Archive certificate: upload exactly the packed bytes with their identity.
   // Publish mode consumes these by run ID and never rebuilds.
@@ -101,6 +104,7 @@ async function writeArchiveCertificate({
     schema: "poodle.npm-candidate.v1",
     sourceCommit: exactSourceCommit,
     version: coreManifest.version,
+    bunVersion,
     packages: published,
   };
   await Bun.write(
@@ -123,6 +127,13 @@ export async function runInstalledPackageProof({
   archiveCertificate: boolean;
   archiveOutputDir: string | undefined;
 }) {
+  const pinnedVersion = pinnedBunVersion(readFileSync(join(repoRoot, "package.json"), "utf8"));
+  const bunVersion = Bun.version;
+  if (bunVersion !== pinnedVersion) {
+    throw new Error(
+      `installed certificate must run on pinned Bun ${pinnedVersion}, active Bun is ${bunVersion}`,
+    );
+  }
   const exactSourceCommit = requireExactCommit(
     (await runCapture(["git", "rev-parse", "HEAD"], repoRoot)).trim(),
     "certification source commit",
@@ -194,6 +205,7 @@ export async function runInstalledPackageProof({
         schemaVersion: 1,
         kind: "poodle-installed-web-distribution",
         sourceCommit: exactSourceCommit,
+        bunVersion,
         svelteFloor: "5.56.8",
         belowFloorNegative: "5.38.6",
         rosterDenominator: FROZEN_ROSTER_COUNT,
@@ -225,6 +237,7 @@ export async function runInstalledPackageProof({
       exactSourceCommit,
       archiveOutputDir,
       packedPackages,
+      bunVersion,
     });
   }
   const falsificationReceipts = [
@@ -253,6 +266,7 @@ export async function runInstalledPackageProof({
   const evidenceHeader = {
     schema: "poodle.web-preview-pack-install.v2",
     sourceCommit: exactSourceCommit,
+    bunVersion,
     mode: scopeMode,
   };
   if (emitsCertificationReceipt(scopeMode) && scopeProof && scopeProof.mode !== "web-candidate") {
@@ -342,6 +356,7 @@ export async function runInstalledPackageProof({
     formatInstalledRunOutput({
       mode: scopeMode,
       sourceCommit: exactSourceCommit,
+      bunVersion,
       falsificationReceipts,
       receiptSha256,
       receipt,

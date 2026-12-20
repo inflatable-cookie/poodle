@@ -64,6 +64,7 @@ describe("installed-package scope routing", () => {
     const ordinary = formatInstalledRunOutput({
       mode: "ordinary",
       sourceCommit: "a".repeat(40),
+      bunVersion: "1.5.0",
       falsificationReceipts: [],
       receiptSha256: "should-not-leak",
       receipt: { kind: "poodle-installed-web-distribution" },
@@ -71,15 +72,18 @@ describe("installed-package scope routing", () => {
     expect(ordinary).not.toContain("receiptSha256");
     expect(ordinary).not.toContain("poodle-installed-web-distribution");
     expect(ordinary).toContain('"mode": "ordinary"');
+    expect(ordinary).toContain('"bunVersion": "1.5.0"');
     const strict = formatInstalledRunOutput({
       mode: "strict",
       sourceCommit: "a".repeat(40),
+      bunVersion: "1.5.0",
       falsificationReceipts: [],
       receiptSha256: "abc123",
       receipt: { kind: "poodle-installed-web-distribution" },
     });
     expect(strict).toContain("receiptSha256");
     expect(strict).toContain("abc123");
+    expect(strict).toContain('"bunVersion": "1.5.0"');
   });
 
   test("ordinary empty range passes and is not certification", async () => {

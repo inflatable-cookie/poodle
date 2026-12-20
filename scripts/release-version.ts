@@ -21,6 +21,7 @@ import {
   refreshWorkspaceLockText,
   workspaceLockDrift,
 } from "./workspace-lock";
+import { activatePinnedBun } from "./pinned-bun";
 
 const BUN_LOCK_PATH = "bun.lock";
 const INTERNAL_JS_PREFIX = "@inflatable-cookie/poodle-";
@@ -261,20 +262,26 @@ export function bumpLockstepVersion(root: string, targetVersion: string): Array<
 }
 
 if (import.meta.main) {
-  const args = process.argv.slice(2);
-  const targetVersion = args[0];
-  if (!targetVersion || args.length !== 1) {
-    console.error("usage: effigy release:bump X.Y.Z");
-    process.exit(2);
-  }
+  const bun = activatePinnedBun({ label: "release:bump", repoRoot: process.cwd() });
   try {
-    const changed = bumpLockstepVersion(process.cwd(), targetVersion);
-    console.log(`Lockstep release versions updated to ${targetVersion}:`);
-    for (const path of changed) {
-      console.log(`  ${path}`);
+    const args = process.argv.slice(2);
+    const targetVersion = args[0];
+    if (!targetVersion || args.length !== 1) {
+      console.error("usage: effigy release:bump X.Y.Z");
+      process.exitCode = 2;
+    } else {
+      try {
+        const changed = bumpLockstepVersion(process.cwd(), targetVersion);
+        console.log(`Lockstep release versions updated to ${targetVersion}:`);
+        for (const path of changed) {
+          console.log(`  ${path}`);
+        }
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
     }
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exit(1);
+  } finally {
+    bun.cleanup();
   }
 }

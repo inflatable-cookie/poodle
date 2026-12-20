@@ -65,8 +65,8 @@ once, installs those same archives into the source-free consumer, and writes
 the candidate identity manifest named by `packages/release-manifest.json`
 (`poodle-npm-candidate.json`) plus the tarballs into
 `POODLE_WEB_PACK_INSTALL_ARCHIVE_OUT`. The manifest records the source commit,
-the lockstep version, each package path from the release authority, and each
-tarball's SHA-256.
+the lockstep version, the Bun version, each package path from the release
+authority, and each tarball's SHA-256.
 
 `effigy release:web-certificate` runs admission, then the archive certificate.
 It is the one Effigy entry the hosted candidate mode invokes and the root

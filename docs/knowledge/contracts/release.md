@@ -50,6 +50,11 @@ root `devDependencies` alone, since they ship in no published package
 (operator ruling 2026-09-29). It may also move `packageManager`, but only from
 one exact `bun@x.y.z` pin to another.
 
+Local release and certificate steps always use the Bun pinned by
+`packageManager`, whatever Bun is on PATH: a differing host Bun fetches the
+pinned one and never falls back to PATH, and the certificate output records the
+Bun version it used.
+
 Every release is operator-approved: releases and workflow dispatch are release
 mutations (see [AGENTS.md](../../../AGENTS.md)). A failed release run is a
 process failure, not a discovery: stop and return to planning.
