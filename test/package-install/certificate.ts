@@ -326,6 +326,7 @@ export async function runInstalledPackageProof({
       ],
       browser: true,
       ssr: true,
+      developmentSsrSnippets: true,
       workerLikeDefaultResolution: true,
       directClientSsrRejected: true,
       missingMarkedFailure,

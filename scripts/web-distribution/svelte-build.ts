@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { parseSync, Visitor } from "vite";
+import type { Plugin } from "vite";
 
 import { auditPackageDependencies, auditStagedDist } from "./audit";
 import { buildCore, findRepoRoot } from "./core-build";
@@ -63,10 +65,10 @@ export function svelteBuildSpec(repoRoot: string): PackageBuildSpec {
   };
 }
 
-export function sveltePackagePlugins() {
+export function sveltePackagePlugins(compilerOptions: { dev?: boolean } = {}) {
   return [
     svelte({
-      compilerOptions: { css: "external" },
+      compilerOptions: { css: "external", ...compilerOptions },
       onwarn: (warning, handler) => {
         if (warning.code.startsWith("a11y_")) {
           return;
@@ -75,6 +77,66 @@ export function sveltePackagePlugins() {
       },
     }),
   ];
+}
+
+function svelteServerComponentContext(): Plugin {
+  return {
+    name: "poodle-svelte-server-component-context",
+    enforce: "post",
+    transform: {
+      filter: { id: /\.svelte$/ },
+      handler(code, id) {
+        const { errors, program } = parseSync(`${id}.js`, code);
+        const component = program.body.find(
+          (node) => node.type === "ExportDefaultDeclaration",
+        )?.declaration;
+        if (
+          errors.length > 0 ||
+          component?.type !== "FunctionDeclaration" ||
+          !component.id ||
+          !component.body ||
+          component.params[0]?.type !== "Identifier" ||
+          component.params[0].name !== "$$renderer"
+        ) {
+          this.error(`Unexpected Svelte server component output in ${id}`);
+        }
+        const owner = component.id.name;
+        const [firstStatement] = component.body.body;
+        let insertion: number | undefined;
+        new Visitor({
+          CallExpression: (node) => {
+            const { callee } = node;
+            if (
+              callee.type !== "MemberExpression" ||
+              callee.object.type !== "Identifier" ||
+              callee.object.name !== "$$renderer" ||
+              callee.property.type !== "Identifier" ||
+              callee.property.name !== "component"
+            ) {
+              return;
+            }
+            if (
+              callee.computed ||
+              firstStatement?.type !== "ExpressionStatement" ||
+              firstStatement.expression !== node ||
+              node.arguments.length !== 1 ||
+              node.arguments[0]?.type !== "ArrowFunctionExpression" ||
+              code.slice(node.arguments[0].end, node.end).trim() !== ")"
+            ) {
+              this.error(
+                `Cannot supply the owning component to the Svelte server renderer in ${id}`,
+              );
+            }
+            insertion = node.arguments[0].end;
+          },
+        }).visit(program);
+        if (insertion !== undefined) {
+          // Dev-compiled consumer snippets read the rendering component's identity.
+          return `${code.slice(0, insertion)}, ${owner}${code.slice(insertion)}`;
+        }
+      },
+    },
+  };
 }
 
 function stringMap(value: unknown): Record<string, string> | undefined {
@@ -196,8 +258,6 @@ async function buildSvelteStaged(
       orderedClientEntries[name] = entryPath;
     }
   }
-  const plugins = sveltePackagePlugins();
-
   const client = await buildViteLibrary({
     root: packageRoot,
     outDir,
@@ -207,7 +267,7 @@ async function buildSvelteStaged(
         ? `${entryName}.js`
         : `${entryName}.client.js`,
     externals: spec.externalModules,
-    plugins,
+    plugins: sveltePackagePlugins(),
     chunkFileNames: "chunks/[name].client.js",
   });
   const server = await buildViteLibrary({
@@ -216,7 +276,7 @@ async function buildSvelteStaged(
     entries: dualEntries,
     fileName: (entryName) => `${entryName}.server.js`,
     externals: spec.externalModules,
-    plugins,
+    plugins: [...sveltePackagePlugins({ dev: false }), svelteServerComponentContext()],
     ssr: true,
     chunkFileNames: "chunks/[name].server.js",
   });
