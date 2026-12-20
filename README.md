@@ -116,7 +116,7 @@ architecture, contracts, and generated evidence.
 ## Work on Poodle Locally
 
 Poodle uses [Effigy](https://github.com/inflatable-cookie/effigy) as its task
-runner. Install Effigy, Bun 1.4.5, and Rust 1.95 before setting up the
+runner. Install Effigy, Bun 1.5.0, and Rust 1.95 before setting up the
 repository.
 
 ```sh
