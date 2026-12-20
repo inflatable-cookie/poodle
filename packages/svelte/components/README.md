@@ -3,14 +3,9 @@
 Unified Svelte component library for Poodle. All components in a single
 `@inflatable-cookie/poodle-svelte` package.
 
-`0.3.0` is the current preview-channel release candidate, not a published npm
-release. Breaking changes may still ship in `0.x` minor releases; no `stable`
-channel exists yet. Do not request `0.3.0` from npm until the separate
-certification and publication gates pass. Read the [release notes](https://github.com/inflatable-cookie/poodle/blob/main/docs/release-notes/0.3.0.md)
-before upgrading. `0.1.0` was the first registry version. The `0.2.0` workflow
-stopped before publication and `0.2.1` replaced it. `0.2.2` corrected Poodle's
-public Rust GPUI dependency identity. `0.2.3` was prepared but unpublished;
-`0.2.4` is skipped.
+Poodle is pre-1.0, so `0.x` minor releases may contain documented breaking
+changes. Read the [release notes](https://github.com/inflatable-cookie/poodle/blob/main/docs/release-notes/README.md)
+before upgrading, and see the [changelog](https://github.com/inflatable-cookie/poodle/blob/main/CHANGELOG.md) for unreleased changes.
 
 ## Setup
 
@@ -18,18 +13,8 @@ Install the package and its `@inflatable-cookie/poodle-core` peer, which
 carries tokens, styles, behavior, and icons:
 
 ```sh
-# after the candidate is separately published
-bun add @inflatable-cookie/poodle-svelte@0.3.0 @inflatable-cookie/poodle-core@0.3.0
-# or: npm install @inflatable-cookie/poodle-svelte@0.3.0 @inflatable-cookie/poodle-core@0.3.0
-```
-
-```json
-{
-  "dependencies": {
-    "@inflatable-cookie/poodle-core": "0.3.0",
-    "@inflatable-cookie/poodle-svelte": "0.3.0"
-  }
-}
+bun add @inflatable-cookie/poodle-svelte @inflatable-cookie/poodle-core
+# or: npm install @inflatable-cookie/poodle-svelte @inflatable-cookie/poodle-core
 ```
 
 Svelte 5 (`>=5.56.8 <6`) is a peer dependency.

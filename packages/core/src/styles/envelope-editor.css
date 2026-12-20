@@ -1,6 +1,7 @@
 .poodle-envelope-editor {
   position: relative;
   display: block;
+  box-sizing: border-box;
   width: 100%;
   min-width: 12rem;
   height: 10rem;

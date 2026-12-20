@@ -15,6 +15,7 @@
     --poodle-token-input-font-size: var(--poodle-typography-body-size);
     --poodle-token-input-line-height: var(--poodle-typography-body-lineHeight);
     display: flex;
+    box-sizing: border-box;
     width: 100%;
     min-width: 0;
     border: 0.0625rem solid var(--poodle-token-input-border);

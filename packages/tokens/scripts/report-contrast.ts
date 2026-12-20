@@ -12,7 +12,9 @@
  *    keep WCAG AA: 4.5:1 for text, 3:1 for thin marks.
  * 4. In the same engines, every solid Pill, Callout and RemediationBanner
  *    holds 4.5:1 text at all three settings, in every theme, as do custom
- *    Pill labels and dismiss controls across appearances and accents.
+ *    Pill labels and dismiss controls across appearances and accents, and
+ *    FileUpload label, browse, hint and size text on its dropzone and file row
+ *    (poodle#386).
  * 5. Native controls pick up the scheme of their theme scope, including
  *    nested themes and inline custom themes.
  *
@@ -281,7 +283,32 @@ const customPillCases = ["tint", "subtle", "solid", "badge"].flatMap((appearance
       + '<button class="poodle-pill__dismiss" type="button" aria-label="Dismiss">×</button></span>',
   })),
 );
-const surfaceCases = [...solidCases, ...customPillCases];
+/**
+ * FileUpload text, read where it sits (poodle#386). Label, browse and hint sit
+ * on the dropzone's rest, hover and drag-over fills; size sits on a file row.
+ * The hover case is hovered before each read, so the real `:hover` fill is
+ * sampled rather than restated. Each read holds the 4.5:1 floor exactly.
+ */
+const dropzone = (modifier: string, hoverTarget: boolean) =>
+  `<div class="poodle-file-upload__dropzone${modifier}"${hoverTarget ? " data-hover-target" : ""}>`
+  + '<div class="poodle-file-upload__dropzone-content">'
+  + '<p class="poodle-file-upload__label" data-ink="label" data-text>Drop files here or '
+  + '<span class="poodle-file-upload__browse" data-ink="browse" data-text>browse</span></p>'
+  + '<p class="poodle-file-upload__hint" data-ink="hint" data-text>Max 10 MB</p>'
+  + "</div></div>";
+const fileUploadCases = [
+  { component: "file upload", name: "file upload dropzone rest", markup: dropzone("", false) },
+  { component: "file upload", name: "file upload dropzone hover", markup: dropzone("", true) },
+  { component: "file upload", name: "file upload dropzone drag-over",
+    markup: dropzone(" poodle-file-upload__dropzone--active", false) },
+  { component: "file upload", name: "file upload file row", markup:
+    '<div class="poodle-file-upload__item"><div class="poodle-file-upload__meta">'
+    + '<span class="poodle-file-upload__name">report.pdf</span>'
+    + '<span class="poodle-file-upload__size" data-ink="size" data-text>1.2 MB</span>'
+    + "</div></div>" },
+];
+
+const surfaceCases = [...solidCases, ...customPillCases, ...fileUploadCases];
 const surfaceGroups = [...new Set(surfaceCases.map(({ component }) => component))];
 
 /** The lowest ratio of each row, checked against the floor `floorOf` names. */
@@ -319,6 +346,7 @@ const componentStyles = (name: string) =>
 const css = (await Promise.all([
   ...["tokens", "themes", "styles"].map(stylesheet),
   ...SOLID_SURFACES.map(({ component }) => componentStyles(component)),
+  componentStyles("file-upload"),
 ])).join("\n");
 
 async function checkNestedScheme(page: Page): Promise<void> {
@@ -359,7 +387,8 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
   const browser = await browserType.launch();
   try {
     const page = await browser.newPage();
-    await page.setContent(`<style>${css}</style><div id="probe"></div>`
+    // Transitions would sample a mid-fade colour on the hovered dropzone.
+    await page.setContent(`<style>${css}</style><style>[data-surface] * { transition: none !important; }</style><div id="probe"></div>`
       + surfaceCases.map(({ markup }) => `<div data-surface>${markup}</div>`).join(""));
     if (engine === "chromium") await checkNestedScheme(page);
 
@@ -367,6 +396,8 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
       const columns = new Map<string, string[]>();
       const surfaces = new Map<string, string[]>();
       for (const theme of ["", ...Object.keys(themes)]) {
+        // Keep the pointer on the hover case, so its `:hover` fill is the one read.
+        await page.hover("[data-hover-target]");
         const sampled = await page.evaluate(({ theme, contrast, cssVars, colorTokens, stacks }) => {
           const root = document.documentElement;
           if (theme) root.dataset.theme = theme;
@@ -398,11 +429,18 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
           const surfaces = Array.from(document.querySelectorAll<HTMLElement>("[data-surface]"), (host) => {
             const surface = host.firstElementChild as HTMLElement;
             const fill = getComputedStyle(surface).backgroundColor;
-            const inks = Array.from(surface.querySelectorAll("[data-text], .poodle-pill__dismiss"),
-              (element) => getComputedStyle(element).color);
+            const inks = Array.from(surface.querySelectorAll<HTMLElement>("[data-text], .poodle-pill__dismiss"),
+              (element) => ({
+                part: element.dataset.ink ?? (element.matches(".poodle-pill__dismiss") ? "dismiss" : "text"),
+                color: getComputedStyle(element).color,
+              }));
             return ["canvas", "surface", "panel", "elevated"].map((layer) => {
               const under = computed(`color.background.${layer}`);
-              return { layer, fill: paint([under, fill]), inks: inks.map((ink) => paint([under, fill, ink])) };
+              return {
+                layer,
+                fill: paint([under, fill]),
+                inks: inks.map((ink) => ({ part: ink.part, rgb: paint([under, fill, ink.color]) })),
+              };
             });
           });
           return {
@@ -440,12 +478,11 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
         for (const [index, layers] of sampled.surfaces.entries()) {
           const { component, name } = surfaceCases[index]!;
           for (const { layer, fill, inks } of layers) {
-            for (const [inkIndex, ink] of inks.entries()) {
-              const ratio = contrastRatio(ink, fill);
+            for (const ink of inks) {
+              const ratio = contrastRatio(ink.rgb, fill);
               worst.set(component, Math.min(worst.get(component) ?? Infinity, ratio));
               if (ratio < TEXT_AA) {
-                const part = inkIndex === 0 ? "text" : "dismiss";
-                failures.push(`${engine} ${theme || ":root"} at ${contrast}: ${name} ${part} on ${layer} is ${ratio.toFixed(2)}:1, floor ${TEXT_AA}:1`);
+                failures.push(`${engine} ${theme || ":root"} at ${contrast}: ${name} ${ink.part} on ${layer} is ${ratio.toFixed(2)}:1, floor ${TEXT_AA}:1`);
               }
             }
           }

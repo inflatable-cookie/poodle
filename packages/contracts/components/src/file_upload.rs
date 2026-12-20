@@ -238,9 +238,10 @@ impl FileUploadSpec {
         semantic::COLOR_TEXT_PRIMARY
     }
 
-    /// File size / hint color (`.file-upload__size`).
+    /// File size color (`.file-upload__size`). Secondary text, so the size
+    /// line clears 4.5:1 on the file row in every theme (poodle#386).
     pub fn item_size_token(&self) -> &'static str {
-        semantic::COLOR_TEXT_TERTIARY
+        semantic::COLOR_TEXT_SECONDARY
     }
 
     /// Progress-bar fill (`.file-upload__progress-bar`).

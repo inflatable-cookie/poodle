@@ -45,7 +45,7 @@ Status: detailed contract
 | Dropzone Content | yes | centered prompt content | gap, alignment |
 | Icon | yes | upload arrow icon | size, color |
 | Label | yes | instructional text | font-size, color |
-| Browse | yes | clickable accent text | color, underline |
+| Browse | yes | clickable text, underlined so it reads as a link | color, underline |
 | Hint | no | file constraint description | font-size, color |
 | File List | no | list of added files | gap |
 | File Item | yes | single file row | padding, radius, background |
@@ -276,7 +276,7 @@ interface ImageCompressionOptions {
 
 | Property | Value |
 |----------|-------|
-| `color` | `var(--poodle-color-accent-text)` |
+| `color` | `var(--poodle-color-text-primary)` |
 | `text-decoration` | `underline` |
 
 ### Hint `.file-upload__hint`
@@ -285,7 +285,7 @@ interface ImageCompressionOptions {
 |----------|-------|
 | `margin` | `0` |
 | `font-size` | `0.8125rem` |
-| `color` | `var(--poodle-color-text-tertiary, #777)` |
+| `color` | `var(--poodle-color-text-secondary, #999)` |
 
 ### File List `.file-upload__list`
 
@@ -369,7 +369,7 @@ interface ImageCompressionOptions {
 | Property | Value |
 |----------|-------|
 | `font-size` | `0.8125rem` |
-| `color` | `var(--poodle-color-text-tertiary, #777)` |
+| `color` | `var(--poodle-color-text-secondary, #999)` |
 
 ### Error Text `.file-upload__error-text`
 
@@ -505,7 +505,7 @@ interface ImageCompressionOptions {
 - [ ] hint font-size 0.8125rem matches
 - [ ] meta gap 0.125rem matches
 - [ ] file list gap 0.5rem matches
-- [ ] browse text accent color with underline matches
+- [ ] browse text primary color with underline matches
 
 ### Tier 3: Implementation Freedom
 
