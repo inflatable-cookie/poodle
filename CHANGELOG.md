@@ -7,6 +7,17 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-20
+
+### Fixed
+
+- Compiled Svelte components now supply their owning component function to
+  Svelte's server renderer, fixing a `Symbol(filename)` crash when SvelteKit
+  pages under `vite dev` pass elements into Poodle components through children
+  or snippets. Earlier versions back to at least 0.4.16 are affected;
+  consumers can remove any `compilerOptions.dev: false` workaround. See the
+  [0.6.6 release notes](docs/release-notes/0.6.6.md).
+
 ## [0.6.5] - 2026-12-19
 
 ### Added
@@ -1327,3 +1338,4 @@ supersedes `0.4.3`, which was never published.
 [0.6.3]: docs/release-notes/0.6.3.md
 [0.6.4]: docs/release-notes/0.6.4.md
 [0.6.5]: docs/release-notes/0.6.5.md
+[0.6.6]: docs/release-notes/0.6.6.md
