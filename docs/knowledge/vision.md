@@ -121,6 +121,9 @@ lifecycle, and drawing remain in the backend.
   retired both the previous look and the experimental style name. The
   appearance change ships with the 0.5 release. Fallback cleanup and
   wider type-role adoption follow.
+- **No side bars on rounded boxes.** Operator ruling 2026-12-20. A coloured
+  bar down one edge of a card, row or toast, curving around its corners, reads
+  as generated design. Show the state with a fill, an edge or an icon instead.
 - **A theme is a few settings, and every named theme is a preset.** Operator
   ruling 2026-11-25, a clean break that replaces authored palettes. A theme
   is a scheme (light or dark), a base colour and how far it blends into
