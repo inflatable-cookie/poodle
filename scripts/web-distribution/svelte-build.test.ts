@@ -33,7 +33,11 @@ import {
   rootRosterNames,
   sveltePublicFiles,
 } from "./shell-contract";
-import { assertSvelteManifest, buildSvelte } from "./svelte-build";
+import {
+  assertSvelteManifest,
+  buildSvelte,
+  supplySvelteServerComponentContext,
+} from "./svelte-build";
 
 const repoRoot = findRepoRoot();
 const svelteRoot = join(repoRoot, SVELTE_PACKAGE_DIR);
@@ -85,8 +89,9 @@ const COMPILER_TIMEOUT_MS = 30_000;
 function runDevConsumer(probe: (consumer: string) => string) {
   const consumer = writeConsumer("nodenext", "");
   try {
+    const cssLoader = join(consumer, "ignore-css.mjs");
     writeFileSync(
-      join(consumer, "ignore-css.mjs"),
+      cssLoader,
       `import { registerHooks } from "node:module";
        registerHooks({
          load(url, context, nextLoad) {
@@ -100,7 +105,7 @@ function runDevConsumer(probe: (consumer: string) => string) {
     const entry = probe(consumer);
     const result = spawnSync(
       "node",
-      ["--conditions=development", "--import", "./ignore-css.mjs", entry],
+      ["--conditions=development", "--import", pathToFileURL(cssLoader).href, entry],
       {
         cwd: consumer,
         encoding: "utf8",
@@ -116,7 +121,7 @@ function runDevConsumer(probe: (consumer: string) => string) {
   }
 }
 
-function snippetProps(name: string): string[] {
+function snippetProps(name: string): Array<string> {
   const component = join(svelteRoot, "dist", `${name}.svelte.d.ts`);
   // DragDropProvider's declaration is internal to the root barrel.
   const filename =
@@ -171,7 +176,7 @@ function writeSnippetSweep(consumer: string): string {
     RelationPicker: { items: [{ id: "item", label: "First item" }] },
     StateTile: { hasSparkline: true },
   };
-  const imports: string[] = [];
+  const imports: Array<string> = [];
   const cases: Array<{ name: string; markup: string }> = [];
   const seen = new Set<string>();
   for (const barrel of SVELTE_PUBLIC_BARRELS) {
@@ -202,7 +207,9 @@ function writeSnippetSweep(consumer: string): string {
       let { name, props } = $props();
     </script>
     {#snippet element()}<span data-ssr-snippet>Consumer element</span>{/snippet}
-    ${cases.map(({ markup }) => markup).join("\n")}
+    <main>
+      ${cases.map(({ markup }) => markup).join("\n")}
+    </main>
   `;
   const { js } = compile(source, { filename: "Sweep.svelte", generate: "server", dev: true });
   writeFileSync(join(consumer, "Sweep.js"), js.code);
@@ -299,6 +306,38 @@ void badSelectSnippet;
     output: `${result.stdout ?? ""}${result.stderr ?? ""}`,
   };
 }
+
+function compiledComponent(body: string): string {
+  return `export default function Owner($$renderer) { ${body} }`;
+}
+
+describe("Svelte server component context", () => {
+  const filename = "Fixture.svelte";
+  const call = "$$renderer.component(($$renderer) => {})";
+
+  test("adds the owning function to a compiler-generated call", () => {
+    expect(supplySvelteServerComponentContext(compiledComponent(`${call};`), filename)).toBe(
+      compiledComponent("$$renderer.component(($$renderer) => {}, Owner);"),
+    );
+  });
+
+  test.each([
+    ["a call after the first statement", `let local; ${call};`],
+    ["a call with a second argument", "$$renderer.component(($$renderer) => {}, WrongOwner);"],
+    ["an unexpected renderer receiver", "$$renderer2.component(($$renderer) => {});"],
+    ["a computed component call", '$$renderer["component"](($$renderer) => {});'],
+  ])("rejects %s", (_label, body) => {
+    expect(() => supplySvelteServerComponentContext(compiledComponent(body), filename)).toThrow(
+      "Cannot supply the owning component to the Svelte server renderer in Fixture.svelte",
+    );
+  });
+
+  test("rejects an unexpected component export", () => {
+    expect(() => supplySvelteServerComponentContext("export default () => {};", filename)).toThrow(
+      "Unexpected Svelte server component output in Fixture.svelte",
+    );
+  });
+});
 
 describe("Svelte compiled distribution", () => {
   test("frozen roster and package exports match spec 070", () => {

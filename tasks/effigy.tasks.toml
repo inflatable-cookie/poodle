@@ -357,7 +357,10 @@
   { run = "bun install --frozen-lockfile --cwd scripts/web-distribution/declaration-tools" },
   { run = "bun test --timeout 120000 scripts/web-distribution/driver.test.ts scripts/web-distribution/svelte-build.test.ts scripts/web-distribution/react-build.test.ts scripts/web-distribution/shell-smoke.test.ts" },
 ]
-"test:svelte-dev-ssr" = "bun test --test-name-pattern 'dev-compiled pages' scripts/web-distribution/svelte-build.test.ts"
+"test:svelte-dev-ssr" = [
+  { task = "svelte:package" },
+  { run = "bun test --test-name-pattern 'Svelte server component context|dev-compiled pages' scripts/web-distribution/svelte-build.test.ts" },
+]
 "test:svelte-ssr" = "bunx vitest run --project svelte-components-ssr"
 "test:cold-checkout-react-preview" = "bun test scripts/web-distribution/cold-checkout-react-preview.test.ts"
 # g18.015: public `*:preview` rebuilds package dist before Vite. Isolated

@@ -79,62 +79,70 @@ export function sveltePackagePlugins(compilerOptions: { dev?: boolean } = {}) {
   ];
 }
 
+export function supplySvelteServerComponentContext(code: string, id: string): string | undefined {
+  const { errors, program } = parseSync(`${id}.js`, code);
+  const component = program.body.find(
+    (node) => node.type === "ExportDefaultDeclaration",
+  )?.declaration;
+  if (
+    errors.length > 0 ||
+    component?.type !== "FunctionDeclaration" ||
+    !component.id ||
+    !component.body ||
+    component.params[0]?.type !== "Identifier" ||
+    component.params[0].name !== "$$renderer"
+  ) {
+    throw new Error(`Unexpected Svelte server component output in ${id}`);
+  }
+  const owner = component.id.name;
+  const [firstStatement] = component.body.body;
+  let insertion: number | undefined;
+  new Visitor({
+    CallExpression: (node) => {
+      const { callee } = node;
+      if (callee.type !== "MemberExpression") {
+        return;
+      }
+      const { property } = callee;
+      const method =
+        property.type === "Identifier"
+          ? property.name
+          : property.type === "Literal"
+            ? property.value
+            : undefined;
+      if (method !== "component") {
+        return;
+      }
+      if (
+        callee.computed ||
+        callee.object.type !== "Identifier" ||
+        callee.object.name !== "$$renderer" ||
+        firstStatement?.type !== "ExpressionStatement" ||
+        firstStatement.expression !== node ||
+        node.arguments.length !== 1 ||
+        node.arguments[0]?.type !== "ArrowFunctionExpression" ||
+        code.slice(node.arguments[0].end, node.end).trim() !== ")"
+      ) {
+        throw new Error(
+          `Cannot supply the owning component to the Svelte server renderer in ${id}`,
+        );
+      }
+      insertion = node.arguments[0].end;
+    },
+  }).visit(program);
+  if (insertion !== undefined) {
+    // Dev-compiled consumer snippets read the rendering component's identity.
+    return `${code.slice(0, insertion)}, ${owner}${code.slice(insertion)}`;
+  }
+}
+
 function svelteServerComponentContext(): Plugin {
   return {
     name: "poodle-svelte-server-component-context",
     enforce: "post",
     transform: {
       filter: { id: /\.svelte$/ },
-      handler(code, id) {
-        const { errors, program } = parseSync(`${id}.js`, code);
-        const component = program.body.find(
-          (node) => node.type === "ExportDefaultDeclaration",
-        )?.declaration;
-        if (
-          errors.length > 0 ||
-          component?.type !== "FunctionDeclaration" ||
-          !component.id ||
-          !component.body ||
-          component.params[0]?.type !== "Identifier" ||
-          component.params[0].name !== "$$renderer"
-        ) {
-          this.error(`Unexpected Svelte server component output in ${id}`);
-        }
-        const owner = component.id.name;
-        const [firstStatement] = component.body.body;
-        let insertion: number | undefined;
-        new Visitor({
-          CallExpression: (node) => {
-            const { callee } = node;
-            if (
-              callee.type !== "MemberExpression" ||
-              callee.object.type !== "Identifier" ||
-              callee.object.name !== "$$renderer" ||
-              callee.property.type !== "Identifier" ||
-              callee.property.name !== "component"
-            ) {
-              return;
-            }
-            if (
-              callee.computed ||
-              firstStatement?.type !== "ExpressionStatement" ||
-              firstStatement.expression !== node ||
-              node.arguments.length !== 1 ||
-              node.arguments[0]?.type !== "ArrowFunctionExpression" ||
-              code.slice(node.arguments[0].end, node.end).trim() !== ")"
-            ) {
-              this.error(
-                `Cannot supply the owning component to the Svelte server renderer in ${id}`,
-              );
-            }
-            insertion = node.arguments[0].end;
-          },
-        }).visit(program);
-        if (insertion !== undefined) {
-          // Dev-compiled consumer snippets read the rendering component's identity.
-          return `${code.slice(0, insertion)}, ${owner}${code.slice(insertion)}`;
-        }
-      },
+      handler: supplySvelteServerComponentContext,
     },
   };
 }
