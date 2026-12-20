@@ -1,7 +1,7 @@
 {
   "summary": {
     "components": 150,
-    "recipeHooks": 1328,
+    "recipeHooks": 1329,
     "hookCandidates": 11,
     "metricVariables": 432
   },
@@ -1004,6 +1004,7 @@
     "empty-state": {
       "recipe": [
         "--poodle-recipe-empty-state-copy-text",
+        "--poodle-recipe-empty-state-fill",
         "--poodle-recipe-empty-state-visual-text"
       ],
       "candidates": [],

@@ -7,13 +7,15 @@ per state.
 
 - **Before:** `main`'s `packages/core/src/styles` at the base commit.
 - **After:** this branch's stylesheets.
-- **Fixture:** a standalone page built from the real `packages/tokens/artifacts/css`
-  token, theme and style sheets and the real component stylesheets. The markup
-  is the real Svelte component output, rendered to HTML. The "before" Toast
-  drops the status icon, which did not exist. Hover states are driven with
-  Playwright, so the hover is active when the capture lands. The OrderBy panel
-  is shown static (its anchored positioning is a runtime concern), with the
-  drop-target class set on the second item.
+- **Fixture:** the real Svelte components, mounted in a page that loads the
+  Svelte preview's own stylesheets (the built `packages/core/dist/styles`, the
+  token, theme, density and control-size sheets) and applies the theme through
+  `applyThemeAttributes` with the preview's defaults (style `default`, compact
+  density, `sm` controls, contrast 0.75). The "before" side swaps the eight
+  swept component stylesheets for `main`'s at the base commit, in the same
+  page; the before Toast hides the status icon, which did not exist. Hover is
+  driven with Playwright. The OrderBy panel is opened with a click, and the
+  second item gets the drop-target class.
 
 | Component | States shown |
 |---|---|
@@ -22,7 +24,7 @@ per state.
 | [`sidebar-nav`](./sidebar-nav-iceberg.png) | current item, hover on another item |
 | [`callout`](./callout-iceberg.png) | neutral, info, success, warning, danger, pending, solid |
 | [`remediation-banner`](./remediation-banner-iceberg.png) | warning, neutral, danger, success, info, pending, solid |
-| [`empty-state`](./empty-state-iceberg.png) | neutral, search, firstRun |
+| [`empty-state`](./empty-state-iceberg.png) | neutral, search, firstRun, and in a grid next to ListCards (rest, active, selected) |
 | [`toast-stack`](./toast-stack-iceberg.png) | info (with action), success, warning, danger |
 | [`order-by`](./order-by-iceberg.png) | panel at rest, drop target |
 

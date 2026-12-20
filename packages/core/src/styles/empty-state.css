@@ -7,6 +7,10 @@
     text-align: center;
     gap: var(--poodle-space-stack-md);
     padding: calc(var(--poodle-space-panel-y) * 1.5) var(--poodle-space-panel-x);
+    /* One neutral fill, the surface Callout's neutral tone uses, so the state is
+       defined in a grid of cards. No border, no dashed line, no variant tint. */
+    border-radius: calc(var(--poodle-radius-surface) - 0.125rem);
+    background: var(--poodle-recipe-empty-state-fill, var(--poodle-style-surface-fill));
   }
 
   .poodle-empty-state__visual {

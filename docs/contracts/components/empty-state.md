@@ -30,7 +30,7 @@ Status: detailed contract
 
 | Part | Required | Description | Token Targets |
 |------|----------|-------------|---------------|
-| Root | yes | `<section>` container with no fill and no border | spacing |
+| Root | yes | `<section>` container with one neutral surface fill and no border | spacing, radius, background |
 | Visual | yes | decorative icon with no circle; hidden from accessibility tree | text-secondary, size |
 | Copy | yes | title heading and optional message paragraph | text-primary, text-secondary, typography |
 | Title | yes | `<h3>` primary empty-state message | font-size, line-height |
@@ -69,9 +69,9 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| neutral | `variant="neutral"` (default) | generic no-content posture; inbox icon |
-| search | `variant="search"` | search posture; search icon |
-| firstRun | `variant="firstRun"` | invitational posture; plus icon |
+| neutral | `variant="neutral"` (default) | generic no-content posture; neutral surface fill, inbox icon |
+| search | `variant="search"` | search posture; same fill, search icon |
+| firstRun | `variant="firstRun"` | invitational posture; same fill, plus icon |
 | compact | `size="compact"` | smaller icon box, smaller heading and message text |
 | actionable | actions slot populated | remediation/creation controls visible below copy |
 
@@ -150,7 +150,9 @@ No component-owned events. Action behavior is delegated to slotted children.
 | text-align | `center` |
 | gap | `var(--poodle-space-stack-md)` |
 | padding | `calc(var(--poodle-space-panel-y) * 1.5) var(--poodle-space-panel-x)` |
-| border, background | none, for every variant; `data-variant` only chooses the default icon |
+| border-radius | `calc(var(--poodle-radius-surface) - 0.125rem)` |
+| background | `var(--poodle-recipe-empty-state-fill, var(--poodle-style-surface-fill))`, the surface fill Callout's neutral tone uses; the same for every variant |
+| border | none (no dashed line); `data-variant` only chooses the default icon |
 
 ### Visual (`.empty-state__visual`)
 
@@ -268,7 +270,7 @@ None.
 ### Tier 2: Visual Parity
 
 - [ ] spacing, hierarchy, and optional visual emphasis use comparable token roles
-- [ ] no fill and no border on every variant
+- [ ] one neutral surface fill, no border and no variant tint on every variant
 - [ ] compact size visual and text reductions match
 - [ ] density spacing adjustments match
 
@@ -283,7 +285,7 @@ None.
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Neutral | `title="No projects yet"`, `message="Create your first project to get started."`, actions slot with primary "Create project" button | centered title, inbox icon, supporting message, and primary action button, on no fill and no border |
+| Neutral | `title="No projects yet"`, `message="Create your first project to get started."`, actions slot with primary "Create project" button | centered title, inbox icon, supporting message, and primary action button, on the neutral surface fill with no border |
 
 ### Search
 
