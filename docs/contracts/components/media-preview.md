@@ -73,7 +73,7 @@ type CardVariant = "default" | "elevated" | "outlined";
 | Card | yes | outer card container with variant and media flag |
 | MediaThumbnail | yes | framed preview area in the card media region |
 | Header | yes | title block with optional eyebrow, description, metadata |
-| Eyebrow | no | uppercase secondary label above title |
+| Eyebrow | no | sentence-case secondary label above title (`groupLabel` role) |
 | Title | yes | primary heading |
 | Description | no | secondary text below title |
 | Meta List | no | pill-styled metadata items |
@@ -85,7 +85,7 @@ type CardVariant = "default" | "elevated" | "outlined";
 |------|------|---------|----------|-------|
 | `title` | `string` | none | yes | primary heading text |
 | `description` | `string \| null` | `null` | no | secondary text below title |
-| `eyebrow` | `string \| null` | `null` | no | uppercase label above title |
+| `eyebrow` | `string \| null` | `null` | no | sentence-case label above title |
 | `caption` | `string \| null` | `null` | no | text paragraph below header |
 | `meta` | `string[]` | `[]` | no | metadata items rendered as pills |
 | `badge` | `string \| null` | `null` | no | overlay badge on thumbnail |
@@ -168,11 +168,12 @@ Card header and body always render regardless of media state.
 | Property | Value |
 |----------|-------|
 | margin | `0` |
-| color | `var(--poodle-color-text-secondary)` |
-| font-size | `var(--poodle-media-preview-eyebrow-size)` |
-| font-weight | `var(--poodle-typography-font-weight-semibold)` |
-| letter-spacing | `0.12em` |
-| text-transform | `uppercase` |
+| color | `var(--poodle-style-typography-groupLabel-color)` |
+| font-size | `var(--poodle-media-preview-eyebrow-size)` (defaults to `var(--poodle-style-typography-groupLabel-size)`) |
+| font-weight | `var(--poodle-style-typography-groupLabel-weight)` |
+| line-height | `var(--poodle-style-typography-groupLabel-lineHeight)` |
+| letter-spacing | `var(--poodle-style-typography-groupLabel-letterSpacing)` |
+| text-transform | `var(--poodle-style-typography-groupLabel-textTransform)` |
 
 ### Title (h3)
 

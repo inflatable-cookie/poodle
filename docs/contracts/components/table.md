@@ -183,12 +183,13 @@ web runtimes follow this.
 | `border-bottom` | `0.0625rem solid color-mix(in srgb, var(--poodle-color-border-subtle) 72%, transparent)` |
 | `text-align` | `left` |
 | `vertical-align` | `middle` |
-| `color` | `var(--poodle-color-text-secondary)` |
+| `color` | `var(--poodle-style-typography-tableHeader-color)` |
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `var(--poodle-style-typography-compactTableHeader-md-size)` |
+| `font-size` | `var(--poodle-style-typography-tableHeader-size)` |
 | `font-weight` | `var(--poodle-style-typography-tableHeader-weight)` |
-| `letter-spacing` | `0.04em` |
-| `text-transform` | `uppercase` |
+| `line-height` | `var(--poodle-style-typography-tableHeader-lineHeight)` |
+| `letter-spacing` | `var(--poodle-style-typography-tableHeader-letterSpacing)` |
+| `text-transform` | `var(--poodle-style-typography-tableHeader-textTransform)` |
 | `background` | `color-mix(in srgb, var(--poodle-surface) 91%, var(--poodle-color-text-primary))` |
 
 ### Cell `.table__cell`
@@ -229,15 +230,15 @@ web runtimes follow this.
 
 ### Size adjustments — `data-size`
 
-Size uses the `tableBody` and `compactTableHeader` scales and sets vertical cell padding (`padding-block`). The `md` baseline uses the table/header/cell values above (no `padding-block` override). Size never changes horizontal padding (that is density's axis).
+Size uses the `tableBody` scale for cell text and sets vertical cell padding (`padding-block`). Header text uses the `tableHeader` role at all sizes, matching `DataTable`. The `md` baseline uses the table/cell values above (no `padding-block` override). Size never changes horizontal padding (that is density's axis).
 
-| Size | Table `font-size` | Header `font-size` | Header/Cell `padding-block` |
-|------|-------------------|--------------------|-----------------------------|
-| `xs` | `0.6875rem` | `0.5625rem` | `0.3125rem` |
-| `sm` | `0.75rem` | `0.625rem` | `0.375rem` |
-| `md` | `0.8125rem` | `0.6875rem` | (baseline) |
-| `lg` | `0.875rem` | `0.75rem` | `0.625rem` |
-| `xl` | `0.9375rem` | `0.8125rem` | `0.75rem` |
+| Size | Table `font-size` | Header/Cell `padding-block` |
+|------|-------------------|-----------------------------|
+| `xs` | `0.6875rem` | `0.3125rem` |
+| `sm` | `0.75rem` | `0.375rem` |
+| `md` | `0.8125rem` | (baseline) |
+| `lg` | `0.875rem` | `0.625rem` |
+| `xl` | `0.9375rem` | `0.75rem` |
 
 ### Density adjustments — `data-density`
 
@@ -279,7 +280,7 @@ Density scales horizontal cell padding (`padding-inline`) only; it never changes
 ### Tier 2: Visual Parity
 
 - [ ] shell border, radius, and background match
-- [ ] column header typography (uppercase, 0.6875rem, 600 weight, 0.04em spacing) matches
+- [ ] column header typography (`tableHeader` role: 0.8125rem, 600 weight, 1.125rem line-height, sentence case, no tracking) matches
 - [ ] cell padding (0.5rem 0.75rem) matches
 - [ ] border-bottom color-mix formula matches
 - [ ] header background color-mix formula matches

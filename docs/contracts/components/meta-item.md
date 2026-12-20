@@ -7,7 +7,7 @@ Status: detailed contract
 - Component name: `MetaItem`
 - Layer: `foundation`
 - Summary: a compact labeled metadata item for inline ribbons and header facts
-- In scope: optional uppercase label, inline value layout, compact semantics
+- In scope: optional sentence-case label, inline value layout, compact semantics
 - Out of scope: copy behavior, status styling, block detail layouts, fetching
   or formatting data
 
@@ -28,7 +28,7 @@ Status: detailed contract
 
 ## 4. Behavior
 
-- renders an uppercase compact label when `label` is present
+- renders a compact sentence-case label when `label` is present
 - keeps label and value aligned inline and wrapping safely in compact header
   layouts
 - allows caller-owned rich value content such as `Code inline` and `Pill`
@@ -80,9 +80,7 @@ beyond plain props. Classified in the long-tail sweep.
 | `font-family` | `var(--poodle-typography-label-family)` |
 | `font-size` | `var(--poodle-typography-caption-size)` |
 | `font-weight` | `var(--poodle-typography-label-weight)` |
-| `letter-spacing` | `0.08em` |
 | `line-height` | `var(--poodle-typography-label-lineHeightTight)` |
-| `text-transform` | `uppercase` |
 
 ### `.meta-item__value`
 
@@ -132,7 +130,7 @@ Dedicated paired specimens live at `#components/meta-item` in both web previews.
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Project metadata row | Three MetaItems with labels `ID`, `Owner`, `Updated`; ID value uses inline `Code` with copy | Inline ribbon with uppercase labels and compact values |
+| Project metadata row | Three MetaItems with labels `ID`, `Owner`, `Updated`; ID value uses inline `Code` with copy | Inline ribbon with compact sentence-case labels and values |
 
 ### Unlabelled and rich value content
 

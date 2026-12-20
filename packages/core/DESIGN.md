@@ -299,8 +299,8 @@ fill, border, text, and focus treatment before animation or ornament enters.
   group spacing.
 - **Active State:** a narrow accent edge, subtle accent-tinted fill, and stronger
   label weight establish orientation without a large selected capsule.
-- **Group Labels:** uppercase, tightly sized, widely tracked accents used only
-  as section markers.
+- **Group Labels:** sentence-case, semibold secondary labels (`groupLabel`
+  role) with no letter-spacing, used as section markers.
 
 ### Editors
 

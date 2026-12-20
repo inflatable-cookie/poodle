@@ -132,11 +132,12 @@
   }
 
   .poodle-drill-level-label {
-    font-size: var(--poodle-typography-label-size);
-    font-weight: var(--poodle-typography-heading-weight);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--poodle-recipe-relation-picker-text, var(--poodle-color-text-secondary));
+    font-size: var(--poodle-style-typography-groupLabel-size);
+    font-weight: var(--poodle-style-typography-groupLabel-weight);
+    line-height: var(--poodle-style-typography-groupLabel-lineHeight);
+    text-transform: var(--poodle-style-typography-groupLabel-textTransform);
+    letter-spacing: var(--poodle-style-typography-groupLabel-letterSpacing);
+    color: var(--poodle-recipe-relation-picker-text, var(--poodle-style-typography-groupLabel-color));
     padding-bottom: 0.25rem;
   }
 

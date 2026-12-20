@@ -60,8 +60,6 @@
   .poodle-duration-input__label {
     font-size: var(--poodle-duration-input-label-size);
     color: var(--poodle-recipe-duration-input-label-text, var(--poodle-color-text-secondary));
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     line-height: var(--poodle-typography-label-lineHeightTight);
     user-select: none;
   }

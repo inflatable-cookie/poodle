@@ -323,7 +323,7 @@ stay adapter-side.
 | `font-size` | `0.625rem` |
 | `font-weight` | `var(--poodle-typography-label-weight)` |
 | `color` | `var(--poodle-color-text-secondary)` |
-| `text-transform` | `uppercase` |
+| `text-align` | `center` |
 
 ### Swatches `.color-picker__swatches`
 

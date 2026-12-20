@@ -130,8 +130,7 @@ None. DetailSection is a grouping composite with no component-owned events.
   `repeat(auto-fit, minmax(…item-min…, 1fr))` bounded by `maxAutoColumns`
 - Responsive collapse is driven by container queries: at `<= 44rem` columns
   `3`/`4` collapse to 2; at `<= 32rem` all column modes collapse to single
-  column; at `<= 28rem` the header stretches and the title shifts to an
-  uppercase secondary-color treatment
+  column; at `<= 28rem` the header stretches
 
 ### Composition
 
@@ -193,10 +192,13 @@ Separator rule via `::before`: `height: 0.0625rem`, `background: color-mix(in sr
 
 | Property | Value |
 |----------|-------|
+| color | `var(--poodle-style-typography-groupLabel-color)` |
 | font-family | `var(--poodle-typography-heading-family)` |
-| font-weight | `var(--poodle-style-typography-emphasis-weight)` |
-| font-size | `var(--poodle-style-typography-panelHeading-size)` |
-| line-height | `var(--poodle-style-typography-leading-tight)` |
+| font-weight | `var(--poodle-style-typography-groupLabel-weight)` |
+| font-size | `var(--poodle-style-typography-groupLabel-size)` |
+| line-height | `var(--poodle-style-typography-groupLabel-lineHeight)` |
+| letter-spacing | `var(--poodle-style-typography-groupLabel-letterSpacing)` |
+| text-transform | `var(--poodle-style-typography-groupLabel-textTransform)` |
 
 ### Description `.detail-section__description`
 
@@ -241,7 +243,6 @@ The base `.detail-section` (no `data-density`) seeds defaults via tokens: `heade
 | `[data-columns="3"\|"4"] .detail-section__body` | `@container (max-width: 44rem)` | grid-template-columns | `repeat(2, minmax(0, 1fr))` |
 | `[data-columns="auto"\|"2"\|"3"\|"4"] .detail-section__body` | `@container (max-width: 32rem)` | grid-template-columns | `1fr` |
 | `.detail-section__header` | `@container (max-width: 28rem)` | align-items / gap | `stretch` / `0.5rem` |
-| `.detail-section__title` | `@container (max-width: 28rem)` | font / transform | `groupLabel.size`, weight `groupLabel.weightStrong`, `0.04em` tracking, `uppercase`, `text-secondary` |
 
 ### Light Theme Overrides
 

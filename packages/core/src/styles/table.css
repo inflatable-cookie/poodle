@@ -38,12 +38,13 @@
   }
 
   .poodle-table__header {
-    color: var(--poodle-recipe-table-header-text, var(--poodle-color-text-secondary));
+    color: var(--poodle-recipe-table-header-text, var(--poodle-style-typography-tableHeader-color));
     font-family: var(--poodle-typography-label-family);
-    font-size: var(--poodle-style-typography-compactTableHeader-md-size);
+    font-size: var(--poodle-style-typography-tableHeader-size);
     font-weight: var(--poodle-style-typography-tableHeader-weight);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    line-height: var(--poodle-style-typography-tableHeader-lineHeight);
+    letter-spacing: var(--poodle-style-typography-tableHeader-letterSpacing);
+    text-transform: var(--poodle-style-typography-tableHeader-textTransform);
     background: var(--poodle-recipe-table-header-fill, color-mix(in srgb, var(--poodle-surface) 91%, var(--poodle-color-text-primary)));
   }
 
@@ -68,22 +69,18 @@
 
   /* Size variants */
   .poodle-table-shell[data-size="xs"] .poodle-table { font-size: var(--poodle-style-typography-tableBody-xs-size); }
-  .poodle-table-shell[data-size="xs"] .poodle-table__header { font-size: var(--poodle-style-typography-compactTableHeader-xs-size); }
   .poodle-table-shell[data-size="xs"] .poodle-table__header,
   .poodle-table-shell[data-size="xs"] .poodle-table__cell { padding-block: 0.3125rem; }
 
   .poodle-table-shell[data-size="sm"] .poodle-table { font-size: var(--poodle-style-typography-tableBody-sm-size); }
-  .poodle-table-shell[data-size="sm"] .poodle-table__header { font-size: var(--poodle-style-typography-compactTableHeader-sm-size); }
   .poodle-table-shell[data-size="sm"] .poodle-table__header,
   .poodle-table-shell[data-size="sm"] .poodle-table__cell { padding-block: 0.375rem; }
 
   .poodle-table-shell[data-size="lg"] .poodle-table { font-size: var(--poodle-style-typography-tableBody-lg-size); }
-  .poodle-table-shell[data-size="lg"] .poodle-table__header { font-size: var(--poodle-style-typography-compactTableHeader-lg-size); }
   .poodle-table-shell[data-size="lg"] .poodle-table__header,
   .poodle-table-shell[data-size="lg"] .poodle-table__cell { padding-block: 0.625rem; }
 
   .poodle-table-shell[data-size="xl"] .poodle-table { font-size: var(--poodle-style-typography-tableBody-xl-size); }
-  .poodle-table-shell[data-size="xl"] .poodle-table__header { font-size: var(--poodle-style-typography-compactTableHeader-xl-size); }
   .poodle-table-shell[data-size="xl"] .poodle-table__header,
   .poodle-table-shell[data-size="xl"] .poodle-table__cell { padding-block: 0.75rem; }
 

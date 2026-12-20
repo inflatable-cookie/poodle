@@ -82,11 +82,12 @@
 
   .poodle-order-by__label {
     font-family: var(--poodle-typography-label-family);
-    font-size: var(--poodle-style-typography-microLabel-xl-size);
-    font-weight: var(--poodle-typography-label-weight);
-    color: var(--poodle-recipe-order-by-label-text, var(--poodle-color-text-secondary));
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: var(--poodle-style-typography-groupLabel-size);
+    font-weight: var(--poodle-style-typography-groupLabel-weight);
+    line-height: var(--poodle-style-typography-groupLabel-lineHeight);
+    color: var(--poodle-recipe-order-by-label-text, var(--poodle-style-typography-groupLabel-color));
+    text-transform: var(--poodle-style-typography-groupLabel-textTransform);
+    letter-spacing: var(--poodle-style-typography-groupLabel-letterSpacing);
     white-space: nowrap;
   }
 
@@ -255,7 +256,6 @@
   }
 
   .poodle-order-by[data-size="xs"] .poodle-order-by__trigger { padding: 0 0.5rem; }
-  .poodle-order-by[data-size="xs"] .poodle-order-by__label { font-size: var(--poodle-style-typography-microLabel-sm-size); }
   .poodle-order-by[data-size="xs"] .poodle-order-by__summary { font-size: var(--poodle-style-typography-compactControlLabel-xs-size); }
 
   .poodle-order-by[data-size="sm"] {
@@ -263,7 +263,6 @@
     --poodle-order-by-trigger-height: 1.75rem;
   }
 
-  .poodle-order-by[data-size="sm"] .poodle-order-by__label { font-size: var(--poodle-style-typography-microLabel-md-size); }
   .poodle-order-by[data-size="sm"] .poodle-order-by__summary { font-size: var(--poodle-style-typography-controlSummary-sm-size); }
 
   .poodle-order-by[data-size="md"] {
@@ -277,7 +276,6 @@
   }
 
   .poodle-order-by[data-size="lg"] .poodle-order-by__trigger { padding: 0 1rem; }
-  .poodle-order-by[data-size="lg"] .poodle-order-by__label { font-size: var(--poodle-style-typography-controlHint-lg-size); }
   .poodle-order-by[data-size="lg"] .poodle-order-by__summary { font-size: var(--poodle-style-typography-controlSummary-lg-size); }
 
   .poodle-order-by[data-size="xl"] {
@@ -286,7 +284,6 @@
   }
 
   .poodle-order-by[data-size="xl"] .poodle-order-by__trigger { padding: 0 1.125rem; }
-  .poodle-order-by[data-size="xl"] .poodle-order-by__label { font-size: var(--poodle-style-typography-controlHint-xl-size); }
   .poodle-order-by[data-size="xl"] .poodle-order-by__summary { font-size: var(--poodle-style-typography-controlSummary-xl-size); }
 
   .poodle-order-by[data-density="compact"] .poodle-order-by__trigger {

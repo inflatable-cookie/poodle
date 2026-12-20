@@ -22,7 +22,7 @@ region (root)
 | Part | Required | Description | Token Targets |
 |------|----------|-------------|---------------|
 | `root` | yes | Dashed placeholder container | border, radius, padding |
-| `label` | yes | Centered uppercase placeholder copy | label color, label typography |
+| `label` | yes | Centered placeholder copy | label color, groupLabel typography |
 
 ## 3. Composition
 
@@ -80,6 +80,6 @@ Region is non-interactive and should not be keyboard-focusable.
 | `root` | `--poodle-color-border-default` | Default dashed outline color |
 | `root` | `--poodle-radius-surface` | Shared surface rounding |
 | `root` | `--poodle-space-inline-md` | Interior spacing |
-| `label` | `--poodle-color-text-tertiary` | Muted placeholder label color |
+| `label` | `--poodle-style-typography-groupLabel-color` | Secondary placeholder label color (overridden by `--region-color` when set) |
 | `label` | `--poodle-typography-label-family` | Label family |
-| `label` | `--poodle-typography-label-size` | Label size |
+| `label` | `--poodle-style-typography-groupLabel-size` | Label size (`groupLabel` role: 0.8125rem, weight 600, line-height 1.125rem, letter-spacing 0em, text-transform none) |

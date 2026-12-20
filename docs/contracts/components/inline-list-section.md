@@ -14,7 +14,7 @@ small related collections.
 It owns:
 
 - the outer `Card`
-- the compact uppercase section header
+- the compact sentence-case section header
 - optional header actions
 - the stacked list container
 - the compact muted row chrome
@@ -52,7 +52,7 @@ rendered directly.
 
 | Prop | Type | Default | Required | Notes |
 |------|------|---------|----------|-------|
-| `title` | `string` | — | yes | Section heading text (rendered uppercase) |
+| `title` | `string` | — | yes | Section heading text (rendered in sentence case via `groupLabel`) |
 | `items` | `T[]` | — | yes | Row data; each rendered via the `item` snippet |
 | `item` | `Snippet<[T]>` | — | yes | Renders one row from an entry |
 | `actions` | `Snippet` | — | no | Optional header actions, right-aligned |
@@ -132,11 +132,12 @@ rendered directly.
 | Property | Value |
 |----------|-------|
 | `margin` | `0` |
-| `font-size` | `var(--poodle-typography-label-size)` |
-| `font-weight` | `var(--poodle-typography-label-weight)` |
-| `text-transform` | `uppercase` |
-| `letter-spacing` | `0.05em` |
-| `color` | `var(--poodle-color-text-secondary)` |
+| `font-size` | `var(--poodle-style-typography-groupLabel-size)` |
+| `font-weight` | `var(--poodle-style-typography-groupLabel-weight)` |
+| `line-height` | `var(--poodle-style-typography-groupLabel-lineHeight)` |
+| `text-transform` | `var(--poodle-style-typography-groupLabel-textTransform)` |
+| `letter-spacing` | `var(--poodle-style-typography-groupLabel-letterSpacing)` |
+| `color` | `var(--poodle-style-typography-groupLabel-color)` |
 
 ### Count `.poodle-inline-list-section__count`
 
