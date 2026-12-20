@@ -1,3 +1,0 @@
-- `FileUpload` hint and size text use secondary text, and `browse` uses primary text with its underline, so every theme clears 4.5:1. Recipe hook names are unchanged.
-- `NavCard`, `TokenInput` and `EnvelopeEditor` set `box-sizing: border-box`, so a full-width root no longer overflows its column on a page without a CSS reset.
-- The Svelte, React and core package READMEs drop pinned version commands and version history, and link to the release notes.

@@ -7,6 +7,48 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
+### Changed
+
+- **Breaking (recipe hooks) and visual redesign — design sweep, group 1:**
+  `ListCard`, `NavCard`, `SidebarNav`, `Callout`, `RemediationBanner`,
+  `EmptyState`, `ToastStack` and `OrderBy` now show each state one way (a fill,
+  an edge or an icon), with no bar down an edge of a rounded box and no inset
+  ring. No public component prop is removed; changes are in the shared
+  stylesheets (Svelte and React match), and `ToastStack` gains a decorative
+  (`aria-hidden`) status icon in Svelte and React.
+  - Retired 11 CSS recipe hooks with nothing left to style:
+    `--poodle-recipe-list-card-active-bar`,
+    `--poodle-recipe-list-card-active-bar-width`,
+    `--poodle-recipe-list-card-selected-shadow`,
+    `--poodle-recipe-list-card-highlighted-border`,
+    `--poodle-recipe-list-card-highlighted-shadow`,
+    `--poodle-recipe-list-card-hover-leading-shadow`,
+    `--poodle-recipe-nav-card-badge-fill`,
+    `--poodle-recipe-empty-state-search-fill`,
+    `--poodle-recipe-empty-state-firstrun-fill`,
+    `--poodle-recipe-empty-state-visual-fill` and
+    `--poodle-recipe-toast-stack-before-fill`.
+  - Added `--poodle-recipe-list-card-active-fill` and
+    `--poodle-recipe-list-card-highlighted-fill`.
+  - See the [0.7.0 release notes](docs/release-notes/0.7.0.md) for per-component
+    state details, replacements for retired hooks, and before/after captures.
+- Repository tooling, CI and local release steps now use Bun 1.5.0 from
+  `packageManager`.
+
+### Fixed
+
+- `FileUpload` hint and size text use secondary text, and `browse` uses primary
+  text with its underline, so every built-in theme clears 4.5:1 contrast on web
+  and in the shared Rust renderer (`poodle-render` / `poodle-specs`). Recipe
+  hook names are unchanged.
+- `NavCard`, `TokenInput` and `EnvelopeEditor` set `box-sizing: border-box`, so
+  a full-width root no longer overflows its column on a page without a CSS
+  reset.
+- The Svelte, React and core package READMEs drop pinned version commands and
+  version history, and link to the release notes.
+
 ## [0.6.6] - 2026-12-20
 
 ### Fixed
@@ -1339,3 +1381,4 @@ supersedes `0.4.3`, which was never published.
 [0.6.4]: docs/release-notes/0.6.4.md
 [0.6.5]: docs/release-notes/0.6.5.md
 [0.6.6]: docs/release-notes/0.6.6.md
+[0.7.0]: docs/release-notes/0.7.0.md

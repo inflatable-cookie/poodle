@@ -20,6 +20,11 @@ exists yet.
 
 ## Versions
 
+- [0.7.0](0.7.0.md) — 2026-12-20 — **breaking (CSS recipe hooks):** design sweep
+  group 1 visual redesign for eight components (`ListCard`, `NavCard`,
+  `SidebarNav`, `Callout`, `RemediationBanner`, `EmptyState`, `ToastStack`,
+  `OrderBy`), `FileUpload` contrast fix on web and native, `box-sizing` fixes,
+  and updated package READMEs.
 - [0.6.6](0.6.6.md) — 2026-12-20 — fix Svelte dev SSR crash when passing
   elements into Poodle components through children or snippets.
 - [0.6.5](0.6.5.md) — 2026-12-19 — readable ListCardCounter and muted text in
