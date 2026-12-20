@@ -7,17 +7,10 @@
     text-align: center;
     gap: var(--poodle-space-stack-md);
     padding: calc(var(--poodle-space-panel-y) * 1.5) var(--poodle-space-panel-x);
-    border: 0.0625rem dashed var(--poodle-style-surface-border);
+    /* One neutral fill, the surface Callout's neutral tone uses, so the state is
+       defined in a grid of cards. No border, no dashed line, no variant tint. */
     border-radius: calc(var(--poodle-radius-surface) - 0.125rem);
     background: var(--poodle-recipe-empty-state-fill, var(--poodle-style-surface-fill));
-  }
-
-  .poodle-empty-state[data-variant="search"] {
-    background: var(--poodle-recipe-empty-state-search-fill, color-mix(in srgb, var(--poodle-color-accent-base) 7%, transparent));
-  }
-
-  .poodle-empty-state[data-variant="firstRun"] {
-    background: var(--poodle-recipe-empty-state-firstrun-fill, color-mix(in srgb, var(--poodle-color-status-success) 7%, transparent));
   }
 
   .poodle-empty-state__visual {
@@ -26,8 +19,6 @@
     justify-content: center;
     width: 2.25rem;
     height: 2.25rem;
-    border-radius: 999rem;
-    background: var(--poodle-recipe-empty-state-visual-fill, color-mix(in srgb, var(--poodle-color-background-panel) 90%, transparent));
     color: var(--poodle-recipe-empty-state-visual-text, var(--poodle-color-text-secondary));
     font-size: var(--poodle-style-typography-emptyStateVisual-size);
     font-weight: var(--poodle-typography-font-weight-semibold);

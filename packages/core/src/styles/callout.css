@@ -61,12 +61,16 @@
     justify-content: center;
     width: 1.5rem;
     height: 1.5rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--poodle-color-background-surface) 78%, transparent);
+    color: var(--poodle-callout-tone-base);
     font-family: var(--poodle-typography-code-family);
     font-size: var(--poodle-style-typography-noticeIcon-md-size);
     font-weight: var(--poodle-style-typography-emphasis-weight);
     line-height: var(--poodle-style-typography-glyph-lineHeight);
+  }
+
+  /* Neutral has no status colour, so its icon is secondary text. */
+  .poodle-callout[data-tone="neutral"] .poodle-callout__icon {
+    color: var(--poodle-color-text-secondary);
   }
 
   .poodle-callout__content {
@@ -189,8 +193,8 @@
     --poodle-callout-fill: var(--poodle-recipe-callout-solid-fill, color-mix(in srgb, var(--poodle-callout-tone-base) 24%, var(--poodle-color-background-surface)));
   }
 
-  .poodle-callout[data-fill="solid"] .poodle-callout__icon {
-    background: color-mix(in srgb, var(--poodle-color-text-primary) 18%, transparent);
+  .poodle-callout[data-fill="solid"] .poodle-callout__icon,
+  .poodle-callout[data-fill="solid"][data-tone="neutral"] .poodle-callout__icon {
     color: var(--poodle-color-text-primary);
   }
 

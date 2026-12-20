@@ -33,7 +33,7 @@ Status: detailed contract
 |------|----------|-------------|---------------|
 | Root | yes | contextual message shell with 3-column grid | background, border, radius, padding, color |
 | Body | yes | icon + content container | grid layout, gap |
-| Icon | no | tone-specific glyph or shared pending spinner in a circular badge | background, radius, font, color |
+| Icon | no | tone-specific glyph or shared pending spinner in the tone colour, with no circle (neutral uses `text.secondary`) | font, color |
 | Content | yes | title, message, and body container | typography, text color, gap |
 | Actions | no | action buttons area | flex layout, gap |
 | Dismiss | no | close button | size, border-radius, color |
@@ -92,12 +92,12 @@ Defined in [004 Shared Control Types](../004-shared-control-types.md).
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| neutral | `tone="neutral"` (default) | subtle panel background and border |
-| info | `tone="info"` | info-status-tinted fill and border (dedicated blue `--poodle-color-status-info` token) |
-| success | `tone="success"` | success-tinted fill and border |
-| warning | `tone="warning"` | warning-tinted fill and border |
-| danger | `tone="danger"` | danger-tinted fill and border |
-| pending | `tone="pending"` | lighter accent-tinted fill and border |
+| neutral | `tone="neutral"` (default) | subtle panel background and border; secondary-text icon |
+| info | `tone="info"` | info-status-tinted fill and border (dedicated blue `--poodle-color-status-info` token); icon in the status colour |
+| success | `tone="success"` | success-tinted fill and border; icon in the status colour |
+| warning | `tone="warning"` | warning-tinted fill and border; icon in the status colour |
+| danger | `tone="danger"` | danger-tinted fill and border; icon in the status colour |
+| pending | `tone="pending"` | lighter accent-tinted fill and border; accent spinner |
 | solid | `fill="solid"` | one opaque tone-tinted surface; composes with every tone and preserves the existing icon, action, and typography structure |
 
 ### Component States
@@ -237,7 +237,7 @@ Tint recipes remain unchanged. For every non-neutral tone, solid resolves:
 | foreground | `var(--poodle-color-text-primary)` |
 
 For `tone="neutral"`, solid mixes 34% `color.text.secondary` with
-`color.background.surface` and uses that colour for both fill and border. The icon badge, title, message, dismiss control, and pending spinner
+`color.background.surface` and uses that colour for both fill and border. The icon, title, message, dismiss control, and pending spinner
 use the primary foreground. Secondary and ghost action buttons use local
 primary-derived fill, border, text, and hover
 recipes; primary action Button semantics are unchanged. Existing typography,
@@ -265,15 +265,14 @@ layout, and focus-ring behavior remain unchanged.
 | `justify-content` | `center` |
 | `width` | `1.5rem` |
 | `height` | `1.5rem` |
-| `border-radius` | `999px` |
-| `background` | `color-mix(in srgb, var(--poodle-color-background-surface) 78%, transparent)` |
+| `color` | `var(--poodle-callout-tone-base)`; `var(--poodle-color-text-secondary)` for `tone="neutral"` |
 | `font-family` | `var(--poodle-typography-code-family)` |
 | `font-size` | `var(--poodle-style-typography-noticeIcon-md-size)` |
 | `font-weight` | `var(--poodle-style-typography-emphasis-weight)` |
 | `line-height` | `var(--poodle-style-typography-glyph-lineHeight)` |
 
 Pending tone uses the shared [`Spinner`](./spinner.md) primitive with
-`variant="ring"`, `size="sm"`, and `tone="accent"` inside the icon badge when
+`variant="ring"`, `size="sm"`, and `tone="accent"` in the icon slot when
 no icon slot override is provided.
 
 With `fill="solid"`, the spinner uses `tone="current"` so it inherits the

@@ -161,7 +161,7 @@ When `value` is empty but `activeSort` is provided, the component treats it as a
 | disabled | `disabled=true` | root reduced to disabled opacity; all buttons and controls disabled |
 | dropdown open | user clicks trigger | anchored dialog surface appears below the trigger |
 | item dragging | a sort item is the substrate's active drag source | dragging item reduced to 0.65 opacity |
-| item drop target | the substrate accepts an intent on a different item | target item gets accent 8% fill and a left accent bar (inset box-shadow) |
+| item drop target | the substrate accepts an intent on a different item | target item gets the accent 8% fill; no bar |
 | all fields used | every field in `fields` is active | add-field Select hidden |
 | maxFields reached | active count equals `maxFields` | add-field Select hidden |
 
@@ -467,7 +467,7 @@ primitive's hover/focus treatment; there is no bespoke reset button chrome.
 | Property | Value |
 |----------|-------|
 | `background` | `color-mix(in srgb, var(--poodle-color-accent-base) 8%, transparent)` |
-| `box-shadow` | `inset 0.125rem 0 0 var(--poodle-color-accent-base)` (left accent bar) |
+| `box-shadow` | `var(--poodle-recipe-order-by-item--drop-target-shadow, none)` (no bar) |
 
 ### Item label (.order-by__item-label)
 
@@ -573,7 +573,7 @@ component-owned drag index.
 
 Visual feedback during drag:
 - The source item gets the `order-by__item--dragging` class (0.65 opacity)
-- The current drop target gets the `order-by__item--drop-target` class (accent 8% fill + left accent bar via inset box-shadow)
+- The current drop target gets the `order-by__item--drop-target` class (accent 8% fill; no bar)
 
 Both classes follow the substrate's session snapshot rather than local index
 state, and the component sheet overrides the generic provider posture styles so
@@ -663,7 +663,7 @@ The panel uses the following internal component instances:
 - [ ] item label is single-line with ellipsis (0.8125rem, primary color)
 - [ ] drag handle is a button (muted, grab cursor, 1.5rem min square)
 - [ ] dragging item opacity matches (0.65)
-- [ ] drop target accent 8% fill + left accent bar match
+- [ ] drop target accent 8% fill matches (no bar)
 - [ ] item gap matches (0.375rem)
 - [ ] all five sizes visually match per size table
 - [ ] all three densities visually match per density table

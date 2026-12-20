@@ -55,7 +55,7 @@ Status: detailed contract
 | SelectionIndicator | no | checkbox selection indicator shown when `selectionIndicator="checkbox"` and selectable; overlays the leading area when leading is present, otherwise inline | size |
 | Leading | no | avatar, icon, or thumbnail snippet | width, height, border-radius, background, color |
 | Body | yes | eyebrow/title/subtitle/footer column | flex, gap |
-| Eyebrow | no | small uppercase family/category label above the title | font, color, letter-spacing, overflow |
+| Eyebrow | no | small sentence-case family/category label above the title | font, color, overflow |
 | Header | yes | wrapping title and accessories row | flex, gap, alignment |
 | Title | yes | primary text, truncated | font, color, overflow |
 | HeaderAccessories | no | cluster holding badges and corner beside or below the title | flex, gap, wrapping |
@@ -74,21 +74,21 @@ Status: detailed contract
 | Prop | Type | Default | Required | Notes |
 |------|------|---------|----------|-------|
 | `title` | `string` | — | yes | primary display text |
-| `eyebrow` | `string \| null` | `null` | no | small uppercase label rendered above the title, for family/category naming on each card; renders nothing when unset |
+| `eyebrow` | `string \| null` | `null` | no | small sentence-case caption rendered above the title, for family/category naming on each card; renders nothing when unset |
 | `subtitle` | `string \| null` | `null` | no | secondary display text |
 | `meta` | `string \| null` | `null` | no | right-aligned metadata text |
 | `href` | `string \| null` | `null` | no | when present and not disabled/selectable, renders a real link root |
 | `leadingShape` | `"circle" \| "rounded-square"` | `"circle"` | no | shape of the leading snippet container |
 | `leadingFill` | `"tint" \| "solid"` | `"tint"` | no | fill style — tint uses translucent accent, solid uses opaque accent with its on-accent icon |
 | `leadingSizeOffset` | `number` | `0` | no | relative leading-size step offset from the resolved card size; rounded to whole steps and clamped to the `xs`→`xl` ladder |
-| `accentColor` | `string \| null` | `null` | no | custom CSS color for leading background and icon; overrides theme accent |
+| `accentColor` | `string \| null` | `null` | no | custom CSS color for the leading tint and icon, and for the `highlighted` fill; without it the leading icon is neutral (`text.secondary`) with no circle |
 | `layout` | `"default" \| "compact" \| "stacked"` | `"default"` | no | `compact` is for dense list and reorder contexts; `stacked` creates a square-ish tile with leading on top and a bottom utility rail |
 | `interactive` | `boolean` | `false` | no | enables hover/focus/click behavior |
 | `disabled` | `boolean` | `false` | no | disables interaction |
 | `selectable` | `boolean` | `false` | no | toggles selected state through the root interaction contract |
 | `selected` | `boolean` | `false` | no | selected visual state |
 | `active` | `boolean` | `false` | no | the card the user is currently on; quieter than `selected` and orthogonal to it |
-| `highlighted` | `boolean` | `false` | no | accent emphasis state; tints border, paints an accent-to-transparent gradient over the fill, and adds an inset accent ring (independent of selection) |
+| `highlighted` | `boolean` | `false` | no | accent emphasis state; one soft accent fill (`accentColor` when set), with no gradient, border or ring (independent of selection) |
 | `selectionIndicator` | `"none" \| "checkbox"` | `"none"` | no | when `"checkbox"` and the card is selectable, renders a checkbox selection indicator; overlays the leading area when a leading snippet is present, otherwise renders inline |
 | `showReorderHandle` | `boolean` | `false` | no | visual reorder affordance; does not implement drag/drop behavior |
 | `notLive` | `boolean` | `false` | no | dashed border, transparent background, greyscale filter; still interactive unlike disabled |
@@ -135,12 +135,13 @@ Status: detailed contract
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
 | default | resting | subtle border, surface background |
-| hover | pointer enters (when interactive) | elevated background, stronger border |
+| hover | pointer enters (when interactive) | elevated background, stronger border; an interactive leading part changes fill only (no ring) |
 | focus | keyboard focus (when interactive) | accent focus ring |
 | disabled | `disabled=true` | reduced opacity, not-allowed cursor |
-| selected | `selected=true` | transparent selection edge (`--poodle-style-selection-itemBorder`) and focus-style outline |
-| active | `active=true` | accent bar down the leading edge, primary-weight title; no border or fill change |
-| highlighted | `highlighted=true` | accent-tinted border, accent-to-transparent fill gradient, and inset accent ring; orthogonal to selection |
+| selected | `selected=true` | one neutral edge (`text.secondary`, 3:1 against the card fill); no fill change, no outer or inset ring |
+| active | `active=true` | the neutral selection fill and a semibold primary title; no bar |
+| highlighted | `highlighted=true` | one soft accent fill (10% accent over the rest fill, or `accentColor`); no gradient, border or ring; orthogonal to selection |
+| active and selected | both | fill plus edge |
 | compact | `layout="compact"` | denser spacing, smaller leading area, single-line emphasis |
 | stacked | `layout="stacked"` | vertical layout with top leading area, body column, and bottom utility rail |
 | not-live | `notLive=true` | dashed border (2px), transparent background, greyscale filter; text stays fully readable; still interactive, interactive hover keeps the card hover fill with corner text raised to secondary, and greyscale restores on hover |
@@ -151,14 +152,19 @@ Both mark a card out, and they mean different things.
 
 **`selected` marks a card the user has picked for an action** — the multi-select
 case, where several cards may be selected and the next click is "delete these".
-Its full accent border, 16% fill and ring are proportionate to that.
+One neutral edge marks it, and the fill does not change.
 
 **`active` marks the card the user is currently on** — one per list, always on
-while the list is shown. At `selected`'s weight it would shout permanently, so
-it is a bar down the leading edge and nothing else.
+while the list is shown. It is the neutral selection fill with a semibold
+title, the same treatment as the current [SidebarNav](./sidebar-nav.md) item,
+and no bar.
 
 They are orthogonal: a card can be both the one you are on and one of several
-you have ticked, and it shows both.
+you have ticked, and it shows both: the fill and the edge.
+
+Neither state draws a bar down an edge or a ring, and each state is shown one
+way (the rule is the "No side bars on rounded boxes" ruling in
+[vision](../../knowledge/vision.md)).
 
 ### Behavior Machine
 
@@ -338,13 +344,27 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 | `filter` | `grayscale(1)` (restores to `grayscale(0)` on hover) |
 | corner text on interactive hover | `var(--poodle-recipe-list-card-corner-text, var(--poodle-color-text-secondary))` |
 
+### Root active
+
+| Property | Value |
+|----------|-------|
+| `background` | `var(--poodle-recipe-list-card-active-fill, var(--poodle-style-selection-itemFill))` |
+| title `font-weight` | `var(--poodle-typography-font-weight-semibold)` |
+
+### Root selected
+
+| Property | Value |
+|----------|-------|
+| `border-color` | `var(--poodle-recipe-list-card-selected-border, var(--poodle-color-text-secondary))`; the same on interactive hover via `--poodle-recipe-list-card-selected-hover-border`. No border role reaches 3:1 against the card fill in every theme, so the edge is secondary text; `effigy tokens:contrast` holds it at 3:1 on the rest, hover and active fills |
+| `background` | unchanged |
+| `box-shadow` | none |
+
 ### Root highlighted
 
 | Property | Value |
 |----------|-------|
-| `border-color` | `color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 34%, transparent)` |
-| `background` | `linear-gradient(90deg, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 10%, transparent), transparent 24%)` over the base fill |
-| `box-shadow` | `inset 0 0 0 0.0625rem color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 12%, transparent)` |
+| `background` | `var(--poodle-recipe-list-card-highlighted-fill, color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 10%, var(--poodle-list-card-fill)))` |
+| `border-color`, `box-shadow` | unchanged; no gradient, border or ring. Secondary and primary text hold 4.5:1 on this fill |
 
 ### Sash
 
@@ -379,8 +399,9 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 | `height` | `2rem` (circle) or `2.75rem` (rounded-square) |
 | `overflow` | `hidden` |
 | `border-radius` | `999px` (circle) or `var(--poodle-radius-control)` (rounded-square) |
-| `background` | tint: `color-mix(in srgb, var(--list-card-accent, var(--poodle-color-accent-base)) 12%, transparent)` — solid: `var(--list-card-accent, var(--poodle-color-accent-base))` |
-| `color` | tint: `var(--list-card-accent, var(--poodle-color-accent-base))` — solid: `var(--poodle-color-accent-on)`, or `#fff` when `accentColor` is set |
+| `background` | tint: `color-mix(in srgb, var(--list-card-accent, transparent) 12%, transparent)`, so none without `accentColor` — solid: `var(--list-card-accent, var(--poodle-color-accent-base))` |
+| `color` | tint: `var(--list-card-accent, var(--poodle-color-text-secondary))` — solid: `var(--poodle-color-accent-on)`, or `#fff` when `accentColor` is set |
+| interactive hover `background` | `color-mix(in srgb, var(--list-card-accent, var(--poodle-color-text-secondary)) 16%, transparent)`; a fill change only, no ring |
 | `font-size` | `var(--poodle-list-card-leading-font-size)` |
 | `font-weight` | `var(--poodle-typography-font-weight-semibold)` |
 
@@ -396,18 +417,16 @@ Rendering style roles: the card's resting fill, hover fill and border read the c
 
 ### Eyebrow
 
-Same values as the [Eyebrow](./eyebrow.md) primitive's root (default `sm` size),
-plus the title's single-line truncation:
+A sentence-case caption (the [Eyebrow](./eyebrow.md) primitive keeps its own
+uppercase treatment), with the title's single-line truncation:
 
 | Property | Value |
 |----------|-------|
 | `color` | `var(--poodle-recipe-eyebrow-text, var(--poodle-color-text-secondary))` |
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `var(--poodle-style-typography-eyebrow-xs-size)` |
-| `font-weight` | `var(--poodle-style-typography-overline-weight)` |
-| `letter-spacing` | `0.12em` |
+| `font-size` | `var(--poodle-style-typography-caption-size)` |
+| `font-weight` | `var(--poodle-typography-font-weight-medium)` |
 | `line-height` | `var(--poodle-style-typography-body-lineHeightRatio)` |
-| `text-transform` | `uppercase` |
 | `overflow` | `hidden` |
 | `text-overflow` | `ellipsis` |
 | `white-space` | `nowrap` |
@@ -595,7 +614,7 @@ A small companion component for rendering icon + count pairs in the footer snipp
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
 | tabular-nums font variant | may require GPUI font feature flag | allowed | match where possible |
-| GPUI active bar is a child rectangle with rounded leading corners, not an inset shadow | GPUI's `BoxShadow` has no inset flag, so the bar cannot be clipped by the card's radius as it is on the web | allowed | revisit if gpui gains inset shadows |
+| GPUI still draws the active bar, the selected ring and the highlighted gradient | the web look changed in the design sweep (poodle#387); native follows in a later task | allowed | bring `packages/render` to the fill, edge and soft-fill states above |
 | ListCardCounter helper | Svelte-specific helper, GPUI may inline | allowed | match API if feasible |
 
 ## 14. Specimen Definitions

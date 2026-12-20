@@ -7,10 +7,10 @@ Status: detailed contract
 - Component name: `EmptyState`
 - Layer: `composites`
 - Summary: a standardized empty-result or no-content message with optional
-  supporting actions, decorative visual, and variant-driven background
+  supporting actions, decorative visual, and variant-driven default icon
   treatment — supports neutral, search, and first-run postures
 - In scope: title, descriptive copy, optional illustration/icon via visual
-  snippet, action group via actions snippet, variant-driven background styling,
+  snippet, action group via actions snippet, variant-driven default icon,
   compact size variant, density-aware spacing
 - Out of scope: async loading progress, blocking errors, app-specific
   onboarding flows
@@ -30,8 +30,8 @@ Status: detailed contract
 
 | Part | Required | Description | Token Targets |
 |------|----------|-------------|---------------|
-| Root | yes | `<section>` container with dashed border, variant-driven background | spacing, border, radius, background |
-| Visual | yes | decorative icon circle; hidden from accessibility tree | background-panel, text-secondary, size |
+| Root | yes | `<section>` container with one neutral surface fill and no border | spacing, radius, background |
+| Visual | yes | decorative icon with no circle; hidden from accessibility tree | text-secondary, size |
 | Copy | yes | title heading and optional message paragraph | text-primary, text-secondary, typography |
 | Title | yes | `<h3>` primary empty-state message | font-size, line-height |
 | Message | no | `<p>` supporting explanation | text-secondary, font-size |
@@ -45,7 +45,7 @@ Status: detailed contract
 |------|------|---------|----------|-------|
 | `title` | `string` | — | yes | primary message |
 | `message` | `string \| null` | `null` | no | supporting explanation |
-| `variant` | `"neutral" \| "search" \| "firstRun"` | `"neutral"` | no | semantic posture; controls background color and default icon |
+| `variant` | `"neutral" \| "search" \| "firstRun"` | `"neutral"` | no | semantic posture; controls the default icon (and nothing visual beyond it) |
 | `size` | `"default" \| "compact"` | `"default"` | no | controls visual and copy sizing |
 | `density` | `ControlDensity \| null` | `null` | no | explicit density override for spacing |
 | `ariaLabel` | `string \| null` | `null` | no | accessible label; falls back to `title` when null |
@@ -69,10 +69,10 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| neutral | `variant="neutral"` (default) | generic no-content posture; dashed border, surface background at 76% alpha, inbox icon |
-| search | `variant="search"` | search posture; accent-base background at 7% alpha, search icon |
-| firstRun | `variant="firstRun"` | invitational posture; success background at 7% alpha, plus icon |
-| compact | `size="compact"` | smaller visual circle, smaller heading and message text |
+| neutral | `variant="neutral"` (default) | generic no-content posture; neutral surface fill, inbox icon |
+| search | `variant="search"` | search posture; same fill, search icon |
+| firstRun | `variant="firstRun"` | invitational posture; same fill, plus icon |
+| compact | `size="compact"` | smaller icon box, smaller heading and message text |
 | actionable | actions slot populated | remediation/creation controls visible below copy |
 
 ### Component States
@@ -150,21 +150,9 @@ No component-owned events. Action behavior is delegated to slotted children.
 | text-align | `center` |
 | gap | `var(--poodle-space-stack-md)` |
 | padding | `calc(var(--poodle-space-panel-y) * 1.5) var(--poodle-space-panel-x)` |
-| border | `0.0625rem dashed var(--poodle-style-surface-border)` |
 | border-radius | `calc(var(--poodle-radius-surface) - 0.125rem)` |
-| background | `var(--poodle-recipe-empty-state-fill, var(--poodle-style-surface-fill))` |
-
-#### Root Variant: `[data-variant="search"]`
-
-| Property | Value |
-|----------|-------|
-| background | `color-mix(in srgb, var(--poodle-color-accent-base) 7%, transparent)` |
-
-#### Root Variant: `[data-variant="firstRun"]`
-
-| Property | Value |
-|----------|-------|
-| background | `color-mix(in srgb, var(--poodle-color-status-success) 7%, transparent)` |
+| background | `var(--poodle-recipe-empty-state-fill, var(--poodle-style-surface-fill))`, the surface fill Callout's neutral tone uses; the same for every variant |
+| border | none (no dashed line); `data-variant` only chooses the default icon |
 
 ### Visual (`.empty-state__visual`)
 
@@ -175,8 +163,6 @@ No component-owned events. Action behavior is delegated to slotted children.
 | justify-content | `center` |
 | width | `2.25rem` |
 | height | `2.25rem` |
-| border-radius | `999rem` |
-| background | `color-mix(in srgb, var(--poodle-color-background-panel) 90%, transparent)` |
 | color | `var(--poodle-color-text-secondary)` |
 | font-size | `var(--poodle-style-typography-emptyStateVisual-size)` |
 | font-weight | `var(--poodle-typography-font-weight-semibold)` |
@@ -255,7 +241,7 @@ None.
 
 ## 9. Svelte Notes
 
-- `data-variant` attribute on root `<section>` controls variant-specific background
+- `data-variant` attribute on root `<section>` records the variant (the default icon follows it)
 - `data-size` attribute on root reflects the size prop
 - `data-density` attribute reflects resolved density from prop or inherited presentation
 - `visual` snippet overrides the default icon when present
@@ -276,7 +262,7 @@ None.
 ### Tier 1: Strict Parity
 
 - [ ] title/message semantics match
-- [ ] variant-driven icon and background match
+- [ ] variant-driven icon matches
 - [ ] decorative-vs-meaningful visual behavior matches (aria-hidden)
 - [ ] action ordering and naming match when present
 - [ ] ariaLabel fallback to title matches
@@ -284,8 +270,7 @@ None.
 ### Tier 2: Visual Parity
 
 - [ ] spacing, hierarchy, and optional visual emphasis use comparable token roles
-- [ ] dashed border and radius match
-- [ ] variant background alpha mixing matches
+- [ ] one neutral surface fill, no border and no variant tint on every variant
 - [ ] compact size visual and text reductions match
 - [ ] density spacing adjustments match
 
@@ -300,16 +285,16 @@ None.
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Neutral | `title="No projects yet"`, `message="Create your first project to get started."`, actions slot with primary "Create project" button | centered title, inbox icon, supporting message, dashed border, and primary action button |
+| Neutral | `title="No projects yet"`, `message="Create your first project to get started."`, actions slot with primary "Create project" button | centered title, inbox icon, supporting message, and primary action button, on the neutral surface fill with no border |
 
 ### Search
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Search | `variant="search"`, `title="No results found"`, `message="Try adjusting your search terms or clearing filters."`, actions slot with secondary "Clear filters" button | search-posture empty state with accent-tinted background, search icon, title, message, and secondary action |
+| Search | `variant="search"`, `title="No results found"`, `message="Try adjusting your search terms or clearing filters."`, actions slot with secondary "Clear filters" button | search-posture empty state with the search icon, title, message, and secondary action |
 
 ### First Run
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| First run | `variant="firstRun"`, `title="Welcome to your workspace"`, `message="This is where your team's components will appear once you start building."` | invitational posture with success-tinted background, plus icon, title and message only, no action controls |
+| First run | `variant="firstRun"`, `title="Welcome to your workspace"`, `message="This is where your team's components will appear once you start building."` | invitational posture with the plus icon, title and message only, no action controls |

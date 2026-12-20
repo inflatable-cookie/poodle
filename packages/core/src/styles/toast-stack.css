@@ -13,7 +13,8 @@
   .poodle-toast {
     --poodle-toast-tone: var(--poodle-color-status-info);
     display: grid;
-    gap: var(--poodle-space-stack-sm);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--poodle-space-stack-sm) var(--poodle-space-inline-md);
     padding: var(--poodle-space-panel-x);
     padding-right: calc(var(--poodle-space-panel-x) + 1.5rem);
     border: 0.0625rem solid var(--poodle-style-surface-border);
@@ -32,12 +33,20 @@
     pointer-events: none;
   }
 
-  .poodle-toast::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 0.1875rem;
-    background: var(--poodle-recipe-toast-stack-before-fill, color-mix(in srgb, var(--poodle-toast-tone) 82%, white 6%));
+  /* The status icon, in the status colour, is the toast's one tone mark: no
+     bar down its edge. It sits in the first column; copy and actions share the
+     second. The dismiss button is out of flow. */
+  .poodle-toast__icon {
+    grid-column: 1;
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--poodle-toast-tone);
+  }
+
+  .poodle-toast > :not(.poodle-toast__icon):not(.poodle-toast__dismiss) {
+    grid-column: 2;
   }
 
   .poodle-toast[data-tone="info"] {

@@ -29,10 +29,10 @@ Status: detailed contract
 | Part | Required | Description | Token Targets |
 |------|----------|-------------|---------------|
 | Root | yes | link or button container | padding, border, radius, background, cursor |
-| Icon | no | visual indicator snippet region | width, height, border-radius, background, color |
+| Icon | no | neutral visual indicator snippet region (no tile) | width, height, color |
 | Content | yes | title, badge, and description column | flex, gap |
 | Title | yes | primary navigation label | font, color, weight |
-| Badge | no | inline status indicator | padding, border-radius, background, color, font-size |
+| Badge | no | inline count or label in secondary caption text (no pill) | color, font-size |
 | Description | no | supplementary context text | font-size, color, line-height |
 | Arrow | yes | directional indicator (reveals on hover) | width, height, color, opacity, transition |
 
@@ -191,9 +191,8 @@ beyond plain props. Classified in the long-tail sweep.
 | `flex-shrink` | `0` |
 | `width` | `2rem` |
 | `height` | `2rem` |
-| `border-radius` | `var(--poodle-radius-control)` |
-| `background` | `color-mix(in srgb, var(--poodle-color-accent-base) 12%, transparent)` |
-| `color` | `var(--poodle-color-accent-base)` |
+| `background` | `var(--poodle-recipe-nav-card-icon-fill, none)` |
+| `color` | `var(--poodle-recipe-nav-card-icon-text, var(--poodle-color-text-secondary))` |
 | `font-size` | `var(--poodle-style-typography-glyph-lg-size)` (`1rem`) |
 
 ### Content
@@ -224,14 +223,10 @@ beyond plain props. Classified in the long-tail sweep.
 |----------|-------|
 | `display` | `inline-flex` |
 | `align-items` | `center` |
-| `padding` | `0.0625rem 0.375rem` |
-| `border-radius` | `999px` |
-| `background` | `color-mix(in srgb, var(--poodle-color-accent-base) 16%, transparent)` |
-| `color` | `var(--poodle-color-accent-base)` |
-| `font-size` | `var(--poodle-style-typography-pillLabel-sm-size)` (`0.625rem`) |
-| `font-weight` | `var(--poodle-style-typography-pillLabel-weight)` (`600`) |
-| `text-transform` | `uppercase` |
-| `letter-spacing` | `0.05em` |
+| `color` | `var(--poodle-recipe-nav-card-badge-text, var(--poodle-color-text-secondary))` |
+| `font-size` | `var(--poodle-style-typography-caption-size)` |
+| `font-weight` | `var(--poodle-typography-font-weight-medium)` |
+| `font-variant-numeric` | `tabular-nums` |
 
 ### Description
 
@@ -274,7 +269,7 @@ beyond plain props. Classified in the long-tail sweep.
 - Component struct: `PoodleNavCard` in components crate
 - Link vs button rendering maps to different GPUI element types
 - Arrow opacity animation may use GPUI's animation system
-- Badge pill styling matches standalone Pill component patterns
+- Badge is plain caption-size secondary text, with no pill and no uppercase
 
 ## 11. Parity Checklist
 
@@ -292,7 +287,7 @@ beyond plain props. Classified in the long-tail sweep.
 - [ ] hover border and background match
 - [ ] focus ring matches
 - [ ] icon snippet default styling matches
-- [ ] badge appearance matches (pill, accent colors)
+- [ ] badge appearance matches (plain secondary caption text)
 - [ ] description typography matches
 - [ ] arrow opacity transition on hover matches
 - [ ] disabled opacity matches
@@ -307,6 +302,7 @@ beyond plain props. Classified in the long-tail sweep.
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
 | Arrow opacity animation | GPUI may use different animation approach | allowed | same visual result |
+| GPUI still draws the tinted icon tile and the accent pill badge | the web look changed in the design sweep (poodle#387); native follows in a later task | allowed | bring `packages/render` to the neutral icon and plain count |
 
 ## 13. Specimen Definitions
 

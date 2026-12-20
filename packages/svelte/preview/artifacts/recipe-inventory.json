@@ -1,8 +1,8 @@
 {
   "summary": {
     "components": 150,
-    "recipeHooks": 1338,
-    "hookCandidates": 9,
+    "recipeHooks": 1329,
+    "hookCandidates": 11,
     "metricVariables": 432
   },
   "inventory": {
@@ -1005,9 +1005,6 @@
       "recipe": [
         "--poodle-recipe-empty-state-copy-text",
         "--poodle-recipe-empty-state-fill",
-        "--poodle-recipe-empty-state-firstrun-fill",
-        "--poodle-recipe-empty-state-search-fill",
-        "--poodle-recipe-empty-state-visual-fill",
         "--poodle-recipe-empty-state-visual-text"
       ],
       "candidates": [],
@@ -1322,8 +1319,7 @@
     "list-card": {
       "recipe": [
         "--poodle-recipe-eyebrow-text",
-        "--poodle-recipe-list-card-active-bar",
-        "--poodle-recipe-list-card-active-bar-width",
+        "--poodle-recipe-list-card-active-fill",
         "--poodle-recipe-list-card-active-leading-fill",
         "--poodle-recipe-list-card-context-item-active-fill",
         "--poodle-recipe-list-card-context-item-fill",
@@ -1337,13 +1333,11 @@
         "--poodle-recipe-list-card-danger-hover-focus-context-item-fill",
         "--poodle-recipe-list-card-fill",
         "--poodle-recipe-list-card-handle-text",
-        "--poodle-recipe-list-card-highlighted-border",
-        "--poodle-recipe-list-card-highlighted-shadow",
+        "--poodle-recipe-list-card-highlighted-fill",
         "--poodle-recipe-list-card-hover-border",
         "--poodle-recipe-list-card-hover-fill",
         "--poodle-recipe-list-card-hover-focus-context-item-fill",
         "--poodle-recipe-list-card-hover-leading-fill",
-        "--poodle-recipe-list-card-hover-leading-shadow",
         "--poodle-recipe-list-card-leading-fill",
         "--poodle-recipe-list-card-leading-text",
         "--poodle-recipe-list-card-meta-text",
@@ -1354,7 +1348,6 @@
         "--poodle-recipe-list-card-selected-hover-border",
         "--poodle-recipe-list-card-selected-selection-box-border",
         "--poodle-recipe-list-card-selected-selection-box-fill",
-        "--poodle-recipe-list-card-selected-shadow",
         "--poodle-recipe-list-card-selection-box-fill",
         "--poodle-recipe-list-card-selection-box-text",
         "--poodle-recipe-list-card-solid-interactive-hover-leading-fill",
@@ -1642,7 +1635,6 @@
     "nav-card": {
       "recipe": [
         "--poodle-recipe-nav-card-arrow-text",
-        "--poodle-recipe-nav-card-badge-fill",
         "--poodle-recipe-nav-card-badge-text",
         "--poodle-recipe-nav-card-description-text",
         "--poodle-recipe-nav-card-fill",
@@ -1894,8 +1886,10 @@
         "--poodle-recipe-pill-warning-text"
       ],
       "candidates": [
+        "--poodle-pill-custom-text",
         "--poodle-pill-dot-fill",
-        "--poodle-pill-fill"
+        "--poodle-pill-fill",
+        "--poodle-pill-text"
       ],
       "metric": [
         "--poodle-pill-font-size",
@@ -2541,7 +2535,6 @@
     },
     "toast-stack": {
       "recipe": [
-        "--poodle-recipe-toast-stack-before-fill",
         "--poodle-recipe-toast-stack-copy-text",
         "--poodle-recipe-toast-stack-dismiss-fill",
         "--poodle-recipe-toast-stack-dismiss-text",

@@ -113,8 +113,10 @@
     min-height: var(--poodle-sidebar-nav-item-height);
     padding: var(--poodle-sidebar-nav-item-padding-block) var(--poodle-sidebar-nav-item-padding-inline);
     border: 0;
+    /* The transparent left border reserves the old bar's width so row height and
+       text position do not move; the fill paints under it. */
     border-left: 0.1875rem solid transparent;
-    border-radius: 0.1875rem calc(var(--poodle-radius-control) - 0.125rem) calc(var(--poodle-radius-control) - 0.125rem) 0.1875rem;
+    border-radius: var(--poodle-radius-control);
     background: var(--poodle-recipe-sidebar-nav-item-fill, transparent);
     color: var(--poodle-recipe-sidebar-nav-item-text, var(--poodle-color-text-secondary));
     font-family: var(--poodle-recipe-sidebar-nav-item-font-family, var(--poodle-font-sans, var(--poodle-typography-label-family)));
@@ -165,14 +167,8 @@
     color: var(--poodle-recipe-sidebar-nav-item--active-text, var(--poodle-style-selection-text));
     font-weight: var(--poodle-recipe-sidebar-nav-item--active-font-weight, var(--poodle-typography-font-weight-semibold));
     background: var(--poodle-recipe-sidebar-nav-item--active-fill, var(--poodle-style-selection-itemFill));
-    /* The inset ring also draws the left edge that border-left-color marks: a
-       doubled edge, kept for the redesign to remove. It reads the item fill, so
-       it goes neutral with the fill under a neutral selection style. */
-    box-shadow: var(--poodle-recipe-sidebar-nav-item--active-shadow, inset 0 0 0 0.0625rem var(--poodle-style-selection-itemFill));
-  }
-
-  .poodle-sidebar-nav__item--active {
-    border-left-color: var(--poodle-style-selection-indicator);
+    /* The current item is the fill plus weight. An app may still set a shadow. */
+    box-shadow: var(--poodle-recipe-sidebar-nav-item--active-shadow, none);
   }
 
   .poodle-sidebar-nav__item:focus-visible {

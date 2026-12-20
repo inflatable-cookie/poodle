@@ -21,9 +21,17 @@
   import { getMotionPolicy } from "./motion-policy";
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { MotionPolicy } from "@inflatable-cookie/poodle-core/internal";
-  import type { ControlDensity, ControlSize, SemanticControlSizeRole, ToastItem } from "./types";
+  import type { ControlDensity, ControlSize, SemanticControlSizeRole, ToastItem, ToastTone } from "./types";
 
   const EMPTY_TOAST_ITEMS: ToastItem[] = [];
+
+  // The same icons Callout uses for each tone.
+  const toneIcon: Record<ToastTone, string> = {
+    success: "check",
+    warning: "triangle-alert",
+    danger: "circle-x",
+    info: "info",
+  };
 
   let {
     items = EMPTY_TOAST_ITEMS,
@@ -228,6 +236,10 @@
       >
         <Icon name="x" />
       </button>
+
+      <span class="poodle-toast__icon" aria-hidden="true">
+        <Icon name={toneIcon[item.tone ?? "info"]} size={resolvedSize} />
+      </span>
 
       <div class="poodle-toast__copy">
         <strong>{item.title}</strong>

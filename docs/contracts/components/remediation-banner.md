@@ -12,7 +12,7 @@ Status: detailed contract
   error states that require one or two recovery actions. Distinct from
   `InlineRemediation` (field-adjacent) and `Callout` (passive messaging) by
   being announce-capable, action-primary, and dismissible.
-- In scope: tone-styled tint or solid background and border, required title and
+- In scope: tone-styled tint or solid background (no border), required title and
   message, announcement mode (polite / assertive / none), up to two
   remediation actions, optional dismiss affordance, role derivation from
   announce mode
@@ -36,7 +36,7 @@ Status: detailed contract
 
 | Part | Required | Description | Token Targets |
 |------|----------|-------------|---------------|
-| Root | yes | announcing banner surface | background, border, radius, padding |
+| Root | yes | announcing banner surface | background, radius, padding |
 | Icon | no | tone-based leading indicator | icon color per tone |
 | Content | yes | title + message text container | typography, gap |
 | Actions | yes | recovery action row | inline gap, button styling |
@@ -48,7 +48,7 @@ Status: detailed contract
 
 | Prop | Type | Default | Required | Notes |
 |------|------|---------|----------|-------|
-| `tone` | `StatusTone` | `"warning"` | no | banner fill, border, and icon color |
+| `tone` | `StatusTone` | `"warning"` | no | banner fill and icon color |
 | `fill` | `ToneFill` | `"tint"` | no | shared tone surface treatment; solid paints one opaque tone-tinted surface |
 | `title` | `string` | — | yes | bold heading text |
 | `message` | `string` | — | yes | body message |
@@ -95,16 +95,16 @@ type AnnouncementMode = "none" | "polite" | "assertive";
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| warning | `tone="warning"` (default) | warning-tinted background and border |
-| neutral | `tone="neutral"` | neutral tone with the shared neutral background/border treatment |
-| danger | `tone="danger"` | danger-tinted background and border |
+| warning | `tone="warning"` (default) | warning-tinted background |
+| neutral | `tone="neutral"` | neutral tone with the shared neutral tinted background; the icon is `text.secondary` |
+| danger | `tone="danger"` | danger-tinted background |
 | success | `tone="success"` | success-tinted treatment (recovery confirmation) |
 | info | `tone="info"` | info-tinted treatment |
 | pending | `tone="pending"` | accent-tinted treatment (in-flight recovery) |
 | polite | `announceMode="polite"` | `role="status"`, `aria-live="polite"` |
 | assertive | `announceMode="assertive"` | `role="alert"`, `aria-live="assertive"` |
 | silent | `announceMode="none"` | no live-region semantics |
-| solid | `fill="solid"` | one opaque tone-tinted colour used for both fill and border as one continuous surface; tint behavior is unchanged |
+| solid | `fill="solid"` | one opaque tone-tinted surface; tint behavior is unchanged |
 
 ## 5. Accessibility
 
@@ -119,7 +119,7 @@ type AnnouncementMode = "none" | "polite" | "assertive";
 | Part | Token | Purpose |
 |------|-------|---------|
 | Root bg | `color.background.panel` (from `background_token()`) | base surface |
-| Root border | tone → `color.status.*` (from `border_token()`) | tone accent |
+| Root border | none | the tinted fill is the one boundary (poodle#387); the Rust spec's `border_token()` follows in the native sweep task |
 | Icon | tone → `color.status.*` | tone-matched leading indicator |
 | Radius | `radius.surface` | banner shape |
 | Padding | `space.panel.x`, `space.panel.y` | internal spacing |
@@ -130,7 +130,7 @@ type AnnouncementMode = "none" | "polite" | "assertive";
 
 With `fill="solid"`, standard status tones mix 34% tone base with
 `color.background.surface`, pending uses 24%, and neutral mixes 34%
-`color.text.secondary`. The colour paints both fill and border, and
+`color.text.secondary`. The colour paints the fill, and
 `color.text.primary` colors the title, message, icon, dismiss control, and
 spinner. Secondary and ghost actions use local primary-derived button recipes
 for readability; primary Button behavior is
