@@ -123,9 +123,8 @@ pub fn file_upload_with_handlers(
     // ── Token resolution ──
     let border_color = ctx.theme().resolve_color(spec.border_token());
     let text_secondary = ctx.theme().resolve_color("color.text.secondary");
-    let text_tertiary = ctx.theme().resolve_color("color.text.tertiary");
+    let text_primary = ctx.theme().resolve_color("color.text.primary");
     let accent = ctx.theme().resolve_color("color.accent.base");
-    let accent_text = ctx.theme().resolve_color("color.accent.text");
     let accent_line = ctx.theme().resolve_color("color.accent.line");
     let radius = ctx.theme().resolve_radius(spec.radius_token());
 
@@ -159,8 +158,8 @@ pub fn file_upload_with_handlers(
     }
     let icon_box = icon_box.child(icon);
 
-    // Label "Drop files here or browse" — the accent "browse" affordance is
-    // a separate accent-colored run after the prompt (contract Browse part).
+    // Label "Drop files here or browse" — "browse" is a separate primary-text
+    // run after the prompt, underlined so it reads as a link (contract Browse part).
     let mut label_row = Node::container();
     {
         let s = &mut label_row.style;
@@ -175,7 +174,7 @@ pub fn file_upload_with_handlers(
     }
     let prompt = Node::text("Drop files here or");
     let mut browse = Node::text("browse");
-    browse.style.descriptor.text_color = Some(accent_text);
+    browse.style.descriptor.text_color = Some(text_primary);
     browse.style.text_underline = true;
     let label_row = label_row.child(prompt).child(browse);
 
@@ -193,7 +192,7 @@ pub fn file_upload_with_handlers(
     if let Some(hint_text) = build_hint_text(spec) {
         let mut hint = Node::text(&hint_text);
         hint.style.text_size = Some(hint_font);
-        hint.style.descriptor.text_color = Some(text_tertiary);
+        hint.style.descriptor.text_color = Some(text_secondary);
         hint.style.descriptor.layout.spacing.margin.top = -rem_to_px(0.5);
         dropzone_content = dropzone_content.child(hint);
     }

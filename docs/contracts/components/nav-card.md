@@ -148,6 +148,7 @@ beyond plain props. Classified in the long-tail sweep.
 | `text-decoration` | `none` |
 | `text-align` | `left` |
 | `font` | `inherit` |
+| `box-sizing` | `border-box` |
 | `width` | `100%` |
 | `transition` | `background, border-color, box-shadow` at `motion-duration-interaction motion-easing-standard` |
 

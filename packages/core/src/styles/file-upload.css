@@ -79,14 +79,14 @@
   }
 
   .poodle-file-upload__browse {
-    color: var(--poodle-recipe-file-upload-browse-text, var(--poodle-color-accent-text));
+    color: var(--poodle-recipe-file-upload-browse-text, var(--poodle-color-text-primary));
     text-decoration: underline;
   }
 
   .poodle-file-upload__hint,
   .poodle-file-upload__size {
     font-size: var(--poodle-file-upload-hint-size);
-    color: var(--poodle-recipe-file-upload-size-text, var(--poodle-color-text-tertiary));
+    color: var(--poodle-recipe-file-upload-size-text, var(--poodle-color-text-secondary));
   }
 
   .poodle-file-upload__list {
