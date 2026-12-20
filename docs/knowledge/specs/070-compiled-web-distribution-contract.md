@@ -725,6 +725,11 @@ Laws:
 
 - `browser` → client. Node, worker-like, and unknown SSR consumers use
   `default` → server.
+- The server build supplies the owning component function to every generated
+  renderer `component()` call. The same production-compiled server files must
+  render snippets containing elements from development-compiled consumers.
+  Installed certification exercises this on the Svelte peer floor and checks
+  that valid paragraph, list, and table markup produces no nesting warnings.
 - `./*.svelte` may resolve only the 177 roster names. Extra public matches
   fail.
 - Root `.` exports the 172 non-markdown roster components plus existing helper

@@ -240,6 +240,11 @@ process.stdout.write(JSON.stringify({ svelte: svelteRendered.length, react: reac
       .filter(Boolean)
       .join(" "),
   });
+  await run(["node", "--conditions=development", "dev-ssr-probe.mjs"], consumerRoot, {
+    NODE_OPTIONS: [globalThis.process.env.NODE_OPTIONS, `--import ${cssRegister}`]
+      .filter(Boolean)
+      .join(" "),
+  });
 
   const defaultResolutionProbe = join(consumerRoot, "default-resolution-probe.mjs");
   await Bun.write(

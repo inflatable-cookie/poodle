@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -11,8 +12,15 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { compile } from "svelte/compiler";
+import { parseSync, Visitor } from "vite";
 
+import {
+  parseSveltePublicComponentExports,
+  SVELTE_PUBLIC_BARRELS,
+} from "../../test/fixtures/svelte-public-components";
 import { auditStagedDist } from "./audit";
 import { findRepoRoot } from "./core-build";
 import { readWebPackageRoster } from "../../test/package-install/roster";
@@ -25,7 +33,11 @@ import {
   rootRosterNames,
   sveltePublicFiles,
 } from "./shell-contract";
-import { assertSvelteManifest, buildSvelte } from "./svelte-build";
+import {
+  assertSvelteManifest,
+  buildSvelte,
+  supplySvelteServerComponentContext,
+} from "./svelte-build";
 
 const repoRoot = findRepoRoot();
 const svelteRoot = join(repoRoot, SVELTE_PACKAGE_DIR);
@@ -73,6 +85,156 @@ function writeConsumer(moduleResolution: "bundler" | "nodenext", probe: string):
 }
 
 const COMPILER_TIMEOUT_MS = 30_000;
+
+function runDevConsumer(probe: (consumer: string) => string) {
+  const consumer = writeConsumer("nodenext", "");
+  try {
+    const cssLoader = join(consumer, "ignore-css.mjs");
+    writeFileSync(
+      cssLoader,
+      `import { registerHooks } from "node:module";
+       registerHooks({
+         load(url, context, nextLoad) {
+           if (url.endsWith(".css")) {
+             return { format: "module", shortCircuit: true, source: "" };
+           }
+           return nextLoad(url, context);
+         },
+       });`,
+    );
+    const entry = probe(consumer);
+    const result = spawnSync(
+      "node",
+      ["--conditions=development", "--import", pathToFileURL(cssLoader).href, entry],
+      {
+        cwd: consumer,
+        encoding: "utf8",
+        timeout: COMPILER_TIMEOUT_MS,
+      },
+    );
+    if (result.status !== 0) {
+      throw new Error(result.stderr, { cause: result.error });
+    }
+    return { html: result.stdout, diagnostics: result.stderr };
+  } finally {
+    rmSync(consumer, { recursive: true, force: true });
+  }
+}
+
+function snippetProps(name: string): Array<string> {
+  const component = join(svelteRoot, "dist", `${name}.svelte.d.ts`);
+  // DragDropProvider's declaration is internal to the root barrel.
+  const filename =
+    name === "DragDropProvider" ? join(svelteRoot, "dist", `${name}.d.ts`) : component;
+  const { errors, program } = parseSync(filename, readFileSync(filename, "utf8"));
+  if (errors.length > 0) {
+    throw new Error(`Could not parse ${name}'s Svelte props`);
+  }
+  const props = new Set<string>();
+  new Visitor({
+    TSPropertySignature(node) {
+      const type = node.typeAnnotation?.typeAnnotation;
+      const members = type?.type === "TSUnionType" ? type.types : [type];
+      if (
+        !node.computed &&
+        node.key.type === "Identifier" &&
+        members.some(
+          (member) =>
+            member?.type === "TSTypeReference" &&
+            member.typeName.type === "Identifier" &&
+            member.typeName.name === "Snippet",
+        )
+      ) {
+        props.add(node.key.name);
+      }
+    },
+  }).visit(program);
+  return [...props];
+}
+
+function writeSnippetSweep(consumer: string): string {
+  const option = { value: "a", label: "First item" };
+  // Open or populate components whose default fixtures never invoke a snippet in SSR.
+  const snippetStates = {
+    BlockEditor: { blocks: [{ id: "block", type: "text" }] },
+    CardRadioGroup: { items: [option] },
+    CardToggleGroup: { items: [option] },
+    EditableList: { items: [{ id: "item", label: "First item" }] },
+    InlineListSection: { items: [option] },
+    LogList: {
+      entries: [
+        {
+          id: "entry",
+          occurredAt: "2026-08-01T10:00:00Z",
+          action: "item.created",
+          resourceType: "item",
+          resourceId: "item",
+        },
+      ],
+    },
+    NavigationMenu: { value: option.value },
+    RelationPicker: { items: [{ id: "item", label: "First item" }] },
+    StateTile: { hasSparkline: true },
+  };
+  const imports: Array<string> = [];
+  const cases: Array<{ name: string; markup: string }> = [];
+  const seen = new Set<string>();
+  for (const barrel of SVELTE_PUBLIC_BARRELS) {
+    const entry = basename(barrel, ".ts");
+    const subpath = entry === "index" || entry === "drag-drop" ? "" : `/${entry}`;
+    for (const [name, file] of parseSveltePublicComponentExports(
+      readFileSync(join(repoRoot, barrel), "utf8"),
+    )) {
+      if (seen.has(name)) {
+        continue;
+      }
+      seen.add(name);
+      const props = snippetProps(file);
+      if (props.length === 0) {
+        continue;
+      }
+      imports.push(`import { ${name} } from "@inflatable-cookie/poodle-svelte${subpath}";`);
+      const attributes = props.map((prop) => `${prop}={element}`).join(" ");
+      cases.push({
+        name,
+        markup: `{#if name === "${name}"}<${name} {...props} ${attributes} />{/if}`,
+      });
+    }
+  }
+  const source = `
+    <script>
+      ${imports.join("\n")}
+      let { name, props } = $props();
+    </script>
+    {#snippet element()}<span data-ssr-snippet>Consumer element</span>{/snippet}
+    <main>
+      ${cases.map(({ markup }) => markup).join("\n")}
+    </main>
+  `;
+  const { js } = compile(source, { filename: "Sweep.svelte", generate: "server", dev: true });
+  writeFileSync(join(consumer, "Sweep.js"), js.code);
+  const entry = "sweep.mjs";
+  const fixtureUrl = pathToFileURL(join(repoRoot, "test/fixtures/component-props.ts")).href;
+  writeFileSync(
+    join(consumer, entry),
+    `import Page from "./Sweep.js";
+     import { render } from "svelte/server";
+     import { COMPONENT_PROPS } from ${JSON.stringify(fixtureUrl)};
+     const states = ${JSON.stringify(snippetStates)};
+     const unrendered = [];
+     for (const name of ${JSON.stringify(cases.map(({ name }) => name))}) {
+       try {
+         const props = { ...COMPONENT_PROPS[name], ...states[name] };
+         const { body } = render(Page, { props: { name, props } });
+         if (!body.includes("data-ssr-snippet")) unrendered.push(name);
+       } catch (error) {
+         throw new Error("Cannot dev server-render snippets for " + name, { cause: error });
+       }
+     }
+     process.stdout.write(JSON.stringify(unrendered));`,
+  );
+  return entry;
+}
 
 function runTsc(moduleResolution: "bundler" | "nodenext"): void {
   const consumer = writeConsumer(
@@ -144,6 +306,38 @@ void badSelectSnippet;
     output: `${result.stdout ?? ""}${result.stderr ?? ""}`,
   };
 }
+
+function compiledComponent(body: string): string {
+  return `export default function Owner($$renderer) { ${body} }`;
+}
+
+describe("Svelte server component context", () => {
+  const filename = "Fixture.svelte";
+  const call = "$$renderer.component(($$renderer) => {})";
+
+  test("adds the owning function to a compiler-generated call", () => {
+    expect(supplySvelteServerComponentContext(compiledComponent(`${call};`), filename)).toBe(
+      compiledComponent("$$renderer.component(($$renderer) => {}, Owner);"),
+    );
+  });
+
+  test.each([
+    ["a call after the first statement", `let local; ${call};`],
+    ["a call with a second argument", "$$renderer.component(($$renderer) => {}, WrongOwner);"],
+    ["an unexpected renderer receiver", "$$renderer2.component(($$renderer) => {});"],
+    ["a computed component call", '$$renderer["component"](($$renderer) => {});'],
+  ])("rejects %s", (_label, body) => {
+    expect(() => supplySvelteServerComponentContext(compiledComponent(body), filename)).toThrow(
+      "Cannot supply the owning component to the Svelte server renderer in Fixture.svelte",
+    );
+  });
+
+  test("rejects an unexpected component export", () => {
+    expect(() => supplySvelteServerComponentContext("export default () => {};", filename)).toThrow(
+      "Unexpected Svelte server component output in Fixture.svelte",
+    );
+  });
+});
 
 describe("Svelte compiled distribution", () => {
   test("frozen roster and package exports match spec 070", () => {
@@ -238,6 +432,25 @@ describe("Svelte compiled distribution", () => {
     const client = await import(join(svelteRoot, "dist/Button.client.js"));
     expect(() => render(client.default, { props: { type: "button" } }).body).toThrow();
   }, 30_000);
+
+  test("dev-compiled pages preserve valid paragraph, list and table markup", () => {
+    const { diagnostics } = runDevConsumer((consumer) => {
+      const fixture = join(repoRoot, "test/package-install/fixture");
+      for (const file of ["DevSsrPage.svelte", "dev-ssr-probe.mjs"]) {
+        cpSync(join(fixture, file), join(consumer, file));
+      }
+      return "dev-ssr-probe.mjs";
+    });
+    expect(diagnostics).not.toContain("node_invalid_placement_ssr");
+  });
+
+  test("dev-compiled pages pass elements into public Svelte snippet props", () => {
+    const { html, diagnostics } = runDevConsumer(writeSnippetSweep);
+    expect(diagnostics).not.toContain("node_invalid_placement_ssr");
+    const unrendered: unknown = JSON.parse(html);
+    // SettingsShell opens its inner dialog in a client effect, after SSR.
+    expect(unrendered).toEqual(["SettingsShell"]);
+  });
 
   test("oracle plants fail closed and restore", () => {
     const distDir = join(svelteRoot, "dist");
