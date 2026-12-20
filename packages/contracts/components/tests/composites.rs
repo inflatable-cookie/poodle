@@ -462,6 +462,16 @@ fn file_upload_item_progress_drives_status() {
 }
 
 #[test]
+fn file_upload_item_text_uses_readable_roles() {
+    use poodle_specs::FileUploadSpec;
+    let spec = FileUploadSpec::new();
+    // Size text is secondary, not tertiary, so it clears 4.5:1 in every theme (poodle#386).
+    assert_eq!(spec.item_size_token(), semantic::COLOR_TEXT_SECONDARY);
+    assert_eq!(spec.item_icon_token(), semantic::COLOR_TEXT_SECONDARY);
+    assert_eq!(spec.item_name_token(), semantic::COLOR_TEXT_PRIMARY);
+}
+
+#[test]
 fn media_picker_browsing_tracks_the_active_tab() {
     use poodle_specs::{MediaPickerSpec, MediaPickerTab};
 
