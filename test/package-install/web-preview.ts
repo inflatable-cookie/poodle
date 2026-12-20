@@ -2,6 +2,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { activatePinnedBun } from "../../scripts/pinned-bun";
 import { runInstalledPackageProof } from "./certificate";
 import { materializeCertificationCheckout } from "./clean-checkout";
 import { run, runCapture } from "./command";
@@ -83,17 +84,30 @@ async function main() {
   const archiveCertificate =
     globalThis.process.env.POODLE_WEB_PACK_INSTALL_ARCHIVE_CERTIFICATE === "1";
   const archiveOutputDir = globalThis.process.env.POODLE_WEB_PACK_INSTALL_ARCHIVE_OUT;
-  // TypeScript traces print real paths, including macOS's /private prefix.
-  const artifactRoot = realpathSync(mkdtempSync(join(tmpdir(), "poodle-web-pack-install-")));
-  if (innerRun) {
-    const runRoot = mkdtempSync(join(artifactRoot, "web-pack-install-"));
-    await runInstalledPackageProof({ repoRoot, runRoot, archiveCertificate, archiveOutputDir });
-  } else {
-    try {
-      await runFromCleanCheckout({ repoRoot, artifactRoot, archiveCertificate, archiveOutputDir });
-    } finally {
-      rmSync(artifactRoot, { recursive: true, force: true });
+  const bun = activatePinnedBun({
+    label: archiveCertificate ? "release:web-archive" : "test:web-pack-install",
+    repoRoot,
+  });
+  try {
+    // TypeScript traces print real paths, including macOS's /private prefix.
+    const artifactRoot = realpathSync(mkdtempSync(join(tmpdir(), "poodle-web-pack-install-")));
+    if (innerRun) {
+      const runRoot = mkdtempSync(join(artifactRoot, "web-pack-install-"));
+      await runInstalledPackageProof({ repoRoot, runRoot, archiveCertificate, archiveOutputDir });
+    } else {
+      try {
+        await runFromCleanCheckout({
+          repoRoot,
+          artifactRoot,
+          archiveCertificate,
+          archiveOutputDir,
+        });
+      } finally {
+        rmSync(artifactRoot, { recursive: true, force: true });
+      }
     }
+  } finally {
+    bun.cleanup();
   }
 }
 

@@ -97,6 +97,7 @@ export function readInstalledScopeMode(value: string | undefined): InstalledScop
 export function formatInstalledRunOutput(args: {
   mode: InstalledScopeMode;
   sourceCommit: string;
+  bunVersion?: string;
   falsificationReceipts: unknown;
   receiptSha256?: string;
   receipt?: unknown;
@@ -106,6 +107,7 @@ export function formatInstalledRunOutput(args: {
       {
         receiptSha256: args.receiptSha256,
         receipt: args.receipt,
+        bunVersion: args.bunVersion,
         falsificationReceipts: args.falsificationReceipts,
       },
       null,
@@ -116,6 +118,7 @@ export function formatInstalledRunOutput(args: {
     {
       mode: args.mode,
       sourceCommit: args.sourceCommit,
+      bunVersion: args.bunVersion,
       falsificationReceipts: args.falsificationReceipts,
     },
     null,

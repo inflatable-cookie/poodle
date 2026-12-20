@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -12,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
+import { activatePinnedBun } from "../pinned-bun";
 import { pathWithPinnedBun, pinnedBunVersion } from "./fresh";
 
 const roots: Array<string> = [];
@@ -30,6 +32,7 @@ function fixture() {
   const scratch = join(root, "scratch");
   mkdirSync(bin);
   mkdirSync(scratch);
+  writeFileSync(join(root, "package.json"), JSON.stringify({ packageManager: `bun@${version}` }));
   const env = { ...process.env, PATH: [bin, process.env.PATH].join(delimiter) };
   return { root, bin, scratch, env };
 }
@@ -75,6 +78,83 @@ describe("ci:fresh pinned Bun", () => {
     expect(path).toBe([scratch, env.PATH].join(delimiter));
     expect(readlinkSync(join(scratch, "bun"))).toBe(pinned);
     expect(readlinkSync(join(scratch, "bunx"))).toBe(pinned);
+  });
+
+  test("fetches the pinned Bun once for child processes and announces it", () => {
+    const { root, bin, env } = fixture();
+    const pinned = join(bin, "pinned-bun");
+    executable(join(bin, "bun"), 'test "$*" = "--version" && echo 0.0.1');
+    executable(pinned, `test "$*" = "--version" && echo ${version}`);
+    executable(join(bin, "bunx"), `test "$1" = bun@${version} && echo "$PINNED_BUN_FIXTURE"`);
+    const activeEnv = { ...env, PINNED_BUN_FIXTURE: pinned };
+    const lines: Array<string> = [];
+    const spy = spyOn(console, "log").mockImplementation((...args: Array<unknown>) => {
+      lines.push(args.map(String).join(" "));
+    });
+    const activation = (() => {
+      try {
+        return activatePinnedBun({ label: "release:test", repoRoot: root, env: activeEnv });
+      } finally {
+        spy.mockRestore();
+      }
+    })();
+    try {
+      expect(activation.fetched).toBe(true);
+      expect(activation.hostVersion).toBe("0.0.1");
+      expect(activeEnv.PATH).toBe(activation.path);
+      const scratch = activeEnv.PATH?.split(delimiter)[0] ?? "";
+      expect(readlinkSync(join(scratch, "bun"))).toBe(pinned);
+      expect(readlinkSync(join(scratch, "bunx"))).toBe(pinned);
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain(`using pinned Bun ${version}`);
+      expect(lines[0]).toContain("0.0.1");
+    } finally {
+      const scratch = activeEnv.PATH?.split(delimiter)[0] ?? "";
+      activation.cleanup();
+      expect(existsSync(scratch)).toBe(false);
+    }
+  });
+
+  test("uses a matching PATH Bun without downloading and announces it", () => {
+    const { root, bin, env } = fixture();
+    executable(join(bin, "bun"), `test "$*" = "--version" && echo ${version}`);
+    executable(join(bin, "bunx"), "exit 1");
+    const activeEnv = { ...env };
+    const lines: Array<string> = [];
+    const spy = spyOn(console, "log").mockImplementation((...args: Array<unknown>) => {
+      lines.push(args.map(String).join(" "));
+    });
+    const activation = (() => {
+      try {
+        return activatePinnedBun({ label: "release:test", repoRoot: root, env: activeEnv });
+      } finally {
+        spy.mockRestore();
+      }
+    })();
+    try {
+      expect(activation.fetched).toBe(false);
+      expect(activation.hostVersion).toBe(version);
+      expect(activeEnv.PATH).toBe(env.PATH);
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain(`using pinned Bun ${version}`);
+    } finally {
+      activation.cleanup();
+    }
+  });
+
+  test("fails clearly instead of falling back when the pinned Bun cannot be fetched", () => {
+    const { root, bin, env } = fixture();
+    executable(join(bin, "bun"), 'test "$*" = "--version" && echo 0.0.1');
+    executable(join(bin, "bunx"), 'echo "network unavailable" >&2; exit 1');
+    const activeEnv = { ...env };
+    expect(() =>
+      activatePinnedBun({ label: "release:test", repoRoot: root, env: activeEnv }),
+    ).toThrow(
+      new RegExp(
+        `could not fetch pinned Bun ${version.replaceAll(".", "\\.")}.*refusing to fall back to PATH`,
+      ),
+    );
+    expect(activeEnv.PATH).toBe(env.PATH);
   });
 });
 

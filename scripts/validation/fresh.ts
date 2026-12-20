@@ -10,24 +10,13 @@
  * the frozen install and the required PR lanes (`effigy ci`) with it.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 
-export function pinnedBunVersion(packageJson: string): string {
-  const parsed: unknown = JSON.parse(packageJson);
-  const manager =
-    typeof parsed === "object" && parsed !== null && "packageManager" in parsed
-      ? parsed.packageManager
-      : undefined;
-  const match = typeof manager === "string" ? /^bun@(\d+\.\d+\.\d+)$/.exec(manager) : null;
-  if (!match?.[1]) {
-    throw new Error(
-      `package.json packageManager must pin an exact bun@x.y.z (got ${JSON.stringify(manager)})`,
-    );
-  }
-  return match[1];
-}
+import { pathWithPinnedBun, pinnedBunVersion } from "../pinned-bun";
+
+export { pathWithPinnedBun, pinnedBunVersion } from "../pinned-bun";
 
 function capture(
   command: string,
@@ -44,34 +33,6 @@ function capture(
     );
   }
   return result.stdout.trimEnd();
-}
-
-/** Returns a PATH whose first entry provides `bun` and `bunx` at `version`. */
-export function pathWithPinnedBun(
-  version: string,
-  scratch: string,
-  env: NodeJS.ProcessEnv = process.env,
-): string {
-  const hostVersion = capture("bun", ["--version"], env);
-  if (hostVersion === version) {
-    return env.PATH ?? "";
-  }
-  // `bunx bun@<version>` fetches the pinned binary into Bun's own cache (never
-  // the checkout); its execPath is the binary to put first on PATH.
-  const binary = capture("bunx", [`bun@${version}`, "-e", "console.log(process.execPath)"], env)
-    .split("\n")
-    .at(-1);
-  if (!binary) {
-    throw new Error(`could not locate pinned Bun ${version}`);
-  }
-  symlinkSync(binary, join(scratch, "bun"));
-  symlinkSync(binary, join(scratch, "bunx"));
-  const path = env.PATH ? `${scratch}${delimiter}${env.PATH}` : scratch;
-  const resolved = capture("bun", ["--version"], { ...env, PATH: path });
-  if (resolved !== version) {
-    throw new Error(`pinned bun ${version} resolved to ${resolved} (${binary})`);
-  }
-  return path;
 }
 
 function run(command: string, args: Array<string>, path: string): number {

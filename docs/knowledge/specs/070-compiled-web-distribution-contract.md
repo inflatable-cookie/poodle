@@ -928,6 +928,7 @@ not mutate the certified tree.
   "schemaVersion": 1,
   "kind": "poodle-installed-web-distribution",
   "sourceCommit": "40-char lowercase hex",
+  "bunVersion": "version the certificate ran",
   "svelteFloor": "5.56.8",
   "belowFloorNegative": "5.38.6",
   "rosterDenominator": 177,
