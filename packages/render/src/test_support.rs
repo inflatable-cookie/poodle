@@ -145,6 +145,7 @@ fn semantic_color(path: &str) -> Option<ColorValue> {
         "fill.rest" => typed::COLOR_FILL_REST,
         "fill.hover" => typed::COLOR_FILL_HOVER,
         "fill.active" => typed::COLOR_FILL_ACTIVE,
+        "fill.unselected" => typed::COLOR_FILL_UNSELECTED,
         "select.neutral" => typed::COLOR_SELECT_NEUTRAL,
         "text.primary" => typed::COLOR_TEXT_PRIMARY,
         "text.tertiary" => typed::COLOR_TEXT_TERTIARY,

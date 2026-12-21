@@ -79,7 +79,7 @@ export function FilterToolbarSpecimen() {
             onCollapsedChange={setCollapsed1}
             summaryText="Showing 24 of 156 items"
             ariaLabel="Collapsible filters"
-            actions={<IconButton icon="refresh-cw" sizeRole="chrome" ariaLabel="Refresh" />}
+            actions={<IconButton icon="refresh-cw" variant="ghost" sizeRole="chrome" ariaLabel="Refresh" />}
           >
             <TextInput id="col-search" type="search" placeholder="Search…" ariaLabel="Search" />
             <Select id="col-status" options={statusOptions} defaultValue="all" ariaLabel="Status" />
@@ -94,7 +94,7 @@ export function FilterToolbarSpecimen() {
             onCollapsedChange={setCollapsed2}
             summaryText="3 filters active"
             ariaLabel="Collapsed filters"
-            actions={<IconButton icon="refresh-cw" sizeRole="chrome" ariaLabel="Refresh" />}
+            actions={<IconButton icon="refresh-cw" variant="ghost" sizeRole="chrome" ariaLabel="Refresh" />}
           >
             <TextInput id="col2-search" type="search" placeholder="Search…" ariaLabel="Search" />
             <Select id="col2-status" options={statusOptions} defaultValue="active" ariaLabel="Status" />

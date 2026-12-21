@@ -78,7 +78,7 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| unselected | default option state | empty indicator with default border |
+| unselected | default option state | circle with the shared neutral `text.primary` 14% fill, no outline |
 | selected | option value equals current value | dot visible with accent color, indicator border accent |
 | custom selected color | `selectedColor` set while an option is selected | selected indicator border and dot use the provided local selected color |
 | focus | radio input receives focus-visible | focus ring outline on indicator |
@@ -222,9 +222,9 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 | `justify-content` | `center` |
 | `width` | `1.125rem` |
 | `height` | `1.125rem` |
-| `border` | `0.0625rem solid var(--poodle-style-control-border)` |
+| `border` | `0.0625rem solid transparent` (1px box kept) |
 | `border-radius` | `999px` |
-| `background` | `var(--poodle-recipe-radio-group-indicator-fill, var(--poodle-style-control-fill))` |
+| `background` | `var(--poodle-recipe-radio-group-indicator-fill, var(--poodle-style-control-unselectedFill))` (`text.primary` at 14%) |
 | `transition` | `border-color, box-shadow` at `var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard)` |
 
 ### Indicator checked `:checked + .radio-group__indicator`
@@ -276,6 +276,11 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 | `lg` | `calc(icon-default + 0.375rem)` | `calc(icon-default * 0.55)` |
 | `xl` | `calc(icon-default + 0.625rem)` | `calc(icon-default * 0.6)` |
 
+Operator ruling 2026-12-21: unselected RadioGroup (and the Radio family)
+indicators use the shared `text.primary` 14% neutral fill with no outline,
+below 3:1 against the page by Tom's eye; `effigy tokens:contrast` does not gate
+it as a mark.
+
 ## 9. Svelte Notes
 
 - Uses hidden native `<input type="radio">` elements for form semantics and
@@ -324,6 +329,7 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 ### Tier 2: Visual Parity
 
 - [ ] indicator sizing (1.125rem circle) matches
+- [ ] unselected indicator uses the shared neutral `text.primary` 14% fill with no outline
 - [ ] dot sizing (0.5rem) and accent color match
 - [ ] indicator border transitions use same motion tokens
 - [ ] focus ring uses accent-focusRing with correct offset (0.125rem)
@@ -346,6 +352,7 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 | web-generated form name vs host-owned native interaction scope | form grouping and backend focus identity have different runtime mechanisms | allowed | both remain unique and stable for one mounted instance |
 | CSS adjacent sibling selectors | Svelte-specific DOM pattern | allowed | GPUI achieves same visual result through state-driven rendering |
 | transition timing | GPUI may not support CSS-style transitions | allowed | match visual feel where possible |
+| GPUI still draws the old outline/control fill for the unselected indicator | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | bring `packages/render` to the shared 14% neutral fill above |
 
 ## 13. Specimen Definitions
 

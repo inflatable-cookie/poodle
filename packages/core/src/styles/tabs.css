@@ -358,16 +358,21 @@
     justify-content: center;
   }
 
-  /* Card variant: every item is a surface-filled chip. The chip is __item,
-     not __tab. __item wraps the tab button and the close button; __tab is a
-     <button> and cannot contain another one, so filling __tab would leave
-     the close affordance outside the card. Selected tint/solid replace this
-     base; `activeFill="none"` keeps it. Matches poodle-render, where `close`
-     is a child of the styled `tab_el` (render/src/tabs.rs). Inactive cards
-     do not add a border. */
+  /* Card variant: the chip is __item, not __tab. __item wraps the tab button
+     and the close button; __tab is a <button> and cannot contain another one,
+     so filling __tab would leave the close affordance outside the card.
+     Inactive cards rest transparent and take the hover fill on hover; the
+     selected tint/solid replaces the base; `activeFill="none"` keeps the idle
+     (transparent) surface. Matches poodle-render, where `close` is a child of
+     the styled `tab_el` (render/src/tabs.rs). Inactive cards do not add a
+     border. */
   .poodle-tabs[data-variant="card"] .poodle-tabs__item {
     border-radius: var(--poodle-radius-control);
-    background: var(--poodle-recipe-tabs-card-item-fill, var(--poodle-style-control-fill));
+    background: var(--poodle-recipe-tabs-card-item-fill, transparent);
+  }
+
+  .poodle-tabs[data-variant="card"] .poodle-tabs__item:not([data-selected="true"]):hover {
+    background: var(--poodle-recipe-tabs-card-item-fill, var(--poodle-style-control-fillHover));
   }
 
   .poodle-tabs[data-variant="card"] .poodle-tabs__item[data-selected="true"] {
@@ -541,6 +546,14 @@
     color: var(--poodle-recipe-tabs-active-solid-hover-close-text, var(--poodle-style-selection-textSolid));
   }
 
+  /* With activeEdge="underline" the underline is the one selection mark, so
+     the default tint fill (and its hover) drops out. An explicit
+     activeFill="solid" still paints its opted-in fill. */
+  .poodle-tabs[data-active-edge="underline"]:not([data-active-fill="solid"]) .poodle-tabs__item[data-selected="true"],
+  .poodle-tabs[data-active-edge="underline"]:not([data-active-fill="solid"]) .poodle-tabs__item[data-selected="true"]:hover {
+    background: transparent;
+  }
+
   /* activeFill="none": suppress the *selection* fill, not the variant's idle
      surface. Pill and block stay unfilled. Card keeps the base surface so a
      selected card still reads as a card; text colour and the edge are
@@ -556,7 +569,7 @@
 
   .poodle-tabs[data-variant="card"][data-active-fill="none"] .poodle-tabs__item[data-selected="true"],
   .poodle-tabs[data-variant="card"][data-active-fill="none"] .poodle-tabs__item[data-selected="true"]:hover {
-    background: var(--poodle-recipe-tabs-card-item-fill, var(--poodle-style-control-fill));
+    background: var(--poodle-recipe-tabs-card-item-fill, transparent);
   }
 
   /* Focus */

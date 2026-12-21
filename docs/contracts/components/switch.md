@@ -49,8 +49,8 @@ Status: detailed contract
 | `ariaLabel` | `string \| null` | `null` | no | accessible name; required when no visible label exists |
 | `describedBy` | `string \| null` | `null` | no | aria-describedby target id |
 | `name` | `string \| undefined` | `undefined` | no | form submission name |
-| `offColor` | `string \| null` | `null` | no | optional off-state accent override used for the thumb and muted track tint |
-| `onColor` | `string \| null` | `null` | no | optional on-state accent override used for the thumb and active track tint |
+| `offColor` | `string \| null` | `null` | no | optional off-state custom track colour; the thumb switches to a readable contrast colour |
+| `onColor` | `string \| null` | `null` | no | optional on-state custom track colour; the thumb switches to a readable contrast colour |
 | `leftTone` | `"default" \| "primary" \| "success" \| "warning" \| "danger"` | `"default"` | no | semantic off-state tone used when `offColor` is not set |
 | `rightTone` | `"default" \| "primary" \| "success" \| "warning" \| "danger"` | `"primary"` | no | semantic on-state tone used when `onColor` is not set |
 | `size` | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `null` | no | explicit control size override; when null, resolves from inherited presentation |
@@ -67,16 +67,22 @@ Status: detailed contract
 - dual labels: `leftLabel` and `rightLabel` provide the common settings-toggle
   layout without requiring extra caller markup
 
+Operator ruling 2026-12-21: the unticked Checkbox, off Switch track and
+unselected Radio family share one neutral fill, `text.primary` at 14%, with no
+outline. It is deliberately below 3:1 against the page (Tom chose it by eye
+over an outline and stronger fills), so `effigy tokens:contrast` does not
+gate it as a mark.
+
 ## 4. States
 
 ### Visual States
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| off | default | thumb at left position, track has default border and muted background |
-| on | `checked=true` or user toggle | thumb slides right with accent color, track border and background shift to accent tints |
-| semantic tones | `leftTone` or `rightTone` set | off/on track and active side label use status/accent theme colors |
-| custom colors | `offColor` or `onColor` set | off/on track, thumb, and active side label derive from the provided local override colors instead of theme defaults |
+| off | default | thumb at left position on the shared neutral fill (`text.primary` at 14%) with no outline; thumb is the off colour (`text.primary` by default) |
+| on | `checked=true` or user toggle | solid accent track (`accent.base` by default) with an `accent.on` thumb; no border or track shadow |
+| semantic tones | `leftTone` or `rightTone` set | off/on track and active side label use status/accent theme colors; the thumb stays readable |
+| custom colors | `offColor` or `onColor` set | off/on track, thumb, and active side label derive from the provided local override colors; a hex colour picks a contrasting neutral ink for the thumb |
 | focus | native input receives focus-visible | focus ring outline on track |
 | disabled | `disabled=true` | reduced opacity, cursor not-allowed |
 | readOnly | `readOnly=true` | default cursor, change reverted on toggle attempt |
@@ -169,14 +175,14 @@ context.
 | `gap` | `var(--poodle-space-inline-sm)` |
 | `color` | `var(--poodle-color-text-primary)` |
 | `cursor` | `pointer` |
-| `--poodle-switch-off-color` | `var(--poodle-color-text-primary)` |
-| `--poodle-switch-on-color` | `var(--poodle-color-accent-base)` |
-| `--poodle-switch-off-track` | `var(--poodle-style-control-fill)` |
-| `--poodle-switch-on-track` | `color-mix(in srgb, var(--poodle-switch-on-color) 24%, var(--poodle-color-background-surface))` |
+| `--poodle-switch-off-color` | `var(--poodle-recipe-switch-off-color, var(--poodle-color-text-primary))` |
+| `--poodle-switch-on-color` | `var(--poodle-recipe-switch-on-color, var(--poodle-color-accent-base))` |
+| `--poodle-switch-off-track` | `var(--poodle-style-control-unselectedFill)` (`text.primary` at 14%) |
+| `--poodle-switch-on-track` | `var(--poodle-switch-on-color)` |
 | `--poodle-switch-off-thumb` | `var(--poodle-switch-off-color)` |
-| `--poodle-switch-on-thumb` | `var(--poodle-switch-on-color)` |
-| `--poodle-switch-off-border` | `var(--poodle-color-border-default)` |
-| `--poodle-switch-on-border` | `color-mix(in srgb, var(--poodle-switch-on-thumb) 58%, var(--poodle-color-border-default))` |
+| `--poodle-switch-on-thumb` | `var(--poodle-color-accent-on)` |
+| `--poodle-switch-off-border` | `var(--poodle-recipe-switch-off-border, transparent)` |
+| `--poodle-switch-on-border` | `var(--poodle-recipe-switch-on-border, transparent)` |
 
 ### Root disabled `[data-disabled="true"]`
 
@@ -205,21 +211,22 @@ context.
 |----------|-------|
 | `display` | `inline-flex` |
 | `align-items` | `center` |
+| `box-sizing` | `border-box` |
 | `width` | `2.25rem` (md; per-size override — see Size adjustments) |
 | `height` | `1.375rem` (md; per-size override) |
-| `padding` | `0.125rem` |
-| `border` | `0.0625rem solid var(--poodle-switch-off-border)` |
+| `padding` | `0.0625rem` (with the 1px transparent border, a 2px inset at every size) |
+| `border` | `0.0625rem solid var(--poodle-switch-off-border)` (transparent by default) |
 | `border-radius` | `999px` |
 | `background` | `var(--poodle-switch-off-track)` |
-| `box-shadow` | `inset 0 0.0625rem 0 color-mix(in srgb, white 8%, transparent)` |
+| `box-shadow` | `none` |
 | `transition` | `background, border-color, box-shadow` at `var(--poodle-motion-duration-interaction)` with `var(--poodle-motion-easing-standard)` |
 
 ### Track checked `:checked + .switch__track`
 
 | Property | Value |
 |----------|-------|
-| `border-color` | `var(--poodle-switch-on-border)` |
-| `background` | `var(--poodle-switch-on-track)` |
+| `border-color` | `var(--poodle-switch-on-border)` (transparent by default) |
+| `background` | `var(--poodle-switch-on-track)` (solid on colour) |
 
 ### Track focus `:focus-visible + .switch__track`
 
@@ -236,7 +243,7 @@ context.
 | `height` | `1.125rem` (md; per-size override) |
 | `border-radius` | `999px` |
 | `background` | `var(--poodle-switch-off-thumb)` |
-| `box-shadow` | `0 0.125rem 0.5rem color-mix(in srgb, black 18%, transparent)` |
+| `box-shadow` | `0 0.0625rem 0.125rem color-mix(in srgb, black 25%, transparent)` |
 | `transform` | `translateX(0)` |
 | `transition` | `transform, background` at `var(--poodle-motion-duration-interaction)` with `var(--poodle-motion-easing-standard)` |
 
@@ -244,8 +251,8 @@ context.
 
 | Property | Value |
 |----------|-------|
-| `background` | `var(--poodle-switch-on-thumb)` |
-| `transform` | `translateX(0.875rem)` |
+| `background` | `var(--poodle-switch-on-thumb)` (`accent.on` by default) |
+| `transform` | `translateX(0.875rem)` (md) |
 
 ### Label `.switch__label`
 
@@ -294,15 +301,17 @@ Base `.switch__label` font-size (pre-size-class) is
 ### Size adjustments
 
 Per-size classes override the base track/thumb/travel with flat rem literals.
-Track padding is `0.125rem` at every size.
+Every size keeps the same 2px inset (1px transparent border plus `0.0625rem`
+padding), so the thumb fills the track's height minus 4px and travels
+`track width - track height`. Track padding is `0.0625rem` at every size.
 
 | Size | track width | track height | track padding | thumb size | thumb travel |
 |------|-------------|--------------|---------------|------------|--------------|
-| `xs` | `1.75rem` | `1rem` | `0.125rem` | `0.75rem` | `0.75rem` |
-| `sm` | `2rem` | `1.125rem` | `0.125rem` | `0.875rem` | `0.875rem` |
-| `md` | `2.25rem` | `1.375rem` | `0.125rem` | `1.125rem` | `0.875rem` |
-| `lg` | `2.75rem` | `1.625rem` | `0.125rem` | `1.375rem` | `1.125rem` |
-| `xl` | `3rem` | `1.75rem` | `0.125rem` | `1.5rem` | `1.25rem` |
+| `xs` | `1.75rem` | `1rem` | `0.0625rem` | `0.75rem` | `0.75rem` |
+| `sm` | `2rem` | `1.125rem` | `0.0625rem` | `0.875rem` | `0.875rem` |
+| `md` | `2.25rem` | `1.375rem` | `0.0625rem` | `1.125rem` | `0.875rem` |
+| `lg` | `2.75rem` | `1.625rem` | `0.0625rem` | `1.375rem` | `1.125rem` |
+| `xl` | `3rem` | `1.75rem` | `0.0625rem` | `1.5rem` | `1.25rem` |
 
 ## 9. Svelte Notes
 
@@ -319,8 +328,10 @@ Track padding is `0.125rem` at every size.
   (e.g., `:checked ~ .switch__label`) since the label is not an immediate sibling
   of the hidden input
 - `data-disabled` and `data-read-only` attributes on root drive state styling
-- `color-mix` formulas create the semi-transparent track background and accent
-  tints for the checked state
+- The checked track is the solid on colour and the thumb is `accent.on`; the
+  off track is the shared neutral `text.primary` 14% fill
+- A hex `onColor`/`offColor` chooses a contrasting neutral ink for the thumb;
+  CSS-variable tone colours keep the scheme's `accent.on`
 - Thumb `translateX(0.875rem)` slides the thumb from the off to on position
 - Emits `data-size` on root element reflecting the resolved size
 - `data-density` — resolved density value (`compact`, `default`, or `comfortable`)
@@ -352,15 +363,16 @@ Track padding is `0.125rem` at every size.
 - [ ] track sizing (md `2.25rem x 1.375rem`; per-size table) matches
 - [ ] thumb sizing (md `1.125rem` diameter; per-size table) matches
 - [ ] thumb travel distance (md `0.875rem` translateX; per-size table) matches
-- [ ] unchecked track uses border-default and semi-transparent background
-- [ ] checked track uses accent-base tinted border and background
-- [ ] thumb color transitions from text-primary to accent-base on check
-- [ ] focus ring uses accent-focusRing with correct offset (0.125rem)
-- [ ] thumb box-shadow matches (0.125rem 0.5rem black 18%)
+- [ ] unchecked track uses the shared neutral fill (`text.primary` at 14%) with no outline
+- [ ] checked track is solid accent (or the custom/tone on colour) with no border
+- [ ] checked thumb uses `accent.on` (or a readable contrast ink on a custom track); off thumb uses the off colour
+- [ ] no track shadow is drawn; thumb shadow matches `0 0.0625rem 0.125rem` black 25%
+- [ ] 2px track inset is preserved at every size (`box-sizing: border-box`)
 - [ ] label typography uses label token family
 - [ ] disabled opacity uses state-opacity-disabled
 - [ ] gap between track and label uses space-inline-sm
 - [ ] all five sizes visually match (track, thumb, and travel per size table)
+- [ ] custom `onColor`/`offColor` and tone props still paint their track and a readable thumb
 
 ### Tier 3: Implementation Freedom
 
@@ -377,6 +389,7 @@ Track padding is `0.125rem` at every size.
 | thumb animation details may differ | motion internals are runtime-specific | allowed | keep on/off semantics strict |
 | color-mix formulas for track tints | GPUI must achieve same visual result by any means | allowed | verify visual parity |
 | CSS adjacent sibling selectors | Svelte-specific DOM pattern | allowed | GPUI uses state-driven rendering |
+| GPUI still draws the old bordered track, tinted on background and track/pad shadow | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | bring `packages/render` to the solid accent on track, readable on thumb and shared 14% off fill above |
 
 ## 13. Specimen Definitions
 

@@ -132,12 +132,14 @@ scroll button keep their own values, listed for the redesign.
 
 Resting fill follows what the control is. Value-holding controls keep the control
 fill at rest: text inputs, select and picker triggers, filled and secondary
-buttons, switch, checkbox and radio indicators, sliders, segmented-control
-tracks, dropzones and audio surfaces. Text-like controls rest transparent and
-fill on hover with `--poodle-style-control-fillHover` (and `-fillActive` on
-press): links and breadcrumbs, nav and menu items, options, list and tree rows,
-tabs, ghost and toolbar icon buttons, disclosure triggers, and close, copy and
-remove buttons. Static text takes no fill.
+buttons, sliders, segmented-control tracks, dropzones and audio surfaces.
+Unticked Checkbox, off Switch and unselected Radio indicators share
+`--poodle-style-control-unselectedFill` (`text.primary` at 14%, no outline),
+and active switch tracks use their solid on colour. Text-like controls rest
+transparent and fill on hover with `--poodle-style-control-fillHover` (and
+`-fillActive` on press): links and breadcrumbs, nav and menu items, options,
+list and tree rows, tabs, ghost and toolbar icon buttons, disclosure triggers,
+and close, copy and remove buttons. Static text takes no fill.
 
 ## Public Surface vs Internal Variables
 

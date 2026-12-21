@@ -21,6 +21,30 @@ describe("react interaction", () => {
     expect(onCheckedChange).toHaveBeenCalledWith(true);
   });
 
+  it("Switch paints custom tracks and picks a readable thumb for each", () => {
+    const { container } = render(<Switch onColor="#22c55e" offColor="#1e3a8a" />);
+    const root = container.querySelector<HTMLElement>(".poodle-switch")!;
+    expect(root.style.getPropertyValue("--poodle-switch-on-color")).toBe("#22c55e");
+    expect(root.style.getPropertyValue("--poodle-switch-on-thumb")).toBe(
+      "var(--poodle-color-neutral-900)",
+    );
+    expect(root.style.getPropertyValue("--poodle-switch-off-track")).toBe("#1e3a8a");
+    expect(root.style.getPropertyValue("--poodle-switch-off-thumb")).toBe(
+      "var(--poodle-color-neutral-25)",
+    );
+  });
+
+  it("Switch tone props still paint their side's track", () => {
+    const { container } = render(<Switch leftTone="success" rightTone="warning" />);
+    const root = container.querySelector<HTMLElement>(".poodle-switch")!;
+    expect(root.style.getPropertyValue("--poodle-switch-off-track")).toBe(
+      "var(--poodle-color-status-success)",
+    );
+    expect(root.style.getPropertyValue("--poodle-switch-on-color")).toBe(
+      "var(--poodle-color-status-warning)",
+    );
+  });
+
   it("NavigationMenu defaults to tint fill with no edge", () => {
     const { container } = render(<NavigationMenu items={[{ value: "a", label: "A" }]} />);
     const root = container.querySelector(".poodle-navigation-menu")!;

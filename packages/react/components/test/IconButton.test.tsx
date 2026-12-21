@@ -14,6 +14,11 @@ describe("IconButton (react)", () => {
     expect(container.querySelector(".poodle-icon-button")?.getAttribute("data-action")).toBe("close");
   });
 
+  it("renders ghost by default", () => {
+    const { container } = render(<IconButton icon="x" ariaLabel="Close" />);
+    expect(container.querySelector(".poodle-icon-button")?.getAttribute("data-variant")).toBe("ghost");
+  });
+
   it("always carries the required accessible name and hides the glyph from the tree", () => {
     const { container } = render(<IconButton icon="x" ariaLabel="Close" />);
     const button = container.querySelector<HTMLButtonElement>(".poodle-icon-button");
@@ -64,7 +69,7 @@ describe("IconButton (react)", () => {
     const { container } = render(<IconButton icon="circle-x" ariaLabel="Block" disabled onClick={onClick} />);
     const button = container.querySelector<HTMLButtonElement>(".poodle-icon-button") as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(button.getAttribute("data-variant")).toBe("primary");
+    expect(button.getAttribute("data-variant")).toBe("ghost");
 
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/switch.css";
-  import { switchTransition } from "@inflatable-cookie/poodle-core/internal";
+  import { hexToRgb, isValidHex, switchTransition } from "@inflatable-cookie/poodle-core/internal";
 
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type {
@@ -63,17 +63,43 @@
   const currentChecked = $derived(isControlled ? checked === true : uncontrolledChecked);
   const resolvedSize = $derived(size ?? resolveSemanticControlSize($uiPresentation.sizeScale, sizeRole));
   const resolvedDensity = $derived(density ?? $uiPresentation.density);
-  const resolvedOffColor = $derived(offColor ?? toneToColor(leftTone));
-  const resolvedOnColor = $derived(onColor ?? toneToColor(rightTone));
+  const resolvedOffColor = $derived(offColor ?? toneToColor(leftTone, "off"));
+  const resolvedOnColor = $derived(onColor ?? toneToColor(rightTone, "on"));
   const fallbackAriaLabel = $derived(
     [leftLabel, rightLabel]
       .filter((value): value is string => Boolean(value && value.trim()))
       .join(" / ")
   );
   const computedAriaLabel = $derived(label ?? ariaLabel ?? (fallbackAriaLabel || null));
+  /**
+   * Pick a contrasting thumb for a custom colour track. Hex colours are
+   * measured with relative luminance and paired with the primitive ink that
+   * reads on them; CSS-variable tone colours keep the theme's accent-on ink,
+   * which already pairs with the scheme's light or dark status tracks.
+   */
+  function readableThumbFor(color: string): string | null {
+    if (!isValidHex(color)) return null;
+    const { r, g, b } = hexToRgb(color);
+    const linear = (channel: number) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    return luminance > 0.179
+      ? "var(--poodle-color-neutral-900)"
+      : "var(--poodle-color-neutral-25)";
+  }
+
   const switchStyles = $derived([
     resolvedOffColor ? `--poodle-switch-off-color: ${resolvedOffColor}` : "",
+    resolvedOffColor ? `--poodle-switch-off-track: ${resolvedOffColor}` : "",
+    resolvedOffColor
+      ? `--poodle-switch-off-thumb: ${readableThumbFor(resolvedOffColor) ?? "var(--poodle-color-accent-on)"}`
+      : "",
     resolvedOnColor ? `--poodle-switch-on-color: ${resolvedOnColor}` : "",
+    resolvedOnColor && readableThumbFor(resolvedOnColor)
+      ? `--poodle-switch-on-thumb: ${readableThumbFor(resolvedOnColor)}`
+      : "",
   ].filter(Boolean).join("; ") || undefined);
 
   $effect(() => {
@@ -83,14 +109,16 @@
     }
   });
 
-  function toneToColor(tone: SwitchTone): string | null {
+  function toneToColor(tone: SwitchTone, side: "off" | "on"): string | null {
     switch (tone) {
       case "primary":
         // Stylesheet default for the on side is already the accent token via
         // the recipe chain; returning null keeps the inline prop channel
         // quiet so app-scope --poodle-recipe-switch-* overrides can reach
-        // the component. Explicit onColor/offColor props still win.
-        return null;
+        // the component. The off side's default is text.primary, so an
+        // explicit leftTone="primary" maps to the accent token. Explicit
+        // onColor/offColor props still win.
+        return side === "on" ? null : "var(--poodle-color-accent-base)";
       case "success":
         return "var(--poodle-color-status-success)";
       case "warning":

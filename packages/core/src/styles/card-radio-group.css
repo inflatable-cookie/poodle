@@ -35,9 +35,9 @@
     width: 1.125rem;
     height: 1.125rem;
     flex-shrink: 0;
-    border: 0.125rem solid var(--poodle-style-control-border);
+    border: 0.125rem solid transparent;
     border-radius: 999px;
-    background: var(--poodle-recipe-card-radio-group-indicator-fill, var(--poodle-style-control-fill));
+    background: var(--poodle-recipe-card-radio-group-indicator-fill, var(--poodle-style-control-unselectedFill));
     transition:
       border-color var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard),
       background var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard);

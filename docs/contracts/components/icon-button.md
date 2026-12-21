@@ -107,10 +107,10 @@ Defined in `../004-shared-control-types.md` (all 12 placements: `"top"`, `"top-s
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
 | default | resting | variant-specific surface with icon centered |
-| hover | pointer enters (when available) | elevated background, darkened border; tooltip appears after 300ms delay |
+| hover | pointer enters (when available) | background shifts to the hover fill, border stays transparent; tooltip appears after 300ms delay |
 | active | pointer or keyboard activation | further elevated background, slight downward translate; visible tooltip dismisses before the action callback runs |
 | focus | keyboard focus | focus ring; tooltip appears after 300ms delay |
-| pressed | `pressed=true` | non-primary variants: solid accent-base fill, accent-line-85%-black border, on-accent text, no drop shadow |
+| pressed | `pressed=true` | non-primary variants: neutral selection fill with primary text, no border and no shadow |
 | disabled | `disabled=true` | muted opacity, not-allowed cursor |
 | loading | `loading=true` | spinner replaces glyph, activation suppressed, aria-busy |
 
@@ -224,7 +224,7 @@ same machine Tooltip runs). Pressed state is plain controllable state.
 | `border` | `0.0625rem solid var(--poodle-icon-button-border)` |
 | `border-radius` | `var(--poodle-radius-control)` |
 | `background` | `var(--poodle-icon-button-fill)` |
-| `box-shadow` | `none` (ghost default); `inset 0 0.0625rem 0 color-mix(in srgb, white 8%, transparent)` (primary/secondary) |
+| `box-shadow` | `none`, except the accent-edge/dangerEdge hairline on primary fills that would vanish into the page |
 | `color` | `var(--poodle-icon-button-text)` |
 | `cursor` | `pointer` |
 | `transition` | `background, border-color, box-shadow, transform` at `var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard)` |
@@ -264,17 +264,17 @@ same machine Tooltip runs). Pressed state is plain controllable state.
 | `--poodle-icon-button-fill` | `var(--poodle-color-accent-base)` |
 | `--poodle-icon-button-fill-hover` | `var(--poodle-color-accent-hover)` |
 | `--poodle-icon-button-fill-active` | `var(--poodle-color-accent-active)` |
-| `--poodle-icon-button-border` | `color-mix(in srgb, var(--poodle-color-accent-line) 84%, black)` |
+| `--poodle-icon-button-border` | `var(--poodle-recipe-icon-button-primary-border, transparent)` |
 | `--poodle-icon-button-text` | `var(--poodle-color-accent-on)` |
-| `--poodle-icon-button-shadow` | edge hairline in `accent-edge` (`status-dangerEdge` for primary danger), then the inset highlight; success and warning draw no edge |
+| `--poodle-icon-button-shadow` | edge hairline in `accent-edge` (`status-dangerEdge` for primary danger); success and warning draw none |
 
 ### Root — Variant `secondary`
 
 | Property | Value |
 |----------|-------|
 | `--poodle-icon-button-fill` | `var(--poodle-recipe-icon-button-secondary-fill, var(--poodle-style-control-fill))` |
-| `--poodle-icon-button-border` | `var(--poodle-recipe-icon-button-secondary-border, var(--poodle-style-control-border))` |
-| `--poodle-icon-button-shadow` | `var(--poodle-recipe-icon-button-secondary-shadow, var(--poodle-style-control-shadow))` |
+| `--poodle-icon-button-border` | `var(--poodle-recipe-icon-button-secondary-border, transparent)` |
+| `--poodle-icon-button-shadow` | `var(--poodle-recipe-icon-button-secondary-shadow, none)` |
 
 When `secondary` is neither pressed nor toned, `--poodle-icon-button-fill-hover` and `--poodle-icon-button-fill-active` read their recipe hooks, then `--poodle-style-control-fillHover` and `--poodle-style-control-fillActive`.
 
@@ -282,16 +282,16 @@ When `secondary` is neither pressed nor toned, `--poodle-icon-button-fill-hover`
 
 | Selector | `--poodle-icon-button-fill` | `--poodle-icon-button-border` | `--poodle-icon-button-text` |
 |----------|--------------------------|----------------------------|--------------------------|
-| `[data-tone="danger"]` (base) | `color-mix(in srgb, var(--poodle-color-status-danger) 16%, var(--poodle-color-background-surface))` | `color-mix(in srgb, var(--poodle-color-status-danger) 46%, var(--poodle-color-border-default))` | (inherits) |
-| `[data-variant="primary"][data-tone="danger"]` | `var(--poodle-color-status-dangerSolid)` | `color-mix(in srgb, var(--poodle-color-status-dangerSolid) 84%, black)` | `var(--poodle-color-status-dangerOn)` |
+| `[data-tone="danger"]` (base) | `color-mix(in srgb, var(--poodle-color-status-danger) 16%, var(--poodle-color-background-surface))` | `var(--poodle-recipe-icon-button-danger-border, transparent)` | (inherits) |
+| `[data-variant="primary"][data-tone="danger"]` | `var(--poodle-color-status-dangerSolid)` | `var(--poodle-recipe-icon-button-primary-danger-border, transparent)` | `var(--poodle-color-status-dangerOn)` |
 | `[data-variant="ghost"][data-tone="danger"]` | `transparent` | `transparent` | `var(--poodle-color-status-danger)` |
 
 ### Tone: success
 
 | Selector | `--poodle-icon-button-fill` | `--poodle-icon-button-border` | `--poodle-icon-button-text` |
 |----------|--------------------------|----------------------------|--------------------------|
-| `[data-tone="success"]` (base) | `color-mix(in srgb, var(--poodle-color-status-success) 16%, var(--poodle-color-background-surface))` | `color-mix(in srgb, var(--poodle-color-status-success) 46%, var(--poodle-color-border-default))` | (inherits) |
-| `[data-variant="primary"][data-tone="success"]` | `var(--poodle-color-status-successSolid)` | `color-mix(in srgb, var(--poodle-color-status-successSolid) 84%, black)` | `var(--poodle-color-status-successOn)` |
+| `[data-tone="success"]` (base) | `color-mix(in srgb, var(--poodle-color-status-success) 16%, var(--poodle-color-background-surface))` | `var(--poodle-recipe-icon-button-success-border, transparent)` | (inherits) |
+| `[data-variant="primary"][data-tone="success"]` | `var(--poodle-color-status-successSolid)` | `var(--poodle-recipe-icon-button-primary-success-border, transparent)` | `var(--poodle-color-status-successOn)` |
 | `[data-variant="ghost"][data-tone="success"]` | `transparent` | `transparent` | `var(--poodle-color-status-success)` |
 
 ### Tone: warning
@@ -301,8 +301,8 @@ Warning is a status tone derived from the danger structure above with
 
 | Selector | `--poodle-icon-button-fill` | `--poodle-icon-button-border` | `--poodle-icon-button-text` |
 |----------|--------------------------|----------------------------|--------------------------|
-| `[data-tone="warning"]` (base) | `color-mix(in srgb, var(--poodle-color-status-warning) 16%, var(--poodle-color-background-surface))` | `color-mix(in srgb, var(--poodle-color-status-warning) 46%, var(--poodle-color-border-default))` | (inherits) |
-| `[data-variant="primary"][data-tone="warning"]` | `var(--poodle-color-status-warningSolid)` | `color-mix(in srgb, var(--poodle-color-status-warningSolid) 84%, black)` | `var(--poodle-color-status-warningOn)` |
+| `[data-tone="warning"]` (base) | `color-mix(in srgb, var(--poodle-color-status-warning) 16%, var(--poodle-color-background-surface))` | `var(--poodle-recipe-icon-button-warning-border, transparent)` | (inherits) |
+| `[data-variant="primary"][data-tone="warning"]` | `var(--poodle-color-status-warningSolid)` | `var(--poodle-recipe-icon-button-primary-warning-border, transparent)` | `var(--poodle-color-status-warningOn)` |
 | `[data-variant="ghost"][data-tone="warning"]` | `transparent` | `transparent` | `var(--poodle-color-status-warning)` |
 
 Primary danger, success and warning hover and press read the status
@@ -312,46 +312,46 @@ Primary danger, success and warning hover and press read the status
 
 | Selector | Property | Value |
 |----------|----------|-------|
-| `.icon-button[data-variant="ghost"][data-tone="danger"]:hover:not(:disabled)` | `--poodle-icon-button-border` | `color-mix(in srgb, var(--poodle-color-status-danger) 46%, var(--poodle-color-border-default))` |
+| `.icon-button[data-variant="ghost"][data-tone="danger"]:hover:not(:disabled)` | `--poodle-icon-button-border` | `var(--poodle-recipe-icon-button-ghost-danger-hover-border, transparent)` |
 | `.icon-button[data-variant="ghost"][data-tone="danger"]:hover:not(:disabled)` | `background` | `color-mix(in srgb, var(--poodle-color-status-danger) 10%, transparent)` |
 
 ### Ghost success hover
 
 | Selector | Property | Value |
 |----------|----------|-------|
-| `.icon-button[data-variant="ghost"][data-tone="success"]:hover:not(:disabled)` | `--poodle-icon-button-border` | `color-mix(in srgb, var(--poodle-color-status-success) 46%, var(--poodle-color-border-default))` |
+| `.icon-button[data-variant="ghost"][data-tone="success"]:hover:not(:disabled)` | `--poodle-icon-button-border` | `var(--poodle-recipe-icon-button-ghost-success-hover-border, transparent)` |
 | `.icon-button[data-variant="ghost"][data-tone="success"]:hover:not(:disabled)` | `background` | `color-mix(in srgb, var(--poodle-color-status-success) 10%, transparent)` |
 
 ### Ghost warning hover
 
 | Selector | Property | Value |
 |----------|----------|-------|
-| `.icon-button[data-variant="ghost"][data-tone="warning"]:hover:not(:disabled)` | `--poodle-icon-button-border` | `color-mix(in srgb, var(--poodle-color-status-warning) 46%, var(--poodle-color-border-default))` |
+| `.icon-button[data-variant="ghost"][data-tone="warning"]:hover:not(:disabled)` | `--poodle-icon-button-border` | `var(--poodle-recipe-icon-button-ghost-warning-hover-border, transparent)` |
 | `.icon-button[data-variant="ghost"][data-tone="warning"]:hover:not(:disabled)` | `background` | `color-mix(in srgb, var(--poodle-color-status-warning) 10%, transparent)` |
 
 ### Root — Pressed (`pressed=true`)
 
-Selector: `.icon-button[data-pressed="true"]:not([data-variant="primary"])` — a
-solid-accent treatment applied via custom-property overrides for all non-primary
-variants (ghost/secondary). Primary variant keeps its own variant styling when
-pressed.
+Selector: `.icon-button[data-pressed="true"]:not([data-variant="primary"])` — the
+neutral selection fill with primary text, applied via custom-property overrides
+for all non-primary variants (ghost/secondary). Primary variant keeps its own
+variant styling when pressed.
 
 | Property | Value |
 |----------|-------|
-| `--poodle-icon-button-fill` | `var(--poodle-color-accent-base)` |
-| `--poodle-icon-button-fill-hover` | `var(--poodle-color-accent-hover)` |
-| `--poodle-icon-button-fill-active` | `var(--poodle-color-accent-active)` |
-| `--poodle-icon-button-border` | `color-mix(in srgb, var(--poodle-color-accent-line) 85%, black)` |
-| `--poodle-icon-button-text` | `var(--poodle-color-accent-on)` |
-| `--poodle-icon-button-shadow` | edge hairline in `accent-edge` |
+| `--poodle-icon-button-fill` | `var(--poodle-recipe-icon-button-primary-fill, var(--poodle-style-selection-fill))` |
+| `--poodle-icon-button-fill-hover` | `var(--poodle-recipe-icon-button-primary-fill-hover, var(--poodle-style-selection-fill))` |
+| `--poodle-icon-button-fill-active` | `var(--poodle-recipe-icon-button-fill-active, var(--poodle-style-selection-fill))` |
+| `--poodle-icon-button-border` | `var(--poodle-recipe-icon-button-primary-border, transparent)` |
+| `--poodle-icon-button-text` | `var(--poodle-recipe-icon-button-primary-text, var(--poodle-color-text-primary))` |
+| `--poodle-icon-button-shadow` | `var(--poodle-recipe-icon-button-primary-shadow, none)` |
 
 ### Root — Hover (`:hover:not(:disabled)`)
 
 | Property | Value |
 |----------|-------|
 | `background` | `var(--poodle-icon-button-fill-hover)` |
-| `border-color` | `color-mix(in srgb, var(--poodle-icon-button-border) 74%, var(--poodle-color-text-primary))` |
-| `box-shadow` | `var(--poodle-recipe-icon-button-shadow, var(--poodle-icon-button-shadow))` |
+| `border-color` | `var(--poodle-icon-button-border)` (transparent by default) |
+| `box-shadow` | `var(--poodle-icon-button-shadow)` |
 
 ### Root — Active (`:active`)
 
@@ -480,13 +480,10 @@ activates the button or emits a pressed-state callback.
 - Custom property pattern for fill/border/hover/active can be flattened in
   GPUI to direct computed values per variant
 - GPUI must model `color-mix` as `token.opacity(token.a * multiplier)` since GPUI has no CSS color-mix
-- Ghost fill opacity: 58% on background-surface
-- Ghost border opacity: 76% on border-subtle
-- Primary border: 84% accent-line mixed with black
-- Danger tone (secondary base) fill: 16% status-danger mixed with background-surface
-- Danger tone (secondary base) border: 46% status-danger mixed with border-default
-- Hover border: 74% border mixed with text-primary
-- Pressed accent mix: 20% on fill, 56% on border, 18% inset ring
+- Primary and ghost borders stay transparent; primary fills carry only the accent-edge/dangerEdge hairline when opaque
+- Danger tone (secondary base) fill: 16% status-danger mixed with background-surface; border transparent
+- Hover changes fill only; the border never darkens
+- Pressed non-primary fill: neutral selection fill with primary text, no border or shadow
 - Spinner animation must be replicated using GPUI's animation system
 - The `translateY(0.03125rem)` active press effect should be preserved
 
@@ -507,20 +504,20 @@ activates the button or emits a pressed-state callback.
 
 ### Tier 2: Visual Parity
 
-- [ ] ghost variant custom properties match (58% surface fill, 76% border)
-- [ ] primary variant fill/border/text match (accent-base, 84% darkened accent-line border, on-accent text)
-- [ ] secondary variant fill/border match (surface, border-default)
-- [ ] danger tone color-mix values match (16% danger fill, 46% danger border for secondary base; solid danger for primary; transparent for ghost)
-- [ ] success tone color-mix values match (16% success fill, 46% success border for secondary base; solid success for primary; transparent for ghost)
-- [ ] pressed state (non-primary) solid accent-base fill, accent-line-85%-black border, on-accent text, no drop shadow match
-- [ ] hover state fill-hover and darkened border (74% mix) match
+- [ ] ghost variant custom properties match (transparent fill and border, hover fill from the ghost recipe)
+- [ ] primary variant fill/border/text match (accent-base, transparent border, on-accent text, accent-edge hairline)
+- [ ] secondary variant fill/border match (surface fill, transparent border, no shadow)
+- [ ] danger tone values match (16% danger fill, transparent border for secondary base; solid danger with dangerEdge hairline for primary; transparent for ghost)
+- [ ] success tone values match (16% success fill, transparent border for secondary base; solid success for primary with no edge; transparent for ghost)
+- [ ] pressed state (non-primary) uses the neutral selection fill, primary text, transparent border and no shadow
+- [ ] hover state changes fill-hover only; border stays transparent
 - [ ] active state fill-active and translateY(0.03125rem) match
 - [ ] size sm/md/lg width/height adjustments match (0.375rem delta)
 - [ ] focus ring appearance matches (border-width-focus, focusRing color, 0.125rem offset)
 - [ ] disabled opacity matches (state-opacity-disabled)
 - [ ] glyph sizing matches (icon-md, code-family, 0.875rem)
 - [ ] shared spinner sizing, tone, and centering match
-- [ ] inset box-shadow on default state matches (white 8%)
+- [ ] no inset highlight or drop shadow is drawn in any state (edge hairlines only)
 
 ### Tier 3: Implementation Freedom
 
@@ -538,6 +535,7 @@ activates the button or emits a pressed-state callback.
 | Custom property pattern | GPUI may use direct values instead of CSS custom properties | allowed | final computed colors must match |
 | Spinner animation | GPUI may use different animation primitives | allowed | visual effect must match (rotating arc) |
 | translateY active effect | GPUI may not support sub-pixel transforms | allowed | press feedback must be perceptible |
+| GPUI still draws the darker border, highlight shadow and accent pressed fill | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | bring `packages/render` to the flat fills, neutral pressed fill and edge hairlines above |
 
 ## 13. Specimen Definitions
 

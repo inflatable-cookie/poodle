@@ -8,10 +8,10 @@
     --poodle-button-fill: var(--poodle-recipe-button-fill, var(--poodle-style-control-fill));
     --poodle-button-fill-hover: var(--poodle-recipe-button-fill-hover, var(--poodle-style-control-fillHover));
     --poodle-button-fill-active: var(--poodle-recipe-button-fill-active, var(--poodle-style-control-fillActive));
-    --poodle-button-border: var(--poodle-recipe-button-border, var(--poodle-style-control-border));
-    --poodle-button-border-hover: var(--poodle-recipe-button-border-hover, color-mix(in srgb, var(--poodle-button-border) 78%, var(--poodle-color-text-primary)));
+    --poodle-button-border: var(--poodle-recipe-button-border, transparent);
+    --poodle-button-border-hover: var(--poodle-recipe-button-border-hover, transparent);
     --poodle-button-text: var(--poodle-recipe-button-text, var(--poodle-color-text-primary));
-    --poodle-button-shadow: var(--poodle-recipe-button-shadow, var(--poodle-style-control-shadow));
+    --poodle-button-shadow: var(--poodle-recipe-button-shadow, none);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -173,11 +173,9 @@
     --poodle-button-fill: var(--poodle-recipe-button-primary-fill, var(--poodle-color-accent-base));
     --poodle-button-fill-hover: var(--poodle-recipe-button-primary-fill-hover, var(--poodle-color-accent-hover));
     --poodle-button-fill-active: var(--poodle-recipe-button-primary-fill-active, var(--poodle-color-accent-active));
-    --poodle-button-border: var(--poodle-recipe-button-primary-border, color-mix(in srgb, var(--poodle-color-accent-line) 84%, black));
+    --poodle-button-border: var(--poodle-recipe-button-primary-border, transparent);
     --poodle-button-text: var(--poodle-recipe-button-primary-text, var(--poodle-color-accent-on));
-    --poodle-button-shadow: var(--poodle-recipe-button-primary-shadow, inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge),
-      inset 0 0.0625rem 0 color-mix(in srgb, white 14%, transparent),
-      0 0.375rem 1.125rem color-mix(in srgb, black 18%, transparent));
+    --poodle-button-shadow: var(--poodle-recipe-button-primary-shadow, inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge));
   }
 
   .poodle-button[data-variant="ghost"] {
@@ -190,8 +188,8 @@
     --poodle-button-fill: var(--poodle-recipe-button-danger-fill, color-mix(in srgb, var(--poodle-color-status-danger) 16%, var(--poodle-surface, var(--poodle-color-background-surface))));
     --poodle-button-fill-hover: var(--poodle-recipe-button-danger-fill-hover, color-mix(in srgb, var(--poodle-color-status-danger) 24%, var(--poodle-surface, var(--poodle-color-background-surface))));
     --poodle-button-fill-active: var(--poodle-recipe-button-danger-fill-active, color-mix(in srgb, var(--poodle-color-status-danger) 32%, var(--poodle-surface, var(--poodle-color-background-surface))));
-    --poodle-button-border: var(--poodle-recipe-button-danger-border, var(--poodle-color-border-default));
-    --poodle-button-border-hover: var(--poodle-recipe-button-danger-border-hover, color-mix(in srgb, var(--poodle-color-status-danger) 62%, var(--poodle-color-border-default)));
+    --poodle-button-border: var(--poodle-recipe-button-danger-border, transparent);
+    --poodle-button-border-hover: var(--poodle-recipe-button-danger-border-hover, transparent);
     --poodle-button-text: var(--poodle-recipe-button-danger-text, var(--poodle-color-text-primary));
   }
 
@@ -199,12 +197,10 @@
     --poodle-button-fill: var(--poodle-recipe-button-primary-danger-fill, var(--poodle-color-status-dangerSolid));
     --poodle-button-fill-hover: var(--poodle-recipe-button-primary-danger-fill-hover, var(--poodle-color-status-dangerSolidHover));
     --poodle-button-fill-active: var(--poodle-recipe-button-primary-danger-fill-active, var(--poodle-color-status-dangerSolidActive));
-    --poodle-button-border: var(--poodle-recipe-button-primary-danger-border, color-mix(in srgb, var(--poodle-color-status-dangerSolid) 84%, black));
-    --poodle-button-border-hover: var(--poodle-recipe-button-primary-danger-border-hover, color-mix(in srgb, var(--poodle-color-status-dangerSolid) 72%, black));
+    --poodle-button-border: var(--poodle-recipe-button-primary-danger-border, transparent);
+    --poodle-button-border-hover: var(--poodle-recipe-button-primary-danger-border-hover, transparent);
     --poodle-button-text: var(--poodle-recipe-button-primary-danger-text, var(--poodle-color-status-dangerOn));
-    --poodle-button-shadow: var(--poodle-recipe-button-primary-danger-shadow, inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-status-dangerEdge),
-      inset 0 0.0625rem 0 color-mix(in srgb, white 14%, transparent),
-      0 0.375rem 1.125rem color-mix(in srgb, black 18%, transparent));
+    --poodle-button-shadow: var(--poodle-recipe-button-primary-danger-shadow, inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-status-dangerEdge));
   }
 
   .poodle-button[data-variant="ghost"][data-tone="danger"] {
@@ -212,7 +208,7 @@
     --poodle-button-fill-hover: var(--poodle-recipe-button-ghost-danger-fill-hover, color-mix(in srgb, var(--poodle-color-status-danger) 12%, transparent));
     --poodle-button-fill-active: var(--poodle-recipe-button-ghost-danger-fill-active, color-mix(in srgb, var(--poodle-color-status-danger) 18%, transparent));
     --poodle-button-border: var(--poodle-recipe-button-ghost-danger-border, transparent);
-    --poodle-button-border-hover: var(--poodle-recipe-button-ghost-danger-border-hover, color-mix(in srgb, var(--poodle-color-status-danger) 28%, transparent));
+    --poodle-button-border-hover: var(--poodle-recipe-button-ghost-danger-border-hover, transparent);
     --poodle-button-text: var(--poodle-recipe-button-ghost-danger-text, var(--poodle-color-status-danger));
     --poodle-button-shadow: var(--poodle-recipe-button-ghost-danger-shadow, none);
   }
@@ -221,8 +217,8 @@
     --poodle-button-fill: var(--poodle-recipe-button-success-fill, color-mix(in srgb, var(--poodle-color-status-success) 16%, var(--poodle-surface, var(--poodle-color-background-surface))));
     --poodle-button-fill-hover: var(--poodle-recipe-button-success-fill-hover, color-mix(in srgb, var(--poodle-color-status-success) 24%, var(--poodle-surface, var(--poodle-color-background-surface))));
     --poodle-button-fill-active: var(--poodle-recipe-button-success-fill-active, color-mix(in srgb, var(--poodle-color-status-success) 32%, var(--poodle-surface, var(--poodle-color-background-surface))));
-    --poodle-button-border: var(--poodle-recipe-button-success-border, var(--poodle-color-border-default));
-    --poodle-button-border-hover: var(--poodle-recipe-button-success-border-hover, color-mix(in srgb, var(--poodle-color-status-success) 62%, var(--poodle-color-border-default)));
+    --poodle-button-border: var(--poodle-recipe-button-success-border, transparent);
+    --poodle-button-border-hover: var(--poodle-recipe-button-success-border-hover, transparent);
     --poodle-button-text: var(--poodle-recipe-button-success-text, var(--poodle-color-text-primary));
   }
 
@@ -230,11 +226,10 @@
     --poodle-button-fill: var(--poodle-recipe-button-primary-success-fill, var(--poodle-color-status-successSolid));
     --poodle-button-fill-hover: var(--poodle-recipe-button-primary-success-fill-hover, var(--poodle-color-status-successSolidHover));
     --poodle-button-fill-active: var(--poodle-recipe-button-primary-success-fill-active, var(--poodle-color-status-successSolidActive));
-    --poodle-button-border: var(--poodle-recipe-button-primary-success-border, color-mix(in srgb, var(--poodle-color-status-successSolid) 84%, black));
-    --poodle-button-border-hover: var(--poodle-recipe-button-primary-success-border-hover, color-mix(in srgb, var(--poodle-color-status-successSolid) 72%, black));
+    --poodle-button-border: var(--poodle-recipe-button-primary-success-border, transparent);
+    --poodle-button-border-hover: var(--poodle-recipe-button-primary-success-border-hover, transparent);
     --poodle-button-text: var(--poodle-recipe-button-primary-success-text, var(--poodle-color-status-successOn));
-    --poodle-button-shadow: var(--poodle-recipe-button-primary-success-shadow, inset 0 0.0625rem 0 color-mix(in srgb, white 14%, transparent),
-      0 0.375rem 1.125rem color-mix(in srgb, black 18%, transparent));
+    --poodle-button-shadow: var(--poodle-recipe-button-primary-success-shadow, none);
   }
 
   .poodle-button[data-variant="ghost"][data-tone="success"] {
@@ -242,7 +237,7 @@
     --poodle-button-fill-hover: var(--poodle-recipe-button-ghost-success-fill-hover, color-mix(in srgb, var(--poodle-color-status-success) 12%, transparent));
     --poodle-button-fill-active: var(--poodle-recipe-button-ghost-success-fill-active, color-mix(in srgb, var(--poodle-color-status-success) 18%, transparent));
     --poodle-button-border: var(--poodle-recipe-button-ghost-success-border, transparent);
-    --poodle-button-border-hover: var(--poodle-recipe-button-ghost-success-border-hover, color-mix(in srgb, var(--poodle-color-status-success) 28%, transparent));
+    --poodle-button-border-hover: var(--poodle-recipe-button-ghost-success-border-hover, transparent);
     --poodle-button-text: var(--poodle-recipe-button-ghost-success-text, var(--poodle-color-status-success));
     --poodle-button-shadow: var(--poodle-recipe-button-ghost-success-shadow, none);
   }
@@ -251,8 +246,8 @@
     --poodle-button-fill: var(--poodle-recipe-button-warning-fill, color-mix(in srgb, var(--poodle-color-status-warning) 16%, var(--poodle-surface, var(--poodle-color-background-surface))));
     --poodle-button-fill-hover: var(--poodle-recipe-button-warning-fill-hover, color-mix(in srgb, var(--poodle-color-status-warning) 24%, var(--poodle-surface, var(--poodle-color-background-surface))));
     --poodle-button-fill-active: var(--poodle-recipe-button-warning-fill-active, color-mix(in srgb, var(--poodle-color-status-warning) 32%, var(--poodle-surface, var(--poodle-color-background-surface))));
-    --poodle-button-border: var(--poodle-recipe-button-warning-border, var(--poodle-color-border-default));
-    --poodle-button-border-hover: var(--poodle-recipe-button-warning-border-hover, color-mix(in srgb, var(--poodle-color-status-warning) 62%, var(--poodle-color-border-default)));
+    --poodle-button-border: var(--poodle-recipe-button-warning-border, transparent);
+    --poodle-button-border-hover: var(--poodle-recipe-button-warning-border-hover, transparent);
     --poodle-button-text: var(--poodle-recipe-button-warning-text, var(--poodle-color-text-primary));
   }
 
@@ -260,11 +255,10 @@
     --poodle-button-fill: var(--poodle-recipe-button-primary-warning-fill, var(--poodle-color-status-warningSolid));
     --poodle-button-fill-hover: var(--poodle-recipe-button-primary-warning-fill-hover, var(--poodle-color-status-warningSolidHover));
     --poodle-button-fill-active: var(--poodle-recipe-button-primary-warning-fill-active, var(--poodle-color-status-warningSolidActive));
-    --poodle-button-border: var(--poodle-recipe-button-primary-warning-border, color-mix(in srgb, var(--poodle-color-status-warningSolid) 84%, black));
-    --poodle-button-border-hover: var(--poodle-recipe-button-primary-warning-border-hover, color-mix(in srgb, var(--poodle-color-status-warningSolid) 72%, black));
+    --poodle-button-border: var(--poodle-recipe-button-primary-warning-border, transparent);
+    --poodle-button-border-hover: var(--poodle-recipe-button-primary-warning-border-hover, transparent);
     --poodle-button-text: var(--poodle-recipe-button-primary-warning-text, var(--poodle-color-status-warningOn));
-    --poodle-button-shadow: var(--poodle-recipe-button-primary-warning-shadow, inset 0 0.0625rem 0 color-mix(in srgb, white 14%, transparent),
-      0 0.375rem 1.125rem color-mix(in srgb, black 18%, transparent));
+    --poodle-button-shadow: var(--poodle-recipe-button-primary-warning-shadow, none);
   }
 
   .poodle-button[data-variant="ghost"][data-tone="warning"] {
@@ -272,7 +266,7 @@
     --poodle-button-fill-hover: var(--poodle-recipe-button-ghost-warning-fill-hover, color-mix(in srgb, var(--poodle-color-status-warning) 12%, transparent));
     --poodle-button-fill-active: var(--poodle-recipe-button-ghost-warning-fill-active, color-mix(in srgb, var(--poodle-color-status-warning) 18%, transparent));
     --poodle-button-border: var(--poodle-recipe-button-ghost-warning-border, transparent);
-    --poodle-button-border-hover: var(--poodle-recipe-button-ghost-warning-border-hover, color-mix(in srgb, var(--poodle-color-status-warning) 28%, transparent));
+    --poodle-button-border-hover: var(--poodle-recipe-button-ghost-warning-border-hover, transparent);
     --poodle-button-text: var(--poodle-recipe-button-ghost-warning-text, var(--poodle-color-status-warning));
     --poodle-button-shadow: var(--poodle-recipe-button-ghost-warning-shadow, none);
   }
@@ -298,15 +292,16 @@
     opacity: var(--poodle-state-opacity-disabled);
   }
 
-  /* Pressed/toggle state — only applies accent treatment to non-primary variants.
-     Primary is already accent-colored, so pressed is purely semantic (aria-pressed). */
+  /* Pressed/toggle state — non-primary variants take the neutral selection
+     fill with primary text. Primary is already accent-coloured, so pressed is
+     purely semantic (aria-pressed). */
   .poodle-button[data-pressed="true"]:not([data-variant="primary"]) {
-    --poodle-button-fill: var(--poodle-recipe-button-primary-fill, var(--poodle-color-accent-base));
-    --poodle-button-fill-hover: var(--poodle-recipe-button-primary-fill-hover, var(--poodle-color-accent-hover));
-    --poodle-button-fill-active: var(--poodle-recipe-button-primary-fill-active, var(--poodle-color-accent-active));
-    --poodle-button-border: var(--poodle-recipe-button-primary-border, color-mix(in srgb, var(--poodle-color-accent-line) 85%, black));
-    --poodle-button-text: var(--poodle-recipe-button-primary-text, var(--poodle-color-accent-on));
-    --poodle-button-shadow: var(--poodle-recipe-button-primary-shadow, inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge));
+    --poodle-button-fill: var(--poodle-recipe-button-primary-fill, var(--poodle-style-selection-fill));
+    --poodle-button-fill-hover: var(--poodle-recipe-button-primary-fill-hover, var(--poodle-style-selection-fill));
+    --poodle-button-fill-active: var(--poodle-recipe-button-primary-fill-active, var(--poodle-style-selection-fill));
+    --poodle-button-border: var(--poodle-recipe-button-primary-border, transparent);
+    --poodle-button-text: var(--poodle-recipe-button-primary-text, var(--poodle-color-text-primary));
+    --poodle-button-shadow: var(--poodle-recipe-button-primary-shadow, none);
   }
 
   .poodle-button__label {

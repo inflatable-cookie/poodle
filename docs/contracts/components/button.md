@@ -99,14 +99,14 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| default | resting | variant-specific fill, border, text, shadow |
-| hover | pointer enters (not disabled) | `background: button-fill-hover`, `border-color` mix with text-primary 78% |
+| default | resting | variant-specific fill and text; 1px transparent border box, no shadow except the accent-edge hairline where the fill would vanish into the page |
+| hover | pointer enters (not disabled) | `background: button-fill-hover`; border stays transparent, no shadow change |
 | active | press (not disabled) | `background: button-fill-active`, `transform: translateY(0.03125rem)` |
 | focus | keyboard focus | `outline: border-width-focus solid accent-focusRing`, `outline-offset: focus-outline-offset` |
 | disabled | `disabled=true` or `loading=true` | `opacity: state-opacity-disabled`, `cursor: not-allowed` |
 | loading | `loading=true` | spinner visible, button disabled |
 | icon-only | no children content | square button, no min-width |
-| pressed | `pressed=true` or uncontrolled toggle active | non-primary variants get accent fill, accent border, inverse text; `aria-pressed="true"` |
+| pressed | `pressed=true` or uncontrolled toggle active | non-primary variants get the neutral selection fill and primary text, with no border or shadow; `aria-pressed="true"` |
 
 ### Behavior Machine
 
@@ -218,15 +218,18 @@ The secondary variant reads the rendering style’s control roles after the reci
 | `--poodle-button-fill` | `var(--poodle-recipe-button-fill, var(--poodle-style-control-fill))` | `accent-base` | `transparent` |
 | `--poodle-button-fill-hover` | `var(--poodle-recipe-button-fill-hover, var(--poodle-style-control-fillHover))` | `accent-hover` | inherits generic hover formula |
 | `--poodle-button-fill-active` | `var(--poodle-recipe-button-fill-active, var(--poodle-style-control-fillActive))` | `accent-active` | inherits generic active formula |
-| `--poodle-button-border` | `var(--poodle-recipe-button-border, var(--poodle-style-control-border))` | `color-mix(in srgb, accent-line 84%, black)` | `transparent` |
-| `--poodle-button-border-hover` | `var(--poodle-recipe-button-border-hover, color-mix(in srgb, var(--poodle-button-border) 78%, var(--poodle-color-text-primary)))` | inherits generic hover formula | `transparent` |
-| `--poodle-button-text` | `text-primary` | `accent-on` | `text-primary` |
-| `--poodle-button-shadow` | `var(--poodle-recipe-button-shadow, var(--poodle-style-control-shadow))` | edge hairline, `inset 0 0.0625rem 0 color-mix(white 14%, transparent), 0 0.375rem 1.125rem color-mix(black 18%, transparent)` | `none` |
+| `--poodle-button-border` | `var(--poodle-recipe-button-border, transparent)` | `var(--poodle-recipe-button-primary-border, transparent)` | `var(--poodle-recipe-button-ghost-border, transparent)` |
+| `--poodle-button-border-hover` | `var(--poodle-recipe-button-border-hover, transparent)` | inherits transparent hover fallback | `transparent` |
+| `--poodle-button-text` | `var(--poodle-recipe-button-text, text-primary)` | `var(--poodle-recipe-button-primary-text, accent-on)` | `var(--poodle-recipe-button-ghost-text, text-primary)` |
+| `--poodle-button-shadow` | `var(--poodle-recipe-button-shadow, none)` | edge hairline, `inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge)` | `var(--poodle-recipe-button-ghost-shadow, none)` |
 
-The edge hairline is `inset 0 0 0 var(--poodle-border-width-default)` in
-`accent-edge` (`status-dangerEdge` for primary danger). Themes that need no
-edge resolve those roles transparent. Native renderers layer the same inset
-hairline only when the role is opaque.
+The fill is the only mark: every variant keeps a 1px transparent border box
+so sizes stay unchanged, and there is no darker border, drop shadow or inset
+highlight at rest, on hover or when pressed. The edge hairline is
+`inset 0 0 0 var(--poodle-border-width-default)` in `accent-edge`
+(`status-dangerEdge` for primary danger). Themes that need no edge resolve
+those roles transparent. Native renderers layer the same inset hairline only
+when the role is opaque.
 
 ### Tone: danger
 
@@ -237,26 +240,27 @@ Danger tone hover and active states stay within the red/danger color family rath
 | Var | Idle | Hover | Active |
 |-----|------|-------|--------|
 | `--poodle-button-fill` | `color-mix(in srgb, status-danger 16%, surface)` | `color-mix(in srgb, status-danger 24%, surface)` | `color-mix(in srgb, status-danger 32%, surface)` |
-| `--poodle-button-border` | `border-default` | `color-mix(in srgb, status-danger 62%, border-default)` | (inherits hover) |
+| `--poodle-button-border` | `transparent` | `transparent` | (inherits) |
 | `--poodle-button-text` | `text-primary` | (inherits) | (inherits) |
 
-Note: The secondary danger idle border uses `border-default` (matching normal secondary), **not** a danger-tinted border. The danger border tint only appears on hover.
+Note: the secondary danger border box stays transparent at rest and on hover;
+the 16% danger fill is its one mark.
 
 #### Primary danger `[data-variant="primary"][data-tone="danger"]`
 
 | Var | Idle | Hover | Active |
 |-----|------|-------|--------|
 | `--poodle-button-fill` | `status-dangerSolid` | `status-dangerSolidHover` | `status-dangerSolidActive` |
-| `--poodle-button-border` | `color-mix(in srgb, status-dangerSolid 84%, black)` | `color-mix(in srgb, status-dangerSolid 72%, black)` | (inherits hover) |
+| `--poodle-button-border` | `transparent` | `transparent` | (inherits hover) |
 | `--poodle-button-text` | `status-dangerOn` | (inherits) | (inherits) |
-| `--poodle-button-shadow` | edge hairline, `inset 0 0.0625rem 0 color-mix(white 14%, transparent), 0 0.375rem 1.125rem color-mix(black 18%, transparent)` | (inherits) | (inherits) |
+| `--poodle-button-shadow` | edge hairline in `status-dangerEdge` | (inherits) | (inherits) |
 
 #### Ghost danger `[data-variant="ghost"][data-tone="danger"]`
 
 | Var | Idle | Hover | Active |
 |-----|------|-------|--------|
 | `--poodle-button-fill` | `transparent` | `color-mix(in srgb, status-danger 12%, transparent)` | `color-mix(in srgb, status-danger 18%, transparent)` |
-| `--poodle-button-border` | `transparent` | `color-mix(in srgb, status-danger 28%, transparent)` | (inherits hover) |
+| `--poodle-button-border` | `transparent` | `transparent` | (inherits hover) |
 | `--poodle-button-text` | `status-danger` | (inherits) | (inherits) |
 | `--poodle-button-shadow` | `none` | (inherits) | (inherits) |
 
@@ -282,7 +286,7 @@ family rather than using the generic hover variable system.
 | Var | Idle | Hover | Active |
 |-----|------|-------|--------|
 | `--poodle-button-fill` | `color-mix(in srgb, status-warning 16%, surface)` | `color-mix(in srgb, status-warning 24%, surface)` | `color-mix(in srgb, status-warning 32%, surface)` |
-| `--poodle-button-border` | `border-default` | `color-mix(in srgb, status-warning 62%, border-default)` | (inherits hover) |
+| `--poodle-button-border` | `transparent` | `transparent` | (inherits) |
 | `--poodle-button-text` | `text-primary` | (inherits) | (inherits) |
 
 #### Primary warning `[data-variant="primary"][data-tone="warning"]`
@@ -290,16 +294,16 @@ family rather than using the generic hover variable system.
 | Var | Idle | Hover | Active |
 |-----|------|-------|--------|
 | `--poodle-button-fill` | `status-warningSolid` | `status-warningSolidHover` | `status-warningSolidActive` |
-| `--poodle-button-border` | `color-mix(in srgb, status-warningSolid 84%, black)` | `color-mix(in srgb, status-warningSolid 72%, black)` | (inherits hover) |
+| `--poodle-button-border` | `transparent` | `transparent` | (inherits hover) |
 | `--poodle-button-text` | `status-warningOn` | (inherits) | (inherits) |
-| `--poodle-button-shadow` | `inset 0 0.0625rem 0 color-mix(white 14%, transparent), 0 0.375rem 1.125rem color-mix(black 18%, transparent)` | (inherits) | (inherits) |
+| `--poodle-button-shadow` | `none` | (inherits) | (inherits) |
 
 #### Ghost warning `[data-variant="ghost"][data-tone="warning"]`
 
 | Var | Idle | Hover | Active |
 |-----|------|-------|--------|
 | `--poodle-button-fill` | `transparent` | `color-mix(in srgb, status-warning 12%, transparent)` | `color-mix(in srgb, status-warning 18%, transparent)` |
-| `--poodle-button-border` | `transparent` | `color-mix(in srgb, status-warning 28%, transparent)` | (inherits hover) |
+| `--poodle-button-border` | `transparent` | `transparent` | (inherits hover) |
 | `--poodle-button-text` | `status-warning` | (inherits) | (inherits) |
 | `--poodle-button-shadow` | `none` | (inherits) | (inherits) |
 
@@ -430,16 +434,16 @@ Loading spinner uses the shared [`Spinner`](./spinner.md) contract with
 
 ### Pressed/toggle state `[data-pressed="true"]:not([data-variant="primary"])`
 
-When a button is in toggle mode and pressed, non-primary variants receive accent treatment (primary is already accent-colored, so pressed is purely semantic via `aria-pressed`):
+When a button is in toggle mode and pressed, non-primary variants take the neutral selection fill with primary text (primary is already accent-coloured, so pressed is purely semantic via `aria-pressed`):
 
 | Var | Value |
 |-----|-------|
-| `--poodle-button-fill` | `var(--poodle-color-accent-base)` |
-| `--poodle-button-fill-hover` | `var(--poodle-color-accent-hover)` |
-| `--poodle-button-fill-active` | `var(--poodle-color-accent-active)` |
-| `--poodle-button-border` | `color-mix(in srgb, var(--poodle-color-accent-line) 85%, black)` |
-| `--poodle-button-text` | `var(--poodle-color-accent-on)` |
-| `--poodle-button-shadow` | edge hairline in `accent-edge` |
+| `--poodle-button-fill` | `var(--poodle-recipe-button-primary-fill, var(--poodle-style-selection-fill))` |
+| `--poodle-button-fill-hover` | `var(--poodle-recipe-button-primary-fill-hover, var(--poodle-style-selection-fill))` |
+| `--poodle-button-fill-active` | `var(--poodle-recipe-button-primary-fill-active, var(--poodle-style-selection-fill))` |
+| `--poodle-button-border` | `var(--poodle-recipe-button-primary-border, transparent)` |
+| `--poodle-button-text` | `var(--poodle-recipe-button-primary-text, var(--poodle-color-text-primary))` |
+| `--poodle-button-shadow` | `var(--poodle-recipe-button-primary-shadow, none)` |
 
 Toggle mode is activated when `pressed` is non-null OR `defaultPressed` is non-null. The `data-pressed` attribute reflects the current pressed state. `aria-pressed` is set to `"true"` or `"false"` accordingly. The `onPressedChange` callback fires on every toggle.
 
@@ -457,7 +461,7 @@ Toggle mode is activated when `pressed` is non-null OR `defaultPressed` is non-n
 - Icon and spinner supporting visuals resolve through the shared supporting-size mapping rather than a fixed absolute size
 - Supports `leading()` and `trailing()` snippet content for custom icon content
 - Border radius uses `--poodle-radius-control` directly.
-- Secondary variant uses elevation stacking: `color-mix` toward `var(--poodle-color-text-primary)` rather than toward a separate elevated background token; the surface color (`--poodle-surface` with fallback to `--poodle-color-background-surface`) is mixed at 88% idle / 80% hover / 84% active with text-primary
+- Secondary and toned variants use flat fills with transparent border boxes; the fill is the one mark and the accent-edge/dangerEdge hairline remains only on primary fills that would vanish into the page
 - Danger tone defines all three interaction states (idle, hover, active) for fill and border inline in the danger CSS custom properties, keeping hover/active within the red family rather than deferring to generic `--poodle-button-fill-hover`/`--poodle-button-border-hover`
 - `data-pressed` emits the current pressed boolean when button is in toggle mode; omitted entirely for non-toggle buttons
 - `isToggle` derived from `pressed !== null || defaultPressed !== null`; controlled mode when `pressed !== null`, uncontrolled otherwise
@@ -495,9 +499,10 @@ Toggle mode is activated when `pressed` is non-null OR `defaultPressed` is non-n
 - [ ] all three variant color schemes plus danger tone combinations match exactly
 - [ ] all five sizes match (height, min-width, padding, font-size)
 - [ ] icon-only square sizing matches
-- [ ] hover border-color mix matches (78% with text-primary)
+- [ ] hover keeps the border transparent (no darker hover border)
 - [ ] hover/active background formulas match
-- [ ] box-shadow per variant matches
+- [ ] box-shadow per variant matches (edge hairlines only; no highlight or drop shadow)
+- [ ] pressed non-primary variants use the neutral selection fill and primary text
 - [ ] focus ring matches
 - [ ] disabled opacity matches
 - [ ] spinner appearance matches
@@ -520,6 +525,7 @@ Native `max_width` supports absolute pixel and rem lengths. The button keeps its
 | box-shadow omitted in GPUI | GPUI lacks CSS box-shadow support | allowed | revisit if GPUI adds shadow primitives |
 | letter-spacing omitted in GPUI | GPUI text rendering has no letter-spacing API | allowed | minor visual impact |
 | GPUI snaps the leading subpixel edge on `content-leading-icon` and `state-loading` | `poodle-render` emits the CSS inset exactly (`pad_left` 10px, inset 2px at md/default); GPUI rasterises the 0.5 logical-px edge as 1.0 | allowed | revisit if GPUI paints subpixel layout edges |
+| GPUI still draws the darker border, highlight/drop shadow and accent pressed fill | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | bring `packages/render` to the flat fill, neutral pressed fill and edge hairlines above |
 
 ## 13. Specimen Definitions
 

@@ -62,16 +62,17 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| neutral | default | neutral fill, subtle border, secondary text |
-| info | `tone="info"` | blue-tinted fill and border, primary text |
-| success | `tone="success"` | green-tinted fill and border, primary text |
-| warning | `tone="warning"` | amber-tinted fill and border, primary text |
-| danger | `tone="danger"` | red-tinted fill and border, primary text |
-| custom accent | `accent` provided | accent-tinted fill and border with primary theme text |
-| tint | default (`appearance="tint"`) | ordinary tone-tinted shell; the base recipes below apply with no appearance override |
-| solid | `appearance="solid"` | one opaque tone-tinted colour used for both fill and border with primary foreground |
-| subtle | `appearance="subtle"` | 50% transparent fill overlay |
-| muted | `muted=true` | `data-muted`; no fill, a quiet tone border and secondary text |
+| neutral | default | neutral fill, no visible border (1px transparent box keeps size), secondary text |
+| info | `tone="info"` | blue-tinted fill, no visible border, primary text |
+| success | `tone="success"` | green-tinted fill, no visible border, primary text |
+| warning | `tone="warning"` | amber-tinted fill, no visible border, primary text |
+| danger | `tone="danger"` | red-tinted fill, no visible border, primary text |
+| custom accent | `accent` provided | accent-tinted fill, no visible border, primary theme text |
+| tint | default (`appearance="tint"`) | ordinary tone-tinted shell with no border; the base recipes below apply with no appearance override |
+| solid | `appearance="solid"` | one opaque tone-tinted fill with primary foreground and no border |
+| subtle | `appearance="subtle"` | 50% transparent fill overlay with the ordinary tone outline |
+| badge | `appearance="badge"` | uppercase badge with no border |
+| muted | `muted=true` | `data-muted`; no fill, a quiet tone outline and secondary text |
 | xs | `size="xs"` | smallest metadata chip sizing |
 | sm | `size="sm"` | compact metadata chip sizing |
 | md | inherited default or `size="md"` | default metadata chip sizing |
@@ -162,7 +163,7 @@ The pill root is not focusable and has no keyboard behavior of its own.
 | `min-height` | `1.25rem` |
 | `min-width` | `calc(var(--poodle-pill-min-width-base) + var(--poodle-pill-min-width-adjust))` (md base `2.875rem`) |
 | `padding` | `0.1875rem 0.625rem` |
-| `border` | `0.0625rem solid var(--poodle-pill-border)` |
+| `border` | `0.0625rem solid var(--poodle-pill-border)` (transparent for tint, solid and badge; the 1px box is kept so size is unchanged) |
 | `border-radius` | `999px` |
 | `background` | `var(--poodle-pill-fill)` |
 | `color` | `var(--poodle-pill-text)` |
@@ -191,7 +192,8 @@ cycle. `solid` and `badge` assign `--poodle-pill-fill` directly.
 |-----------------|-------|
 | `--poodle-pill-tint-fill` | `var(--poodle-recipe-pill-fill, var(--poodle-style-surface-fill))` |
 | `--poodle-pill-fill` | `var(--poodle-pill-tint-fill)` |
-| `--poodle-pill-border` | `var(--poodle-recipe-pill-border, var(--poodle-style-surface-border))` |
+| `--poodle-pill-outline` | `var(--poodle-recipe-pill-border, var(--poodle-style-surface-border))` |
+| `--poodle-pill-border` | `var(--poodle-recipe-pill-border, transparent)` |
 | `--poodle-pill-text` | `var(--poodle-color-text-secondary)` |
 
 ### Tone: info `.pill[data-tone="info"]`
@@ -199,7 +201,8 @@ cycle. `solid` and `badge` assign `--poodle-pill-fill` directly.
 | Custom Property | Value |
 |-----------------|-------|
 | `--poodle-pill-tint-fill` | `color-mix(in srgb, var(--poodle-color-status-info) 14%, var(--poodle-color-background-surface))` |
-| `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-color-status-info) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-outline` | `color-mix(in srgb, var(--poodle-color-status-info) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-border` | `var(--poodle-recipe-pill-info-border, transparent)` |
 | `--poodle-pill-text` | `var(--poodle-color-text-primary)` |
 
 ### Tone: success `.pill[data-tone="success"]`
@@ -207,7 +210,8 @@ cycle. `solid` and `badge` assign `--poodle-pill-fill` directly.
 | Custom Property | Value |
 |-----------------|-------|
 | `--poodle-pill-tint-fill` | `color-mix(in srgb, var(--poodle-color-status-success) 14%, var(--poodle-color-background-surface))` |
-| `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-color-status-success) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-outline` | `color-mix(in srgb, var(--poodle-color-status-success) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-border` | `var(--poodle-recipe-pill-success-border, transparent)` |
 | `--poodle-pill-text` | `var(--poodle-color-text-primary)` |
 
 ### Tone: warning `.pill[data-tone="warning"]`
@@ -215,7 +219,8 @@ cycle. `solid` and `badge` assign `--poodle-pill-fill` directly.
 | Custom Property | Value |
 |-----------------|-------|
 | `--poodle-pill-tint-fill` | `color-mix(in srgb, var(--poodle-color-status-warning) 14%, var(--poodle-color-background-surface))` |
-| `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-color-status-warning) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-outline` | `color-mix(in srgb, var(--poodle-color-status-warning) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-border` | `var(--poodle-recipe-pill-warning-border, transparent)` |
 | `--poodle-pill-text` | `var(--poodle-color-text-primary)` |
 
 ### Tone: danger `.pill[data-tone="danger"]`
@@ -223,7 +228,8 @@ cycle. `solid` and `badge` assign `--poodle-pill-fill` directly.
 | Custom Property | Value |
 |-----------------|-------|
 | `--poodle-pill-tint-fill` | `color-mix(in srgb, var(--poodle-color-status-danger) 14%, var(--poodle-color-background-surface))` |
-| `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-color-status-danger) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-outline` | `color-mix(in srgb, var(--poodle-color-status-danger) 38%, var(--poodle-color-border-subtle))` |
+| `--poodle-pill-border` | `var(--poodle-recipe-pill-danger-border, transparent)` |
 | `--poodle-pill-text` | `var(--poodle-color-text-primary)` |
 
 ### Custom accent `.pill[data-accent="custom"]`
@@ -231,7 +237,8 @@ cycle. `solid` and `badge` assign `--poodle-pill-fill` directly.
 | Custom Property | Value |
 |-----------------|-------|
 | `--poodle-pill-tint-fill` | `color-mix(in srgb, var(--poodle-pill-accent) 16%, rgba(148, 163, 184, 0.08))` |
-| `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-pill-accent) 30%, rgba(148, 163, 184, 0.12))` |
+| `--poodle-pill-outline` | `color-mix(in srgb, var(--poodle-pill-accent) 30%, rgba(148, 163, 184, 0.12))` |
+| `--poodle-pill-border` | `var(--poodle-recipe-pill-border, transparent)` |
 | `--poodle-pill-text` | `var(--poodle-recipe-pill-text, var(--poodle-color-text-primary))` |
 
 Unmuted custom accent labels and dismiss glyphs default to primary theme
@@ -244,13 +251,15 @@ Muted pills use secondary text. The recipe hooks can override the defaults.
 | Custom Property | Value |
 |-----------------|-------|
 | `--poodle-pill-fill` | `color-mix(in srgb, var(--poodle-pill-tint-fill) 50%, transparent)` |
+| `--poodle-pill-border` | `var(--poodle-pill-outline)` (subtle keeps the tone outline) |
 
 ### Appearance: solid `.pill[data-appearance="solid"]`
 
 Solid mixes the tone into `color.background.surface`: semantic tones use 34%,
 neutral mixes 34% `color.text.secondary`, and a custom accent uses 24%. The
-colour paints both fill and border, `color.text.primary` remains the text
-colour, and the pair holds 4.5:1 in every built-in theme. Appearance is a single mutually exclusive
+colour paints the fill only; the 1px border stays transparent (recipe hooks can
+still supply an edge), `color.text.primary` remains the text colour, and the
+pair holds 4.5:1 in every built-in theme. Appearance is a single mutually exclusive
 axis: solid never combines with subtle's opacity reduction or badge's
 uppercase typography. The optional dot uses the primary foreground.
 
@@ -276,7 +285,7 @@ Tone badges (`success` / `info` / `warning` / `danger`):
 | Custom Property | Value |
 |-----------------|-------|
 | `--poodle-pill-fill` | `color-mix(in srgb, var(--poodle-color-status-{tone}) 18%, transparent)` |
-| `--poodle-pill-border` | `color-mix(in srgb, var(--poodle-color-status-{tone}) 42%, transparent)` |
+| `--poodle-pill-border` | `var(--poodle-recipe-pill-{tone}-border, transparent)` |
 
 ### Size: sm `.pill[data-size="sm"]`
 
@@ -517,10 +526,12 @@ comfortable `min-width 0.2727em` / `padding-y 0.0909em` / `padding-x 0.1818em`.)
 
 - [ ] `xs | sm | md | lg | xl` sizes produce correct min-height, padding, and font-size
 - [ ] mono font variant uses code family with correct letter-spacing
-- [ ] tint appearance preserves the ordinary tone-tinted shell
-- [ ] subtle appearance halves fill opacity
-- [ ] badge appearance keeps its uppercase typography and weight
-- [ ] muted state has no fill, secondary text and full opacity
+- [ ] tint appearance preserves the ordinary tone-tinted shell with no visible border
+- [ ] solid appearance uses one fill and no visible border
+- [ ] subtle appearance halves fill opacity and keeps the tone outline
+- [ ] badge appearance keeps its uppercase typography and weight with no visible border
+- [ ] muted state has no fill, keeps the tone outline, secondary text and full opacity
+- [ ] the 1px border box stays in place so every appearance keeps its size
 
 ### Tier 3: Implementation Freedom
 
@@ -532,6 +543,7 @@ comfortable `min-width 0.2727em` / `padding-y 0.0909em` / `padding-x 0.1818em`.)
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
 | `color-mix` implementation | GPUI may pre-compute blended colors rather than using CSS `color-mix` | allowed | ensure visual equivalence across themes |
+| GPUI still draws the tint, solid and badge borders | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | make tint, solid and badge borderless while subtle and muted keep the outline |
 
 ## 13. Specimen Definitions
 

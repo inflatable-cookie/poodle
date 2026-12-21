@@ -71,7 +71,7 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| unchecked | default | empty circle with default border, transparent dot |
+| unchecked | default | circle with the shared neutral `text.primary` 14% fill, no outline, transparent dot |
 | checked | `checked=true` or user selection | border and dot use the selected color |
 | custom selected color | `selectedColor` set while checked | border and dot use the provided color |
 | focus | native input receives focus-visible | focus ring outline on indicator |
@@ -156,13 +156,18 @@ browser behavior (`name`), not machine state.
 | Root | `--poodle-space-inline-sm` | indicator/label gap |
 | Root | `--poodle-color-text-primary` | label color |
 | Root disabled | `--poodle-state-opacity-disabled` | dimming |
-| Indicator | `--poodle-style-control-border`, falling back to `--poodle-color-border-default` | resting border (control `fill` treatment) |
-| Indicator | `--poodle-style-control-fill`, falling back to `--poodle-color-background-surface` | fill (control `fill` treatment) |
+| Indicator | `transparent` (1px border box kept) | resting outline is removed so the fill is the one mark |
+| Indicator | `--poodle-style-control-unselectedFill` (`color.fill.unselected`, `text.primary` at 14%) | resting fill, shared with unticked Checkbox and off Switch |
 | Indicator | `--poodle-size-icon-*` | per-size dimensions |
 | Indicator/Dot checked | `--poodle-radio-selected-color` (defaults to `--poodle-color-accent-base`) | selected border and dot |
 | Indicator focus | `--poodle-border-width-focus`, `--poodle-color-accent-focusRing` | focus ring |
 | Indicator/Dot | `--poodle-motion-duration-interaction`, `--poodle-motion-easing-standard` | state transitions |
 | Label | `--poodle-typography-label-*` | typography |
+
+Operator ruling 2026-12-21: unselected Radio, RadioGroup and CardRadioGroup
+indicators use the shared `text.primary` 14% neutral fill with no outline. It
+is deliberately below 3:1 against the page (Tom chose it by eye over an outline
+and stronger fills), so `effigy tokens:contrast` does not gate it as a mark.
 
 ## 9. Svelte Notes
 
@@ -205,6 +210,7 @@ browser behavior (`name`), not machine state.
 
 - [ ] indicator and dot sizing per control size match
 - [ ] checked border/dot use accent-base (or selectedColor override)
+- [ ] unselected indicator uses the shared neutral `text.primary` 14% fill with no outline
 - [ ] focus ring uses accent-focusRing with 0.125rem offset
 - [ ] label typography uses label tokens
 - [ ] disabled opacity uses state-opacity-disabled
@@ -218,7 +224,7 @@ browser behavior (`name`), not machine state.
 
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
-| none | | | |
+| GPUI still draws the old outline/control fill for the unselected indicator | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | bring `packages/render` to the shared 14% neutral fill above |
 
 ## 13. Specimen Definitions
 

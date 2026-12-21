@@ -130,6 +130,7 @@ export function themeTokens(
     "color.select.accentSurfaceHover": over(selection, surface),
     "color.select.accentBorder": mix(roles["accent.text"], border, 0.32),
     "color.select.accentBorderStrong": mix(roles["accent.text"], border, 0.42),
+    "color.fill.unselected": alpha(roles["text.primary"], 0.14),
   };
 
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The fed and derived maps together cover every theme token path.

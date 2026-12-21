@@ -279,7 +279,8 @@ export const tokens = {
       "fill": {
         "rest": "#1316190b",
         "hover": "#13161912",
-        "active": "#1316191a"
+        "active": "#1316191a",
+        "unselected": "#1d1f2124"
       },
       "select": {
         "accent": "#0c61cf24",
@@ -1347,6 +1348,7 @@ export const tokens = {
         "shadow": "initial",
         "fillHover": "initial",
         "fillActive": "initial",
+        "unselectedFill": "initial",
         "secondaryText": "initial",
         "secondaryOpacity": "initial"
       },
@@ -1599,6 +1601,7 @@ export const tokenPaths = [
   "color.fill.rest",
   "color.fill.hover",
   "color.fill.active",
+  "color.fill.unselected",
   "color.select.accent",
   "color.select.accentSubtle",
   "color.select.accentStrong",
@@ -2006,6 +2009,7 @@ export const tokenPaths = [
   "style.control.shadow",
   "style.control.fillHover",
   "style.control.fillActive",
+  "style.control.unselectedFill",
   "style.control.secondaryText",
   "style.control.secondaryOpacity",
   "style.surface.fill",
@@ -2122,6 +2126,7 @@ export const cssVars = {
   "color.fill.rest": "--poodle-color-fill-rest",
   "color.fill.hover": "--poodle-color-fill-hover",
   "color.fill.active": "--poodle-color-fill-active",
+  "color.fill.unselected": "--poodle-color-fill-unselected",
   "color.select.accent": "--poodle-color-select-accent",
   "color.select.accentSubtle": "--poodle-color-select-accentSubtle",
   "color.select.accentStrong": "--poodle-color-select-accentStrong",
@@ -2529,6 +2534,7 @@ export const cssVars = {
   "style.control.shadow": "--poodle-style-control-shadow",
   "style.control.fillHover": "--poodle-style-control-fillHover",
   "style.control.fillActive": "--poodle-style-control-fillActive",
+  "style.control.unselectedFill": "--poodle-style-control-unselectedFill",
   "style.control.secondaryText": "--poodle-style-control-secondaryText",
   "style.control.secondaryOpacity": "--poodle-style-control-secondaryOpacity",
   "style.surface.fill": "--poodle-style-surface-fill",

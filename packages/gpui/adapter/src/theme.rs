@@ -202,6 +202,7 @@ impl GpuiThemeProvider {
             "color.fill.rest" => Some(typed::semantic::COLOR_FILL_REST),
             "color.fill.hover" => Some(typed::semantic::COLOR_FILL_HOVER),
             "color.fill.active" => Some(typed::semantic::COLOR_FILL_ACTIVE),
+            "color.fill.unselected" => Some(typed::semantic::COLOR_FILL_UNSELECTED),
             "color.select.neutral" => Some(typed::semantic::COLOR_SELECT_NEUTRAL),
             "color.select.accent" => Some(typed::semantic::COLOR_SELECT_ACCENT),
             "color.select.accentSubtle" => Some(typed::semantic::COLOR_SELECT_ACCENT_SUBTLE),

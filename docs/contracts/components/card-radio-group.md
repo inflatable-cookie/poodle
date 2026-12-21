@@ -33,7 +33,7 @@ Status: detailed contract
 | Option | `<div>` | yes (repeated) | `role="radio"`, `aria-checked`, `aria-disabled`, roving `tabindex` |
 | Card | `Card` primitive | yes | `interactive` and `selected` bindings |
 | HeaderRow | `<div>` | yes | Flex row containing indicator and title |
-| Indicator | `<span>` | yes | Circular radio indicator; border-only when unchecked, filled accent when checked |
+| Indicator | `<span>` | yes | Circular radio indicator; shared neutral fill when unchecked, filled accent when checked |
 | Dot | `<span>` | no | Inner dot visible only when checked |
 | Title | `<span>` | yes | Item label text |
 | Description | `<p>` | no | Optional item description text |
@@ -87,7 +87,7 @@ type CardRadioItem = {
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| unchecked | item not selected | Indicator shows border only, Card is not selected |
+| unchecked | item not selected | Indicator shows the shared neutral `text.primary` 14% fill with no outline; Card is not selected |
 | checked | item is selected | Indicator fills with accent color and shows inner dot, Card shows selected state |
 | disabled (item) | `item.disabled` is true | Option has `cursor: not-allowed`, reduced opacity, cannot be selected |
 | disabled (group) | `disabled` is true | All options disabled regardless of per-item `disabled` |
@@ -208,9 +208,13 @@ The `--columns` CSS variable is set inline from the `columns` prop (1, 2, 3, or 
 | `width` | `1.125rem` |
 | `height` | `1.125rem` |
 | `flex-shrink` | `0` |
-| `border` | `0.125rem solid var(--poodle-color-border-default)` |
+| `border` | `0.125rem solid transparent` (2px box kept) |
 | `border-radius` | `999px` |
-| `background` | `transparent` |
+| `background` | `var(--poodle-recipe-card-radio-group-indicator-fill, var(--poodle-style-control-unselectedFill))` (`text.primary` at 14%) |
+
+Operator ruling 2026-12-21: unselected CardRadioGroup indicators share the
+`text.primary` 14% neutral fill with no outline, below 3:1 against the page by
+Tom's eye; `effigy tokens:contrast` does not gate it as a mark.
 | `transition` | `border-color var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard), background var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard)` |
 
 #### `.poodle-card-radio-group__indicator[data-checked="true"]` (Checked)
@@ -303,7 +307,7 @@ The `--columns` CSS variable is set inline from the `columns` prop (1, 2, 3, or 
 
 ### Tier 2: Visual Parity
 
-- [ ] indicator size, border, and dot styling match per size variant
+- [ ] indicator size, dot styling and the shared neutral unselected fill match per size variant
 - [ ] checked/unchecked transitions match
 - [ ] focus ring styling matches
 - [ ] disabled opacity matches

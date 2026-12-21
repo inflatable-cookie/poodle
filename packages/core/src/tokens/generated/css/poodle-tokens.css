@@ -173,6 +173,7 @@
   --poodle-color-fill-rest: #1316190b;
   --poodle-color-fill-hover: #13161912;
   --poodle-color-fill-active: #1316191a;
+  --poodle-color-fill-unselected: #1d1f2124;
   --poodle-color-select-accent: #0c61cf24;
   --poodle-color-select-accentSubtle: #0c61cf1c;
   --poodle-color-select-accentStrong: #0c61cf2c;
@@ -607,6 +608,7 @@
   --poodle-style-control-shadow: none;
   --poodle-style-control-fillHover: var(--poodle-color-fill-hover);
   --poodle-style-control-fillActive: var(--poodle-color-fill-active);
+  --poodle-style-control-unselectedFill: var(--poodle-color-fill-unselected);
   --poodle-style-control-secondaryText: var(--poodle-color-text-primary);
   --poodle-style-control-secondaryOpacity: 1;
   --poodle-style-surface-fill: var(--poodle-color-background-panel);
@@ -645,6 +647,7 @@
     --poodle-style-control-fill: var(--poodle-color-fill-rest);
     --poodle-style-control-fillHover: var(--poodle-color-fill-hover);
     --poodle-style-control-fillActive: var(--poodle-color-fill-active);
+    --poodle-style-control-unselectedFill: var(--poodle-color-fill-unselected);
     --poodle-style-control-secondaryText: var(--poodle-color-text-primary);
     --poodle-style-surface-fill: var(--poodle-color-background-panel);
     --poodle-style-surface-floatingFill: var(--poodle-color-background-elevated);

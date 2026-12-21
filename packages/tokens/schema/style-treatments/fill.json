@@ -22,6 +22,10 @@
           "$type": "color",
           "$value": "{color.fill.active}"
         },
+        "unselectedFill": {
+          "$type": "color",
+          "$value": "{color.fill.unselected}"
+        },
         "secondaryText": {
           "$type": "color",
           "$value": "{color.text.primary}"
