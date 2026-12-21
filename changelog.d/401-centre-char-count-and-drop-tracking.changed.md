@@ -1,2 +1,0 @@
-- `TextInput` character count centres on the typed-text line in single-line inputs at every size, in Svelte and React; multiline inputs keep the count in the bottom-right corner. The contract now records the count colour as `text-tertiary`, matching the shared CSS.
-- `Calendar` month label and `SplitButton` primary and toggle drop their leftover letter spacing (`0.02em` and `0.01em`). Mono `Pill` keeps its tracking, as it shows codes.

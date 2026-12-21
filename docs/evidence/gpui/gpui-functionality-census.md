@@ -1,6 +1,6 @@
 # g18.001 — Contract-bound GPUI functionality census
 
-Default full-selector source commit (individual mounted receipts carry their own execution identity): `61efe51e90fbf6322d8fe5f5a74dfbb98f7d7b3a`
+Default full-selector source commit (individual mounted receipts carry their own execution identity): `d0076107dc9fd7c83d36f4120fa4bec034d803f9`
 Denominator: **177** public / **176** portable; `MeterSurface` is the single contract-approved web-only row; no native-deferred rows.
 
 <!-- g18-census-method -->

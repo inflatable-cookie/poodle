@@ -20,6 +20,8 @@ exists yet.
 
 ## Versions
 
+- [0.8.3](0.8.3.md) — 2026-12-21 — refines `DataTable` actions and focus,
+  keeps character counts inside `TextInput`, and removes leftover letter spacing.
 - [0.8.2](0.8.2.md) — 2026-12-21 — refreshes cards, media, logs and history,
   and fixes ghost `Select` chevron spacing.
 - [0.8.1](0.8.1.md) — 2026-12-21 — fixes the ghost `Select` keyboard focus
