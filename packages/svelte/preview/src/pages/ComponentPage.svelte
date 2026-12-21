@@ -97,8 +97,8 @@ let { entry, specimenComponent = null }: { entry: ComponentEntry; specimenCompon
   .poodle-component-page__code {
     padding: 0.75rem 1rem;
     border-radius: var(--poodle-radius-surface);
-    background: color-mix(in srgb, var(--poodle-color-background-canvas) 90%, transparent);
-    border: 0.0625rem solid color-mix(in srgb, var(--poodle-color-border-subtle) 50%, transparent);
+    background: var(--poodle-style-control-fill);
+    border: 0;
     font-family: "SF Mono", "Fira Code", monospace;
     font-size: 0.8125rem;
     color: var(--poodle-color-text-primary);

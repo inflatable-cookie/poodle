@@ -17,7 +17,7 @@
   }
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-message-center-specimen">
       <SpecimenGroup label="Mixed activity feed">

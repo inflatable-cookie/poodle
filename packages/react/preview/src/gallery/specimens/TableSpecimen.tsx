@@ -30,7 +30,6 @@ const minimalRows: TableRow[] = [
 export function TableSpecimen() {
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <div style={{ width: "100%" }}>
           <Table columns={minimalColumns} rows={minimalRows} ariaLabel={`Table at ${size}`} size={size} />
@@ -42,19 +41,19 @@ export function TableSpecimen() {
         </div>
       )}
     >
-      <SpecimenGroup bare label="Standard table">
+      <SpecimenGroup label="Standard table">
         <Table columns={columns} rows={rows} ariaLabel="Team members" />
       </SpecimenGroup>
 
-      <SpecimenGroup bare label="With caption">
+      <SpecimenGroup label="With caption">
         <Table columns={columns} rows={rows} caption="Q1 team allocation" ariaLabel="Team allocation table" />
       </SpecimenGroup>
 
-      <SpecimenGroup bare label="Minimal key-value">
+      <SpecimenGroup label="Minimal key-value">
         <Table columns={minimalColumns} rows={minimalRows} ariaLabel="Package info" />
       </SpecimenGroup>
 
-      <SpecimenGroup bare label="Empty state">
+      <SpecimenGroup label="Empty state">
         <Table columns={columns} rows={[]} ariaLabel="Empty table" emptyMessage="No team members found." />
       </SpecimenGroup>
     </SpecimenLayout>

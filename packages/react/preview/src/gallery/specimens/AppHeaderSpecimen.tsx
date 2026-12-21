@@ -119,7 +119,6 @@ const settingsUtility = <IconButton icon="settings" sizeRole="chrome" variant="g
 export function AppHeaderSpecimen() {
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <div style={variantBlockStyle}>
           <div style={variantLabelStyle}>{size.toUpperCase()}</div>
@@ -134,7 +133,7 @@ export function AppHeaderSpecimen() {
       )}
     >
       <div className="poodle-specimen">
-        <SpecimenGroup label="Full app window header (title + menubar + utility)" bare>
+        <SpecimenGroup label="Full app window header (title + menubar + utility)">
           <div style={appShellStyle}>
             <AppHeader
               title="Poodle Studio"
@@ -157,15 +156,15 @@ export function AppHeaderSpecimen() {
           </div>
         </SpecimenGroup>
 
-        <SpecimenGroup label="With title, actions, and utility" bare>
+        <SpecimenGroup label="With title, actions, and utility">
           <AppHeader title="My Application" actions={actionButtons} utility={settingsUtility} />
         </SpecimenGroup>
 
-        <SpecimenGroup label="Title only" bare>
+        <SpecimenGroup label="Title only">
           <AppHeader title="Poodle Workstation" />
         </SpecimenGroup>
 
-        <SpecimenGroup label="Custom identity slot" bare>
+        <SpecimenGroup label="Custom identity slot">
           <AppHeader
             identity={
               <>
@@ -182,7 +181,7 @@ export function AppHeaderSpecimen() {
           />
         </SpecimenGroup>
 
-        <SpecimenGroup label="Centred header (destination tabs in the centre)" bare>
+        <SpecimenGroup label="Centred header (destination tabs in the centre)">
           <AppHeader
             title="My Application"
             center={
@@ -200,7 +199,7 @@ export function AppHeaderSpecimen() {
           />
         </SpecimenGroup>
 
-        <SpecimenGroup label="Centred header at narrow width (≤45rem viewport)" bare>
+        <SpecimenGroup label="Centred header at narrow width (≤45rem viewport)">
           <div style={narrowFrameStyle}>
             <AppHeader
               title="My Application"

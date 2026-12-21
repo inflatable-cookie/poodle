@@ -54,7 +54,9 @@
     label="Bare content"
     description="No padding or internal structure — the consumer owns the layout."
   >
-    <Button variant="secondary" onClick={() => (bareOpen = true)}>Preview image</Button>
+    <div class="poodle-dialog-specimen__triggers">
+      <Button variant="secondary" onClick={() => (bareOpen = true)}>Preview image</Button>
+    </div>
   </SpecimenGroup>
 
   <SpecimenGroup
@@ -73,7 +75,9 @@
     label="Dismissal rules"
     description="Escape and backdrop can be turned off so only an explicit action closes."
   >
-    <Button variant="secondary" onClick={() => (wideOpen = true)}>Open persistent</Button>
+    <div class="poodle-dialog-specimen__triggers">
+      <Button variant="secondary" onClick={() => (wideOpen = true)}>Open persistent</Button>
+    </div>
   </SpecimenGroup>
 
 <!-- Dialogs (rendered outside the Surface, portaled to [data-theme]) -->

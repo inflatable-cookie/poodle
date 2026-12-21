@@ -141,9 +141,11 @@ export function DialogSpecimen() {
         label="Bare content"
         description="No padding or internal structure — the consumer owns the layout."
       >
-        <Button variant="secondary" onClick={() => setBareOpen(true)}>
-          Preview image
-        </Button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
+          <Button variant="secondary" onClick={() => setBareOpen(true)}>
+            Preview image
+          </Button>
+        </div>
       </SpecimenGroup>
 
       <SpecimenGroup
@@ -166,9 +168,11 @@ export function DialogSpecimen() {
         label="Dismissal rules"
         description="Escape and backdrop can be turned off so only an explicit action closes."
       >
-        <Button variant="secondary" onClick={() => setWideOpen(true)}>
-          Open persistent
-        </Button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
+          <Button variant="secondary" onClick={() => setWideOpen(true)}>
+            Open persistent
+          </Button>
+        </div>
       </SpecimenGroup>
 
       {/* Dialogs (rendered outside the Surface, portaled to [data-theme]) */}

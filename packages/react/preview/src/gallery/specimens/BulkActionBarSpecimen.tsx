@@ -41,7 +41,6 @@ export function BulkActionBarSpecimen() {
 
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <>
           {inlineOverride}
@@ -61,7 +60,7 @@ export function BulkActionBarSpecimen() {
     >
       {inlineOverride}
       <div className="poodle-specimen">
-        <SpecimenGroup label="With selection count and select all" bare>
+        <SpecimenGroup label="With selection count and select all">
           <div className="poodle-bulk-action-bar-specimen__inline">
             <BulkActionBar
               selectionCount={5}
@@ -79,13 +78,13 @@ export function BulkActionBarSpecimen() {
           ) : null}
         </SpecimenGroup>
 
-        <SpecimenGroup label="Single item selected" bare>
+        <SpecimenGroup label="Single item selected">
           <div className="poodle-bulk-action-bar-specimen__inline">
             <BulkActionBar selectionCount={1} actions={actions.slice(0, 2)} />
           </div>
         </SpecimenGroup>
 
-        <SpecimenGroup label="Loading and disabled actions" bare>
+        <SpecimenGroup label="Loading and disabled actions">
           <div className="poodle-bulk-action-bar-specimen__inline">
             <BulkActionBar
               selectionCount={12}

@@ -52,11 +52,15 @@ export function DrawerSpecimen() {
       )}
     >
             <SpecimenGroup label="Right edge (default)">
-        <Button variant="secondary" onClick={() => setRightOpen(true)}>Open right drawer</Button>
+        <div className="poodle-specimen__row">
+          <Button variant="secondary" onClick={() => setRightOpen(true)}>Open right drawer</Button>
+        </div>
       </SpecimenGroup>
 
                 <SpecimenGroup label="Left edge">
-        <Button variant="secondary" onClick={() => setLeftOpen(true)}>Open left drawer</Button>
+        <div className="poodle-specimen__row">
+          <Button variant="secondary" onClick={() => setLeftOpen(true)}>Open left drawer</Button>
+        </div>
       </SpecimenGroup>
 
       <Drawer

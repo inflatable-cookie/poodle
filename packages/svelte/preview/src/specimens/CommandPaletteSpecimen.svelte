@@ -43,7 +43,9 @@
     <SpecimenGroup label="Semantic presentation">
       <UiPresentationProvider density="compact" sizeScale="sm">
         <div class="poodle-specimen__stack">
-          <Button onClick={() => (compactOpen = true)}>Open compact palette</Button>
+          <div>
+            <Button onClick={() => (compactOpen = true)}>Open compact palette</Button>
+          </div>
           <CommandPalette
             open={compactOpen}
             query={compactQuery}
@@ -69,9 +71,11 @@
 
   {#snippet sizes(size)}
     <SpecimenGroup label={size.toUpperCase()}>
-      <Button size={size} onClick={() => (sizeOpenMap[size] = true)}>
-        Open {size.toUpperCase()} palette
-      </Button>
+      <div>
+        <Button size={size} onClick={() => (sizeOpenMap[size] = true)}>
+          Open {size.toUpperCase()} palette
+        </Button>
+      </div>
       <CommandPalette
         open={sizeOpenMap[size] ?? false}
         query={sizeQueryMap[size] ?? ""}
@@ -87,9 +91,11 @@
 
   {#snippet densities(density)}
     <SpecimenGroup label={density}>
-      <Button onClick={() => (densityOpenMap[density] = true)}>
-        Open {density} palette
-      </Button>
+      <div>
+        <Button onClick={() => (densityOpenMap[density] = true)}>
+          Open {density} palette
+        </Button>
+      </div>
       <CommandPalette
         open={densityOpenMap[density] ?? false}
         query={densityQueryMap[density] ?? ""}

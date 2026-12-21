@@ -34,9 +34,11 @@ export function CommandPaletteSpecimen() {
     <SpecimenLayout
       sizes={(size) => (
         <SpecimenGroup label={size.toUpperCase()}>
-          <Button size={size} onClick={() => setSizeOpenMap((m) => ({ ...m, [size]: true }))}>
-            Open {size.toUpperCase()} palette
-          </Button>
+          <div>
+            <Button size={size} onClick={() => setSizeOpenMap((m) => ({ ...m, [size]: true }))}>
+              Open {size.toUpperCase()} palette
+            </Button>
+          </div>
           <CommandPalette
             open={sizeOpenMap[size] ?? false}
             query={sizeQueryMap[size] ?? ""}
@@ -51,9 +53,11 @@ export function CommandPaletteSpecimen() {
       )}
       densities={(density) => (
         <SpecimenGroup label={density}>
-          <Button onClick={() => setDensityOpenMap((m) => ({ ...m, [density]: true }))}>
-            Open {density} palette
-          </Button>
+          <div>
+            <Button onClick={() => setDensityOpenMap((m) => ({ ...m, [density]: true }))}>
+              Open {density} palette
+            </Button>
+          </div>
           <CommandPalette
             open={densityOpenMap[density] ?? false}
             query={densityQueryMap[density] ?? ""}
@@ -85,7 +89,9 @@ export function CommandPaletteSpecimen() {
         <SpecimenGroup label="Semantic presentation">
           <UiPresentationProvider density="compact" sizeScale="sm">
             <div className="poodle-specimen__stack">
-              <Button onClick={() => setCompactOpen(true)}>Open compact palette</Button>
+              <div>
+                <Button onClick={() => setCompactOpen(true)}>Open compact palette</Button>
+              </div>
               <CommandPalette
                 open={compactOpen}
                 query={compactQuery}

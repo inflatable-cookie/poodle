@@ -4,8 +4,8 @@
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
 </script>
 
-<SpecimenLayout bareVariants>
-  <SpecimenGroup bare label="Formatting toolbar">
+<SpecimenLayout>
+  <SpecimenGroup label="Formatting toolbar">
     <Toolbar ariaLabel="Formatting toolbar">
       <IconButton icon="bold" ariaLabel="Bold" variant="ghost" />
       <IconButton icon="italic" ariaLabel="Italic" variant="ghost" />
@@ -17,7 +17,7 @@
     </Toolbar>
   </SpecimenGroup>
 
-  <SpecimenGroup bare label="Actions toolbar">
+  <SpecimenGroup label="Actions toolbar">
     <Toolbar ariaLabel="Actions toolbar">
       <Button variant="secondary">Discard</Button>
       <Button variant="secondary">Save draft</Button>

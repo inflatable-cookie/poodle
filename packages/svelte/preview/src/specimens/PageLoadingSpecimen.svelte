@@ -37,9 +37,11 @@
 
 <div class="poodle-specimen">
   <SpecimenGroup label="Inline">
-    <Button variant="secondary" onClick={() => (showInline = !showInline)}>
-      Toggle inline loading
-    </Button>
+    <div class="poodle-specimen__row">
+      <Button variant="secondary" onClick={() => (showInline = !showInline)}>
+        Toggle inline loading
+      </Button>
+    </div>
     {#if showInline}
       <div class="poodle-specimen__inline-shell">
         <PageLoading
@@ -52,9 +54,11 @@
   </SpecimenGroup>
 
   <SpecimenGroup label="Indeterminate (spinner only)">
-    <Button variant="secondary" onClick={() => (showIndeterminate = true)}>
-      Show loading overlay
-    </Button>
+    <div class="poodle-specimen__row">
+      <Button variant="secondary" onClick={() => (showIndeterminate = true)}>
+        Show loading overlay
+      </Button>
+    </div>
     <PageLoading
       visible={showIndeterminate}
       message="Loading data..."
@@ -62,9 +66,11 @@
   </SpecimenGroup>
 
   <SpecimenGroup label="Determinate (with progress bar)">
-    <Button variant="secondary" onClick={startDeterminate}>
-      Show progress overlay
-    </Button>
+    <div class="poodle-specimen__row">
+      <Button variant="secondary" onClick={startDeterminate}>
+        Show progress overlay
+      </Button>
+    </div>
     <PageLoading
       visible={showDeterminate}
       value={demoProgress}
@@ -73,9 +79,11 @@
   </SpecimenGroup>
 
   <SpecimenGroup label="With cancel button">
-    <Button variant="secondary" onClick={() => (showWithCancel = true)}>
-      Show cancellable loading
-    </Button>
+    <div class="poodle-specimen__row">
+      <Button variant="secondary" onClick={() => (showWithCancel = true)}>
+        Show cancellable loading
+      </Button>
+    </div>
     <PageLoading
       visible={showWithCancel}
       message="Processing request..."
@@ -92,6 +100,13 @@
 </div>
 
 <style>
+  .poodle-specimen__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
   .poodle-specimen {
     display: flex;
     flex-direction: column;

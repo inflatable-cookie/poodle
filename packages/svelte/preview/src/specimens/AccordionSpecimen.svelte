@@ -38,7 +38,7 @@
 
 <SpecimenLayout>
   <div class="poodle-specimen">
-    <SpecimenGroup bare label="Single selection">
+    <SpecimenGroup label="Single selection">
       <Accordion
         items={singleItems}
         selectionMode="single"
@@ -51,7 +51,7 @@
       </Accordion>
     </SpecimenGroup>
 
-    <SpecimenGroup bare label="Multiple selection">
+    <SpecimenGroup label="Multiple selection">
       <Accordion
         items={multiItems}
         selectionMode="multiple"

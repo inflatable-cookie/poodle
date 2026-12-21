@@ -62,9 +62,11 @@ export function PageLoadingSpecimen() {
   return (
     <div className="poodle-specimen">
       <SpecimenGroup label="Inline">
-        <Button variant="secondary" onClick={() => setShowInline((prev) => !prev)}>
-          Toggle inline loading
-        </Button>
+        <div className="poodle-specimen__row">
+          <Button variant="secondary" onClick={() => setShowInline((prev) => !prev)}>
+            Toggle inline loading
+          </Button>
+        </div>
         {showInline ? (
           <div style={inlineShellStyle}>
             <PageLoading visible presentation="inline" message="Loading section content..." />
@@ -73,23 +75,29 @@ export function PageLoadingSpecimen() {
       </SpecimenGroup>
 
       <SpecimenGroup label="Indeterminate (spinner only)">
-        <Button variant="secondary" onClick={() => setShowIndeterminate(true)}>
-          Show loading overlay
-        </Button>
+        <div className="poodle-specimen__row">
+          <Button variant="secondary" onClick={() => setShowIndeterminate(true)}>
+            Show loading overlay
+          </Button>
+        </div>
         <PageLoading visible={showIndeterminate} message="Loading data..." />
       </SpecimenGroup>
 
       <SpecimenGroup label="Determinate (with progress bar)">
-        <Button variant="secondary" onClick={startDeterminate}>
-          Show progress overlay
-        </Button>
+        <div className="poodle-specimen__row">
+          <Button variant="secondary" onClick={startDeterminate}>
+            Show progress overlay
+          </Button>
+        </div>
         <PageLoading visible={showDeterminate} value={demoProgress} message={`Uploading files... ${demoProgress}%`} />
       </SpecimenGroup>
 
       <SpecimenGroup label="With cancel button">
-        <Button variant="secondary" onClick={() => setShowWithCancel(true)}>
-          Show cancellable loading
-        </Button>
+        <div className="poodle-specimen__row">
+          <Button variant="secondary" onClick={() => setShowWithCancel(true)}>
+            Show cancellable loading
+          </Button>
+        </div>
         <PageLoading visible={showWithCancel} message="Processing request..." canCancel onCancel={closeAll} />
       </SpecimenGroup>
 

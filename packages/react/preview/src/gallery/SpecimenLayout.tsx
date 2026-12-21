@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Surface, Tabs, type TabItem } from "@inflatable-cookie/poodle-react";
+import { Tabs, type TabItem } from "@inflatable-cookie/poodle-react";
 import type { ControlDensity, ControlSize } from "@inflatable-cookie/poodle-react";
 
 const DEFAULT_CONTROL_SIZES: ControlSize[] = ["xs", "sm", "md", "lg", "xl"];
@@ -7,7 +7,6 @@ const DEFAULT_CONTROL_DENSITIES: ControlDensity[] = ["compact", "default", "comf
 
 export interface SpecimenLayoutProps {
   activeTab?: "examples" | "sizes" | "densities";
-  bareVariants?: boolean;
   variantDirection?: "row" | "column";
   showSizes?: boolean;
   showDensities?: boolean;
@@ -20,7 +19,6 @@ export interface SpecimenLayoutProps {
 
 export function SpecimenLayout({
   activeTab: initialTab = "examples",
-  bareVariants = false,
   variantDirection = "column",
   showSizes = true,
   showDensities = true,
@@ -44,18 +42,11 @@ export function SpecimenLayout({
     setActiveTab((current) => (values.includes(current) ? current : "examples"));
   }, [tabKey]);
 
-  const variants = (nodes: ReactNode) =>
-    bareVariants ? (
-      <div className="poodle-specimen-layout__variants" data-direction={variantDirection}>
-        {nodes}
-      </div>
-    ) : (
-      <Surface tone="panel" border="subtle" padding="md">
-        <div className="poodle-specimen-layout__variants" data-direction={variantDirection}>
-          {nodes}
-        </div>
-      </Surface>
-    );
+  const variants = (nodes: ReactNode) => (
+    <div className="poodle-specimen-layout__variants" data-direction={variantDirection}>
+      {nodes}
+    </div>
+  );
 
   return (
     <div className="poodle-specimen-layout">

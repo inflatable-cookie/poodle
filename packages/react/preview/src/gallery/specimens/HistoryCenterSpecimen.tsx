@@ -204,7 +204,6 @@ export function HistoryCenterSpecimen() {
 
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => <HistoryCenter pages={linearPages} size={size} />}
       densities={(density) => <HistoryCenter pages={linearPages} density={density} />}
     >

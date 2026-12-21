@@ -4,10 +4,10 @@
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-specimen">
-      <SpecimenGroup label="Image preview" bare>
+      <SpecimenGroup label="Image preview">
         <div class="poodle-media-preview-specimen__variant">
           <MediaPreview
             title="Hero banner"
@@ -24,7 +24,7 @@
         </div>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Video preview" bare>
+      <SpecimenGroup label="Video preview">
         <div class="poodle-media-preview-specimen__variant">
           <MediaPreview
             title="Onboarding walkthrough"
@@ -40,7 +40,7 @@
         </div>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Error state" bare>
+      <SpecimenGroup label="Error state">
         <div class="poodle-media-preview-specimen__variant">
           <MediaPreview
             title="Corrupted file"

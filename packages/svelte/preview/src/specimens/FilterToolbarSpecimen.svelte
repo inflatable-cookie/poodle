@@ -28,7 +28,7 @@
   let collapsed2 = $state(true);
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   <div class="poodle-specimen">
     <SpecimenGroup label="Responsive grid layout">
       <FilterToolbar summaryText="Showing 24 of 156 items" ariaLabel="Item filters">

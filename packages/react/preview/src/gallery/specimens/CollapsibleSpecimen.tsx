@@ -16,7 +16,7 @@ export function CollapsibleSpecimen() {
         </Collapsible>
       )}
     >
-      <SpecimenGroup bare label="Default (closed)">
+      <SpecimenGroup label="Default (closed)">
         <Collapsible title="Project settings" description="Configure build options and deploy targets.">
           <p>Build target: production</p>
           <p>Output directory: dist/</p>
@@ -24,7 +24,7 @@ export function CollapsibleSpecimen() {
         </Collapsible>
       </SpecimenGroup>
 
-      <SpecimenGroup bare label="Default open">
+      <SpecimenGroup label="Default open">
         <Collapsible title="Advanced options" defaultOpen>
           <p>Cache TTL: 3600s</p>
           <p>Retry count: 3</p>
@@ -32,19 +32,19 @@ export function CollapsibleSpecimen() {
         </Collapsible>
       </SpecimenGroup>
 
-      <SpecimenGroup bare label="Disabled">
+      <SpecimenGroup label="Disabled">
         <Collapsible title="Locked section" description="Requires admin access." disabled>
           <p>This content is hidden behind a disabled collapsible.</p>
         </Collapsible>
       </SpecimenGroup>
 
-      <SpecimenGroup bare label="Highlighted">
+      <SpecimenGroup label="Highlighted">
         <Collapsible title="Focused section" highlighted defaultOpen>
           <p>Highlighted collapsibles can draw attention to a matched or focused section.</p>
         </Collapsible>
       </SpecimenGroup>
 
-      <SpecimenGroup bare label="Custom trigger">
+      <SpecimenGroup label="Custom trigger">
         <Collapsible
           defaultOpen
           ariaLabel="Toggle custom section"

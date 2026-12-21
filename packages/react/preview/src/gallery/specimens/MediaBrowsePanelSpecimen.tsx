@@ -29,7 +29,6 @@ export function MediaBrowsePanelSpecimen() {
 
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <div style={variantStyle}>
           <MediaBrowsePanel items={baseItems} hasMore size={size} />
@@ -42,7 +41,7 @@ export function MediaBrowsePanelSpecimen() {
       )}
     >
       <div className="poodle-specimen">
-        <SpecimenGroup label="Browse panel" bare>
+        <SpecimenGroup label="Browse panel">
           <div style={actionsStyle}>
             <Button
               variant="secondary"

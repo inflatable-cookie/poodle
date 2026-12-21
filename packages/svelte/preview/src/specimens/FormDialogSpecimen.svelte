@@ -52,7 +52,9 @@
 
 <SpecimenLayout>
   <SpecimenGroup label="Basic form dialog">
-    <Button variant="primary" onClick={() => (basicOpen = true)}>Add user</Button>
+    <div class="poodle-specimen__row">
+      <Button variant="primary" onClick={() => (basicOpen = true)}>Add user</Button>
+    </div>
     <FormDialog
       open={basicOpen}
       title="Add new user"
@@ -73,7 +75,9 @@
   </SpecimenGroup>
 
   <SpecimenGroup label="With error state">
-    <Button variant="secondary" onClick={() => { errorOpen = true; error = null; }}>Try with error</Button>
+    <div class="poodle-specimen__row">
+      <Button variant="secondary" onClick={() => { errorOpen = true; error = null; }}>Try with error</Button>
+    </div>
     <FormDialog
       open={errorOpen}
       title="Create account"
@@ -91,7 +95,9 @@
   </SpecimenGroup>
 
   <SpecimenGroup label="Shell mode with custom actions">
-    <Button variant="ghost" onClick={() => { shellOpen = true; success = null; }}>Open settings shell</Button>
+    <div class="poodle-specimen__row">
+      <Button variant="ghost" onClick={() => { shellOpen = true; success = null; }}>Open settings shell</Button>
+    </div>
     <FormDialog
       open={shellOpen}
       title="Edit workspace settings"
@@ -164,6 +170,13 @@
 </SpecimenLayout>
 
 <style>
+  .poodle-specimen__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
   p {
     margin: 0;
   }

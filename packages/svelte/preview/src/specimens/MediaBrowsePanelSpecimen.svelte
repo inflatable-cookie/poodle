@@ -28,10 +28,10 @@
   }
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-specimen">
-      <SpecimenGroup label="Browse panel" bare>
+      <SpecimenGroup label="Browse panel">
         <div class="poodle-specimen__actions">
           <Button variant="secondary" sizeRole="chrome" onClick={() => { loading = true; error = null; lastAction = "Loading"; }}>
             Loading

@@ -230,7 +230,6 @@ export function DockRegionSpecimen() {
 
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <div style={variantBlock}>
           <div style={variantLabel}>{size.toUpperCase()}</div>
@@ -273,7 +272,7 @@ export function DockRegionSpecimen() {
       )}
     >
       <div className="poodle-specimen">
-        <SpecimenGroup label="Expanded side dock" bare>
+        <SpecimenGroup label="Expanded side dock">
           <div style={pairStyle}>
             <div style={frameFlex}>
               <div style={{ flex: "0 0 16rem", minWidth: 0, minHeight: 0 }}>
@@ -317,7 +316,7 @@ export function DockRegionSpecimen() {
           </div>
         </SpecimenGroup>
 
-        <SpecimenGroup label="Collapse and edge placement" bare>
+        <SpecimenGroup label="Collapse and edge placement">
           <div style={stackStyle}>
             <div style={frameFlex}>
               <div style={{ flex: "0 0 auto", minWidth: 0, minHeight: 0 }}>
@@ -398,7 +397,7 @@ export function DockRegionSpecimen() {
           </div>
         </SpecimenGroup>
 
-        <SpecimenGroup label="Tab strip presentation" bare>
+        <SpecimenGroup label="Tab strip presentation">
           <div style={dndLayout}>
             <div style={frameDnd}>
               <DockRegion
@@ -466,7 +465,7 @@ export function DockRegionSpecimen() {
           </div>
         </SpecimenGroup>
 
-        <SpecimenGroup label="Move panels between docks" bare>
+        <SpecimenGroup label="Move panels between docks">
           {/* One provider around both docks. Cross-region transfer is ordinary
               controller scope now: two regions see each other's targets only
               when a single controller holds both registrations. */}
@@ -516,7 +515,7 @@ export function DockRegionSpecimen() {
           </DragDropProvider>
         </SpecimenGroup>
 
-        <SpecimenGroup label="Static panel stacks" bare>
+        <SpecimenGroup label="Static panel stacks">
           <div style={stackStyle}>
             <div style={frameShort}>
               <DockRegion

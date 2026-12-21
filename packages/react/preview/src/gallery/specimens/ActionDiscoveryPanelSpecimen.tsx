@@ -67,7 +67,6 @@ export function ActionDiscoveryPanelSpecimen() {
 
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <div style={variantBlock}>
           <SpecimenGroup label={size.toUpperCase()}>

@@ -65,7 +65,7 @@ export function AccordionSpecimen() {
       )}
     >
       <div className="poodle-specimen">
-        <SpecimenGroup bare label="Single selection">
+        <SpecimenGroup label="Single selection">
           <Accordion
             items={singleItems}
             selectionMode="single"
@@ -76,7 +76,7 @@ export function AccordionSpecimen() {
           </Accordion>
         </SpecimenGroup>
 
-        <SpecimenGroup bare label="Multiple selection">
+        <SpecimenGroup label="Multiple selection">
           <Accordion
             items={multiItems}
             selectionMode="multiple"

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getContext } from "svelte";
-  import { Surface, Tabs, getUiPresentation, type TabItem } from "@inflatable-cookie/poodle-svelte";
+  import { Tabs, getUiPresentation, type TabItem } from "@inflatable-cookie/poodle-svelte";
   import type { Snippet } from "svelte";
   import { SPECIMEN_CAPTURE_CONTEXT } from "../specimen-capture-context";
 
@@ -9,7 +9,6 @@
 
   let {
     activeTab = "examples",
-    bareVariants = false,
     variantDirection = "column",
     showSizes = true,
     showDensities = true,
@@ -20,7 +19,6 @@
     densityValues,
   }: {
     activeTab?: "examples" | "sizes" | "densities";
-    bareVariants?: boolean;
     variantDirection?: "row" | "column";
     showSizes?: boolean;
     showDensities?: boolean;
@@ -67,45 +65,21 @@
     {#if activeTab === "examples"}
       {@render children?.()}
     {:else if activeTab === "sizes" && showSizes}
-      {#if bareVariants}
-        <div class="poodle-specimen-layout__variants" data-direction={variantDirection}>
-          {#each resolvedSizeValues as size}
-            <div class="poodle-specimen-layout__variant" data-axis-size={size}>
-              {@render sizes?.(size)}
-            </div>
-          {/each}
-        </div>
-      {:else}
-        <Surface tone="panel" border="subtle" padding="md">
-          <div class="poodle-specimen-layout__variants" data-direction={variantDirection}>
-            {#each resolvedSizeValues as size}
-              <div class="poodle-specimen-layout__variant" data-axis-size={size}>
-                {@render sizes?.(size)}
-              </div>
-            {/each}
+      <div class="poodle-specimen-layout__variants" data-direction={variantDirection}>
+        {#each resolvedSizeValues as size}
+          <div class="poodle-specimen-layout__variant" data-axis-size={size}>
+            {@render sizes?.(size)}
           </div>
-        </Surface>
-      {/if}
+        {/each}
+      </div>
     {:else if activeTab === "densities" && showDensities}
-      {#if bareVariants}
-        <div class="poodle-specimen-layout__variants" data-direction={variantDirection}>
-          {#each resolvedDensityValues as density}
-            <div class="poodle-specimen-layout__variant" data-axis-density={density}>
-              {@render densities?.(density)}
-            </div>
-          {/each}
-        </div>
-      {:else}
-        <Surface tone="panel" border="subtle" padding="md">
-          <div class="poodle-specimen-layout__variants" data-direction={variantDirection}>
-            {#each resolvedDensityValues as density}
-              <div class="poodle-specimen-layout__variant" data-axis-density={density}>
-                {@render densities?.(density)}
-              </div>
-            {/each}
+      <div class="poodle-specimen-layout__variants" data-direction={variantDirection}>
+        {#each resolvedDensityValues as density}
+          <div class="poodle-specimen-layout__variant" data-axis-density={density}>
+            {@render densities?.(density)}
           </div>
-        </Surface>
-      {/if}
+        {/each}
+      </div>
     {/if}
   </div>
 </div>

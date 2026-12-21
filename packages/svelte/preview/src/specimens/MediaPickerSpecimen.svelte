@@ -25,7 +25,9 @@
 <SpecimenLayout>
   <div class="poodle-specimen">
     <SpecimenGroup label="Media picker dialog">
-      <Button variant="secondary" onClick={() => (open = true)}>Select media</Button>
+      <div class="poodle-specimen__row">
+        <Button variant="secondary" onClick={() => (open = true)}>Select media</Button>
+      </div>
       <MediaPicker
         {open}
         items={sampleItems}
@@ -87,6 +89,13 @@
 </SpecimenLayout>
 
 <style>
+  .poodle-specimen__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
   .poodle-specimen {
     display: flex;
     flex-direction: column;

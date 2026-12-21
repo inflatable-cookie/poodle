@@ -10,11 +10,15 @@
 
 <SpecimenLayout>
   <SpecimenGroup label="Right edge (default)">
-    <Button variant="secondary" onClick={() => (rightOpen = true)}>Open right drawer</Button>
+    <div class="poodle-specimen__row">
+      <Button variant="secondary" onClick={() => (rightOpen = true)}>Open right drawer</Button>
+    </div>
   </SpecimenGroup>
 
       <SpecimenGroup label="Left edge">
-    <Button variant="secondary" onClick={() => (leftOpen = true)}>Open left drawer</Button>
+    <div class="poodle-specimen__row">
+      <Button variant="secondary" onClick={() => (leftOpen = true)}>Open left drawer</Button>
+    </div>
   </SpecimenGroup>
 
 <Drawer
@@ -67,6 +71,13 @@
 </SpecimenLayout>
 
 <style>
+  .poodle-specimen__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
   p {
     margin: 0;
     font-size: 0.875rem;

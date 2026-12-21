@@ -19,7 +19,6 @@ const placeholderStyle: CSSProperties = {
 export function MediaPreviewSpecimen() {
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <div style={variantStyle}>
           <MediaPreview
@@ -50,7 +49,7 @@ export function MediaPreviewSpecimen() {
       )}
     >
       <div className="poodle-specimen" style={{ maxWidth: "24rem" }}>
-        <SpecimenGroup label="Image preview" bare>
+        <SpecimenGroup label="Image preview">
           <div style={variantStyle}>
             <MediaPreview
               title="Hero banner"
@@ -64,7 +63,7 @@ export function MediaPreviewSpecimen() {
           </div>
         </SpecimenGroup>
 
-        <SpecimenGroup label="Video preview" bare>
+        <SpecimenGroup label="Video preview">
           <div style={variantStyle}>
             <MediaPreview
               title="Onboarding walkthrough"
@@ -77,7 +76,7 @@ export function MediaPreviewSpecimen() {
           </div>
         </SpecimenGroup>
 
-        <SpecimenGroup label="Error state" bare>
+        <SpecimenGroup label="Error state">
           <div style={variantStyle}>
             <MediaPreview
               title="Corrupted file"

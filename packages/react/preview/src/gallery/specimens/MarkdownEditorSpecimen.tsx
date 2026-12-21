@@ -26,7 +26,6 @@ export function MarkdownEditorSpecimen() {
 
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <SpecimenGroup label={size}>
           <MarkdownEditor value={compactContent} mode="split" size={size} minHeight="10rem" />

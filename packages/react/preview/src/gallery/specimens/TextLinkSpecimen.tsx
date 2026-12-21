@@ -26,7 +26,9 @@ export function TextLinkSpecimen() {
       </SpecimenGroup>
 
       <SpecimenGroup label="Button action">
-        <TextLink onClick={() => undefined}>Open inline action</TextLink>
+        <div style={rowStyle}>
+          <TextLink onClick={() => undefined}>Open inline action</TextLink>
+        </div>
       </SpecimenGroup>
 
       <SpecimenGroup label="Disabled">

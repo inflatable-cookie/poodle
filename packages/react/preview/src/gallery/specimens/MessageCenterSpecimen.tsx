@@ -19,7 +19,6 @@ export function MessageCenterSpecimen() {
     // Same gap HistoryCenter inherited from this specimen: SpecimenLayout
     // advertises the axis tabs regardless, so omitting these left them empty.
     <SpecimenLayout
-      bareVariants
       sizes={(size) => <MessageCenter items={items} size={size} />}
       densities={(density) => <MessageCenter items={items} density={density} />}
     >

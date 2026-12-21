@@ -204,7 +204,7 @@
 </script>
 
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-history-center-specimen">
       {#if hostCommand}

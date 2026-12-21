@@ -33,7 +33,6 @@ export function FilterToolbarSpecimen() {
 
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <div style={variantStyle}>
           <FilterToolbar summaryText={`Toolbar at ${size}`} size={size} ariaLabel={`Filter toolbar at ${size}`}>

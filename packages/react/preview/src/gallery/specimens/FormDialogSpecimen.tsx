@@ -95,9 +95,11 @@ export function FormDialogSpecimen() {
       )}
     >
       <SpecimenGroup label="Basic form dialog">
-        <Button variant="primary" onClick={() => setBasicOpen(true)}>
-          Add user
-        </Button>
+        <div className="poodle-specimen__row">
+          <Button variant="primary" onClick={() => setBasicOpen(true)}>
+            Add user
+          </Button>
+        </div>
         <FormDialog
           open={basicOpen}
           title="Add new user"
@@ -118,15 +120,17 @@ export function FormDialogSpecimen() {
       </SpecimenGroup>
 
       <SpecimenGroup label="With error state">
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setErrorOpen(true);
-            setError(null);
-          }}
-        >
-          Try with error
-        </Button>
+        <div className="poodle-specimen__row">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setErrorOpen(true);
+              setError(null);
+            }}
+          >
+            Try with error
+          </Button>
+        </div>
         <FormDialog
           open={errorOpen}
           title="Create account"
@@ -152,15 +156,17 @@ export function FormDialogSpecimen() {
       </SpecimenGroup>
 
       <SpecimenGroup label="Shell mode with custom actions">
-        <Button
-          variant="ghost"
-          onClick={() => {
-            setShellOpen(true);
-            setSuccess(null);
-          }}
-        >
-          Open settings shell
-        </Button>
+        <div className="poodle-specimen__row">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setShellOpen(true);
+              setSuccess(null);
+            }}
+          >
+            Open settings shell
+          </Button>
+        </div>
         <FormDialog
           open={shellOpen}
           title="Edit workspace settings"

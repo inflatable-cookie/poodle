@@ -17,7 +17,9 @@
 
 <SpecimenLayout>
   <SpecimenGroup label="Danger tone">
-    <Button tone="danger" onClick={() => (dangerOpen = true)}>Delete item</Button>
+    <div class="poodle-specimen__row">
+      <Button tone="danger" onClick={() => (dangerOpen = true)}>Delete item</Button>
+    </div>
       <AlertDialog
         open={dangerOpen}
         title="Delete this item?"
@@ -31,7 +33,9 @@
   </SpecimenGroup>
 
       <SpecimenGroup label="Warning tone">
-    <Button variant="secondary" onClick={() => (warningOpen = true)}>Reset settings</Button>
+    <div class="poodle-specimen__row">
+      <Button variant="secondary" onClick={() => (warningOpen = true)}>Reset settings</Button>
+    </div>
       <AlertDialog
         open={warningOpen}
         title="Reset all settings?"
@@ -46,7 +50,9 @@
   </SpecimenGroup>
 
       <SpecimenGroup label="Async confirm">
-    <Button tone="danger" onClick={() => (asyncOpen = true)}>Archive project</Button>
+    <div class="poodle-specimen__row">
+      <Button tone="danger" onClick={() => (asyncOpen = true)}>Archive project</Button>
+    </div>
       <AlertDialog
         open={asyncOpen}
         title="Archive this project?"
@@ -96,6 +102,12 @@
 </SpecimenLayout>
 
 <style>
+  .poodle-specimen__row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
   .poodle-specimen__hint {
     margin: 0;
     font-size: 0.75rem;
