@@ -1,0 +1,134 @@
+{
+  "schema": "poodle.web-candidate-evidence.v1",
+  "version": "0.8.0",
+  "source_commit": "07647c4b3c750cc3737f9f5e38ba50c66818f808",
+  "base_commit": "aecd1030b18c599708650d3319108b0fd905a764",
+  "previous_tag": "v0.7.1",
+  "previous_tag_commit": "5132cbbd83983e8f122abc11ac6f456f70bd5eda",
+  "payload_commits": [
+    "148768eb1744c4a68a77cbee0c377b8d8e0b6c56",
+    "f3b8c9aeefcf65f14323b74d6e174121234b0c86",
+    "0eb97a7796a6a9ffa0da5f07cc59c4c1828d8fe6",
+    "d758840c38b0821c7eee3cef5346b76253ed47dc",
+    "140c936de6baf8568d5a74d59f3efc5cc2321ff2",
+    "6ce987e8fc127bcf23b64f96205367a1559d8feb",
+    "c3e15d1a4e9781d9ef77c7f47a9cfe3f35a9c73a",
+    "aecd1030b18c599708650d3319108b0fd905a764"
+  ],
+  "publication_set": [
+    "@inflatable-cookie/poodle-core",
+    "@inflatable-cookie/poodle-svelte"
+  ],
+  "native_train_changed": true,
+  "operator_acceptance": "Tom gave the Poodle planner standing approval to publish releases on 2026-12-19. Tom approved the design sweep group 3 captures on 2026-12-21.",
+  "focused_evidence": {
+    "qualification": [
+      {
+        "selector": "effigy ci:rust",
+        "arguments": [],
+        "start": "2026-12-21T01:34:05.919801+00:00",
+        "end": "2026-12-21T01:41:27.767418+00:00",
+        "exit_code": 0,
+        "log_sha256": "63dc3a0241e2cf04e79fb9389b2b6d8b190a6db3bc4fc79faad3d02cf43035e8",
+        "tested_commit": "07647c4b3c750cc3737f9f5e38ba50c66818f808",
+        "run_key": "poodle-0.8.0-ci-rust-07647c4b3c75",
+        "run_id": "aaaaaaaaabzqrivewe75klzrne"
+      },
+      {
+        "selector": "effigy check:gpui",
+        "arguments": [],
+        "start": "2026-12-21T01:41:27.778404+00:00",
+        "end": "2026-12-21T01:42:52.267808+00:00",
+        "exit_code": 0,
+        "log_sha256": "2c0808ea5bf2b2ce71d150c58e3e4cbb0f81688963e1c494df8836056ba8c72c",
+        "tested_commit": "07647c4b3c750cc3737f9f5e38ba50c66818f808",
+        "run_key": "poodle-0.8.0-check-gpui-07647c4b3c75",
+        "run_id": "aaaaaaaaadu4w5cfzc2zeaujpa"
+      },
+      {
+        "selector": "effigy regressions:native",
+        "arguments": [],
+        "start": "2026-12-21T01:42:52.285668+00:00",
+        "end": "2026-12-21T01:45:22.422737+00:00",
+        "exit_code": 0,
+        "log_sha256": "2a5552a32e0004dd814ccd8c9da760dc00332ffc48a311193340b7675841957f",
+        "tested_commit": "07647c4b3c750cc3737f9f5e38ba50c66818f808",
+        "run_key": "poodle-0.8.0-regressions-native-07647c4b3c75",
+        "passed": 395,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 0,
+        "run_id": "aaaaaaaaaale5ylu7p5vsf25bu"
+      },
+      {
+        "selector": "effigy release:gpui-consumer",
+        "arguments": [],
+        "start": "2026-12-21T01:45:22.433577+00:00",
+        "end": "2026-12-21T01:46:10.203211+00:00",
+        "exit_code": 0,
+        "log_sha256": "2b12a0a541db7206a54e9dda4cbdd74d66816d42485f8409e17d0857d24e3d6f",
+        "tested_commit": "07647c4b3c750cc3737f9f5e38ba50c66818f808",
+        "run_key": "poodle-0.8.0-release-gpui-consumer-07647c4b3c75",
+        "run_id": "aaaaaaaaabbnxo2dvslyuuaabe"
+      },
+      {
+        "selector": "effigy audit:security",
+        "arguments": [],
+        "start": "2026-12-21T01:46:10.213445+00:00",
+        "end": "2026-12-21T01:46:18.481820+00:00",
+        "exit_code": 0,
+        "log_sha256": "63ad2704419f17cbdaff831a18c76fc95ea70b6e6c06022bad8c05ebb419795e",
+        "tested_commit": "07647c4b3c750cc3737f9f5e38ba50c66818f808",
+        "run_key": "poodle-0.8.0-audit-security-07647c4b3c75",
+        "run_id": "aaaaaaaaaasc4qejy7qmrkwcma"
+      },
+      {
+        "selector": "effigy update:gpui-census",
+        "arguments": [
+          "--",
+          "--record-selector-result",
+          "07647c4b3c750cc3737f9f5e38ba50c66818f808",
+          "aaaaaaaaaale5ylu7p5vsf25bu",
+          "passed",
+          "effigy regressions:native passed"
+        ],
+        "start": "2026-12-21T01:46:23.103462+00:00",
+        "end": "2026-12-21T01:46:50.061761+00:00",
+        "exit_code": 0,
+        "log_sha256": "fe062fa8c001336c93e5c9087a2666d42f1aa20922d1ad4a9dc8d34df6c6f9f3",
+        "tested_commit": "07647c4b3c750cc3737f9f5e38ba50c66818f808",
+        "run_key": "poodle-0.8.0-update-gpui-census-07647c4b3c75",
+        "run_id": "aaaaaaaaadkmq3qdqe7gopd3ti"
+      },
+      {
+        "selector": "effigy test:gpui-census",
+        "arguments": [],
+        "start": "2026-12-21T01:46:56.666391+00:00",
+        "end": "2026-12-21T01:46:58.009761+00:00",
+        "exit_code": 0,
+        "log_sha256": "b2d98e0093c1f9bd4668b0b825652115375f70cd5b012819d8c6ae8061c2bf1e",
+        "tested_commit": "664357a33e603da500944e671cba7af293a07ccd",
+        "run_key": "poodle-0.8.0-test-gpui-census-664357a33e60",
+        "run_id": "aaaaaaaaad4rwcmjkm6gvsl7lu"
+      },
+      {
+        "selector": "effigy check:gpui-census",
+        "arguments": [],
+        "start": "2026-12-21T01:46:58.071739+00:00",
+        "end": "2026-12-21T01:47:15.099968+00:00",
+        "exit_code": 0,
+        "log_sha256": "35c6994ab345b029d08194ff65bd8ceddc3f6b9a84429af0a801c5db4c2bf0a1",
+        "tested_commit": "664357a33e603da500944e671cba7af293a07ccd",
+        "run_key": "poodle-0.8.0-check-gpui-census-664357a33e60",
+        "run_id": "aaaaaaaaabwz4vqzj2247ojlze"
+      }
+    ],
+    "census_commit": "664357a33e603da500944e671cba7af293a07ccd",
+    "ax_result": "NOT REQUIRED under the 2026-12-19 release rule. The full diff from v0.7.1 to the freeze leaves GPUI rendering, native accessibility and the gpui-unofficial ~1.30.2 requirement unchanged. Outside lockstep version stamps and generated token definitions, the native diff only exposes color.fill.unselected through the headless and GPUI theme resolvers and the shared renderer test provider. No native component reads the token or its new style role.",
+    "native_consumer": "A fresh consumer compiled from a disposable local v0.8.0 tag of the freeze against the backend's crates.io GPUI identity.",
+    "web_certificate": "The candidate PR records the certificate on the final evidence commit, including the result, archive hashes and identity-manifest digest.",
+    "release_range": "payload_commits enumerates v0.7.1..base_commit, the parent of the freeze. The v0.7.1 candidate merge (#656) has the same tree as the tag. Design sweep group 3 (#657) is the only product change.",
+    "log_retention": "run_id identifies each Effigy journal entry. log_sha256 identifies the combined output retained in the worker run scratch directory."
+  }
+}
