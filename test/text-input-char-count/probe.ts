@@ -88,9 +88,11 @@ function caseSelector(framework: Framework, name: CaseName): string {
 
 async function showValidationMessages(page: Page, framework: Framework): Promise<void> {
   for (const name of INVALID_CASES) {
-    const control = page.locator(`${caseSelector(framework, name)} .poodle-text-input__control`);
-    await control.focus();
-    await control.evaluate((el) => (el as HTMLElement).blur());
+    const selector = caseSelector(framework, name);
+    await page.locator(`${selector} .poodle-text-input__control`).focus();
+    await page.evaluate((sel) => {
+      document.querySelector<HTMLElement>(`${sel} .poodle-text-input__control`)?.blur();
+    }, selector);
     await page.waitForSelector(
       `${caseSelector(framework, name)} .poodle-text-input__validation-message`,
     );
@@ -105,28 +107,43 @@ async function measure(page: Page, framework: Framework, name: CaseName): Promis
       if (!scope) {
         throw new Error(`missing case ${selector}`);
       }
-      const rect = (el: Element | null): Rect | null => {
-        if (!el) return null;
-        const r = el.getBoundingClientRect();
-        return {
-          left: r.left,
-          right: r.right,
-          top: r.top,
-          bottom: r.bottom,
-          width: r.width,
-          height: r.height,
-        };
+      const elements = {
+        root: scope.querySelector(".poodle-text-input"),
+        control: scope.querySelector(".poodle-text-input__control"),
+        count: scope.querySelector<HTMLElement>(".poodle-text-input__char-count"),
+        suffix: scope.querySelector(".poodle-text-input__affix--suffix"),
+        indicator: scope.querySelector(".poodle-text-input__validation-indicator"),
+        message: scope.querySelector(".poodle-text-input__validation-message"),
       };
-      const count = scope.querySelector<HTMLElement>(".poodle-text-input__char-count");
+      const boxes = Object.fromEntries(
+        Object.entries(elements).map(([key, el]) => {
+          if (!el) {
+            return [key, null];
+          }
+          const r = el.getBoundingClientRect();
+          return [
+            key,
+            {
+              left: r.left,
+              right: r.right,
+              top: r.top,
+              bottom: r.bottom,
+              width: r.width,
+              height: r.height,
+            },
+          ];
+        }),
+      );
+      const count = elements.count;
       return {
-        root: rect(scope.querySelector(".poodle-text-input")),
-        control: rect(scope.querySelector(".poodle-text-input__control")),
-        count: rect(count),
+        root: boxes.root ?? null,
+        control: boxes.control ?? null,
+        count: boxes.count ?? null,
         countPosition: count ? getComputedStyle(count).position : "",
         countFontSize: count ? getComputedStyle(count).fontSize : "",
-        suffix: rect(scope.querySelector(".poodle-text-input__affix--suffix")),
-        indicator: rect(scope.querySelector(".poodle-text-input__validation-indicator")),
-        message: rect(scope.querySelector(".poodle-text-input__validation-message")),
+        suffix: boxes.suffix ?? null,
+        indicator: boxes.indicator ?? null,
+        message: boxes.message ?? null,
       };
     },
     { selector: caseSelector(framework, name) },
@@ -200,11 +217,13 @@ async function checkRecipeHook(page: Page, framework: Framework, label: string):
       "700 20px/1 serif",
     ),
   );
-  const overridden = await page.evaluate(
-    (sel) =>
-      getComputedStyle(document.querySelector(`${sel} .poodle-text-input__char-count`)!).fontSize,
-    selector,
-  );
+  const overridden = await page.evaluate((sel) => {
+    const count = document.querySelector(`${sel} .poodle-text-input__char-count`);
+    if (!count) {
+      throw new Error(`missing count under ${sel}`);
+    }
+    return getComputedStyle(count).fontSize;
+  }, selector);
   await page.evaluate(() =>
     document.documentElement.style.removeProperty("--poodle-recipe-text-input-char-count-font"),
   );
@@ -217,7 +236,9 @@ async function checkRecipeHook(page: Page, framework: Framework, label: string):
 
 /** One full-page image per theme, so a count stranded outside its section still shows. */
 async function capture(page: Page, label: string): Promise<void> {
-  if (!captureDir) return;
+  if (!captureDir) {
+    return;
+  }
   mkdirSync(captureDir, { recursive: true });
   await page.screenshot({ path: join(captureDir, `${label}.png`), fullPage: true });
 }
