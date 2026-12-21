@@ -1,6 +1,6 @@
 {
   "name": "poodle",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "packageManager": "bun@1.5.0",
   "private": true,
   "license": "MIT",

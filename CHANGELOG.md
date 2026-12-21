@@ -7,6 +7,19 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-21
+
+### Fixed
+
+- Ghost `Select` now draws a keyboard focus ring in native HTML, custom and
+  searchable modes, including the `RichTextEditor` text style menu and the
+  `BlockEditor` type picker. Apps that added their own ghost `Select` outline
+  can remove it.
+- Svelte and React `LogList` stream rows show the full 24-hour
+  `HH:MM:SS.mmm` time, with midnight shown as `00:00:00.000`.
+- `MediaThumbnail` placeholder and state boxes use `box-sizing: border-box`,
+  keeping the state message inside the frame in apps without a global reset.
+
 ## [0.8.0] - 2026-12-21
 
 ### Changed
@@ -1416,3 +1429,4 @@ supersedes `0.4.3`, which was never published.
 [0.7.0]: docs/release-notes/0.7.0.md
 [0.7.1]: docs/release-notes/0.7.1.md
 [0.8.0]: docs/release-notes/0.8.0.md
+[0.8.1]: docs/release-notes/0.8.1.md

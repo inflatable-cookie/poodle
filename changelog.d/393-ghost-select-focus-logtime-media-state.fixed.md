@@ -1,3 +1,0 @@
-- Ghost `Select` draws a keyboard focus ring in native, custom and searchable modes, so the `RichTextEditor` text style menu and the `BlockEditor` type picker show where focus is. The ring is a `--poodle-border-width-focus` outline in `--poodle-color-accent-focusRing` with the control radius; pointer focus draws none, and the `--poodle-recipe-select-ghost-focus-*` hooks are unchanged.
-- Svelte and React `LogList` stream rows show times as 24-hour `HH:MM:SS.mmm`, with midnight as `00`, instead of only the milliseconds.
-- `MediaThumbnail` placeholder and state boxes set `box-sizing: border-box`, so the state message is no longer cut off at the bottom of the frame on a page without a global reset.
