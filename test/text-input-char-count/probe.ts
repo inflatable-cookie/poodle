@@ -53,7 +53,11 @@ type CaseName = (typeof CASES)[number];
 const INVALID_CASES: ReadonlyArray<CaseName> = ["single-invalid", "multiline-invalid"];
 
 /** Multiline cases keep the count in the bottom-right corner; the rest centre it. */
-const MULTILINE_CASES: ReadonlySet<CaseName> = new Set(["multiline", "multiline-both", "multiline-invalid"]);
+const MULTILINE_CASES: ReadonlySet<CaseName> = new Set([
+  "multiline",
+  "multiline-both",
+  "multiline-invalid",
+]);
 
 /** Sub-pixel rounding allowance for box comparisons. */
 const TOL = 0.5;
@@ -197,8 +201,7 @@ async function runChecks(page: Page, framework: Framework, label: string): Promi
       const countCentre = count.top + count.height / 2;
       check(
         `${who} count centre aligns with the text line centre`,
-        Math.abs(countCentre - textLineCentre) <= 1 &&
-          count.left > root.left + root.width / 2,
+        Math.abs(countCentre - textLineCentre) <= 1 && count.left > root.left + root.width / 2,
         `count centre ${countCentre} text line centre ${textLineCentre} count left ${count.left}`,
       );
     }
