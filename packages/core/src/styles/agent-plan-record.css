@@ -8,8 +8,6 @@
  * decision the agent has already acted on. The one interactive part is the
  * disclosure between the summary and the full plan.
  */
-@import "./box-sizing.css";
-
 
 .poodle-agent-plan-record {
   --poodle-agent-plan-record-gap: 0.375rem;

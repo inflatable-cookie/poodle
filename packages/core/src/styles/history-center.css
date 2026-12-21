@@ -11,8 +11,6 @@
    it with the Select disabled (nothing to choose between); the trigger
    carries the fork icon, name, branch and the run's entry count and derived
    relative time. The run header is retired with b033 — the row owns it all. */
-@import "./box-sizing.css";
-
 
 .poodle-history-center-popover { display: inline-flex; }
 

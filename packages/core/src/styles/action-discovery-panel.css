@@ -1,7 +1,5 @@
 /* Styles for ActionDiscoveryPanel. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
-@import "./box-sizing.css";
-
 
   .poodle-action-discovery-panel {
     --poodle-action-discovery-stack-gap: 0.75rem;

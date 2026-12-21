@@ -7,8 +7,6 @@
 
    Nothing here draws a control. Buttons, fields, tabs, upload, status dots and
    confirmation all come from the primitives; this file positions them. */
-@import "./box-sizing.css";
-
 
 /* ── LicenceStatus ─────────────────────────────────────────────────────── */
 

@@ -7,8 +7,6 @@
  * the operator's attention; the transcript gets the settled record instead, so
  * there is never both a live plan and a second decision surface on screen.
  */
-@import "./box-sizing.css";
-
 
 .poodle-agent-plan {
   --poodle-agent-plan-gap: 0.5rem;

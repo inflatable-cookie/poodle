@@ -5,8 +5,6 @@
  * expands the host pane. All engine-class overrides are scoped under
  * `.poodle-code-editor` so consumers need no global editor-engine CSS.
  */
-@import "./box-sizing.css";
-
 
 .poodle-code-editor {
   --poodle-code-editor-font-size: calc(0.8125em * var(--poodle-typography-code-adjustmentRatio));

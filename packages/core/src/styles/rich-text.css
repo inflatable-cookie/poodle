@@ -7,8 +7,6 @@
  * need no global TipTap or ProseMirror CSS. The editing viewport owns
  * overflow; tables scroll horizontally inside it rather than widening the page.
  */
-@import "./box-sizing.css";
-
 
 .poodle-rich-text-editor {
   --poodle-rich-text-font-size: var(--poodle-style-typography-prose-md-size);

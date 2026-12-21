@@ -9,8 +9,6 @@
  * never derived from its index. A step that ran and failed has to read as
  * failed, not as "not yet reached" — see stepper.md §1.
  */
-@import "./box-sizing.css";
-
 
 .poodle-stepper {
   --poodle-stepper-row-height: 3.25rem;

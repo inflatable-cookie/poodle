@@ -1,7 +1,5 @@
 /* Styles for FormActions. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
-@import "./box-sizing.css";
-
 
   .poodle-form-actions {
     --poodle-form-actions-gap: var(--poodle-space-inline-md);

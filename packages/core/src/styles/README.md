@@ -11,8 +11,9 @@ remains the visual proof reference — edit these files alongside it.
 ## Box sizing
 
 Poodle elements use `border-box` without requiring a global `box-sizing`
-reset in the host application. Every component stylesheet imports the shared
-`box-sizing.css` rule first; it matches only the reserved `poodle-` class
-namespace at zero specificity, so application elements and unclassed content
-inside components are untouched, and a component rule (including an explicit
-`box-sizing: content-box`) still overrides it.
+reset in the host application. The base token stylesheet
+(`@inflatable-cookie/poodle-core/tokens/styles.css`) carries the shared
+zero-specificity rule for the reserved `poodle-` class namespace, so
+application elements and unclassed content inside components are untouched,
+and a component rule (including an explicit `box-sizing: content-box`) still
+overrides it.

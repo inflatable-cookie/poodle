@@ -1,8 +1,6 @@
 /* Styles for ListCard. Extracted from the Svelte component (god-file
    decomposition). Selectors use unique poodle-* class names, so the
    previously-scoped block is safe as global CSS. */
-@import "./box-sizing.css";
-
 
   .poodle-list-card {
     --poodle-list-card-fill: var(--poodle-recipe-list-card-fill, var(--poodle-style-control-fill));

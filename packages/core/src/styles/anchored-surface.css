@@ -10,8 +10,6 @@
    `data-anchor-hidden` is set when the anchor has scrolled out of its own
    clipping ancestor. `visibility` rather than `display` keeps the surface
    measurable, so it reappears in the right place without a reflow flash. */
-@import "./box-sizing.css";
-
 
   [data-poodle-anchored="true"] {
     position: fixed;

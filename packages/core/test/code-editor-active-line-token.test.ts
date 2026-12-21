@@ -9,9 +9,7 @@ const tokenCss = readFileSync(
 );
 
 function backgroundRoleForSelector(css: string, selector: string): string | undefined {
-  const stripped = css
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^@import\s+[^;]+;\s*$/gm, "");
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
   let resolved: string | undefined;
   for (const block of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selectors = (block[1] ?? "")

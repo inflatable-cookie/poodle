@@ -1,7 +1,5 @@
 /* Styles for Pill. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
-@import "./box-sizing.css";
-
 
   .poodle-pill {
     --poodle-pill-tint-fill: var(--poodle-recipe-pill-fill, var(--poodle-style-surface-fill));

@@ -7,8 +7,6 @@
  * Most tool calls are never read; the ones that are, are read because something
  * went wrong.
  */
-@import "./box-sizing.css";
-
 
 .poodle-tool-call {
   --poodle-tool-call-row-height: 1.75rem;

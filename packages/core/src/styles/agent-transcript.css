@@ -7,8 +7,6 @@
  * other side of that boundary. The two compose into a chat surface and neither
  * knows about the other.
  */
-@import "./box-sizing.css";
-
 
 .poodle-agent-transcript {
   --poodle-agent-transcript-inset: 1rem;

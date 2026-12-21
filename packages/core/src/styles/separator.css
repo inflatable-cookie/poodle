@@ -1,7 +1,5 @@
 /* Styles for Separator. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
-@import "./box-sizing.css";
-
 
   .poodle-separator {
     --poodle-separator-color: var(--poodle-recipe-separator-color, color-mix(in srgb, var(--poodle-color-border-subtle) 72%, transparent));

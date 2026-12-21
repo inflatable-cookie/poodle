@@ -1,7 +1,5 @@
 /* Styles for MediaBrowsePanel. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
-@import "./box-sizing.css";
-
 
   .poodle-media-browse-panel {
     --poodle-media-browse-grid-gap: var(--poodle-space-stack-sm);

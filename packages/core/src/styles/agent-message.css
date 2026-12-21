@@ -7,8 +7,6 @@
  * same document the natives render from `poodle-markdown`. Anything outside the
  * supported subset degrades to text rather than vanishing.
  */
-@import "./box-sizing.css";
-
 
 .poodle-agent-message {
   --poodle-agent-message-measure: 46rem;

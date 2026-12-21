@@ -1,4 +1,3 @@
-@import "./box-sizing.css";
 .poodle-waveform-display { position: relative; display: inline-block; width: 22rem; height: 7rem; touch-action: none; border: .0625rem solid var(--poodle-recipe-waveform-display-border, var(--poodle-style-control-border)); border-radius: .375rem; background: var(--poodle-recipe-waveform-display-fill, var(--poodle-style-control-fill)); }
 .poodle-waveform-display:focus-visible { outline: none; }
 .poodle-waveform-display[aria-disabled="true"] { opacity: var(--poodle-recipe-waveform-display-disabled-opacity, var(--poodle-state-opacity-disabled)); }

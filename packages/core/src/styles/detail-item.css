@@ -1,7 +1,5 @@
 /* Styles for DetailItem. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
-@import "./box-sizing.css";
-
 
 /* g13.043: the grid lives on .poodle-detail-item__grid so the container
    queries below resolve against the ITEM (their nearest ancestor container)

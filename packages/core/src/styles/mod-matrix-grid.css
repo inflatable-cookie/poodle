@@ -1,4 +1,3 @@
-@import "./box-sizing.css";
 .poodle-mod-matrix-grid { position: relative; display: inline-grid; align-self: start; justify-self: start; grid-template-columns: minmax(4rem, auto) repeat(var(--poodle-mod-columns), minmax(var(--poodle-mod-cell, 2.5rem), 1fr)); gap: .25rem; padding: .5rem; touch-action: none; user-select: none; border: .0625rem solid var(--poodle-recipe-mod-matrix-grid-border, var(--poodle-style-surface-border)); border-radius: .375rem; background: var(--poodle-recipe-mod-matrix-grid-fill, var(--poodle-style-surface-fill)); }
 .poodle-mod-matrix-grid[aria-disabled="true"] { opacity: var(--poodle-recipe-mod-matrix-grid-disabled-opacity, var(--poodle-state-opacity-disabled)); }
 .poodle-mod-matrix-grid-visual { display: contents; }

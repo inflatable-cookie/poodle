@@ -1,8 +1,6 @@
 /* Styles for Calendar. Extracted from the Svelte component (god-file
    decomposition). Selectors use unique poodle-* class names, so the
    previously-scoped block is safe as global CSS. */
-@import "./box-sizing.css";
-
 
   .poodle-calendar {
     display: grid;

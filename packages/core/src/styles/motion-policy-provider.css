@@ -1,6 +1,4 @@
 /* Styles for MotionPolicyProvider. Unique poodle-* selectors; safe as global CSS. */
-@import "./box-sizing.css";
-
 
 .poodle-motion-policy-provider {
   display: contents;

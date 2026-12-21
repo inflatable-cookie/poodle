@@ -673,3 +673,6 @@
     --poodle-typography-code-family: var(--poodle-font-mono, revert-layer);
   }
 }
+:where([class^="poodle-"], [class*=" poodle-"]) {
+  box-sizing: border-box;
+}

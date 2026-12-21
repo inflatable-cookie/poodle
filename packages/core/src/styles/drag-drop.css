@@ -1,7 +1,5 @@
 /* Custom-surface drag overlay, live region, and source/target posture.
    Not a portable component sheet — the provider is a substrate. */
-@import "./box-sizing.css";
-
 
 .poodle-drag-drop-provider {
   position: relative;

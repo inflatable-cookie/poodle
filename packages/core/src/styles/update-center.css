@@ -2,8 +2,6 @@
    compact popover surface and a settings panel — so it sizes itself to neither:
    the container decides width and the block keeps its own rhythm. The state is
    the dominant element; buttons trail it. */
-@import "./box-sizing.css";
-
 
 .poodle-update-center {
   display: inline-flex;

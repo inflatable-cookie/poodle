@@ -7,8 +7,6 @@
  * the composer safe: a re-answer affordance here would let the reader change an
  * answer the agent has already acted on.
  */
-@import "./box-sizing.css";
-
 
 .poodle-agent-question-record {
   --poodle-agent-question-record-gap: 0.375rem;

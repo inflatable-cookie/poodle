@@ -1,7 +1,5 @@
 /* Styles for Collapsible. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
-@import "./box-sizing.css";
-
 
   .poodle-collapsible {
     --poodle-collapsible-fill: var(--poodle-recipe-collapsible-fill, var(--poodle-style-surface-fill));

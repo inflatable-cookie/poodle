@@ -1,8 +1,6 @@
 /* Styles for FilterBuilder. The trigger + clause pills live in a single bordered
    "field" block (pills flow inline, filling the row, wrapping only when needed).
    Pills reuse SelectionSummary's chip treatment; the surface reuses OrderBy's. */
-@import "./box-sizing.css";
-
 
   .poodle-filter-builder-popover {
     position: relative;

@@ -1,7 +1,5 @@
 /* Styles for TimeInput. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
-@import "./box-sizing.css";
-
 
   .poodle-time-input {
     --poodle-time-input-control-height: var(--poodle-size-control-height);

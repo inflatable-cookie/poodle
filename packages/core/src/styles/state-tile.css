@@ -1,4 +1,3 @@
-@import "./box-sizing.css";
 .poodle-state-tile[data-component="state-tile"] {
   display: grid;
   gap: var(--poodle-space-inline-sm);

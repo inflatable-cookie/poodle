@@ -3,8 +3,6 @@
 
    One stylesheet family for the connection settings surface. Primitives own
    controls; these rules only position the connection-specific anatomy. */
-@import "./box-sizing.css";
-
 
 /* ── ModelConnectionPicker ─────────────────────────────────────────────── */
 
