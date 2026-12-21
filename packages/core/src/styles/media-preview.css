@@ -8,8 +8,6 @@
     --poodle-media-preview-title-size: var(--poodle-style-typography-mediaTitle-md-size);
     --poodle-media-preview-title-line-height: var(--poodle-style-typography-leading-tight);
     --poodle-media-preview-body-size: var(--poodle-style-typography-mediaBody-md-size);
-    --poodle-media-preview-meta-padding-y: 0.375rem;
-    --poodle-media-preview-meta-padding-x: 0.625rem;
   }
 
   .poodle-media-preview__header,
@@ -78,36 +76,26 @@
   .poodle-media-preview[data-size="xs"] {
     --poodle-media-preview-title-size: var(--poodle-style-typography-mediaTitle-xs-size);
     --poodle-media-preview-body-size: var(--poodle-style-typography-mediaBody-xs-size);
-    --poodle-media-preview-meta-padding-y: 0.25rem;
-    --poodle-media-preview-meta-padding-x: 0.5rem;
   }
 
   .poodle-media-preview[data-size="sm"] {
     --poodle-media-preview-title-size: var(--poodle-style-typography-mediaTitle-sm-size);
     --poodle-media-preview-body-size: var(--poodle-style-typography-mediaBody-sm-size);
-    --poodle-media-preview-meta-padding-y: 0.3125rem;
-    --poodle-media-preview-meta-padding-x: 0.5625rem;
   }
 
   .poodle-media-preview[data-size="md"] {
     --poodle-media-preview-title-size: var(--poodle-style-typography-mediaTitle-md-size);
     --poodle-media-preview-body-size: var(--poodle-style-typography-mediaBody-md-size);
-    --poodle-media-preview-meta-padding-y: 0.375rem;
-    --poodle-media-preview-meta-padding-x: 0.625rem;
   }
 
   .poodle-media-preview[data-size="lg"] {
     --poodle-media-preview-title-size: var(--poodle-style-typography-mediaTitle-lg-size);
     --poodle-media-preview-body-size: var(--poodle-style-typography-mediaBody-lg-size);
-    --poodle-media-preview-meta-padding-y: 0.4375rem;
-    --poodle-media-preview-meta-padding-x: 0.6875rem;
   }
 
   .poodle-media-preview[data-size="xl"] {
     --poodle-media-preview-title-size: var(--poodle-style-typography-mediaTitle-xl-size);
     --poodle-media-preview-body-size: var(--poodle-style-typography-mediaBody-xl-size);
-    --poodle-media-preview-meta-padding-y: 0.5rem;
-    --poodle-media-preview-meta-padding-x: 0.75rem;
   }
 
   .poodle-media-preview[data-density="compact"] {

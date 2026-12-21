@@ -220,13 +220,13 @@ part of any item.
 
 ### Size Variants
 
-| Size | Eyebrow | Title | Body | Meta Padding |
-|------|---------|-------|------|--------------|
-| `xs` | `0.625rem` | `0.9375rem` | `0.75rem` | `0.25rem 0.5rem` |
-| `sm` | `0.65625rem` | `1rem` | `0.78125rem` | `0.3125rem 0.5625rem` |
-| `md` | `0.6875rem` | `1.125rem` | `0.8125rem` | `0.375rem 0.625rem` |
-| `lg` | `0.71875rem` | `1.1875rem` | `0.875rem` | `0.4375rem 0.6875rem` |
-| `xl` | `0.75rem` | `1.25rem` | `0.9375rem` | `0.5rem 0.75rem` |
+| Size | Eyebrow | Title | Body |
+|------|---------|-------|------|
+| `xs` | `0.625rem` | `0.9375rem` | `0.75rem` |
+| `sm` | `0.65625rem` | `1rem` | `0.78125rem` |
+| `md` | `0.6875rem` | `1.125rem` | `0.8125rem` |
+| `lg` | `0.71875rem` | `1.1875rem` | `0.875rem` |
+| `xl` | `0.75rem` | `1.25rem` | `0.9375rem` |
 
 The Eyebrow, Title and Body columns give the default values of the per-size
 `mediaEyebrow`, `mediaTitle` and `mediaBody` type roles. The title line height

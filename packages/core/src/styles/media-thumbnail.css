@@ -19,6 +19,13 @@
     background: var(--poodle-recipe-media-thumbnail-frame-fill, var(--poodle-style-surface-fill));
   }
 
+  .poodle-media-thumbnail[data-state="loading"] .poodle-media-thumbnail__frame,
+  .poodle-media-thumbnail[data-state="error"] .poodle-media-thumbnail__frame,
+  .poodle-media-thumbnail[data-state="empty"] .poodle-media-thumbnail__frame {
+    border-color: transparent;
+    background: var(--poodle-recipe-media-thumbnail-frame-fill, transparent);
+  }
+
   .poodle-media-thumbnail__frame img,
   .poodle-media-thumbnail__frame svg {
     display: block;

@@ -7,13 +7,12 @@
     --poodle-card-border: var(--poodle-recipe-card-border, var(--poodle-style-surface-border));
     --poodle-card-shadow: var(--poodle-recipe-card-shadow, var(--poodle-style-surface-shadow));
     --poodle-card-divider: var(--poodle-recipe-card-divider, transparent);
-    --poodle-card-hover-fill: var(--poodle-recipe-card-hover-fill, color-mix(in srgb, var(--poodle-color-text-primary) 6%, var(--poodle-card-fill)));
+    --poodle-card-hover-fill: var(--poodle-recipe-card-hover-fill, color-mix(in srgb, var(--poodle-style-selection-itemFill) 55%, var(--poodle-card-fill)));
     --poodle-card-hover-border: var(--poodle-recipe-card-hover-border, var(--poodle-card-border));
     --poodle-card-hover-shadow: var(--poodle-recipe-card-hover-shadow, var(--poodle-card-shadow));
     --poodle-card-gap: var(--poodle-space-stack-md);
     --poodle-card-padding-block: var(--poodle-space-panel-x);
     --poodle-card-padding-inline: var(--poodle-space-panel-x);
-    --poodle-card-footer-padding-top: var(--poodle-space-stack-sm);
     display: grid;
     align-content: start;
     gap: var(--poodle-card-gap);
@@ -36,7 +35,7 @@
     --poodle-card-fill: var(--poodle-recipe-card-elevated-fill, var(--poodle-color-background-elevated));
     --poodle-card-border: var(--poodle-recipe-card-elevated-border, transparent);
     --poodle-card-shadow: var(--poodle-recipe-card-elevated-shadow, 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 18px rgb(0 0 0 / 0.1));
-    --poodle-card-hover-fill: var(--poodle-recipe-card-hover-fill, color-mix(in srgb, var(--poodle-color-text-primary) 6%, var(--poodle-card-fill)));
+    --poodle-card-hover-fill: var(--poodle-recipe-card-hover-fill, color-mix(in srgb, var(--poodle-style-selection-itemFill) 55%, var(--poodle-card-fill)));
     --poodle-card-hover-border: var(--poodle-recipe-card-hover-border, var(--poodle-card-border));
     --poodle-card-hover-shadow: var(--poodle-recipe-card-hover-shadow, var(--poodle-card-shadow));
     border-radius: var(--poodle-card-radius);
@@ -89,21 +88,18 @@
     --poodle-card-gap: 0.625rem;
     --poodle-card-padding-block: 0.75rem;
     --poodle-card-padding-inline: 0.75rem;
-    --poodle-card-footer-padding-top: 0.625rem;
   }
 
   .poodle-card[data-density="default"] {
     --poodle-card-gap: var(--poodle-space-stack-md);
     --poodle-card-padding-block: var(--poodle-space-panel-x);
     --poodle-card-padding-inline: var(--poodle-space-panel-x);
-    --poodle-card-footer-padding-top: var(--poodle-space-stack-sm);
   }
 
   .poodle-card[data-density="comfortable"] {
     --poodle-card-gap: 1rem;
     --poodle-card-padding-block: 1rem;
     --poodle-card-padding-inline: 1rem;
-    --poodle-card-footer-padding-top: 0.875rem;
   }
 
   .poodle-card__media {
@@ -113,5 +109,5 @@
 
   .poodle-card__footer {
     padding-top: 0;
-    border-top: 0;
+    border-top: var(--poodle-border-width-default) solid var(--poodle-card-divider);
   }

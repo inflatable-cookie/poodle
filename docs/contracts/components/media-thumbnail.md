@@ -170,9 +170,9 @@ When `stateTitle` is null, the component uses these defaults:
 |----------|-------|
 | position | `relative` |
 | overflow | `hidden` |
-| border | `0.0625rem solid var(--poodle-style-surface-border)` |
+| border | `0.0625rem solid var(--poodle-style-surface-border)` (`transparent` in `loading`/`error`/`empty` so the state panel shows no pale halo while keeping the frame box size) |
 | border-radius | `calc(var(--poodle-radius-surface) - 0.125rem)` |
-| background | `var(--poodle-recipe-media-thumbnail-frame-fill, var(--poodle-style-surface-fill))` |
+| background | `var(--poodle-recipe-media-thumbnail-frame-fill, var(--poodle-style-surface-fill))` (`transparent` fallback in `loading`/`error`/`empty` so `control.fill` does not double-stack) |
 
 ### Frame Media Children
 

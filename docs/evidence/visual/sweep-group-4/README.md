@@ -20,8 +20,8 @@ render on the right.
 
 | Image | Components and states shown |
 |---|---|
-| [`card`](./card-iceberg.png) | Card: default, outlined and elevated variants at rest, hovered, focused and selected, with and without a footer |
-| [`media`](./media-iceberg.png) | MediaPreview: wrapped multi-line metadata, loading and error; MediaThumbnail in error |
+| [`card`](./card-iceberg.png) | Card: default, outlined and elevated variants at rest, hovered, focused and selected, with and without a footer (no empty footer snippet passed) |
+| [`media`](./media-iceberg.png) | MediaPreview: wrapped multi-line metadata, loading and error; standalone MediaThumbnail in error and loading (no pale frame border) |
 | [`log-list`](./log-list-iceberg.png) | LogList: stream at every level (`info`, `warn`, `error`) with `All` and `Warn` active filters, audit with pagination, and the empty audit state |
 | [`history-center`](./history-center-iceberg.png) | HistoryCenter: open popover with rejection notice, checkpoint pin, current row, future row, fork badge (`2`), and disclosed two-line picker |
 | [`history-center-picker`](./history-center-picker-iceberg.png) | HistoryCenter: same state with the picker `Select` dropdown open |
@@ -35,9 +35,19 @@ Verified in Chromium alongside the captures:
   without the middot separator (`content: "·" / ""`).
 - `LogList` populated audit content height drops below `12rem` (`156px` in the
   capture) while the empty audit state keeps `12rem` (`192px`).
-- `Card` hover fills change visibly on all three variants in both themes while
-  keeping outer card heights unchanged (`121px` rest and hover), outlined
-  borders intact, and elevated shadows intact.
+- `Card` hover fills sit between rest and selected for all three variants in
+  both themes (`--poodle-style-selection-itemFill` mixed 55% with
+  `--poodle-card-fill` for default/elevated; `5% text.primary` over
+  `transparent` for outlined), keeping outer card heights unchanged, outlined
+  borders intact, and elevated shadows intact. Measured on canvas at contrast
+  `0.75`: Iceberg default `1.15 / 1.14`, outlined `1.11 / 1.12`, elevated
+  `1.18 / 1.17`; Eclipse default `1.11 / 1.11`, outlined `1.10 / 1.25`,
+  elevated `1.06 / 1.08` (`rest/hover` and `hover/selected`). Zero unordered
+  themes across all 13 presets at contrast `0.5` and `0.75` (at `1`, only
+  `hornet` elevated converges around `1.00–1.01`).
+- Standalone `MediaThumbnail` `loading`/`error` frames use a transparent `1px`
+  border and transparent background fallback so the `control.fill` state panel
+  has no pale halo and keeps the same frame box size.
 - `LogList` filter buttons and search resolve to `Inter, system-ui, sans-serif`.
 - `BlockEditor` type picker chevron gap moves from `4px` (`compact`/`sm`) and
   `-4px` (`default`/`md`) to `8px` in both configurations.

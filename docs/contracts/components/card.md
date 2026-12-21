@@ -134,13 +134,12 @@ beyond plain props. Classified in the long-tail sweep.
 | `--poodle-card-border` | `var(--poodle-recipe-card-border, var(--poodle-style-surface-border))` |
 | `--poodle-card-shadow` | `var(--poodle-recipe-card-shadow, var(--poodle-style-surface-shadow))` |
 | `--poodle-card-divider` | `var(--poodle-recipe-card-divider, transparent)` |
-| `--poodle-card-hover-fill` | `var(--poodle-recipe-card-hover-fill, color-mix(in srgb, var(--poodle-color-text-primary) 6%, var(--poodle-card-fill)))` (outlined uses `5%` over `transparent`) |
+| `--poodle-card-hover-fill` | `var(--poodle-recipe-card-hover-fill, color-mix(in srgb, var(--poodle-style-selection-itemFill) 55%, var(--poodle-card-fill)))` (outlined uses `5%` `text.primary` over `transparent`) |
 | `--poodle-card-hover-border` | `var(--poodle-recipe-card-hover-border, var(--poodle-card-border))` |
 | `--poodle-card-hover-shadow` | `var(--poodle-recipe-card-hover-shadow, var(--poodle-card-shadow))` |
 | `--poodle-card-gap` | density/layout-controlled internal gap |
 | `--poodle-card-padding-block` | density/layout-controlled block padding |
 | `--poodle-card-padding-inline` | density/layout-controlled inline padding |
-| `--poodle-card-footer-padding-top` | density/layout-controlled footer top padding |
 
 ### Root (base — default variant)
 
@@ -220,11 +219,11 @@ Interactive selected hover (`[data-interactive="true"][data-selected="true"]:hov
 
 ### Density variants
 
-| Density | Gap | Padding | Footer padding-top |
-|---------|-----|---------|--------------------|
-| `compact` | `0.625rem` | `0.75rem 0.75rem` | `0.625rem` |
-| `default` | `var(--poodle-space-stack-md)` | `var(--poodle-space-panel-x) var(--poodle-space-panel-x)` | `var(--poodle-space-stack-sm)` |
-| `comfortable` | `1rem` | `1rem 1rem` | `0.875rem` |
+| Density | Gap | Padding |
+|---------|-----|---------|
+| `compact` | `0.625rem` | `0.75rem 0.75rem` |
+| `default` | `var(--poodle-space-stack-md)` | `var(--poodle-space-panel-x) var(--poodle-space-panel-x)` |
+| `comfortable` | `1rem` | `1rem 1rem` |
 
 ### Media
 
@@ -238,7 +237,7 @@ Interactive selected hover (`[data-interactive="true"][data-selected="true"]:hov
 | Property | Value |
 |----------|-------|
 | `padding-top` | `0` |
-| `border-top` | `0` |
+| `border-top` | `var(--poodle-border-width-default) solid var(--poodle-card-divider)` (transparent by default so `--poodle-recipe-card-divider` stays live) |
 
 ## 9. Svelte Notes
 
