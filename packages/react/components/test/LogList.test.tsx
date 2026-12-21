@@ -166,4 +166,20 @@ describe("LogList (react)", () => {
       ),
     ).toBe(false);
   });
+
+  it("shows stream times as 24-hour HH:MM:SS.mmm with midnight as 00", () => {
+    // Local-time constructor, so the expectation holds in any time zone.
+    const at = (h: number, m: number, sec: number, ms: number) =>
+      new Date(2026, 0, 2, h, m, sec, ms);
+    const entries: StreamLogEntry[] = [
+      { id: "t1", timestamp: at(0, 5, 9, 7), level: "info", message: "midnight hour" },
+      { id: "t2", timestamp: at(13, 45, 30, 338), level: "info", message: "afternoon" },
+      { id: "t3", timestamp: at(23, 59, 59, 999).getTime(), level: "info", message: "last ms" },
+    ];
+    const { container } = render(<LogList entries={entries} />);
+    const times = [...container.querySelectorAll(".poodle-log-list__ts")].map(
+      (el) => el.textContent,
+    );
+    expect(times).toEqual(["00:05:09.007", "13:45:30.338", "23:59:59.999"]);
+  });
 });

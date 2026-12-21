@@ -554,6 +554,16 @@
   { task = "test:focus-ring-modality-chromium" },
   { task = "test:focus-ring-modality-webkit" },
 ]
+# poodle#393: keyboard focus ring on ghost Select (native, custom, searchable,
+# and inside RichTextEditor and BlockEditor) and the MediaThumbnail state box
+# on a page with no box-sizing reset. Headless Chromium and WebKit, one engine
+# per run; not in ci:web.
+"test:ghost-select-focus-ring-chromium" = "bun test/ghost-select-focus-ring/probe.ts --browser=chromium"
+"test:ghost-select-focus-ring-webkit" = "bun test/ghost-select-focus-ring/probe.ts --browser=webkit"
+"test:ghost-select-focus-ring" = [
+  { task = "test:ghost-select-focus-ring-chromium" },
+  { task = "test:ghost-select-focus-ring-webkit" },
+]
 # poodle#145: focused option rings stay clear of stacked sibling rows, and an
 # empty Listbox root ring remains visible inside the Svelte specimen frame.
 "test:listbox-focus-ring-chromium" = "bun test/listbox-focus-ring/probe.ts --browser=chromium"
@@ -1334,6 +1344,7 @@ qa.run = "bun scripts/validation/run-board.ts qa:board"
   { task = "test:motion-policy-browser" },
   { task = "test:block-slider-hit" },
   { task = "test:focus-ring-modality" },
+  { task = "test:ghost-select-focus-ring" },
   { task = "test:listbox-focus-ring" },
   { task = "test:preview-header-sizing" },
   { task = "test:code-editor-focus-entry" },

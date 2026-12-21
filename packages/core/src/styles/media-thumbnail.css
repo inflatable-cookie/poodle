@@ -61,6 +61,7 @@
   .poodle-media-thumbnail__placeholder,
   .poodle-media-thumbnail__state {
     display: grid;
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
   }

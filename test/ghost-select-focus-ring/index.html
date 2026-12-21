@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Poodle ghost Select focus ring and media state fixture</title>
+    <!-- Deliberately no global box-sizing reset: the media state check needs
+         the page an application without one would give the component. -->
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        padding: 1.5rem;
+      }
+      section {
+        max-width: 36rem;
+        margin-bottom: 2rem;
+      }
+      .media-frame {
+        width: 12rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="svelte-mount"></div>
+    <div id="react-mount"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

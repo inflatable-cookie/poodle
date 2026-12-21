@@ -206,6 +206,7 @@ When `stateTitle` is null, the component uses these defaults:
 | Property | Value |
 |----------|-------|
 | display | `grid` |
+| box-sizing | `border-box` |
 | place-items | `center` |
 | width | `100%` |
 | height | `100%` |
@@ -218,6 +219,7 @@ When `stateTitle` is null, the component uses these defaults:
 | Property | Value |
 |----------|-------|
 | display | `grid` |
+| box-sizing | `border-box` |
 | gap | `var(--poodle-space-stack-sm)` |
 | align-content | `end` |
 | justify-items | `start` |

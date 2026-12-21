@@ -383,6 +383,13 @@
     border-color: var(--poodle-recipe-select-ghost-focus-border, transparent);
     background: var(--poodle-recipe-select-ghost-focus-fill, transparent);
     box-shadow: var(--poodle-recipe-select-ghost-focus-shadow, none);
+    /* Ghost has no field chrome to recolour, so the keyboard ring is an
+       outline: it takes no layout space and matches the ghost IconButton
+       ring beside it. The trigger, input and buttons inside hide their own
+       outlines, so this is the one ring. */
+    border-radius: var(--poodle-radius-control);
+    outline: var(--poodle-border-width-focus) solid var(--poodle-color-accent-focusRing);
+    outline-offset: var(--poodle-focus-outline-offset);
   }
 
   .poodle-select[data-variant="ghost"] .poodle-select__trigger-area {
