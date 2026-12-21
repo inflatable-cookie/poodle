@@ -9,7 +9,7 @@ export function XYPadSpecimen() { const [position, setPosition] = useState({ x: 
       sizes={(size) => <XYPad x={0.4} y={0.6} size={size} ariaLabel={`XY pad ${size} size`} />}
       densities={(density) => <XYPad x={0.4} y={0.6} density={density} ariaLabel={`XY pad ${density} density`} />}
     >
-      <div style={{ display: "grid", gap: "1.5rem" }}>
+      <div style={{ display: "grid", gap: "1rem" }}>
         <SpecimenGroup label="Centered / default"><XYPad x={position.x} y={position.y} onValueChange={(x, y) => setPosition({ x, y })} ariaLabel="Centered pad" /></SpecimenGroup>
   <SpecimenGroup label="Corners"><Row><XYPad x={0} y={0} ariaLabel="Lower-left corner" /><XYPad x={1} y={1} ariaLabel="Upper-right corner" /></Row></SpecimenGroup>
   <SpecimenGroup label="Independent nonlinear laws"><XYPad x={1000} y={.6} minX={20} maxX={20_000} lawX={{ type: "logarithmic" }} lawY={{ type: "exponential", exponent: 2 }} formatX={{ type: "hz" }} formatY={{ type: "percent" }} ariaLabel="Nonlinear pad" /></SpecimenGroup>

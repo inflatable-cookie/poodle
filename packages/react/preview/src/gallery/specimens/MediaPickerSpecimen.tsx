@@ -91,9 +91,11 @@ export function MediaPickerSpecimen() {
     >
       <div className="poodle-specimen">
         <SpecimenGroup label="Media picker dialog">
-          <Button variant="secondary" onClick={() => setOpen(true)}>
-            Select media
-          </Button>
+          <div className="poodle-specimen__row">
+            <Button variant="secondary" onClick={() => setOpen(true)}>
+              Select media
+            </Button>
+          </div>
           <MediaPicker
             open={open}
             items={sampleItems}

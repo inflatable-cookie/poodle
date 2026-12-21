@@ -12,7 +12,7 @@ export function ModMatrixGridSpecimen() { const [cells] = useState(initial); ret
       sizes={(size) => <ModMatrixGrid sources={sources.slice(0, 2)} destinations={destinations.slice(0, 2)} cells={cells} size={size} ariaLabel={`Mod matrix ${size} size`} />}
       densities={(density) => <ModMatrixGrid sources={sources.slice(0, 2)} destinations={destinations.slice(0, 2)} cells={cells} density={density} ariaLabel={`Mod matrix ${density} density`} />}
     >
-      <div style={{ display: "grid", gap: "1.5rem" }}>
+      <div style={{ display: "grid", gap: "1rem" }}>
         <SpecimenGroup label="Sparse generic matrix"><ModMatrixGrid sources={sources} destinations={destinations} cells={cells} ariaLabel="Generic modulation matrix" /></SpecimenGroup>
   <SpecimenGroup label="Bipolar / negative / unipolar"><ModMatrixGrid sources={sources} destinations={destinations} cells={cells} ariaLabel="Mixed parameter amounts" /></SpecimenGroup>
   <SpecimenGroup label="Keyboard navigation and toggle"><ModMatrixGrid sources={sources.slice(0, 2)} destinations={destinations} cells={cells} ariaLabel="Keyboard matrix" /></SpecimenGroup>

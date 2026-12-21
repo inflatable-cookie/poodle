@@ -120,8 +120,8 @@ let { docs }: { docs: ComponentDocs } = $props();
   .poodle-usage-docs__code {
     padding: 0.75rem 1rem;
     border-radius: var(--poodle-radius-surface);
-    background: color-mix(in srgb, var(--poodle-color-background-canvas) 90%, transparent);
-    border: 0.0625rem solid color-mix(in srgb, var(--poodle-color-border-subtle) 50%, transparent);
+    background: var(--poodle-style-control-fill);
+    border: 0;
     font-family: "SF Mono", "Fira Code", monospace;
     font-size: 0.8125rem;
     line-height: 1.6;
@@ -150,13 +150,10 @@ let { docs }: { docs: ComponentDocs } = $props();
     border-bottom: 0.0625rem solid var(--poodle-color-border-subtle);
     white-space: nowrap;
     font-size: 0.6875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
   }
 
   .poodle-usage-docs__table td {
     padding: 0.5rem 0.75rem;
-    border-bottom: 0.0625rem solid color-mix(in srgb, var(--poodle-color-border-subtle) 40%, transparent);
     color: var(--poodle-color-text-primary);
     vertical-align: top;
   }
@@ -180,10 +177,6 @@ let { docs }: { docs: ComponentDocs } = $props();
   .poodle-usage-docs__table td.poodle-usage-docs__description {
     min-width: 12rem;
     word-break: break-word;
-  }
-
-  .poodle-usage-docs__table tbody tr:last-child td {
-    border-bottom: none;
   }
 
   .poodle-usage-docs__prop-name {

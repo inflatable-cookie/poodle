@@ -13,7 +13,7 @@ export function EnvelopeEditorSpecimen() { const [points, setPoints] = useState(
       sizes={(size) => <EnvelopeEditor points={adsr} size={size} ariaLabel={`Envelope ${size} size`} />}
       densities={(density) => <EnvelopeEditor points={adsr} density={density} ariaLabel={`Envelope ${density} density`} />}
     >
-      <div style={{ display: "grid", gap: "1.5rem" }}>
+      <div style={{ display: "grid", gap: "1rem" }}>
         <SpecimenGroup label="ADSR-like default"><EnvelopeEditor points={points} onPointsChange={setPoints} ariaLabel="ADSR envelope" /></SpecimenGroup>
   <SpecimenGroup label="Positive / negative curves"><EnvelopeEditor points={curved} ariaLabel="Curved envelope" /></SpecimenGroup>
   <SpecimenGroup label="Selected / dragging, add / remove"><p style={noteStyle}>Drag points; double-click the surface to add and a point to remove.</p><EnvelopeEditor points={[...adsr]} ariaLabel="Editable envelope" /></SpecimenGroup>

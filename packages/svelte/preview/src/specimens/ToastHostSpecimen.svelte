@@ -64,14 +64,18 @@
     <p class="poodle-specimen__copy">
       The host owns timer policy and fixed positioning while `ToastStack` stays presentational.
     </p>
-      <Button variant="secondary" onClick={pushToast}>Add toast</Button>
+      <div class="poodle-specimen__row">
+        <Button variant="secondary" onClick={pushToast}>Add toast</Button>
+      </div>
     </SpecimenGroup>
 
     <SpecimenGroup label="Same-id settle">
       <p class="poodle-specimen__copy">
         One store id starts sticky pending, then upserts success in place. Progress stays off the toast copy.
       </p>
-      <Button variant="secondary" onClick={settlePublish}>Settle publish</Button>
+      <div class="poodle-specimen__row">
+        <Button variant="secondary" onClick={settlePublish}>Settle publish</Button>
+      </div>
     </SpecimenGroup>
 
     <div class="poodle-specimen__surface">
@@ -95,6 +99,13 @@
 </SpecimenLayout>
 
 <style>
+  .poodle-specimen__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
   .poodle-specimen__copy {
     margin: 0;
     color: var(--poodle-color-text-secondary);

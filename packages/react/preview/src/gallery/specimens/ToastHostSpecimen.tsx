@@ -103,14 +103,18 @@ export function ToastHostSpecimen() {
         <p style={{ margin: 0, color: "var(--poodle-color-text-secondary)" }}>
           The host owns timer policy and fixed positioning while `ToastStack` stays presentational.
         </p>
-        <Button variant="secondary" onClick={() => store.push()}>Add toast</Button>
+        <div className="poodle-specimen__row">
+          <Button variant="secondary" onClick={() => store.push()}>Add toast</Button>
+        </div>
       </SpecimenGroup>
 
       <SpecimenGroup label="Same-id settle">
         <p style={{ margin: 0, color: "var(--poodle-color-text-secondary)" }}>
           One store id starts sticky pending, then upserts success in place. Progress stays off the toast copy.
         </p>
-        <Button variant="secondary" onClick={() => publishStore.settle()}>Settle publish</Button>
+        <div className="poodle-specimen__row">
+          <Button variant="secondary" onClick={() => publishStore.settle()}>Settle publish</Button>
+        </div>
       </SpecimenGroup>
 
       {surface(<ToastHost store={store} />)}

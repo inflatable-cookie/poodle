@@ -5,7 +5,7 @@ import { SpecimenLayout } from "../SpecimenLayout";
 
 const ready = { kind: "ready" } as const;
 
-const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "2rem" };
+const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 
 export function UpdateStatusSpecimen() {
   return (

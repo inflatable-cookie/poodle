@@ -181,10 +181,10 @@
   }
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-specimen">
-      <SpecimenGroup label="Expanded side dock" bare>
+      <SpecimenGroup label="Expanded side dock">
         <div class="poodle-dock-region-specimen__pair">
           <div class="poodle-specimen__frame poodle-specimen__frame--flex">
             <DockRegion
@@ -220,7 +220,7 @@
         </div>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Collapse and edge placement" bare>
+      <SpecimenGroup label="Collapse and edge placement">
         <div class="poodle-dock-region-specimen__stack">
           <div class="poodle-specimen__frame poodle-specimen__frame--flex">
             <DockRegion
@@ -285,7 +285,7 @@
         </div>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Tab strip presentation" bare>
+      <SpecimenGroup label="Tab strip presentation">
         <div class="poodle-specimen__dnd-layout">
           <div class="poodle-specimen__frame poodle-specimen__dnd-region">
             <DockRegion
@@ -348,7 +348,7 @@
         </div>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Move panels between docks" bare>
+      <SpecimenGroup label="Move panels between docks">
         <!-- One provider around both docks. Cross-region transfer is ordinary
              controller scope now: two regions see each other's targets only
              when a single controller holds both registrations. -->
@@ -398,7 +398,7 @@
         </DragDropProvider>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Static panel stacks" bare>
+      <SpecimenGroup label="Static panel stacks">
         <div class="poodle-dock-region-specimen__stack">
           <div class="poodle-specimen__frame poodle-specimen__frame--short">
             <DockRegion edge="top" sizing="static" items={staticItems} onReorder={handleStaticReorder}>

@@ -21,5 +21,5 @@
   {#snippet sizes(size)}<GainReductionMeter context={context(12)} {size} ariaLabel={`Gain reduction ${size} size`} />{/snippet}
   {#snippet densities(density)}<GainReductionMeter context={context(12)} {density} ariaLabel={`Gain reduction ${density} density`} />{/snippet}
 </SpecimenLayout>
-<style>.page { display: grid; gap: 1.5rem; }
+<style>.page { display: grid; gap: 1rem; }
 .row { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }</style>

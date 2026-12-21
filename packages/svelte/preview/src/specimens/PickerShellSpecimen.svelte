@@ -4,9 +4,9 @@
   import SpecimenLayout from "../components/SpecimenLayout.svelte";
 </script>
 
-<SpecimenLayout showSizes={false} bareVariants>
+<SpecimenLayout showSizes={false}>
   {#snippet children()}
-    <SpecimenGroup label="Inline variant (ready)" bare>
+    <SpecimenGroup label="Inline variant (ready)">
       <PickerShell
         title="Select a component"
         description="Browse and select from available components."
@@ -19,7 +19,7 @@
       </PickerShell>
     </SpecimenGroup>
 
-    <SpecimenGroup label="No results" bare>
+    <SpecimenGroup label="No results">
       <PickerShell
         title="Select an item"
         state="no-results"

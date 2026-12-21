@@ -30,10 +30,10 @@
   }
 </script>
 
-<SpecimenLayout showSizes={true} showDensities={true} bareVariants>
+<SpecimenLayout showSizes={true} showDensities={true}>
   {#snippet children()}
     <div class="poodle-specimen">
-      <SpecimenGroup label="Interactive stack" bare>
+      <SpecimenGroup label="Interactive stack">
         <div class="poodle-specimen__actions">
           <Button variant="secondary" sizeRole="chrome" onClick={addToast}>Add toast</Button>
           <Button variant="secondary" sizeRole="chrome" onClick={settlePublish}>Settle publish</Button>

@@ -88,10 +88,10 @@
   };
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-specimen">
-      <SpecimenGroup label="Multiple selection" bare>
+      <SpecimenGroup label="Multiple selection">
         <RelationPicker
           title="Select components"
           description="Choose related components."
@@ -103,7 +103,7 @@
         <p>Selected: <strong>{selected.join(", ")}</strong></p>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Single selection" bare>
+      <SpecimenGroup label="Single selection">
         <RelationPicker
           title="Choose a parent"
           {items}
@@ -111,7 +111,7 @@
         />
       </SpecimenGroup>
 
-      <SpecimenGroup label="Drill-down (Category → Subcategory → Items)" bare>
+      <SpecimenGroup label="Drill-down (Category → Subcategory → Items)">
         <RelationPicker
           title="Browse components"
           description="Navigate categories to find components."

@@ -98,7 +98,6 @@ export function RelationPickerSpecimen() {
 
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <div style={variantStyle}>
           <RelationPicker
@@ -127,7 +126,7 @@ export function RelationPickerSpecimen() {
       )}
     >
       <div className="poodle-specimen">
-        <SpecimenGroup label="Multiple selection" bare>
+        <SpecimenGroup label="Multiple selection">
           <RelationPicker
             title="Select components"
             description="Choose related components."
@@ -139,11 +138,11 @@ export function RelationPickerSpecimen() {
           <p style={pStyle}>Selected: <strong>{selected.join(", ")}</strong></p>
         </SpecimenGroup>
 
-        <SpecimenGroup label="Single selection" bare>
+        <SpecimenGroup label="Single selection">
           <RelationPicker title="Choose a parent" items={items} selectionMode="single" />
         </SpecimenGroup>
 
-        <SpecimenGroup label="Drill-down (Category → Subcategory → Items)" bare>
+        <SpecimenGroup label="Drill-down (Category → Subcategory → Items)">
           <RelationPicker
             title="Browse components"
             description="Navigate categories to find components."

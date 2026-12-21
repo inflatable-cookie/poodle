@@ -8,7 +8,7 @@ export function KeyboardSpecimen() { const [held, setHeld] = useState([60, 64, 6
       sizes={(size) => <Keyboard firstNote={60} lastNote={72} externalHeldNotes={[60, 64]} size={size} ariaLabel={`Keyboard ${size} size`} />}
       densities={(density) => <Keyboard firstNote={60} lastNote={72} externalHeldNotes={[60, 64]} density={density} ariaLabel={`Keyboard ${density} density`} />}
     >
-      <div style={{ display: "grid", gap: "1.5rem" }}>
+      <div style={{ display: "grid", gap: "1rem" }}>
         <SpecimenGroup label="Horizontal input / local chord"><Keyboard externalHeldNotes={held} onNoteOn={(note) => setHeld((notes) => [...new Set([...notes, note])])} onNoteOff={(note) => setHeld((notes) => notes.filter((value) => value !== note))} ariaLabel="Playable keyboard" /></SpecimenGroup>
   <SpecimenGroup label="Vertical equal-pitch gutter"><Keyboard orientation="vertical" keyLayout="equal-rows" rowHeightPx={16} scrollOffsetPx={5} firstNote={48} lastNote={84} externalHeldNotes={[60, 64, 67]} ariaLabel="Pitch gutter" /></SpecimenGroup>
   <SpecimenGroup label="Velocity depth"><Keyboard firstNote={60} lastNote={72} ariaLabel="Velocity keyboard" /></SpecimenGroup>

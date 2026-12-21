@@ -112,7 +112,7 @@ export function LogListSpecimen() {
       sizes={(size) => <LogList entries={axisEntries} ariaLabel="Application logs" size={size} />}
       densities={(density) => <LogList entries={axisEntries} ariaLabel="Application logs" density={density} />}
     >
-      <SpecimenGroup label="Log output with filtering" bare>
+      <SpecimenGroup label="Log output with filtering">
         <LogList entries={entries} ariaLabel="Application logs" />
         <div style={actionsStyle}>
           <Button variant="secondary" onClick={addEntry}>
@@ -121,7 +121,7 @@ export function LogListSpecimen() {
         </div>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Audit activity list" bare>
+      <SpecimenGroup label="Audit activity list">
         <LogList
           entries={auditEntries}
           ariaLabel="Audit activity"

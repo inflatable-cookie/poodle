@@ -29,20 +29,20 @@
   ];
 </script>
 
-<SpecimenLayout bareVariants>
-  <SpecimenGroup bare label="Standard table">
+<SpecimenLayout>
+  <SpecimenGroup label="Standard table">
     <Table {columns} {rows} ariaLabel="Team members" />
   </SpecimenGroup>
 
-  <SpecimenGroup bare label="With caption">
+  <SpecimenGroup label="With caption">
     <Table {columns} {rows} caption="Q1 team allocation" ariaLabel="Team allocation table" />
   </SpecimenGroup>
 
-  <SpecimenGroup bare label="Minimal key-value">
+  <SpecimenGroup label="Minimal key-value">
     <Table columns={minimalColumns} rows={minimalRows} ariaLabel="Package info" />
   </SpecimenGroup>
 
-  <SpecimenGroup bare label="Empty state">
+  <SpecimenGroup label="Empty state">
     <Table {columns} rows={[]} ariaLabel="Empty table" emptyMessage="No team members found." />
   </SpecimenGroup>
 

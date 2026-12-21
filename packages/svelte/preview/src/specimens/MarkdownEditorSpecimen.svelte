@@ -21,7 +21,7 @@ Check out [Poodle](https://example.com) for more.`);
   let compactContent = "## Compact workspace\n\nToolbar and pane spacing should tighten with density while controls still scale semantically.";
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <SpecimenGroup label="Split view">
       <MarkdownEditor bind:value={content} mode="split" />

@@ -64,9 +64,11 @@ export function AlertDialogSpecimen() {
       )}
     >
       <SpecimenGroup label="Danger tone">
-        <Button tone="danger" onClick={() => setDangerOpen(true)}>
-                    Delete item
-                  </Button>
+        <div className="poodle-specimen__row">
+          <Button tone="danger" onClick={() => setDangerOpen(true)}>
+            Delete item
+          </Button>
+        </div>
                   <AlertDialog
                     open={dangerOpen}
                     title="Delete this item?"
@@ -83,9 +85,11 @@ export function AlertDialogSpecimen() {
       </SpecimenGroup>
 
               <SpecimenGroup label="Warning tone">
-        <Button variant="secondary" onClick={() => setWarningOpen(true)}>
-                    Reset settings
-                  </Button>
+        <div className="poodle-specimen__row">
+          <Button variant="secondary" onClick={() => setWarningOpen(true)}>
+            Reset settings
+          </Button>
+        </div>
                   <AlertDialog
                     open={warningOpen}
                     title="Reset all settings?"
@@ -103,9 +107,11 @@ export function AlertDialogSpecimen() {
       </SpecimenGroup>
 
               <SpecimenGroup label="Async confirm">
-        <Button tone="danger" onClick={() => setAsyncOpen(true)}>
-                    Archive project
-                  </Button>
+        <div className="poodle-specimen__row">
+          <Button tone="danger" onClick={() => setAsyncOpen(true)}>
+            Archive project
+          </Button>
+        </div>
                   <AlertDialog
                     open={asyncOpen}
                     title="Archive this project?"

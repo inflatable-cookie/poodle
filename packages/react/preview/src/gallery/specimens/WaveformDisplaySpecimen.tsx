@@ -10,7 +10,7 @@ export function WaveformDisplaySpecimen() { return (
       sizes={(size) => <WaveformDisplay pyramid={pyramid} cursorSample={24} size={size} ariaLabel={`Waveform ${size} size`} />}
       densities={(density) => <WaveformDisplay pyramid={pyramid} cursorSample={24} density={density} ariaLabel={`Waveform ${density} density`} />}
     >
-      <div style={{ display: "grid", gap: "1.5rem" }}>
+      <div style={{ display: "grid", gap: "1rem" }}>
         <SpecimenGroup label="Peak pyramid / cursor"><WaveformDisplay pyramid={pyramid} cursorSample={24} ariaLabel="Clip preview" /></SpecimenGroup>
   <SpecimenGroup label="Zoomed viewport"><WaveformDisplay pyramid={pyramid} visibleStart={16} visibleEnd={48} columnCount={32} ariaLabel="Zoomed clip" /></SpecimenGroup>
   <SpecimenGroup label="Forward and ordered selection"><WaveformDisplay pyramid={pyramid} cursorSample={42} selection={{ start: 12, end: 42 }} ariaLabel="Selected clip" /></SpecimenGroup>

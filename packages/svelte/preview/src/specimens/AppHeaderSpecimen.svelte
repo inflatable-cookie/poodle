@@ -58,10 +58,10 @@
   ];
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-specimen">
-      <SpecimenGroup label="Full app window header (title + menubar + utility)" bare>
+      <SpecimenGroup label="Full app window header (title + menubar + utility)">
         <div class="poodle-specimen__app-shell">
           <AppHeader title="Poodle Studio">
             {#snippet actions()}
@@ -81,7 +81,7 @@
         </div>
       </SpecimenGroup>
 
-      <SpecimenGroup label="With title, actions, and utility" bare>
+      <SpecimenGroup label="With title, actions, and utility">
         <AppHeader title="My Application">
           {#snippet actions()}
             <Button sizeRole="chrome" variant="ghost">New</Button>
@@ -93,11 +93,11 @@
         </AppHeader>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Title only" bare>
+      <SpecimenGroup label="Title only">
         <AppHeader title="Poodle Workstation" />
       </SpecimenGroup>
 
-      <SpecimenGroup label="Custom identity slot" bare>
+      <SpecimenGroup label="Custom identity slot">
         <AppHeader>
           {#snippet identity()}
             <span class="poodle-specimen__logo">P</span>
@@ -110,7 +110,7 @@
         </AppHeader>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Centred header (destination tabs in the centre)" bare>
+      <SpecimenGroup label="Centred header (destination tabs in the centre)">
         <AppHeader title="My Application">
           {#snippet center()}
             <Tabs items={centerTabs} variant="block" activeEdge="outline" defaultValue="editor" size="sm" ariaLabel="Destinations" />
@@ -125,7 +125,7 @@
         </AppHeader>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Centred header at narrow width (≤45rem viewport)" bare>
+      <SpecimenGroup label="Centred header at narrow width (≤45rem viewport)">
         <div class="poodle-app-header-specimen__narrow">
           <AppHeader title="My Application">
             {#snippet center()}

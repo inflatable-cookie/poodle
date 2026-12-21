@@ -99,7 +99,7 @@
 
 <SpecimenLayout>
   <div class="poodle-specimen">
-    <SpecimenGroup bare label="With sorting, column visibility, and export">
+    <SpecimenGroup label="With sorting, column visibility, and export">
       <DataTable
         {columns}
         {rows}
@@ -123,7 +123,7 @@
       <p class="poodle-selection-count">{selectedRowIds.length} of {rows.length} selected</p>
     </SpecimenGroup>
 
-    <SpecimenGroup bare label="With filters and pagination">
+    <SpecimenGroup label="With filters and pagination">
       <DataTable
         {columns}
         {rows}
@@ -139,7 +139,7 @@
       />
     </SpecimenGroup>
 
-    <SpecimenGroup bare label="With custom cells and expanded rows">
+    <SpecimenGroup label="With custom cells and expanded rows">
       <DataTable
         columns={incidentColumns}
         rows={incidentRows}
@@ -174,7 +174,7 @@
       </DataTable>
     </SpecimenGroup>
 
-    <SpecimenGroup bare label="Empty state">
+    <SpecimenGroup label="Empty state">
       <DataTable
         {columns}
         rows={[]}

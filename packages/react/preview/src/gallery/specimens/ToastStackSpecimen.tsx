@@ -28,7 +28,6 @@ export function ToastStackSpecimen() {
     <SpecimenLayout
       showSizes
       showDensities
-      bareVariants
       sizes={(size) => (
         <div style={variantStyle}>
           <ToastStack
@@ -53,7 +52,7 @@ export function ToastStackSpecimen() {
       )}
     >
       <div className="poodle-specimen">
-        <SpecimenGroup label="Interactive stack" bare>
+        <SpecimenGroup label="Interactive stack">
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
             <Button variant="secondary" sizeRole="chrome" onClick={addToast}>Add toast</Button>
             <Button

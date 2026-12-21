@@ -12,7 +12,7 @@ const checked = now - 3_600;
 const offline = { kind: "offlineSignature" } as const;
 const remote = { kind: "remoteAssertion", checked } as const;
 
-const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "2rem" };
+const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 const pairStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 
 export function LicenceStatusSpecimen() {

@@ -18,7 +18,7 @@ const releaseNotes =
   " and better memory use on large projects. Reboots required for the automation" +
   " changes to take effect.";
 
-const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "2rem" };
+const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 const anchorStyle: CSSProperties = {
   display: "flex",
   justifyContent: "flex-end",

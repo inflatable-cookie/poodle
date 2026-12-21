@@ -17,5 +17,5 @@
   {#snippet sizes(size)}<XYPad x={0.4} y={0.6} {size} ariaLabel={`XY pad ${size} size`} />{/snippet}
   {#snippet densities(density)}<XYPad x={0.4} y={0.6} {density} ariaLabel={`XY pad ${density} density`} />{/snippet}
 </SpecimenLayout>
-<style>.page { display: grid; gap: 1.5rem; }
+<style>.page { display: grid; gap: 1rem; }
 .row { display: flex; gap: 1rem; flex-wrap: wrap; }</style>

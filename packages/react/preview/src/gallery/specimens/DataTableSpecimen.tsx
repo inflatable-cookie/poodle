@@ -112,7 +112,7 @@ export function DataTableSpecimen() {
       densities={(density) => <DataTable columns={columns} rows={rows} density={density} ariaLabel={`Data table at ${density} density`} />}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-        <SpecimenGroup bare label="With sorting, column visibility, and export">
+        <SpecimenGroup label="With sorting, column visibility, and export">
           <DataTable
             columns={columns}
             rows={rows}
@@ -136,7 +136,7 @@ export function DataTableSpecimen() {
           <p style={mutedText}>{selectedRowIds.length} of {rows.length} selected</p>
         </SpecimenGroup>
 
-        <SpecimenGroup bare label="With filters and pagination">
+        <SpecimenGroup label="With filters and pagination">
           <DataTable
             columns={columns}
             rows={rows}
@@ -152,7 +152,7 @@ export function DataTableSpecimen() {
           />
         </SpecimenGroup>
 
-        <SpecimenGroup bare label="With custom cells and expanded rows">
+        <SpecimenGroup label="With custom cells and expanded rows">
           <DataTable
             columns={incidentColumns}
             rows={incidentRows}
@@ -197,7 +197,7 @@ export function DataTableSpecimen() {
           />
         </SpecimenGroup>
 
-        <SpecimenGroup bare label="Empty state">
+        <SpecimenGroup label="Empty state">
           <DataTable
             columns={columns}
             rows={[]}

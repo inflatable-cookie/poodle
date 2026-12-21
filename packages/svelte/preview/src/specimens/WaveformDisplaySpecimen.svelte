@@ -17,4 +17,4 @@
   {#snippet sizes(size)}<WaveformDisplay {pyramid} cursorSample={24} {size} ariaLabel={`Waveform ${size} size`} />{/snippet}
   {#snippet densities(density)}<WaveformDisplay {pyramid} cursorSample={24} {density} ariaLabel={`Waveform ${density} density`} />{/snippet}
 </SpecimenLayout>
-<style>.page { display: grid; gap: 1.5rem; }</style>
+<style>.page { display: grid; gap: 1rem; }</style>

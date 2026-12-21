@@ -114,7 +114,7 @@
   .poodle-model-connection-card-specimen {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1rem;
   }
 
   .poodle-model-connection-card-specimen__stack {

@@ -94,7 +94,7 @@
   .poodle-model-catalogue-editor-specimen {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1rem;
   }
 
   .poodle-model-catalogue-editor-specimen__panel {

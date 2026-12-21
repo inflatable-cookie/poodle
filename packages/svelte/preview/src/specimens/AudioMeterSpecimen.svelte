@@ -29,5 +29,5 @@
   {#snippet sizes(size)}<AudioMeter context={ppm} {size} ariaLabel={`Meter ${size} size`} />{/snippet}
   {#snippet densities(density)}<AudioMeter context={ppm} {density} ariaLabel={`Meter ${density} density`} />{/snippet}
 </SpecimenLayout>
-<style>.page { display: grid; gap: 1.5rem; }
+<style>.page { display: grid; gap: 1rem; }
 .note { margin: 0; color: var(--poodle-color-text-secondary); font-size: .8125rem; } .row { display: flex; align-items: end; gap: 1.5rem; flex-wrap: wrap; }</style>

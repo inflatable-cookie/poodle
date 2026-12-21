@@ -13,7 +13,7 @@ export function GainReductionMeterSpecimen() { return (
       sizes={(size) => <GainReductionMeter context={context(12)} size={size} ariaLabel={`Gain reduction ${size} size`} />}
       densities={(density) => <GainReductionMeter context={context(12)} density={density} ariaLabel={`Gain reduction ${density} density`} />}
     >
-      <div style={{ display: "grid", gap: "1.5rem" }}>
+      <div style={{ display: "grid", gap: "1rem" }}>
         <SpecimenGroup label="No reduction / reset"><GainReductionMeter context={context(0)} ariaLabel="No gain reduction" /></SpecimenGroup>
   <SpecimenGroup label="Attack"><GainReductionMeter context={attacked} ariaLabel="Attack response" /></SpecimenGroup>
   <SpecimenGroup label="Release"><GainReductionMeter context={released} ariaLabel="Release response" /></SpecimenGroup>

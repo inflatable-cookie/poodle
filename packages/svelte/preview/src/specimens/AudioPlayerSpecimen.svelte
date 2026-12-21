@@ -6,17 +6,17 @@
   const src = "https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3";
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-specimen">
-      <SpecimenGroup label="Basic audio player" bare>
+      <SpecimenGroup label="Basic audio player">
         <AudioPlayer
           src={src}
           ariaLabel="T-Rex roar audio"
         />
       </SpecimenGroup>
 
-      <SpecimenGroup label="With speed control" bare>
+      <SpecimenGroup label="With speed control">
         <AudioPlayer
           src={src}
           ariaLabel="Audio with speed control"

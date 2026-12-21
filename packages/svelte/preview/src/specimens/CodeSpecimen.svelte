@@ -17,16 +17,16 @@ function handleClick(event: MouseEvent): void {
 }`;
 </script>
 
-<SpecimenLayout bareVariants>
-  <SpecimenGroup bare label="Block with language label">
+<SpecimenLayout>
+  <SpecimenGroup label="Block with language label">
     <Code source={tsExample} language="typescript" />
   </SpecimenGroup>
 
-  <SpecimenGroup bare label="With line numbers and highlight">
+  <SpecimenGroup label="With line numbers and highlight">
     <Code source={tsExample} language="ts" showLineNumbers highlightLines={[3, 4]} />
   </SpecimenGroup>
 
-  <SpecimenGroup bare label="CSS with max height">
+  <SpecimenGroup label="CSS with max height">
     <Code source={cssExample} language="css" maxHeight="6rem" />
   </SpecimenGroup>
 
@@ -34,7 +34,7 @@ function handleClick(event: MouseEvent): void {
     <p>Use <Code source="npm install" inline /> to install dependencies.</p>
   </SpecimenGroup>
 
-  <SpecimenGroup bare label="No copy button">
+  <SpecimenGroup label="No copy button">
     <Code source="echo 'hello world'" language="bash" showCopyButton={false} />
   </SpecimenGroup>
 

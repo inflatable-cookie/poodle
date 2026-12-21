@@ -274,7 +274,7 @@
 </SpecimenLayout>
 
 <style>
-  .page { display: grid; gap: 1.5rem; }
+  .page { display: grid; gap: 1rem; }
 .note { margin: 0; color: var(--poodle-color-text-secondary); font-size: 0.8125rem; }
   .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .readout { margin: 0; padding: 0.5rem; border-radius: 0.25rem; background: var(--poodle-color-background-surface); font-size: 0.6875rem; white-space: pre-wrap; }

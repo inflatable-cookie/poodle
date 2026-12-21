@@ -106,14 +106,14 @@
 </script>
 
 <SpecimenLayout>
-  <SpecimenGroup label="Log output with filtering" bare>
+  <SpecimenGroup label="Log output with filtering">
     <LogList {entries} ariaLabel="Application logs" />
     <div class="poodle-specimen__actions">
       <Button variant="secondary" onClick={addEntry}>Add log entry</Button>
     </div>
   </SpecimenGroup>
 
-  <SpecimenGroup label="Audit activity list" bare>
+  <SpecimenGroup label="Audit activity list">
     <LogList
       entries={auditEntries}
       ariaLabel="Audit activity"

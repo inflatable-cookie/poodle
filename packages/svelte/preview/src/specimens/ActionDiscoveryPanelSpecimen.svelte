@@ -36,7 +36,7 @@
   }
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-specimen">
       <SpecimenGroup label="Grouped actions">

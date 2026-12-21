@@ -19,5 +19,5 @@
   {#snippet sizes(size)}<Fader value={0.6} {size} ariaLabel={`Fader ${size} size`} />{/snippet}
   {#snippet densities(density)}<Fader value={0.6} {density} ariaLabel={`Fader ${density} density`} />{/snippet}
 </SpecimenLayout>
-<style>.page { display: grid; gap: 1.5rem; }
+<style>.page { display: grid; gap: 1rem; }
 .row { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }</style>

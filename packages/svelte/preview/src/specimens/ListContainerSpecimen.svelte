@@ -46,7 +46,7 @@
 </script>
 
 <div class="poodle-specimen">
-  <SpecimenGroup label="Ready with slots and built-in pagination" bare>
+  <SpecimenGroup label="Ready with slots and built-in pagination">
       <ListContainer
         title="Operational queues"
         subtitle="Monitor health, triage issues, and navigate paged result sets."
@@ -116,7 +116,7 @@
       </ListContainer>
   </SpecimenGroup>
 
-  <SpecimenGroup label="State handling" bare>
+  <SpecimenGroup label="State handling">
       <div class="poodle-specimen__state-buttons">
         <Button variant={containerState === "ready" ? "primary" : "ghost"} sizeRole="chrome" onClick={() => (containerState = "ready")}>Ready</Button>
         <Button variant={containerState === "loading" ? "primary" : "ghost"} sizeRole="chrome" onClick={() => (containerState = "loading")}>Loading</Button>

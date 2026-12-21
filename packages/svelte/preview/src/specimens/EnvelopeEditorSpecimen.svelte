@@ -21,5 +21,5 @@
   {#snippet sizes(size)}<EnvelopeEditor points={adsr} {size} ariaLabel={`Envelope ${size} size`} />{/snippet}
   {#snippet densities(density)}<EnvelopeEditor points={adsr} {density} ariaLabel={`Envelope ${density} density`} />{/snippet}
 </SpecimenLayout>
-<style>.page { display: grid; gap: 1.5rem; }
+<style>.page { display: grid; gap: 1rem; }
 p { margin: 0; color: var(--poodle-color-text-secondary); font-size: .75rem; }</style>

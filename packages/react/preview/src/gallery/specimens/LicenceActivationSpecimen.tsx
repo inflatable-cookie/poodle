@@ -25,7 +25,7 @@ const keyFormat = {
 
 const accountTokenProvider = { acquire: async () => null };
 
-const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "2rem" };
+const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 
 function EmbeddedAccountActivation() {
   const [email, setEmail] = useState("");

@@ -17,7 +17,7 @@
   }
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-message-center-specimen">
       <SpecimenGroup label="Mixed activity feed">
@@ -55,6 +55,6 @@
 </SpecimenLayout>
 
 <style>
-  .poodle-message-center-specimen { display: grid; gap: 2rem; min-height: 38rem; }
+  .poodle-message-center-specimen { display: grid; gap: 1rem; min-height: 38rem; }
   .poodle-message-center-specimen__anchor { display: flex; justify-content: flex-end; width: min(42rem, 100%); }
 </style>

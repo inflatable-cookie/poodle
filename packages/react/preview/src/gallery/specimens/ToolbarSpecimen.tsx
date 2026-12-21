@@ -5,7 +5,6 @@ import { SpecimenLayout } from "../SpecimenLayout";
 export function ToolbarSpecimen() {
   return (
     <SpecimenLayout
-      bareVariants
       sizes={(size) => (
         <Toolbar ariaLabel={`Toolbar at ${size}`} size={size}>
           <IconButton icon="bold" ariaLabel="Bold" variant="ghost" size={size} />
@@ -23,7 +22,7 @@ export function ToolbarSpecimen() {
         </Toolbar>
       )}
     >
-      <SpecimenGroup bare label="Formatting toolbar">
+      <SpecimenGroup label="Formatting toolbar">
         <Toolbar ariaLabel="Formatting toolbar">
           <IconButton icon="bold" ariaLabel="Bold" variant="ghost" />
           <IconButton icon="italic" ariaLabel="Italic" variant="ghost" />
@@ -35,7 +34,7 @@ export function ToolbarSpecimen() {
         </Toolbar>
       </SpecimenGroup>
 
-      <SpecimenGroup bare label="Actions toolbar">
+      <SpecimenGroup label="Actions toolbar">
         <Toolbar ariaLabel="Actions toolbar">
           <Button variant="secondary">Discard</Button>
           <Button variant="secondary">Save draft</Button>

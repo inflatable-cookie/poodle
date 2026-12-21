@@ -5,7 +5,7 @@ import { MODEL_CATALOGUE_FIXTURES } from "@inflatable-cookie/poodle-core/interna
 import { SpecimenGroup } from "../SpecimenGroup";
 import { SpecimenLayout } from "../SpecimenLayout";
 
-const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "2rem" };
+const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 const panelStyle: CSSProperties = { width: "min(36rem, 100%)" };
 const groupStackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 const noteStyle: CSSProperties = { margin: "0 0 0.75rem", fontSize: "0.875rem", opacity: 0.75 };

@@ -5,7 +5,8 @@
   let linkedAction = $state("No linked counter clicked yet.");
 </script>
 
-<SpecimenGroup label="Static footer counters">
+<div class="poodle-specimen">
+  <SpecimenGroup label="Static footer counters">
   <ListCard title="Design system" subtitle="12 contributors" leadingShape="rounded-square" interactive>
     {#snippet leading()}
       <Icon icon="folder" />
@@ -34,8 +35,15 @@
   </ListCard>
   <p class="poodle-specimen__hint">{linkedAction}</p>
 </SpecimenGroup>
+</div>
 
 <style>
+  .poodle-specimen {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
   .poodle-specimen__hint {
     margin: 0.75rem 0 0;
     font-size: 0.8125rem;

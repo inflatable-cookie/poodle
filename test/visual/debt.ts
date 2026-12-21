@@ -21,7 +21,9 @@
  * `validation-summary` pixel diffs previously masked by their size debt.
  * `avatar` and `pill` went green with the SceneSpecimen row-gap alignment.
  * `icon-provider` left with the theme flip (poodle#237), whose hint line now
- * paints a defined colour. 20 recorded pairs across 11 slugs.
+ * paints a defined colour. `audio-switch` left with poodle#399, which wrapped
+ * its standalone buttons in rows instead of letting flex-column stretch them.
+ * 19 recorded pairs across 10 slugs.
  */
 
 export type VisualDebtFailureKind = "capture" | "size" | "pixels";
@@ -44,13 +46,6 @@ export const DEBT: Array<VisualDebtEntry> = [
     kind: "pixels",
     reason:
       "0.37-0.43% of pixels differ on both themes — segment/LED meter rasterization drift; untriaged.",
-  },
-  {
-    slug: "audio-switch",
-    axes: ["eclipse-compact-md"],
-    kind: "pixels",
-    reason:
-      "0.057% on eclipse only (previously masked by size debt) — illuminated lamp box-shadow uses currentColor on <button>, differing via color-scheme: dark on React .app-shell vs Svelte .poodle-app-shell; the iceberg axis matches; untriaged.",
   },
   {
     slug: "code-editor",

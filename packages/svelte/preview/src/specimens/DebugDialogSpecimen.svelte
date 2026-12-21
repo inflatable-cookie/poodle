@@ -11,18 +11,22 @@
 
 <div class="poodle-specimen">
   <SpecimenGroup label="With debug value">
-    <DebugDialog {value} title="Asset payload" triggerLabel="Inspect payload" />
+    <div class="poodle-specimen__row">
+      <DebugDialog {value} title="Asset payload" triggerLabel="Inspect payload" />
+    </div>
   </SpecimenGroup>
 
   <SpecimenGroup label="Custom trigger">
-    <DebugDialog
-      value={value}
-      title="Compact payload"
-      triggerLabel="Debug"
-      triggerVariant="secondary"
-      triggerSize="xs"
-      maxHeight="18rem"
-    />
+    <div class="poodle-specimen__row">
+      <DebugDialog
+        value={value}
+        title="Compact payload"
+        triggerLabel="Debug"
+        triggerVariant="secondary"
+        triggerSize="xs"
+        maxHeight="18rem"
+      />
+    </div>
   </SpecimenGroup>
 
   <SpecimenGroup label="Hidden when null">
@@ -35,5 +39,12 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
+  }
+
+  .poodle-specimen__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
   }
 </style>

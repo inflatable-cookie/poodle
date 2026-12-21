@@ -66,7 +66,7 @@ export function ListContainerSpecimen() {
 
   return (
     <div className="poodle-specimen">
-      <SpecimenGroup label="Ready with slots and built-in pagination" bare>
+      <SpecimenGroup label="Ready with slots and built-in pagination">
         <ListContainer
           title="Operational queues"
           subtitle="Monitor health, triage issues, and navigate paged result sets."
@@ -134,7 +134,7 @@ export function ListContainerSpecimen() {
         </ListContainer>
       </SpecimenGroup>
 
-      <SpecimenGroup label="State handling" bare>
+      <SpecimenGroup label="State handling">
         <div style={stateButtonsStyle}>
           <Button variant={state === "ready" ? "primary" : "ghost"} sizeRole="chrome" onClick={() => setState("ready")}>Ready</Button>
           <Button variant={state === "loading" ? "primary" : "ghost"} sizeRole="chrome" onClick={() => setState("loading")}>Loading</Button>

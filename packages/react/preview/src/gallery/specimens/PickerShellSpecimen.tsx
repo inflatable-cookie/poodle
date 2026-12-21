@@ -6,8 +6,8 @@ const itemTextStyle = { margin: 0, fontSize: "0.875rem" } as const;
 
 export function PickerShellSpecimen() {
   return (
-    <SpecimenLayout showSizes={false} bareVariants>
-      <SpecimenGroup label="Inline variant (ready)" bare>
+    <SpecimenLayout showSizes={false}>
+      <SpecimenGroup label="Inline variant (ready)">
         <PickerShell
           title="Select a component"
           description="Browse and select from available components."
@@ -26,7 +26,7 @@ export function PickerShellSpecimen() {
         </PickerShell>
       </SpecimenGroup>
 
-      <SpecimenGroup label="No results" bare>
+      <SpecimenGroup label="No results">
         <PickerShell
           title="Select an item"
           state="no-results"

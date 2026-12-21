@@ -11,18 +11,22 @@ export function DebugDialogSpecimen() {
   return (
     <div className="poodle-specimen">
       <SpecimenGroup label="With debug value">
-        <DebugDialog value={value} title="Asset payload" triggerLabel="Inspect payload" />
+        <div className="poodle-specimen__row">
+          <DebugDialog value={value} title="Asset payload" triggerLabel="Inspect payload" />
+        </div>
       </SpecimenGroup>
 
       <SpecimenGroup label="Custom trigger">
-        <DebugDialog
-          value={value}
-          title="Compact payload"
-          triggerLabel="Debug"
-          triggerVariant="secondary"
-          triggerSize="xs"
-          maxHeight="18rem"
-        />
+        <div className="poodle-specimen__row">
+          <DebugDialog
+            value={value}
+            title="Compact payload"
+            triggerLabel="Debug"
+            triggerVariant="secondary"
+            triggerSize="xs"
+            maxHeight="18rem"
+          />
+        </div>
       </SpecimenGroup>
 
       <SpecimenGroup label="Hidden when null">

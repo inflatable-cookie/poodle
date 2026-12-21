@@ -209,7 +209,7 @@
   .poodle-model-connection-setup-specimen {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1rem;
   }
 
   .poodle-model-connection-setup-specimen__panel {

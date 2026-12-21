@@ -20,7 +20,9 @@
   </SpecimenGroup>
 
   <SpecimenGroup label="Button action">
-    <TextLink onClick={() => undefined}>Open inline action</TextLink>
+    <div class="poodle-specimen__row">
+      <TextLink onClick={() => undefined}>Open inline action</TextLink>
+    </div>
   </SpecimenGroup>
 
   <SpecimenGroup label="Disabled">

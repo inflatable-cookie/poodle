@@ -14,10 +14,10 @@
   let allSelected = $state(false);
 </script>
 
-<SpecimenLayout bareVariants>
+<SpecimenLayout>
   {#snippet children()}
     <div class="poodle-specimen">
-      <SpecimenGroup label="With selection count and select all" bare>
+      <SpecimenGroup label="With selection count and select all">
         <div class="poodle-bulk-action-bar-specimen__inline">
           <BulkActionBar
             selectionCount={5}
@@ -35,13 +35,13 @@
         {/if}
       </SpecimenGroup>
 
-      <SpecimenGroup label="Single item selected" bare>
+      <SpecimenGroup label="Single item selected">
         <div class="poodle-bulk-action-bar-specimen__inline">
           <BulkActionBar selectionCount={1} actions={actions.slice(0, 2)} />
         </div>
       </SpecimenGroup>
 
-      <SpecimenGroup label="Loading and disabled actions" bare>
+      <SpecimenGroup label="Loading and disabled actions">
         <div class="poodle-bulk-action-bar-specimen__inline">
           <BulkActionBar
             selectionCount={12}
