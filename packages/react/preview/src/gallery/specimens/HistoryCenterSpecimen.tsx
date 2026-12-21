@@ -207,7 +207,7 @@ export function HistoryCenterSpecimen() {
       sizes={(size) => <HistoryCenter pages={linearPages} size={size} />}
       densities={(density) => <HistoryCenter pages={linearPages} density={density} />}
     >
-      <div style={{ display: "grid", gap: "2rem", minHeight: "40rem" }}>
+      <div style={{ display: "grid", gap: "1rem", minHeight: "40rem" }}>
         {hostCommand ? (
           <p style={hintStyle}>
             Last host command: <strong>{hostCommand}</strong>

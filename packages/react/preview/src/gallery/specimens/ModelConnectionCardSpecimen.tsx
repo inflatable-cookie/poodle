@@ -24,7 +24,7 @@ const updateOffer = {
   },
 } as const;
 
-const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "2rem" };
+const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 const cardStackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "0.75rem" };
 const narrowStyle: CSSProperties = { width: "min(18rem, 100%)" };
 const noteStyle: CSSProperties = { margin: "0 0 0.75rem", fontSize: "0.875rem", opacity: 0.75 };

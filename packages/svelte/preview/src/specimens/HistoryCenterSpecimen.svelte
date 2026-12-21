@@ -342,7 +342,7 @@
 </SpecimenLayout>
 
 <style>
-  .poodle-history-center-specimen { display: grid; gap: 2rem; min-height: 40rem; }
+  .poodle-history-center-specimen { display: grid; gap: 1rem; min-height: 40rem; }
   .poodle-history-center-specimen__anchor { display: flex; justify-content: flex-end; width: min(42rem, 100%); }
   .poodle-history-center-specimen__stack { display: grid; gap: 1.5rem; }
   .poodle-history-center-specimen__hint { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--poodle-color-text-secondary); }

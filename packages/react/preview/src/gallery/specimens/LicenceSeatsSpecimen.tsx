@@ -21,7 +21,7 @@ const unnamed = [
 
 const single = [{ machineId: "cmd-9f3a2b7c", label: "Studio Mac", thisMachine: true }];
 
-const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "2rem" };
+const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 
 type Seat = { machineId: string; label: string | null; thisMachine: boolean };
 

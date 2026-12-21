@@ -5,7 +5,8 @@
   let linkAction = $state("No link clicked yet.");
 </script>
 
-<SpecimenGroup label="Labelled metadata">
+<div class="poodle-specimen">
+  <SpecimenGroup label="Labelled metadata">
   <MetaBar ariaLabel="Project metadata">
     <MetaItem label="ID">
       <Code inline source="proj_01JX9G9NVV1W3M4P6K8Q8T2D5A" showCopyButton />
@@ -36,8 +37,15 @@
   </MetaBar>
   <p class="poodle-specimen__hint">{linkAction}</p>
 </SpecimenGroup>
+</div>
 
 <style>
+  .poodle-specimen {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
   .poodle-specimen__hint {
     margin: 0.75rem 0 0;
     font-size: 0.8125rem;

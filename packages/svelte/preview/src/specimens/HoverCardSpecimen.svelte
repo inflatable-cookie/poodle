@@ -33,7 +33,7 @@
   .poodle-specimen {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1rem;
   }
 
   .poodle-trigger-link {

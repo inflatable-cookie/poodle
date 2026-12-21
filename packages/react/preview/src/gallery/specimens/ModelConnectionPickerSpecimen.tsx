@@ -6,7 +6,7 @@ import { SpecimenLayout } from "../SpecimenLayout";
 
 const options = MODEL_CONNECTION_PICKER_FIXTURES;
 
-const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "2rem" };
+const stackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 const panelStyle: CSSProperties = { width: "min(42rem, 100%)" };
 const groupStackStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: "1rem" };
 const narrowStyle: CSSProperties = { width: "min(20rem, 100%)" };

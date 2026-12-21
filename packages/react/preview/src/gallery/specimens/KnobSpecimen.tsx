@@ -11,7 +11,7 @@ export function KnobSpecimen() {
       sizes={(size) => <Knob value={0.6} size={size} ariaLabel={`Knob ${size} size`} />}
       densities={(density) => <Knob value={0.6} density={density} ariaLabel={`Knob ${density} density`} />}
     >
-      <div style={{ display: "grid", gap: "1.5rem" }}>
+      <div style={{ display: "grid", gap: "1rem" }}>
         <SpecimenGroup label="Linear / default reset"><Knob value={gain} onValueChange={setGain} min={-60} max={6} defaultValue={0} keyboardStep={1} format={{ type: "db" }} ariaLabel="Gain" /></SpecimenGroup>
     <SpecimenGroup label="Logarithmic frequency"><Knob value={frequency} onValueChange={setFrequency} min={20} max={20_000} law={{ type: "logarithmic" }} defaultValue={440} keyboardStep={10} format={{ type: "hz" }} ariaLabel="Frequency" /></SpecimenGroup>
     <SpecimenGroup label="Bipolar center"><Knob value={0} min={-1} max={1} law={{ type: "bipolar-center", center: 0 }} keyboardStep={0.1} ariaLabel="Pan" /></SpecimenGroup>

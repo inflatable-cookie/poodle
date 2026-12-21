@@ -19,7 +19,7 @@ const cardBody: CSSProperties = {
 
 export function HoverCardSpecimen() {
   return (
-    <div className="poodle-specimen" style={{ gap: "2rem" }}>
+    <div className="poodle-specimen">
       <SpecimenGroup label="Default (top placement)">
         <HoverCard ariaLabel="User preview" trigger={<span style={triggerLink}>@clay</span>}>
           <div style={cardContent}>

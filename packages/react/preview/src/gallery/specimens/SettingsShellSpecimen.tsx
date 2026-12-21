@@ -44,7 +44,7 @@ export function SettingsShellSpecimen() {
   ];
 
   return (
-    <>
+    <div className="poodle-specimen">
       <SpecimenGroup label="Open each scenario">
         <div className="poodle-settings-shell-specimen__triggers" style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
           <Button onClick={() => setNormalOpen(true)}>Settings</Button>
@@ -170,6 +170,6 @@ export function SettingsShellSpecimen() {
           }
         />
       </SpecimenGroup>
-    </>
+    </div>
   );
 }

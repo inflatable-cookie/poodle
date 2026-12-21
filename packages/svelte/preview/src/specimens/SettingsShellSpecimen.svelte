@@ -55,6 +55,7 @@
   ];
 </script>
 
+<div class="poodle-specimen">
 <SpecimenGroup label="Open each scenario">
   <div class="poodle-settings-shell-specimen__triggers">
     <Button onClick={() => (normalOpen = true)}>Settings</Button>
@@ -169,8 +170,15 @@
   {/snippet}
 </SettingsShell>
 </SpecimenGroup>
+</div>
 
 <style>
+  .poodle-specimen {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
   .poodle-settings-shell-specimen__triggers {
     display: flex;
     flex-wrap: wrap;

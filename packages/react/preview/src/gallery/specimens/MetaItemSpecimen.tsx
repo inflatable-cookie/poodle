@@ -6,7 +6,7 @@ export function MetaItemSpecimen() {
   const [linkAction, setLinkAction] = useState("No link clicked yet.");
 
   return (
-    <>
+    <div className="poodle-specimen">
       <SpecimenGroup label="Labelled metadata">
         <MetaBar ariaLabel="Project metadata">
           <MetaItem label="ID">
@@ -40,6 +40,6 @@ export function MetaItemSpecimen() {
           {linkAction}
         </p>
       </SpecimenGroup>
-    </>
+    </div>
   );
 }

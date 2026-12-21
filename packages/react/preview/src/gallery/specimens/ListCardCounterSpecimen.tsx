@@ -6,7 +6,7 @@ export function ListCardCounterSpecimen() {
   const [linkedAction, setLinkedAction] = useState("No linked counter clicked yet.");
 
   return (
-    <>
+    <div className="poodle-specimen">
       <SpecimenGroup label="Static footer counters">
         <ListCard
           title="Design system"
@@ -44,6 +44,6 @@ export function ListCardCounterSpecimen() {
           {linkedAction}
         </p>
       </SpecimenGroup>
-    </>
+    </div>
   );
 }

@@ -224,7 +224,7 @@ export function MeterSurfaceSpecimen() {
 
   return (
     <SpecimenLayout variantDirection="row">
-      <div style={{ display: "grid", gap: "1.5rem" }}>
+      <div style={{ display: "grid", gap: "1rem" }}>
         <SpecimenGroup label="Batched meter surface">
       <p className="meter-surface-note">
         One <code>MeterBus</code>, one canvas, one frame loop. Standalone evidence stays on the{" "}

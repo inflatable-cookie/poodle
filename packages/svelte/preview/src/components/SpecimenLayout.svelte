@@ -108,6 +108,10 @@
     width: 100%;
   }
 
+  .poodle-specimen-layout__variants:not([data-direction="row"]):has(:global(.poodle-specimen-group)) {
+    gap: 2rem;
+  }
+
   .poodle-specimen-layout__variants[data-direction="row"] {
     flex-direction: row;
     flex-wrap: wrap;

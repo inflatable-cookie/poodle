@@ -11,7 +11,7 @@ export function FaderSpecimen() {
       sizes={(size) => <Fader value={0.6} size={size} ariaLabel={`Fader ${size} size`} />}
       densities={(density) => <Fader value={0.6} density={density} ariaLabel={`Fader ${density} density`} />}
     >
-      <div style={{ display: "grid", gap: "1.5rem" }}>
+      <div style={{ display: "grid", gap: "1rem" }}>
         <SpecimenGroup label="Vertical and horizontal"><Row><Fader value={gain} onValueChange={setGain} min={-60} max={12} format={{ type: "db" }} ariaLabel="Vertical gain" /><Fader value={0.65} orientation="horizontal" ariaLabel="Horizontal fader" /></Row></SpecimenGroup>
     <SpecimenGroup label="Linear / log / bipolar laws"><Row><Fader value={0.4} ariaLabel="Linear fader" /><Fader value={frequency} onValueChange={setFrequency} min={20} max={20_000} law={{ type: "logarithmic" }} format={{ type: "hz" }} ariaLabel="Log fader" /><Fader value={0} min={-1} max={1} law={{ type: "bipolar-center", center: 0 }} ariaLabel="Bipolar fader" /></Row></SpecimenGroup>
     <SpecimenGroup label="Detents"><Fader value={0.5} detents={[0.25, 0.5, 0.75]} detentSnap={0.03} ariaLabel="Detented fader" /></SpecimenGroup>
