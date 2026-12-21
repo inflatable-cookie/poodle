@@ -1,3 +1,4 @@
+@import "./box-sizing.css";
 .poodle-validation-summary {
   display: grid;
   gap: var(--poodle-space-inline-md);

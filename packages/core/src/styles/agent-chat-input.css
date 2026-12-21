@@ -1,6 +1,8 @@
 /* Styles for AgentChatInput. A rounded composer block (attachments → editor →
    toolbar) with an optional secondary footer bar tucked underneath. The action
    button is a circular accent box that flips to the danger fill while busy. */
+@import "./box-sizing.css";
+
 
   .poodle-agent-chat-input {
     --poodle-agent-chat-input-pad-y: 0.625rem;

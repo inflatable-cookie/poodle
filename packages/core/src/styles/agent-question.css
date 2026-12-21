@@ -8,6 +8,8 @@
  * than the transcript: anywhere else puts two text inputs on screen with
  * different submit semantics.
  */
+@import "./box-sizing.css";
+
 
 .poodle-agent-question {
   --poodle-agent-question-gap: 0.5rem;

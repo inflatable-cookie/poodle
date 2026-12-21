@@ -9,10 +9,9 @@ import { describe, expect, test } from "bun:test";
  * models pill.css.
  */
 
-const css = readFileSync(new URL("../src/styles/tabs.css", import.meta.url), "utf8").replace(
-  /\/\*[\s\S]*?\*\//g,
-  "",
-);
+const css = readFileSync(new URL("../src/styles/tabs.css", import.meta.url), "utf8")
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/^@import\s+[^;]+;\s*$/gm, "");
 
 type Declarations = Record<string, string>;
 

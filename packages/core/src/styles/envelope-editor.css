@@ -1,3 +1,4 @@
+@import "./box-sizing.css";
 .poodle-envelope-editor {
   position: relative;
   display: block;

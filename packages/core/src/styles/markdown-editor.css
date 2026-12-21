@@ -1,5 +1,7 @@
 /* Styles for MarkdownEditor. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
+@import "./box-sizing.css";
+
 
   .poodle-md-editor {
     --poodle-md-prose-font-size: var(--poodle-style-typography-prose-md-size);

@@ -6,6 +6,8 @@
  * Collapsed it answers "how much changed, and roughly where". Expanded it is a
  * directory tree with counts rolled up from the files beneath each node.
  */
+@import "./box-sizing.css";
+
 
 .poodle-changed-files {
   --poodle-changed-files-inset: 0.75rem;

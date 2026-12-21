@@ -1,5 +1,7 @@
 /* Styles for DetailSection. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
+@import "./box-sizing.css";
+
 
   .poodle-detail-section {
     --poodle-detail-section-root-gap: calc(var(--poodle-space-stack-md) + 0.125rem);

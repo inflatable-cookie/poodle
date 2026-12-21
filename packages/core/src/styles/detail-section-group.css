@@ -1,5 +1,7 @@
 /* Styles for DetailSectionGroup. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
+@import "./box-sizing.css";
+
 
 /* g13.043: the grid lives on .poodle-detail-section-group__grid so the 34rem
    stack below resolves against the GROUP (its nearest ancestor container)

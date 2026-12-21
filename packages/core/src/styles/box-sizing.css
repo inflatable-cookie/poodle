@@ -1,0 +1,14 @@
+/* Shared box model for Poodle-owned elements (poodle#404).
+
+   Consumers do not need a global `* { box-sizing: border-box; }` reset for
+   Poodle components to lay out as designed. The rule matches only the
+   reserved `poodle-` class namespace, so application elements and unclassed
+   content placed inside Poodle components are untouched. `:where()` keeps
+   the selector at zero specificity: any component rule, including an
+   explicit `content-box`, still wins. Its value matches what the global
+   reset already computes for a Poodle element, so reset-equipped apps see no
+   change. */
+
+:where([class^="poodle-"], [class*=" poodle-"]) {
+  box-sizing: border-box;
+}

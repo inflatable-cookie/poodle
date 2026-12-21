@@ -57,6 +57,7 @@ export const CORE_STYLE_FILES = [
   "audio-switch.css",
   "avatar.css",
   "block-editor.css",
+  "box-sizing.css",
   "box.css",
   "breadcrumbs.css",
   "bulk-action-bar.css",

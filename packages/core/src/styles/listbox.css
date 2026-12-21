@@ -1,3 +1,4 @@
+@import "./box-sizing.css";
 .poodle-listbox {
   display: flex;
   flex-direction: column;

@@ -8,6 +8,8 @@
  * to the child's work. There is no stop, cancel or steer affordance, because
  * controlling a provider-owned child is not the transcript's job.
  */
+@import "./box-sizing.css";
+
 
 .poodle-agent-subagent {
   --poodle-agent-subagent-gap: 0.375rem;

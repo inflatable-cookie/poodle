@@ -1,3 +1,4 @@
+@import "./box-sizing.css";
 .poodle-audio-meter { --poodle-audio-meter-length: 10rem; --poodle-audio-meter-track-size: 0.75rem; --poodle-audio-meter-gap: 0.25rem; display: inline-flex; gap: var(--poodle-audio-meter-gap); height: var(--poodle-audio-meter-length); }
 .poodle-audio-meter[data-orientation="horizontal"] { width: var(--poodle-audio-meter-length); height: auto; flex-direction: column; }
 .poodle-audio-meter-visual { display: flex; gap: var(--poodle-audio-meter-gap); height: 100%; align-items: stretch; }

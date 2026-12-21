@@ -2,6 +2,8 @@
    label + chevron) over a panel holding a search field, a scrolling ref list,
    and empty/loading footers. Trigger treatment matches ModelPicker so the two
    sit together in a composer. */
+@import "./box-sizing.css";
+
 
   .poodle-ref-select {
     position: relative;

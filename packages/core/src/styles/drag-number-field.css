@@ -1,3 +1,4 @@
+@import "./box-sizing.css";
 .poodle-drag-number-field { position: relative; display: inline-grid; min-width: 4rem; cursor: ew-resize; outline: none; touch-action: none; }
 .poodle-drag-number-field-visual { display: block; padding: 0.25rem 0.375rem; border: 0.0625rem solid var(--poodle-recipe-drag-number-field-border, var(--poodle-style-control-border)); border-radius: 0.25rem; color: var(--poodle-recipe-drag-number-field-text, var(--poodle-color-text-primary)); background: var(--poodle-recipe-drag-number-field-fill, var(--poodle-style-control-fill)); font-variant-numeric: tabular-nums; text-align: right; }
 .poodle-drag-number-field:hover .poodle-drag-number-field-visual { background: var(--poodle-recipe-drag-number-field-hover-fill, var(--poodle-style-control-fillHover)); }

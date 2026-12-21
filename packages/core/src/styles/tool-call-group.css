@@ -7,6 +7,8 @@
  * them is unreadable. A run compresses to one row plus a count — enough to skim
  * past, or to notice that something in it failed.
  */
+@import "./box-sizing.css";
+
 
 .poodle-tool-call-group {
   --poodle-tool-call-group-gap: 0.5rem;

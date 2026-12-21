@@ -1,5 +1,7 @@
 /* Styles for Checkbox. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
+@import "./box-sizing.css";
+
 
   .poodle-checkbox {
     --poodle-checkbox-selected-fill: var(--poodle-recipe-checkbox-selected-color, var(--poodle-color-accent-base));

@@ -1,3 +1,4 @@
+@import "./box-sizing.css";
 .poodle-remediation-banner {
   --poodle-remediation-banner-tone: var(--poodle-color-status-warning);
   display: grid;

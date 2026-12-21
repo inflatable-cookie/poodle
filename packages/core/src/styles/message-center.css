@@ -1,3 +1,4 @@
+@import "./box-sizing.css";
 .poodle-message-center-popover { display: inline-flex; }
 
 .poodle-message-center__trigger { position: relative; display: inline-flex; }

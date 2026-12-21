@@ -14,7 +14,8 @@ import { describe, expect, test } from "bun:test";
  */
 
 const css = readFileSync(new URL("../src/styles/pill.css", import.meta.url), "utf8")
-  .replace(/\/\*[\s\S]*?\*\//g, "");
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/^@import\s+[^;]+;\s*$/gm, "");
 
 type Declarations = Record<string, string>;
 

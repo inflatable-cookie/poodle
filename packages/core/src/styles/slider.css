@@ -2,6 +2,8 @@
    track, inline text scaffolding, 44x44 targets and the bounded inset line
    handle) lives in `slider-family.css`; this sheet keeps only the genuine
    single-thumb differences. Unique poodle-* selectors; safe as global CSS. */
+@import "./box-sizing.css";
+
 @import "./slider-family.css";
 
   .poodle-slider {

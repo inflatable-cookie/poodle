@@ -2,6 +2,8 @@
    anchored dialog holding the model radiogroup and one section per applicable
    capability axis. The surface opens *upward*: the picker's home is a composer
    toolbar pinned to the bottom of a viewport. */
+@import "./box-sizing.css";
+
 
   .poodle-model-picker {
     position: relative;

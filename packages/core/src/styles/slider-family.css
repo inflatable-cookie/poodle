@@ -19,6 +19,8 @@
  *   --poodle-slider-family-marker-offset       inset + half thickness
  *   --poodle-slider-family-marker              clamped marker position per hit
  */
+@import "./box-sizing.css";
+
 
   :is(.poodle-slider, .poodle-range-slider) {
     --poodle-slider-family-control-min-height: 1.5rem;

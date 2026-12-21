@@ -1381,3 +1381,11 @@ qa.run = "bun scripts/validation/run-board.ts qa:board"
 
 "test:overlay-focus-return-chromium".description = "Check the Svelte and React overlay focus return tables in headless Chromium"
 "test:overlay-focus-return-chromium".run = "bun test/overlay-focus-return/probe.ts"
+
+# poodle#404: an app without a global `box-sizing` reset must lay out Poodle
+# components the same as an app with one. Renders every Svelte catalogue
+# specimen with and without the preview reset and compares Poodle element boxes.
+"test:box-sizing".visibility = "public"
+"test:box-sizing".group = "Tests"
+"test:box-sizing".description = "Check Poodle component boxes match with and without a global box-sizing reset"
+"test:box-sizing".run = "bun test/box-sizing/probe.ts"

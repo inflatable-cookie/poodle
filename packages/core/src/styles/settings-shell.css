@@ -3,6 +3,8 @@
    CSS. The sheet owns the frame layout only: the nav surface, the two
    independent scroll boundaries, the proportions, and the one-line group
    titles (R1.1/R1.2/R1.3/R1.5). */
+@import "./box-sizing.css";
+
 
   .poodle-settings-shell {
     display: grid;

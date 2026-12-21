@@ -1,3 +1,4 @@
+@import "./box-sizing.css";
 .poodle-fader {
   --poodle-fader-cross: 2rem;
   --poodle-fader-length: 10rem;

@@ -1,5 +1,7 @@
 /* Styles for TimeAgo. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
+@import "./box-sizing.css";
+
 
   .poodle-time-ago {
     color: var(--poodle-recipe-time-ago-text, var(--poodle-color-text-primary));

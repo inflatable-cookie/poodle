@@ -1,5 +1,7 @@
 /* Styles for ThemeSelect. A trigger showing the current theme's swatch opens a
    popover grid of theme swatch tiles. Swatch colors are inline (per-theme). */
+@import "./box-sizing.css";
+
 
   .poodle-theme-select {
     position: relative;

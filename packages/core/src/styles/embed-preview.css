@@ -1,5 +1,7 @@
 /* Styles for EmbedPreview. Extracted from the Svelte component (g12.001
    shared-styles move). Unique poodle-* selectors; safe as global CSS. */
+@import "./box-sizing.css";
+
 
   .poodle-embed-preview {
     border-radius: var(--poodle-radius-surface);
