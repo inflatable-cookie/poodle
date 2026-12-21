@@ -10,9 +10,9 @@ default density and the `default` style.
 
 The before capture shows the bug: each count, with no positioned ancestor, is placed
 against the viewport's bottom-right corner (the stray `84/280` at the right edge), not
-inside its field. The after capture shows each count in its own control's bottom-right
-corner, with the multiline count beside the resize handle and the single-line text
-cut short before the count.
+inside its field. The after capture shows each count in its own control: single-line
+counts centred on the text line (401), multiline counts in the bottom-right corner
+beside the resize handle, with the single-line text cut short before the count.
 
 | Image | Theme |
 |---|---|

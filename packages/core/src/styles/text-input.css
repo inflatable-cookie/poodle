@@ -244,11 +244,12 @@
 
   /* A flex item of the control box, not an overlay: the field gives up the
      width the count takes, so typed text, a suffix, the resize grip and a
-     validation icon never sit under it, and no positioned ancestor is needed. */
+     validation icon never sit under it, and no positioned ancestor is needed.
+     Single-line centres the count on the text line; multiline keeps it in
+     the bottom-right corner, clear of the resize grip. */
   .poodle-text-input__char-count {
     flex: none;
-    align-self: flex-end;
-    margin-block-end: 0.25rem;
+    align-self: center;
     padding-inline: 0.5rem;
     white-space: nowrap;
     /* Recipe override shorthand; revert-layer reveals the count longhands above. */
@@ -256,6 +257,11 @@
     color: var(--poodle-color-text-tertiary);
     pointer-events: none;
     font-variant-numeric: var(--poodle-style-typography-numeric);
+  }
+
+  .poodle-text-input--multiline .poodle-text-input__char-count {
+    align-self: flex-end;
+    margin-block-end: 0.25rem;
   }
 
   .poodle-text-input__validation-message {

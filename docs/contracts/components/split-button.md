@@ -224,7 +224,6 @@ on active. See the status-tone derivation rule in
 | `font-family` | `var(--poodle-typography-label-family)` |
 | `font-size` | `var(--poodle-split-button-font-size)` |
 | `font-weight` | `var(--poodle-typography-label-weight)` |
-| `letter-spacing` | `0.01em` |
 | `line-height` | `var(--poodle-typography-label-lineHeightTight)` |
 | `transition` | `background, border-color` at `motion-duration-interaction motion-easing-standard` |
 

@@ -29,7 +29,6 @@
     font-family: var(--poodle-typography-label-family);
     font-size: var(--poodle-style-typography-compactControlLabel-md-size);
     font-weight: var(--poodle-typography-font-weight-semibold);
-    letter-spacing: 0.02em;
     text-align: center;
   }
 
