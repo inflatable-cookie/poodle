@@ -81,7 +81,7 @@ gate it as a mark.
 |-------|---------|-----------------|
 | off | default | thumb at left position on the shared neutral fill (`text.primary` at 14%) with no outline; thumb is the off colour (`text.primary` by default) |
 | on | `checked=true` or user toggle | solid accent track (`accent.base` by default) with an `accent.on` thumb; no border or track shadow |
-| semantic tones | `leftTone` or `rightTone` set | off/on track and active side label use status/accent theme colors; the thumb stays readable |
+| semantic tones | `leftTone` or `rightTone` set | off/on track and active side label use status/accent theme colors; theme-variable tone tracks keep the scheme's `accent.on` thumb (hex `onColor`/`offColor` pick a readable contrast ink) |
 | custom colors | `offColor` or `onColor` set | off/on track, thumb, and active side label derive from the provided local override colors; a hex colour picks a contrasting neutral ink for the thumb |
 | focus | native input receives focus-visible | focus ring outline on track |
 | disabled | `disabled=true` | reduced opacity, cursor not-allowed |
@@ -365,7 +365,7 @@ padding), so the thumb fills the track's height minus 4px and travels
 - [ ] thumb travel distance (md `0.875rem` translateX; per-size table) matches
 - [ ] unchecked track uses the shared neutral fill (`text.primary` at 14%) with no outline
 - [ ] checked track is solid accent (or the custom/tone on colour) with no border
-- [ ] checked thumb uses `accent.on` (or a readable contrast ink on a custom track); off thumb uses the off colour
+- [ ] checked thumb uses `accent.on` (or a readable contrast ink for a hex custom track; theme-variable tone tracks keep `accent.on`); off thumb uses the off colour
 - [ ] no track shadow is drawn; thumb shadow matches `0 0.0625rem 0.125rem` black 25%
 - [ ] 2px track inset is preserved at every size (`box-sizing: border-box`)
 - [ ] label typography uses label token family
