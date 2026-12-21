@@ -558,11 +558,11 @@ Affixes use a single flat `padding-inline: 0.625rem` (no separate margin); horiz
 
 | Property | Value |
 |----------|-------|
-| `color` | `var(--poodle-color-text-secondary)` |
+| `color` | `var(--poodle-color-text-tertiary)` |
 | Typography | The caption role at 12/16 with weight 500 and tabular figures. |
 | `pointer-events` | `none` |
 
-The counter is the last item in the control box, `align-self: flex-end`, with `0.25rem` above the bottom edge and `0.5rem` padding on each side. It is not positioned, so it anchors to its own control, never to a page ancestor, and the field gives up the width it takes. Single-line and multiline use the same rule. A suffix and a validation icon sit before it and are never covered.
+The counter is the last item in the control box, with `0.5rem` padding on each side. It is not positioned, so it anchors to its own control, never to a page ancestor, and the field gives up the width it takes. In single-line inputs it is centred on the text line (`align-self: center`); in multiline inputs it sits in the bottom-right corner (`align-self: flex-end`, `0.25rem` above the bottom edge). A suffix and a validation icon sit before it and are never covered.
 
 In either style, the `--poodle-recipe-text-input-char-count-font` shorthand
 overrides the count typography. Poodle leaves it unset.
@@ -656,7 +656,7 @@ The input control reserves inline padding for leading/trailing adornments so tex
 - [ ] built-in validation indicator semantics match (spinner, success icon, danger icon)
 - [ ] focus treatment matches (border, background, box-shadow transitions)
 - [ ] affix separator border uses the same color (`border-default` solid, `border-width-default`)
-- [ ] character count typography matches (legacy shorthand when provided, caption role, color `text-muted`)
+- [ ] character count typography matches (legacy shorthand when provided, caption role, color `text-tertiary`)
 - [ ] character count over-limit color matches (status-danger)
 - [ ] disabled opacity matches (state-opacity-disabled)
 - [ ] all five sizes visually match (height, padding, font-size per size table)

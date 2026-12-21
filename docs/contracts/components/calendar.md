@@ -247,7 +247,6 @@ Rendering style roles: the year input reads the control roles (`-fill`, `-fillHo
 | `font-family` | `var(--poodle-typography-label-family)` |
 | `font-size` | `var(--poodle-style-typography-compactControlLabel-md-size)` |
 | `font-weight` | `var(--poodle-typography-font-weight-semibold)` |
-| `letter-spacing` | `0.02em` |
 | `text-align` | `center` |
 
 ### Nav Button `.calendar__nav`
@@ -491,7 +490,7 @@ supply the month label sizes. `sm` has no type rule, so it reads the `md` roles.
 
 - [ ] root gap (0.75rem) and fit-content width (cell-size 2.25rem at md) match
 - [ ] header grid layout (auto 1fr auto, 0.5rem gap) matches
-- [ ] month label typography (label-family, 0.8125rem, 600, 0.02em) matches
+- [ ] month label typography (label-family, 0.8125rem, 600, no tracking) matches
 - [ ] nav button sizing (2rem x 2rem) and chrome match
 - [ ] nav button hover background (`style.control.fillHover`) matches
 - [ ] weekday label typography (label-family, 0.6875rem, 600, locale case, no tracking) matches
