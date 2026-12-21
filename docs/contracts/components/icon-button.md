@@ -107,8 +107,8 @@ Defined in `../004-shared-control-types.md` (all 12 placements: `"top"`, `"top-s
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
 | default | resting | variant-specific surface with icon centered |
-| hover | pointer enters (when available) | background shifts to the hover fill, border stays transparent; tooltip appears after 300ms delay |
-| active | pointer or keyboard activation | further elevated background, slight downward translate; visible tooltip dismisses before the action callback runs |
+| hover | pointer enters (when available) | background shifts to the hover fill, always stronger than rest, border stays transparent; untoned ghost uses the same control hover fill as ghost Button; tooltip appears after 300ms delay |
+| active | pointer or keyboard activation | background shifts to the active fill, at least as strong as hover, slight downward translate; visible tooltip dismisses before the action callback runs |
 | focus | keyboard focus | focus ring; tooltip appears after 300ms delay |
 | pressed | `pressed=true` | non-primary variants: neutral selection fill with primary text, no border and no shadow |
 | disabled | `disabled=true` | muted opacity, not-allowed cursor |
@@ -206,8 +206,8 @@ same machine Tooltip runs). Pressed state is plain controllable state.
 | Property | Value |
 |----------|-------|
 | `--poodle-icon-button-fill` | `transparent` |
-| `--poodle-icon-button-fill-hover` | `color-mix(in srgb, var(--poodle-icon-button-fill) 76%, var(--poodle-color-background-elevated))` |
-| `--poodle-icon-button-fill-active` | `color-mix(in srgb, var(--poodle-icon-button-fill) 64%, var(--poodle-color-background-elevated))` |
+| `--poodle-icon-button-fill-hover` | `color-mix(in srgb, var(--poodle-icon-button-fill) 76%, var(--poodle-color-background-elevated))` (untoned ghost: `var(--poodle-style-control-fillHover)`) |
+| `--poodle-icon-button-fill-active` | `color-mix(in srgb, var(--poodle-icon-button-fill) 64%, var(--poodle-color-background-elevated))` (untoned ghost: `var(--poodle-style-control-fillActive)`) |
 | `--poodle-icon-button-border` | `transparent` |
 | `--poodle-icon-button-text` | `var(--poodle-color-text-primary)` |
 
@@ -278,6 +278,11 @@ same machine Tooltip runs). Pressed state is plain controllable state.
 
 When `secondary` is neither pressed nor toned, `--poodle-icon-button-fill-hover` and `--poodle-icon-button-fill-active` read their recipe hooks, then `--poodle-style-control-fillHover` and `--poodle-style-control-fillActive`.
 
+Un-toned `ghost` matches Button ghost: its hover and active read
+`--poodle-recipe-icon-button-fill-hover` / `-fill-active`, then
+`--poodle-style-control-fillHover` / `-fillActive` (not the faint elevation
+mix).
+
 ### Tone: danger
 
 | Selector | `--poodle-icon-button-fill` | `--poodle-icon-button-border` | `--poodle-icon-button-text` |
@@ -307,6 +312,11 @@ Warning is a status tone derived from the danger structure above with
 
 Primary danger, success and warning hover and press read the status
 `SolidHover` and `SolidActive` fills, behind the same recipe hooks.
+
+Toned `secondary` states match Button's toned secondary mixes so hover is
+always stronger than rest: danger, success and warning paint 24% status into
+`color.background.surface` on hover and 32% on active, behind
+`--poodle-recipe-icon-button-fill-hover` / `-fill-active`.
 
 ### Ghost danger hover
 
@@ -510,7 +520,7 @@ activates the button or emits a pressed-state callback.
 - [ ] danger tone values match (16% danger fill, transparent border for secondary base; solid danger with dangerEdge hairline for primary; transparent for ghost)
 - [ ] success tone values match (16% success fill, transparent border for secondary base; solid success for primary with no edge; transparent for ghost)
 - [ ] pressed state (non-primary) uses the neutral selection fill, primary text, transparent border and no shadow
-- [ ] hover state changes fill-hover only; border stays transparent
+- [ ] hover state changes fill-hover only, stays stronger than rest, and matches Button's ghost and toned-secondary fills; border stays transparent
 - [ ] active state fill-active and translateY(0.03125rem) match
 - [ ] size sm/md/lg width/height adjustments match (0.375rem delta)
 - [ ] focus ring appearance matches (border-width-focus, focusRing color, 0.125rem offset)

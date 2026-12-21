@@ -89,6 +89,17 @@ describe("RadioGroup (svelte)", () => {
     expect(explicitInputs.every((el) => el.getAttribute("name") === "plan")).toBe(true);
   });
 
+  it("paints a custom selected color and picks a readable dot", () => {
+    const { container } = render(RadioGroup, {
+      props: { value: "pro", options: planOptions, selectedColor: "#22c55e" },
+    });
+    const root = container.querySelector<HTMLElement>(".poodle-radio-group")!;
+    expect(root.getAttribute("style")).toContain("--poodle-radio-selected-color: #22c55e");
+    expect(root.getAttribute("style")).toContain(
+      "--poodle-radio-dot-fill: var(--poodle-color-neutral-900)",
+    );
+  });
+
   it("exposes radiogroup semantics with the label and orientation", () => {
     const { container } = render(RadioGroup, {
       props: { options: planOptions, ariaLabel: "Plan", orientation: "horizontal" },

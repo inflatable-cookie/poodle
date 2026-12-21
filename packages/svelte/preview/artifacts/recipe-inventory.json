@@ -2,7 +2,7 @@
   "summary": {
     "components": 150,
     "recipeHooks": 1329,
-    "hookCandidates": 12,
+    "hookCandidates": 13,
     "metricVariables": 433
   },
   "inventory": {
@@ -1929,7 +1929,9 @@
       "recipe": [
         "--poodle-recipe-radio-selected-color"
       ],
-      "candidates": [],
+      "candidates": [
+        "--poodle-radio-dot-fill"
+      ],
       "metric": []
     },
     "radio-group": {

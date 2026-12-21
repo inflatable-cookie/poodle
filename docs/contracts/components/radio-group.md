@@ -49,7 +49,7 @@ Status: detailed contract
 | `ariaLabel` | `string \| null` | `null` | no | accessible name for the group; required when no visible group label exists |
 | `describedBy` | `string \| null` | `null` | no | aria-describedby target id |
 | `name` | `string \| undefined` | `undefined` | no | shared form name for all radio inputs; the web runtime generates a unique mounted-instance name when omitted |
-| `selectedColor` | `string \| null` | `null` | no | optional selected-state color override used for the selected indicator border and dot |
+| `selectedColor` | `string \| null` | `null` | no | optional selected-state color override: paints the solid selected disc and picks a readable dot (contrast ink for hex; accent-on otherwise) |
 | `size` | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `null` | no | explicit control size override; when null, resolves from inherited presentation |
 | `sizeRole` | `"chrome" \| "control" \| "prominent"` | `"control"` | no | semantic size offset from inherited presentation |
 | `density` | `ControlDensity \| null` | `null` | no | explicit density override for spacing |
@@ -79,8 +79,8 @@ Status: detailed contract
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
 | unselected | default option state | circle with the shared neutral `text.primary` 14% fill, no outline |
-| selected | option value equals current value | dot visible with accent color, indicator border accent |
-| custom selected color | `selectedColor` set while an option is selected | selected indicator border and dot use the provided local selected color |
+| selected | option value equals current value | solid accent disc with no separate ring and an `accent.on` dot |
+| custom selected color | `selectedColor` set while an option is selected | disc uses the provided local selected color; the dot picks a readable contrast ink (`neutral-900` on light discs, `neutral-25` on dark discs) |
 | focus | radio input receives focus-visible | focus ring outline on indicator |
 | disabled-group | `isDisabled=true` on group | all options muted with disabled opacity and cursor |
 | disabled-option | `isDisabled=true` on option | individual option muted with disabled opacity and cursor |
@@ -176,6 +176,7 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 | `display` | `grid` |
 | `gap` | `var(--poodle-space-stack-sm)` |
 | `--poodle-radio-selected-color` | `var(--poodle-color-accent-base)` |
+| `--poodle-radio-dot-fill` | `var(--poodle-color-accent-on)` |
 
 ### Root horizontal `[data-orientation="horizontal"]`
 
@@ -225,13 +226,15 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 | `border` | `0.0625rem solid transparent` (1px box kept) |
 | `border-radius` | `999px` |
 | `background` | `var(--poodle-recipe-radio-group-indicator-fill, var(--poodle-style-control-unselectedFill))` (`text.primary` at 14%) |
-| `transition` | `border-color, box-shadow` at `var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard)` |
+| `transition` | `border-color, background, box-shadow` at `var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard)` |
 
 ### Indicator checked `:checked + .radio-group__indicator`
 
 | Property | Value |
 |----------|-------|
-| `border-color` | `var(--poodle-radio-selected-color)` |
+| `border-color` | `var(--poodle-recipe-radio-group-indicator-border, var(--poodle-radio-selected-color))` |
+| `background` | `var(--poodle-radio-selected-color)` (solid selected-color disc, no separate ring) |
+| `box-shadow` | `inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge)` |
 
 ### Indicator focus `:focus-visible + .radio-group__indicator`
 
@@ -254,7 +257,7 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 
 | Property | Value |
 |----------|-------|
-| `background` | `var(--poodle-radio-selected-color)` |
+| `background` | `var(--poodle-recipe-radio-group-checked-dot-fill, var(--poodle-radio-dot-fill))` (default `accent.on`, or readable contrast ink for custom hex `selectedColor`) |
 
 ### Label `.radio-group__label`
 
@@ -330,7 +333,8 @@ it as a mark.
 
 - [ ] indicator sizing (1.125rem circle) matches
 - [ ] unselected indicator uses the shared neutral `text.primary` 14% fill with no outline
-- [ ] dot sizing (0.5rem) and accent color match
+- [ ] selected indicator paints a solid selected-color disc with no separate ring and a readable dot (default `accent.on`; custom hex `selectedColor` picks contrast ink)
+- [ ] dot sizing (0.5rem) matches
 - [ ] indicator border transitions use same motion tokens
 - [ ] focus ring uses accent-focusRing with correct offset (0.125rem)
 - [ ] label typography uses label token family

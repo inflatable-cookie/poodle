@@ -1,5 +1,6 @@
 import { useId, useState, type CSSProperties } from "react";
 import { singleSelectTransition } from "@inflatable-cookie/poodle-core";
+import { hexToRgb, isValidHex } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/radio-group.css";
 
@@ -46,8 +47,24 @@ export function RadioGroup({
   const currentValue = isControlled ? value : uncontrolledValue;
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;
+  function readableDotFor(color: string): string {
+    if (!isValidHex(color)) return "var(--poodle-color-accent-on)";
+    const { r, g, b } = hexToRgb(color);
+    const linear = (channel: number) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    return luminance > 0.179
+      ? "var(--poodle-color-neutral-900)"
+      : "var(--poodle-color-neutral-25)";
+  }
+
   const groupStyles = selectedColor
-    ? ({ "--poodle-radio-selected-color": selectedColor } as CSSProperties)
+    ? ({
+        "--poodle-radio-selected-color": selectedColor,
+        "--poodle-radio-dot-fill": readableDotFor(selectedColor),
+      } as CSSProperties)
     : undefined;
 
   function handleChange(nextValue: string): void {

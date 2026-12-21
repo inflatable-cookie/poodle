@@ -27,4 +27,9 @@ render on the right.
 | [`selection-controls`](./selection-controls-iceberg.png) | Switch at xs–xl on/off, disabled and read-only, custom colours and tones; Checkbox unticked, ticked, mixed, disabled and custom; Radio unticked/ticked/disabled/custom; RadioGroup vertical, horizontal and disabled; CardRadioGroup selected and disabled |
 | [`tabs-and-toggle-group`](./tabs-and-toggle-group-iceberg.png) | Tabs card, pill and block variants with each `activeEdge` (none, outline, underline), plus `activeFill="none"`, `solid` and underline-with-no-fill; ToggleGroup single, multiple and disabled |
 
+The buttons, pills and selection-controls captures were retaken after the
+capture review to show the stronger IconButton/SplitButton hover and active
+fills, the solid selected radio disc with its readable custom-colour dot, and
+the border-box solid Pill fill.
+
 Each image has an `-eclipse` twin.

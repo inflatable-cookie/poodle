@@ -305,7 +305,7 @@
     --poodle-pill-fill: var(--poodle-recipe-pill-solid-fill, color-mix(in srgb, var(--poodle-pill-tone-base) 34%, var(--poodle-color-background-surface)));
     --poodle-pill-border: var(--poodle-recipe-pill-solid-border, transparent);
     --poodle-pill-text: var(--poodle-recipe-pill-solid-text, var(--poodle-color-text-primary));
-    background-clip: padding-box;
+    background-clip: border-box;
   }
 
   .poodle-pill[data-appearance="solid"][data-tone="neutral"] {

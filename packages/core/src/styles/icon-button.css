@@ -78,6 +78,13 @@
     --poodle-icon-button-fill-active: var(--poodle-recipe-icon-button-fill-active, var(--poodle-style-control-fillActive));
   }
 
+  /* Un-toned ghost hover/active match Button ghost: the control hover and
+     active roles, not a faint elevation mix. */
+  .poodle-icon-button[data-variant="ghost"]:not([data-pressed="true"]):not([data-tone]) {
+    --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-fill-hover, var(--poodle-style-control-fillHover));
+    --poodle-icon-button-fill-active: var(--poodle-recipe-icon-button-fill-active, var(--poodle-style-control-fillActive));
+  }
+
   .poodle-icon-button[data-tone="danger"] {
     --poodle-icon-button-fill: var(--poodle-recipe-icon-button-danger-fill, color-mix(in srgb, var(--poodle-color-status-danger) 16%, var(--poodle-color-background-surface)));
     --poodle-icon-button-border: var(--poodle-recipe-icon-button-danger-border, transparent);
@@ -91,6 +98,23 @@
   .poodle-icon-button[data-tone="warning"] {
     --poodle-icon-button-fill: var(--poodle-recipe-icon-button-warning-fill, color-mix(in srgb, var(--poodle-color-status-warning) 16%, var(--poodle-color-background-surface)));
     --poodle-icon-button-border: var(--poodle-recipe-icon-button-warning-border, transparent);
+  }
+
+  /* Toned secondary hovers/actives follow Button's toned secondary mixes
+     (24% / 32% status into the surface), so hover is always stronger than rest. */
+  .poodle-icon-button[data-variant="secondary"][data-tone="danger"] {
+    --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-fill-hover, color-mix(in srgb, var(--poodle-color-status-danger) 24%, var(--poodle-color-background-surface)));
+    --poodle-icon-button-fill-active: var(--poodle-recipe-icon-button-fill-active, color-mix(in srgb, var(--poodle-color-status-danger) 32%, var(--poodle-color-background-surface)));
+  }
+
+  .poodle-icon-button[data-variant="secondary"][data-tone="success"] {
+    --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-fill-hover, color-mix(in srgb, var(--poodle-color-status-success) 24%, var(--poodle-color-background-surface)));
+    --poodle-icon-button-fill-active: var(--poodle-recipe-icon-button-fill-active, color-mix(in srgb, var(--poodle-color-status-success) 32%, var(--poodle-color-background-surface)));
+  }
+
+  .poodle-icon-button[data-variant="secondary"][data-tone="warning"] {
+    --poodle-icon-button-fill-hover: var(--poodle-recipe-icon-button-fill-hover, color-mix(in srgb, var(--poodle-color-status-warning) 24%, var(--poodle-color-background-surface)));
+    --poodle-icon-button-fill-active: var(--poodle-recipe-icon-button-fill-active, color-mix(in srgb, var(--poodle-color-status-warning) 32%, var(--poodle-color-background-surface)));
   }
 
   .poodle-icon-button[data-variant="primary"][data-tone="danger"] {

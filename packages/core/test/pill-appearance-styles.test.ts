@@ -157,6 +157,11 @@ const TONES = ["neutral", "info", "success", "warning", "danger"];
 const APPEARANCES = ["tint", "solid", "subtle", "badge"];
 
 describe("pill.css appearance recipes", () => {
+  test("solid paints its fill to the border edge so every appearance is the same size", () => {
+    expect(css).toContain("background-clip: border-box");
+    expect(css).not.toContain("background-clip: padding-box");
+  });
+
   test("no rule assigns a custom property in terms of itself", () => {
     for (const rule of rules) {
       for (const [name, value] of Object.entries(rule.declarations)) {

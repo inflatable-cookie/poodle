@@ -69,7 +69,7 @@ Status: detailed contract
 | danger | `tone="danger"` | red-tinted fill, no visible border, primary text |
 | custom accent | `accent` provided | accent-tinted fill, no visible border, primary theme text |
 | tint | default (`appearance="tint"`) | ordinary tone-tinted shell with no border; the base recipes below apply with no appearance override |
-| solid | `appearance="solid"` | one opaque tone-tinted fill with primary foreground and no border |
+| solid | `appearance="solid"` | one opaque tone-tinted fill painted to the border edge (`background-clip: border-box`) with primary foreground and no visible border, so its outer size matches the other appearances |
 | subtle | `appearance="subtle"` | 50% transparent fill overlay with the ordinary tone outline |
 | badge | `appearance="badge"` | uppercase badge with no border |
 | muted | `muted=true` | `data-muted`; no fill, a quiet tone outline and secondary text |
@@ -257,9 +257,11 @@ Muted pills use secondary text. The recipe hooks can override the defaults.
 
 Solid mixes the tone into `color.background.surface`: semantic tones use 34%,
 neutral mixes 34% `color.text.secondary`, and a custom accent uses 24%. The
-colour paints the fill only; the 1px border stays transparent (recipe hooks can
-still supply an edge), `color.text.primary` remains the text colour, and the
-pair holds 4.5:1 in every built-in theme. Appearance is a single mutually exclusive
+colour paints the fill only, with `background-clip: border-box` so the fill
+reaches the border edge; the 1px border stays transparent (recipe hooks can
+still supply an edge) and every appearance keeps the same outer size.
+`color.text.primary` remains the text colour, and the pair holds 4.5:1 in every
+built-in theme. Appearance is a single mutually exclusive
 axis: solid never combines with subtle's opacity reduction or badge's
 uppercase typography. The optional dot uses the primary foreground.
 
@@ -527,7 +529,7 @@ comfortable `min-width 0.2727em` / `padding-y 0.0909em` / `padding-x 0.1818em`.)
 - [ ] `xs | sm | md | lg | xl` sizes produce correct min-height, padding, and font-size
 - [ ] mono font variant uses code family with correct letter-spacing
 - [ ] tint appearance preserves the ordinary tone-tinted shell with no visible border
-- [ ] solid appearance uses one fill and no visible border
+- [ ] solid appearance uses one fill painted to the border edge and no visible border, with the same outer size as tint/subtle/badge
 - [ ] subtle appearance halves fill opacity and keeps the tone outline
 - [ ] badge appearance keeps its uppercase typography and weight with no visible border
 - [ ] muted state has no fill, keeps the tone outline, secondary text and full opacity

@@ -5,6 +5,7 @@
   .poodle-split-button {
     --poodle-split-fill: var(--poodle-style-control-fill);
     --poodle-split-fill-hover: var(--poodle-style-control-fillHover);
+    --poodle-split-fill-active: var(--poodle-style-control-fillActive);
     --poodle-split-border: transparent;
     --poodle-split-shadow: none;
     --poodle-split-text: var(--poodle-color-text-primary);
@@ -110,6 +111,22 @@
     --poodle-split-fill: transparent;
     --poodle-split-border: transparent;
     --poodle-split-text: var(--poodle-color-status-warning);
+  }
+
+  /* Toned secondary states follow Button's 24% hover / 32% active mixes. */
+  .poodle-split-button[data-variant="secondary"][data-tone="danger"] {
+    --poodle-split-fill-hover: color-mix(in srgb, var(--poodle-color-status-danger) 24%, var(--poodle-color-background-surface));
+    --poodle-split-fill-active: color-mix(in srgb, var(--poodle-color-status-danger) 32%, var(--poodle-color-background-surface));
+  }
+
+  .poodle-split-button[data-variant="secondary"][data-tone="success"] {
+    --poodle-split-fill-hover: color-mix(in srgb, var(--poodle-color-status-success) 24%, var(--poodle-color-background-surface));
+    --poodle-split-fill-active: color-mix(in srgb, var(--poodle-color-status-success) 32%, var(--poodle-color-background-surface));
+  }
+
+  .poodle-split-button[data-variant="secondary"][data-tone="warning"] {
+    --poodle-split-fill-hover: color-mix(in srgb, var(--poodle-color-status-warning) 24%, var(--poodle-color-background-surface));
+    --poodle-split-fill-active: color-mix(in srgb, var(--poodle-color-status-warning) 32%, var(--poodle-color-background-surface));
   }
 
   .poodle-split-button__primary,
@@ -237,6 +254,15 @@
 
   .poodle-split-button[data-variant="ghost"] .poodle-split-button__toggle:active:not(:disabled) {
     background: var(--poodle-recipe-split-button-active-toggle-fill, var(--poodle-style-control-fillActive));
+  }
+
+  /* Secondary halves take the active fill too, at least as strong as hover. */
+  .poodle-split-button[data-variant="secondary"] .poodle-split-button__primary:active:not(:disabled) {
+    background: var(--poodle-recipe-split-button-active-primary-fill, var(--poodle-split-fill-active));
+  }
+
+  .poodle-split-button[data-variant="secondary"] .poodle-split-button__toggle:active:not(:disabled) {
+    background: var(--poodle-recipe-split-button-active-toggle-fill, var(--poodle-split-fill-active));
   }
 
   .poodle-split-button__toggle:focus-visible {
