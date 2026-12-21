@@ -1,53 +1,50 @@
 ---
 name: Poodle
-description: A calm, precise, adaptable design system for professional web and native tools.
+description: A quiet, precise, adaptable design system for professional web and native tools.
 colors:
-  signal-blue: "#2d86f3"
-  signal-blue-hover: "#57a7ff"
-  success-lime: "#7fd24d"
-  warning-amber: "#f0b24d"
-  danger-coral: "#e06a5f"
-  glacial-canvas: "#e7eef5"
-  glacial-surface: "#dbe5ef"
-  glacial-panel: "#f7fafd"
-  glacial-elevated: "#fcfdff"
-  ink-primary: "#131a22"
-  ink-secondary: "#314255"
-  ink-muted: "#75869b"
-  frost-border: "#c9d4e0"
-  eclipse-canvas: "#0e1012"
-  eclipse-surface: "#15181b"
-  eclipse-panel: "#1b1f23"
-  eclipse-elevated: "#20252a"
-  eclipse-text: "#eef2f6"
-  eclipse-muted: "#99a4b0"
+  iceberg-canvas: "#e7eef5"
+  iceberg-surface: "#dce6f1"
+  iceberg-panel: "#f2f6fa"
+  iceberg-elevated: "#fdfdfe"
+  ink-primary: "#1d1f21"
+  ink-secondary: "#56595d"
+  fill-rest: "#1316190b"
+  fill-hover: "#13161912"
+  fill-selected: "#1316191a"
+  fill-unselected: "#1d1f2124"
+  accent: "#1668d6"
+  accent-on: "#ffffff"
+  success: "#006c35"
+  warning: "#7c5600"
+  danger: "#a43734"
+  eclipse-text: "#edeff0"
   eclipse-accent: "#f0b24d"
 typography:
   heading:
-    fontFamily: "Inter, SF Pro Display, system-ui, sans-serif"
-    fontSize: "1rem"
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "0.9375rem"
     fontWeight: 600
-    lineHeight: "1.5rem"
-  body:
-    fontFamily: "Inter, SF Pro Display, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
     lineHeight: "1.25rem"
+  body:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: "1.375rem"
   label:
-    fontFamily: "Inter, SF Pro Display, system-ui, sans-serif"
-    fontSize: "0.8125rem"
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "0.9375rem"
     fontWeight: 500
-    lineHeight: "1rem"
+    lineHeight: "1.25rem"
   caption:
-    fontFamily: "Inter, SF Pro Display, system-ui, sans-serif"
-    fontSize: "0.6875rem"
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "0.75rem"
     fontWeight: 500
     lineHeight: "1rem"
   code:
-    fontFamily: "IBM Plex Mono, SFMono-Regular, monospace"
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: "0.8125rem"
     fontWeight: 400
-    lineHeight: "1rem"
+    lineHeight: "1.125rem"
 rounded:
   none: "0rem"
   small: "0.1875rem"
@@ -67,272 +64,271 @@ spacing:
   "12": "3rem"
 components:
   button-primary:
-    backgroundColor: "{colors.signal-blue}"
-    textColor: "{colors.glacial-elevated}"
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-on}"
     typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "0 0.75rem"
     height: "2.25rem"
   button-secondary:
-    backgroundColor: "{colors.glacial-surface}"
+    backgroundColor: "{colors.fill-rest}"
     textColor: "{colors.ink-primary}"
     typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "0 0.75rem"
     height: "2.25rem"
   text-input:
-    backgroundColor: "{colors.glacial-surface}"
+    backgroundColor: "{colors.fill-rest}"
     textColor: "{colors.ink-primary}"
-    typography: "{typography.body}"
     rounded: "{rounded.control}"
     padding: "0.5rem 0.75rem"
     height: "2.25rem"
   card:
-    backgroundColor: "{colors.glacial-elevated}"
+    backgroundColor: "{colors.iceberg-panel}"
     textColor: "{colors.ink-primary}"
     rounded: "{rounded.surface}"
     padding: "1rem"
-  pill:
-    backgroundColor: "{colors.glacial-surface}"
+  card-selected:
+    backgroundColor: "{colors.fill-selected}"
+    textColor: "{colors.ink-primary}"
+    rounded: "{rounded.surface}"
+    padding: "1rem"
+  checkbox-unticked:
+    backgroundColor: "{colors.fill-unselected}"
+    rounded: "0.3125rem"
+    size: "1.125rem"
+  empty-state:
+    backgroundColor: "{colors.iceberg-panel}"
     textColor: "{colors.ink-secondary}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.pill}"
-    padding: "0.1875rem 0.625rem"
+    rounded: "0.5rem"
+    padding: "1.125rem 1rem"
 ---
 
 # Design System: Poodle
 
 ## Overview
 
-**Creative North Star: "The Precision Workbench"**
+**Creative North Star: "The Quiet Workbench"**
 
-Poodle is calm, precise, and adaptable. It should feel like a well-calibrated
-professional workspace: dense enough for real work, quiet enough for sustained
-attention, and exact enough that state changes never depend on decoration or
-guesswork. Its visual identity comes from disciplined semantic roles rather
-than one fixed theme.
+Poodle is a calm tool for sustained work: dense enough for real tasks, quiet
+enough that nothing competes for attention. The look is sleek and simple, with
+subtle fills, few borders, little labelling and little accent. Space and fill
+separate things before lines do.
 
-The system is compact, tactile, and restrained. Hairline borders, small radii,
-tonal layers, and subtle inset detail give controls physical definition without
-turning the interface ornamental. Accent color is a signal for action, focus,
-selection, or status. It is not ambient decoration.
-
-Poodle supports a broad theme family, but each theme must preserve the same
-hierarchy and interaction truth. Avoid AI slop and unnecessary noise: no
-generic oversized cards, arbitrary gradients, decorative pill fields, filler
-copy, redundant labels, or motion without state meaning.
+The look ships as the `default` rendering style: a set of token modes plus
+three treatment switches (control fill, surface separation, selected state).
+Colour theme is a separate axis; see
+[vision](../../docs/knowledge/vision.md#direction). This file follows the
+shipped CSS in `src/styles`, the generated tokens in `src/tokens/generated` and
+the [approved captures](../../docs/evidence/visual/sweep-group-1/README.md)
+(`sweep-group-1` to `sweep-group-4`).
 
 **Key Characteristics:**
 
-- Compact workstation density with independent density and control-size axes.
-- Semantic, themeable color roles rather than component-local palettes.
-- Tactile controls built from borders, tonal fill, and restrained inset depth.
-- Clear keyboard focus, selection, validation, and disabled states.
-- Equivalent visual intent across Svelte, React, GPUI, and admitted runtimes.
+- One mark per state.
+- Neutral by default; colour means status or an app's own choice.
+- Equivalent intent across Svelte, React and GPUI. Svelte is the parity
+  authority.
 
 ## Colors
 
-Glacial neutrals and signal blue form the light semantic baseline; Eclipse uses
-near-black structural layers and warm amber while preserving the same roles.
-Other themes may change hue and temperature, never the hierarchy.
+Poodle has 13 theme presets, four light and nine dark. A theme is a few
+settings, not an authored palette;
+[theme resolution](../../docs/knowledge/architecture/015-theme-resolution.md)
+derives every role. Iceberg is the unthemed root, and Eclipse is a dark preset.
+The values above are base values at contrast 1; CSS falls back to 0.75, which
+moves layers around the canvas.
 
-### Primary
+- **Layers:** canvas, surface, panel and elevated, in rising order. Panel is
+  the default Card and EmptyState fill. Floating surfaces and elevated Cards
+  use elevated. Ink is primary for content and secondary for supporting text
+  and neutral icons.
+- **Neutral fills:** one translucent ramp of primary ink over any layer. Rest
+  is the flat fill of secondary Buttons and inputs. Hover is one step up.
+  Selected is the one neutral fill for pressed and selected states, and the
+  pressed-down active fill is the same value. Unselected is primary ink at 14%,
+  for unticked and off controls.
+- **Accent:** the primary action, keyboard focus and on states (a ticked
+  Checkbox, an on Switch, a selected Radio). It also tints the pending state
+  and ListCard's highlighted state.
+- **Status:** success, warning, danger and info show status only, as a tinted
+  fill with a coloured icon or label, or a solid fill on a primary tone action.
 
-- **Signal Blue:** the base interactive accent for action, selection, focus,
-  and informational status.
-- **Signal Blue Hover:** a brighter response color for hover and focus-ring
-  visibility.
+**The Status Or Chosen Rule.** Colour means status, or a colour the app chose
+(`accentColor`, a custom Pill accent, custom Switch colours). Icons are
+neutral, with no tinted circle or tile behind them. If a coloured element is
+neither, remove the colour.
 
-### Secondary
-
-- **Success Lime:** positive state and completion feedback.
-- **Warning Amber:** caution, pending attention, and Eclipse's warm accent.
-- **Danger Coral:** destructive action, invalid state, and failure feedback.
-
-### Neutral
-
-- **Glacial Canvas:** the cool pale application ground.
-- **Glacial Surface:** recessed control and secondary surface fill.
-- **Glacial Panel:** card and panel layer.
-- **Glacial Elevated:** floating or highest light surface.
-- **Primary Ink:** high-emphasis content and control labels.
-- **Secondary Ink:** supporting text and inactive controls.
-- **Muted Ink:** tertiary metadata and low-emphasis content.
-- **Frost Border:** low-contrast structural separation.
-- **Eclipse Canvas, Surface, Panel, and Elevated:** four near-black layers that
-  preserve the same elevation order in dark presentation.
-
-**The Semantic Color Rule.** Components consume background, text, border,
-accent, and status roles. They do not hard-code a theme's hue.
-
-**The Signal, Not Decoration Rule.** Accent color marks action, state, or
-orientation. If a colored element communicates none of those, remove the color.
+**The Semantic Color Rule.** Components read roles. They never hard-code a
+theme's hue, and no component rule selects on a theme.
 
 ## Typography
 
-**Display Font:** Inter, with SF Pro Display and system sans-serif fallbacks
-**Body Font:** Inter, with SF Pro Display and system sans-serif fallbacks
-**Label/Mono Font:** IBM Plex Mono, with SFMono-Regular and monospace fallbacks
+The sans stack is the system UI font and the mono stack is the system
+monospace. An app sets its own with `--poodle-font-sans` and
+`--poodle-font-mono`; the preview apps bundle Inter.
 
-**Character:** The sans scale is neutral, compact, and legible at workstation
-density. Monospace is reserved for code, identifiers, counters, and technical
-values rather than used as generic decoration.
+- **Page title** (600, 1.875rem, 2.25rem), **section title** (600, 1.1875rem,
+  1.5rem) and **card title** (600, 0.9375rem, 1.25rem): headers.
+- **Body** (400, 0.9375rem, 1.375rem) and **secondary** (400, 0.8125rem,
+  1.125rem): copy.
+- **Label** (500, 0.9375rem, 1.25rem at `md`): controls and navigation, scaled
+  by control size. **Group label** (600, 0.8125rem, secondary ink): section
+  markers.
+- **Caption** (500, 0.75rem, 1rem): metadata and counts. **Code** (400,
+  0.8125rem, 1.125rem): source text and machine values.
 
-### Hierarchy
+**The Sentence Case Rule.** Labels, titles, table headers and group labels use
+sentence case with no letter spacing. Only codes keep capitals: key caps,
+language tags, file-type badges, ListCard's corner sash and Pill's badge
+appearance.
 
-- **Heading** (600, 1rem, 1.5rem): section and component titles.
-- **Body** (400, 0.875rem, 1.25rem): primary interface and document-supporting
-  copy.
-- **Label** (500, 0.8125rem, 1rem): controls, fields, navigation, and compact
-  metadata.
-- **Caption** (500, 0.6875rem, 1rem): tertiary explanation and dense status
-  information.
-- **Code** (400, 0.8125rem, 1rem): source text, identifiers, and machine values.
-
-**The Role Before Size Rule.** Choose the semantic type role first. Size and
-density variants may scale it, but one-off typography must not create a second
-hierarchy.
-
-**The Mono Has Meaning Rule.** Monospace communicates code or machine data; it
-is never a shortcut for making ordinary UI feel technical.
+**The Mono Has Meaning Rule.** Mono is for code and machine data. It never
+makes ordinary UI feel technical.
 
 ## Layout
 
-Poodle uses a 0.25rem base rhythm with reusable 0.5rem, 0.75rem, 1rem, 1.25rem,
-1.5rem, 2rem, 2.5rem, and 3rem steps. Standard panels use 1rem inline and
-0.75rem block padding. Controls use 0.75rem inline and 0.5rem block spacing.
+The base step is 0.25rem. At default density, panels pad 1rem inline and
+0.75rem block, and controls pad 0.75rem inline and 0.5rem block. Compact
+density trims both. A `md` control is 2.25rem tall. Responsive behaviour
+reflows regions in task order.
 
-Density and control size are independent. Compact, default, and comfortable
-density change breathing room; `xs` through `xl` control sizes change physical
-footprint and type scale. Components must remain usable when either axis changes
-without assuming that larger controls imply looser layout.
-
-Professional-tool shells favor grids, split regions, scroll-contained panels,
-and aligned control rows. Responsive behavior reflows regions and preserves
-task order; it does not simply scale a desktop canvas down.
-
-**The Two-Axis Rule.** Density controls space; control size controls footprint.
-Never collapse them into one implicit size choice.
-
-**The Bounded Work Surface Rule.** Editors, lists, panels, and overlays own
-their scroll and minimum-size behavior so one component cannot expand or clip
-the surrounding workstation.
+**The Two-Axis Rule.** Density (`compact`, `default`, `comfortable`) controls
+space; control size (`xs` to `xl`) controls footprint and type. Never merge
+them.
 
 ## Elevation & Depth
 
-Poodle uses layered, structural depth. Tonal background changes and hairline
-borders establish most hierarchy. A small surface shadow supports raised
-content; overlays and dialogs receive progressively wider ambient shadows.
-Buttons may use a restrained inset highlight and primary actions a compact
-ambient shadow, but ordinary surfaces remain quiet.
+Separation comes from space and fill first: a different layer fill and a gap,
+not a line. Shadows explain stacking. In the default style, menus, popovers,
+dialogs, drawers, tooltips and toasts take the elevated fill and no shadow,
+and modal dialogs sit over a scrim. Shadows are rare:
 
-### Shadow Vocabulary
+- **Elevated Card:** a soft two-layer shadow (1px and 6px offsets at 8% and 10%
+  black) with no edge.
+- **Overlay:** `0 0.75rem 2rem` at 16%, for the date and time pickers, the
+  IconButton tooltip and LogList's scroll-to-latest button.
+- The Switch thumb keeps a small shadow.
 
-- **Surface:** a low 0.25rem/0.75rem ambient shadow for raised cards and panels.
-- **Overlay:** a medium 0.75rem/2rem shadow for menus, popovers, and floating
-  utility surfaces.
-- **Dialog:** a broad 1.5rem/3.75rem shadow for modal separation over a scrim.
-- **Inset Detail:** a one-pixel highlight or border mix that gives compact
-  controls tactile definition without simulating glossy material.
-
-**The Structural Elevation Rule.** Shadows explain stacking or response. Never
-add a shadow solely to make a flat layout look more designed.
+**The Structural Elevation Rule.** Add a shadow only to show stacking or
+response, never to make a flat layout look designed.
 
 ## Shapes
 
-The form language is gently squared: 0.375rem control corners and 0.625rem
-surface corners, with 0.1875rem available for compact internal geometry. Pills
-are reserved for badges, tags, binary capsules, and intrinsically rounded
-controls. Hairline borders separate adjacent layers; focus uses a distinct
-0.125rem ring with offset where the component allows it.
+Corners are gently squared: 0.375rem for controls, 0.625rem for surfaces and
+0.1875rem for compact internal parts. Nested media uses the surface radius
+minus 0.1875rem. Pills are for badges, tags and binary capsules.
 
-**The Rounded Square Rule.** Controls and cards use compact radii that preserve
-their edges. Do not turn every button, tab, input, or container into a pill.
+Lines are rare and carry meaning: an outlined Card edge, the underline under
+the current tab, a quote line, a table's row rules. Focus is a 0.125rem accent
+ring with a 0.125rem offset.
 
-**The Shape Communicates Rule.** Full rounding identifies a pill-like semantic
-or continuous track. It is not the default expression of friendliness.
+**The No Side Bar Rule.** A coloured bar down one edge of a rounded box (a
+card, row or toast) is out. Show the state with a fill, an edge or an icon.
+Straight rules on square boxes stay, such as underline tabs and quote lines.
 
 ## Components
 
-Components feel compact, tactile, and restrained. Their states are legible from
-fill, border, text, and focus treatment before animation or ornament enters.
+**The One Mark Rule.** A state is shown by one of a fill, an edge or an icon,
+never two together. Where two states combine, each keeps its own mark.
 
 ### Buttons
 
-- **Shape:** gently squared control radius with a one-pixel border.
-- **Primary:** signal accent fill, inverse text, restrained inset highlight,
-  and compact ambient shadow.
-- **Secondary:** tonal surface fill, primary text, and a structural border.
-- **Ghost:** transparent at rest; hover and pressed states introduce only the
-  fill needed to make interaction legible.
-- **Hover / Focus:** hover shifts fill and border; keyboard focus uses a clear
-  two-pixel accent ring with offset; active state moves by half a pixel.
+- **Flat.** Secondary is the neutral rest fill with no border or shadow. Ghost
+  is transparent at rest. Primary is the accent fill with inverse text, with no
+  highlight or shadow because its edge is transparent.
+- **Tones.** Danger, success and warning tint the secondary fill with the
+  status colour. Primary tones use the solid status fill.
+- **States.** Hover steps the fill up. Active steps up again and moves 0.5px.
+  A pressed toggle takes the neutral selected fill with primary text, except on
+  primary. Disabled is 48% opacity.
+- `IconButton` defaults to ghost. `SplitButton` keeps its divider.
 
 ### Pills
 
-- **Style:** compact fully rounded status or metadata capsules with tinted
-  semantic fill, border, and strong small label text.
-- **State:** status tones remain readable without relying on hue alone; subtle
-  appearance reduces tint rather than removing the semantic role.
+- **Tint** is the status colour at 14% over the surface. **Solid** is a
+  stronger 34% tint, and **badge** is an 18% tint with no backing. All three
+  are borderless. **Subtle** (half the tint) and **muted** (no fill) keep a
+  status-tinted outline. Only **badge** is in capitals.
 
-### Cards / Containers
+### Cards
 
-- **Corner Style:** surface radius, with clipped internal media using a smaller
-  nested radius.
-- **Background:** elevated and panel roles are mixed to preserve theme depth.
-- **Shadow Strategy:** base cards use border and inset definition; elevated
-  cards use structural shadow; selected cards use the accent boundary.
-- **Internal Padding:** one rem at default density, with compact variants
-  reducing padding and gap together.
+Each variant differs by one cue. Hover changes the fill only, between rest and
+selected.
 
-### Inputs / Fields
+- **Default:** panel fill, no edge, no shadow.
+- **Outlined:** transparent fill and a 16% primary-ink edge. Hover adds 5%
+  primary ink.
+- **Elevated:** elevated fill and a soft shadow, no edge. Hover is deliberately
+  subtle in dark themes, most of all Hornet at full contrast.
+- **Selected:** the neutral selected fill. The footer divider is transparent by
+  default.
+- **ListCard** has three states, each with one mark. Active is the neutral fill
+  with a semibold title. Selected is one neutral edge in secondary ink, with
+  the fill unchanged. Highlighted is a 10% accent tint (or `accentColor`). Its
+  leading icon is neutral, with no circle, unless the app sets `accentColor`.
 
-- **Style:** surface fill, one-pixel default border, body typography, and a
-  control radius.
-- **Focus:** accent border plus a translucent two-pixel focus shadow.
-- **Error / Disabled:** semantic validation borders; disabled surfaces retain
-  structure at reduced opacity rather than disappearing.
+### Inputs and selection controls
 
-### Navigation
+- **Inputs** rest on the neutral fill with no border. Focus is an accent border
+  and a 28% ring. Invalid is a danger border, valid a success border and
+  pending an accent line.
+- **Unticked and off:** an unticked Checkbox, an off Switch track and an
+  unselected Radio, RadioGroup or CardRadioGroup indicator share one neutral
+  fill, primary ink at 14%, with no outline. This is below 3:1 against the
+  page. Tom chose it by eye over an outline and over stronger fills (operator
+  ruling 2026-12-21, in [vision](../../docs/knowledge/vision.md#direction)), so
+  it is not gated as a mark.
+- **Ticked and on** controls take the accent fill. The on Switch is a solid
+  track with a thumb inset 2px at every size. A selected Radio is a solid disc
+  with a readable dot.
 
-- **Style:** small medium-weight labels, quiet transparent items, and compact
-  group spacing.
-- **Active State:** a narrow accent edge, subtle accent-tinted fill, and stronger
-  label weight establish orientation without a large selected capsule.
-- **Group Labels:** sentence-case, semibold secondary labels (`groupLabel`
-  role) with no letter-spacing, used as section markers.
+### Navigation and tabs
 
-### Editors
+- **SidebarNav:** quiet transparent rows in secondary ink. The current item is
+  the neutral selected fill plus semibold text, with no bar and no ring. A
+  transparent 3px left border keeps row height and text position fixed. Group
+  labels are sentence case with no letter spacing.
+- **Tabs:** the selected item gets one mark. By default it is a neutral fill.
+  With `activeEdge="underline"` the underline replaces the fill. `outline` and
+  `solid` are opt-in. `ToggleGroup` options rest flat and take the neutral fill
+  when selected.
 
-- **Style:** bounded panel surfaces with code or document typography, internal
-  scrolling, and theme-owned selection and diagnostic colors.
-- **Focus:** keyboard entry is visible, but the ring yields once editing begins;
-  pointer entry does not add persistent chrome.
-- **Engine Boundary:** CodeMirror, TipTap, and ProseMirror remain invisible
-  implementation details behind Poodle controls and tokens.
+### Lists and tables
+
+- **Lists of rows** have no divider lines by default: ListCard, ListContainer,
+  LogList and HistoryCenter. Gaps and fill carry the grouping. A SidebarNav
+  group draws a rule only when marked separated.
+- **Table** keeps a row rule at 72% of the subtle border, with none after the
+  last row. Its header is a slightly deeper fill in secondary ink.
+- **DataTable** keeps full-strength row rules, a rule below the toolbar and a
+  rule above the footer. Hover uses the neutral hover fill and a selected row
+  the neutral selected fill. Zebra stripes are opt-in.
+
+### Notices and empty states
+
+- **Callout and RemediationBanner:** a 10% status tint over panel, no border,
+  and a status-coloured icon with no circle. Neutral uses secondary ink.
+- **Toast:** the elevated fill, no edge and one status-coloured icon. It has no
+  side bar.
+- **EmptyState** keeps one neutral panel fill, with no border, dashed line or
+  tint. The fill keeps it defined in a grid of cards.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** use semantic roles so every component remains coherent across the
-  twelve admitted themes.
-- **Do** preserve compact information density while maintaining target size,
-  focus visibility, and readable state contrast.
-- **Do** use tonal layering and hairline borders before reaching for shadow.
-- **Do** keep Svelte, React, and native visual intent aligned through tokens and
-  documented component contracts.
-- **Do** let density, control size, theme, and motion policy remain independent.
+- **Do** show each state with one mark: a fill, an edge or an icon.
+- **Do** separate with space and fill before lines, and lines before shadow.
+- **Do** keep icons neutral and capitals for codes only.
+- **Do** follow the [component contracts](../../docs/contracts/README.md) so
+  Svelte, React and native stay aligned.
 
 ### Don't:
 
-- **Don't** add AI-slop composition: oversized generic cards, arbitrary
-  gradients, excessive pills, fake metrics, filler labels, or empty decorative
-  space.
-- **Don't** add visual noise that does not clarify hierarchy, state, navigation,
-  or interaction.
-- **Don't** hard-code one theme's colors inside a reusable component.
-- **Don't** use monospace, uppercase tracking, shadows, or motion as decoration
-  without a semantic reason.
-- **Don't** hide unsupported runtime behavior behind a visual fallback that
-  implies parity.
+- **Don't** put a coloured bar down one edge of a rounded box.
+- **Don't** show one state with two marks, or add tinted circles or tiles
+  behind icons.
+- **Don't** add dividers to a list of rows by default.
+- **Don't** use mono, uppercase, letter spacing, shadow or motion as
+  decoration, or hard-code one theme's colours in a component.
