@@ -1,7 +1,7 @@
 {
   "schema": "poodle.g18-gpui-functionality-census.v1",
   "task": "g18.001",
-  "source_commit": "affa93dee0aab538ecc1eb5d9d1519685f5b9729",
+  "source_commit": "07647c4b3c750cc3737f9f5e38ba50c66818f808",
   "denominator": {
     "public": 177,
     "portable": 176,
