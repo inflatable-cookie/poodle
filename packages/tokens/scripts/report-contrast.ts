@@ -146,6 +146,13 @@ const ROWS: readonly Row[] = [
       fg: [layer, "color.select.neutral", "color.text.primary"],
       bg: [layer, "color.select.neutral"],
     })) },
+  // Design sweep group 4 (poodle#395): secondary text on control.fill
+  // (MediaThumbnail state message, LogList audit icon/count).
+  { name: "secondary text on control.fill", exact: true, floors: every(TEXT_AA), pairs:
+    layers.map((layer): Pair => ({
+      fg: [layer, "color.fill.rest", "color.text.secondary"],
+      bg: [layer, "color.fill.rest"],
+    })) },
   { name: "primary text on accent selection",
     pairs: layers.map((layer) => ({
       fg: [layer, "color.select.accent", "color.text.primary"],
@@ -364,7 +371,42 @@ const fileUploadCases = [
     + "</div></div>" },
 ];
 
-const surfaceCases = [...solidCases, ...customPillCases, ...pillToneCases, ...mutedPillCases, ...fileUploadCases];
+// Design sweep group 4 (poodle#395): Warn and Error level words, secondary
+// text on MediaThumbnail's control.fill state panel, and primary/secondary
+// text on every hovered interactive Card variant.
+const logListCases = (["warn", "error"] as const).map((level) => ({
+  component: "log list",
+  name: `log list ${level} level word`,
+  markup: `<div class="poodle-log-list poodle-log-list--stream"><div class="poodle-log-list__entry" data-level="${level}">`
+    + `<span class="poodle-log-list__level" data-ink="${level}" data-text>${level.toUpperCase()}</span>`
+    + `<span class="poodle-log-list__msg" data-ink="message" data-text>msg</span></div></div>`,
+}));
+const mediaThumbnailStateCases = [{
+  component: "media thumbnail",
+  name: "media thumbnail state message",
+  markup: `<figure class="poodle-media-thumbnail" data-state="error"><div class="poodle-media-thumbnail__frame">`
+    + `<div class="poodle-media-thumbnail__state" data-sample><strong>Title</strong>`
+    + `<p data-ink="message" data-text>Msg</p></div></div></figure>`,
+}];
+const cardHoverCases = (["default", "outlined", "elevated"] as const).map((variant) => ({
+  component: "card",
+  name: `card ${variant} hover`,
+  hover: true,
+  markup: `<article class="poodle-card" data-variant="${variant}" data-interactive="true" data-hover-target>`
+    + `<div class="poodle-card__body"><p data-ink="primary" data-text>Title</p>`
+    + `<p data-ink="secondary" data-text style="color:var(--poodle-color-text-secondary)">Body</p></div></article>`,
+}));
+
+const surfaceCases: Array<{ component: string; name: string; markup: string; hover?: boolean }> = [
+  ...solidCases,
+  ...customPillCases,
+  ...pillToneCases,
+  ...mutedPillCases,
+  ...fileUploadCases,
+  ...logListCases,
+  ...mediaThumbnailStateCases,
+  ...cardHoverCases,
+];
 const surfaceGroups = [...new Set(surfaceCases.map(({ component }) => component))];
 
 /** The lowest ratio of each row, checked against the floor `floorOf` names. */
@@ -403,6 +445,9 @@ const css = (await Promise.all([
   ...["tokens", "themes", "styles"].map(stylesheet),
   ...SOLID_SURFACES.map(({ component }) => componentStyles(component)),
   componentStyles("file-upload"),
+  componentStyles("log-list"),
+  componentStyles("media-thumbnail"),
+  componentStyles("card"),
 ])).join("\n");
 
 async function checkNestedScheme(page: Page): Promise<void> {
@@ -443,22 +488,67 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
   const browser = await browserType.launch();
   try {
     const page = await browser.newPage();
-    // Transitions would sample a mid-fade colour on the hovered dropzone.
+    // Transitions would sample a mid-fade colour on hovered surfaces.
     await page.setContent(`<style>${css}</style><style>[data-surface] * { transition: none !important; }</style><div id="probe"></div>`
-      + surfaceCases.map(({ markup }) => `<div data-surface>${markup}</div>`).join(""));
+      + surfaceCases.map(({ markup }, index) => `<div data-surface data-surface-index="${index}">${markup}</div>`).join(""));
     if (engine === "chromium") await checkNestedScheme(page);
 
     for (const contrast of CONTRASTS) {
       const columns = new Map<string, string[]>();
       const surfaces = new Map<string, string[]>();
       for (const theme of ["", ...Object.keys(themes)]) {
-        // Keep the pointer on the hover case, so its `:hover` fill is the one read.
-        await page.hover("[data-hover-target]");
-        const sampled = await page.evaluate(({ theme, contrast, cssVars, colorTokens, stacks }) => {
+        await page.evaluate(({ theme, contrast }) => {
           const root = document.documentElement;
           if (theme) root.dataset.theme = theme;
           else delete root.dataset.theme;
           root.style.setProperty("--poodle-contrast", String(contrast));
+        }, { theme, contrast });
+
+        // Hover cases are sampled one at a time so each `:hover` fill is live.
+        const hoverSampled = new Map<number, Array<{ layer: string; fill: RGB; inks: Array<{ part: string; rgb: RGB }> }>>();
+        for (const [index, entry] of surfaceCases.entries()) {
+          if (!entry.hover && !entry.markup.includes("data-hover-target")) continue;
+          await page.hover(`[data-surface-index="${index}"] [data-hover-target]`);
+          const result = await page.evaluate(({ index }) => {
+            const host = document.querySelector<HTMLElement>(`[data-surface-index="${index}"]`)!;
+            const surface = host.querySelector<HTMLElement>("[data-sample]") ?? (host.firstElementChild as HTMLElement);
+            const probe = document.querySelector<HTMLElement>("#probe")!;
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 1;
+            const context = canvas.getContext("2d", { willReadFrequently: true })!;
+            const computed = (name: string) => {
+              probe.style.backgroundColor = `var(--poodle-color-background-${name})`;
+              return getComputedStyle(probe).backgroundColor;
+            };
+            const paint = (colors: string[]) => {
+              context.clearRect(0, 0, 1, 1);
+              for (const color of colors) {
+                context.fillStyle = "#010203";
+                context.fillStyle = color;
+                if (context.fillStyle === "#010203") throw new Error(`Canvas rejects ${color}`);
+                context.fillRect(0, 0, 1, 1);
+              }
+              return Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3) as [number, number, number];
+            };
+            const fill = getComputedStyle(surface).backgroundColor;
+            const inks = Array.from(surface.querySelectorAll<HTMLElement>("[data-text], .poodle-pill__dismiss"),
+              (element) => ({
+                part: element.dataset.ink ?? (element.matches(".poodle-pill__dismiss") ? "dismiss" : "text"),
+                color: getComputedStyle(element).color,
+              }));
+            return ["canvas", "surface", "panel", "elevated"].map((layer) => {
+              const under = computed(layer);
+              return {
+                layer,
+                fill: paint([under, fill]),
+                inks: inks.map((ink) => ({ part: ink.part, rgb: paint([under, fill, ink.color]) })),
+              };
+            });
+          }, { index });
+          hoverSampled.set(index, result);
+        }
+
+        const sampled = await page.evaluate(({ cssVars, colorTokens, stacks }) => {
           const probe = document.querySelector<HTMLElement>("#probe")!;
           const canvas = document.createElement("canvas");
           canvas.width = canvas.height = 1;
@@ -483,7 +573,7 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
           };
           // Each surface over each layer, then its text and dismiss glyph.
           const surfaces = Array.from(document.querySelectorAll<HTMLElement>("[data-surface]"), (host) => {
-            const surface = host.firstElementChild as HTMLElement;
+            const surface = host.querySelector<HTMLElement>("[data-sample]") ?? (host.firstElementChild as HTMLElement);
             const fill = getComputedStyle(surface).backgroundColor;
             const inks = Array.from(surface.querySelectorAll<HTMLElement>("[data-text], .poodle-pill__dismiss"),
               (element) => ({
@@ -509,7 +599,11 @@ async function checkEngine(engine: string, browserType: BrowserType): Promise<vo
             stacks: stacks.map((stack) => paint(stack.map((entry) =>
               typeof entry === "string" ? computed(entry) : computedMixed(entry.path, entry.alpha)))),
           };
-        }, { theme, contrast, cssVars, colorTokens, stacks });
+        }, { cssVars, colorTokens, stacks });
+
+        for (const [index, result] of hoverSampled) {
+          sampled.surfaces[index] = result;
+        }
 
         if (contrast === 1) {
           const expectedScheme = themePresets.find(([id]) => id === (theme || "iceberg"))?.[2];

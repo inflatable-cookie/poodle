@@ -17,9 +17,9 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border-bottom: 0.0625rem solid var(--poodle-color-border-subtle);
-    background: var(--poodle-recipe-log-list-toolbar-fill, color-mix(in srgb, var(--poodle-color-background-elevated) 92%, transparent));
+    padding: 0.75rem 1rem 0.5rem;
+    border-bottom: 0;
+    background: var(--poodle-recipe-log-list-toolbar-fill, transparent);
     flex-wrap: wrap;
   }
 
@@ -51,15 +51,18 @@
     align-items: center;
     gap: 0.25rem;
     padding: 0.1875rem 0.5rem;
-    border: 0.0625rem solid var(--poodle-style-control-border);
+    border: 0.0625rem solid transparent;
     border-radius: var(--poodle-radius-control);
     background: var(--poodle-recipe-log-list-filter-btn-fill, transparent);
     color: var(--poodle-recipe-log-list-filter-btn-text, var(--poodle-color-text-secondary));
     cursor: pointer;
     font: inherit;
     font-size: var(--poodle-typography-label-size);
-    font-family: var(--poodle-typography-code-family);
     line-height: var(--poodle-typography-label-lineHeightTight);
+  }
+
+  .poodle-log-list__count {
+    color: var(--poodle-color-text-secondary);
   }
 
   .poodle-log-list__filter-btn:hover:not(:disabled) {
@@ -85,12 +88,12 @@
     flex: 1;
     min-width: 10rem;
     padding: 0.1875rem 0.5rem;
-    border: 0.0625rem solid var(--poodle-style-control-border);
+    border: 0.0625rem solid transparent;
     border-radius: var(--poodle-radius-control);
     background: var(--poodle-recipe-log-list-search-fill, var(--poodle-style-control-fill));
     color: var(--poodle-recipe-log-list-search-text, var(--poodle-color-text-primary));
     font-size: var(--poodle-typography-label-size);
-    font-family: var(--poodle-typography-code-family);
+    font-family: var(--poodle-typography-body-family);
     outline: none;
   }
 
@@ -100,6 +103,10 @@
 
   .poodle-log-list__content {
     min-height: 12rem;
+  }
+
+  .poodle-log-list__content:has(.poodle-log-list__audit-entries) {
+    min-height: 0;
   }
 
   .poodle-log-list__status {
@@ -125,9 +132,10 @@
   .poodle-log-list__audit-entry {
     display: grid;
     grid-template-columns: auto 1fr;
+    align-items: center;
     gap: 0.875rem;
-    padding: 1rem;
-    border-top: 0.0625rem solid var(--poodle-color-border-subtle);
+    padding: 0.625rem 1rem;
+    border-top: 0;
   }
 
   .poodle-log-list__audit-entry:first-child {
@@ -144,30 +152,30 @@
     font-family: var(--poodle-typography-label-family);
     font-size: var(--poodle-style-typography-glyph-sm-size);
     font-weight: var(--poodle-style-typography-emphasis-weight);
-    color: var(--poodle-recipe-log-list-audit-icon-text, var(--poodle-color-text-primary));
-    background: var(--poodle-recipe-log-list-audit-icon-fill, color-mix(in srgb, var(--poodle-color-border-subtle) 35%, transparent));
+    color: var(--poodle-recipe-log-list-audit-icon-text, var(--poodle-color-text-secondary));
+    background: var(--poodle-recipe-log-list-audit-icon-fill, var(--poodle-style-control-fill));
   }
 
   .poodle-log-list__audit-icon[data-action-type="create"],
   .poodle-log-list__audit-icon[data-action-type="restore"] {
-    background: var(--poodle-recipe-log-list-create-restore-audit-icon-fill, color-mix(in srgb, var(--poodle-color-status-success) 18%, transparent));
-    color: var(--poodle-recipe-log-list-create-restore-audit-icon-text, var(--poodle-color-status-success));
+    background: var(--poodle-recipe-log-list-create-restore-audit-icon-fill, var(--poodle-style-control-fill));
+    color: var(--poodle-recipe-log-list-create-restore-audit-icon-text, var(--poodle-color-text-secondary));
   }
 
   .poodle-log-list__audit-icon[data-action-type="update"],
   .poodle-log-list__audit-icon[data-action-type="upload"] {
-    background: var(--poodle-recipe-log-list-update-upload-audit-icon-fill, color-mix(in srgb, var(--poodle-color-accent-base) 18%, transparent));
-    color: var(--poodle-recipe-log-list-update-upload-audit-icon-text, var(--poodle-color-accent-text));
+    background: var(--poodle-recipe-log-list-update-upload-audit-icon-fill, var(--poodle-style-control-fill));
+    color: var(--poodle-recipe-log-list-update-upload-audit-icon-text, var(--poodle-color-text-secondary));
   }
 
   .poodle-log-list__audit-icon[data-action-type="delete"] {
-    background: var(--poodle-recipe-log-list-delete-audit-icon-fill, color-mix(in srgb, var(--poodle-color-status-danger) 18%, transparent));
-    color: var(--poodle-recipe-log-list-delete-audit-icon-text, var(--poodle-color-status-danger));
+    background: var(--poodle-recipe-log-list-delete-audit-icon-fill, var(--poodle-style-control-fill));
+    color: var(--poodle-recipe-log-list-delete-audit-icon-text, var(--poodle-color-text-secondary));
   }
 
   .poodle-log-list__audit-icon[data-action-type="security"] {
-    background: var(--poodle-recipe-log-list-security-audit-icon-fill, color-mix(in srgb, var(--poodle-color-status-warning) 18%, transparent));
-    color: var(--poodle-recipe-log-list-security-audit-icon-text, var(--poodle-color-status-warning));
+    background: var(--poodle-recipe-log-list-security-audit-icon-fill, var(--poodle-style-control-fill));
+    color: var(--poodle-recipe-log-list-security-audit-icon-text, var(--poodle-color-text-secondary));
   }
 
   .poodle-log-list__audit-body {
@@ -222,7 +230,7 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 0.75rem 1rem;
-    border-top: 0.0625rem solid var(--poodle-color-border-subtle);
+    border-top: 0;
   }
 
   .poodle-log-list__pagination-info,
@@ -241,7 +249,8 @@
     position: relative;
     max-height: 24rem;
     overflow: auto;
-    background: var(--poodle-recipe-log-list-scroll-fill, linear-gradient(180deg, color-mix(in srgb, var(--poodle-color-background-canvas) 94%, transparent), var(--poodle-color-background-canvas)));
+    padding-block: 0 0.5rem;
+    background: var(--poodle-recipe-log-list-scroll-fill, transparent);
   }
 
   .poodle-log-list__entry {
@@ -249,15 +258,19 @@
     grid-template-columns: auto auto 1fr;
     gap: 0.75rem;
     align-items: start;
-    padding: 0.5rem 0.875rem;
+    padding: 0.25rem 1rem;
     font-family: var(--poodle-typography-code-family);
     font-size: var(--poodle-typography-code-size);
     line-height: var(--poodle-style-typography-leading-normalLg);
-    border-top: 0.0625rem solid color-mix(in srgb, var(--poodle-color-border-subtle) 55%, transparent);
+    border-top: 0;
   }
 
   .poodle-log-list__entry:first-child {
     border-top: 0;
+  }
+
+  .poodle-log-list__entry[data-level] {
+    color: var(--poodle-color-text-primary);
   }
 
   .poodle-log-list__entry[data-level="info"] {
@@ -265,11 +278,11 @@
   }
 
   .poodle-log-list__entry[data-level="warn"] {
-    color: var(--poodle-recipe-log-list-warn-entry-text, color-mix(in srgb, var(--poodle-color-status-warning) 84%, var(--poodle-color-text-primary)));
+    color: var(--poodle-recipe-log-list-warn-entry-text, var(--poodle-color-text-primary));
   }
 
   .poodle-log-list__entry[data-level="error"] {
-    color: var(--poodle-recipe-log-list-error-entry-text, color-mix(in srgb, var(--poodle-color-status-danger) 84%, var(--poodle-color-text-primary)));
+    color: var(--poodle-recipe-log-list-error-entry-text, var(--poodle-color-text-primary));
   }
 
   .poodle-log-list__ts,
@@ -279,7 +292,26 @@
   }
 
   .poodle-log-list__level {
+    display: inline-block;
+    min-width: 2.75rem;
     font-weight: var(--poodle-style-typography-emphasis-weight);
+    text-transform: lowercase;
+  }
+
+  .poodle-log-list__level::first-letter {
+    text-transform: uppercase;
+  }
+
+  .poodle-log-list__entry[data-level="info"] .poodle-log-list__level {
+    font-weight: 400;
+  }
+
+  .poodle-log-list__entry[data-level="warn"] .poodle-log-list__level {
+    color: var(--poodle-color-status-warning);
+  }
+
+  .poodle-log-list__entry[data-level="error"] .poodle-log-list__level {
+    color: var(--poodle-color-status-danger);
   }
 
   .poodle-log-list__msg {

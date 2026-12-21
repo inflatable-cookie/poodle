@@ -371,6 +371,7 @@
   /* ═══ GHOST VARIANT ═══ */
 
   .poodle-select[data-variant="ghost"] {
+    --poodle-select-inline-padding: 0rem;
     min-height: 0;
     padding: 0;
     border: 0;

@@ -30,7 +30,7 @@ Status: detailed contract
 | Media | no | overflow-clipped region for images or video | overflow, border-radius |
 | Header | no | title and metadata region | typography |
 | Body | yes | primary content area via children snippet | — |
-| Footer | no | action or metadata row with top border | padding-top, border-top |
+| Footer | no | action or metadata row without a top divider | — |
 
 ## 3. Props And Inputs
 
@@ -54,7 +54,7 @@ Status: detailed contract
 | `mediaContent()` | image or video content, clipped to the card radius |
 | `header()` | title, subtitle, or metadata content |
 | `children()` | primary body content |
-| `footer()` | actions or supplementary metadata with top divider |
+| `footer()` | actions or supplementary metadata without a top divider |
 
 ### Controlled And Uncontrolled
 
@@ -67,11 +67,11 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| default | resting | subtle border, panel background, inset shadow |
-| outlined | `variant="outlined"` | stronger border, same background |
-| elevated | `variant="elevated"` | elevated background, multi-layer box-shadow |
-| interactive hover | pointer enters (when interactive) | hover fill, hover border, hover shadow |
-| selected | `selected=true` | accent border color, accent inset shadow |
+| default | resting | plain fill (`surface.fill`), transparent border-box edge, no shadow |
+| outlined | `variant="outlined"` | transparent fill, 16% `text.primary` border, no shadow |
+| elevated | `variant="elevated"` | `background.elevated` fill, transparent border-box edge, soft two-layer shadow |
+| interactive hover | pointer enters (when interactive) | fill shift only (outlined keeps its edge, elevated keeps its shadow), no accent border |
+| selected | `selected=true` | neutral selection fill (`selection.itemFill`), transparent border-box edge |
 | compact | `layout="compact"` | reduced padding and gap |
 | compact density | `density="compact"` or inherited compact presentation | tighter padding, gap, and footer spacing |
 | comfortable density | `density="comfortable"` or inherited comfortable presentation | looser padding, gap, and footer spacing |
@@ -133,14 +133,13 @@ beyond plain props. Classified in the long-tail sweep.
 | `--poodle-card-fill` | `var(--poodle-recipe-card-fill, var(--poodle-style-surface-fill))` |
 | `--poodle-card-border` | `var(--poodle-recipe-card-border, var(--poodle-style-surface-border))` |
 | `--poodle-card-shadow` | `var(--poodle-recipe-card-shadow, var(--poodle-style-surface-shadow))` |
-| `--poodle-card-divider` | `var(--poodle-recipe-card-divider, color-mix(in srgb, var(--poodle-color-border-subtle) 52%, transparent))` |
-| `--poodle-card-hover-fill` | `var(--poodle-recipe-card-hover-fill, color-mix(in srgb, var(--poodle-color-background-elevated) 94%, var(--poodle-color-background-panel)))` |
-| `--poodle-card-hover-border` | `var(--poodle-recipe-card-hover-border, color-mix(in srgb, var(--poodle-color-accent-base) 28%, var(--poodle-color-border-subtle)))` |
+| `--poodle-card-divider` | `var(--poodle-recipe-card-divider, transparent)` |
+| `--poodle-card-hover-fill` | `var(--poodle-recipe-card-hover-fill, color-mix(in srgb, var(--poodle-style-selection-itemFill) 55%, var(--poodle-card-fill)))` (outlined uses `5%` `text.primary` over `transparent`) |
+| `--poodle-card-hover-border` | `var(--poodle-recipe-card-hover-border, var(--poodle-card-border))` |
 | `--poodle-card-hover-shadow` | `var(--poodle-recipe-card-hover-shadow, var(--poodle-card-shadow))` |
 | `--poodle-card-gap` | density/layout-controlled internal gap |
 | `--poodle-card-padding-block` | density/layout-controlled block padding |
 | `--poodle-card-padding-inline` | density/layout-controlled inline padding |
-| `--poodle-card-footer-padding-top` | density/layout-controlled footer top padding |
 
 ### Root (base — default variant)
 
@@ -160,21 +159,24 @@ beyond plain props. Classified in the long-tail sweep.
 
 | Property | Value |
 |----------|-------|
-| `border-color` | `var(--poodle-recipe-card-outlined-border, var(--poodle-style-surface-border))` |
+| `background` | `var(--poodle-recipe-card-fill, transparent)` |
+| `border-color` | `var(--poodle-recipe-card-outlined-border, color-mix(in srgb, var(--poodle-color-text-primary) 16%, transparent))` |
+| hover fill | `var(--poodle-recipe-card-hover-fill, color-mix(in srgb, var(--poodle-color-text-primary) 5%, transparent))` |
+| hover border | `var(--poodle-recipe-card-hover-border, var(--poodle-card-border))` |
 
 ### Elevated variant
 
 | Property | Value |
 |----------|-------|
 | `border-radius` | `var(--poodle-card-radius)` |
-| `border-color` | `var(--poodle-recipe-card-elevated-border, var(--poodle-style-surface-border))` |
-| `background` | `var(--poodle-recipe-card-elevated-fill, var(--poodle-style-surface-fill))` |
+| `border-color` | `var(--poodle-recipe-card-elevated-border, transparent)` |
+| `background` | `var(--poodle-recipe-card-elevated-fill, var(--poodle-color-background-elevated))` |
 
 ### Elevated variant shadow
 
 | Property | Value |
 |----------|-------|
-| `box-shadow` | `var(--poodle-recipe-card-elevated-shadow, var(--poodle-style-surface-shadow))` |
+| `box-shadow` | `var(--poodle-recipe-card-elevated-shadow, 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 18px rgb(0 0 0 / 0.1))` |
 
 ### Selected state
 
@@ -194,6 +196,10 @@ Interactive selected hover (`[data-interactive="true"][data-selected="true"]:hov
 | `border-color` | `var(--poodle-recipe-card-hover-border)` |
 | `background` | `var(--poodle-recipe-card-hover-fill)` |
 | `box-shadow` | `var(--poodle-recipe-card-hover-shadow)` |
+
+Elevated hover is deliberately subtle in dark themes and nearly disappears in
+Hornet at full contrast; Tom accepted this on 2026-12-21 and will revisit it
+if it becomes a problem.
 
 ### Horizontal layout
 
@@ -217,11 +223,11 @@ Interactive selected hover (`[data-interactive="true"][data-selected="true"]:hov
 
 ### Density variants
 
-| Density | Gap | Padding | Footer padding-top |
-|---------|-----|---------|--------------------|
-| `compact` | `0.625rem` | `0.75rem 0.75rem` | `0.625rem` |
-| `default` | `var(--poodle-space-stack-md)` | `var(--poodle-space-panel-x) var(--poodle-space-panel-x)` | `var(--poodle-space-stack-sm)` |
-| `comfortable` | `1rem` | `1rem 1rem` | `0.875rem` |
+| Density | Gap | Padding |
+|---------|-----|---------|
+| `compact` | `0.625rem` | `0.75rem 0.75rem` |
+| `default` | `var(--poodle-space-stack-md)` | `var(--poodle-space-panel-x) var(--poodle-space-panel-x)` |
+| `comfortable` | `1rem` | `1rem 1rem` |
 
 ### Media
 
@@ -234,8 +240,8 @@ Interactive selected hover (`[data-interactive="true"][data-selected="true"]:hov
 
 | Property | Value |
 |----------|-------|
-| `padding-top` | `var(--poodle-card-footer-padding-top)` |
-| `border-top` | `var(--poodle-border-width-default) solid var(--poodle-card-divider)` |
+| `padding-top` | `0` |
+| `border-top` | `var(--poodle-border-width-default) solid var(--poodle-card-divider)` (transparent by default so `--poodle-recipe-card-divider` stays live) |
 
 ## 9. Svelte Notes
 

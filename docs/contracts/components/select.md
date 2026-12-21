@@ -409,12 +409,17 @@ Rendering style roles: the listbox reads the floating surface roles, and options
 
 | Property | Value |
 |----------|-------|
+| `--poodle-select-inline-padding` | `0rem` |
 | `min-height` | `0` |
 | `padding` | `0` |
 | `border` | `0` |
 | `border-radius` | `0` |
 | `background` | `transparent` |
 | `box-shadow` | `none` |
+
+Zeroing `--poodle-select-inline-padding` aligns the trailing chevron (and clear
+button) with the zero-padded root edge so the trigger's reserved end lane keeps
+`--poodle-select-end-gap` between the label and chevron instead of overlapping.
 
 ### Ghost variant -- keyboard focus within
 

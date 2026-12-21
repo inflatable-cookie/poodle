@@ -689,14 +689,19 @@ Semantic roles by default; recipes are the override surface (architecture
 | entry row (current) | `--poodle-recipe-history-center-current-fill` | `--poodle-style-selection-itemFill`, then accent 7% mix |
 | entry hover | `--poodle-recipe-history-center-item-hover-fill` | `--poodle-style-control-fillHover`, then transparent |
 | entry pressed | `--poodle-recipe-history-center-item-active-fill` | `--poodle-style-control-fillActive`, then transparent |
-| checkpoint pin | `--poodle-recipe-history-center-checkpoint-fill` | `--poodle-color-accent-base` |
-| position marker | `--poodle-recipe-history-center-current-marker` | selection indicator role (`--poodle-style-selection-indicator`), then `--poodle-color-accent-base` |
+| checkpoint pin | `--poodle-recipe-history-center-checkpoint-fill` | `--poodle-color-text-primary` (width `0.45rem`, `overflow: visible` so labels align with marker dots) |
+| position marker | `--poodle-recipe-history-center-current-marker` | selection indicator role (`--poodle-style-selection-indicator`); no box-shadow halo |
 | fork icon | `--poodle-recipe-history-center-fork-color` | text-secondary |
-| fork badge fill | `--poodle-recipe-history-center-fork-badge-fill` | accent 16% mix |
-| fork badge text | `--poodle-recipe-history-center-fork-badge-text` | `--poodle-color-accent-base` |
-| rejection border | `--poodle-recipe-history-center-rejection-border` | danger 45% mix |
+| fork badge fill | `--poodle-recipe-history-center-fork-badge-fill` | `--poodle-style-control-fill` |
+| fork badge text | `--poodle-recipe-history-center-fork-badge-text` | `--poodle-color-text-secondary` |
+| rejection border | `--poodle-recipe-history-center-rejection-border` | `transparent` |
 | rejection fill | `--poodle-recipe-history-center-rejection-fill` | danger 10% mix |
 | rejection text | `--poodle-recipe-history-center-rejection-text` | `--poodle-color-text-primary` |
+
+The header and rows carry no bottom divider lines; rows use the control radius
+and the current row label renders semibold. The picker `Select` trigger expands
+vertically (`height: auto`, `min-height: var(--poodle-size-control-height)`,
+`padding-block: 0.375rem`) to fit its two lines of text.
 
 The v2 lane hooks (`lane-color`, `lane-thickness`), the caption-row hooks and
 the branch-current-badge hooks are retired with the v2 renderer; the fork

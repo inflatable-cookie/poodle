@@ -245,4 +245,15 @@ beyond plain props. Classified in the long-tail sweep.
 Stream rows use the code size and the `leading.normalLg` ratio. Audit details
 use the body size, and timestamps use the secondary size.
 
-Rendering style roles: the frame reads `--poodle-style-surface-border` and `--poodle-style-surface-fill`. The filter button rests transparent and fills with `--poodle-style-control-fillHover` on hover. The search input reads the control border and fill.
+Rendering style roles: the frame reads `--poodle-style-surface-border` and
+`--poodle-style-surface-fill`. The toolbar has no background or bottom divider,
+and stream filter buttons and search use the body font with transparent resting
+borders; active filters keep the neutral selection fill. Stream rows have no
+horizontal dividers: timestamps use secondary text, messages use primary text,
+levels render in sentence case with a `2.75rem` minimum width, `Info` uses
+regular weight, and only the `Warn` and `Error` level words carry status
+colours. Audit rows and pagination have no dividers, audit letter circles use
+neutral `control.fill` and secondary text (the pill carries the action tone),
+and populated audit lists drop the `12rem` content minimum height (empty, error
+and loading states keep it). All existing `--poodle-recipe-log-list-*` hooks
+remain intact with updated fallbacks.
