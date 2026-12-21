@@ -32,7 +32,7 @@ Status: detailed contract
 | Part | Required | Description | Token Targets |
 |------|----------|-------------|---------------|
 | Root | yes | contained tile surface | background-surface, radius-surface, border |
-| Label | yes | code-style metadata key | text-secondary, code-family |
+| Label | yes | metric metadata key | text-secondary, body-family |
 | Body | yes | horizontal row holding value and optional sparkline | layout only |
 | Value | yes | bold display value | body typography |
 | Sparkline | no | inline SVG line chart rendered from data points | text-tertiary color |
@@ -171,7 +171,7 @@ The `buildSparkline()` function generates an SVG `<path>` from data points:
 | Property | Value |
 |----------|-------|
 | color | `var(--poodle-color-text-secondary)` |
-| font-family | `var(--poodle-typography-code-family)` |
+| font-family | `var(--poodle-typography-body-family)` |
 | font-size | `var(--poodle-style-typography-caption-size)` |
 
 ### Body `.state-tile__body`
@@ -211,7 +211,7 @@ The `buildSparkline()` function generates an SVG `<path>` from data points:
 | align-items | `center` |
 | gap | `0.25rem` |
 | font-size | `var(--poodle-style-typography-caption-size)` |
-| font-family | `var(--poodle-typography-code-family)` |
+| font-family | `var(--poodle-typography-body-family)` |
 | color | `var(--poodle-color-text-secondary)` |
 
 ### Trend Colors By `data-trend`

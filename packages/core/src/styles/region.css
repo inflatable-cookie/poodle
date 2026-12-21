@@ -11,11 +11,12 @@
   }
 
   .poodle-region__label {
-    color: var(--poodle-recipe-region-label-text, var(--region-color, var(--poodle-color-text-tertiary)));
+    color: var(--poodle-recipe-region-label-text, var(--region-color, var(--poodle-style-typography-groupLabel-color)));
     font-family: var(--poodle-typography-label-family);
-    font-size: var(--poodle-typography-label-size);
-    font-weight: var(--poodle-style-typography-overline-weight);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: var(--poodle-style-typography-groupLabel-size);
+    font-weight: var(--poodle-style-typography-groupLabel-weight);
+    line-height: var(--poodle-style-typography-groupLabel-lineHeight);
+    text-transform: var(--poodle-style-typography-groupLabel-textTransform);
+    letter-spacing: var(--poodle-style-typography-groupLabel-letterSpacing);
     user-select: none;
   }

@@ -3,22 +3,13 @@
 
   .poodle-eyebrow {
     margin: 0;
-    color: var(--poodle-recipe-eyebrow-text, var(--poodle-color-text-secondary));
+    color: var(--poodle-recipe-eyebrow-text, var(--poodle-style-typography-groupLabel-color));
     font-family: var(--poodle-typography-label-family);
-    font-size: var(--poodle-style-typography-eyebrow-xs-size);
-    font-weight: var(--poodle-style-typography-overline-weight);
-    letter-spacing: 0.12em;
-    line-height: var(--poodle-style-typography-body-lineHeightRatio);
-    text-transform: uppercase;
-  }
-
-  .poodle-eyebrow[data-size="xs"] {
-    font-size: var(--poodle-style-typography-eyebrow-xs-size);
-  }
-
-  .poodle-eyebrow[data-size="md"] {
-    font-size: var(--poodle-style-typography-eyebrow-md-size);
-    letter-spacing: 0.04em;
+    font-size: var(--poodle-style-typography-groupLabel-size);
+    font-weight: var(--poodle-style-typography-groupLabel-weight);
+    letter-spacing: var(--poodle-style-typography-groupLabel-letterSpacing);
+    line-height: var(--poodle-style-typography-groupLabel-lineHeight);
+    text-transform: var(--poodle-style-typography-groupLabel-textTransform);
   }
 
   .poodle-eyebrow[data-spacing="bottom"] {

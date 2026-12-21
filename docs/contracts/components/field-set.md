@@ -88,13 +88,13 @@ FieldSet does not change keyboard behavior for its children.
 
 | Part | Token | Purpose |
 |------|-------|---------|
-| `legend` | `--poodle-color-text-secondary` | Muted grouping label color |
+| `legend` | `--poodle-style-typography-groupLabel-color` | Secondary grouping label color |
 | `legend` | `--poodle-typography-label-family` | Grouping label family |
-| `legend` | `0.6875rem` (fixed) | Legend font-size — eyebrow scale, fixed value (not `typography-label-size`) |
-| `legend` | `font-weight: 600` | Legend weight |
-| `legend` | `letter-spacing: 0.12em` | Legend tracking |
-| `legend` | `line-height: 1.5` | Legend line height |
-| `legend` | `text-transform: uppercase` | Legend casing |
+| `legend` | `--poodle-style-typography-groupLabel-size` (`0.8125rem`) | Legend font-size |
+| `legend` | `--poodle-style-typography-groupLabel-weight` (`600`) | Legend weight |
+| `legend` | `--poodle-style-typography-groupLabel-letterSpacing` (`0em`) | Legend tracking |
+| `legend` | `--poodle-style-typography-groupLabel-lineHeight` (`1.125rem`) | Legend line height |
+| `legend` | `--poodle-style-typography-groupLabel-textTransform` (`none`) | Legend casing |
 | `legend` | `--poodle-space-stack-sm` | `margin-bottom` below the legend |
 | `description` | `--poodle-typography-body-size` (`0.875rem`) | Description font-size |
 | `description` | `--poodle-typography-body-lineHeight` (`1.5`) | Description line height |

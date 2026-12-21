@@ -460,11 +460,13 @@ so the value ellipsizes before it.
 
 | Property | Value |
 |----------|-------|
+| `color` | `var(--poodle-style-typography-groupLabel-color)` |
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `0.6875rem` |
-| `font-weight` | `var(--poodle-typography-heading-weight)` |
-| `letter-spacing` | `var(--poodle-typography-overline-letterSpacing)` |
-| `text-transform` | `uppercase` |
+| `font-size` | `var(--poodle-style-typography-groupLabel-size)` |
+| `font-weight` | `var(--poodle-style-typography-groupLabel-weight)` |
+| `line-height` | `var(--poodle-style-typography-groupLabel-lineHeight)` |
+| `letter-spacing` | `var(--poodle-style-typography-groupLabel-letterSpacing)` |
+| `text-transform` | `var(--poodle-style-typography-groupLabel-textTransform)` |
 
 ### Option Button `.select__option`
 

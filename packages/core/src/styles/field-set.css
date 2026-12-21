@@ -9,13 +9,13 @@
   }
 
   .poodle-fieldset__legend {
-    color: var(--poodle-recipe-field-set-legend-text, var(--poodle-color-text-secondary));
+    color: var(--poodle-recipe-field-set-legend-text, var(--poodle-style-typography-groupLabel-color));
     font-family: var(--poodle-typography-label-family);
-    font-size: var(--poodle-typography-caption-size);
-    font-weight: var(--poodle-typography-heading-weight);
-    letter-spacing: 0.12em;
-    line-height: var(--poodle-style-typography-leading-relaxed);
-    text-transform: uppercase;
+    font-size: var(--poodle-style-typography-groupLabel-size);
+    font-weight: var(--poodle-style-typography-groupLabel-weight);
+    letter-spacing: var(--poodle-style-typography-groupLabel-letterSpacing);
+    line-height: var(--poodle-style-typography-groupLabel-lineHeight);
+    text-transform: var(--poodle-style-typography-groupLabel-textTransform);
     padding: 0;
     margin-bottom: var(--poodle-space-stack-sm);
   }

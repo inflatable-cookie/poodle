@@ -36,7 +36,7 @@ Status: detailed contract
 |------|----------|-------------|---------------|
 | Root | yes | grouped container with keyboard focus-within styling | border, radius, background, height, padding |
 | Segment | yes | column container for label + field | flex layout, gap |
-| Label | yes | unit indicator above field | font-size, color, letter-spacing |
+| Label | yes | unit indicator above field | font-size, color |
 | Field | yes | numeric text input | width, font, color, text-align |
 | Separator | yes | colon between segments; 2-row grid of spacer + glyph so the colon aligns with the field row | color; glyph font-size, font-weight |
 
@@ -189,8 +189,6 @@ validation display and focus behavior stay adapter-side.
 |----------|-------|
 | `font-size` | `0.5625rem` |
 | `color` | `var(--poodle-color-text-secondary)` |
-| `text-transform` | `uppercase` |
-| `letter-spacing` | `0.05em` |
 | `line-height` | `1` |
 | `user-select` | `none` |
 
@@ -304,7 +302,7 @@ Horizontal padding combines a size adjust (per table) with a density adjust (`co
 - [ ] root border, radius, background match
 - [ ] keyboard focus-within accent border and shadow match
 - [ ] field focus background highlight matches
-- [ ] label typography matches (0.5625rem, uppercase, 0.05em spacing)
+- [ ] label typography matches (0.5625rem, sentence case, no tracking)
 - [ ] separator styling matches
 - [ ] disabled opacity matches
 - [ ] invalid border color matches

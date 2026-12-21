@@ -39,7 +39,7 @@ Status: detailed contract
 | Body | yes | vertical stack for calendar and time section | display, gap |
 | Calendar | yes | composed calendar primitive | delegated to Calendar contract |
 | Time Section | yes | container for time label and time field | display, gap |
-| Time Label | yes | "Time" heading above time field | color, font-family, font-size, font-weight, letter-spacing, text-transform |
+| Time Label | yes | "Time" heading above time field | color, font-family, font-size, font-weight |
 | TimeInput | yes | composed time-input primitive | delegated to TimeInput contract |
 
 ## 3. Props And Inputs
@@ -259,8 +259,6 @@ this machinery.
 | `font-family` | `var(--poodle-typography-label-family)` |
 | `font-size` | `var(--poodle-style-typography-eyebrow-xs-size)` |
 | `font-weight` | `var(--poodle-style-typography-overline-weight)` |
-| `letter-spacing` | `0.04em` |
-| `text-transform` | `uppercase` |
 
 ### Size adjustments
 
@@ -319,7 +317,7 @@ Density owns trigger horizontal padding only (no height/font change).
 - Calendar and TimeInput composition: GPUI delegates to its own calendar and
   time-input primitives
 - Time label typography must match: label-family, 0.6875rem, weight 600,
-  0.04em tracking, uppercase
+  sentence case, no tracking
 
 ## 11. Parity Checklist
 
@@ -346,7 +344,7 @@ Density owns trigger horizontal padding only (no height/font change).
 - [ ] surface elevation shadow matches
 - [ ] body gap (0.875rem) matches
 - [ ] time section gap (0.375rem) matches
-- [ ] time label typography matches (label-family, 0.6875rem, 600, 0.04em, uppercase)
+- [ ] time label typography matches (label-family, 0.6875rem, 600, sentence case, no tracking)
 - [ ] disabled opacity uses state-opacity-disabled token
 - [ ] all five sizes visually match (height, padding, font-size per size table)
 

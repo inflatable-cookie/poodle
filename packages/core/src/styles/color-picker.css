@@ -275,8 +275,6 @@
     font-weight: var(--poodle-typography-label-weight);
     color: var(--poodle-recipe-color-picker-input-label-text, var(--poodle-color-text-secondary));
     text-align: center;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     user-select: none;
   }
 

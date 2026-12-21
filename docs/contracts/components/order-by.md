@@ -51,7 +51,7 @@ Status: detailed contract
 | Trigger Wrap | no | summary-variant flex-1 wrapper around the trigger button |
 | Trigger | no | summary-variant button that opens the dropdown; displays label and summary; carries `aria-expanded` / `aria-controls` |
 | Icon Trigger | no | icon-variant `IconButton icon="arrow-up-down" variant="secondary"`; the only closed-state control |
-| Label | no | summary-variant static "Sort by" uppercase text; hidden when `compact` is true |
+| Label | no | summary-variant static "Sort by" sentence-case `groupLabel` text; hidden when `compact` is true |
 | Summary | no | summary-variant dynamic text summarizing the active sort fields |
 | Reset | no | `IconButton icon="x" variant="ghost"` (aria-label `"Clear sort"`), shown inside the summary trigger wrap or icon-variant panel header when `showClearButton` and at least one sort field is active |
 | Panel Header | no | icon-variant header containing the title and optional reset action |
@@ -353,11 +353,12 @@ treatment to the shared secondary `IconButton` contract.
 | Property | Value |
 |----------|-------|
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `0.75rem` |
-| `font-weight` | `var(--poodle-typography-label-weight)` |
-| `color` | `var(--poodle-color-text-secondary)` |
-| `text-transform` | `uppercase` |
-| `letter-spacing` | `0.05em` |
+| `font-size` | `var(--poodle-style-typography-groupLabel-size)` |
+| `font-weight` | `var(--poodle-style-typography-groupLabel-weight)` |
+| `line-height` | `var(--poodle-style-typography-groupLabel-lineHeight)` |
+| `color` | `var(--poodle-style-typography-groupLabel-color)` |
+| `text-transform` | `var(--poodle-style-typography-groupLabel-textTransform)` |
+| `letter-spacing` | `var(--poodle-style-typography-groupLabel-letterSpacing)` |
 | `white-space` | `nowrap` |
 
 ### Summary (.order-by__summary)
@@ -653,7 +654,7 @@ The panel uses the following internal component instances:
 - [ ] trigger border, radius, background, color match
 - [ ] trigger hover background matches (surface 84% / elevated)
 - [ ] trigger focus ring matches
-- [ ] label typography matches (0.75rem, uppercase, 0.05em spacing, secondary color)
+- [ ] label typography matches (`groupLabel` role: 0.8125rem, 600, 1.125rem line-height, sentence case, no tracking, secondary color)
 - [ ] label hidden in compact mode
 - [ ] summary font-size matches (0.875rem)
 - [ ] summary placeholder color matches (muted)

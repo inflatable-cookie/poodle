@@ -196,12 +196,13 @@
     /* Never shrink inside the scrolling list. */
     flex: none;
     padding: 0.5rem 0.5rem 0.25rem;
-    color: var(--poodle-color-text-secondary);
+    color: var(--poodle-style-typography-groupLabel-color);
     font-family: var(--poodle-typography-label-family);
-    font-size: var(--poodle-typography-caption-size);
-    font-weight: var(--poodle-typography-label-weight);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-size: var(--poodle-style-typography-groupLabel-size);
+    font-weight: var(--poodle-style-typography-groupLabel-weight);
+    line-height: var(--poodle-style-typography-groupLabel-lineHeight);
+    letter-spacing: var(--poodle-style-typography-groupLabel-letterSpacing);
+    text-transform: var(--poodle-style-typography-groupLabel-textTransform);
   }
 
   /* ── Model option row ────────────────────────────────────────────────── */
@@ -363,8 +364,6 @@
     font-family: var(--poodle-typography-label-family);
     font-size: var(--poodle-typography-caption-size);
     font-weight: var(--poodle-typography-label-weight);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
 
   /* Vertical option list for a many-level `select` axis (6–7 effort levels do

@@ -74,11 +74,12 @@
 
   .poodle-filter-builder__label {
     font-family: var(--poodle-typography-label-family);
-    font-size: var(--poodle-style-typography-microLabel-xl-size);
-    font-weight: var(--poodle-typography-label-weight);
-    color: var(--poodle-color-text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: var(--poodle-style-typography-groupLabel-size);
+    font-weight: var(--poodle-style-typography-groupLabel-weight);
+    line-height: var(--poodle-style-typography-groupLabel-lineHeight);
+    color: var(--poodle-style-typography-groupLabel-color);
+    text-transform: var(--poodle-style-typography-groupLabel-textTransform);
+    letter-spacing: var(--poodle-style-typography-groupLabel-letterSpacing);
     white-space: nowrap;
   }
 
@@ -234,7 +235,6 @@
     --poodle-selection-summary-chip-padding-x: 0.5rem;
     --poodle-selection-summary-icon-size: 0.75rem;
   }
-  .poodle-filter-builder[data-size="xs"] .poodle-filter-builder__label { font-size: var(--poodle-style-typography-microLabel-sm-size); }
   .poodle-filter-builder[data-size="xs"] .poodle-filter-builder__summary { font-size: var(--poodle-style-typography-compactControlLabel-xs-size); }
 
   .poodle-filter-builder[data-size="sm"] {
@@ -243,7 +243,6 @@
     --poodle-selection-summary-chip-min-height: 1.125rem;
     --poodle-selection-summary-icon-size: 0.8125rem;
   }
-  .poodle-filter-builder[data-size="sm"] .poodle-filter-builder__label { font-size: var(--poodle-style-typography-microLabel-md-size); }
   .poodle-filter-builder[data-size="sm"] .poodle-filter-builder__summary { font-size: var(--poodle-style-typography-controlSummary-sm-size); }
 
   .poodle-filter-builder[data-size="lg"] {
@@ -254,7 +253,6 @@
     --poodle-selection-summary-chip-padding-x: 0.875rem;
     --poodle-selection-summary-icon-size: 1rem;
   }
-  .poodle-filter-builder[data-size="lg"] .poodle-filter-builder__label { font-size: var(--poodle-style-typography-controlHint-lg-size); }
   .poodle-filter-builder[data-size="lg"] .poodle-filter-builder__summary { font-size: var(--poodle-style-typography-controlSummary-lg-size); }
 
   .poodle-filter-builder[data-size="xl"] {
@@ -265,7 +263,6 @@
     --poodle-selection-summary-chip-padding-x: 1rem;
     --poodle-selection-summary-icon-size: 1.125rem;
   }
-  .poodle-filter-builder[data-size="xl"] .poodle-filter-builder__label { font-size: var(--poodle-style-typography-controlHint-xl-size); }
   .poodle-filter-builder[data-size="xl"] .poodle-filter-builder__summary { font-size: var(--poodle-style-typography-controlSummary-xl-size); }
 
   /* ── Density adjustments (inline gap + chip padding) ──────────────────── */

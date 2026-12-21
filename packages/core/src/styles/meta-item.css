@@ -17,9 +17,7 @@
     font-family: var(--poodle-typography-label-family);
     font-size: var(--poodle-meta-item-label-font-size);
     font-weight: var(--poodle-typography-label-weight);
-    letter-spacing: 0.08em;
     line-height: var(--poodle-typography-label-lineHeightTight);
-    text-transform: uppercase;
     white-space: nowrap;
   }
 

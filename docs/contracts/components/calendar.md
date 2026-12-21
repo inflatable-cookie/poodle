@@ -48,7 +48,7 @@ Status: detailed contract
 | Year Input | conditional | inline numeric year editor while editing | border, radius, background, focus ring |
 | Next Button | yes | navigates to next month | border, radius, background, color, focus ring |
 | Weekday Row | yes | row of day-of-week labels | grid columns |
-| Weekday Label | yes | individual day-of-week abbreviation | label typography, text color, text-transform |
+| Weekday Label | yes | individual day-of-week abbreviation | label typography, text color |
 | Grid | yes | date grid container | grid layout, gap |
 | Week | yes | one row of dates | grid columns |
 | Cell | yes | wrapper around each day button | grid layout |
@@ -296,9 +296,7 @@ Rendering style roles: the year input reads the control roles (`-fill`, `-fillHo
 | `font-family` | `var(--poodle-typography-label-family)` |
 | `font-size` | `var(--poodle-style-typography-eyebrow-xs-size)` |
 | `font-weight` | `var(--poodle-style-typography-overline-weight)` |
-| `letter-spacing` | `0.04em` |
 | `text-align` | `center` |
-| `text-transform` | `uppercase` |
 
 ### Grid `.calendar__grid`
 
@@ -496,7 +494,7 @@ supply the month label sizes. `sm` has no type rule, so it reads the `md` roles.
 - [ ] month label typography (label-family, 0.8125rem, 600, 0.02em) matches
 - [ ] nav button sizing (2rem x 2rem) and chrome match
 - [ ] nav button hover background (`style.control.fillHover`) matches
-- [ ] weekday label typography (label-family, 0.6875rem, 600, 0.04em, uppercase) matches
+- [ ] weekday label typography (label-family, 0.6875rem, 600, locale case, no tracking) matches
 - [ ] day button sizing (min-height 2.25rem) and typography (0.75rem, 500) match
 - [ ] today border-color (color-mix accent 44%) matches
 - [ ] selected treatment (`style.selection.fillSolid` background, `style.selection.textSolid` text) matches

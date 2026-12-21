@@ -6,7 +6,7 @@ Status: detailed contract
 
 - Component name: `Eyebrow`
 - Layer: `foundation`
-- Summary: a small uppercase typographic label used to introduce or categorize
+- Summary: a small sentence-case typographic label used to introduce or categorize
   a section, card, or content block
 - In scope: short category labels, section intros, metadata headers, semantic
   section headings using the same visual treatment
@@ -21,7 +21,7 @@ Status: detailed contract
 
 | Part | Element | Required | Description |
 |------|---------|----------|-------------|
-| Root | `<span>`, `<p>`, `<h2>`, `<h3>`, or `<h4>` | yes | text element with uppercase label styling |
+| Root | `<span>`, `<p>`, `<h2>`, `<h3>`, or `<h4>` | yes | text element with `groupLabel` styling |
 | Text content | snippet | yes | short label text via `children()` |
 
 ## 3. Props And Inputs
@@ -45,7 +45,7 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| default | render | small uppercase secondary-color label |
+| default | render | sentence-case semibold secondary-color label (`groupLabel` role) |
 | semantic heading | `as="h2"`, `as="h3"`, or `as="h4"` | same visual treatment on a heading element |
 
 ### Component States
@@ -108,21 +108,20 @@ beyond plain props. Classified in the long-tail sweep.
 | Property | Value |
 |----------|-------|
 | `margin` | `0` |
-| `color` | `var(--poodle-color-text-secondary)` |
+| `color` | `var(--poodle-style-typography-groupLabel-color)` |
 | `font-family` | `var(--poodle-typography-label-family)` |
-| `font-size` | `0.6875rem` |
-| `font-weight` | `600` |
-| `letter-spacing` | `0.12em` |
-| `line-height` | `1.5` |
-| `text-transform` | `uppercase` |
+| `font-size` | `var(--poodle-style-typography-groupLabel-size)` |
+| `font-weight` | `var(--poodle-style-typography-groupLabel-weight)` |
+| `letter-spacing` | `var(--poodle-style-typography-groupLabel-letterSpacing)` |
+| `line-height` | `var(--poodle-style-typography-groupLabel-lineHeight)` |
+| `text-transform` | `var(--poodle-style-typography-groupLabel-textTransform)` |
 
-### Size and spacing variants
+### Spacing variants
+
+All sizes (`xs`, `sm`, `md`) share the `groupLabel` type role.
 
 | Selector | Property | Value |
 |----------|----------|-------|
-| `[data-size="xs"]` | `font-size` | `0.6875rem` |
-| `[data-size="md"]` | `font-size` | `0.85rem` |
-| `[data-size="md"]` | `letter-spacing` | `0.04em` |
 | `[data-spacing="bottom"]` | `margin-bottom` | `0.5rem` |
 | `[data-size="xs"][data-spacing="bottom"]` | `margin-bottom` | `0.35rem` |
 
@@ -135,9 +134,7 @@ beyond plain props. Classified in the long-tail sweep.
 ## 10. GPUI Notes
 
 - expected crate/module surface: `poodle_gpui::primitives::eyebrow`
-- render as styled text with uppercase transform and letter-spacing
-- GPUI text rendering should apply the equivalent of `text-transform: uppercase`
-  either by transforming the string or via a text style flag
+- render as styled text using the `groupLabel` role (sentence case, no tracking)
 
 ## 11. Parity Checklist
 
@@ -149,12 +146,12 @@ beyond plain props. Classified in the long-tail sweep.
 
 ### Tier 2: Visual Parity
 
-- [ ] font-size matches 0.6875rem
-- [ ] font-weight matches 600
-- [ ] letter-spacing matches 0.12em
-- [ ] text-transform uppercase applied
-- [ ] line-height matches 1.5
-- [ ] color matches `--poodle-color-text-secondary`
+- [ ] font-size matches `groupLabel.size` (0.8125rem)
+- [ ] font-weight matches `groupLabel.weight` (600)
+- [ ] letter-spacing matches `groupLabel.letterSpacing` (0em)
+- [ ] text-transform matches `groupLabel.textTransform` (none)
+- [ ] line-height matches `groupLabel.lineHeight` (1.125rem)
+- [ ] color matches `groupLabel.color` (`--poodle-color-text-secondary`)
 
 ### Tier 3: Implementation Freedom
 
@@ -172,7 +169,7 @@ beyond plain props. Classified in the long-tail sweep.
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Section label | text content: "Section label", followed by descriptive paragraph | Small uppercase secondary-color label above content |
+| Section label | text content: "Section label", followed by descriptive paragraph | Sentence-case semibold secondary-color label above content |
 
 ### Primitive Category
 
@@ -190,7 +187,7 @@ beyond plain props. Classified in the long-tail sweep.
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Semantic section heading | `as="h3"`, `size="md"`, `spacing="bottom"` | Heading element with uppercase muted label styling and bottom spacing |
+| Semantic section heading | `as="h3"`, `size="md"`, `spacing="bottom"` | Heading element with sentence-case `groupLabel` styling and bottom spacing |
 
 ## 14. Approval And Adoption Notes
 

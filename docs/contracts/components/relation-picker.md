@@ -336,11 +336,12 @@ Rendering style roles: the drill back, breadcrumb and list buttons rest transpar
 
 | Property | Value |
 |----------|-------|
-| font-size | `var(--poodle-typography-label-size)` |
-| font-weight | `600` |
-| text-transform | `uppercase` |
-| letter-spacing | `0.08em` |
-| color | `var(--poodle-color-text-secondary)` |
+| font-size | `var(--poodle-style-typography-groupLabel-size)` |
+| font-weight | `var(--poodle-style-typography-groupLabel-weight)` |
+| line-height | `var(--poodle-style-typography-groupLabel-lineHeight)` |
+| text-transform | `var(--poodle-style-typography-groupLabel-textTransform)` |
+| letter-spacing | `var(--poodle-style-typography-groupLabel-letterSpacing)` |
+| color | `var(--poodle-style-typography-groupLabel-color)` |
 | padding-bottom | `0.25rem` |
 
 ### Drill List `.drill-list`

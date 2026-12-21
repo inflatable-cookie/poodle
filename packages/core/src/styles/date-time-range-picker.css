@@ -76,8 +76,6 @@
     font-family: var(--poodle-typography-label-family);
     font-size: var(--poodle-style-typography-eyebrow-xs-size);
     font-weight: var(--poodle-style-typography-overline-weight);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 
   .poodle-date-time-range-picker__trigger:hover:not(:disabled) {

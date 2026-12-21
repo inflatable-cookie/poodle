@@ -44,7 +44,7 @@ Status: detailed contract
 | Calendar | yes | composed calendar primitive | delegated to Calendar contract |
 | Fields | yes | vertical stack for time and timezone fields | display, gap |
 | Field | yes | container for label and composed control | display, gap |
-| Field Label | yes | "Time" / "Time zone" heading above field | color, font-family, font-size, font-weight, letter-spacing, text-transform |
+| Field Label | yes | "Time" / "Time zone" heading above field | color, font-family, font-size, font-weight |
 | TimeInput | yes | composed time-input primitive | delegated to TimeInput contract |
 | TimeZoneSelect | yes | composed timezone-select primitive | delegated to TimeZoneSelect contract |
 
@@ -289,8 +289,6 @@ this machinery.
 | `font-family` | `var(--poodle-typography-label-family)` |
 | `font-size` | `var(--poodle-style-typography-eyebrow-xs-size)` |
 | `font-weight` | `var(--poodle-style-typography-overline-weight)` |
-| `letter-spacing` | `0.04em` |
-| `text-transform` | `uppercase` |
 
 ### Size adjustments
 
@@ -356,7 +354,7 @@ values below are the defaults.
 - Calendar, TimeInput, and TimeZoneSelect composition: GPUI delegates to its own
   calendar, time-input, and timezone-select primitives
 - Field label typography must match: label-family, 0.6875rem, weight 600,
-  0.04em tracking, uppercase
+  sentence case, no tracking
 - Timezone option ordering may differ due to platform timezone registries;
   keep committed timezone value semantics strict
 
@@ -390,7 +388,7 @@ values below are the defaults.
 - [ ] body gap (0.875rem) matches
 - [ ] fields gap (0.75rem) matches
 - [ ] field gap (0.375rem) matches
-- [ ] field label typography matches (label-family, 0.6875rem, 600, 0.04em, uppercase)
+- [ ] field label typography matches (label-family, 0.6875rem, 600, sentence case, no tracking)
 - [ ] disabled opacity uses state-opacity-disabled token
 - [ ] all five sizes visually match (height, padding, font-size per size table)
 
