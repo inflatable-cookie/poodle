@@ -76,7 +76,7 @@ type CardVariant = "default" | "elevated" | "outlined";
 | Eyebrow | no | sentence-case secondary label above title (`groupLabel` role) |
 | Title | yes | primary heading |
 | Description | no | secondary text below title |
-| Meta List | no | pill-styled metadata items |
+| Meta List | no | plain inline metadata items separated by middots (`·` with empty alt text so separators are ignored by assistive technology) |
 | Body | no | caption and children snippet content below header |
 
 ## 4. Props
@@ -87,7 +87,7 @@ type CardVariant = "default" | "elevated" | "outlined";
 | `description` | `string \| null` | `null` | no | secondary text below title |
 | `eyebrow` | `string \| null` | `null` | no | sentence-case label above title |
 | `caption` | `string \| null` | `null` | no | text paragraph below header |
-| `meta` | `string[]` | `[]` | no | metadata items rendered as pills |
+| `meta` | `string[]` | `[]` | no | metadata items rendered as plain text separated by middots |
 | `badge` | `string \| null` | `null` | no | overlay badge on thumbnail |
 | `thumbnailMeta` | `string \| null` | `null` | no | extra metadata item prepended to meta list |
 | `kind` | `MediaKind` | `"image"` | no | media type passed to MediaThumbnail; `pdf` and `other` use the document placeholder |
@@ -181,6 +181,7 @@ Card header and body always render regardless of media state.
 |----------|-------|
 | margin | `0` |
 | font-size | `var(--poodle-media-preview-title-size)` |
+| font-weight | `600` |
 | line-height | `var(--poodle-media-preview-title-line-height)` |
 
 ### Description, Caption, Meta
@@ -198,7 +199,7 @@ Card header and body always render regardless of media state.
 |----------|-------|
 | display | `flex` |
 | flex-wrap | `wrap` |
-| gap | `var(--poodle-space-inline-sm)` |
+| gap | `0` |
 | margin | `0` |
 | padding | `0` |
 | list-style | `none` |
@@ -207,10 +208,15 @@ Card header and body always render regardless of media state.
 
 | Property | Value |
 |----------|-------|
-| padding | `var(--poodle-media-preview-meta-padding-y) var(--poodle-media-preview-meta-padding-x)` |
-| border-radius | `var(--poodle-radius-control)` |
+| padding | `0` |
+| border-radius | `0` |
 | background | `var(--poodle-recipe-media-preview-meta-fill, transparent)` |
-| box-shadow | `var(--poodle-recipe-media-preview-meta-shadow, var(--poodle-style-control-shadow))` |
+| box-shadow | `var(--poodle-recipe-media-preview-meta-shadow, none)` |
+
+Items except the last append `·` via `li:not(:last-child)::after` with
+`content: "·" / ""` (fallback `content: "·"`) and `margin-inline: 0.4em`, so
+wrapped lines stay flush left and assistive tech does not read the separator as
+part of any item.
 
 ### Size Variants
 

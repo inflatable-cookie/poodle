@@ -197,7 +197,7 @@ behind the substrate's back.
 ### Composition
 
 - Composes: `Icon`, `Select`, `UiPresentationProvider` from `@inflatable-cookie/poodle-svelte`
-- Both the type-switch and add-block controls use Select with `variant="ghost"` and `native={false}`
+- Both the type-switch and add-block controls use Select with `variant="ghost"` and `native={false}` (ghost `Select` zeroes `--poodle-select-inline-padding` so the chevron keeps its normal `--poodle-select-end-gap` spacing from the label)
 - `blockTypeItems` can drive those built-in controls with either flat or grouped
   options; `blockTypes` remains the flat convenience input
 - The add-block Select uses a custom trigger slot containing a plus icon styled as a tool button

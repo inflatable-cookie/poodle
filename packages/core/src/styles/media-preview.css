@@ -37,6 +37,7 @@
   .poodle-media-preview__header h3 {
     margin: 0;
     font-size: var(--poodle-media-preview-title-size);
+    font-weight: 600;
     line-height: var(--poodle-media-preview-title-line-height);
   }
 
@@ -55,17 +56,23 @@
   .poodle-media-preview__meta {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--poodle-space-inline-sm);
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .poodle-media-preview__meta li {
-    padding: var(--poodle-media-preview-meta-padding-y) var(--poodle-media-preview-meta-padding-x);
-    border-radius: var(--poodle-radius-control);
+    padding: 0;
+    border-radius: 0;
     background: var(--poodle-recipe-media-preview-meta-fill, transparent);
-    box-shadow: var(--poodle-recipe-media-preview-meta-shadow, var(--poodle-style-control-shadow));
+    box-shadow: var(--poodle-recipe-media-preview-meta-shadow, none);
+  }
+
+  .poodle-media-preview__meta li:not(:last-child)::after {
+    content: "·";
+    content: "·" / "";
+    margin-inline: 0.4em;
   }
 
   .poodle-media-preview[data-size="xs"] {

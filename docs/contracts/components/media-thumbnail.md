@@ -220,12 +220,12 @@ When `stateTitle` is null, the component uses these defaults:
 |----------|-------|
 | display | `grid` |
 | box-sizing | `border-box` |
-| gap | `var(--poodle-space-stack-sm)` |
-| align-content | `end` |
-| justify-items | `start` |
-| padding | `var(--poodle-space-panel-y) var(--poodle-space-panel-x)` |
-| text-align | `left` |
-| background | `var(--poodle-recipe-media-thumbnail-state-fill, var(--poodle-style-surface-fill))` |
+| gap | `0.25rem` |
+| align-content | `center` |
+| justify-items | `center` |
+| padding | `0.5rem var(--poodle-space-panel-x)` |
+| text-align | `center` |
+| background | `var(--poodle-recipe-media-thumbnail-state-fill, var(--poodle-style-control-fill))` |
 | width | `100%` |
 | height | `100%` |
 

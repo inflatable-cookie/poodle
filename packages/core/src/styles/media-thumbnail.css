@@ -74,12 +74,12 @@
   }
 
   .poodle-media-thumbnail__state {
-    gap: var(--poodle-space-stack-sm);
-    align-content: end;
-    justify-items: start;
+    gap: 0.25rem;
+    align-content: center;
+    justify-items: center;
     padding: 0.5rem var(--poodle-space-panel-x);
-    text-align: left;
-    background: var(--poodle-recipe-media-thumbnail-state-fill, var(--poodle-style-surface-fill));
+    text-align: center;
+    background: var(--poodle-recipe-media-thumbnail-state-fill, var(--poodle-style-control-fill));
   }
 
   .poodle-media-thumbnail__spinner {
