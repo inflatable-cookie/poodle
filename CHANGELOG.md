@@ -7,6 +7,26 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+
+### Changed
+
+- **Behaviour change:** In Svelte and React, `IconButton` now defaults to
+  `ghost`. Pass `variant="primary"` to keep the previous filled appearance.
+- Design sweep group 3 updates the shared web styles. All public props and CSS
+  recipe hooks remain available.
+  - `Button`, `IconButton` and `SplitButton` use flat fills. Pressed
+    non-primary toggles use the neutral selection fill and primary text.
+  - Tint, solid and badge `Pill` appearances have borderless fills.
+  - `Switch` uses a solid on track. Off switches, unticked checkboxes and
+    unselected radio indicators share `color.fill.unselected`.
+  - Selected `Radio` and `RadioGroup` indicators use a solid disc with a
+    readable dot, including on custom colours.
+  - Selected `Tabs` use a single fill or underline by default. `ToggleGroup`
+    options rest flat and use a neutral fill when selected.
+  - See the [before-and-after captures](docs/evidence/visual/sweep-group-3/README.md)
+    in Iceberg and Eclipse.
+
 ## [0.7.1] - 2026-12-21
 
 ### Changed
@@ -1395,3 +1415,4 @@ supersedes `0.4.3`, which was never published.
 [0.6.6]: docs/release-notes/0.6.6.md
 [0.7.0]: docs/release-notes/0.7.0.md
 [0.7.1]: docs/release-notes/0.7.1.md
+[0.8.0]: docs/release-notes/0.8.0.md
