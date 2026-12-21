@@ -193,7 +193,10 @@ pub fn theme_tokens(roles: &ThemeRoles, scheme: ThemeScheme) -> BTreeMap<&'stati
             "color.select.accentBorderStrong",
             mix(roles["accent.text"], border, 0.42),
         ),
-        ("color.fill.unselected", fine(alpha(roles["text.primary"], 0.14))),
+        (
+            "color.fill.unselected",
+            fine(alpha(roles["text.primary"], 0.14)),
+        ),
     ];
     tokens.extend(derived);
 
