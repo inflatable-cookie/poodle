@@ -20,6 +20,9 @@ exists yet.
 
 ## Versions
 
+- [0.7.1](0.7.1.md) — 2026-12-21 — design sweep group 2 brings sentence-case
+  labels and titles to the shared web styles, with wide `DetailSection`
+  titles using the 19px section-title role.
 - [0.7.0](0.7.0.md) — 2026-12-20 — **breaking (CSS recipe hooks):** design sweep
   group 1 visual redesign for eight components (`ListCard`, `NavCard`,
   `SidebarNav`, `Callout`, `RemediationBanner`, `EmptyState`, `ToastStack`,

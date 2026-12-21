@@ -7,6 +7,18 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-21
+
+### Changed
+
+- Design sweep, group 2: sentence-case labels and titles across the shared web stylesheets (Svelte and React). Public props and CSS recipe hooks are unchanged.
+  - Titles take the `groupLabel` role (13px, semibold, secondary, sentence case, no tracking): `DetailSection` (at narrow container widths `<= 28rem`; wider widths use the 19px `sectionTitle` role in `text.primary`), `FieldSet`, `InlineListSection`, `Region`, `Eyebrow` (all sizes), `MediaPreview` eyebrow (all sizes), `Select` group label, `RefSelect` group, `ModelPicker` group, `RelationPicker` drill level label, `FilterBuilder` label and `OrderBy` label (all control sizes).
+  - `Table` header takes the `tableHeader` role at all sizes (matching `DataTable`), keeping its fill.
+  - Small field labels keep their size and colour and drop `text-transform` and `letter-spacing`: `MetaItem`, `DurationInput`, `DateTimePicker`, `DateTimeRangePicker`, `DateTimeZonePicker`, `ColorPicker` input label, `Calendar` weekday and `ModelPicker` axis label.
+  - `MetricTile` label and trend drop the code font for the body face.
+  - Short-code capitals remain unchanged: `ActionDiscoveryPanel` kbd, `Code` language, `MediaThumbnail` badge, `ListCard` sash and `Pill` badge.
+  - See the [0.7.1 release notes](docs/release-notes/0.7.1.md) for before-and-after captures.
+
 ## [0.7.0] - 2026-12-20
 
 ### Changed
@@ -1382,3 +1394,4 @@ supersedes `0.4.3`, which was never published.
 [0.6.5]: docs/release-notes/0.6.5.md
 [0.6.6]: docs/release-notes/0.6.6.md
 [0.7.0]: docs/release-notes/0.7.0.md
+[0.7.1]: docs/release-notes/0.7.1.md
