@@ -195,10 +195,9 @@ The component treatment retains the legacy slug adjustment.
 - `rows` defaults to `4` when multiline and no rows value is provided
 - `resize` controls the native resize handle: `"vertical"` (default), `"horizontal"`,
   `"both"`, or `"none"`
-- character count, when shown, is overlaid in the bottom-right of the textarea
-  at `0.375rem` from the bottom and `0.5rem` from the right edge
-- char-count overlay adds extra bottom padding to the control equal to the
-  character count element height so typed text never runs under the counter
+- character count, when shown, sits in the bottom-right corner of the control
+  box, beside the textarea rather than over it, so typed text and the resize
+  handle never run under it; the textarea keeps its normal bottom padding
 - all other behaviour (validation, affixes, affordances, focus ring, disabled
   state, slug and search modes) is incompatible with multiline and should not
   be combined with it
@@ -563,7 +562,7 @@ Affixes use a single flat `padding-inline: 0.625rem` (no separate margin); horiz
 | Typography | The caption role at 12/16 with weight 500 and tabular figures. |
 | `pointer-events` | `none` |
 
-In single-line mode the counter sits inline; in multiline mode it is absolutely positioned (`inset-inline-end: 0.5rem`, `inset-block-end: 0.375rem`) over the bottom-right of the textarea.
+The counter is the last item in the control box, `align-self: flex-end`, with `0.25rem` above the bottom edge and `0.5rem` padding on each side. It is not positioned, so it anchors to its own control, never to a page ancestor, and the field gives up the width it takes. Single-line and multiline use the same rule. A suffix and a validation icon sit before it and are never covered.
 
 In either style, the `--poodle-recipe-text-input-char-count-font` shorthand
 overrides the count typography. Poodle leaves it unset.

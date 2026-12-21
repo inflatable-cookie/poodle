@@ -245,11 +245,8 @@
       ? `calc(0.5rem + (${trailingFollowingAdornmentCount} * var(--poodle-icon-size-default)) + (${trailingFollowingAdornmentCount} * var(--poodle-text-input-adornment-gap)))`
       : "0.5rem"
   );
-  const multilineBottomPadding = $derived(
-    showCharCount
-      ? "calc(var(--poodle-text-input-padding-block) + 1.5rem)"
-      : "var(--poodle-text-input-padding-block)"
-  );
+  // The count sits beside the field, not over the textarea, so no bottom strip is reserved.
+  const multilineBottomPadding = "var(--poodle-text-input-padding-block)";
 
   $effect(() => {
     if (!isControlled && defaultValue !== previousDefaultValue) {

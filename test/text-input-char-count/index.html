@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Poodle TextInput character count fixture</title>
+    <!-- Deliberately no global box-sizing reset and no positioned ancestor:
+         the count must anchor inside its own control, not to the page. -->
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        padding: 1.5rem;
+      }
+      section {
+        display: grid;
+        gap: 1.25rem;
+        max-width: 36rem;
+        margin-bottom: 2rem;
+      }
+      .case {
+        display: grid;
+        gap: 0.25rem;
+      }
+      .narrow {
+        width: 14rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="svelte-mount"></div>
+    <div id="react-mount"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
