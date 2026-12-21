@@ -29,10 +29,22 @@ export function Harness() {
         <Select variant="ghost" native ariaLabel="Native ghost" options={options} value="a" />
       </div>
       <div data-case="custom">
-        <Select variant="ghost" native={false} ariaLabel="Custom ghost" options={options} value="a" />
+        <Select
+          variant="ghost"
+          native={false}
+          ariaLabel="Custom ghost"
+          options={options}
+          value="a"
+        />
       </div>
       <div data-case="searchable">
-        <Select variant="ghost" searchable ariaLabel="Searchable ghost" options={options} value="a" />
+        <Select
+          variant="ghost"
+          searchable
+          ariaLabel="Searchable ghost"
+          options={options}
+          value="a"
+        />
       </div>
       <div data-case="editor">
         <RichTextEditor value={doc} ariaLabel="React editor" />
@@ -41,7 +53,11 @@ export function Harness() {
         <BlockEditor blocks={blocks} blockTypes={blockTypes} ariaLabel="React blocks" />
       </div>
       <div className="media-frame" data-case="media">
-        <MediaThumbnail state="error" title="Clip" stateMessage="The preview could not be loaded for this clip." />
+        <MediaThumbnail
+          state="error"
+          title="Clip"
+          stateMessage="The preview could not be loaded for this clip."
+        />
       </div>
     </section>
   );

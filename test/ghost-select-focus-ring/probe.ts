@@ -38,7 +38,7 @@ type Ring = {
 
 type Target = { name: string; scope: string; focusable: string };
 
-const TARGETS: Target[] = [
+const TARGETS: Array<Target> = [
   { name: "native", scope: '[data-case="native"]', focusable: ".poodle-select__control" },
   { name: "custom", scope: '[data-case="custom"]', focusable: ".poodle-select__trigger" },
   { name: "searchable", scope: '[data-case="searchable"]', focusable: ".poodle-select__input" },
@@ -163,7 +163,10 @@ async function tabTo(page: Page, framework: Framework, target: Target): Promise<
     }
   }
   if (currentEngine === "webkit") {
-    await page.locator(`[data-framework="${framework}"] ${target.scope} :is(${target.focusable})`).first().focus();
+    await page
+      .locator(`[data-framework="${framework}"] ${target.scope} :is(${target.focusable})`)
+      .first()
+      .focus();
     await settle(page, 120);
     return true;
   }
@@ -178,7 +181,7 @@ async function runSelects(page: Page, framework: Framework, label: string): Prom
     const resting = await readRing(page, framework, target);
     check(`${name} rests without an outline`, resting.outlineStyle === "none", format(resting));
 
-    check(`${name} is reachable by Tab`, await tabTo(page, framework, target));
+    check(`${name} takes keyboard focus`, await tabTo(page, framework, target));
     const keyboard = await readRing(page, framework, target);
     console.log(`  evidence  ${name} keyboard  ${format(keyboard)}`);
     check(

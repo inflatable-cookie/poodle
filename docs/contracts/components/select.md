@@ -587,7 +587,7 @@ Applied when viewport-aware horizontal flipping determines the menu would overfl
 
 - [ ] control height uses control-height token
 - [ ] Recipe hooks and semantic-token fallbacks match for fill, border, and shadow
-- [ ] keyboard focus-within treatment matches (border-color, background, box-shadow)
+- [ ] keyboard focus-within treatment matches (border-color, background, box-shadow); the ghost variant adds the focus-ring outline on the root
 - [ ] placeholder color (text-secondary) matches
 - [ ] indicator color (icon-muted) matches
 - [ ] disabled opacity matches
