@@ -179,33 +179,48 @@
     min-height: var(--poodle-size-control-height);
     padding: 0;
     border: 0;
-    background: var(--poodle-recipe-data-table-actions-trigger-fill, var(--poodle-style-control-fill));
+    background: var(--poodle-recipe-data-table-actions-trigger-fill, transparent);
     color: inherit;
     cursor: pointer;
     font: inherit;
     text-decoration: none;
   }
 
-  /* The actions trigger is text-like: it rests transparent and fills on hover.
-     Sort, row action and action link keep their resting fill. */
-  .poodle-data-table__actions-trigger {
-    background: var(--poodle-recipe-data-table-actions-trigger-fill, transparent);
+  /* Sort, row action and action link are text-like. They rest transparent and
+     fill on hover with a 0.5rem inset. The matching negative inline margin
+     hangs that inset into the cell padding, so labels do not move. Disabled
+     actions take no hover or active fill. */
+  .poodle-data-table__sort,
+  .poodle-data-table__row-action-btn,
+  .poodle-data-table__action-link {
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--poodle-radius-control);
   }
 
+  .poodle-data-table__sort:hover:not(:disabled):not([aria-disabled="true"]),
+  .poodle-data-table__row-action-btn:hover:not(:disabled):not([aria-disabled="true"]),
+  .poodle-data-table__action-link:hover:not(:disabled):not([aria-disabled="true"]),
   .poodle-data-table__actions-trigger:hover:not(:disabled) {
     background: var(--poodle-recipe-data-table-actions-trigger-hover-fill, var(--poodle-style-control-fillHover));
   }
 
+  .poodle-data-table__sort:active:not(:disabled):not([aria-disabled="true"]),
+  .poodle-data-table__row-action-btn:active:not(:disabled):not([aria-disabled="true"]),
+  .poodle-data-table__action-link:active:not(:disabled):not([aria-disabled="true"]),
   .poodle-data-table__actions-trigger:active:not(:disabled) {
     background: var(--poodle-recipe-data-table-actions-trigger-active-fill, var(--poodle-style-control-fillActive));
   }
 
+  /* The ring sits inside the fill. An outside ring would be clipped where a
+     label's inset reaches the table edge, in the first and last column at the
+     xs and sm sizes. */
   .poodle-data-table__sort:focus-visible,
   .poodle-data-table__row-action-btn:focus-visible,
   .poodle-data-table__action-link:focus-visible,
   .poodle-data-table__actions-trigger:focus-visible {
     outline: var(--poodle-border-width-focus) solid var(--poodle-color-accent-focusRing);
-    outline-offset: 0.125rem;
+    outline-offset: calc(var(--poodle-border-width-focus) * -1);
     border-radius: var(--poodle-radius-control);
   }
 

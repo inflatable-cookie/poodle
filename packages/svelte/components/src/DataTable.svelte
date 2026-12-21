@@ -526,6 +526,7 @@
                         href={action.href}
                         class={getActionButtonClass(action)}
                         aria-label={`${action.label} ${getRowPrimaryLabel(row)}`}
+                        aria-disabled={action.disabled ? "true" : undefined}
                       >
                         {action.label}
                       </a>
@@ -534,6 +535,7 @@
                         type="button"
                         class={getActionButtonClass(action)}
                         aria-label={`${action.label} ${getRowPrimaryLabel(row)}`}
+                        disabled={action.disabled}
                         onclick={(event) => {
                           event.stopPropagation();
                           requestRowAction(row, action);

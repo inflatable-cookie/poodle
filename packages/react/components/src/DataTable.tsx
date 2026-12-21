@@ -476,6 +476,7 @@ export function DataTable({
                               href={singleAction.href ?? undefined}
                               className={getActionButtonClass(singleAction)}
                               aria-label={`${singleAction.label} ${getRowPrimaryLabel(row)}`}
+                              aria-disabled={singleAction.disabled ? "true" : undefined}
                             >
                               {singleAction.label}
                             </a>
@@ -484,6 +485,7 @@ export function DataTable({
                               type="button"
                               className={getActionButtonClass(singleAction)}
                               aria-label={`${singleAction.label} ${getRowPrimaryLabel(row)}`}
+                              disabled={singleAction.disabled}
                               onClick={(event) => {
                                 event.stopPropagation();
                                 requestRowAction(row, singleAction);

@@ -139,7 +139,9 @@ and active switch tracks use their solid on colour. Text-like controls rest
 transparent and fill on hover with `--poodle-style-control-fillHover` (and
 `-fillActive` on press): links and breadcrumbs, nav and menu items, options,
 list and tree rows, tabs, ghost and toolbar icon buttons, disclosure triggers,
-and close, copy and remove buttons. Static text takes no fill.
+DataTable sort headings, row actions and action links (with a 0.5rem inset
+that a negative margin cancels), and close, copy and remove buttons. Static
+text takes no fill.
 
 ## Public Surface vs Internal Variables
 
