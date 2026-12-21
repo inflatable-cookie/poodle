@@ -7,6 +7,28 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-21
+
+### Changed
+
+- The shared Svelte and React styles give each `Card` variant one visual cue:
+  a plain fill, a thin outline or a soft elevation shadow. The footer divider
+  is hidden by default and hover changes only the fill.
+- `MediaPreview` shows details in a single line of middot-separated text that
+  wraps as needed. `MediaThumbnail` centres its state messages and icons on
+  the control fill.
+- `LogList` drops dividers and uses status colours only for the Warn and Error
+  labels. `HistoryCenter` uses a neutral list with a rounded, semibold current
+  row and a picker that fits two lines.
+- Public props and CSS recipe hooks stay available. See the
+  [release notes](docs/release-notes/0.8.2.md) for changed recipe defaults and
+  removed private padding variables.
+
+### Fixed
+
+- Ghost `Select` leaves space between the label and chevron, including in the
+  `BlockEditor` type picker. The keyboard focus ring stays on `.poodle-select`.
+
 ## [0.8.1] - 2026-12-21
 
 ### Fixed
@@ -1430,3 +1452,4 @@ supersedes `0.4.3`, which was never published.
 [0.7.1]: docs/release-notes/0.7.1.md
 [0.8.0]: docs/release-notes/0.8.0.md
 [0.8.1]: docs/release-notes/0.8.1.md
+[0.8.2]: docs/release-notes/0.8.2.md

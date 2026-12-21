@@ -20,6 +20,8 @@ exists yet.
 
 ## Versions
 
+- [0.8.2](0.8.2.md) — 2026-12-21 — refreshes cards, media, logs and history,
+  and fixes ghost `Select` chevron spacing.
 - [0.8.1](0.8.1.md) — 2026-12-21 — fixes the ghost `Select` keyboard focus
   ring, `LogList` stream timestamps and clipped `MediaThumbnail` state messages.
 - [0.8.0](0.8.0.md) — 2026-12-21 — `IconButton` defaults to `ghost` in
