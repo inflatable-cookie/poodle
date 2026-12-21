@@ -316,13 +316,14 @@ where the repository already provides the workaround, the trap links to it:
 Use Effigy as the command surface. Match proof cost to the delivery stage:
 
 1. **Worker loop:** run, once, the narrow selectors that exercise the
-   changed paths, a compile or type check of what changed (for TypeScript,
-   `check:scripts` and `check:test-types` together with `check:tslint`,
-   `check:tsfmt` and `check:knip`; the first two are only the respective
-   `tsc` steps — `check:scripts` covers `scripts/` and `check:test-types`
-   covers `test/` — and CI runs the lint, format and knip gates as well),
-   any generator/checker pair needed by changed evidence, and `docs:lint`
-   when docs or evidence changed. Whole suites (`effigy qa`, `ci:web`,
+   changed paths, a compile or type check of what changed (for TypeScript
+   under `scripts/` or `test/`: `check:scripts` and `check:test-types`
+   together with `check:tslint`, `check:tsfmt` and `check:knip` — the
+   first two are only the respective `tsc` steps, covering `scripts/` and
+   `test/`, and CI runs the lint, format and knip gates as well; package
+   TypeScript still takes its own compile or type check by the generic
+   rule), any generator/checker pair needed by changed evidence, and
+   `docs:lint` when docs or evidence changed. Whole suites (`effigy qa`, `ci:web`,
    `ci:rust`, `docs:check`, `ci:fresh`) and release gates sit outside the worker
    loop (Tom, 2026-09-30). Every brief names its targeted checks as acceptance. If they
    prove insufficient, stop and explain the missing proof instead of
