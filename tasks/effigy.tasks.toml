@@ -564,6 +564,17 @@
   { task = "test:ghost-select-focus-ring-chromium" },
   { task = "test:ghost-select-focus-ring-webkit" },
 ]
+# poodle#398: the TextInput character count sits inside its own control box,
+# clear of typed text, a suffix and a validation icon, in Svelte and React.
+# Headless Chromium and WebKit, one engine per run; not in ci:web.
+"test:text-input-char-count-chromium" = "bun test/text-input-char-count/probe.ts --browser=chromium"
+"test:text-input-char-count-webkit" = "bun test/text-input-char-count/probe.ts --browser=webkit"
+"test:text-input-char-count" = [
+  { task = "test:text-input-char-count-chromium" },
+  { task = "test:text-input-char-count-webkit" },
+]
+"test:text-input".visibility = "internal"
+"test:text-input".run = "bunx vitest run packages/svelte/components/test/TextInput.test.ts packages/react/components/test/TextInput.test.tsx"
 # poodle#145: focused option rings stay clear of stacked sibling rows, and an
 # empty Listbox root ring remains visible inside the Svelte specimen frame.
 "test:listbox-focus-ring-chromium" = "bun test/listbox-focus-ring/probe.ts --browser=chromium"
@@ -1345,6 +1356,7 @@ qa.run = "bun scripts/validation/run-board.ts qa:board"
   { task = "test:block-slider-hit" },
   { task = "test:focus-ring-modality" },
   { task = "test:ghost-select-focus-ring" },
+  { task = "test:text-input-char-count" },
   { task = "test:listbox-focus-ring" },
   { task = "test:preview-header-sizing" },
   { task = "test:code-editor-focus-entry" },

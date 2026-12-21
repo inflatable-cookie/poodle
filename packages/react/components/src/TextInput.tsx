@@ -245,9 +245,8 @@ export const TextInput = forwardRef<TextInputHandle, TextInputProps>(function Te
     fieldEndAdornmentCount > 0
       ? `calc(var(--poodle-text-input-padding-inline) + (${fieldEndAdornmentCount} * var(--poodle-icon-size-default)) + (${fieldEndAdornmentCount} * var(--poodle-text-input-adornment-gap)))`
       : "var(--poodle-text-input-padding-inline)";
-  const multilineBottomPadding = showCharCount
-    ? "calc(var(--poodle-text-input-padding-block) + 1.5rem)"
-    : "var(--poodle-text-input-padding-block)";
+  // The count sits beside the field, not over the textarea, so no bottom strip is reserved.
+  const multilineBottomPadding = "var(--poodle-text-input-padding-block)";
 
   // re-seed uncontrolled value when defaultValue changes (Svelte parity)
   useEffect(() => {
