@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { marked } from "marked";
+import { CHANGELOG_PATH, changelogLinkLine } from "./release-versioning";
 
 function markdownFiles(directory: string, archive: string): Array<string> {
   return readdirSync(directory, { withFileTypes: true })
@@ -12,6 +13,45 @@ function markdownFiles(directory: string, archive: string): Array<string> {
       return entry.isFile() && entry.name.endsWith(".md") ? [path] : [];
     })
     .sort();
+}
+
+/**
+ * Every released changelog section needs its reference link to the matching
+ * release note, so a missing link fails here instead of at the certificate
+ * gate after the freeze is proved. Roots without a changelog skip this.
+ */
+function changelogLinkErrors(root: string): Array<string> {
+  const changelogPath = join(root, CHANGELOG_PATH);
+  if (!existsSync(changelogPath)) {
+    return [];
+  }
+  const text = readFileSync(changelogPath, "utf8");
+  const targetsByLabel = new Map<string, Array<string>>();
+  for (const match of text.matchAll(/^\[([^\]]+)\]:[ \t]+(\S+)[ \t]*$/gm)) {
+    const [, label, target] = match;
+    if (label === undefined || target === undefined) {
+      continue;
+    }
+    targetsByLabel.set(label, [...(targetsByLabel.get(label) ?? []), target]);
+  }
+  const errors: Array<string> = [];
+  for (const match of text.matchAll(/^## \[([^\]]+)\]/gm)) {
+    const version = match[1];
+    if (version === undefined || version === "Unreleased") {
+      continue;
+    }
+    const expected = changelogLinkLine(version);
+    const expectedTarget = `docs/release-notes/${version}.md`;
+    const targets = targetsByLabel.get(version) ?? [];
+    if (targets.length === 0) {
+      errors.push(`${CHANGELOG_PATH} release ${version} has no changelog link: ${expected}`);
+    } else if (!targets.includes(expectedTarget)) {
+      errors.push(
+        `${CHANGELOG_PATH} release ${version} changelog link must be ${expected}, found [${version}]: ${targets[0]}`,
+      );
+    }
+  }
+  return errors;
 }
 
 export function docsLinkErrors(root: string): Array<string> {
@@ -83,6 +123,7 @@ export function docsLinkErrors(root: string): Array<string> {
       errors.push(`${relative(root, page)} is unreachable from ${relative(root, index)}`);
     }
   }
+  errors.push(...changelogLinkErrors(root));
 
   return errors;
 }
