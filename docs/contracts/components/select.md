@@ -167,7 +167,7 @@ The component automatically determines whether to render a native `<select>` or 
 | open (custom) | dropdown is visible | `data-open="true"` on root, listbox rendered |
 | highlighted (custom) | keyboard nav or hover over option | `data-highlighted="true"` on option, accent background mix |
 | empty results (custom) | searchable query matches no options | empty message or empty snippet rendered in listbox |
-| ghost variant | `variant="ghost"` | no border, background, box-shadow, padding, or min-height on root; the chevron indicator stays on the non-searchable trigger (the control still signals it opens a list); keyboard focus-within treatment fully transparent |
+| ghost variant | `variant="ghost"` | no border, background, box-shadow, padding, or min-height on root; the chevron indicator stays on the non-searchable trigger (the control still signals it opens a list); keyboard focus-within keeps the field chrome transparent and draws the focus ring as an outline on the root |
 
 ### Component States
 
@@ -421,9 +421,18 @@ Rendering style roles: the listbox reads the floating surface roles, and options
 | Property | Value |
 |----------|-------|
 | selector | `:root[data-poodle-input-modality="keyboard"] .poodle-select[data-variant="ghost"]:focus-within` |
-| `border-color` | `transparent` |
-| `background` | `transparent` |
-| `box-shadow` | `none` |
+| `border-color` | `var(--poodle-recipe-select-ghost-focus-border, transparent)` |
+| `background` | `var(--poodle-recipe-select-ghost-focus-fill, transparent)` |
+| `box-shadow` | `var(--poodle-recipe-select-ghost-focus-shadow, none)` |
+| `border-radius` | `var(--poodle-radius-control)` |
+| `outline` | `var(--poodle-border-width-focus) solid var(--poodle-color-accent-focusRing)` |
+| `outline-offset` | `var(--poodle-focus-outline-offset)` |
+
+The ghost root has no border or fill to recolour, so keyboard focus is shown as
+an outline, the same ring the ghost `IconButton` draws. It applies in native and
+custom modes, takes no layout space, and appears on keyboard focus only;
+pointer focus draws nothing. The trigger, input and clear and indicator buttons
+keep `outline: none`, so the root draws the one ring.
 
 ### Ghost variant -- trigger area
 
@@ -578,7 +587,7 @@ Applied when viewport-aware horizontal flipping determines the menu would overfl
 
 - [ ] control height uses control-height token
 - [ ] Recipe hooks and semantic-token fallbacks match for fill, border, and shadow
-- [ ] keyboard focus-within treatment matches (border-color, background, box-shadow)
+- [ ] keyboard focus-within treatment matches (border-color, background, box-shadow); the ghost variant adds the focus-ring outline on the root
 - [ ] placeholder color (text-secondary) matches
 - [ ] indicator color (icon-muted) matches
 - [ ] disabled opacity matches

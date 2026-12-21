@@ -70,7 +70,14 @@ function isAuditEntry(entry: LogEntry): entry is AuditLogEntry {
 
 function formatStreamTimestamp(timestamp: Date | string | number): string {
   const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
-  return date.toLocaleTimeString("en-US", { hour12: false, fractionalSecondDigits: 3 });
+  // `hourCycle: "h23"` keeps midnight as `00`; `hour12: false` yields `24` in some engines.
+  return date.toLocaleTimeString("en-US", {
+    hourCycle: "h23",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    fractionalSecondDigits: 3,
+  });
 }
 
 function formatRelativeTime(value: string): string {

@@ -26,6 +26,9 @@ Use for runtime or console-like logs:
 - level chip filtering
 - text filtering
 - scroll-to-latest behavior
+- web renders each timestamp as a 24-hour `HH:MM:SS.mmm` time in the viewer's
+  time zone, with midnight as `00`; native renders the entry's `timestamp`
+  string as given, so the host passes the text it wants shown
 
 ### Audit mode
 
