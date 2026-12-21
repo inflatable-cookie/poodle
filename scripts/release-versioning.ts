@@ -36,6 +36,36 @@ export const LOCKSTEP_CARGO_LOCK_PATHS = [
 /** The install-smoke lock records the linked Svelte package's core range. */
 export const SVELTE_SMOKE_LOCK_PATH = "packages/svelte/install-smoke/bun.lock";
 
+export const CHANGELOG_PATH = "CHANGELOG.md";
+
+/** The reference-link definition binding a changelog release to its notes. */
+export function changelogLinkLine(version: string): string {
+  return `[${version}]: docs/release-notes/${version}.md`;
+}
+
+/**
+ * Append the target version's changelog link at the end of `CHANGELOG.md`,
+ * after the existing link definitions. A line already present is left as is;
+ * a conflicting definition for the target fails naming the expected link.
+ */
+export function updateChangelogLinkText(text: string, targetVersion: string): string {
+  const expected = changelogLinkLine(targetVersion);
+  const existing = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith(`[${targetVersion}]:`));
+  if (existing.some((line) => line === expected)) {
+    return text;
+  }
+  if (existing.length > 0) {
+    throw new Error(
+      `${CHANGELOG_PATH} already defines ${existing[0]}; release bump requires the changelog link ${expected}`,
+    );
+  }
+  const base = text === "" || text.endsWith("\n") ? text : `${text}\n`;
+  return `${base}${expected}\n`;
+}
+
 function smokeLockEntry(range: string): string {
   return `"@inflatable-cookie/poodle-core": "${range}"`;
 }

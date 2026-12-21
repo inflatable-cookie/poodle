@@ -6,14 +6,17 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import {
+  CHANGELOG_PATH,
   LOCKSTEP_CARGO_LOCK_PATHS,
   LOCKSTEP_CARGO_MANIFEST_PATHS,
   LOCKSTEP_JS_MANIFEST_PATHS,
   SVELTE_SMOKE_LOCK_PATH,
   cargoPackageIdentity,
+  changelogLinkLine,
   comparePreOneVersions,
   updateCargoLockText,
   updateCargoManifestText,
+  updateChangelogLinkText,
   updateSmokeLockText,
 } from "./release-versioning";
 import {
@@ -254,6 +257,24 @@ export function bumpLockstepVersion(root: string, targetVersion: string): Array<
     path: SVELTE_SMOKE_LOCK_PATH,
     before: smokeLockBefore,
     after: updateSmokeLockText(smokeLockBefore, coreRange(sourceVersion), coreRange(targetVersion)),
+  });
+
+  let changelogBefore: string;
+  try {
+    changelogBefore = readFileSync(join(root, CHANGELOG_PATH), "utf8");
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      throw new Error(
+        `release bump requires ${CHANGELOG_PATH} to add the changelog link ${changelogLinkLine(targetVersion)}`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+  changes.push({
+    path: CHANGELOG_PATH,
+    before: changelogBefore,
+    after: updateChangelogLinkText(changelogBefore, targetVersion),
   });
 
   const changed = changes.filter(({ before, after }) => before !== after);

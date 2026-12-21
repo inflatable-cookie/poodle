@@ -49,6 +49,56 @@ test("requires active specs to be reachable through live knowledge links", () =>
   );
 });
 
+function changelogWithLinks(links: Array<string>): string {
+  return [
+    "# Changelog",
+    "",
+    "## [Unreleased]",
+    "",
+    "## [0.9.0] - 2026-01-02",
+    "",
+    "### Fixed",
+    "",
+    "- Fixture entry.",
+    "",
+    "[Unreleased]: https://example.com/commits/main",
+    ...links,
+    "",
+  ].join("\n");
+}
+
+test("fails when a released changelog section has no link, naming the missing link", () => {
+  withDocs({}, (root) => {
+    writeFileSync(join(root, "CHANGELOG.md"), changelogWithLinks([]));
+    expect(docsLinkErrors(root)).toEqual([
+      "CHANGELOG.md release 0.9.0 has no changelog link: [0.9.0]: docs/release-notes/0.9.0.md",
+    ]);
+  });
+});
+
+test("fails when a released changelog link points elsewhere, naming the expected link", () => {
+  withDocs({}, (root) => {
+    writeFileSync(
+      join(root, "CHANGELOG.md"),
+      changelogWithLinks(["[0.9.0]: docs/release-notes/0.8.0.md"]),
+    );
+    expect(docsLinkErrors(root)).toEqual([
+      "CHANGELOG.md release 0.9.0 changelog link must be [0.9.0]: docs/release-notes/0.9.0.md, " +
+        "found [0.9.0]: docs/release-notes/0.8.0.md",
+    ]);
+  });
+});
+
+test("accepts a released changelog section with its release-notes link", () => {
+  withDocs({}, (root) => {
+    writeFileSync(
+      join(root, "CHANGELOG.md"),
+      changelogWithLinks(["[0.9.0]: docs/release-notes/0.9.0.md"]),
+    );
+    expect(docsLinkErrors(root)).toEqual([]);
+  });
+});
+
 test("accepts reachable specs, relative directories and encoded paths", () => {
   withDocs(
     {

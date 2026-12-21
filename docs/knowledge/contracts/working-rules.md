@@ -316,9 +316,14 @@ where the repository already provides the workaround, the trap links to it:
 Use Effigy as the command surface. Match proof cost to the delivery stage:
 
 1. **Worker loop:** run, once, the narrow selectors that exercise the
-   changed paths, a compile or type check of what changed, any
-   generator/checker pair needed by changed evidence, and `docs:lint` when
-   docs or evidence changed. Whole suites (`effigy qa`, `ci:web`,
+   changed paths, a compile or type check of what changed (for TypeScript
+   under `scripts/` or `test/`: `check:scripts` and `check:test-types`
+   together with `check:tslint`, `check:tsfmt` and `check:knip` — the
+   first two are only the respective `tsc` steps, covering `scripts/` and
+   `test/`, and CI runs the lint, format and knip gates as well; package
+   TypeScript still takes its own compile or type check by the generic
+   rule), any generator/checker pair needed by changed evidence, and
+   `docs:lint` when docs or evidence changed. Whole suites (`effigy qa`, `ci:web`,
    `ci:rust`, `docs:check`, `ci:fresh`) and release gates sit outside the worker
    loop (Tom, 2026-09-30). Every brief names its targeted checks as acceptance. If they
    prove insufficient, stop and explain the missing proof instead of
@@ -373,7 +378,8 @@ proof can use one capped baseline board and one final board. Intermediate
 checks stay on focused leaves.
 
 `docs:lint` checks documentation contracts, relative Markdown file and
-directory targets, active spec reachability, and workspace locks. The
+directory targets, active spec reachability, workspace locks, and that every
+released section in the root `CHANGELOG.md` has its release-notes link. The
 relative-link check scans the docs entry point, live knowledge, guides, and
 contracts. The spec archive, release notes, and evidence are outside its scan.
 Heading fragments and site-root URLs are outside the path check. Filename

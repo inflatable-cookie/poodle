@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 import {
+  CHANGELOG_PATH,
   LOCKSTEP_CARGO_LOCK_PATHS,
   LOCKSTEP_CARGO_MANIFEST_PATHS,
   LOCKSTEP_JS_MANIFEST_PATHS,
@@ -260,6 +261,24 @@ function fixture(): string {
   const smokeLockPath = join(root, SVELTE_SMOKE_LOCK_PATH);
   mkdirSync(dirname(smokeLockPath), { recursive: true });
   writeFileSync(smokeLockPath, smokeLock(SOURCE_VERSION));
+  writeFileSync(
+    join(root, CHANGELOG_PATH),
+    [
+      "# Changelog",
+      "",
+      "## [Unreleased]",
+      "",
+      `## [${SOURCE_VERSION}] - 2026-01-01`,
+      "",
+      "### Fixed",
+      "",
+      "- Fixture entry.",
+      "",
+      "[Unreleased]: https://example.com/commits/main",
+      `[${SOURCE_VERSION}]: docs/release-notes/${SOURCE_VERSION}.md`,
+      "",
+    ].join("\n"),
+  );
   return root;
 }
 
@@ -369,6 +388,10 @@ describe("lockstep release version bump", () => {
     expect(changed).toContain("package.json");
     expect(changed).toContain("bun.lock");
     expect(changed).toContain(SVELTE_SMOKE_LOCK_PATH);
+    expect(changed).toContain(CHANGELOG_PATH);
+    expect(readFileSync(join(root, CHANGELOG_PATH), "utf8")).toContain(
+      `[${TARGET_VERSION}]: docs/release-notes/${TARGET_VERSION}.md\n`,
+    );
     for (const path of LOCKSTEP_JS_MANIFEST_PATHS) {
       expect(readFileSync(join(root, path), "utf8")).toContain(TARGET_VERSION);
     }
@@ -418,6 +441,31 @@ describe("lockstep release version bump", () => {
     );
   });
 
+  test("refuses a conflicting changelog link for the target, naming the expected link", () => {
+    const root = fixture();
+    const changelogPath = join(root, CHANGELOG_PATH);
+    const before = readFileSync(changelogPath, "utf8");
+    writeFileSync(
+      changelogPath,
+      `${before}[${TARGET_VERSION}]: docs/release-notes/somewhere-else.md\n`,
+    );
+    const manifestBefore = readFileSync(join(root, "package.json"), "utf8");
+    expect(() => bumpLockstepVersion(root, TARGET_VERSION)).toThrow(
+      `[${TARGET_VERSION}]: docs/release-notes/${TARGET_VERSION}.md`,
+    );
+    expect(readFileSync(join(root, "package.json"), "utf8")).toBe(manifestBefore);
+  });
+
+  test("refuses a missing changelog, naming the link it would add, without writing files", () => {
+    const root = fixture();
+    rmSync(join(root, CHANGELOG_PATH));
+    const manifestBefore = readFileSync(join(root, "package.json"), "utf8");
+    expect(() => bumpLockstepVersion(root, TARGET_VERSION)).toThrow(
+      `[${TARGET_VERSION}]: docs/release-notes/${TARGET_VERSION}.md`,
+    );
+    expect(readFileSync(join(root, "package.json"), "utf8")).toBe(manifestBefore);
+  });
+
   test("refuses a stale svelte install-smoke core range without writing any files", () => {
     const root = fixture();
     const manifestBefore = readFileSync(join(root, "package.json"), "utf8");
@@ -436,6 +484,7 @@ describe("lockstep release version bump", () => {
       ...LOCKSTEP_CARGO_LOCK_PATHS,
       "bun.lock",
       SVELTE_SMOKE_LOCK_PATH,
+      CHANGELOG_PATH,
     ].map((path) => join(root, path));
     const before = paths.map((path) => readFileSync(path, "utf8"));
     const lateDestination = join(root, LOCKSTEP_CARGO_LOCK_PATHS[2]);
