@@ -197,6 +197,10 @@ Interactive selected hover (`[data-interactive="true"][data-selected="true"]:hov
 | `background` | `var(--poodle-recipe-card-hover-fill)` |
 | `box-shadow` | `var(--poodle-recipe-card-hover-shadow)` |
 
+Elevated hover is deliberately subtle in dark themes and nearly disappears in
+Hornet at full contrast; Tom accepted this on 2026-12-21 and will revisit it
+if it becomes a problem.
+
 ### Horizontal layout
 
 | Property | Value |
