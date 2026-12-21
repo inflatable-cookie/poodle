@@ -7,6 +7,29 @@ so minor releases may contain documented breaking changes.
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-21
+
+### Changed
+
+- `DataTable` sort headings and row actions rest without a fill. A padded,
+  rounded fill appears on hover and press without moving the labels.
+- `Calendar` drops letter spacing from the month label, matching its weekday
+  labels. `SplitButton` drops letter spacing from the primary button and
+  toggle.
+
+### Fixed
+
+- `DataTable` draws the keyboard focus ring inside the fill so the table edge
+  no longer clips it. A disabled single row action renders as a disabled
+  button or a link marked `aria-disabled`.
+- `TextInput` keeps the `showCharCount` count inside its own field. The count
+  takes up field width and centres on the text line in single-line inputs.
+  In multiline inputs it sits at the bottom right without reserving a strip
+  below the text area.
+
+The preview site removes specimen boxes and `DESIGN.md` documents the updated
+visual style. Both changes are outside the shipped packages.
+
 ## [0.8.2] - 2026-12-21
 
 ### Changed
@@ -1453,3 +1476,4 @@ supersedes `0.4.3`, which was never published.
 [0.8.0]: docs/release-notes/0.8.0.md
 [0.8.1]: docs/release-notes/0.8.1.md
 [0.8.2]: docs/release-notes/0.8.2.md
+[0.8.3]: docs/release-notes/0.8.3.md
