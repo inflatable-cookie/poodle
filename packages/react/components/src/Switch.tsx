@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type CSSProperties } from "react";
-import { hexToRgb, isValidHex, switchTransition } from "@inflatable-cookie/poodle-core/internal";
+import { readableInkFor, switchTransition } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/switch.css";
 
@@ -84,19 +84,6 @@ export function Switch({
   const fallbackAriaLabel = [leftLabel, rightLabel].filter((v): v is string => Boolean(v && v.trim())).join(" / ");
   const computedAriaLabel = label ?? ariaLabel ?? (fallbackAriaLabel || null);
 
-  function readableThumbFor(color: string): string | null {
-    if (!isValidHex(color)) return null;
-    const { r, g, b } = hexToRgb(color);
-    const linear = (channel: number) => {
-      const value = channel / 255;
-      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-    };
-    const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-    return luminance > 0.179
-      ? "var(--poodle-color-neutral-900)"
-      : "var(--poodle-color-neutral-25)";
-  }
-
   const switchStyles: (CSSProperties & Record<string, string>) | undefined =
     resolvedOffColor || resolvedOnColor
       ? {
@@ -105,12 +92,12 @@ export function Switch({
                 "--poodle-switch-off-color": resolvedOffColor,
                 "--poodle-switch-off-track": resolvedOffColor,
                 "--poodle-switch-off-thumb":
-                  readableThumbFor(resolvedOffColor) ?? "var(--poodle-color-accent-on)",
+                  readableInkFor(resolvedOffColor) ?? "var(--poodle-color-accent-on)",
               }
             : null),
           ...(resolvedOnColor ? { "--poodle-switch-on-color": resolvedOnColor } : null),
-          ...(resolvedOnColor && readableThumbFor(resolvedOnColor)
-            ? { "--poodle-switch-on-thumb": readableThumbFor(resolvedOnColor)! }
+          ...(resolvedOnColor && readableInkFor(resolvedOnColor)
+            ? { "--poodle-switch-on-thumb": readableInkFor(resolvedOnColor)! }
             : null),
         }
       : undefined;

@@ -205,6 +205,7 @@ export {
   hsvToRgb,
   isValidHex,
   normalizeHex,
+  readableInkFor,
   rgbToHex,
   rgbToHsl,
   rgbToHsv,

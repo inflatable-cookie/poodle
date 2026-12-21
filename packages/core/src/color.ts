@@ -60,6 +60,24 @@ export function hexToRgb(hex: string): RgbColor & { a?: number } {
   return { r, g, b };
 }
 
+/**
+ * Pick the neutral ink that reads on a custom hex colour: dark `neutral-900`
+ * for light backgrounds and light `neutral-25` for dark backgrounds. Non-hex
+ * values return `null` so callers keep their contextual default ink.
+ */
+export function readableInkFor(color: string): string | null {
+  if (!isValidHex(color)) return null;
+  const { r, g, b } = hexToRgb(color);
+  const linear = (channel: number) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  return luminance > 0.179
+    ? "var(--poodle-color-neutral-900)"
+    : "var(--poodle-color-neutral-25)";
+}
+
 const toHex = (v: number) =>
   Math.round(clamp(v, 0, 255))
     .toString(16)
