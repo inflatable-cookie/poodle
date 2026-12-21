@@ -456,6 +456,16 @@ describe("lockstep release version bump", () => {
     expect(readFileSync(join(root, "package.json"), "utf8")).toBe(manifestBefore);
   });
 
+  test("refuses a missing changelog, naming the link it would add, without writing files", () => {
+    const root = fixture();
+    rmSync(join(root, CHANGELOG_PATH));
+    const manifestBefore = readFileSync(join(root, "package.json"), "utf8");
+    expect(() => bumpLockstepVersion(root, TARGET_VERSION)).toThrow(
+      `[${TARGET_VERSION}]: docs/release-notes/${TARGET_VERSION}.md`,
+    );
+    expect(readFileSync(join(root, "package.json"), "utf8")).toBe(manifestBefore);
+  });
+
   test("refuses a stale svelte install-smoke core range without writing any files", () => {
     const root = fixture();
     const manifestBefore = readFileSync(join(root, "package.json"), "utf8");
