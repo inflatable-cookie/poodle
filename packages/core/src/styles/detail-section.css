@@ -9,9 +9,9 @@
     --poodle-detail-section-body-row-gap: var(--poodle-detail-section-body-gap);
     --poodle-detail-section-body-column-gap: var(--poodle-detail-section-body-gap);
     --poodle-detail-section-item-min: 12rem;
-    --poodle-detail-section-title-weight: var(--poodle-style-typography-groupLabel-weight);
-    --poodle-detail-section-title-size: var(--poodle-style-typography-groupLabel-size);
-    --poodle-detail-section-title-line-height: var(--poodle-style-typography-groupLabel-lineHeight);
+    --poodle-detail-section-title-weight: var(--poodle-style-typography-sectionTitle-weight);
+    --poodle-detail-section-title-size: var(--poodle-style-typography-sectionTitle-size);
+    --poodle-detail-section-title-line-height: var(--poodle-style-typography-sectionTitle-lineHeight);
     --poodle-detail-section-separated-gap: 0;
     --poodle-detail-section-separated-inset: 0;
     display: grid;
@@ -61,13 +61,12 @@
   }
 
   .poodle-detail-section__title {
-    color: var(--poodle-recipe-detail-section-title-text, var(--poodle-style-typography-groupLabel-color));
+    color: var(--poodle-recipe-detail-section-title-text, var(--poodle-color-text-primary));
     font-family: var(--poodle-typography-heading-family);
     font-weight: var(--poodle-detail-section-title-weight);
     font-size: var(--poodle-detail-section-title-size);
     line-height: var(--poodle-detail-section-title-line-height);
-    letter-spacing: var(--poodle-style-typography-groupLabel-letterSpacing);
-    text-transform: var(--poodle-style-typography-groupLabel-textTransform);
+    letter-spacing: var(--poodle-style-typography-sectionTitle-letterSpacing);
   }
 
   .poodle-detail-section__description {
@@ -222,6 +221,15 @@
 
     .poodle-detail-section__title-block {
       gap: 0.25rem;
+    }
+
+    .poodle-detail-section__title {
+      color: var(--poodle-recipe-detail-section-title-text, var(--poodle-style-typography-groupLabel-color));
+      font-size: var(--poodle-style-typography-groupLabel-size);
+      line-height: var(--poodle-style-typography-groupLabel-lineHeight);
+      font-weight: var(--poodle-style-typography-groupLabel-weight);
+      letter-spacing: var(--poodle-style-typography-groupLabel-letterSpacing);
+      text-transform: var(--poodle-style-typography-groupLabel-textTransform);
     }
 
     .poodle-detail-section__description {

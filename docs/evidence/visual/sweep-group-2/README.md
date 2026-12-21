@@ -20,7 +20,7 @@ right.
 
 | Image | Components and states shown |
 |---|---|
-| [`titles`](./titles-iceberg.png) | `DetailSection` (wide > 28rem and narrow ≤ 28rem), `FieldSet`, `InlineListSection`, `Region`, `Eyebrow` (`xs`, `sm`, `md`), `MediaPreview` eyebrow (`xs`, `md`, `xl`), `RelationPicker` drill level label |
+| [`titles`](./titles-iceberg.png) | `DetailSection` (wide > 28rem using `sectionTitle` and narrow ≤ 28rem using `groupLabel`), `FieldSet`, `InlineListSection`, `Region`, `Eyebrow` (`xs`, `sm`, `md`), `MediaPreview` eyebrow (`xs`, `md`, `xl`), `RelationPicker` drill level label |
 | [`select`](./select-iceberg.png) | `Select` open with grouped options |
 | [`ref-select`](./ref-select-iceberg.png) | `RefSelect` open with grouped refs (`Branches`, `Tags`, `Recent commits`) |
 | [`model-picker`](./model-picker-iceberg.png) | `ModelPicker` open with grouped models (`Atlas`, `Corvid`) and capability axis labels |
