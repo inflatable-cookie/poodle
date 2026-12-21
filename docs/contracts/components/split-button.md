@@ -91,10 +91,10 @@ type MenuItem = {
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| default | resting | variant-specific fill, border, text |
-| hover (primary) | pointer enters primary half | `background: var(--poodle-split-fill-hover)` |
-| hover (toggle) | pointer enters toggle half | `background: var(--poodle-split-fill-hover)` |
-| active | press on either half | `background` darkened further; ghost halves take `--poodle-style-control-fillActive` |
+| default | resting | variant-specific fill and text; 1px transparent border box, no shadow except the accent-edge/dangerEdge hairline on primary fills that would vanish into the page |
+| hover (primary) | pointer enters primary half | `background: var(--poodle-split-fill-hover)`; border stays transparent |
+| hover (toggle) | pointer enters toggle half | `background: var(--poodle-split-fill-hover)`; border stays transparent |
+| active | press on either half | `background` shifts to the active fill, at least as strong as hover; secondary default uses `--poodle-style-control-fillActive`, toned secondary uses the 32% status fill, ghost halves take `--poodle-style-control-fillActive` |
 | focus | keyboard focus on either half | standard focus ring |
 | menu open | toggle clicked or keyboard opens | menu panel visible below root by default, or above when lower space is constrained |
 | disabled | `disabled=true` or `loading=true` | `opacity: state-opacity-disabled`, `cursor: not-allowed` |
@@ -169,20 +169,22 @@ shared menu-list machinery. Outside dismissal is guarded by
 |-----|---------------------|---------|-------|
 | `--poodle-split-fill` | `var(--poodle-style-control-fill)` | `var(--poodle-color-accent-base)` | `transparent` |
 | `--poodle-split-fill-hover` | `var(--poodle-style-control-fillHover)` | `var(--poodle-color-accent-hover)` | `var(--poodle-style-control-fillHover)` |
-| `--poodle-split-border` | `var(--poodle-style-control-border)` | `color-mix(in srgb, var(--poodle-color-accent-line) 84%, black)` | `var(--poodle-style-control-border)` |
+| `--poodle-split-fill-active` | `var(--poodle-style-control-fillActive)` | `var(--poodle-color-accent-active)` | `var(--poodle-style-control-fillActive)` |
+| `--poodle-split-border` | `transparent` | `transparent` | `transparent` |
+| `--poodle-split-shadow` | `none` | edge hairline in `accent-edge` | `none` |
 | `--poodle-split-text` | `var(--poodle-color-text-primary)` | `var(--poodle-color-accent-on)` | `var(--poodle-color-text-primary)` |
 
 A pressed primary half reads `accent-active`. Primary halves carry the edge
-hairline in `accent-edge`, or `status-dangerEdge` for primary danger. A toned
-primary reads its status `SolidHover` fill on hover and `SolidActive` when
-pressed.
+hairline in `accent-edge`, or `status-dangerEdge` for primary danger; the
+border box stays transparent in every variant and tone. A toned primary reads
+its status `SolidHover` fill on hover and `SolidActive` when pressed.
 
 ### Tone: danger
 
 | Selector | `--poodle-split-fill` | `--poodle-split-border` | `--poodle-split-text` | `--poodle-split-shadow` |
 |----------|--------------------|----------------------|--------------------|----------------------|
-| `[data-tone="danger"]` (secondary base) | `color-mix(in srgb, var(--poodle-color-status-danger) 16%, var(--poodle-color-background-surface))` | `color-mix(in srgb, var(--poodle-color-status-danger) 46%, var(--poodle-color-border-default))` | `var(--poodle-color-text-primary)` | default |
-| `[data-variant="primary"][data-tone="danger"]` | `var(--poodle-color-status-dangerSolid)` | `color-mix(in srgb, var(--poodle-color-status-dangerSolid) 84%, black)` | `var(--poodle-color-status-dangerOn)` | edge hairline, `inset 0 0.0625rem 0 color-mix(white 14%, transparent), 0 0.375rem 1.125rem color-mix(black 18%, transparent)` |
+| `[data-tone="danger"]` (secondary base) | `color-mix(in srgb, var(--poodle-color-status-danger) 16%, var(--poodle-color-background-surface))` | `transparent` | `var(--poodle-color-text-primary)` | `none` |
+| `[data-variant="primary"][data-tone="danger"]` | `var(--poodle-color-status-dangerSolid)` | `transparent` | `var(--poodle-color-status-dangerOn)` | edge hairline in `status-dangerEdge` |
 | `[data-variant="ghost"][data-tone="danger"]` | `transparent` | `transparent` | `var(--poodle-color-status-danger)` | `none` |
 
 ### Tone: success and warning
@@ -191,8 +193,11 @@ Both are status tones derived from the danger structure above with
 `status-success` / `status-warning` substituted for `status-danger` throughout —
 fill, border, text, and shadow, for each of `primary`, `secondary`, and `ghost`.
 Primary success and warning read `status-successSolid` / `warningSolid` with
-`successOn` / `warningOn` text and draw no edge. See the status-tone derivation
-rule in `../004-shared-control-types.md`.
+`successOn` / `warningOn` text, draw no edge and no shadow. Secondary status
+tones keep the 16% status fill and transparent border, with Button's toned
+secondary states: 24% status into `color.background.surface` on hover and 32%
+on active. See the status-tone derivation rule in
+`../004-shared-control-types.md`.
 
 ### Root
 
@@ -292,6 +297,12 @@ Primary-half loading uses the shared [`Spinner`](./spinner.md) primitive with
 | Property | Value |
 |----------|-------|
 | `background` | `var(--poodle-split-fill-hover)` |
+
+### Active (not disabled)
+
+| Property | Value |
+|----------|-------|
+| `background` | `var(--poodle-split-fill-active)` |
 
 ### Focus
 
@@ -408,6 +419,8 @@ Primary-half loading uses the shared [`Spinner`](./spinner.md) primitive with
 - [ ] divider appearance matches (22% text opacity, 60% height)
 - [ ] menu panel appearance matches (border, radius, background, shadow)
 - [ ] item hover matches `--poodle-style-control-fillHover`; focus-visible reads `--poodle-style-selection-itemFill` after the recipe hook
+- [ ] all variant borders stay transparent; no shadow except the primary accent-edge/dangerEdge hairline
+- [ ] hover is always stronger than rest; secondary default active uses control fillActive, toned secondary uses Button's 24% hover / 32% active mixes
 - [ ] focus ring matches
 - [ ] shared spinner sizing, tone, and alignment match
 
@@ -423,6 +436,7 @@ Primary-half loading uses the shared [`Spinner`](./spinner.md) primitive with
 |-------|-------------|-----------------|-----------|
 | Menu animation | GPUI may not support CSS transitions for menu reveal | allowed | match where possible |
 | Click-outside detection | platform-specific event handling | allowed | same behavioral result |
+| GPUI still draws the darker border, highlight/drop shadow and old success/warning shadows | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | bring `packages/render` to the flat fills, transparent borders and edge hairlines above |
 
 ## 13. Specimen Definitions
 
@@ -442,7 +456,7 @@ Primary-half loading uses the shared [`Spinner`](./spinner.md) primitive with
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Danger tone | `tone="danger"`, `items=[Delete selected, Delete all]`, label "Delete" | Danger-tinted split button (danger fill/border/text); menu shows two destructive actions |
+| Danger tone | `tone="danger"`, `items=[Delete selected, Delete all]`, label "Delete" | Danger-tinted split button (danger fill and text, no border); menu shows two destructive actions |
 
 ### Group: Loading state
 

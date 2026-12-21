@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type CSSProperties } from "react";
-import { switchTransition } from "@inflatable-cookie/poodle-core/internal";
+import { readableInkFor, switchTransition } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/switch.css";
 
@@ -30,14 +30,16 @@ export interface SwitchProps {
   onCheckedChange?: (checked: boolean) => void;
 }
 
-function toneToColor(tone: SwitchTone): string | null {
+function toneToColor(tone: SwitchTone, side: "off" | "on"): string | null {
   switch (tone) {
     case "primary":
       // Stylesheet default for the on side is already the accent token via
       // the recipe chain; null keeps the inline prop channel quiet so
       // app-scope --poodle-recipe-switch-* overrides can reach the
-      // component. Explicit onColor/offColor props still win.
-      return null;
+      // component. The off side's default is text.primary, so an explicit
+      // leftTone="primary" maps to the accent token. Explicit onColor/offColor
+      // props still win.
+      return side === "on" ? null : "var(--poodle-color-accent-base)";
     case "success":
       return "var(--poodle-color-status-success)";
     case "warning":
@@ -77,16 +79,26 @@ export function Switch({
   const currentChecked = isControlled ? checked === true : uncontrolledChecked;
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;
-  const resolvedOffColor = offColor ?? toneToColor(leftTone);
-  const resolvedOnColor = onColor ?? toneToColor(rightTone);
+  const resolvedOffColor = offColor ?? toneToColor(leftTone, "off");
+  const resolvedOnColor = onColor ?? toneToColor(rightTone, "on");
   const fallbackAriaLabel = [leftLabel, rightLabel].filter((v): v is string => Boolean(v && v.trim())).join(" / ");
   const computedAriaLabel = label ?? ariaLabel ?? (fallbackAriaLabel || null);
 
   const switchStyles: (CSSProperties & Record<string, string>) | undefined =
     resolvedOffColor || resolvedOnColor
       ? {
-          ...(resolvedOffColor ? { "--poodle-switch-off-color": resolvedOffColor } : null),
+          ...(resolvedOffColor
+            ? {
+                "--poodle-switch-off-color": resolvedOffColor,
+                "--poodle-switch-off-track": resolvedOffColor,
+                "--poodle-switch-off-thumb":
+                  readableInkFor(resolvedOffColor) ?? "var(--poodle-color-accent-on)",
+              }
+            : null),
           ...(resolvedOnColor ? { "--poodle-switch-on-color": resolvedOnColor } : null),
+          ...(resolvedOnColor && readableInkFor(resolvedOnColor)
+            ? { "--poodle-switch-on-thumb": readableInkFor(resolvedOnColor)! }
+            : null),
         }
       : undefined;
 

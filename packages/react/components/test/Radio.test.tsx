@@ -72,11 +72,20 @@ describe("Radio (react)", () => {
     ).toBe("Standard shipping");
   });
 
-  it("applies the selected color as a local custom property on the root", () => {
-    const { container } = render(
+  it("paints a custom selected color and picks a readable dot", () => {
+    const { container, rerender } = render(
       <Radio checked selectedColor="#7c3aed" label="Standard shipping" />,
     );
-    const root = container.querySelector<HTMLElement>(".poodle-radio");
-    expect(root?.getAttribute("style")).toContain("--poodle-radio-selected-color: #7c3aed");
+    const root = container.querySelector<HTMLElement>(".poodle-radio")!;
+    expect(root.style.getPropertyValue("--poodle-radio-selected-color")).toBe("#7c3aed");
+    expect(root.style.getPropertyValue("--poodle-radio-dot-fill")).toBe(
+      "var(--poodle-color-neutral-25)",
+    );
+
+    rerender(<Radio checked selectedColor="#22c55e" label="Standard shipping" />);
+    expect(root.style.getPropertyValue("--poodle-radio-selected-color")).toBe("#22c55e");
+    expect(root.style.getPropertyValue("--poodle-radio-dot-fill")).toBe(
+      "var(--poodle-color-neutral-900)",
+    );
   });
 });

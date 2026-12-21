@@ -86,6 +86,17 @@ describe("RadioGroup (react)", () => {
     expect(explicitInputs.every((el) => el.getAttribute("name") === "plan")).toBe(true);
   });
 
+  it("paints a custom selected color and picks a readable dot", () => {
+    const { container } = render(
+      <RadioGroup value="pro" options={planOptions} selectedColor="#22c55e" />,
+    );
+    const root = container.querySelector<HTMLElement>(".poodle-radio-group")!;
+    expect(root.style.getPropertyValue("--poodle-radio-selected-color")).toBe("#22c55e");
+    expect(root.style.getPropertyValue("--poodle-radio-dot-fill")).toBe(
+      "var(--poodle-color-neutral-900)",
+    );
+  });
+
   it("exposes radiogroup semantics with the label and orientation", () => {
     const { container } = render(
       <RadioGroup options={planOptions} ariaLabel="Plan" orientation="horizontal" />,

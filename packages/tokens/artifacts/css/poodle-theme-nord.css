@@ -61,6 +61,7 @@
   --poodle-color-fill-rest: #f0f5ff0e;
   --poodle-color-fill-hover: #f0f5ff16;
   --poodle-color-fill-active: #f0f5ff1f;
+  --poodle-color-fill-unselected: #ebeff524;
   --poodle-color-select-accent: #88c0d02e;
   --poodle-color-select-accentSubtle: #88c0d024;
   --poodle-color-select-accentStrong: #88c0d038;

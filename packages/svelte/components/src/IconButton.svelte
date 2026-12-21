@@ -61,7 +61,7 @@
   }
 
   let {
-    variant = "primary",
+    variant = "ghost",
     tone = "default",
     size = null,
     sizeRole = "control",

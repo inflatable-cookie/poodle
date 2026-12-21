@@ -36,9 +36,9 @@
     justify-content: center;
     width: calc(var(--poodle-size-icon-md) + 0.125rem);
     height: calc(var(--poodle-size-icon-md) + 0.125rem);
-    border: 0.0625rem solid var(--poodle-style-control-border);
+    border: 0.0625rem solid transparent;
     border-radius: 0.3125rem;
-    background: var(--poodle-style-control-fill);
+    background: var(--poodle-style-control-unselectedFill);
     color: var(--poodle-color-accent-on);
   }
 

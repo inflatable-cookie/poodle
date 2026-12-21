@@ -201,11 +201,10 @@ describe("tabs.css card item fill", () => {
     );
   });
 
-  test("inactive and selected card items keep a card-shaped fill on the wrapper", () => {
+  test("inactive cards rest transparent while the selected card carries the one fill", () => {
     const inactive = cascade("item", { variant: "card", selected: false, fill: "tint" });
     const inactiveBg = resolveBackground("item", { variant: "card", selected: false, fill: "tint" });
-    expect(inactiveBg).toBeDefined();
-    expect(inactiveBg).not.toBe("transparent");
+    expect(inactiveBg).toBe("transparent");
     expect(inactive.border).toBeUndefined();
     expect(inactive["border-color"]).toBeUndefined();
 
@@ -236,7 +235,7 @@ describe("tabs.css card item fill", () => {
     expect(resolveBackground("item", { variant: "card", selected: true, fill: "solid" }, override)).toBe(solid);
   });
 
-  test("activeFill none keeps the card surface and leaves pill/block unfilled", () => {
+  test("activeFill none keeps the card's transparent idle surface and leaves pill/block unfilled", () => {
     const override = { [HOOK]: "rgb(10, 20, 30)" };
     const idleCard = resolveBackground("item", { variant: "card", selected: false, fill: "none" });
     const card = resolveBackground("item", { variant: "card", selected: true, fill: "none" });

@@ -395,6 +395,7 @@ pub const DEFAULT: StyleDefinition = StyleDefinition {
     ("style.control.shadow", "none"),
     ("style.control.fillHover", "{color.fill.hover}"),
     ("style.control.fillActive", "{color.fill.active}"),
+    ("style.control.unselectedFill", "{color.fill.unselected}"),
     ("style.control.secondaryText", "{color.text.primary}"),
     ("style.control.secondaryOpacity", "1"),
     ("style.surface.fill", "{color.background.panel}"),

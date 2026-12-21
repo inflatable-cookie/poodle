@@ -222,7 +222,7 @@ props for parity and ignore them, as they already do for `collapseWhenOverflow`.
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| idle | non-selected tab | `color: text-secondary`; card variant also keeps a rounded `background-surface` fill |
+| idle | non-selected tab | `color: text-secondary`; card variant has no fill at rest (transparent) and takes the hover fill on hover |
 | selected | active value match | variant-specific bg + `color: text-primary` |
 | focus | keyboard focus | `outline: border-width-focus solid accent-focusRing`, `outline-offset: 0.125rem` |
 | disabled | `disabled=true` | `opacity: state-opacity-disabled`, `cursor: not-allowed` |
@@ -469,7 +469,7 @@ the spec.
 
 ## 8. Token Usage — Exact Values
 
-Rendering style roles: card items and the pill track read the control roles, close controls rest transparent with a `--poodle-style-control-fillHover` hover, and the block list band reads `--poodle-style-surface-fill`. Block item hover reads `--poodle-style-control-fillHover`, the panel reads the surface border and fill, and the tooltip reads the floating surface roles.
+Rendering style roles: card items read their recipe hook with a transparent rest fallback and `--poodle-style-control-fillHover` on hover; the pill track reads the control roles, close controls rest transparent with a `--poodle-style-control-fillHover` hover, and the block list band reads `--poodle-style-surface-fill`. Block item hover reads `--poodle-style-control-fillHover`, the panel reads the surface border and fill, and the tooltip reads the floating surface roles.
 
 ### Root
 
@@ -593,9 +593,12 @@ measured list indicator. A boolean pair would need suppression rules. The enum
 makes the conflict unrepresentable: exactly one edge value applies.
 
 `underline` draws one measured accent edge along the inline-end side — the
-former `strip` variant's visual result with a shared moving owner. `block` + `activeEdge="underline"` +
+former `strip` variant's visual result with a shared moving owner. With
+`activeEdge="underline"` the underline is the one selection mark: the default
+tint fill (and its hover fill) is suppressed, so `block` + `activeEdge="underline"` +
 `activeFill="none"` is exactly the deleted `strip` variant: underline and no
-fill. Block absorbs strip's list inline padding, item hover background,
+fill. An explicit `activeFill="solid"` still paints its opted-in fill across
+variants. Block absorbs strip's list inline padding, item hover background,
 close-button margin-end tweak, and vertical-orientation handling, and keeps
 its own separators, full-width behaviour, and rounded-corner handling.
 
@@ -661,7 +664,7 @@ to the semantic token, adjusted by the selection style.
 |------|------------|----------|
 | `--poodle-recipe-tabs-active-outline-border` | `activeEdge="outline"` selected item border | `var(--poodle-style-selection-border)` |
 | `--poodle-recipe-tabs-active-underline-border` | `activeEdge="underline"` measured indicator fill, both orientations | `var(--poodle-style-selection-indicator)` |
-| `--poodle-recipe-tabs-card-item-fill` | every card item background before selection treatment | `var(--poodle-style-control-fill)` |
+| `--poodle-recipe-tabs-card-item-fill` | card item background before selection treatment: transparent at rest, `var(--poodle-style-control-fillHover)` on unselected hover | `transparent` (hover: `var(--poodle-style-control-fillHover)`) |
 | `--poodle-recipe-tabs-active-solid-fill` | `activeFill="solid"` selected item background | `var(--poodle-style-selection-fillSolid)` |
 | `--poodle-recipe-tabs-active-solid-text` | `activeFill="solid"` selected tab/close foreground | `var(--poodle-style-selection-textSolid)` |
 
@@ -707,18 +710,25 @@ One rule, applied by every variant and both opt-in switches:
 | Property | Value |
 |----------|-------|
 | `border-radius` | `var(--poodle-radius-control)` |
-| `background` | `var(--poodle-style-control-fill)` through `--poodle-recipe-tabs-card-item-fill` |
+| `background` | transparent at rest through `--poodle-recipe-tabs-card-item-fill` |
 
-Every card item carries this fill, including inactive, disabled, closable, and
-pinned items. The fill is the card boundary: inactive cards do not add a
-border. Selected fill rules replace it; they do not create the only visible
-card in the strip.
+Inactive card items, including disabled, closable and pinned ones, rest
+without a fill and without a border. An unselected item takes
+`var(--poodle-recipe-tabs-card-item-fill, var(--poodle-style-control-fillHover))`
+on hover. Selected fill rules replace the rest background; they are the one
+visible mark at rest.
 
 ### Item — Card variant (selected)
 
 | Property | Value |
 |----------|-------|
 | `background` | `var(--poodle-style-selection-fill)` |
+
+### Item — Card variant (unselected hover)
+
+| Property | Value |
+|----------|-------|
+| `background` | `var(--poodle-recipe-tabs-card-item-fill, var(--poodle-style-control-fillHover))` |
 
 ### Tab and Close — Card variant (selected)
 
@@ -746,14 +756,24 @@ selection fill and primary text.
 
 | Property | Value |
 |----------|-------|
-| `background` | the variant's idle background (`background-surface` for card; otherwise transparent) |
+| `background` | the variant's idle background (transparent for card, pill and block) |
 
 `activeFill="none"` suppresses the selected fill on every variant: the item
 keeps its idle background in both the selected and selected-hover states. Card
-therefore remains a surface-filled card; pill and block remain unfilled. The
-selected text colour and the `activeEdge` treatment are unaffected — only the
-selection fill goes. `block` + `activeFill="none"` +
-`activeEdge="underline"` is the deleted `strip` variant: underline, no fill.
+therefore rests transparent like pill and block. The selected text colour and
+the `activeEdge` treatment are unaffected — only the selection fill goes.
+`block` + `activeFill="none"` + `activeEdge="underline"` is the deleted
+`strip` variant: underline, no fill.
+
+### Item — activeEdge="underline", selected
+
+| Property | Value |
+|----------|-------|
+| `background` | `transparent` for the default `tint` fill (and its hover), on every variant |
+
+With `activeEdge="underline"` the underline is the one selection mark. The
+default tint selected fill and its hover are suppressed; an explicit
+`activeFill="solid"` still paints its fill across variants.
 
 ### Tab — Pill variant
 
@@ -1055,7 +1075,9 @@ does not read the hook.
 ### Tier 2: Visual Parity
 
 - [ ] all three variants render with exact token/dimension match
-- [ ] card idle `background-surface` and color-mix percentages match (82%, 18%, 74%, 90%, 96%; outline edge 32%)
+- [ ] card idle is transparent at rest with the hover fill on unselected hover
+- [ ] selected tab is one fill, or the underline alone with `activeEdge="underline"`
+- [ ] card and panel color-mix percentages match (82%, 18%, 74%, 90%, 96%; outline edge 32%)
 - [ ] label size, label weight, and line-height 1 match
 - [ ] min-height calc expressions match per variant
 - [ ] padding values match per variant
@@ -1082,6 +1104,7 @@ does not read the hook.
 | Inactive panels may stay mounted or unmounted | runtime rendering strategy differs | allowed | keep semantics and state continuity strict |
 | `focusOnValueChange` is web-only | DOM panel-unmount capture has no GPUI equivalent in this bounded consumer unblock | accepted, this card | later native focus-adapter work if a consumer needs it |
 | GPUI uses opacity multiplication instead of CSS color-mix | platform capability | allowed | visual result must match |
+| GPUI still fills every card item at rest and a selected underline alongside the fill | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | bring `packages/render` to transparent idle card items and underline-only selection |
 
 ## 13. Specimen Definitions
 
@@ -1116,8 +1139,8 @@ drag nor Alt+Arrow can move Details or place a file tab before it.
 ### Card variant (active outline)
 
 Card tabs with `activeEdge="outline"`. The selected tab carries the former
-`card` variant's outline (accent 32% border); every inactive tab remains a
-surface-filled card without a border:
+`card` variant's outline (accent 32% border); every inactive tab rests without
+a fill or border:
 
 | Tab label | State |
 |-----------|-------|
@@ -1126,9 +1149,9 @@ surface-filled card without a border:
 | Pricing | inactive |
 | FAQ | disabled |
 
-Tom confirmed the visible inactive card shape and selected fill-only inactive
-cards on 2026-09-10. Keeping the surface distinguishes the card variant while
-the active edge or fill remains the selection cue.
+The selection fill or active edge distinguishes the card variant; inactive
+cards rest flat. (The 2026-12-21 design sweep removed the filled inactive card
+that had been confirmed on 2026-09-10.)
 
 ### Card variant (solid fill)
 

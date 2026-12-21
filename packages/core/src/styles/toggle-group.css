@@ -48,10 +48,10 @@
   .poodle-toggle-group__item {
     min-height: var(--poodle-toggle-group-height);
     padding: 0 var(--poodle-toggle-group-x);
-    border: var(--poodle-border-width-default) solid var(--poodle-style-control-border);
+    border: var(--poodle-border-width-default) solid transparent;
     border-radius: var(--poodle-radius-control);
-    background: var(--poodle-recipe-toggle-group-item-fill, var(--poodle-style-control-fill));
-    box-shadow: var(--poodle-recipe-toggle-group-item-shadow, var(--poodle-style-control-shadow));
+    background: var(--poodle-recipe-toggle-group-item-fill, transparent);
+    box-shadow: var(--poodle-recipe-toggle-group-item-shadow, none);
     color: var(--poodle-recipe-toggle-group-item-text, var(--poodle-color-text-primary));
     cursor: pointer;
     font-family: var(--poodle-typography-label-family);
@@ -66,12 +66,8 @@
   }
 
   .poodle-toggle-group__item.poodle-selected {
-    background: var(--poodle-recipe-toggle-group-selected-item-fill, linear-gradient(
-        var(--poodle-style-selection-fillStrong),
-        var(--poodle-style-selection-fillStrong)
-      ),
-      var(--poodle-style-selection-fillStrongUnderlay));
-    border-color: var(--poodle-recipe-toggle-group-item-border, var(--poodle-style-selection-borderStrong));
+    background: var(--poodle-recipe-toggle-group-selected-item-fill, var(--poodle-style-selection-fill));
+    border-color: var(--poodle-recipe-toggle-group-item-border, transparent);
     color: var(--poodle-recipe-toggle-group-item-text, var(--poodle-style-selection-text));
   }
 

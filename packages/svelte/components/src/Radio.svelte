@@ -1,6 +1,6 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/radio.css";
-  import { switchTransition } from "@inflatable-cookie/poodle-core/internal";
+  import { readableInkFor, switchTransition } from "@inflatable-cookie/poodle-core/internal";
 
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type {
@@ -58,7 +58,9 @@
   );
   const resolvedDensity = $derived(density ?? $uiPresentation.density);
   const radioStyles = $derived(
-    selectedColor ? `--poodle-radio-selected-color: ${selectedColor}` : undefined,
+    selectedColor
+      ? `--poodle-radio-selected-color: ${selectedColor}; --poodle-radio-dot-fill: ${readableInkFor(selectedColor) ?? "var(--poodle-color-accent-on)"}`
+      : undefined,
   );
 
   $effect(() => {

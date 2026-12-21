@@ -69,7 +69,7 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| unchecked | default | empty indicator with default border |
+| unchecked | default | indicator filled with the shared neutral `text.primary` 14% wash, no outline |
 | checked | `checked=true` or user toggle | check mark visible, indicator filled with accent |
 | mixed | `mixed=true` | mixed glyph visible, indicator filled with accent |
 | custom selected color | `selectedColor` set while checked or mixed | checked/mixed indicator border and fill use the provided local selected color |
@@ -245,10 +245,16 @@ current implementation gets association free from the wrapping `<label>`.
 | `justify-content` | `center` |
 | `width` | `1.125rem` |
 | `height` | `1.125rem` |
-| `border` | `0.0625rem solid var(--poodle-style-control-border)` |
+| `border` | `0.0625rem solid transparent` (kept so the unchecked indicator's box does not shrink) |
 | `border-radius` | `0.3125rem` |
-| `background` | `var(--poodle-style-control-fill)` |
+| `background` | `var(--poodle-style-control-unselectedFill)` (`color.fill.unselected`, `text.primary` at 14%) |
 | `color` | `var(--poodle-color-accent-on)` |
+
+Operator ruling 2026-12-21: the unticked Checkbox uses `text.primary` at 14%
+with no outline, shared with the off Switch track and unselected Radio family.
+Tom chose this by eye over an outline and over stronger fills; it is below 3:1
+against the page, so `effigy tokens:contrast` does not add a failing mark row
+for it.
 
 ### Indicator checked `:checked + .checkbox__indicator`
 
@@ -357,7 +363,7 @@ cancels every visual handle without firing `onCheckedChange`.
 
 - [ ] indicator sizing (1.125rem) matches
 - [ ] indicator border-radius (0.3125rem) matches
-- [ ] checked/indeterminate fill uses accent-base with the `accent-edge` inset hairline
+- [ ] unticked indicator uses the shared neutral `text.primary` 14% fill with no outline; checked/indeterminate fill uses accent-base with the `accent-edge` inset hairline
 - [ ] focus ring uses accent-focusRing with correct offset (0.125rem)
 - [ ] mark sizing (0.875rem) matches
 - [ ] label typography uses label token family
@@ -377,6 +383,7 @@ cancels every visual handle without firing `onCheckedChange`.
 | Read-only fires no change on the natives | read-only is not disabled — it stays full strength and focusable — but it cannot change, so it must not report one | accepted (by design) | none |
 | indeterminate set via JS property vs GPUI state | DOM property vs native state model | allowed | same visual and a11y result required |
 | CSS adjacent sibling selectors | Svelte-specific DOM pattern | allowed | GPUI achieves same visual result through state-driven rendering |
+| GPUI still draws the old outline/control fill for the unchecked indicator | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | bring `packages/render` to the shared 14% neutral fill above |
 
 ## 13. Specimen Definitions
 

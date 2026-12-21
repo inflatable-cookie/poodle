@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type CSSProperties } from "react";
-import { switchTransition } from "@inflatable-cookie/poodle-core/internal";
+import { readableInkFor, switchTransition } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/radio.css";
 
@@ -49,7 +49,10 @@ export function Radio({
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;
   const radioStyles = selectedColor
-    ? ({ "--poodle-radio-selected-color": selectedColor } as CSSProperties)
+    ? ({
+        "--poodle-radio-selected-color": selectedColor,
+        "--poodle-radio-dot-fill": readableInkFor(selectedColor) ?? "var(--poodle-color-accent-on)",
+      } as CSSProperties)
     : undefined;
 
   function handleChange(event: ChangeEvent<HTMLInputElement>): void {

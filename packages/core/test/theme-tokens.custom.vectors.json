@@ -77,7 +77,8 @@
       "color.select.accentSurface": "#f8c3de",
       "color.select.accentSurfaceHover": "#f6bdda",
       "color.select.accentBorder": "#a41d5561",
-      "color.select.accentBorderStrong": "#ac1e5878"
+      "color.select.accentBorderStrong": "#ac1e5878",
+      "color.fill.unselected": "#251c2124"
     }
   },
   {
@@ -157,7 +158,8 @@
       "color.select.accentSurface": "#233733",
       "color.select.accentSurfaceHover": "#273e3a",
       "color.select.accentBorder": "#8fd7cb63",
-      "color.select.accentBorderStrong": "#89d5c87a"
+      "color.select.accentBorderStrong": "#89d5c87a",
+      "color.fill.unselected": "#ebf0ef24"
     }
   },
   {
@@ -238,7 +240,8 @@
       "color.select.accentSurface": "#4c461b",
       "color.select.accentSurfaceHover": "#554d1a",
       "color.select.accentBorder": "#fdda2a63",
-      "color.select.accentBorderStrong": "#fed81d7a"
+      "color.select.accentBorderStrong": "#fed81d7a",
+      "color.fill.unselected": "#f4f3ec24"
     }
   }
 ]

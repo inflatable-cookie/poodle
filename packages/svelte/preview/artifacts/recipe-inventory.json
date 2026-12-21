@@ -2,8 +2,8 @@
   "summary": {
     "components": 150,
     "recipeHooks": 1329,
-    "hookCandidates": 11,
-    "metricVariables": 432
+    "hookCandidates": 13,
+    "metricVariables": 433
   },
   "inventory": {
     "accordion": {
@@ -1886,6 +1886,7 @@
         "--poodle-recipe-pill-warning-text"
       ],
       "candidates": [
+        "--poodle-pill-border",
         "--poodle-pill-custom-text",
         "--poodle-pill-dot-fill",
         "--poodle-pill-fill",
@@ -1897,6 +1898,7 @@
         "--poodle-pill-min-height",
         "--poodle-pill-min-width-adjust",
         "--poodle-pill-min-width-base",
+        "--poodle-pill-outline",
         "--poodle-pill-padding-x-adjust",
         "--poodle-pill-padding-x-base",
         "--poodle-pill-padding-y-adjust",
@@ -1927,7 +1929,9 @@
       "recipe": [
         "--poodle-recipe-radio-selected-color"
       ],
-      "candidates": [],
+      "candidates": [
+        "--poodle-radio-dot-fill"
+      ],
       "metric": []
     },
     "radio-group": {

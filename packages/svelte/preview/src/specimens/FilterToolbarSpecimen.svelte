@@ -47,7 +47,7 @@
         ariaLabel="Collapsible filters"
       >
         {#snippet actions()}
-          <IconButton icon="refresh-cw" sizeRole="chrome" ariaLabel="Refresh" />
+          <IconButton icon="refresh-cw" variant="ghost" sizeRole="chrome" ariaLabel="Refresh" />
         {/snippet}
         <TextInput id="col-search" type="search" placeholder="Search…" ariaLabel="Search" />
         <Select id="col-status" options={statusOptions} defaultValue="all" ariaLabel="Status" />
@@ -63,7 +63,7 @@
         ariaLabel="Collapsed filters"
       >
         {#snippet actions()}
-          <IconButton icon="refresh-cw" sizeRole="chrome" ariaLabel="Refresh" />
+          <IconButton icon="refresh-cw" variant="ghost" sizeRole="chrome" ariaLabel="Refresh" />
         {/snippet}
         <TextInput id="col2-search" type="search" placeholder="Search…" ariaLabel="Search" />
         <Select id="col2-status" options={statusOptions} defaultValue="active" ariaLabel="Status" />

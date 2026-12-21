@@ -232,6 +232,10 @@
       "active": {
         "$type": "color",
         "$description": "Neutral ink wash for a pressed filled control."
+      },
+      "unselected": {
+        "$type": "color",
+        "$description": "Neutral ink wash for an unselected indicator (unticked checkbox, off switch, unselected radio)."
       }
     },
     "select": {

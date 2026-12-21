@@ -5,6 +5,7 @@
 <script lang="ts">
   import "@inflatable-cookie/poodle-core/styles/radio-group.css";
   import { singleSelectTransition } from "@inflatable-cookie/poodle-core";
+  import { readableInkFor } from "@inflatable-cookie/poodle-core/internal";
 
   import { getUiPresentation, resolveSemanticControlSize } from "./presentation";
   import type { ControlDensity, ControlSize, Orientation, RadioGroupOption, SemanticControlSizeRole } from "./types";
@@ -57,7 +58,11 @@
   const currentValue = $derived(isControlled ? value : uncontrolledValue);
   const resolvedSize = $derived(size ?? resolveSemanticControlSize($uiPresentation.sizeScale, sizeRole));
   const resolvedDensity = $derived(density ?? $uiPresentation.density);
-  const radioGroupStyles = $derived(selectedColor ? `--poodle-radio-selected-color: ${selectedColor}` : undefined);
+  const radioGroupStyles = $derived(
+    selectedColor
+      ? `--poodle-radio-selected-color: ${selectedColor}; --poodle-radio-dot-fill: ${readableInkFor(selectedColor) ?? "var(--poodle-color-accent-on)"}`
+      : undefined,
+  );
 
   function handleChange(nextValue: string): void {
     const result = singleSelectTransition(

@@ -11,7 +11,7 @@ Status: detailed contract
 - Summary: a grouped toggle surface for single-select or multi-select utility
   actions, presented as a wrapping set of pill-shaped items
 - In scope: single and multiple selection modes, grouped labeling, disabled
-  items, disabled group, accent-tinted selected state, semantic size roles,
+  items, disabled group, neutral selection fill for the selected state, semantic size roles,
   density-aware spacing, explicit `xs | sm | md | lg | xl` size overrides, and
   opt-in single-select deactivation
 - Out of scope: tab-panel navigation (see Tabs), segmented shell chrome (see
@@ -70,8 +70,8 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| unselected | default | neutral item styling |
-| selected | value matches item | accent-tinted background, accent-tinted border |
+| unselected | default | flat option: transparent fill, transparent border, no shadow |
+| selected | value matches item | neutral selection fill (`--poodle-style-selection-fill`), transparent border, primary text |
 | focus | keyboard focus on item | focus ring |
 | disabled (group) | `disabled=true` | all items muted, non-interactive |
 | disabled (item) | option `disabled=true` | individual item muted, non-interactive |
@@ -166,7 +166,7 @@ In single mode with `allowDeactivation=true`, `onValueChange` may receive
 
 ## 8. Token Usage — Exact Values
 
-Rendering style roles: items read the control border, fill and shadow. Selection keeps its own roles.
+Rendering style roles: items rest flat (transparent fill, border and shadow) and selection keeps its own fill role.
 
 ### Root `.toggle-group`
 
@@ -185,10 +185,10 @@ Rendering style roles: items read the control border, fill and shadow. Selection
 |----------|-------|
 | `min-height` | `var(--poodle-toggle-group-height)` |
 | `padding` | `0 var(--poodle-toggle-group-x)` |
-| `border` | `var(--poodle-border-width-default) solid var(--poodle-style-control-border)` |
+| `border` | `var(--poodle-border-width-default) solid transparent` |
 | `border-radius` | `var(--poodle-radius-control)` |
-| `background` | `var(--poodle-recipe-toggle-group-item-fill, var(--poodle-style-control-fill))` |
-| `box-shadow` | `var(--poodle-recipe-toggle-group-item-shadow, var(--poodle-style-control-shadow))` |
+| `background` | `var(--poodle-recipe-toggle-group-item-fill, transparent)` |
+| `box-shadow` | `var(--poodle-recipe-toggle-group-item-shadow, none)` |
 | `color` | `var(--poodle-recipe-toggle-group-item-text, var(--poodle-color-text-primary))` |
 | `cursor` | `pointer` |
 | `font-family` | `var(--poodle-typography-label-family)` |
@@ -199,13 +199,14 @@ Rendering style roles: items read the control border, fill and shadow. Selection
 
 ### Item — selected (`.toggle-group__item.poodle-selected`)
 
-The style supplies a selection fill and its underlay. The default
-uses a translucent neutral fill over a transparent underlay.
+The style supplies one neutral selection fill; the selected option is the one
+visible fill.
 
 | Property | Value |
 |----------|-------|
-| `background` | `var(--poodle-recipe-toggle-group-selected-item-fill, …)` with `--poodle-style-selection-fillStrong` over `--poodle-style-selection-fillStrongUnderlay` |
-| `border-color` | `var(--poodle-recipe-toggle-group-item-border, var(--poodle-style-selection-borderStrong))` |
+| `background` | `var(--poodle-recipe-toggle-group-selected-item-fill, var(--poodle-style-selection-fill))` |
+| `border-color` | `var(--poodle-recipe-toggle-group-item-border, transparent)` |
+| `color` | `var(--poodle-recipe-toggle-group-item-text, var(--poodle-style-selection-text))` |
 
 ### Item — focus visible (`:focus-visible`)
 
@@ -259,9 +260,8 @@ uses a translucent neutral fill over a transparent underlay.
   mode keeps every enabled item focusable and does not install arrow movement.
 - The host remains authoritative for controlled state: it receives the result
   and rebuilds the spec.
-- The accent-tinted selected state layers a flat `accent-base 22%` tint over the
-  unselected item fill (`surface 93% / text-primary`); GPUI must replicate both
-  the base fill mix and the accent tint over it, not accent over transparent
+- Options rest flat (transparent fill, border and shadow); the selected option
+  paints the neutral selection fill and no border
 - Flex-wrap layout requires GPUI equivalent for multi-row wrapping
 
 ## 11. Parity Checklist
@@ -277,9 +277,9 @@ uses a translucent neutral fill over a transparent underlay.
 
 ### Tier 2: Visual Parity
 
-- [ ] item border, radius, and background match (fill `surface 93% / text-primary`)
-- [ ] selected fill matches: `accent-base 22%` tint layered over the item fill (not over transparent)
-- [ ] selected accent-tinted border matches (42% accent-base mix)
+- [ ] item border, radius, and background match (transparent fill/border, no shadow)
+- [ ] selected fill matches the neutral `selection-fill` role
+- [ ] selected border stays transparent (the fill is the one mark)
 - [ ] focus ring appearance matches
 - [ ] disabled opacity matches
 - [ ] typography matches (label-family, label-size token, weight 600)
@@ -298,6 +298,7 @@ uses a translucent neutral fill over a transparent underlay.
 |-------|-------------|-----------------|-----------|
 | Transition timing (180ms ease) | GPUI may not support CSS-style transitions | allowed | match where possible |
 | Flex-wrap behavior | GPUI wrapping may differ slightly from CSS flexbox | allowed | items must wrap and remain cohesive |
+| GPUI still draws the old filled, bordered, accent-tinted selected items with a base fill | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | bring `packages/render` to flat rest options and the neutral selection fill |
 
 ## 13. Specimen Definitions
 
@@ -305,7 +306,7 @@ uses a translucent neutral fill over a transparent underlay.
 
 | Label | Props / Config | Expected Visual |
 |-------|---------------|-----------------|
-| Single selection | `selectionMode="single"` (default), `value="grid"`, `ariaLabel="View mode"`, options: Grid, List, Board | Three pill-shaped items in a row; Grid item shows selected state with accent-tinted background and border |
+| Single selection | `selectionMode="single"` (default), `value="grid"`, `ariaLabel="View mode"`, options: Grid, List, Board | Three pill-shaped items in a row; Grid item shows the neutral selection fill with no border |
 
 ### Four Options
 

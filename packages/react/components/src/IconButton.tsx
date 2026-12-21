@@ -68,7 +68,7 @@ export interface IconButtonProps extends DataAttributeProps {
 }
 
 export function IconButton({
-  variant = "primary",
+  variant = "ghost",
   tone = "default",
   size = null,
   sizeRole = "control",

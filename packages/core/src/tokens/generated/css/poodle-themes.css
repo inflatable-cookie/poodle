@@ -61,6 +61,7 @@
   --poodle-color-fill-rest: #1816110b;
   --poodle-color-fill-hover: #18161112;
   --poodle-color-fill-active: #1816111a;
+  --poodle-color-fill-unselected: #211f1c24;
   --poodle-color-select-accent: #ab492724;
   --poodle-color-select-accentSubtle: #ab49271c;
   --poodle-color-select-accentStrong: #ab49272c;
@@ -134,6 +135,7 @@
   --poodle-color-fill-rest: #f5f5f50e;
   --poodle-color-fill-hover: #f5f5f516;
   --poodle-color-fill-active: #f5f5f51f;
+  --poodle-color-fill-unselected: #eeeeee24;
   --poodle-color-select-accent: #5b9dff2e;
   --poodle-color-select-accentSubtle: #5b9dff24;
   --poodle-color-select-accentStrong: #5b9dff38;
@@ -207,6 +209,7 @@
   --poodle-color-fill-rest: #f3f5f80e;
   --poodle-color-fill-hover: #f3f5f816;
   --poodle-color-fill-active: #f3f5f81f;
+  --poodle-color-fill-unselected: #edeff024;
   --poodle-color-select-accent: #f0b24d2e;
   --poodle-color-select-accentSubtle: #f0b24d24;
   --poodle-color-select-accentStrong: #f0b24d38;
@@ -280,6 +283,7 @@
   --poodle-color-fill-rest: #f2f6f30e;
   --poodle-color-fill-hover: #f2f6f316;
   --poodle-color-fill-active: #f2f6f31f;
+  --poodle-color-fill-unselected: #ecefed24;
   --poodle-color-select-accent: #4dc98a2e;
   --poodle-color-select-accentSubtle: #4dc98a24;
   --poodle-color-select-accentStrong: #4dc98a38;
@@ -353,6 +357,7 @@
   --poodle-color-fill-rest: #f5f5f50e;
   --poodle-color-fill-hover: #f5f5f516;
   --poodle-color-fill-active: #f5f5f51f;
+  --poodle-color-fill-unselected: #eeeeee24;
   --poodle-color-select-accent: #97d14d2e;
   --poodle-color-select-accentSubtle: #97d14d24;
   --poodle-color-select-accentStrong: #97d14d38;
@@ -426,6 +431,7 @@
   --poodle-color-fill-rest: #f5f5f50e;
   --poodle-color-fill-hover: #f5f5f516;
   --poodle-color-fill-active: #f5f5f51f;
+  --poodle-color-fill-unselected: #eeeeee24;
   --poodle-color-select-accent: #ffd4002e;
   --poodle-color-select-accentSubtle: #ffd40024;
   --poodle-color-select-accentStrong: #ffd40038;
@@ -499,6 +505,7 @@
   --poodle-color-fill-rest: #1316190b;
   --poodle-color-fill-hover: #13161912;
   --poodle-color-fill-active: #1316191a;
+  --poodle-color-fill-unselected: #1d1f2124;
   --poodle-color-select-accent: #0c61cf24;
   --poodle-color-select-accentSubtle: #0c61cf1c;
   --poodle-color-select-accentStrong: #0c61cf2c;
@@ -572,6 +579,7 @@
   --poodle-color-fill-rest: #1517140b;
   --poodle-color-fill-hover: #15171412;
   --poodle-color-fill-active: #1517141a;
+  --poodle-color-fill-unselected: #1e201e24;
   --poodle-color-select-accent: #00784224;
   --poodle-color-select-accentSubtle: #0078421c;
   --poodle-color-select-accentStrong: #0078422c;
@@ -645,6 +653,7 @@
   --poodle-color-fill-rest: #f2f5fb0e;
   --poodle-color-fill-hover: #f2f5fb16;
   --poodle-color-fill-active: #f2f5fb1f;
+  --poodle-color-fill-unselected: #edeef224;
   --poodle-color-select-accent: #6d8cff2e;
   --poodle-color-select-accentSubtle: #6d8cff24;
   --poodle-color-select-accentStrong: #6d8cff38;
@@ -718,6 +727,7 @@
   --poodle-color-fill-rest: #f0f5ff0e;
   --poodle-color-fill-hover: #f0f5ff16;
   --poodle-color-fill-active: #f0f5ff1f;
+  --poodle-color-fill-unselected: #ebeff524;
   --poodle-color-select-accent: #88c0d02e;
   --poodle-color-select-accentSubtle: #88c0d024;
   --poodle-color-select-accentStrong: #88c0d038;
@@ -791,6 +801,7 @@
   --poodle-color-fill-rest: #f8f4f50e;
   --poodle-color-fill-hover: #f8f4f516;
   --poodle-color-fill-active: #f8f4f51f;
+  --poodle-color-fill-unselected: #f0edee24;
   --poodle-color-select-accent: #f65c8a2e;
   --poodle-color-select-accentSubtle: #f65c8a24;
   --poodle-color-select-accentStrong: #f65c8a38;
@@ -864,6 +875,7 @@
   --poodle-color-fill-rest: #e7f9ff0e;
   --poodle-color-fill-hover: #e7f9ff16;
   --poodle-color-fill-active: #e7f9ff1f;
+  --poodle-color-fill-unselected: #e3f1f724;
   --poodle-color-select-accent: #cca02f2e;
   --poodle-color-select-accentSubtle: #cca02f24;
   --poodle-color-select-accentStrong: #cca02f38;
@@ -937,6 +949,7 @@
   --poodle-color-fill-rest: #1816120b;
   --poodle-color-fill-hover: #18161212;
   --poodle-color-fill-active: #1816121a;
+  --poodle-color-fill-unselected: #201f1c24;
   --poodle-color-select-accent: #006dad24;
   --poodle-color-select-accentSubtle: #006dad1c;
   --poodle-color-select-accentStrong: #006dad2c;

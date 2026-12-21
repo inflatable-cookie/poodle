@@ -21,6 +21,10 @@
         "$type": "color",
         "$value": "initial"
       },
+      "unselectedFill": {
+        "$type": "color",
+        "$value": "initial"
+      },
       "secondaryText": {
         "$type": "color",
         "$value": "initial"

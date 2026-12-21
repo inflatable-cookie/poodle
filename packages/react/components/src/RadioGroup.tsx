@@ -1,5 +1,6 @@
 import { useId, useState, type CSSProperties } from "react";
 import { singleSelectTransition } from "@inflatable-cookie/poodle-core";
+import { readableInkFor } from "@inflatable-cookie/poodle-core/internal";
 
 import "@inflatable-cookie/poodle-core/styles/radio-group.css";
 
@@ -47,7 +48,10 @@ export function RadioGroup({
   const resolvedSize = size ?? resolveSemanticControlSize(uiPresentation.sizeScale, sizeRole);
   const resolvedDensity = density ?? uiPresentation.density;
   const groupStyles = selectedColor
-    ? ({ "--poodle-radio-selected-color": selectedColor } as CSSProperties)
+    ? ({
+        "--poodle-radio-selected-color": selectedColor,
+        "--poodle-radio-dot-fill": readableInkFor(selectedColor) ?? "var(--poodle-color-accent-on)",
+      } as CSSProperties)
     : undefined;
 
   function handleChange(nextValue: string): void {

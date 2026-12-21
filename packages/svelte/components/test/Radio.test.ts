@@ -74,11 +74,23 @@ describe("Radio (svelte)", () => {
     ).toBe("Standard shipping");
   });
 
-  it("applies the selected color as a local custom property on the root", () => {
-    const { container } = render(Radio, {
+  it("paints a custom selected color and picks a readable dot", () => {
+    const dark = render(Radio, {
       props: { checked: true, selectedColor: "#7c3aed", label: "Standard shipping" },
     });
-    const root = container.querySelector<HTMLElement>(".poodle-radio");
-    expect(root?.getAttribute("style")).toContain("--poodle-radio-selected-color: #7c3aed");
+    const darkRoot = dark.container.querySelector<HTMLElement>(".poodle-radio");
+    expect(darkRoot?.getAttribute("style")).toContain("--poodle-radio-selected-color: #7c3aed");
+    expect(darkRoot?.getAttribute("style")).toContain(
+      "--poodle-radio-dot-fill: var(--poodle-color-neutral-25)",
+    );
+
+    const light = render(Radio, {
+      props: { checked: true, selectedColor: "#22c55e", label: "Express shipping" },
+    });
+    const lightRoot = light.container.querySelector<HTMLElement>(".poodle-radio");
+    expect(lightRoot?.getAttribute("style")).toContain("--poodle-radio-selected-color: #22c55e");
+    expect(lightRoot?.getAttribute("style")).toContain(
+      "--poodle-radio-dot-fill: var(--poodle-color-neutral-900)",
+    );
   });
 });

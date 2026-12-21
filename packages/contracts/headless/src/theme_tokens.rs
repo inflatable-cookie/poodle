@@ -160,7 +160,7 @@ pub fn theme_tokens(roles: &ThemeRoles, scheme: ThemeScheme) -> BTreeMap<&'stati
         .into_iter()
         .map(|(path, color)| (path, fine(color)))
         .collect();
-    let derived: [(&'static str, Fine); 13] = [
+    let derived: [(&'static str, Fine); 14] = [
         ("color.surface.hover", fine(roles["fill.hover"])),
         (
             "color.text.tertiary",
@@ -192,6 +192,10 @@ pub fn theme_tokens(roles: &ThemeRoles, scheme: ThemeScheme) -> BTreeMap<&'stati
         (
             "color.select.accentBorderStrong",
             mix(roles["accent.text"], border, 0.42),
+        ),
+        (
+            "color.fill.unselected",
+            fine(alpha(roles["text.primary"], 0.14)),
         ),
     ];
     tokens.extend(derived);

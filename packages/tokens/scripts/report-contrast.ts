@@ -138,6 +138,14 @@ const ROWS: readonly Row[] = [
       bg: ["color.background.elevated", "color.select.accentSubtle"] },
     ...onFill("color.text.primary", "color.select.accentSurface", "color.select.accentSurfaceHover"),
   ] },
+  // Design sweep group 3 (poodle#391): pressed non-primary buttons and
+  // selected tabs/toggle-group items paint primary text on the neutral
+  // selection fill over every layer.
+  { name: "pressed and selected control text on select-neutral", exact: true, floors: every(TEXT_AA), pairs:
+    layers.map((layer): Pair => ({
+      fg: [layer, "color.select.neutral", "color.text.primary"],
+      bg: [layer, "color.select.neutral"],
+    })) },
   { name: "primary text on accent selection",
     pairs: layers.map((layer) => ({
       fg: [layer, "color.select.accent", "color.text.primary"],
@@ -316,6 +324,21 @@ const customPillCases = ["tint", "subtle", "solid", "badge"].flatMap((appearance
       + '<button class="poodle-pill__dismiss" type="button" aria-label="Dismiss">×</button></span>',
   })),
 );
+// Design sweep group 3 (poodle#391): tint, subtle and badge pills keep their
+// text readable without a border, and muted pills keep secondary text on the
+// page. Read from the real pill stylesheet in every theme and contrast setting.
+const pillToneCases = (["tint", "subtle", "badge"] as const).flatMap((appearance) =>
+  STATUS_TONES.map((tone) => ({
+    component: "pill",
+    name: `${appearance} pill ${tone} without border`,
+    markup: `<span class="poodle-pill" data-appearance="${appearance}" data-tone="${tone}"><span data-text>x</span></span>`,
+  })),
+);
+const mutedPillCases = STATUS_TONES.map((tone) => ({
+  component: "muted pill",
+  name: `muted pill ${tone}`,
+  markup: `<span class="poodle-pill" data-appearance="tint" data-tone="${tone}" data-muted="true"><span data-text>x</span></span>`,
+}));
 /**
  * FileUpload text, read where it sits (poodle#386). Label, browse and hint sit
  * on the dropzone's rest, hover and drag-over fills; size sits on a file row.
@@ -341,7 +364,7 @@ const fileUploadCases = [
     + "</div></div>" },
 ];
 
-const surfaceCases = [...solidCases, ...customPillCases, ...fileUploadCases];
+const surfaceCases = [...solidCases, ...customPillCases, ...pillToneCases, ...mutedPillCases, ...fileUploadCases];
 const surfaceGroups = [...new Set(surfaceCases.map(({ component }) => component))];
 
 /** The lowest ratio of each row, checked against the floor `floorOf` names. */

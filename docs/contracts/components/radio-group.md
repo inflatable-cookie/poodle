@@ -49,7 +49,7 @@ Status: detailed contract
 | `ariaLabel` | `string \| null` | `null` | no | accessible name for the group; required when no visible group label exists |
 | `describedBy` | `string \| null` | `null` | no | aria-describedby target id |
 | `name` | `string \| undefined` | `undefined` | no | shared form name for all radio inputs; the web runtime generates a unique mounted-instance name when omitted |
-| `selectedColor` | `string \| null` | `null` | no | optional selected-state color override used for the selected indicator border and dot |
+| `selectedColor` | `string \| null` | `null` | no | optional selected-state color override: paints the solid selected disc and picks a readable dot (contrast ink for hex; accent-on otherwise) |
 | `size` | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `null` | no | explicit control size override; when null, resolves from inherited presentation |
 | `sizeRole` | `"chrome" \| "control" \| "prominent"` | `"control"` | no | semantic size offset from inherited presentation |
 | `density` | `ControlDensity \| null` | `null` | no | explicit density override for spacing |
@@ -78,9 +78,9 @@ Status: detailed contract
 
 | State | Trigger | Expected Result |
 |-------|---------|-----------------|
-| unselected | default option state | empty indicator with default border |
-| selected | option value equals current value | dot visible with accent color, indicator border accent |
-| custom selected color | `selectedColor` set while an option is selected | selected indicator border and dot use the provided local selected color |
+| unselected | default option state | circle with the shared neutral `text.primary` 14% fill, no outline |
+| selected | option value equals current value | solid accent disc with no separate ring and an `accent.on` dot |
+| custom selected color | `selectedColor` set while an option is selected | disc uses the provided local selected color; the dot picks a readable contrast ink (`neutral-900` on light discs, `neutral-25` on dark discs) |
 | focus | radio input receives focus-visible | focus ring outline on indicator |
 | disabled-group | `isDisabled=true` on group | all options muted with disabled opacity and cursor |
 | disabled-option | `isDisabled=true` on option | individual option muted with disabled opacity and cursor |
@@ -176,6 +176,7 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 | `display` | `grid` |
 | `gap` | `var(--poodle-space-stack-sm)` |
 | `--poodle-radio-selected-color` | `var(--poodle-color-accent-base)` |
+| `--poodle-radio-dot-fill` | `var(--poodle-color-accent-on)` |
 
 ### Root horizontal `[data-orientation="horizontal"]`
 
@@ -222,16 +223,18 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 | `justify-content` | `center` |
 | `width` | `1.125rem` |
 | `height` | `1.125rem` |
-| `border` | `0.0625rem solid var(--poodle-style-control-border)` |
+| `border` | `0.0625rem solid transparent` (1px box kept) |
 | `border-radius` | `999px` |
-| `background` | `var(--poodle-recipe-radio-group-indicator-fill, var(--poodle-style-control-fill))` |
-| `transition` | `border-color, box-shadow` at `var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard)` |
+| `background` | `var(--poodle-recipe-radio-group-indicator-fill, var(--poodle-style-control-unselectedFill))` (`text.primary` at 14%) |
+| `transition` | `border-color, background, box-shadow` at `var(--poodle-motion-duration-interaction) var(--poodle-motion-easing-standard)` |
 
 ### Indicator checked `:checked + .radio-group__indicator`
 
 | Property | Value |
 |----------|-------|
-| `border-color` | `var(--poodle-radio-selected-color)` |
+| `border-color` | `var(--poodle-recipe-radio-group-indicator-border, var(--poodle-radio-selected-color))` |
+| `background` | `var(--poodle-radio-selected-color)` (solid selected-color disc, no separate ring) |
+| `box-shadow` | `inset 0 0 0 var(--poodle-border-width-default) var(--poodle-color-accent-edge)` |
 
 ### Indicator focus `:focus-visible + .radio-group__indicator`
 
@@ -254,7 +257,7 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 
 | Property | Value |
 |----------|-------|
-| `background` | `var(--poodle-radio-selected-color)` |
+| `background` | `var(--poodle-recipe-radio-group-checked-dot-fill, var(--poodle-radio-dot-fill))` (default `accent.on`, or readable contrast ink for custom hex `selectedColor`) |
 
 ### Label `.radio-group__label`
 
@@ -275,6 +278,11 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 | `md` | `1.125rem` | `0.5rem` |
 | `lg` | `calc(icon-default + 0.375rem)` | `calc(icon-default * 0.55)` |
 | `xl` | `calc(icon-default + 0.625rem)` | `calc(icon-default * 0.6)` |
+
+Operator ruling 2026-12-21: unselected RadioGroup (and the Radio family)
+indicators use the shared `text.primary` 14% neutral fill with no outline,
+below 3:1 against the page by Tom's eye; `effigy tokens:contrast` does not gate
+it as a mark.
 
 ## 9. Svelte Notes
 
@@ -324,7 +332,9 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 ### Tier 2: Visual Parity
 
 - [ ] indicator sizing (1.125rem circle) matches
-- [ ] dot sizing (0.5rem) and accent color match
+- [ ] unselected indicator uses the shared neutral `text.primary` 14% fill with no outline
+- [ ] selected indicator paints a solid selected-color disc with no separate ring and a readable dot (default `accent.on`; custom hex `selectedColor` picks contrast ink)
+- [ ] dot sizing (0.5rem) matches
 - [ ] indicator border transitions use same motion tokens
 - [ ] focus ring uses accent-focusRing with correct offset (0.125rem)
 - [ ] label typography uses label token family
@@ -346,6 +356,7 @@ Behavior classification: machine-backed (shared `singleSelectTransition` in
 | web-generated form name vs host-owned native interaction scope | form grouping and backend focus identity have different runtime mechanisms | allowed | both remain unique and stable for one mounted instance |
 | CSS adjacent sibling selectors | Svelte-specific DOM pattern | allowed | GPUI achieves same visual result through state-driven rendering |
 | transition timing | GPUI may not support CSS-style transitions | allowed | match visual feel where possible |
+| GPUI still draws the old outline/control fill for the unselected indicator | the web look changed in the design sweep (poodle#391); native follows in a later task | allowed | bring `packages/render` to the shared 14% neutral fill above |
 
 ## 13. Specimen Definitions
 

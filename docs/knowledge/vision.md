@@ -124,6 +124,11 @@ lifecycle, and drawing remain in the backend.
 - **No side bars on rounded boxes.** Operator ruling 2026-12-20. A coloured
   bar down one edge of a card, row or toast, curving around its corners, reads
   as generated design. Show the state with a fill, an edge or an icon instead.
+- **Unticked and off controls share one neutral fill.** Operator ruling
+  2026-12-21. An unticked Checkbox, an off Switch track and unselected
+  Radio/RadioGroup/CardRadioGroup indicators use `text.primary` at 14% with no
+  outline. Tom chose it by eye over an outline and stronger fills; it is below
+  3:1 against the page and is not gated as a mark.
 - **A theme is a few settings, and every named theme is a preset.** Operator
   ruling 2026-11-25, a clean break that replaces authored palettes. A theme
   is a scheme (light or dark), a base colour and how far it blends into
