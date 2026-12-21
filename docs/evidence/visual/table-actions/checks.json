@@ -1,0 +1,396 @@
+{
+  "labelComparisons": 2752,
+  "labelMismatches": 0,
+  "maxLabelDiff": {
+    "value": 0,
+    "where": ""
+  },
+  "mismatchSample": [],
+  "restFills": {
+    "before": {
+      "transparent": 0,
+      "filled": 146
+    },
+    "after": {
+      "transparent": 158,
+      "filled": 12
+    }
+  },
+  "hoverBefore": [
+    {
+      "key": "iceberg-plain-heading-hover",
+      "ratio": 1.089,
+      "rowOverTable": [
+        240,
+        244,
+        248
+      ]
+    },
+    {
+      "key": "iceberg-plain-heading-hover-end",
+      "ratio": 1.089,
+      "rowOverTable": [
+        240,
+        244,
+        248
+      ]
+    },
+    {
+      "key": "iceberg-plain-action-hover",
+      "ratio": 1.087,
+      "rowOverTable": [
+        224,
+        229,
+        232
+      ]
+    },
+    {
+      "key": "iceberg-selected-action-hover",
+      "ratio": 1.087,
+      "rowOverTable": [
+        224,
+        229,
+        232
+      ]
+    },
+    {
+      "key": "iceberg-danger-action-hover",
+      "ratio": 1.087,
+      "rowOverTable": [
+        224,
+        229,
+        232
+      ]
+    },
+    {
+      "key": "iceberg-centre-heading-hover",
+      "ratio": 1.089,
+      "rowOverTable": [
+        240,
+        244,
+        248
+      ]
+    },
+    {
+      "key": "eclipse-plain-heading-hover",
+      "ratio": 1.147,
+      "rowOverTable": [
+        24,
+        27,
+        31
+      ]
+    },
+    {
+      "key": "eclipse-plain-heading-hover-end",
+      "ratio": 1.147,
+      "rowOverTable": [
+        24,
+        27,
+        31
+      ]
+    },
+    {
+      "key": "eclipse-plain-action-hover",
+      "ratio": 1.168,
+      "rowOverTable": [
+        43,
+        46,
+        49
+      ]
+    },
+    {
+      "key": "eclipse-selected-action-hover",
+      "ratio": 1.168,
+      "rowOverTable": [
+        43,
+        46,
+        49
+      ]
+    },
+    {
+      "key": "eclipse-danger-action-hover",
+      "ratio": 1.168,
+      "rowOverTable": [
+        43,
+        46,
+        49
+      ]
+    },
+    {
+      "key": "eclipse-centre-heading-hover",
+      "ratio": 1.147,
+      "rowOverTable": [
+        24,
+        27,
+        31
+      ]
+    }
+  ],
+  "hoverAfter": [
+    {
+      "key": "iceberg-plain-heading-hover",
+      "control": [
+        14,
+        28,
+        28,
+        0.071
+      ],
+      "selected": false,
+      "ratio": 1.151,
+      "rowOverTable": [
+        240,
+        244,
+        248
+      ]
+    },
+    {
+      "key": "iceberg-plain-heading-hover-end",
+      "control": [
+        14,
+        28,
+        28,
+        0.071
+      ],
+      "selected": false,
+      "ratio": 1.151,
+      "rowOverTable": [
+        240,
+        244,
+        248
+      ]
+    },
+    {
+      "key": "iceberg-plain-action-hover",
+      "control": [
+        14,
+        28,
+        28,
+        0.071
+      ],
+      "selected": false,
+      "ratio": 1.148,
+      "rowOverTable": [
+        224,
+        229,
+        232
+      ]
+    },
+    {
+      "key": "iceberg-selected-action-hover",
+      "control": [
+        14,
+        28,
+        28,
+        0.071
+      ],
+      "selected": true,
+      "ratio": 1.148,
+      "rowOverTable": [
+        224,
+        229,
+        232
+      ]
+    },
+    {
+      "key": "iceberg-danger-action-hover",
+      "control": [
+        14,
+        28,
+        28,
+        0.071
+      ],
+      "selected": false,
+      "ratio": 1.148,
+      "rowOverTable": [
+        224,
+        229,
+        232
+      ]
+    },
+    {
+      "key": "iceberg-disabled-hover",
+      "control": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "selected": false,
+      "ratio": 1,
+      "rowOverTable": [
+        224,
+        229,
+        232
+      ]
+    },
+    {
+      "key": "iceberg-disabled-link-hover",
+      "control": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "selected": false,
+      "ratio": 1,
+      "rowOverTable": [
+        224,
+        229,
+        232
+      ]
+    },
+    {
+      "key": "iceberg-centre-heading-hover",
+      "control": [
+        14,
+        28,
+        28,
+        0.071
+      ],
+      "selected": false,
+      "ratio": 1.151,
+      "rowOverTable": [
+        240,
+        244,
+        248
+      ]
+    },
+    {
+      "key": "eclipse-plain-heading-hover",
+      "control": [
+        243,
+        243,
+        243,
+        0.086
+      ],
+      "selected": false,
+      "ratio": 1.26,
+      "rowOverTable": [
+        24,
+        27,
+        31
+      ]
+    },
+    {
+      "key": "eclipse-plain-heading-hover-end",
+      "control": [
+        243,
+        243,
+        243,
+        0.086
+      ],
+      "selected": false,
+      "ratio": 1.26,
+      "rowOverTable": [
+        24,
+        27,
+        31
+      ]
+    },
+    {
+      "key": "eclipse-plain-action-hover",
+      "control": [
+        243,
+        243,
+        243,
+        0.086
+      ],
+      "selected": false,
+      "ratio": 1.288,
+      "rowOverTable": [
+        43,
+        46,
+        49
+      ]
+    },
+    {
+      "key": "eclipse-selected-action-hover",
+      "control": [
+        243,
+        243,
+        243,
+        0.086
+      ],
+      "selected": true,
+      "ratio": 1.288,
+      "rowOverTable": [
+        43,
+        46,
+        49
+      ]
+    },
+    {
+      "key": "eclipse-danger-action-hover",
+      "control": [
+        243,
+        243,
+        243,
+        0.086
+      ],
+      "selected": false,
+      "ratio": 1.288,
+      "rowOverTable": [
+        43,
+        46,
+        49
+      ]
+    },
+    {
+      "key": "eclipse-disabled-hover",
+      "control": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "selected": false,
+      "ratio": 1,
+      "rowOverTable": [
+        43,
+        46,
+        49
+      ]
+    },
+    {
+      "key": "eclipse-disabled-link-hover",
+      "control": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "selected": false,
+      "ratio": 1,
+      "rowOverTable": [
+        43,
+        46,
+        49
+      ]
+    },
+    {
+      "key": "eclipse-centre-heading-hover",
+      "control": [
+        243,
+        243,
+        243,
+        0.086
+      ],
+      "selected": false,
+      "ratio": 1.26,
+      "rowOverTable": [
+        24,
+        27,
+        31
+      ]
+    }
+  ],
+  "focusClipBefore": {
+    "checked": 135,
+    "clippedCount": 0
+  },
+  "focusClipAfter": {
+    "checked": 135,
+    "clippedCount": 0,
+    "clipped": []
+  }
+}

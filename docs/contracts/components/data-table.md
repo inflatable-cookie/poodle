@@ -210,6 +210,8 @@ beyond plain props. Classified in the long-tail sweep.
 - Row selection: `aria-selected` on `<tr>`
 - Select-all: describes "all visible rows"
 - Row action buttons: `aria-label` includes row context
+- A disabled single row action renders a disabled `<button>`, or carries
+  `aria-disabled="true"` when it is a link
 - Row actions menu: `Menu` uses an interactive trigger; the ellipsis
   `IconButton` itself is the single tab stop and carries the row-context
   `aria-label`, `aria-haspopup="menu"` and `aria-expanded`; the wrapper is
@@ -228,7 +230,8 @@ beyond plain props. Classified in the long-tail sweep.
 ### Focus
 
 - Focus-visible ring on sort buttons, row action buttons and the row-actions
-  menu trigger
+  menu trigger. The ring is drawn inside the control fill, so the table edge
+  never clips it.
 - Sort changes and selection changes do not move focus
 
 ## 9. Toolbar
@@ -423,17 +426,38 @@ the table:
 | `min-height` | `var(--poodle-size-control-height)` |
 | `padding` | `0` |
 | `border` | `0` |
-| `background` | `transparent` |
+| `background` | `var(--poodle-recipe-data-table-actions-trigger-fill, transparent)` |
 | `color` | `inherit` |
 | `cursor` | `pointer` |
 | `font` | `inherit` |
 
-#### `.data-table__sort:focus-visible`, `.data-table__actions button:focus-visible`
+#### `.data-table__sort`, `.data-table__row-action-btn`, `.data-table__action-link`
+
+Text-like controls: they rest transparent and fill on hover. The inset hangs
+into the cell padding, and the negative margin keeps every label in place.
+
+| Property | Value |
+|----------|-------|
+| `margin-inline` | `-0.5rem` |
+| `padding-inline` | `0.5rem` |
+| `border-radius` | `var(--poodle-radius-control)` |
+
+#### `:hover` and `:active` on the same controls
+
+Disabled controls take neither fill (`:not(:disabled)` and
+`:not([aria-disabled="true"])`).
+
+| Selector | Property | Value |
+|----------|----------|-------|
+| `:hover` | `background` | `var(--poodle-recipe-data-table-actions-trigger-hover-fill, var(--poodle-style-control-fillHover))` |
+| `:active` | `background` | `var(--poodle-recipe-data-table-actions-trigger-active-fill, var(--poodle-style-control-fillActive))` |
+
+#### `.data-table__sort:focus-visible`, `.data-table__row-action-btn:focus-visible`, `.data-table__action-link:focus-visible`, `.data-table__actions button:focus-visible`
 
 | Property | Value |
 |----------|-------|
 | `outline` | `var(--poodle-border-width-focus) solid var(--poodle-color-accent-focusRing)` |
-| `outline-offset` | `0.125rem` |
+| `outline-offset` | `calc(var(--poodle-border-width-focus) * -1)` |
 | `border-radius` | `var(--poodle-radius-control)` |
 
 #### `.data-table__cell`
@@ -517,6 +541,7 @@ Native columns with `width_rem` use the same fixed width in the header, body and
 | Delta | Why Allowed | Approval Status | Follow-Up |
 |-------|-------------|-----------------|-----------|
 | Out-of-range footer page | native keeps `pagination.page` within the page count in the footer copy and controls; Svelte prints it as given | allowed | web parity if a host hits it |
+| Disabled single row-action link | keeps its `href` and still navigates; it carries `aria-disabled="true"` and takes no hover fill | open | stop rendering `href` while disabled, then drop this row |
 
 ## 12. Specimen Definitions
 
@@ -534,4 +559,4 @@ Native columns with `width_rem` use the same fixed width in the header, body and
 
 ### Rendering style roles
 
-Rendering style roles: the table frame reads `--poodle-style-surface-border` and `--poodle-style-surface-fill`. The toolbar button and actions trigger rest transparent. The sort, row action and action link controls keep the control fill at rest. The toolbar button, actions trigger, column-menu item and row hovers read `--poodle-style-control-fillHover`. Toolbar, footer, header and filter-row bands keep their own mixes.
+Rendering style roles: the table frame reads `--poodle-style-surface-border` and `--poodle-style-surface-fill`. The toolbar button, sort, row action, action link and actions trigger rest transparent. Sort, row action, action link and actions trigger fills read `--poodle-style-control-fillHover` on hover and `--poodle-style-control-fillActive` when pressed, through their `--poodle-recipe-data-table-actions-trigger-*` hooks. The toolbar button, actions trigger, column-menu item and row hovers read `--poodle-style-control-fillHover`. Toolbar, footer, header and filter-row bands keep their own mixes.

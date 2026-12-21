@@ -164,6 +164,26 @@ describe("DataTable (react)", () => {
     expect(filterInput).not.toBeNull();
   });
 
+  it("renders a disabled single row action as a disabled button or an aria-disabled link", () => {
+    const { container: buttonContainer } = render(
+      <DataTable columns={columns} rows={[rows[0]]} rowActions={[{ value: "open", label: "Open", disabled: true }]} />,
+    );
+    const disabledButton = buttonContainer.querySelector(".poodle-data-table__row-action-btn") as HTMLButtonElement;
+    expect(disabledButton.tagName).toBe("BUTTON");
+    expect(disabledButton.disabled).toBe(true);
+
+    const { container: linkContainer } = render(
+      <DataTable
+        columns={columns}
+        rows={[rows[0]]}
+        rowActions={[{ value: "open", label: "Open", href: "#open", disabled: true }]}
+      />,
+    );
+    const disabledLink = linkContainer.querySelector(".poodle-data-table__row-action-btn") as HTMLAnchorElement;
+    expect(disabledLink.tagName).toBe("A");
+    expect(disabledLink.getAttribute("aria-disabled")).toBe("true");
+  });
+
   it("uses one interactive trigger for the row actions menu, keeps row clicks away, and returns focus on Escape", async () => {
     const onRowClick = vi.fn();
     const onRowActionSelect = vi.fn();
